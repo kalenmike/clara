@@ -53,6 +53,7 @@ import {
   type ComposerRequestSelection,
 } from '@/features/chat/composer-requests'
 import { isLocationRecoveryError } from '@/features/chat/location-recovery'
+import { sessionModelState } from '@/features/models/session-model'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import {
   useCancelInbox,
@@ -354,6 +355,9 @@ export function Composer({
   const storedModelHidden = Boolean(
     session?.model && isModelHidden(session.model.providerID, session.model.id)
   )
+  const modelState = session ? sessionModelState(session.model, storedModelHidden) : undefined
+  const modelReady = modelState === 'ready'
+  const needsModel = modelState === 'missing' || modelState === 'hidden'
 
   const releaseSend = () => {
     sendRef.current = false
@@ -420,7 +424,7 @@ export function Composer({
 
   /** The send menu's Start work hands the plan to the working agent. */
   const startPlan = async () => {
-    if (disabled || sendRef.current || !planReady || activeForm) return
+    if (disabled || sendRef.current || !planReady || activeForm || !modelReady) return
     const value = text.trim()
     sendRef.current = true
     const started = await startWork.start(value ? { text: value, files } : undefined)
@@ -437,7 +441,7 @@ export function Composer({
         formTouched: activeFormTouched,
         hasActiveForm: activeForm != null,
       }) ||
-      (value && storedModelHidden)
+      !modelReady
     ) {
       return
     }
@@ -746,16 +750,18 @@ export function Composer({
     }) &&
     !pending &&
     !disabled &&
-    (!hasText || !storedModelHidden)
-  const sendHint = activeForm
-    ? hasText
-      ? 'Send the message and form answers'
-      : activeFormTouched
-        ? 'Send the form answers'
-        : 'Answer the form or add a message'
-    : busy
-      ? 'Send and steer the active run'
-      : 'Send and start a run'
+    modelReady
+  const sendHint = needsModel
+    ? 'Choose a model before sending'
+    : activeForm
+      ? hasText
+        ? 'Send the message and form answers'
+        : activeFormTouched
+          ? 'Send the form answers'
+          : 'Answer the form or add a message'
+      : busy
+        ? 'Send and steer the active run'
+        : 'Send and start a run'
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -768,11 +774,6 @@ export function Composer({
           onOpenChange={setModelOpen}
         />
         <VariantPicker session={session} harnessID={harnessID} />
-        {storedModelHidden && (
-          <span className="min-w-0 truncate text-[10px] text-amber-600 dark:text-amber-500">
-            Pick a visible model
-          </span>
-        )}
       </div>
 
       <div className="relative flex min-h-0 flex-1 flex-col">
@@ -997,6 +998,7 @@ export function Composer({
                       key={action}
                       action={action}
                       hasText={hasText}
+                      modelReady={modelReady}
                       starting={startWork.pending}
                       onStartPlan={() => void startPlan()}
                       onDone={finishSession}
@@ -1019,6 +1021,7 @@ export function Composer({
 function ComposerActionItem({
   action,
   hasText,
+  modelReady,
   starting,
   onStartPlan,
   onDone,
@@ -1029,6 +1032,7 @@ function ComposerActionItem({
 }: {
   action: ComposerAction
   hasText: boolean
+  modelReady: boolean
   starting: boolean
   onStartPlan: () => void
   onDone: () => void
@@ -1039,7 +1043,7 @@ function ComposerActionItem({
 }) {
   if (action === 'start-plan') {
     return (
-      <DropdownMenuItem onSelect={onStartPlan} disabled={starting}>
+      <DropdownMenuItem onSelect={onStartPlan} disabled={starting || !modelReady}>
         {starting ? (
           <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
         ) : (
@@ -1063,7 +1067,7 @@ function ComposerActionItem({
   }
   if (action === 'queue') {
     return (
-      <DropdownMenuItem onSelect={onQueue}>
+      <DropdownMenuItem onSelect={onQueue} disabled={!modelReady}>
         <ListEnd className="size-3.5" />
         <span className="flex-1">Send as queued</span>
         <span className="text-[10px] text-muted-foreground">after this run</span>
