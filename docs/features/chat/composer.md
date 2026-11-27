@@ -71,7 +71,7 @@ agent selection, waiting question forms, and the plan-ready handoff.
    agent picker in the footer, and Tab cycles agents. The agent picker stays
    visible and retries from its menu when its catalog is empty. Send clears the
    editor; a failed send keeps the text, attachments, and delivery to retry. A
-   hidden model shows **Pick a visible model** and blocks sending until chosen.
+   missing or hidden model shows **Set Model** in red and blocks sending.
 6. **Auto-hide the composer** is a device-local preference. With it on, the dock
    follows the pointer: entering reveals the last expanded shape and leaving
    hides it again. The pointer holds it open while it rests on a select or menu
