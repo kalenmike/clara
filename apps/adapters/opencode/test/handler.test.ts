@@ -94,6 +94,71 @@ describe('adapter handler', () => {
     expect(requests[0]?.url.searchParams.get('archived')).toBe('true')
   })
 
+  it('uses the harness default model when a new session has none', async () => {
+    const defaultModel = {
+      id: 'opencode/gpt-5',
+      modelID: 'gpt-5',
+      providerID: 'opencode',
+      name: 'GPT-5',
+      capabilities: { tools: true, input: ['text'], output: ['text'] },
+      variants: [],
+      time: { released: 1 },
+      cost: [],
+      status: 'active',
+      enabled: true,
+      limit: { context: 1, output: 1 },
+    }
+    const { fetch, requests } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/model/default') {
+        return jsonResponse({ location: { directory: '/repo' }, data: defaultModel })
+      }
+      return jsonResponse(SESSION)
+    })
+    const app = createApp(fetch)
+
+    const response = await app.request('/harness/v1/sessions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'New', location: { directory: '/repo' } }),
+    })
+
+    expect(response.status).toBe(200)
+    const lookup = requests.find((request) => request.url.pathname === '/api/model/default')
+    expect(lookup?.url.searchParams.get('location[directory]')).toBe('/repo')
+    const created = requests.find(
+      (request) => request.method === 'POST' && request.url.pathname === '/api/session'
+    )
+    expect(JSON.parse(created?.body ?? '{}')).toMatchObject({
+      title: 'New',
+      location: { directory: '/repo' },
+      model: { id: 'gpt-5', providerID: 'opencode' },
+    })
+  })
+
+  it('keeps a requested model instead of asking for the default', async () => {
+    const { fetch, requests } = createFakeFetch(() => jsonResponse(SESSION))
+    const app = createApp(fetch)
+
+    const response = await app.request('/harness/v1/sessions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        title: 'New',
+        location: { directory: '/repo' },
+        model: { id: 'chosen', providerID: 'p1' },
+      }),
+    })
+
+    expect(response.status).toBe(200)
+    expect(requests.some((request) => request.url.pathname === '/api/model/default')).toBe(false)
+    const created = requests.find(
+      (request) => request.method === 'POST' && request.url.pathname === '/api/session'
+    )
+    expect(JSON.parse(created?.body ?? '{}')).toMatchObject({
+      model: { id: 'chosen', providerID: 'p1' },
+    })
+  })
+
   it('maps a flat location query into the SDK location parameter', async () => {
     const location = {
       directory: '/repo',
