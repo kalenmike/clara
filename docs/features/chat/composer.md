@@ -66,12 +66,12 @@ agent selection, waiting question forms, and the plan-ready handoff.
    messages and archives it without renaming. Delete removes an empty draft,
    Reopen clears the archived or snoozed state, Save as draft appears before the
    first assistant reply, and Send as queued appears while a run is active.
-5. Unsent text is stored per session in local storage and attachments stay with
-   the open tab in memory. The model and variant pickers sit on the composer's
-   **To** row, the agent picker sits in the footer, and Tab cycles agents. A
-   successful send clears the editor; a failed send keeps the text, attachments,
-   and delivery so it can be retried. A hidden stored model shows **Pick a
-   visible model** and blocks sending until a visible one is chosen.
+5. Unsent text is stored per session in local storage; attachments stay with the
+   open tab. Model and variant pickers sit on the composer's **To** row, the
+   agent picker in the footer, and Tab cycles agents. The agent picker stays
+   visible and retries from its menu when its catalog is empty. Send clears the
+   editor; a failed send keeps the text, attachments, and delivery to retry. A
+   hidden model shows **Pick a visible model** and blocks sending until chosen.
 6. **Auto-hide the composer** is a device-local preference. With it on, the dock
    follows the pointer: entering reveals the last expanded shape and leaving
    hides it again. The pointer holds it open while it rests on a select or menu
