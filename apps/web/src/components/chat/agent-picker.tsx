@@ -1,15 +1,14 @@
-import { Bot, Check } from 'lucide-react'
+import { Bot } from 'lucide-react'
 import type { ClaraSession } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
+import { AgentPickerMenu } from '@/components/chat/agent-picker-menu'
 import { useAgents } from '@/features/catalog/use-catalog'
+import { agentPickerStatus } from '@/features/agents/agent-picker-status'
 import { primaryAgents, subagents } from '@/features/agents/default-agent'
 import { useSwitchAgent } from '@/features/chat/use-chat'
 
@@ -30,16 +29,25 @@ export function AgentPicker({
   const agents = agentsQuery.data ?? []
   const primary = primaryAgents(agents)
   const delegated = subagents(agents)
-  const loaded = agentsQuery.isSuccess
+  const status = agentPickerStatus(agentsQuery)
+  const refreshing = agentsQuery.isFetching && status !== 'loading'
 
-  // A harness with no agents (Pi) or only model-invoked subagents (Claude) has
-  // nothing to switch between, so the control is not shown at all.
-  if (loaded && primary.length === 0 && delegated.length === 0) return null
+  // The control is always visible: an empty or failed catalog is a state of the
+  // menu, not a reason to remove the way back to a retry.
+  const refresh = () => {
+    if (agentsQuery.isFetching) return
+    void agentsQuery.refetch()
+  }
+
+  const handleOpenChange = (next: boolean) => {
+    onOpenChange(next)
+    if (next && (status === 'empty' || status === 'error')) refresh()
+  }
 
   const label = session?.agent ?? (primary[0]?.id || 'Agents')
 
   return (
-    <DropdownMenu open={open} onOpenChange={onOpenChange}>
+    <DropdownMenu open={open} onOpenChange={handleOpenChange}>
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
@@ -52,49 +60,15 @@ export function AgentPicker({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="end" className="w-64">
-        {!loaded && (
-          <div className="px-2 py-1.5 text-xs text-muted-foreground">Loading agents…</div>
-        )}
-        {primary.length > 0 && (
-          <>
-            <DropdownMenuLabel>Agent</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {primary.map((agent) => (
-              <DropdownMenuItem
-                key={agent.id}
-                onSelect={() => switchAgent.mutate(agent.id)}
-                className="gap-2"
-              >
-                <Bot className="size-3.5 text-muted-foreground" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs">{agent.name}</span>
-                  <span className="block truncate text-[10px] text-muted-foreground">
-                    {agent.description}
-                  </span>
-                </span>
-                {agent.id === session?.agent && <Check className="size-3.5" />}
-              </DropdownMenuItem>
-            ))}
-          </>
-        )}
-        {loaded && delegated.length > 0 && (
-          <>
-            {primary.length > 0 && <DropdownMenuSeparator />}
-            <DropdownMenuLabel>Subagents</DropdownMenuLabel>
-            <div className="px-2 pb-1 text-[10px] text-muted-foreground">Invoked by the model</div>
-            {delegated.map((agent) => (
-              <DropdownMenuItem key={agent.id} disabled className="gap-2">
-                <Bot className="size-3.5 text-muted-foreground" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs">{agent.name}</span>
-                  <span className="block truncate text-[10px] text-muted-foreground">
-                    {agent.description}
-                  </span>
-                </span>
-              </DropdownMenuItem>
-            ))}
-          </>
-        )}
+        <AgentPickerMenu
+          status={status}
+          primary={primary}
+          delegated={delegated}
+          selectedAgent={session?.agent}
+          refreshing={refreshing}
+          onRefresh={refresh}
+          onSelectAgent={(agentID) => switchAgent.mutate(agentID)}
+        />
       </DropdownMenuContent>
     </DropdownMenu>
   )
