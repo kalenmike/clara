@@ -146,7 +146,7 @@ export class SessionService {
     const canonicalDirectory = requireDirectory(requested)
     const now = Date.now()
     const id = input.id && UUID.test(input.id) ? input.id : randomUUID()
-    const model = modelRef(input.model)
+    const model = modelRef(input.model) ?? defaultModelRef(this.claude)
     const session: StoredSession = {
       id,
       directory: canonicalDirectory,
@@ -561,6 +561,12 @@ function modelRef(value: unknown): ClaraModelRef | undefined {
     providerID: record.providerID,
     ...(typeof record.variant === 'string' ? { variant: record.variant } : {}),
   }
+}
+
+/** A new session starts on the configured or SDK default when one is known. */
+function defaultModelRef(claude: ClaudeGateway): ClaraModelRef | undefined {
+  const id = claude.defaultModel()?.trim()
+  return id ? { id, providerID: claude.provider().id } : undefined
 }
 
 /**

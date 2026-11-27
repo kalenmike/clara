@@ -188,9 +188,10 @@ export function createAdapterApp(context: AdapterContext): Hono {
   })
   app.post('/harness/v1/sessions', async (c) => {
     const body = await jsonBody<SessionCreateInput>(c)
+    const input = await withDefaultModel(client, body, c.req.raw.signal)
     return c.json(
       await run(c, () =>
-        client.client.session.create(body, {
+        client.client.session.create(input, {
           signal: c.req.raw.signal,
         })
       )
@@ -682,6 +683,30 @@ function locationInput(c: Context): LocationInput | undefined {
   // requested workspace instead of silently falling back to its default.
   const directory = c.req.query('directory') ?? c.req.query('location[directory]')
   return directory ? { location: { directory } } : undefined
+}
+
+/**
+ * A new session may omit its model. Ask the harness for its default so the
+ * session arrives with a concrete model instead of falling back to one later.
+ * A missing default or a failed lookup leaves the request untouched.
+ */
+async function withDefaultModel(
+  client: OpenCodeGateway,
+  body: SessionCreateInput,
+  signal: AbortSignal
+): Promise<SessionCreateInput> {
+  if (body.model) return body
+  try {
+    const result = await client.client.model.default(
+      body.location ? { location: body.location } : undefined,
+      { signal }
+    )
+    const model = result.data
+    if (!model) return body
+    return { ...body, model: { id: model.modelID, providerID: model.providerID } }
+  } catch {
+    return body
+  }
 }
 
 function fileType(value: string | undefined): 'file' | 'directory' | undefined {

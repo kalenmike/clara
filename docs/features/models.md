@@ -25,8 +25,12 @@ prices, and variants so people can decide what to keep.
 9. Open the composer model picker. Hidden providers and models are absent, and
    the picker only lists models the server marks as enabled for the session's
    harness.
-10. If the open session is stored on a hidden model, the composer shows **No
-    model** and waits for a visible model before it can send.
+10. When the session already has a model, the picker opens with that model's
+    provider group at the top and the model first inside it. The order is
+    captured at opening, so choosing another model does not reshuffle the list.
+11. If the session has no model or its model is hidden, the composer shows
+    **Set Model** in red and Send stays disabled until a visible model is
+    chosen.
 
 ## Core business rules
 
@@ -49,10 +53,16 @@ prices, and variants so people can decide what to keep.
    entries, including context tiers, when it estimates usage.
 6. Hidden models disappear from the composer picker and variant menu on that
    harness. New or forwarded sessions do not inherit a hidden model.
-7. A session already stored on a hidden model opens with **No model** attached.
-   Send and the queued-send menu stay disabled until the person picks a visible
-   model. The stored model is not changed until then.
-8. A harness with no saved entry starts fully visible. Pairing a new harness
+7. A session with no model, or one already stored on a hidden model, opens
+   with **Set Model** in red. Send stays disabled until the person picks a
+   visible model. The stored model is not changed until then. A new session
+   asks the adapter for the harness default at creation, so it normally arrives
+   with a model already attached.
+8. The picker pins the selected model when it opens: its provider group moves to
+   the top, and the model moves to the first row of that group. The rest of the
+   list keeps provider-ID order and the catalog's model order. Selecting another
+   model does not reorder the open picker.
+9. A harness with no saved entry starts fully visible. Pairing a new harness
    never copies another harness's visibility.
 
 ## Edge cases
@@ -75,6 +85,10 @@ prices, and variants so people can decide what to keep.
   **OpenCode**, even when the server prefixes its name with the host name.
 - **Hidden model on an old session** — history, session cards, and token usage
   stay intact; only the composer's attached model and picker change.
+- **Session model cleared** — the composer shows **Set Model** in red and blocks
+  sending rather than letting the harness choose a model.
+- **No harness default** — a new session whose harness reports no default opens
+  with the same **Set Model** state and requires a choice before sending.
 - **Visibility sync conflict** — the whole per-harness group is replaced by the
   hub's snapshot. Individual toggles are never merged across devices.
 - **Server-disabled model** — it is omitted from the settings list and cannot be
@@ -90,7 +104,8 @@ prices, and variants so people can decide what to keep.
 - Automatically switching a hidden session to a fallback model.
 - Hiding historical messages, token usage, or session metadata that mention a
   hidden model.
-- Reordering providers or pinning favourite models.
+- Reordering providers by hand or pinning models other than the session's
+  selected model.
 
 ## Technical appendix
 
@@ -108,6 +123,8 @@ prices, and variants so people can decide what to keep.
   `src/components/settings/model-details.tsx`
 - Composer filtering: `src/components/chat/model-picker.tsx` and
   `src/components/chat/composer.tsx`
+- Model state and picker order: `src/features/models/session-model.ts` and
+  `src/features/models/picker-order.ts`
 - Session inheritance: `src/features/sessions/use-start-session.ts` and
   `src/features/sessions/use-forward-message.ts`
 - Sync field: Models in `src/features/sync/fields.ts`

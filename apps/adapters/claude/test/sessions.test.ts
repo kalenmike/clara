@@ -41,6 +41,15 @@ describe('Claude sessions', () => {
     expect(listed.data.find((session) => session.id === sessionId)?.title).toBe('From Claude')
   })
 
+  it('writes the harness default model for a new session', async () => {
+    const { gateway, sessions } = service()
+    gateway.defaultModelValue = 'claude-sonnet-4-5'
+
+    const created = await sessions.create({ location: { directory: '/tmp' } })
+
+    expect(created.model).toEqual({ id: 'claude-sonnet-4-5', providerID: 'anthropic' })
+  })
+
   it('maps prompts, assistant text, and tool results', async () => {
     const sessionId = randomUUID()
     const { gateway, sessions } = service()
