@@ -92,9 +92,12 @@ appear as removable chips.
 The **To** row sets the model and variant for the session. The footer sets the
 active agent. Both change the session immediately.
 
-A harness with no selectable agents (Pi) hides the agent control. When a harness
-offers only model-invoked subagents (Claude Code), the control lists them
-read-only under **Subagents** instead of offering them as the main agent.
+The agent control always stays visible. While a harness loads its agents the
+menu shows a loading state; if the catalog cannot load or comes back empty, the
+menu offers a retry. When a harness offers only model-invoked subagents (Claude
+Code), the control lists them read-only under **Subagents** instead of offering
+them as the main agent. A harness without selectable agents (Pi) opens an empty
+menu with a refresh action.
 
 Models hidden in **Settings → Models** do not appear, and the variant menu is
 hidden when the model has no variants.
