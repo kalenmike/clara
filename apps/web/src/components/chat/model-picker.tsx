@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Check, Cpu, SlidersHorizontal } from 'lucide-react'
-import type { ClaraModel, ClaraSession } from '@clara/api-contract'
+import type { ClaraSession } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
   Command,
@@ -27,8 +27,11 @@ import {
 } from '@clara/ui/components/dropdown-menu'
 import { useModels } from '@/features/catalog/use-catalog'
 import { useSwitchModel } from '@/features/chat/use-chat'
+import { orderModelGroups, type PinnedModel } from '@/features/models/picker-order'
+import { sessionModelState } from '@/features/models/session-model'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import { isModelVisible } from '@/features/models/visibility'
+import { cn } from '@clara/ui/lib/utils'
 
 export function ModelPicker({
   session,
@@ -56,6 +59,31 @@ export function ModelPicker({
   const storedModelHidden = Boolean(
     session?.model && isModelHidden(session.model.providerID, session.model.id)
   )
+  const needsModel =
+    session != null && sessionModelState(session.model, storedModelHidden) !== 'ready'
+  const [pinnedModel, setPinnedModel] = useState<PinnedModel | null>(null)
+  const wasOpen = useRef(false)
+
+  // Capture the selection when the picker opens so choosing a model while it
+  // stays open does not reshuffle the list above the pointer.
+  useLayoutEffect(() => {
+    if (open && !wasOpen.current) {
+      const model = session?.model
+      setPinnedModel(
+        model?.id && model.providerID ? { providerID: model.providerID, modelID: model.id } : null
+      )
+    }
+    wasOpen.current = open
+  }, [open, session?.model])
+
+  const modelLabel = needsModel
+    ? 'Set Model'
+    : (currentModel?.name ?? session?.model?.id ?? 'default')
+  const title = needsModel
+    ? 'Choose a model before sending'
+    : currentModel
+      ? `${currentModel.providerID}/${currentModel.modelID}`
+      : undefined
 
   return (
     <>
@@ -64,21 +92,29 @@ export function ModelPicker({
         variant="ghost"
         size="sm"
         onClick={() => onOpenChange(true)}
-        title={currentModel ? `${currentModel.providerID}/${currentModel.modelID}` : undefined}
-        className="max-w-40 min-w-0 shrink gap-1.5 max-md:h-11 max-md:px-3 max-md:text-sm sm:max-w-56"
+        title={title}
+        className={cn(
+          'max-w-40 min-w-0 shrink gap-1.5 max-md:h-11 max-md:px-3 max-md:text-sm sm:max-w-56',
+          needsModel && 'text-destructive hover:text-destructive'
+        )}
       >
-        <Cpu className="size-3.5 text-muted-foreground max-md:size-5" />
-        <span className="truncate text-xs">
-          {storedModelHidden ? 'No model' : (currentModel?.name ?? session?.model?.id ?? 'default')}
-        </span>
+        <Cpu
+          className={cn(
+            'size-3.5 text-muted-foreground max-md:size-5',
+            needsModel && 'text-destructive'
+          )}
+        />
+        <span className="truncate text-xs">{modelLabel}</span>
       </Button>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="overflow-hidden p-0 sm:max-w-xl">
           <DialogHeader className="px-4 pt-4">
             <DialogTitle>Switch model</DialogTitle>
             <DialogDescription>
-              {storedModelHidden
-                ? 'The current model is hidden. Pick a visible model to continue.'
+              {needsModel
+                ? storedModelHidden
+                  ? 'The current model is hidden. Pick a visible model to continue.'
+                  : 'No model is set for this session. Pick one before sending.'
                 : `${models.length} visible ${models.length === 1 ? 'model' : 'models'}`}
             </DialogDescription>
           </DialogHeader>
@@ -90,7 +126,7 @@ export function ModelPicker({
                   ? 'No visible models. Enable one in Settings → Models.'
                   : 'No models found.'}
               </CommandEmpty>
-              {groupModels(models).map((group) => (
+              {orderModelGroups(models, pinnedModel).map((group) => (
                 <CommandGroup key={group.provider} heading={group.provider}>
                   {group.models.map((model) => (
                     <CommandItem
@@ -183,16 +219,4 @@ export function VariantPicker({
       </DropdownMenuContent>
     </DropdownMenu>
   )
-}
-
-function groupModels(models: ClaraModel[]) {
-  const groups = new Map<string, ClaraModel[]>()
-  for (const model of models) {
-    const list = groups.get(model.providerID) ?? []
-    list.push(model)
-    groups.set(model.providerID, list)
-  }
-  return Array.from(groups.entries())
-    .map(([provider, items]) => ({ provider, models: items }))
-    .sort((a, b) => a.provider.localeCompare(b.provider))
 }
