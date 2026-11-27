@@ -10,13 +10,16 @@ sidebar_position: 7
 
 The composer's **To** row opens the model picker. It lists only models the server
 has enabled and that you have not hidden. Choosing a model changes the session
-immediately. If the model has variants, the variant menu appears beside it.
+immediately. If the model has variants, the variant menu appears beside it. When
+the session already has a model, the picker opens with that model's provider at
+the top and the model first in its group; choosing another model does not
+reshuffle the open list.
 
 A new session inherits the model of the most recent active session in the
-workspace you start it in. A workspace that has no earlier session starts on the
-harness's own default; a model from another workspace is not carried over. A
-model hidden for that harness in Settings is not inherited either; the new
-session starts on the harness default.
+workspace you start it in. A workspace with no earlier session asks the harness
+for its default model when the session is created and shows that model in the
+composer. A model from another workspace is not carried over, and a model hidden
+for that harness in Settings is not inherited either.
 
 ## Hide models and providers
 
@@ -35,9 +38,9 @@ Open **Settings → Models**.
 Each model row shows capabilities, context and output limits, modalities, cost,
 cache prices, family, release date, status, and variants.
 
-If the open session is stored on a hidden model, the composer shows **No model**
-and Send stays disabled until you pick a visible one. Picking a model does not
-change the stored session history.
+If the open session has no model or is stored on a hidden model, the composer
+shows **Set Model** in red and Send stays disabled until you pick a visible one.
+Picking a model does not change the stored session history.
 
 ## Read usage
 
