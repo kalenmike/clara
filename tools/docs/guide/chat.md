@@ -23,15 +23,17 @@ harness that owns the session.
 The arrows at the left edge step through messages; double-press to jump to the
 newest output or the top of the loaded history.
 
-When a session moves to another folder, a compact system row names the new
-folder. A long path shortens from the start so the final folder stays readable,
-and hovering shows the full path.
+System notices use the same layout as messages, with a category where the
+sender name usually sits: **Announcement**, **Navigation**, **Confirmation**,
+**Plan**, **Questions**, **Skill**, **Model**, or **Compaction**. When a session
+moves to another folder, a **Navigation** row names the new folder. Each row
+shows the first line of its message and expands to the full text.
 
 ## Show internal work
 
 Internal output is hidden by default. Use the eye control in the thread header to
-show reasoning, tool calls, shell commands, and system reminders. Tool cards
-expand to show input, output, duration, and status.
+show reasoning, tool calls, shell commands, and **Announcement** reminders. Tool
+cards expand to show input, output, duration, and status.
 
 Token and cost totals from hidden steps roll into the next visible reply, so
 turning internal output off does not lose usage. A turn that ends on hidden work
@@ -54,8 +56,8 @@ Agent questions appear as cards in the composer. Select the card, fill the
 fields, and send. You can answer alone, add a message, or send a message and let
 the form be answered with it. **Skip** cancels the selected form.
 
-Answers appear in the thread as a compact system row, not as a message you
-typed.
+Answers appear in the thread as a **Questions** system row, not as a message you
+typed. Expand it to read the questions and answers.
 
 ## Steer, queue, or save
 
