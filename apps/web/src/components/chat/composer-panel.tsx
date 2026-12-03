@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ClaraProjectWorkspace, ClaraSession } from '@clara/api-contract'
 import { Composer } from '@/components/chat/composer'
+import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
 import { ComposerTabStrip } from '@/components/chat/composer-tab-strip'
 import { useComposer } from '@/features/chat/composer-provider'
 import { autoHideComposerMode } from '@/features/chat/composer-layout'
@@ -24,24 +26,43 @@ const COMPOSER_SHAPE_MS = 150
 export function ComposerPanel({
   harnessID,
   onDone,
+  onSwitchDraftWorkspace,
 }: {
   harnessID?: string
   /** Called after the session on screen is archived or deleted. */
   onDone: () => void
+  onSwitchDraftWorkspace?: (
+    session: ClaraSession,
+    workspace: ClaraProjectWorkspace,
+    selection: HarnessModelSelection
+  ) => void
 }) {
   const { selectedSessionID } = useComposer()
   if (!selectedSessionID) return null
-  return <ConnectedComposer sessionID={selectedSessionID} harnessID={harnessID} onDone={onDone} />
+  return (
+    <ConnectedComposer
+      sessionID={selectedSessionID}
+      harnessID={harnessID}
+      onDone={onDone}
+      onSwitchDraftWorkspace={onSwitchDraftWorkspace}
+    />
+  )
 }
 
 function ConnectedComposer({
   sessionID,
   harnessID,
   onDone,
+  onSwitchDraftWorkspace,
 }: {
   sessionID: string
   harnessID?: string
   onDone: () => void
+  onSwitchDraftWorkspace?: (
+    session: ClaraSession,
+    workspace: ClaraProjectWorkspace,
+    selection: HarnessModelSelection
+  ) => void
 }) {
   const {
     mode,
@@ -104,6 +125,13 @@ function ConnectedComposer({
   const handleDraftChange = useCallback(
     (draft: ComposerDraft) => setDraft(sessionID, draft),
     [sessionID, setDraft]
+  )
+
+  const handleSwitchDraftWorkspace = useCallback(
+    (workspace: ClaraProjectWorkspace, selection: HarnessModelSelection) => {
+      if (session) onSwitchDraftWorkspace?.(session, workspace, selection)
+    },
+    [onSwitchDraftWorkspace, session]
   )
 
   const handleSent = useCallback(() => {
@@ -248,6 +276,7 @@ function ConnectedComposer({
           onSent={handleSent}
           onDone={handleDone}
           onCycleAgent={cycleAgent}
+          onSwitchDraftWorkspace={handleSwitchDraftWorkspace}
         />
       </div>
     </section>

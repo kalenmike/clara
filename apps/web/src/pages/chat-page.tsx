@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import type {
+  ClaraProjectWorkspace,
+  ClaraSession,
   ClaraSessionInboxUser,
   ClaraSessionMessageAssistant,
   ClaraSessionMessage,
@@ -18,6 +21,7 @@ import { EmptySessionView } from '@/components/chat/empty-session-view'
 import { MessageList } from '@/components/chat/message-list'
 import { PermissionPanel } from '@/components/chat/permission-panel'
 import { ComposerPanel } from '@/components/chat/composer-panel'
+import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
 import { SessionStatsBar } from '@/components/chat/session-stats-bar'
 import { MobileActionsRow } from '@/components/layout/mobile-actions'
 import { SidePanel } from '@/components/layout/side-panel'
@@ -27,7 +31,7 @@ import { useAgents, useModels } from '@/features/catalog/use-catalog'
 import { ComposerProvider, useComposer } from '@/features/chat/composer-provider'
 import { inboxDraftToMessage, mergeSessionMessages } from '@/features/chat/session-messages'
 import { buildTimeline } from '@/features/chat/timeline'
-import { useDiscardEmptyDraft } from '@/features/chat/use-discard-empty-draft'
+import { discardEmptyDraft, useDiscardEmptyDraft } from '@/features/chat/use-discard-empty-draft'
 import { estimateStepCost } from '@/features/cost/estimate'
 import { useCostDisplay } from '@/features/cost/use-cost-display'
 import {
@@ -64,6 +68,7 @@ import {
   readLastWorkspace,
   readShowInternal,
   readSidePanelTab,
+  saveDraft,
   saveShowInternal,
   saveSidePanelTab,
   type SidePanelTab,
@@ -82,7 +87,8 @@ function ChatPageContent() {
   const { projectId, sessionId } = useParams<{ projectId: string; sessionId: string }>()
   const navigate = useNavigate()
   const location = useLocation()
-  const { status } = useClaraConnection()
+  const queryClient = useQueryClient()
+  const { client, status } = useClaraConnection()
   const { singular, lowerSingular, lowerPlural } = useSessionWording()
   const inboxMonitor = useInboxMonitor()
   const { setTheme, resolvedTheme } = useTheme()
@@ -118,7 +124,7 @@ function ChatPageContent() {
   const busy = snapshot.status.type !== 'idle'
   const [showInternal, setShowInternal] = useState(readShowInternal)
   const [scrollToEndRequest, setScrollToEndRequest] = useState(0)
-  const { open: openComposer, draftState, lastSent } = useComposer()
+  const { open: openComposer, draftState, lastSent, draftFor, setDraft, closeTab } = useComposer()
   const storedHasLocalDraft = useMemo(
     () => (sessionId ? readDraft(sessionId).trim().length > 0 : false),
     [sessionId]
@@ -269,6 +275,40 @@ function ChatPageContent() {
     })
     clearComposeState()
   }, [clearComposeState, composeState, location.key, openComposer, projectId, sessionId])
+
+  const switchDraftWorkspace = useCallback(
+    async (
+      source: ClaraSession,
+      targetWorkspace: ClaraProjectWorkspace,
+      selection: HarnessModelSelection
+    ) => {
+      const draft = draftFor(source.id) ?? { text: readDraft(source.id), files: [] }
+      const created = await startSession(targetWorkspace, {
+        projectID: source.projectID && source.projectID !== 'global' ? source.projectID : projectId,
+        model: { id: selection.modelID, providerID: selection.providerID },
+        draftText: draft.text,
+        draftFiles: draft.files,
+      })
+      if (!created) {
+        toast.error('Could not switch harness', {
+          description: 'The draft is unchanged. Try again.',
+        })
+        return
+      }
+
+      saveDraft(source.id, '')
+      setDraft(source.id, { text: '', files: [] })
+      // The route owns the current tab until navigation settles, so close it on
+      // the next task after the replacement session becomes current.
+      window.setTimeout(() => closeTab(source.id), 0)
+      if (!client) return
+      const discarded = await discardEmptyDraft(client, source.id, () => true)
+      if (discarded === 'deleted') {
+        void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+      }
+    },
+    [client, closeTab, draftFor, projectId, queryClient, setDraft, startSession]
+  )
 
   const advanceInbox = useCallback(() => {
     if (inboxMonitor.active) inboxMonitor.advance(sessionId)
@@ -507,7 +547,11 @@ function ChatPageContent() {
               </>
             )}
 
-            <ComposerPanel harnessID={harnessID} onDone={handleComposerDone} />
+            <ComposerPanel
+              harnessID={harnessID}
+              onDone={handleComposerDone}
+              onSwitchDraftWorkspace={switchDraftWorkspace}
+            />
           </div>
         </div>
 
