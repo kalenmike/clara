@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { useParams } from 'react-router'
 import { Loader2, Plus } from 'lucide-react'
 import { harnessHostSummary } from '@clara/shared-types'
 import { EmptySessionView } from '@/components/chat/empty-session-view'
@@ -13,13 +14,17 @@ import { useClaraConnection } from '@clara/sdk-react'
 
 export function HomePage() {
   const { status } = useClaraConnection()
+  const { projectId } = useParams<{ projectId?: string }>()
   const { lowerSingular } = useSessionWording()
   const projectsQuery = useProjects()
   const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data])
   const last = readLastProject()
   const project = useMemo(
-    () => findProject(projects, last) ?? projects[0] ?? null,
-    [last, projects]
+    () =>
+      projectId
+        ? findProject(projects, projectId)
+        : (findProject(projects, last) ?? projects[0] ?? null),
+    [last, projectId, projects]
   )
   const lastWorkspaceID = project ? readLastWorkspace(project.id) : null
   const workspaceTarget = useMemo(
@@ -49,6 +54,14 @@ export function HomePage() {
   }
 
   if (!project) {
+    if (projectId) {
+      return (
+        <EmptySessionView
+          title="Project not found"
+          description="It may have been removed from the server."
+        />
+      )
+    }
     return (
       <EmptySessionView
         title="No projects yet"
