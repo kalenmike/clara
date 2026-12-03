@@ -10,7 +10,7 @@ export type PromptFile = {
 import { saveLastAgent } from '@/features/agents/default-agent'
 import { chatStore, type ChatSnapshot } from '@clara/sdk'
 import { withLocationRecovery } from '@/features/chat/location-recovery'
-import { unsnoozeSessionOnEngage } from '@/features/sessions/unsnooze'
+import { clearSessionMailboxOnEngage } from '@/features/sessions/engage'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 
@@ -113,7 +113,7 @@ export function useSendPrompt(sessionID: string) {
       delivery?: 'steer' | 'queue'
       resume?: boolean
     }) => {
-      await unsnoozeSessionOnEngage(client!, queryClient, sessionID)
+      await clearSessionMailboxOnEngage(client!, queryClient, sessionID)
       return withLocationRecovery({ client: client!, queryClient, sessionID }, () =>
         client!.session.prompt({
           sessionID,
@@ -165,7 +165,7 @@ export function useSendSynthetic(sessionID: string) {
       delivery?: 'steer' | 'queue'
       resume?: boolean
     }) => {
-      await unsnoozeSessionOnEngage(client!, queryClient, sessionID)
+      await clearSessionMailboxOnEngage(client!, queryClient, sessionID)
       return withLocationRecovery({ client: client!, queryClient, sessionID }, () =>
         client!.session.synthetic({
           sessionID,
@@ -194,7 +194,7 @@ export function useSaveDraft(sessionID: string) {
 
   return useMutation({
     mutationFn: async (input: { text: string; files?: PromptFile[]; title?: string }) => {
-      await unsnoozeSessionOnEngage(client!, queryClient, sessionID)
+      await clearSessionMailboxOnEngage(client!, queryClient, sessionID)
       await withLocationRecovery({ client: client!, queryClient, sessionID }, () =>
         client!.session.prompt({
           sessionID,
@@ -236,7 +236,7 @@ export function useRunCommand(sessionID: string) {
       files?: PromptFile[]
       delivery?: 'steer' | 'queue'
     }) => {
-      await unsnoozeSessionOnEngage(client!, queryClient, sessionID)
+      await clearSessionMailboxOnEngage(client!, queryClient, sessionID)
       return withLocationRecovery({ client: client!, queryClient, sessionID }, () =>
         client!.session.command({
           sessionID,
