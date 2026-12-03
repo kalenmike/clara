@@ -1,7 +1,19 @@
 import { hostname as osHostname } from 'node:os'
 import type { PairedAdapterStatus } from '@clara/hub-server/status'
-import type { RunnerConsumer, RunnerSnapshot } from '@clara/runner'
+import {
+  deviceLogPath,
+  liveConsumers,
+  readDeviceLock,
+  readDisabled,
+  readManagedRunner,
+  type DeviceLock,
+  type ManagedRunner,
+  type RunnerConsumer,
+  type RunnerSnapshot,
+} from '@clara/runner'
 import type { AdapterListEntry } from './adapters.ts'
+import type { ClaraPaths } from '../paths.ts'
+import { readHubRunnerControl, type HubRunnerControl } from '../runner/hub-control.ts'
 import type { EngineRunnerReport } from '../state/runner.ts'
 import { version } from '../version.ts'
 import { bold, dim } from '../ui/color.ts'
@@ -41,6 +53,37 @@ export type LocalDeviceStatus = {
   consumers: readonly RunnerConsumer[]
   hubEnabled: boolean
   engineReachable: boolean
+}
+
+/** Device, consumer, and hub control fields shared by every `status --json` role. */
+export function statusDeviceJson(
+  engine: EngineRunnerReport,
+  paired: readonly PairedAdapterStatus[],
+  local: LocalDeviceStatus,
+  paths: ClaraPaths,
+  env: NodeJS.ProcessEnv = process.env
+): {
+  devices: DeviceStatusRow[]
+  consumers: RunnerConsumer[]
+  device: {
+    managed: ManagedRunner | null
+    lock: DeviceLock | null
+    disabled: string[]
+    log: string
+  }
+  hub: HubRunnerControl
+} {
+  return {
+    devices: deviceStatusRows(engine, paired, local),
+    consumers: liveConsumers(env),
+    device: {
+      managed: readManagedRunner(env) ?? null,
+      lock: readDeviceLock(env) ?? null,
+      disabled: readDisabled(env),
+      log: deviceLogPath(env),
+    },
+    hub: readHubRunnerControl(paths, env),
+  }
 }
 
 /** Pair every adapter the hub knows with local installs it does not cover. */
