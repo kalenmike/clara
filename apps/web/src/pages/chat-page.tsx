@@ -40,7 +40,7 @@ import { useAgents, useModels } from '@/features/catalog/use-catalog'
 import { ComposerProvider, useComposer } from '@/features/chat/composer-provider'
 import { inboxDraftToMessage, mergeSessionMessages } from '@/features/chat/session-messages'
 import { buildTimeline } from '@/features/chat/timeline'
-import { discardEmptyDraft, useDiscardEmptyDraft } from '@/features/chat/use-discard-empty-draft'
+import { useDiscardEmptyDraft } from '@/features/chat/use-discard-empty-draft'
 import { estimateStepCost } from '@/features/cost/estimate'
 import { useCostDisplay } from '@/features/cost/use-cost-display'
 import {
@@ -51,7 +51,6 @@ import {
   useSwitchAgent,
   useSwitchModel,
 } from '@/features/chat/use-chat'
-import { useSessionForms } from '@/features/chat/use-forms'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import {
   laterMessageCount,
@@ -68,6 +67,7 @@ import { harnessSupports } from '@/features/harness/capabilities'
 import { useInboxMonitor } from '@/features/sessions/inbox-monitor'
 import { resolveProjectWorkspaceTarget } from '@/features/projects/project-workspaces'
 import { useHarnesses, useProject } from '@/features/projects/use-projects'
+import { discardEmptyDraft } from '@/features/sessions/empty-draft'
 import { planMessageFork } from '@/features/sessions/fork'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
@@ -140,7 +140,6 @@ function ChatPageContent() {
   useActiveSessionStatus(sessionId ?? '')
   const messagesQuery = useSessionMessages(sessionId ?? '')
   const inboxQuery = useSessionInbox(sessionId ?? '')
-  const formsQuery = useSessionForms(sessionId ?? '')
   const busy = snapshot.status.type !== 'idle'
   const { verbosity, setLevel: setVerbosityLevel } = useVerbosity()
   const [scrollToEndRequest, setScrollToEndRequest] = useState(0)
@@ -230,15 +229,7 @@ function ChatPageContent() {
     session != null &&
     !isArchivedSession(session) &&
     !isSnoozedSession(session)
-  const formCount = formsQuery.data?.length ?? 0
-  useDiscardEmptyDraft({
-    sessionID: sessionId,
-    session,
-    hasConversation: !emptySession,
-    hasLocalDraft,
-    hasRequests: formCount > 0,
-    busy,
-  })
+  useDiscardEmptyDraft(sessionId)
   const { collapsedIDs, allCollapsed, canToggleAll, toggleMessage, toggleAll } =
     useCollapsedMessages(sessionId ?? '', timelineMessages)
   useEffect(() => {
