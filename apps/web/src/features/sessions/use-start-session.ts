@@ -186,7 +186,17 @@ export function useStartSession({
           options?.draftFiles === undefined
 
         if (reuseAllowed) {
-          const reused = await findReusableDraft(client, sessionsQuery.data?.data ?? [])
+          // A cold start has not loaded the list yet. Read it before creating so
+          // an old empty draft is still found instead of adding another one.
+          let projectSessions = sessionsQuery.data?.data
+          if (!projectSessions) {
+            projectSessions = await client.session
+              .list({ project: targetProjectID, archived: false, limit: 50 })
+              .then((response) => response.data)
+              .catch(() => undefined)
+          }
+
+          const reused = await findReusableDraft(client, projectSessions ?? [])
           if (reused) {
             saveLastWorkspace(targetProjectID, target.id)
             await prepareReusedDraft(
