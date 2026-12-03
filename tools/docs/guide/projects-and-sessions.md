@@ -68,22 +68,25 @@ unlinks it from Clara.
 
 ## Work the mailbox
 
-Sessions are grouped into five collapsible sections:
+Sessions are grouped into five sections:
 
-- **Inbox** — needs you.
+- **Inbox** — needs you; always expanded.
 - **Outbox** — the agent is working or still owes a reply.
 - **Drafts** — empty sessions or saved first prompts.
 - **Snoozed** — postponed.
 - **Archived** — finished.
 
-Inbox and Outbox come first. Drafts, Snoozed, and Archived sit at the bottom of
-the sidebar, below a spacer that shrinks as sections open. Expanding a section
-gives it its full height without squeezing the others; when the list is taller
-than the window, one scrollbar moves through all five.
+Inbox and Outbox come first. Inbox is always expanded, so it never hides what
+needs you; the other sections open and close. Drafts, Snoozed, and Archived sit
+at the bottom of the sidebar, below a spacer that shrinks as sections open.
+Expanding a section gives it its full height without squeezing the others; when
+the list is taller than the window, one scrollbar moves through all five. When
+Inbox is empty, it says **Nothing to review**.
 
-The search box filters by title and expands every section while it is active.
-The toggle beside it opens or closes all sections. Archived loads 20 sessions
-at a time; **Load more** at the bottom of the section fetches older ones.
+The search box filters by title and expands every collapsible section while it
+is active. The toggle beside it opens or closes the collapsible sections.
+Archived loads 20 sessions at a time; **Load more** at the bottom of the section
+fetches older ones.
 
 ## Start a session
 
