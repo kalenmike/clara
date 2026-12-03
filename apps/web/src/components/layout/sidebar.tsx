@@ -1064,7 +1064,7 @@ export function SidebarContent({
 
       <nav
         aria-label="Clara"
-        className="flex shrink-0 items-center gap-1 border-t px-2.5 py-2 md:px-2 md:py-1.5"
+        className="flex h-[var(--bottom-bar-height)] shrink-0 items-center gap-1 border-t px-2.5 md:px-2"
       >
         {navItems.map((item) => {
           const Icon = item.icon
