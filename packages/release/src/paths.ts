@@ -14,6 +14,8 @@ export type ClaraPaths = {
   stateFile: string
   supervisorPidFile: string
   stopRequestFile: string
+  controlRequestFile: string
+  controlResultFile: string
 }
 
 export function resolvePaths(env: NodeJS.ProcessEnv = process.env): ClaraPaths {
@@ -35,6 +37,8 @@ export function resolvePaths(env: NodeJS.ProcessEnv = process.env): ClaraPaths {
     stateFile: join(dataDir, 'services.json'),
     supervisorPidFile: join(dataDir, 'supervisor.pid'),
     stopRequestFile: join(dataDir, 'stop.request'),
+    controlRequestFile: join(dataDir, 'control.request'),
+    controlResultFile: join(dataDir, 'control.result'),
   }
 }
 

@@ -99,7 +99,7 @@ export async function runUninstallCommand(args: readonly string[]): Promise<numb
     if (!ok) return 1
   }
 
-  await stopStack(paths, undefined)
+  await stopStack(paths)
   if (readDesktopInstallInfo(paths.configDir)) {
     try {
       uninstallDesktop({
