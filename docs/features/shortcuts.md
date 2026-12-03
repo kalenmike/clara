@@ -4,7 +4,7 @@
 
 Clara mirrors the OpenCode keyboard model so people can drive sessions without
 reaching for the mouse. A leader key covers session, model, agent, and info
-actions; direct keys handle interruption and switching.
+actions; direct keys handle agent cycling, model variants, and sidebar selection.
 
 ## User flow
 
@@ -21,7 +21,7 @@ actions; direct keys handle interruption and switching.
 5. Press Tab or Shift+Tab in the message box to cycle agents without leaving it,
    or use `ctrl+.` / `ctrl+shift+.` anywhere on the chat page.
 6. Press `ctrl+t` to cycle the current model's variants.
-7. Press Escape to interrupt a running agent or close an open menu or dialog.
+7. Press Escape to close an open menu or dialog.
 8. In the sidebar, Shift+Enter on a focused session extends the selection from
    the anchor; Delete or Backspace opens the delete confirmation for the selected
    range.
@@ -31,15 +31,14 @@ actions; direct keys handle interruption and switching.
 1. The leader is `ctrl+x` and expires after 2 seconds. It only starts when
    focus is outside a text field.
 2. Shortcuts do not fire while typing in an input, textarea, or contenteditable
-   element, except agent cycling (`ctrl+.`, Tab in the message box), `ctrl+t`,
-   and Escape. The leader is not available there, so `ctrl+x` keeps its native
-   cut behavior.
+   element, except agent cycling (`ctrl+.`, Tab in the message box) and `ctrl+t`.
+   The leader is not available there, so `ctrl+x` keeps its native cut behavior.
 3. Tab cycles agents while the message box has focus and keeps focus there
    instead of indenting. Tab elsewhere is normal focus traversal, and `ctrl+.`
    cycles agents from anywhere on the chat page.
-4. Escape is always offered to the active menu first; when a reply is in part
-   selection mode it cancels that instead, and the global handler only
-   interrupts when neither consumes it.
+4. Escape is handled by the surface in focus: it closes an open menu or dialog,
+   or cancels an active part selection, and it never interrupts a run. Use the
+   session header's stop button to interrupt.
 5. Shortcuts act on the selected session and project; they do nothing when the
    action has no target.
 6. In the sidebar, Shift+Enter extends a session selection from the anchor, and
@@ -61,13 +60,14 @@ actions; direct keys handle interruption and switching.
 - **Leader then unknown key** — nothing happens; the leader resets.
 - **No project selected** — `n` and `l` are no-ops.
 - **No model variants** — `ctrl+t` is a no-op.
-- **Running agent** — Escape interrupts; when idle it does nothing.
+- **Running agent** — Escape does not interrupt; use the stop button beside the
+  session title.
 - **Menu open in the composer** — Escape closes the menu first, and Tab
   selects the highlighted item instead of cycling agents.
 - **Browser-reserved keys** — the browser may intercept combinations such as
   `ctrl+t` before Clara sees them, depending on platform and focus. Clara leaves
   `ctrl+x` to the browser while a text field has focus.
-- **Dialog open** — Escape closes the dialog instead of interrupting the run.
+- **Dialog open** — Escape closes the dialog.
 - **Part selection active** — Escape cancels the selection and leaves the run
   alone, even while the agent is working.
 - **Shift+Enter in the composer** — inserts a newline; range selection applies
@@ -92,8 +92,6 @@ actions; direct keys handle interruption and switching.
 
 - `ctrl+t` is also the browser's "new tab" shortcut and may not reach Clara in
   some browsers.
-- Escape can both close a menu and interrupt a run when focus is outside the
-  composer; the global handler is intentionally permissive.
 - The theme shortcut toggles between light and dark, keeps the selected color
   theme, and does not cycle through "system".
 - Tab and Shift+Tab cycle agents inside the message box, so the textarea cannot
@@ -123,7 +121,7 @@ actions; direct keys handle interruption and switching.
 | `tab` / `shift+tab`       | Cycle agent in the message box                             |
 | `ctrl+.` / `ctrl+shift+.` | Cycle agent from anywhere                                  |
 | `ctrl+t`                  | Cycle model variant                                        |
-| `escape`                  | Interrupt, close, or cancel                                |
+| `escape`                  | Close a menu or dialog, or cancel a part selection         |
 | `shift+enter`             | Newline in the composer; extend the selected sidebar range |
 | `delete` / `backspace`    | Open bulk delete for selected sidebar sessions             |
 

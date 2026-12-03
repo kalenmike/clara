@@ -78,7 +78,6 @@ function shortcutList(wording: SessionWording): Array<[string, string]> {
     ['tab / shift+tab', 'Cycle agent in the message box'],
     ['ctrl+. / ctrl+shift+.', 'Cycle agent from anywhere'],
     ['ctrl+t', 'Cycle model variant'],
-    ['escape', 'Interrupt or close'],
     ['shift+enter', 'New line'],
   ]
 }

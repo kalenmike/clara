@@ -69,8 +69,8 @@ While a run is active:
 
 ## Stop a run
 
-Use **Stop** or press Escape. Escape first closes an open menu or dialog, then
-cancels a part selection, and only then interrupts the run.
+Use the red stop button in the session header. Escape closes open menus and
+dialogs, but it does not interrupt a run.
 
 ## Finish or continue
 
