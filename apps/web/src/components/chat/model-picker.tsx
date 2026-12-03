@@ -1,11 +1,20 @@
 import { useMemo } from 'react'
-import type { ClaraHarnessConnection, ClaraSession } from '@clara/api-contract'
+import type {
+  ClaraHarnessConnection,
+  ClaraProjectWorkspace,
+  ClaraSession,
+} from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { HarnessIcon } from '@/components/harness/harness-icon'
-import { HarnessModelDialog } from '@/components/chat/harness-model-dialog'
-import { useHarnesses } from '@/features/projects/use-projects'
+import {
+  HarnessModelDialog,
+  type HarnessModelSelection,
+} from '@/components/chat/harness-model-dialog'
+import { useHarnesses, useProject } from '@/features/projects/use-projects'
+import { directoryStartableWorkspaces } from '@/features/projects/project-workspaces'
 import { useModels } from '@/features/catalog/use-catalog'
 import { useSwitchModel } from '@/features/chat/use-chat'
+import { harnessConnectionsForWorkspaces } from '@/features/models/harness-models'
 import { sessionModelState } from '@/features/models/session-model'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import { isModelVisible } from '@/features/models/visibility'
@@ -30,17 +39,26 @@ function sessionHarness(
 export function ModelPicker({
   session,
   harnessID,
+  allowHarnessChange = false,
+  onSwitchDraftWorkspace,
   open,
   onOpenChange,
 }: {
   session: ClaraSession | undefined
   /** The session's harness, so the picker stays locked to that adapter. */
   harnessID?: string
+  /** An unsent, unsaved draft may move to another harness in its directory. */
+  allowHarnessChange?: boolean
+  onSwitchDraftWorkspace?: (
+    workspace: ClaraProjectWorkspace,
+    selection: HarnessModelSelection
+  ) => void
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
   const modelsQuery = useModels(harnessID)
   const harnessesQuery = useHarnesses()
+  const { project } = useProject(allowHarnessChange ? session?.projectID : undefined)
   const switchModel = useSwitchModel(session?.id ?? '')
   const { visibility, isModelHidden } = useModelVisibility(harnessID)
   const models = useMemo(
@@ -58,7 +76,44 @@ export function ModelPicker({
     session != null && sessionModelState(session.model, storedModelHidden) !== 'ready'
   const harness = sessionHarness(harnessesQuery.data ?? [], harnessID)
   const sessionHarnesses = harness ? [harness] : []
-  const allowedHarnessIDs = useMemo(() => new Set(harnessID ? [harnessID] : []), [harnessID])
+  const sessionDirectory = session?.location.directory
+  const draftWorkspaces = useMemo(
+    () => (allowHarnessChange ? directoryStartableWorkspaces(project, sessionDirectory) : []),
+    [allowHarnessChange, project, sessionDirectory]
+  )
+  const draftConnections = useMemo(
+    () => harnessConnectionsForWorkspaces(draftWorkspaces, harnessesQuery.data ?? []),
+    [draftWorkspaces, harnessesQuery.data]
+  )
+  const canChangeHarness =
+    allowHarnessChange && draftWorkspaces.length > 0 && onSwitchDraftWorkspace != null
+  const allowedHarnessIDs = useMemo(
+    () =>
+      new Set(
+        canChangeHarness
+          ? draftWorkspaces.map((workspace) => workspace.harnessID)
+          : harnessID
+            ? [harnessID]
+            : []
+      ),
+    [canChangeHarness, draftWorkspaces, harnessID]
+  )
+  const dialogHarnesses = useMemo(() => {
+    const known = new Map(
+      (harnessesQuery.data ?? []).map((connection) => [connection.harnessID, connection])
+    )
+    if (canChangeHarness) {
+      for (const connection of draftConnections) {
+        if (!known.has(connection.harnessID)) known.set(connection.harnessID, connection)
+      }
+    } else if (harness && !known.has(harness.harnessID)) {
+      known.set(harness.harnessID, harness)
+    }
+    return [...known.values()]
+  }, [canChangeHarness, draftConnections, harness, harnessesQuery.data])
+  const modelHarnesses = canChangeHarness
+    ? draftConnections.filter((connection) => connection.online)
+    : sessionHarnesses
 
   const modelLabel = needsModel
     ? 'Set Model'
@@ -91,28 +146,40 @@ export function ModelPicker({
       <HarnessModelDialog
         open={open}
         onOpenChange={onOpenChange}
-        harnesses={harnessesQuery.data ?? []}
-        modelHarnesses={sessionHarnesses}
+        harnesses={dialogHarnesses}
+        modelHarnesses={modelHarnesses}
         allowedHarnessIDs={allowedHarnessIDs}
         selectedKind={harness?.kind || undefined}
-        lockKind={harness?.kind || undefined}
+        lockKind={canChangeHarness ? undefined : harness?.kind || undefined}
         current={{
           harnessID,
           providerID: session?.model?.providerID,
           modelID: session?.model?.id,
         }}
-        title="Switch model"
+        title={canChangeHarness ? 'Switch harness or model' : 'Switch model'}
         description={
-          needsModel
-            ? storedModelHidden
-              ? 'The current model is hidden. Pick a visible model to continue.'
-              : 'No model is set for this session. Pick one before sending.'
-            : undefined
+          canChangeHarness
+            ? 'Change the harness or model until this draft is sent or saved.'
+            : needsModel
+              ? storedModelHidden
+                ? 'The current model is hidden. Pick a visible model to continue.'
+                : 'No model is set for this session. Pick one before sending.'
+              : undefined
         }
         emptyMessage={
           models.length === 0 ? 'No visible models. Enable one in Settings → Models.' : undefined
         }
         onSelect={(selection) => {
+          if (selection.harnessID !== harnessID) {
+            const workspace = draftWorkspaces.find(
+              (candidate) => candidate.harnessID === selection.harnessID
+            )
+            if (workspace && onSwitchDraftWorkspace) {
+              onSwitchDraftWorkspace(workspace, selection)
+              onOpenChange(false)
+            }
+            return
+          }
           switchModel.mutate(
             {
               id: selection.modelID,

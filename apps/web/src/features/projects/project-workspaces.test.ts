@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraProject, ClaraProjectWorkspace } from '@clara/api-contract'
+import type { ClaraProject, ClaraProjectWorkspace, ClaraSession } from '@clara/api-contract'
 import {
+  directoryStartableWorkspaces,
   isWorkspaceStartable,
+  preferredDirectoryWorkspace,
   projectSessionWorkspaces,
   projectSpansHarnesses,
   resolveProjectWorkspaceTarget,
@@ -45,6 +47,26 @@ function makeProject(
     time: { created: 0, updated: 0, active: 0 },
     ...(defaultWorkspaceID ? { defaultWorkspaceID } : {}),
     workspaces,
+  }
+}
+
+function makeSession(input: {
+  id: string
+  updated: number
+  harnessID: string
+  workspaceID?: string
+  directory: string
+}): ClaraSession {
+  return {
+    id: input.id,
+    harnessID: input.harnessID,
+    ...(input.workspaceID ? { workspaceID: input.workspaceID } : {}),
+    projectID: 'project_1',
+    model: { id: `model-${input.id}`, providerID: 'provider' },
+    cost: 0,
+    tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+    time: { created: 0, updated: input.updated },
+    location: { directory: input.directory },
   }
 }
 
@@ -101,6 +123,115 @@ describe('uniqueWorkspaceDirectories', () => {
     expect(directories[0]?.workspaces.map((workspace) => workspace.id)).toEqual(['linked'])
     expect(directories[0]?.lastUsed).toBeUndefined()
     expect(directories[0]?.preferred.id).toBe('linked')
+  })
+})
+
+describe('directoryStartableWorkspaces', () => {
+  it('keeps only online workspaces that can open the directory', () => {
+    const opencode = makeWorkspace({
+      id: 'opencode',
+      harnessID: 'harness_o',
+      directory: '/work/shared',
+    })
+    const claudeOffline = makeWorkspace({
+      id: 'claude',
+      harnessID: 'harness_c',
+      directory: '/work/shared',
+      online: false,
+    })
+    const elsewhere = makeWorkspace({
+      id: 'elsewhere',
+      harnessID: 'harness_o',
+      directory: '/work/other',
+    })
+
+    expect(
+      directoryStartableWorkspaces(
+        makeProject([opencode, claudeOffline, elsewhere]),
+        '/work/shared'
+      )
+    ).toEqual([opencode])
+  })
+})
+
+describe('preferredDirectoryWorkspace', () => {
+  const startableWorkspaces = () => {
+    const opencode = makeWorkspace({
+      id: 'opencode',
+      harnessID: 'harness_o',
+      directory: '/work/shared',
+    })
+    const claude = makeWorkspace({
+      id: 'claude',
+      harnessID: 'harness_c',
+      directory: '/work/shared',
+    })
+    return [opencode, claude]
+  }
+
+  it('uses the harness from the newest session in the directory', () => {
+    const [opencode, claude] = startableWorkspaces()
+    const directory = uniqueWorkspaceDirectories([opencode, claude])[0]!
+
+    const target = preferredDirectoryWorkspace(directory, [
+      makeSession({
+        id: 'older',
+        updated: 10,
+        harnessID: opencode!.harnessID,
+        workspaceID: opencode!.id,
+        directory: '/work/shared',
+      }),
+      makeSession({
+        id: 'newer',
+        updated: 30,
+        harnessID: claude!.harnessID,
+        workspaceID: claude!.id,
+        directory: '/work/shared',
+      }),
+    ])
+
+    expect(target?.id).toBe('claude')
+  })
+
+  it('keeps the picker when the newest session harness is offline', () => {
+    const opencode = makeWorkspace({
+      id: 'opencode',
+      harnessID: 'harness_o',
+      directory: '/work/shared',
+    })
+    const claudeOffline = makeWorkspace({
+      id: 'claude',
+      harnessID: 'harness_c',
+      directory: '/work/shared',
+      online: false,
+    })
+    const directory = uniqueWorkspaceDirectories([opencode, claudeOffline])[0]!
+
+    const target = preferredDirectoryWorkspace(directory, [
+      makeSession({
+        id: 'newer',
+        updated: 30,
+        harnessID: claudeOffline.harnessID,
+        workspaceID: claudeOffline.id,
+        directory: '/work/shared',
+      }),
+    ])
+
+    expect(target).toBeUndefined()
+  })
+
+  it('falls back to the remembered workspace when the directory has no sessions', () => {
+    const [opencode, claude] = startableWorkspaces()
+    const directory = uniqueWorkspaceDirectories([opencode!, claude!], claude!.id)[0]!
+
+    expect(preferredDirectoryWorkspace(directory, [])?.id).toBe('claude')
+  })
+
+  it('returns undefined without a session history or remembered workspace', () => {
+    const [opencode, claude] = startableWorkspaces()
+    const directory = uniqueWorkspaceDirectories([opencode!, claude!])[0]!
+
+    expect(preferredDirectoryWorkspace(directory, [])).toBeUndefined()
   })
 })
 
