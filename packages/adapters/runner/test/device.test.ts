@@ -13,6 +13,7 @@ import {
   deviceLockPath,
   deviceManagedPidPath,
   deviceRunnerDir,
+  isAlive,
   liveConsumers,
   mergeRunnerDesired,
   readConsumer,
@@ -20,9 +21,9 @@ import {
   readDeviceLock,
   readDisabled,
   readManagedRunner,
-  registerConsumer,
-  releaseConsumer,
   releaseDeviceLock,
+  removeConsumer,
+  stopIdleDeviceRunner,
   writeConsumer,
   writeDisabled,
   writeManagedRunner,
@@ -44,12 +45,12 @@ describe('consumer registry', () => {
     const { env } = tempEnv()
     const entry = consumer({ id: 'adapter:opencode:123', kind: 'adapter', name: 'opencode' })
 
-    registerConsumer(env, entry)
+    writeConsumer(env, entry)
     expect(readConsumer(env, entry.id)).toEqual(entry)
     expect(readConsumers(env)).toEqual([entry])
     expect(existsSync(consumerFilePath(env, entry.id))).toBe(true)
 
-    releaseConsumer(env, entry.id)
+    removeConsumer(env, entry.id)
     expect(readConsumer(env, entry.id)).toBeUndefined()
     expect(readConsumers(env)).toEqual([])
   })
@@ -229,6 +230,33 @@ describe('DeviceRunnerManager', () => {
     } finally {
       await manager.stop()
     }
+  })
+})
+
+describe('stopIdleDeviceRunner', () => {
+  it('stops the managed child when no consumer remains', async () => {
+    const { env } = tempEnv()
+    const child = spawn('sleep', ['60'], { detached: true, stdio: 'ignore' })
+    const pid = track(child.pid)
+    writeManagedRunner(env, { pid, workspaces: [], startedAt: NOW })
+
+    const stopped = await stopIdleDeviceRunner(env)
+
+    expect(stopped).toBe(pid)
+    expect(existsSync(deviceManagedPidPath(env))).toBe(false)
+    expect(isAlive(pid)).toBe(false)
+  })
+
+  it('leaves the child while a live consumer exists', async () => {
+    const { env } = tempEnv()
+    const child = spawn('sleep', ['60'], { detached: true, stdio: 'ignore' })
+    const pid = track(child.pid)
+    writeManagedRunner(env, { pid, workspaces: [], startedAt: NOW })
+    writeConsumer(env, consumer({ id: 'hub', pid: process.pid, updatedAt: Date.now() }))
+
+    expect(await stopIdleDeviceRunner(env)).toBeUndefined()
+    expect(readManagedRunner(env)?.pid).toBe(pid)
+    expect(isAlive(pid)).toBe(true)
   })
 })
 
