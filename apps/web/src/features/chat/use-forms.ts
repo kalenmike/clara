@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { unsnoozeSessionOnEngage } from '@/features/sessions/unsnooze'
+import { clearSessionMailboxOnEngage } from '@/features/sessions/engage'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 
@@ -20,7 +20,7 @@ export function useReplyForm(sessionID: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (input: { formID: string; answer: Record<string, FormAnswerValue> }) => {
-      await unsnoozeSessionOnEngage(client!, queryClient, sessionID)
+      await clearSessionMailboxOnEngage(client!, queryClient, sessionID)
       return client!.session.form.reply({
         sessionID,
         formID: input.formID,
@@ -38,7 +38,7 @@ export function useRejectForm(sessionID: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (input: { formID: string; message?: string }) => {
-      await unsnoozeSessionOnEngage(client!, queryClient, sessionID)
+      await clearSessionMailboxOnEngage(client!, queryClient, sessionID)
       return client!.session.form.cancel({
         sessionID,
         formID: input.formID,

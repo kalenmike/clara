@@ -27,8 +27,9 @@ bulk actions from the right-click menu. The mailbox sections are defined in
 5. **Done** in the composer's send menu archives the session without renaming it
    and returns to the start view, or opens the next Inbox session while Monitor
    Inbox is active. An empty draft offers **Delete empty draft** instead.
-6. Snooze in the chat header postpones a session until it is reopened or engaged.
-   An archived or snoozed session offers **Reopen** in the send menu.
+6. Snooze postpones a session until it is reopened or engaged. Sending a reply,
+   starting work, saving a draft, or answering a request also unarchives it, and
+   an archived or snoozed session still offers **Reopen** in the send menu.
 7. A normal click selects and opens a session. Shift-click or Shift+Enter extends
    the selection from the anchor.
 8. In Clara Desktop, right-click a selection to snooze, archive, or delete it
@@ -53,12 +54,13 @@ bulk actions from the right-click menu. The mailbox sections are defined in
    `archived` timestamp, and snooze state only from `metadata.snoozed`.
 5. Snoozed sessions leave Inbox, Outbox, and Drafts. Sending a reply, starting
    work, requesting a plan, running a command, saving a draft, or answering a
-   permission or question clears the snooze marker first. Snoozed sessions do not
-   trigger desktop notifications, inbox sounds, or Monitor Inbox.
-6. **Reopen** clears the archived flag and any snooze metadata and leaves the
-   title untouched. It is available while the composer is idle and the session is
-   archived or snoozed; the chat header's more menu offers it on an archived
-   session regardless of run state.
+   permission or question clears the snooze marker. The same actions clear an
+   archive marker first, so an archived session that resumes work returns to
+   Inbox or Outbox. Snoozed sessions do not trigger desktop notifications, inbox
+   sounds, or Monitor Inbox.
+6. **Reopen** clears the archived flag and any snooze metadata without changing
+   the title. It works while idle; the header's more menu offers it on an
+   archived session regardless of run state, without starting a new turn.
 7. A normal click opens a session and makes its row the anchor. Shift-click or
    Shift+Enter selects the inclusive rendered range from the anchor in section
    order (Inbox, Drafts, Outbox, Snoozed, Archived); collapsed sections contribute
@@ -134,8 +136,8 @@ bulk actions from the right-click menu. The mailbox sections are defined in
   a 60-second grace period.
 - Done: `client.session.update({ sessionID, archived: true })`; Reopen clears
   `archived` and any snooze metadata.
-- Snooze: `client.session.update` with merged `metadata.snoozed`; unsnooze goes
-  through `src/features/sessions/unsnooze.ts`.
+- Mailbox state: `client.session.update` with merged `metadata.snoozed` or the
+  `archived` flag; `src/features/sessions/engage.ts` clears both on engage.
 - Selection: `selectRange` and `pruneSelection` in
   `src/features/sessions/session-selection.ts`.
 - Bulk actions: `runSessionAction` in
