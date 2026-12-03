@@ -231,9 +231,9 @@ The hub applies:
 - 1200 frames/s and 8 MiB/s for an adapter identity, with 1200-frame and 16 MiB
   bursts.
 - A 2 MiB frame cap (the relay's 128 KiB cap remains the outer relay limit).
-- 32 live connections per browser identity, 8 per adapter identity.
+- 64 live connections per browser identity, 8 per adapter identity.
 - 256 concurrent requests per browser identity, 512 per adapter identity.
-- 64 live sessions per transport, 10 hellos per 10 seconds per connection and
+- 64 live sessions per transport, 10 hellos per 10 seconds per connection, 64
   per identity, and the existing 90-second idle sweep.
 
 Limits are configurable through a typed policy and a validated
