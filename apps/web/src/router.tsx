@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, replace } from 'react-router'
+import { createBrowserRouter, Navigate, useParams } from 'react-router'
 import { ConnectionSplash } from '@/components/connect/connection-splash'
 import { RouteError } from '@/components/errors/route-error'
 import { AppShell } from '@/components/layout/app-shell'
@@ -25,8 +25,11 @@ const labRoute = isDesktop
  * Old project URLs stay valid as bookmarks and notification targets. Projects
  * now live under Settings, so send both the list and a project to its tab.
  */
-function projectRedirect(projectID: string | undefined) {
-  return replace(projectID ? settingsProjectPath(projectID) : SETTINGS_PROJECTS_PATH)
+function ProjectRedirect() {
+  const { projectId } = useParams<{ projectId: string }>()
+  return (
+    <Navigate to={projectId ? settingsProjectPath(projectId) : SETTINGS_PROJECTS_PATH} replace />
+  )
 }
 
 /**
@@ -67,10 +70,7 @@ export const router = createBrowserRouter([
     HydrateFallback: () => <ConnectionSplash label="Loading settings…" />,
   },
   { path: '/projects', element: <Navigate to={SETTINGS_PROJECTS_PATH} replace /> },
-  {
-    path: '/p/:projectId',
-    loader: ({ params }) => projectRedirect(params.projectId),
-  },
+  { path: '/p/:projectId', element: <ProjectRedirect /> },
   {
     element: <AppShell />,
     errorElement: <RouteError />,
