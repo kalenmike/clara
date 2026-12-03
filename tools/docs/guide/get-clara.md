@@ -105,9 +105,12 @@ spinner are disabled automatically when the output is not a terminal.
 Below the services, `clara status` lists every paired adapter, including
 adapters on other machines, with its version, platform, runtime, and state. A
 remote adapter shows its host, and a container adapter shows the container
-runtime. Each script runner appears on its own row with its state, runtime,
-version, platform, pid, uptime, and workspace. The local shared runner is the
-`shared` row, whether it is running or stopped.
+runtime. The adapter row also shows the machine runner's state and its workspace
+count. Each script runner appears on its own row with its state, runtime,
+version, platform, pid, uptime, and workspace count. Workspace paths are not
+printed; use `clara runner status` or `clara runner status --json` when you need
+them. The local shared runner is shown on the hub service row instead of as a
+separate runner row.
 
 `clara stop` stops every service within a bounded window and names any service
 that refused to stop; run it again to retry the pids it kept. An interrupted
