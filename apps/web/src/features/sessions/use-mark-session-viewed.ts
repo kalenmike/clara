@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import type { ClaraSession } from '@clara/api-contract'
 import { isSessionUnread } from '@/features/sessions/session-unread'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 
 function isViewing(): boolean {
   return (
@@ -15,7 +15,7 @@ function isViewing(): boolean {
  * changes can safely retry.
  */
 export function useMarkSessionViewed(session: ClaraSession | undefined): void {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const sessionID = session?.id
   const idle = session?.time.idle
   const unread = session ? isSessionUnread(session) : false

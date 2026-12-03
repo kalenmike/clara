@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ClaraApiError } from '@clara/api-client'
 import type { SessionMailboxSignals } from '@clara/shared-types'
-import type { ClaraClient } from '@/lib/client'
+import type { ClaraClient } from '@clara/sdk'
 import { SESSION_SIGNAL_BATCH_SIZE, loadSessionMailboxSignals } from './session-mailbox-signals'
 
 const signals = (last: SessionMailboxSignals['last']): SessionMailboxSignals => ({

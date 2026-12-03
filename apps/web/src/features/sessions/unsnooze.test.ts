@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ClaraSession } from '@clara/api-contract'
-import type { ClaraClient } from '@/lib/client'
-import { queryKeys } from '@/lib/query-keys'
+import type { ClaraClient } from '@clara/sdk'
+import { queryKeys } from '@clara/sdk'
 import { unsnoozeSessionOnEngage } from './unsnooze'
 
 function harness(metadata: ClaraSession['metadata']) {

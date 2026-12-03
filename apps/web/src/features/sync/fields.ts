@@ -55,17 +55,11 @@ import {
   saveLastProject,
   saveTheme,
 } from '@/lib/storage'
+import type { ClaraSyncField } from '@clara/sdk'
 import type { SyncCategory } from './categories'
 import type { SyncStandalone } from './standalone'
 
-export type SyncField = {
-  /** The key stored in the server namespace. */
-  key: string
-  /** The canonical syncable value, or null when this client has no usable value. */
-  read: () => string | null
-  /** Apply a server value. False means the value was invalid and was not applied. */
-  apply: (value: string) => boolean
-}
+export type SyncField = ClaraSyncField
 
 export type SyncFieldOverrides = {
   /** Applies the light/dark/system mode through next-themes. */

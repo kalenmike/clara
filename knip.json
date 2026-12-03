@@ -31,6 +31,17 @@
     "packages/ui": {
       "project": ["src/**/*.{ts,tsx}"]
     },
+    "packages/client/sdk": {
+      "project": ["src/**/*.ts", "test/**/*.ts"],
+      "ignoreDependencies": ["zod"]
+    },
+    "packages/client/sdk-react": {
+      "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"]
+    },
+    "examples/minimal-client": {
+      "entry": ["index.html"],
+      "project": ["src/**/*.ts"]
+    },
     "tools/docs": {
       "entry": ["src/clientModules/**/*.ts", "src/pages/**/*.tsx", "src/theme/**/*.tsx"],
       "project": ["*.ts", "src/**/*.{ts,tsx}"],

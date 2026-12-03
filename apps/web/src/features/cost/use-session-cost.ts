@@ -1,6 +1,6 @@
 import type { ClaraSession } from '@clara/api-contract'
 import { useModels } from '@/features/catalog/use-catalog'
-import type { ChatSnapshot } from '@/features/chat/chat-store'
+import type { ChatSnapshot } from '@clara/sdk'
 import {
   estimateSessionCost,
   latestAssistantModel,

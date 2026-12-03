@@ -4,10 +4,10 @@ import type { ClaraSession } from '@clara/api-contract'
 import { useComposer } from '@/features/chat/composer-provider'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
-import type { ClaraClient } from '@/lib/client'
-import { queryKeys } from '@/lib/query-keys'
+import type { ClaraClient } from '@clara/sdk'
+import { queryKeys } from '@clara/sdk'
 import { readDraft } from '@/lib/storage'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 
 /** Wait out StrictMode's mount/unmount probe before a real discard. */
 const DISCARD_DELAY_MS = 250
@@ -70,7 +70,7 @@ export async function discardEmptyDraft(
  * the route changes, then rechecks the live composer before writing.
  */
 export function useDiscardEmptyDraft(status: EmptyDraftStatus) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   const { draftState, closeTab } = useComposer()
 

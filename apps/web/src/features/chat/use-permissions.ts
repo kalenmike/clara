@@ -7,15 +7,15 @@ import type {
 } from '@clara/api-contract'
 import { unsnoozeSessionOnEngage } from '@/features/sessions/unsnooze'
 import { harnessLocation, useHarnessScope } from '@/features/harness/harness-scope'
-import { queryKeys } from '@/lib/query-keys'
-import { useConnection } from '@/providers/connection-provider'
+import { queryKeys } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
 
 export function usePendingPermissions(
   directory: string | undefined,
   harnessID?: string,
   options?: { enabled?: boolean }
 ) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const scope = useHarnessScope()
   const target = harnessID ?? scope
   return useQuery({
@@ -34,7 +34,7 @@ export function usePendingPermissions(
 export function useWorkspacePendingPermissions(
   workspaces: readonly ClaraProjectWorkspace[] | undefined
 ) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const targets = useMemo(() => {
     const seen = new Set<string>()
     const next: Array<{ directory: string; harnessID: string }> = []
@@ -67,7 +67,7 @@ export function useWorkspacePendingPermissions(
 }
 
 export function useReplyPermission() {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (input: {

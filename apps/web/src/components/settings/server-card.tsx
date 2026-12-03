@@ -13,19 +13,19 @@ import {
 import { Separator } from '@clara/ui/components/separator'
 import { harnessHostSummary } from '@clara/shared-types'
 import { useHarnesses } from '@/features/projects/use-projects'
-import { connectionUrl } from '@/lib/client'
-import { useConnection } from '@/providers/connection-provider'
-import { useEventStream } from '@/providers/event-provider'
-import { usePush } from '@/providers/push-provider'
+import { connectionUrl } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
+import { useClaraEvents } from '@clara/sdk-react'
+import { useClaraPush } from '@clara/sdk-react'
 
 export function ServerCard({ simplified }: { simplified: boolean }) {
   const navigate = useNavigate()
   const { config, hub, disconnect, reconnect, reconnecting, reconnectError, relayStatus } =
-    useConnection()
+    useClaraConnection()
   const harnessesQuery = useHarnesses()
   const harnesses = harnessesQuery.data ?? []
-  const { state: streamState, lastError } = useEventStream()
-  const push = usePush()
+  const { state: streamState, lastError } = useClaraEvents()
+  const push = useClaraPush()
 
   const signOut = async () => {
     await push.disable()

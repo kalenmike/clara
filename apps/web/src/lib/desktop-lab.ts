@@ -1,4 +1,4 @@
-import type { ClientControl } from '@/lib/client'
+import type { ClientControl } from '@clara/sdk'
 import { isDesktop } from '@/lib/runtime'
 
 /**

@@ -1,6 +1,6 @@
 import { ATTENTION_LABELS, type AttentionKind } from './attention'
 import { nativeNotificationsAvailable, showNativeNotification } from './native'
-import { getServiceWorkerRegistration } from './push'
+import { getServiceWorkerRegistration } from '@clara/sdk/browser'
 
 export type NotificationPermissionState = NotificationPermission | 'unsupported'
 

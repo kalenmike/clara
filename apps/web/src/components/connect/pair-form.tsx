@@ -4,7 +4,7 @@ import type { PairingPayload } from '@clara/shared-types'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
-import type { RelayTransportStatus } from '@/lib/transport/relay'
+import type { RelayTransportStatus } from '@clara/sdk'
 
 export function PairForm({
   value,

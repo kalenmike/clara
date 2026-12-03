@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ClaraProject } from '@clara/api-contract'
 import type { ClaraProjectDeleteInput, ClaraProjectUpdateInput } from '@clara/api-client'
-import { queryKeys } from '@/lib/query-keys'
-import { useConnection } from '@/providers/connection-provider'
+import { queryKeys } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
 
 export function useProjects() {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   return useQuery({
     queryKey: queryKeys.projects,
     queryFn: () => client!.project.list(),
@@ -15,7 +15,7 @@ export function useProjects() {
 }
 
 export function useArchivedProjects() {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   return useQuery({
     queryKey: queryKeys.archivedProjects,
     queryFn: () => client!.project.list({ archived: true }),
@@ -25,7 +25,7 @@ export function useArchivedProjects() {
 }
 
 export function useHarnesses() {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   return useQuery({
     queryKey: queryKeys.harnesses,
     queryFn: () => client!.harness.list(),
@@ -37,7 +37,7 @@ export function useHarnesses() {
 }
 
 export function useAvailableProjects(harnessID: string | undefined) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   return useQuery({
     queryKey: queryKeys.projectAvailable(harnessID),
     queryFn: () => client!.project.available({ harnessID: harnessID! }),
@@ -77,7 +77,7 @@ function useInvalidateProjects() {
 }
 
 export function useCreateProject() {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const invalidate = useInvalidateProjects()
   return useMutation({
     mutationFn: (input: {
@@ -91,7 +91,7 @@ export function useCreateProject() {
 }
 
 export function useUpdateProject(projectID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const invalidate = useInvalidateProjects()
   return useMutation({
     mutationFn: (patch: Omit<ClaraProjectUpdateInput, 'projectID'>) =>
@@ -101,7 +101,7 @@ export function useUpdateProject(projectID: string) {
 }
 
 export function useArchiveProject(projectID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const invalidate = useInvalidateProjects()
   return useMutation({
     mutationFn: (archived: boolean) =>
@@ -111,7 +111,7 @@ export function useArchiveProject(projectID: string) {
 }
 
 export function useDeleteProject(projectID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const invalidate = useInvalidateProjects()
   return useMutation({
     mutationFn: (mode: NonNullable<ClaraProjectDeleteInput['mode']> = 'propagate') =>
@@ -121,7 +121,7 @@ export function useDeleteProject(projectID: string) {
 }
 
 export function useAddProjectWorkspace(projectID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const invalidate = useInvalidateProjects()
   return useMutation({
     mutationFn: (input: { harnessID: string; directory: string; label?: string }) =>
@@ -131,7 +131,7 @@ export function useAddProjectWorkspace(projectID: string) {
 }
 
 export function useRemoveProjectWorkspace(projectID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const invalidate = useInvalidateProjects()
   return useMutation({
     mutationFn: (workspaceID: string) =>
@@ -141,7 +141,7 @@ export function useRemoveProjectWorkspace(projectID: string) {
 }
 
 export function useSyncProject(projectID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const invalidate = useInvalidateProjects()
   return useMutation({
     mutationFn: () => client!.project.sync({ projectID }),

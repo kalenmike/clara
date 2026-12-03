@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { ClaraSession } from '@clara/api-contract'
-import type { ClaraClient } from '@/lib/client'
-import { queryKeys } from '@/lib/query-keys'
+import type { ClaraClient } from '@clara/sdk'
+import { queryKeys } from '@clara/sdk'
 
 /** Read a session from the query cache, fetching it once when the page has not. */
 export async function getSessionInfo(

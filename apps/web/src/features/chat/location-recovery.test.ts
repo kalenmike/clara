@@ -1,8 +1,8 @@
 import { QueryClient } from '@tanstack/react-query'
 import type { ClaraProject, ClaraSession } from '@clara/api-contract'
 import { describe, expect, it, vi } from 'vitest'
-import type { ClaraClient } from '@/lib/client'
-import { queryKeys } from '@/lib/query-keys'
+import type { ClaraClient } from '@clara/sdk'
+import { queryKeys } from '@clara/sdk'
 import {
   isMissingDirectoryError,
   LocationRecoveryError,
