@@ -26,7 +26,11 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import type { ClaraSessionInboxUser, ClaraSession } from '@clara/api-contract'
+import type {
+  ClaraProjectWorkspace,
+  ClaraSessionInboxUser,
+  ClaraSession,
+} from '@clara/api-contract'
 import { toast } from 'sonner'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
@@ -39,6 +43,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { AgentPicker } from '@/components/chat/agent-picker'
 import { ComposerRequestList } from '@/components/chat/composer-request-list'
+import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
 import { ModelPicker, VariantPicker } from '@/components/chat/model-picker'
 import { useAgents, useCommands, useReferences, useSkills } from '@/features/catalog/use-catalog'
 import { primaryAgents } from '@/features/agents/default-agent'
@@ -111,6 +116,7 @@ export function Composer({
   onSent,
   onDone,
   onCycleAgent,
+  onSwitchDraftWorkspace,
 }: {
   session: ClaraSession | undefined
   sessionID: string
@@ -138,6 +144,11 @@ export function Composer({
   /** Archives or deletes the session and closes its tab. */
   onDone: (sessionID: string) => void
   onCycleAgent: (direction: 1 | -1) => void
+  /** Recreates an unsent draft on another harness in the same directory. */
+  onSwitchDraftWorkspace?: (
+    workspace: ClaraProjectWorkspace,
+    selection: HarnessModelSelection
+  ) => void
 }) {
   const { client } = useClaraConnection()
   const [text, setText] = useState(() => startText ?? initialDraft.text)
@@ -666,6 +677,7 @@ export function Composer({
 
   const archived = session ? isArchivedSession(session) : false
   const snoozed = session ? isSnoozedSession(session) : false
+  const allowHarnessChange = draft && !archived && !snoozed && !busy && ready
   const actions = composerActions({
     ready,
     hasSession: session != null,
@@ -946,6 +958,8 @@ export function Composer({
           <ModelPicker
             session={session}
             harnessID={harnessID}
+            allowHarnessChange={allowHarnessChange}
+            onSwitchDraftWorkspace={onSwitchDraftWorkspace}
             open={modelOpen}
             onOpenChange={setModelOpen}
           />

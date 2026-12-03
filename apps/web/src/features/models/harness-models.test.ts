@@ -1,11 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraHarnessConnection, ClaraModel } from '@clara/api-contract'
+import type { ClaraHarnessConnection, ClaraModel, ClaraProjectWorkspace } from '@clara/api-contract'
 import {
   buildHarnessModelOptions,
+  harnessConnectionsForWorkspaces,
   harnessKindOptions,
   harnessModelSearchValue,
 } from './harness-models'
 import type { HiddenModelsState } from './visibility'
+
+function workspace(overrides: Partial<ClaraProjectWorkspace>): ClaraProjectWorkspace {
+  return {
+    id: 'workspace',
+    harnessID: 'harness-a',
+    harnessKind: 'opencode',
+    harnessLabel: 'OpenCode',
+    online: true,
+    active: false,
+    directory: '/work/shared',
+    canonical: '/work/shared',
+    projectIDs: ['project'],
+    linked: true,
+    ...overrides,
+  }
+}
 
 function harness(overrides: Partial<ClaraHarnessConnection>): ClaraHarnessConnection {
   return {
@@ -154,5 +171,34 @@ describe('harnessModelSearchValue', () => {
     expect(value).toContain('anthropic')
     expect(value).toContain('claude')
     expect(value).toContain('build-box')
+  })
+})
+
+describe('harnessConnectionsForWorkspaces', () => {
+  it('reuses paired connections and synthesizes missing ones per workspace', () => {
+    const paired = harness({ harnessID: 'harness-a', label: 'OpenCode' })
+    const connections = harnessConnectionsForWorkspaces(
+      [
+        workspace({ id: 'a', harnessID: 'harness-a' }),
+        workspace({
+          id: 'b',
+          harnessID: 'harness-b',
+          harnessKind: 'claude',
+          harnessLabel: 'Claude Code',
+          online: false,
+          harnessHost: { hostname: 'build-box' },
+        }),
+      ],
+      [paired]
+    )
+
+    expect(connections).toHaveLength(2)
+    expect(connections[0]).toBe(paired)
+    expect(connections[1]).toMatchObject({
+      harnessID: 'harness-b',
+      kind: 'claude',
+      online: false,
+      host: { hostname: 'build-box' },
+    })
   })
 })
