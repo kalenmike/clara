@@ -30,8 +30,8 @@ Inbox walks a person through what needs them, and the interface calls a session 
    skipping empty ones, plus the current project when it falls outside that
    window. Choosing one opens its start view; **New project** ends the menu.
 3. Choosing a project loads five sections. Inbox is always expanded; the other
-   four collapse. Inbox and Outbox lead; Drafts, Snoozed, and Archived sit below
-   a spacer; opening one gives it full height and one scrollbar moves through all.
+   four collapse. Inbox and Drafts lead; Outbox, Snoozed, and Archived sit below
+   a spacer. Empty Drafts, Snoozed, and Archived stay hidden; Outbox always shows.
 4. The person reads Inbox for work that needs them, Outbox for work an agent
    still owes, Drafts for sessions with nothing sent, Snoozed for postponed
    sessions, and Archived for closed ones.
@@ -64,9 +64,9 @@ Inbox walks a person through what needs them, and the interface calls a session 
    holds sessions with a server `archived` timestamp. Archived wins when both
    apply. Title text, including a legacy `[DONE]` suffix, never moves a session
    between sections on its own.
-5. Search asks the server for matching titles and opens every collapsible
-   section without overwriting saved collapse state, while Inbox stays expanded.
-   The toggle beside it opens or closes the others, and counts stay visible.
+5. Search matches titles and opens every collapsible section without overwriting
+   saved collapse state, while Inbox stays expanded. The toggle opens or closes
+   the others, and counts stay visible.
 6. Monitor Inbox targets the newest Inbox session by update time, independent of
    the sidebar search. It jumps when turned on, after Done, Send, Build, or
    saving a draft, and when a session newly enters the Inbox while the start view
