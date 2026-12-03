@@ -64,8 +64,8 @@ attachments, model selection, variants in the agent menu, forms, and plan handof
    switches to the working agent, and a typed message becomes the first Build
    prompt. Done is available on an idle, non-archived, non-snoozed session with
    messages and archives it without renaming. Delete removes an empty draft,
-   Reopen clears the archived or snoozed state, Save as draft appears before the
-   first assistant reply, and Send as queued appears while a run is active.
+   Reopen clears archive or snooze, Save as draft appears before the first reply,
+   Send as queued appears while a run is active, and sending unarchives.
 5. Unsent text is stored per session in local storage; attachments stay with the
    open tab. The bottom toolbar has attach, the model (with its harness dialog),
    agent, Skip, Send, and send options; the agent menu also lists the current

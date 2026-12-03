@@ -132,7 +132,8 @@ The send button's chevron menu holds everything that is not the primary send:
 - **Send as queued** while the agent works waits for the current run to settle.
 - **Done** archives an idle session and returns to the start view.
 - **Delete empty draft** removes an empty draft.
-- **Reopen** brings an archived or snoozed session back.
+- **Reopen** brings an archived or snoozed session back without sending a
+  message; sending already clears the archive.
 - **Steer** is the normal send while a run is active.
 
 ## Answer requests in the composer
