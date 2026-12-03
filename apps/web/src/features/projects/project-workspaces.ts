@@ -1,5 +1,6 @@
-import type { ClaraProject, ClaraProjectWorkspace } from '@clara/api-contract'
+import type { ClaraProject, ClaraProjectWorkspace, ClaraSession } from '@clara/api-contract'
 import { harnessHostSummary } from '@clara/shared-types'
+import { latestSessionInDirectory } from '@/features/sessions/session-workspace'
 
 /**
  * Workspaces on a project that can hold sessions, across every harness. Offline
@@ -61,6 +62,44 @@ export function uniqueWorkspaceDirectories(
     const lastUsed = group.workspaces.find((workspace) => workspace.id === preferredWorkspaceID)
     return { ...group, lastUsed, preferred: lastUsed ?? group.workspaces[0] }
   })
+}
+
+/** A workspace that can open a directory right now. */
+export function directoryStartableWorkspaces(
+  project: ClaraProject | null | undefined,
+  directory: string | null | undefined
+): ClaraProjectWorkspace[] {
+  if (!project || !directory) return []
+  return projectSessionWorkspaces(project).filter(
+    (workspace) =>
+      isWorkspaceStartable(workspace) && (workspace.canonical ?? workspace.directory) === directory
+  )
+}
+
+/**
+ * The workspace a new thread should use when a directory has more than one
+ * harness. The newest session in that directory wins, then the workspace last
+ * started for the project when it belongs to the directory. A remembered
+ * harness that is offline is never swapped silently: the picker takes over.
+ */
+export function preferredDirectoryWorkspace(
+  directory: WorkspaceDirectory,
+  sessions: readonly ClaraSession[]
+): ClaraProjectWorkspace | undefined {
+  const startable = directory.workspaces.filter((workspace) => isWorkspaceStartable(workspace))
+  if (startable.length === 0) return undefined
+
+  const latest = latestSessionInDirectory(sessions, directory.workspaces)
+  if (latest) {
+    const match =
+      directory.workspaces.find((workspace) => workspace.id === latest.workspaceID) ??
+      directory.workspaces.find((workspace) => workspace.harnessID === latest.harnessID)
+    return match && isWorkspaceStartable(match) ? match : undefined
+  }
+
+  return directory.lastUsed && isWorkspaceStartable(directory.lastUsed)
+    ? directory.lastUsed
+    : undefined
 }
 
 export type ProjectWorkspaceTarget = {
