@@ -33,7 +33,6 @@ import { useCostDisplay } from '@/features/cost/use-cost-display'
 import {
   useChatSnapshot,
   useCompactSession,
-  useInterruptSession,
   useSessionInbox,
   useSessionMessages,
   useSwitchAgent,
@@ -205,7 +204,6 @@ function ChatPageContent() {
   const draftAgentReset = useRef<string | null>(null)
   const { visibility } = useModelVisibility(harnessID)
   const compact = useCompactSession(sessionId ?? '')
-  const interrupt = useInterruptSession(sessionId ?? '')
   const { mutate: forkSession, isPending: forkPending } = useForkSession({
     session,
     projectID: projectId,
@@ -388,9 +386,6 @@ function ChatPageContent() {
     },
     onCopyReply: copyLastReply,
     onToggleMessages: toggleAll,
-    onInterrupt: () => {
-      if (busy) interrupt.mutate()
-    },
     onOpenModels: () => window.dispatchEvent(new Event('clara:open-models')),
     onOpenAgents: () => window.dispatchEvent(new Event('clara:open-agents')),
     onCycleAgent: cycleAgent,
