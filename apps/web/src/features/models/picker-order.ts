@@ -4,6 +4,8 @@ type ModelPickerGroup<T> = {
 }
 
 export type PinnedModel = {
+  /** Pin one adapter when two harnesses expose the same provider and model. */
+  harnessID?: string
   providerID: string
   modelID: string
 }
@@ -14,10 +16,9 @@ export type PinnedModel = {
  * providers sorted by ID. Callers pass a selection captured when the picker
  * opened so choosing another model does not reorder the open list.
  */
-export function orderModelGroups<T extends { providerID: string; modelID: string }>(
-  models: readonly T[],
-  pinned: PinnedModel | null
-): ModelPickerGroup<T>[] {
+export function orderModelGroups<
+  T extends { harnessID?: string; providerID: string; modelID: string },
+>(models: readonly T[], pinned: PinnedModel | null): ModelPickerGroup<T>[] {
   const groups = new Map<string, T[]>()
   for (const model of models) {
     const list = groups.get(model.providerID) ?? []
@@ -34,7 +35,11 @@ export function orderModelGroups<T extends { providerID: string; modelID: string
   const group = entries[groupIndex]
   if (!group) return entries
 
-  const modelIndex = group.models.findIndex((model) => model.modelID === pinned.modelID)
+  const modelIndex = group.models.findIndex(
+    (model) =>
+      model.modelID === pinned.modelID &&
+      (!pinned.harnessID || model.harnessID === pinned.harnessID)
+  )
   if (modelIndex < 0) return entries
 
   if (modelIndex > 0) {
