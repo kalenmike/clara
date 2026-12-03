@@ -52,11 +52,20 @@ import type { ClientStorageStore, SyncCheckResult, SyncResult } from './store/cl
 import type { DeviceRegistry } from './store/devices.ts'
 import { DeviceStoreError } from './store/devices.ts'
 import type { TrafficMeter } from './traffic.ts'
+import { HubAccessGate } from './access/gate.ts'
+import { DEFAULT_ACCESS_LIMITS, type AccessLimits } from './access/limits.ts'
+import {
+  AccessError,
+  type AccessGate,
+  type Connection,
+  type PeerCredential,
+  type PeerIdentity,
+  type PeerSessionKind,
+} from './access/types.ts'
 
 const MAX_REQUESTS_PER_SESSION = 64
 const MAX_PAYLOAD_BYTES = 10 * 1024 * 1024
 const CHUNK_BYTES = 32 * 1024
-const SESSION_IDLE_MS = 90_000
 const SWEEP_MS = 30_000
 const PRESENCE_TTL_MS = 60_000
 
@@ -66,21 +75,13 @@ const PRESENCE_TTL_MS = 60_000
  * keeping the cost of a stolen relay grant bounded. Existing sessions are
  * never evicted to admit a new one, because that would kick a working client.
  */
-export const MAX_SESSIONS = 64
+export const MAX_SESSIONS = DEFAULT_ACCESS_LIMITS.maxSessions
 
 /** Handshakes in flight. Keeping this at the session cap bounds database work. */
 const MAX_PENDING_PEERS = 64
 
-/**
- * Ten hellos per ten seconds per relay peer. A reconnect after a network blip
- * uses one or two; a flood is dropped before it can reach the device store. The
- * window bounds the counter map as well, since old entries are pruned.
- */
-const HELLO_WINDOW_MS = 10_000
-export const MAX_HELLOS_PER_WINDOW = 10
-
-/** Hard cap on retained hello counters if peer churn outpaces the room cap. */
-const MAX_HELLO_PEERS = 256
+/** Ten hellos per ten seconds per peer; the gate owns the actual window. */
+export const MAX_HELLOS_PER_WINDOW = DEFAULT_ACCESS_LIMITS.maxHellosPerWindow
 
 type SessionPresence = {
   at: number
@@ -88,10 +89,7 @@ type SessionPresence = {
   holdPhone: boolean
 }
 
-type SessionKind = 'device' | 'enroll' | 'adapter'
-
-/** Hello budget for one relay peer; `warned` keeps logging to once per window. */
-type HelloWindow = { since: number; count: number; warned: boolean }
+type SessionKind = PeerSessionKind
 
 /** Whether frames arrive bare or wrapped in the relay's route envelope. */
 type AgentEnvelope = 'plain' | 'relay'
@@ -99,9 +97,10 @@ type AgentEnvelope = 'plain' | 'relay'
 type Session = {
   sid: string
   kind: SessionKind
-  /** Relay-assigned socket that opened the session; absent on the local transport. */
-  peer?: string
-  /** Verified grant id from the relay envelope; the audit identity of the session. */
+  /** The authenticated peer and the transport connection that owns it. */
+  identity: PeerIdentity
+  connection: Connection
+  /** Verified grant id from the relay envelope; audit metadata only. */
   grantId?: string
   deviceId?: string
   deviceLabel?: string
@@ -152,6 +151,8 @@ export type AdapterSessionHandler = {
   credential: (
     adapterId: string
   ) => Promise<{ adapterId: string; harnessId: string; key: string } | undefined>
+  /** True while the adapter credential is not revoked. Production supplies it. */
+  isActive?: (adapterId: string) => boolean
   enroll: (
     action: AdapterEnrollAction,
     pairToken: string,
@@ -213,30 +214,53 @@ export type AgentOptions = {
   }
   /** Which transport this hub service serves, for the per-transport split. */
   transport?: PanelTransport
+  /** The shared access authority; one instance serves every transport. */
+  access?: AccessGate
+  /** Per-transport limits when this agent creates its own gate. */
+  limits?: AccessLimits
   log?: (message: string, detail?: unknown) => void
 }
 
 /**
  * One `Agent` instance serves every client attached to a single transport (the local WS
  * listener or the relay). Sessions are independent and keyed by the client's
- * random sid, so the relay can broadcast every hub frame without routing
- * state. On the relay transport each session is additionally bound to the
- * relay-assigned peer of the socket that opened it.
+ * random sid. The access gate owns identity, authorization, session binding,
+ * revocation, and limits; this class only drives the E2EE session.
  */
 export class Agent {
   private readonly sessions = new Map<string, Session>()
-  /** Sid to peer for a handshake that is still being established. */
+  /** Sid to connection id for a handshake that is still being established. */
   private readonly pendingPeers = new Map<string, string>()
-  /** Per-relay-peer hello budgets; reset with the transport, not across reconnects. */
-  private readonly helloWindows = new Map<string, HelloWindow>()
+  private readonly warnedHelloLimits = new Set<string>()
   private readonly sweepTimer: NodeJS.Timeout
   private readonly options: AgentOptions
+  private readonly access: AccessGate
+  private readonly defaultConnection: Connection
+  private readonly unsubscribeRevoked: () => void
   private envelopeMode: AgentEnvelope = 'plain'
   private grantIssuer: AgentRelayGrants | undefined
   private warnedUnwrapped = false
 
   constructor(options: AgentOptions) {
     this.options = options
+    this.access =
+      options.access ??
+      new HubAccessGate({
+        devices: options.devices,
+        ...(options.adapters ? { adapters: options.adapters } : {}),
+        ...(options.limits ? { limits: options.limits } : {}),
+        ...(options.log ? { log: options.log } : {}),
+        ...(options.traffic ? { onLimited: () => options.traffic?.recordError('limited') } : {}),
+      })
+    const transport = options.transport ?? 'local'
+    this.defaultConnection = {
+      id: 'local-default',
+      transport,
+      hints: {},
+      send: (frame) => options.send(frame),
+      close: () => undefined,
+    }
+    this.unsubscribeRevoked = this.access.onRevoked((kind, id) => this.abortIdentity(kind, id))
     this.sweepTimer = setInterval(() => this.sweep(), SWEEP_MS)
     this.sweepTimer.unref()
   }
@@ -258,7 +282,12 @@ export class Agent {
     this.grantIssuer = issuer
   }
 
-  handleMessage(raw: string | Uint8Array | ArrayBuffer): void {
+  /**
+   * Handle one frame from a transport connection. A transport may pass the
+   * connection explicitly; the relay path also keeps a compatibility fallback
+   * for tests and older embeddings that hand the agent a route envelope.
+   */
+  handleMessage(raw: string | Uint8Array | ArrayBuffer, connection?: Connection): void {
     let text: string
     try {
       text = typeof raw === 'string' ? raw : new TextDecoder().decode(raw)
@@ -274,31 +303,34 @@ export class Agent {
       return
     }
 
-    let peer: string | undefined
-    let grantId: string | undefined
-    if (this.envelopeMode === 'relay') {
-      if (!isRouteFrameV3(parsed)) {
-        // A route frame without the verified grant id is a protocol error: an
-        // older Worker cannot prove who opened the socket. Anything else is an
-        // unwrapped frame from an outdated relay.
-        if (isRouteShaped(parsed)) {
+    let source = connection
+    if (!source) {
+      if (this.envelopeMode === 'relay') {
+        if (!isRouteFrameV3(parsed)) {
+          // A route frame without the verified grant id is a protocol error:
+          // an older Worker cannot prove who opened the socket. Anything else
+          // is an unwrapped frame from an outdated relay.
+          if (isRouteShaped(parsed)) {
+            this.options.traffic?.recordError('dropped')
+            return
+          }
+          if (!this.warnedUnwrapped) {
+            this.warnedUnwrapped = true
+            this.options.log?.('ignored an unwrapped relay frame; the relay is outdated')
+          }
+          return
+        }
+        const route = parsed
+        try {
+          text = route.b ? new TextDecoder().decode(base64UrlToBytes(route.m)) : route.m
+          parsed = JSON.parse(text)
+        } catch {
           this.options.traffic?.recordError('dropped')
           return
         }
-        if (!this.warnedUnwrapped) {
-          this.warnedUnwrapped = true
-          this.options.log?.('ignored an unwrapped relay frame; the relay is outdated')
-        }
-        return
-      }
-      peer = parsed.p
-      grantId = parsed.i
-      try {
-        text = parsed.b ? new TextDecoder().decode(base64UrlToBytes(parsed.m)) : parsed.m
-        parsed = JSON.parse(text)
-      } catch {
-        this.options.traffic?.recordError('dropped')
-        return
+        source = this.connectionForRelay(route.p, route.i)
+      } else {
+        source = this.defaultConnection
       }
     }
 
@@ -307,9 +339,9 @@ export class Agent {
     if (isClientHelloFrameV4(parsed)) {
       this.options.traffic?.recordInbound(bytes, this.transport)
       const hello = parsed
-      void this.handleHello(hello, peer, grantId).catch((cause) => {
+      void this.handleHello(hello, source).catch((cause) => {
         this.options.log?.('handshake failed', cause)
-        this.sendError(hello.sid, 'invalid_device', 'Could not start the session')
+        this.sendError(source, hello.sid, 'invalid_device', 'Could not start the session')
       })
       return
     }
@@ -336,14 +368,20 @@ export class Agent {
         this.options.traffic?.recordError('orphan')
         return
       }
-      if (this.envelopeMode === 'relay' && session.peer !== peer) {
-        // The relay told us which socket sent this frame. Serving it would let
-        // any room member replay garbage into another member's session.
+      try {
+        this.access.assertSessionOwner(source, frame.sid)
+      } catch {
+        // The relay or a local socket told us who sent this frame. Serving it
+        // would let any peer replay garbage into another peer's session.
         this.options.traffic?.recordError('misrouted')
         this.options.log?.(
-          'dropped a frame from another relay peer',
+          'dropped a frame from another connection',
           `sid=${frame.sid} grant=${session.grantId ?? 'none'}`
         )
+        return
+      }
+      if (!this.access.admit(source, session.identity, bytes)) {
+        this.failSession(session, 'not_allowed', 'The hub rate limit refused this frame')
         return
       }
       if (this.monitoring) session.bytesIn += bytes
@@ -362,7 +400,7 @@ export class Agent {
     // Go through closeSession so adapter sessions also clear their live fetch.
     // Leaving a stale fetch behind makes every later harness request hang.
     for (const session of [...this.sessions.values()]) this.closeSession(session)
-    this.helloWindows.clear()
+    this.pendingPeers.clear()
   }
 
   /**
@@ -375,8 +413,20 @@ export class Agent {
     if (session) this.closeSession(session)
   }
 
+  /** Release every session owned by a closed transport connection. */
+  releaseConnection(connection: Connection): void {
+    for (const session of [...this.sessions.values()]) {
+      if (session.connection.id === connection.id) this.closeSession(session)
+    }
+    for (const [sid, connectionId] of this.pendingPeers) {
+      if (connectionId === connection.id) this.pendingPeers.delete(sid)
+    }
+    this.access.releaseConnection(connection)
+  }
+
   close(): void {
     clearInterval(this.sweepTimer)
+    this.unsubscribeRevoked()
     this.reset()
   }
 
@@ -437,178 +487,102 @@ export class Agent {
     return false
   }
 
-  private async handleHello(
-    frame: ClientHelloFrameV4,
-    peer?: string,
-    grantId?: string
-  ): Promise<void> {
+  private async handleHello(frame: ClientHelloFrameV4, connection: Connection): Promise<void> {
     const { sid } = frame
 
-    const relayPeer = this.envelopeMode === 'relay' ? peer : undefined
-    const relayGrant = this.envelopeMode === 'relay' ? grantId : undefined
-    // The local transport has its own one-client-per-socket model and does not
-    // pass through these limits; only relay peers are metered.
-    if (relayPeer !== undefined && !this.allowHello(relayPeer)) return
+    if (!this.access.admitHello(connection)) {
+      if (!this.warnedHelloLimits.has(connection.id)) {
+        this.warnedHelloLimits.add(connection.id)
+        this.options.log?.(
+          'dropped hellos above the connection limit',
+          `connection=${connection.id}`
+        )
+      }
+      this.sendError(connection, sid, 'not_allowed', 'Too many handshake attempts; retry shortly')
+      return
+    }
 
     const existing = this.sessions.get(sid)
     if (existing) {
-      // A relay session belongs to the socket that opened it. A hello reusing
-      // its sid from another peer is an attempted takeover: drop the hello and
-      // leave the live session untouched.
-      if (relayPeer !== undefined && existing.peer !== relayPeer) {
+      try {
+        this.access.assertSessionOwner(connection, sid)
+      } catch {
+        // A hello that reuses another connection's sid is an attempted
+        // takeover. Drop the hello and leave the live session untouched.
         this.options.log?.(
-          'dropped a hello from another relay peer',
-          `sid=${sid} grant=${relayGrant ?? 'none'}`
+          'dropped a hello from another connection',
+          `sid=${sid} grant=${connection.hints.grantId ?? 'none'}`
         )
         return
       }
       this.closeSession(existing)
-    } else if (relayPeer !== undefined) {
+    } else {
       // In-flight handshakes are reservations: counting them here stops two
       // racing hellos from both passing the cap and creating the 65th session.
       if (this.pendingPeers.size >= MAX_PENDING_PEERS && !this.pendingPeers.has(sid)) {
         this.options.log?.('refused a hello at the pending handshake limit', `sid=${sid}`)
         return
       }
-      if (this.sessions.size + this.pendingPeers.size >= MAX_SESSIONS) {
+      if (this.sessions.size + this.pendingPeers.size >= this.access.limits.maxSessions) {
         // `device_limit` is a credential-dead code (the device registry is
         // full), so a transient hub capacity refusal must use `not_allowed`
         // to let the browser reconnect with backoff.
-        this.sendError(sid, 'not_allowed', 'The hub is at its session limit; retry shortly')
+        this.sendError(
+          connection,
+          sid,
+          'not_allowed',
+          'The hub is at its session limit; retry shortly'
+        )
         return
       }
-      // Refuse a different peer while the first handshake is still in flight.
+      // Refuse a different connection while the first handshake is in flight.
       const pending = this.pendingPeers.get(sid)
-      if (pending !== undefined && pending !== relayPeer) {
+      if (pending !== undefined && pending !== connection.id) {
         this.options.log?.(
-          'dropped a hello from another relay peer',
-          `sid=${sid} grant=${relayGrant ?? 'none'}`
+          'dropped a hello from another connection',
+          `sid=${sid} grant=${connection.hints.grantId ?? 'none'}`
         )
         return
       }
     }
 
-    if (relayPeer !== undefined) this.pendingPeers.set(sid, relayPeer)
+    this.pendingPeers.set(sid, connection.id)
     try {
-      await this.establishSession(frame, relayPeer, relayGrant)
+      await this.establishSession(frame, connection)
     } finally {
-      if (relayPeer !== undefined) this.pendingPeers.delete(sid)
+      this.pendingPeers.delete(sid)
     }
   }
 
-  /**
-   * Charge one hello to a relay peer. Refusals happen before any device or
-   * adapter lookup, so a hello flood costs counters instead of database reads.
-   */
-  private allowHello(peer: string): boolean {
-    const now = Date.now()
-    let window = this.helloWindows.get(peer)
-    if (!window || now - window.since >= HELLO_WINDOW_MS) {
-      window = { since: now, count: 0, warned: false }
-      this.rememberHelloWindow(peer, window)
-    } else {
-      // Refresh insertion order so the least recently seen peer is evicted.
-      this.helloWindows.delete(peer)
-      this.helloWindows.set(peer, window)
-    }
-
-    if (window.count >= MAX_HELLOS_PER_WINDOW) {
-      if (!window.warned) {
-        window.warned = true
-        this.options.traffic?.recordError('limited')
-        this.options.log?.('dropped hellos above the relay peer limit', `peer=${peer}`)
-      }
-      return false
-    }
-    window.count += 1
-    return true
-  }
-
-  private rememberHelloWindow(peer: string, window: HelloWindow): void {
-    if (this.helloWindows.size >= MAX_HELLO_PEERS) {
-      const oldest = this.helloWindows.keys().next().value
-      if (oldest !== undefined) this.helloWindows.delete(oldest)
-    }
-    this.helloWindows.set(peer, window)
-  }
-
-  private async establishSession(
-    frame: ClientHelloFrameV4,
-    peer?: string,
-    grantId?: string
-  ): Promise<void> {
+  private async establishSession(frame: ClientHelloFrameV4, connection: Connection): Promise<void> {
     const { sid, nonce: clientNonce, eph } = frame
 
-    const isAdapter = frame.adapter === true
-    let kind: SessionKind
-    let identity: string
-    let baseKey: string
-    let deviceId: string | undefined
-    let deviceLabel: string | undefined
-    let enrollId: string | undefined
-    let pairToken: string | undefined
-    let adapterId: string | undefined
-    let harnessId: string | undefined
-
-    if (isAdapter && frame.enrollId) {
-      const token = await this.options.adapters?.pairingToken(frame.enrollId)
-      if (!token) {
-        this.sendError(sid, 'enrollment_invalid', 'The pairing code is invalid or expired')
+    let credential: PeerCredential
+    try {
+      credential = await this.access.authenticate(connection, frame)
+    } catch (cause) {
+      if (cause instanceof AccessError) {
+        this.sendError(connection, sid, cause.code, cause.message)
         return
       }
-      kind = 'enroll'
-      identity = frame.enrollId
-      enrollId = frame.enrollId
-      pairToken = token
-      baseKey = token
-    } else if (isAdapter && frame.adapterId) {
-      const credential = await this.options.adapters?.credential(frame.adapterId)
-      if (!credential) {
-        this.sendError(sid, 'unknown_device', 'This adapter is not enrolled')
-        return
-      }
-      kind = 'adapter'
-      identity = credential.adapterId
-      adapterId = credential.adapterId
-      harnessId = credential.harnessId
-      baseKey = credential.key
-    } else if (!isAdapter && frame.enrollId) {
-      const token = await this.options.devices.findPairingToken(frame.enrollId)
-      if (!token) {
-        this.sendError(sid, 'enrollment_invalid', 'The pairing code is invalid or expired')
-        return
-      }
-      kind = 'enroll'
-      identity = token.id
-      enrollId = token.id
-      baseKey = token.token
-    } else if (!isAdapter && frame.deviceId) {
-      const device = await this.options.devices.findActiveDevice(frame.deviceId)
-      if (!device) {
-        this.sendError(sid, 'unknown_device', 'This device is not enrolled')
-        return
-      }
-      kind = 'device'
-      identity = device.id
-      deviceId = device.id
-      deviceLabel = device.label
-      baseKey = device.key
-    } else {
-      this.sendError(sid, 'invalid_device', 'A device id or enrollment code is required')
+      throw cause
+    }
+    if (!this.access.admitIdentityHello(credential.identity)) {
+      this.options.log?.('dropped hellos above the identity limit', `id=${credential.identity.id}`)
+      this.sendError(connection, sid, 'not_allowed', 'Too many handshake attempts; retry shortly')
       return
     }
 
-    // The relay verified the grant and assigned its id to this socket, so the
-    // hello must claim exactly that identity. The hello alone is never trusted.
-    if (peer !== undefined && grantId !== identity) {
-      this.options.log?.('refused a hello whose identity does not match its grant', {
-        sid,
-        grant: grantId,
-        identity,
-      })
-      this.sendError(sid, 'invalid_device', 'The session identity does not match the relay grant')
-      return
-    }
+    const isAdapter = credential.identity.kind === 'adapter'
+    const kind = credential.identity.session
+    const identity = credential.identity
+    const baseKey = credential.staticKey
+    const deviceId = kind === 'device' ? identity.id : undefined
+    const deviceLabel = credential.deviceLabel
+    const enrollId = credential.enrollId
+    const pairToken = credential.pairToken
+    const adapterId = credential.adapterId
+    const harnessId = credential.harnessId
 
     const agentNonce = bytesToBase64Url(randomBytes(16))
     let keys: V4SessionKeys
@@ -635,11 +609,22 @@ export class Agent {
       return
     }
 
+    try {
+      this.access.bindSession(identity, connection, sid)
+    } catch (cause) {
+      if (cause instanceof AccessError) {
+        this.sendError(connection, sid, cause.code, cause.message)
+        return
+      }
+      throw cause
+    }
+
     const session: Session = {
       sid,
       kind,
-      ...(peer ? { peer } : {}),
-      ...(peer !== undefined && grantId !== undefined ? { grantId } : {}),
+      identity,
+      connection,
+      ...(connection.hints.grantId ? { grantId: connection.hints.grantId } : {}),
       ...(deviceId ? { deviceId } : {}),
       ...(deviceLabel ? { deviceLabel } : {}),
       ...(enrollId ? { enrollId } : {}),
@@ -678,14 +663,14 @@ export class Agent {
       eph: agentEphemeral,
       mac,
     }
-    this.transmit(undefined, hubHello)
+    this.transmit(undefined, hubHello, connection)
 
     // An enrollment session has no device or adapter identity yet, so its
     // `ready` carries no grant; the enrollment response delivers the first one.
     const relayGrant =
       kind === 'enroll'
         ? undefined
-        : await this.issueRelayGrant(identity, kind === 'adapter' ? 'adapter' : 'device')
+        : await this.issueRelayGrant(identity.id, kind === 'adapter' ? 'adapter' : 'device')
     this.enqueue(session, {
       type: 'ready',
       agent: this.agentInfoFor(session),
@@ -753,6 +738,12 @@ export class Agent {
   }
 
   private handlePayload(session: Session, payload: ClaraPayload): void {
+    const decision = this.access.authorize(session.identity, payload.type)
+    if (!decision.ok) {
+      this.rejectSession(session, decision.code, decision.message)
+      return
+    }
+
     if (session.kind === 'adapter') {
       switch (payload.type) {
         case 'adapter.response':
@@ -811,11 +802,6 @@ export class Agent {
           this.rejectSession(session, 'not_allowed', 'Enrollment sessions cannot issue requests')
           return
       }
-    }
-
-    if (session.deviceId && !this.options.devices.isActive(session.deviceId)) {
-      this.rejectSession(session, 'revoked_device', 'This device has been revoked')
-      return
     }
 
     switch (payload.type) {
@@ -895,6 +881,7 @@ export class Agent {
       this.closeAfterSend(session)
     } catch (cause) {
       this.sendError(
+        session.connection,
         session.sid,
         'invalid_device',
         cause instanceof Error ? cause.message : 'Could not enroll this adapter'
@@ -933,19 +920,29 @@ export class Agent {
       this.closeAfterSend(session)
     } catch (cause) {
       if (cause instanceof DeviceStoreError) {
-        this.sendError(session.sid, toDeviceErrorCode(cause.code), cause.message)
+        this.sendError(
+          session.connection,
+          session.sid,
+          toDeviceErrorCode(cause.code),
+          cause.message
+        )
         this.closeSession(session)
         return
       }
       this.options.traffic?.recordError('handshake')
       this.options.log?.('could not enroll a device', cause)
-      this.sendError(session.sid, 'invalid_device', 'Could not enroll this device')
+      this.sendError(
+        session.connection,
+        session.sid,
+        'invalid_device',
+        'Could not enroll this device'
+      )
       this.closeSession(session)
     }
   }
 
   private rejectSession(session: Session, code: DeviceErrorCode, message: string): void {
-    this.sendError(session.sid, code, message)
+    this.sendError(session.connection, session.sid, code, message)
     this.closeSession(session)
   }
 
@@ -956,7 +953,7 @@ export class Agent {
    */
   private failSession(session: Session, code: DeviceErrorCode, message: string): void {
     if (this.sessions.get(session.sid) !== session) return
-    this.sendError(session.sid, code, message)
+    this.sendError(session.connection, session.sid, code, message)
     this.closeSession(session)
   }
 
@@ -980,6 +977,7 @@ export class Agent {
   private closeSession(session: Session): void {
     if (this.sessions.get(session.sid) !== session) return
     this.sessions.delete(session.sid)
+    this.access.releaseSession(session.sid)
     this.abortSession(session)
     if (session.kind === 'adapter' && session.harnessId && session.adapterFetch) {
       void this.options.adapters?.clearLive(session.harnessId, session.adapterFetch)
@@ -1021,21 +1019,40 @@ export class Agent {
     }
   }
 
-  private sendError(sid: string, code: DeviceErrorCode, message: string): void {
+  private sendError(
+    connection: Connection,
+    sid: string,
+    code: DeviceErrorCode,
+    message: string
+  ): void {
     this.options.traffic?.recordError('handshake')
-    this.transmit(undefined, {
-      t: 'error',
-      v: PROTOCOL_VERSION,
-      sid,
-      code,
-      message,
-    })
+    this.transmit(
+      undefined,
+      {
+        t: 'error',
+        v: PROTOCOL_VERSION,
+        sid,
+        code,
+        message,
+      },
+      connection
+    )
   }
 
   /** Drop every live session for one device, used after the panel revokes it. */
   abortDevice(deviceId: string): void {
-    for (const session of this.sessions.values()) {
-      if (session.deviceId === deviceId) this.closeSession(session)
+    this.abortIdentity('client', deviceId)
+  }
+
+  /** Drop every live session for one adapter identity. */
+  abortAdapter(adapterId: string): void {
+    this.abortIdentity('adapter', adapterId)
+  }
+
+  private abortIdentity(kind: PeerIdentity['kind'], id: string): void {
+    for (const session of [...this.sessions.values()]) {
+      if (session.identity.kind !== kind || session.identity.id !== id) continue
+      this.failSession(session, 'revoked_device', 'This credential has been revoked')
     }
   }
 
@@ -1410,6 +1427,15 @@ export class Agent {
       })
       return
     }
+    if (!this.access.beginRequest(session.identity)) {
+      this.enqueue(session, {
+        type: 'engine.error',
+        id: action.id,
+        code: 'too_many_requests',
+        message: 'Too many concurrent requests for this identity',
+      })
+      return
+    }
     const controller = new AbortController()
     session.engineRequests.set(action.id, controller)
     this.options.traffic?.recordRequest(this.transport)
@@ -1473,6 +1499,7 @@ export class Agent {
       })
     } finally {
       session.engineRequests.delete(action.id)
+      this.access.endRequest(session.identity)
     }
   }
 
@@ -1504,6 +1531,17 @@ export class Agent {
         id: action.id,
         code: 'too_many_requests',
         message: 'Too many concurrent requests in this session',
+      })
+      return
+    }
+
+    if (!this.access.beginRequest(session.identity)) {
+      this.options.traffic?.recordError('limited')
+      this.enqueue(session, {
+        type: 'http.error',
+        id: action.id,
+        code: 'too_many_requests',
+        message: 'Too many concurrent requests for this identity',
       })
       return
     }
@@ -1581,6 +1619,7 @@ export class Agent {
       })
     } finally {
       session.requests.delete(action.id)
+      this.access.endRequest(session.identity)
     }
   }
 
@@ -1614,12 +1653,23 @@ export class Agent {
     session.sendChain = next
   }
 
-  /** Measure an outbound frame once, then hand it to the transport. */
-  private transmit(session: Session | undefined, frame: WireFrame): void {
+  /** Measure an outbound frame once, then hand it to the owning connection. */
+  private transmit(session: Session | undefined, frame: WireFrame, connection?: Connection): void {
     const bytes = Buffer.byteLength(JSON.stringify(frame))
     this.options.traffic?.recordOutbound(bytes, this.transport)
     if (session && this.monitoring) session.bytesOut += bytes
-    this.options.send(frame)
+    const target = session?.connection ?? connection ?? this.defaultConnection
+    target.send(frame)
+  }
+
+  private connectionForRelay(peer: string, grantId: string): Connection {
+    return {
+      id: peer,
+      transport: 'relay',
+      hints: { grantId, peerId: peer, role: 'client' },
+      send: (frame) => this.options.send(frame),
+      close: () => undefined,
+    }
   }
 
   private abortSession(session: Session): void {
@@ -1633,13 +1683,12 @@ export class Agent {
   private sweep(): void {
     const now = Date.now()
     for (const session of this.sessions.values()) {
-      if (now - session.lastSeen <= SESSION_IDLE_MS) continue
+      if (now - session.lastSeen <= this.access.limits.idleSessionMs) continue
       this.closeSession(session)
       this.options.traffic?.recordError('expired')
     }
-    for (const [peer, window] of this.helloWindows) {
-      if (now - window.since >= HELLO_WINDOW_MS) this.helloWindows.delete(peer)
-    }
+    this.access.sweep(now)
+    this.warnedHelloLimits.clear()
   }
 }
 
