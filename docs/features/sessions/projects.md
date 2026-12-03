@@ -41,9 +41,8 @@ scoping rules.
 6. Each workspace row has actions to set the default, sync, or remove it from
    Clara.
 7. A settings card below edits the project icon, avatar color, and workspace
-   startup script.
-8. A sessions heading lists the project's session cards with agent, model, token
-   totals, cost, and update time.
+   startup script. The detail shows no session list or new-session button; the
+   sidebar already carries both.
 
 ## Core business rules
 
