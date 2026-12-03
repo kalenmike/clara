@@ -20,7 +20,8 @@ the same database, transports, pairing, and adapter routing.
 5. Pull a harness adapter with `clara adapter search` and
    `clara adapter install <kind>`; adapters are never bundled.
 6. Watch the stack with `clara ps`, read a service with `clara logs <service>`,
-   and restart one target with `clara restart <service>`.
+   stop one target with `clara stop <service>`, and restart one target with
+   `clara restart <service>`.
 7. Update with `clara update`; `clara update --check` only reports, and
    `clara update --rollback` returns to the previous version.
 8. Stop with `clara stop`, or `clara-server` with `SIGINT` or `SIGTERM`.
@@ -67,8 +68,11 @@ the same database, transports, pairing, and adapter routing.
     The hub issues the code and command but never executes an install; adapter
     setup is off until the owner enables **Network → Adapter setup**.
 11. `clara start` detaches one supervisor that starts engine → Lab → hub → web
-    and restarts a crashed child a few times a minute. `status`/`ps` reads live
-    state, `stop` stops the whole set, and `logs` follows one service.
+    and restarts crashed children. It also accepts per-service requests: named
+    `start`, `stop`, and `restart` change only those services, bare `start` adds
+    every missing default service, bare `stop` stops the set, and stopping the
+    last service stops the supervisor. `status`/`ps` reads live state and `logs`
+    follows one service.
 12. The hub bridges the Lab; it does not host it. `/v1/lab/*` is forwarded to
     `CLARA_LAB_URL` with the shared `CLARA_LAB_TOKEN`; the hub holds no engine
     token and runs no Lab process. `CLARA_LAB_URL=off` disables the bridge.
@@ -90,12 +94,14 @@ the same database, transports, pairing, and adapter routing.
   the running endpoints.
 - **Stale `services.json`**: a stop that could not finish keeps the recorded pids,
   the next `clara stop` retries them, and `clara start` clears them first.
+- **One service stops while the rest run**: it stays stopped without a restart,
+  and `clara start <service>` starts it again under the same supervisor; stopping
+  the last supervised service stops the supervisor.
+- **A control start fails**: only that service fails; the rest keep running.
 - **A child ignores `SIGTERM`**: the supervisor kills the set after a short grace
   and the command reports any survivor instead of claiming a clean stop.
-- **Unsupported login manager**: setup skips autostart with a visible note and
-  `clara start` keeps working.
-- **Signature or checksum failure**: the update aborts before touching the
-  installed version.
+- **Unsupported login manager**: setup skips autostart with a note; `clara start` still works.
+- **Signature or checksum failure**: the update aborts before touching the installed version.
 - **Windows cannot replace a running executable**: the updater downloads and
   verifies first, swaps through a temporary file, then restarts the stack.
 - **Lab unreachable or off**: `/v1/lab/*` returns `503 lab_unavailable`; the hub
@@ -120,11 +126,10 @@ clara-server serve [--no-panel]
 clara-server setup [--username <name>] [--password-stdin]
 clara-server pair [--no-relay] [--no-qr] [--revoke <id>|--revoke-all]
 clara-server pair-adapter --kind <kind> [--transport local|relay|docker] [--ws-url <url>] [--json]
-clara-server admin reset|setup-token
-clara-server health
+clara-server admin reset|setup-token | health
 
 clara setup | start | stop | restart | status | ps | logs [service] | doctor | version
-clara start [default|hub|web|engine|lab] [--build]
+clara start|stop|restart [default|hub|web|engine|lab] [--build]
 clara update [--check|--rollback]
 clara service install|uninstall|status|print
 clara adapter search|install <kind>|list|upgrade|verify|remove
@@ -132,19 +137,14 @@ clara uninstall [--purge]
 ```
 
 - Default ports: panel `8790`, hub local WebSocket `8788`, engine `8789`, Lab
-  `8791`, web `8080`. Config `~/.config/clara`, data `~/.local/share/clara`,
-  cache `~/.cache/clara`, each with its existing environment override.
+  `8791`, web `8080`; config `~/.config/clara`, data `~/.local/share/clara`, cache `~/.cache/clara`, each with an environment override.
 - Runtime file: `$XDG_RUNTIME_DIR/clara/runtime.json` on Linux,
-  `~/Library/Application Support/Clara/runtime.json` on macOS, and
-  `%LOCALAPPDATA%\Clara\runtime.json` on Windows; `CLARA_RUNTIME_FILE` overrides.
+  `~/Library/Application Support/Clara/runtime.json` on macOS, `%LOCALAPPDATA%\Clara\runtime.json` on Windows; `CLARA_RUNTIME_FILE` overrides.
 - A release reports its release version; a checkout build reports
-  `<package version>-dev+<7-character commit>`. `--json` output is stable and
-  never colored, and human output uses tables and state glyphs only on a tty.
-- Build: `pnpm hub:binary` embeds the panel and compiles one executable;
-  `pnpm hub:headless` adds a service definition and install helper under
+  `<package version>-dev+<7-character commit>`. `--json` output is stable and never colored.
+- Build: `pnpm hub:binary` embeds the panel and compiles one executable; `pnpm hub:headless` adds a service definition and install helper under
   `dist/headless`; `pnpm cli:build` builds the packaged command.
-- See [installation](install.md), [adapters](harness-adapters.md),
-  [architecture overview](../architecture/overview.md), and
+- See [installation](install.md), [adapters](harness-adapters.md), [architecture overview](../architecture/overview.md), and
   [panel access](panel/access.md).
 
 </details>
