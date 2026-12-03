@@ -5,6 +5,15 @@ import { serviceLogPath, type ClaraPaths } from '../paths.ts'
 import type { Ports, ServiceName } from '../ports.ts'
 import { selfCommand } from '../self.ts'
 import {
+  clearControlRequest,
+  clearControlResult,
+  readControlRequest,
+  writeControlResult,
+  type ControlRequest,
+  type ControlResult,
+  type ControlServiceResult,
+} from '../state/control.ts'
+import {
   processAlive,
   readServicesState,
   writeServicesState,
@@ -48,10 +57,13 @@ type ChildRecord = {
  * detaches it; a login service runs it directly. It starts services in order,
  * restarts a crashed child a few times, and stops every child within one
  * bounded window when asked to shut down.
+ *
+ * A running supervisor also honours per-service control requests, so the CLI
+ * can start, stop, or restart one service without replacing the whole stack.
  */
 export async function runSupervisor(options: SupervisorOptions): Promise<number> {
-  const names = START_ORDER.filter((name) => options.services.includes(name))
-  if (names.length === 0) {
+  const names = new Set<ServiceName>(START_ORDER.filter((name) => options.services.includes(name)))
+  if (names.size === 0) {
     console.error('No services selected.')
     return 2
   }
@@ -66,10 +78,13 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
   writeFileSync(options.paths.supervisorPidFile, `${process.pid}\n`, { mode: 0o600 })
   // A request from a previous supervisor can never name this pid.
   clearStopRequest(options.paths.stopRequestFile)
+  clearControlRequest(options.paths.controlRequestFile)
+  clearControlResult(options.paths.controlResultFile)
 
   const startedAt = new Date().toISOString()
   const children = new Map<ServiceName, ChildRecord>()
   const failed = new Set<ServiceName>()
+  const stopped = new Set<ServiceName>()
   let shuttingDown = false
   let shutdownCode: number | undefined
 
@@ -92,6 +107,9 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
         restarts: child.restarts.filter((at) => Date.now() - at < RESTART_WINDOW_MS).length,
       }
     }
+    if (stopped.has(name)) {
+      return { pid: null, state: 'stopped', port: SPECS[name].port(options.ports), restarts: 0 }
+    }
     if (failed.has(name)) {
       return { pid: null, state: 'failed', port: SPECS[name].port(options.ports), restarts: 0 }
     }
@@ -99,15 +117,16 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
   }
 
   const persist = (): void => {
+    const services = START_ORDER.filter((name) => names.has(name))
     const state: ServicesState = {
       schemaVersion: 1,
       supervisor: {
         pid: process.pid,
         startedAt,
-        services: names,
+        services,
         state: shuttingDown ? 'stopping' : 'running',
       },
-      services: Object.fromEntries(names.map((name) => [name, record(name)])),
+      services: Object.fromEntries(services.map((name) => [name, record(name)])),
       updatedAt: new Date().toISOString(),
     }
     writeServicesState(options.paths.stateFile, state)
@@ -119,12 +138,15 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     return result.ok
   }
 
-  const exitCleanup = (name: ServiceName): void => {
-    const child = children.get(name)
-    if (!child) return
+  const exitCleanup = (name: ServiceName, entry: ChildRecord): void => {
+    // A start may replace this entry before its exit event arrives.
+    if (children.get(name) !== entry) return
     children.delete(name)
-    if (shuttingDown) return
-    const recent = child.restarts.filter((at) => Date.now() - at < RESTART_WINDOW_MS)
+    if (shuttingDown || stopped.has(name)) {
+      persist()
+      return
+    }
+    const recent = entry.restarts.filter((at) => Date.now() - at < RESTART_WINDOW_MS)
     if (recent.length >= MAX_RESTARTS) {
       failed.add(name)
       log(`${name} exited too often; leaving it failed`)
@@ -132,11 +154,11 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
       return
     }
     log(`${name} exited; restarting`)
-    child.restarts.push(Date.now())
+    entry.restarts.push(Date.now())
     persist()
     setTimeout(() => {
-      if (shuttingDown) return
-      void startChild(name, child.startedAt, child.restarts).then((ok) => {
+      if (shuttingDown || stopped.has(name) || children.has(name)) return
+      void startChild(name, entry.startedAt, entry.restarts).then((ok) => {
         persist()
         if (!ok) log(`${name} did not restart`)
       })
@@ -170,8 +192,9 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     const entry: ChildRecord = { child, startedAt: originalStart, restarts }
     children.set(name, entry)
     failed.delete(name)
+    stopped.delete(name)
     persist()
-    child.once('exit', () => exitCleanup(name))
+    child.once('exit', () => exitCleanup(name, entry))
 
     await waitFor(
       async () => child.exitCode !== null || child.signalCode !== null || (await healthy(name)),
@@ -194,6 +217,19 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
   })
   let stopPolls: NodeJS.Timeout | undefined
 
+  // Control requests wait for the initial start order to finish, so a start
+  // never races the cold-start loop for the same child.
+  let resolveReady: () => void = () => undefined
+  const ready = new Promise<void>((resolve) => {
+    resolveReady = resolve
+  })
+  let readyResolved = false
+  const markReady = (): void => {
+    if (readyResolved) return
+    readyResolved = true
+    resolveReady()
+  }
+
   /**
    * Signal every child once, wait a single grace window for the whole set,
    * then kill whatever is left. Sequential waits let one stuck service eat the
@@ -203,6 +239,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     if (shuttingDown) return shutdownCode ?? code
     shuttingDown = true
     shutdownCode = code
+    markReady()
     if (stopPolls) clearInterval(stopPolls)
     stopPolls = undefined
     persist()
@@ -210,6 +247,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     const watchdog = setTimeout(() => {
       log(`shutdown did not finish in ${SHUTDOWN_DEADLINE_MS}ms; exiting`)
       clearStopRequest(options.paths.stopRequestFile)
+      clearControlRequest(options.paths.controlRequestFile)
       rmSync(options.paths.supervisorPidFile, { force: true })
       rmSync(options.paths.stateFile, { force: true })
       process.exit(1)
@@ -245,11 +283,160 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
 
     clearTimeout(watchdog)
     clearStopRequest(options.paths.stopRequestFile)
+    clearControlRequest(options.paths.controlRequestFile)
     rmSync(options.paths.supervisorPidFile, { force: true })
     rmSync(options.paths.stateFile, { force: true })
     log('stopped')
     finish(code)
     return code
+  }
+
+  const stopService = async (name: ServiceName): Promise<ControlServiceResult> => {
+    const entry = children.get(name)
+    if (!names.has(name) && !entry) {
+      return { name, state: 'stopped', already: true }
+    }
+
+    // Mark it before the signal so the exit handler does not restart it.
+    stopped.add(name)
+    failed.delete(name)
+
+    if (!entry || exited(entry)) {
+      children.delete(name)
+      persist()
+      return { name, state: 'stopped', already: true }
+    }
+
+    log(`stopping ${name}`)
+    const result = await stopChildren(
+      [
+        {
+          label: name,
+          exited: () => entryExited(name),
+          signal: (signal: NodeJS.Signals) => {
+            const current = children.get(name)
+            if (current) current.child.kill(signal)
+          },
+        },
+      ],
+      {
+        graceMs: CHILD_STOP_GRACE_MS,
+        killMs: CHILD_STOP_KILL_MS,
+        onEscalate: (labels) => log(`${labels.join(', ')} did not stop; sending SIGKILL`),
+      }
+    )
+    persist()
+    if (result.survivors.length > 0) {
+      return { name, state: 'failed', already: false, error: `${name} did not stop` }
+    }
+    log(`stopped ${name}`)
+    return { name, state: 'stopped', already: false }
+  }
+
+  const startService = async (name: ServiceName): Promise<ControlServiceResult> => {
+    names.add(name)
+    stopped.delete(name)
+    failed.delete(name)
+
+    const current = children.get(name)
+    if (current && !exited(current) && (await healthy(name))) {
+      return { name, state: 'running', already: true }
+    }
+    if (current) {
+      const stoppedResult = await stopService(name)
+      if (stoppedResult.state === 'failed') return stoppedResult
+    }
+
+    log(`starting ${name}`)
+    const ok = await startChild(name, Date.now())
+    persist()
+    if (!ok) {
+      failed.add(name)
+      persist()
+      log(`${name} did not become healthy`)
+      return { name, state: 'failed', already: false, error: `${name} did not become healthy` }
+    }
+    log(`${name} is healthy`)
+    return { name, state: 'running', already: false }
+  }
+
+  const restartService = async (name: ServiceName): Promise<ControlServiceResult> => {
+    const stoppedResult = await stopService(name)
+    if (stoppedResult.state === 'failed') return stoppedResult
+    const startedResult = await startService(name)
+    return { ...startedResult, already: false }
+  }
+
+  const applyControl = async (request: ControlRequest): Promise<ControlResult> => {
+    const results: ControlServiceResult[] = []
+    const order = request.action === 'stop' ? STOP_ORDER : START_ORDER
+    for (const name of order) {
+      if (!request.services.includes(name)) continue
+      if (request.action === 'stop') results.push(await stopService(name))
+      else if (request.action === 'restart') results.push(await restartService(name))
+      else results.push(await startService(name))
+    }
+
+    return {
+      schemaVersion: 1,
+      id: request.id,
+      supervisorPid: process.pid,
+      action: request.action,
+      ok: results.every((item) => item.error === undefined),
+      services: results,
+      finishedAt: new Date().toISOString(),
+    }
+  }
+
+  const allStopped = (): boolean => {
+    const supervised = START_ORDER.filter((name) => names.has(name))
+    return (
+      supervised.length > 0 && supervised.every((name) => stopped.has(name) && !children.has(name))
+    )
+  }
+
+  const failedResult = (request: ControlRequest, error: string): ControlResult => ({
+    schemaVersion: 1,
+    id: request.id,
+    supervisorPid: process.pid,
+    action: request.action,
+    ok: false,
+    services: request.services.map((name) => ({
+      name,
+      state: 'failed',
+      already: false,
+      error,
+    })),
+    finishedAt: new Date().toISOString(),
+  })
+
+  let controlQueue: Promise<void> = Promise.resolve()
+  const answerControl = (request: ControlRequest): void => {
+    controlQueue = controlQueue
+      .then(() => ready)
+      .then(async () => {
+        if (shuttingDown) {
+          writeControlResult(
+            options.paths.controlResultFile,
+            failedResult(request, 'The Clara stack is stopping.')
+          )
+          return
+        }
+        log(`control ${request.action} ${request.services.join(', ')}`)
+        const result = await applyControl(request)
+        writeControlResult(options.paths.controlResultFile, result)
+        log(`control ${request.action}: ${result.ok ? 'ok' : 'failed'}`)
+        if (request.action === 'stop' && allStopped()) await shutdown(0)
+      })
+      .catch((cause: unknown) => {
+        const message = cause instanceof Error ? cause.message : String(cause)
+        log(`control ${request.action} failed: ${message}`)
+        try {
+          writeControlResult(options.paths.controlResultFile, failedResult(request, message))
+        } catch {
+          // The CLI falls back to its timeout message.
+        }
+      })
   }
 
   const onSignal = (): void => {
@@ -272,7 +459,13 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     if (request?.supervisorPid === process.pid) {
       log('stop requested')
       void shutdown(0)
+      return
     }
+    const control = readControlRequest(options.paths.controlRequestFile)
+    if (control?.supervisorPid !== process.pid) return
+    // Claim the request before handling it so the next poll cannot repeat it.
+    clearControlRequest(options.paths.controlRequestFile)
+    answerControl(control)
   }, STOP_REQUEST_POLL_MS)
 
   persist()
@@ -291,6 +484,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     log(`${name} is healthy`)
     persist()
   }
+  markReady()
 
   return finished
 }

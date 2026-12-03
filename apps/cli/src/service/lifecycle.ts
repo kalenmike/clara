@@ -184,20 +184,15 @@ export async function startStack(options: {
   return 0
 }
 
-export async function restartStack(
-  paths: ClaraPaths,
-  ports: Ports,
-  services: readonly ServiceName[]
-): Promise<number> {
+export async function restartStack(paths: ClaraPaths, ports: Ports): Promise<number> {
   const state = readServicesState(paths.stateFile)
   const previous = state?.supervisor.services ?? []
-  const target = [...services]
-  const result = await stopStack(paths, undefined)
+  const result = await stopStack(paths)
   if (result.code !== 0) return result.code
   return startStack({
     paths,
     ports,
-    services: target.length > 0 ? target : previous,
+    services: previous.length > 0 ? previous : defaultServices(),
     foreground: false,
   })
 }
