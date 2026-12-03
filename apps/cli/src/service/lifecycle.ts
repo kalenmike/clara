@@ -11,6 +11,7 @@ import {
   type ServicesState,
 } from '../state/services.ts'
 import { probe, waitFor } from './probe.ts'
+import { preferredEndpoint } from './endpoint.ts'
 import { isServiceName, SPECS, START_ORDER, ordered } from './specs.ts'
 import { clearStaleStack, stopStack } from './stop.ts'
 import { version } from '../version.ts'
@@ -28,6 +29,10 @@ export type ServiceStatus = {
   version?: string
   /** Wire protocol the running service reports for itself. */
   protocol?: number
+  /** Address the service bound, when it reports one. */
+  bindHost?: string
+  /** True when the endpoint was rewritten from a wildcard bind. */
+  wildcardBind?: boolean
 }
 
 export type StatusReport = {
@@ -74,8 +79,11 @@ export async function statusStack(
     }
     const pid = record?.pid ?? null
     const alive = processAlive(pid)
-    const result = alive ? await probe(`${url}${spec.healthPath}`, spec.serviceId) : undefined
+    const probeUrl = url
+    const result = alive ? await probe(`${probeUrl}${spec.healthPath}`, spec.serviceId) : undefined
     const healthy = result?.ok === true
+    const reported = healthy ? reportedService(result.body) : {}
+    const endpoint = preferredEndpoint(probeUrl, reported.bindHost)
     const startedAt = record?.startedAt ? Date.parse(record.startedAt) : Number.NaN
     statuses.push({
       name,
@@ -89,12 +97,14 @@ export async function statusStack(
             ? 'failed'
             : 'stopped',
       pid,
-      url,
+      url: endpoint.url,
       port,
       ...(Number.isFinite(startedAt) && healthy ? { uptimeMs: Date.now() - startedAt } : {}),
       restarts: record?.restarts ?? 0,
       managed: Boolean(state),
-      ...(healthy ? reportedService(result.body) : {}),
+      ...(reported.bindHost ? { bindHost: reported.bindHost } : {}),
+      ...(endpoint.wildcard ? { wildcardBind: true } : {}),
+      ...reported,
     })
   }
 
@@ -109,12 +119,20 @@ export async function statusStack(
 export function reportedService(body: Record<string, unknown> | undefined): {
   version?: string
   protocol?: number
+  bindHost?: string
 } {
   const version =
     typeof body?.version === 'string' && body.version.length > 0 ? body.version : undefined
   const protocol =
     typeof body?.protocol === 'number' && body.protocol > 0 ? body.protocol : undefined
-  return { ...(version ? { version } : {}), ...(protocol ? { protocol } : {}) }
+  const host = typeof body?.host === 'string' ? body.host.trim() : ''
+  const bindHost = typeof body?.bindHost === 'string' ? body.bindHost.trim() : ''
+  const reportedHost = bindHost || host
+  return {
+    ...(version ? { version } : {}),
+    ...(protocol ? { protocol } : {}),
+    ...(reportedHost ? { bindHost: reportedHost } : {}),
+  }
 }
 
 export async function startStack(options: {

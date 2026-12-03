@@ -259,6 +259,7 @@ export function createEngineServer(options: EngineServerOptions): EngineServer {
           service: 'clara-engine',
           version: ENGINE_SERVICE_VERSION,
           mode: instanceMode(),
+          host: options.host ?? '127.0.0.1',
           pid: process.pid,
         })
         return

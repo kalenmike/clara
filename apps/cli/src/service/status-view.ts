@@ -15,7 +15,7 @@ export function statusColumns(expected: StatusExpectation): Column<ServiceStatus
   return [
     { header: 'SERVICE', value: (service) => bold(service.name) },
     { header: 'STATE', value: (service) => stateLabel(service.state) },
-    { header: 'ENDPOINT', value: (service) => cyan(service.url) },
+    { header: 'ENDPOINT', value: (service) => endpointCell(service) },
     { header: 'VERSION', value: (service) => versionCell(service, expected) },
     { header: 'PROTOCOL', value: (service) => protocolCell(service, expected), align: 'right' },
     {
@@ -45,6 +45,20 @@ export function mismatchNote(
   )
   if (!mismatched) return undefined
   return `${yellow('*')} ${dim('a running service differs from this command; restart the stack to load the installed build.')}`
+}
+
+/**
+ * One line explaining a `*` on an endpoint. The service listens on every
+ * interface, so the table shows the most obvious dialable address instead of
+ * the wildcard or loopback it also accepts.
+ */
+export function endpointNote(services: readonly ServiceStatus[]): string | undefined {
+  if (!services.some((service) => service.wildcardBind)) return undefined
+  return `${yellow('*')} ${dim('listening on all interfaces; showing a reachable address.')}`
+}
+
+function endpointCell(service: ServiceStatus): string {
+  return `${cyan(service.url)}${service.wildcardBind ? yellow('*') : ''}`
 }
 
 function versionCell(service: ServiceStatus, expected: StatusExpectation): string {
