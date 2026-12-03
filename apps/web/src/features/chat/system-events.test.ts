@@ -46,7 +46,11 @@ describe('readClaraEvent', () => {
       synthetic('Start the draft', 1, undefined, { clara: { kind: 'draft-start' } })
     )
 
-    expect(event).toMatchObject({ kind: 'draft-start', label: 'Started saved draft' })
+    expect(event).toMatchObject({
+      kind: 'draft-start',
+      title: 'Confirmation',
+      message: 'Started saved draft',
+    })
   })
 
   it('uses the description as the visible label', () => {
@@ -56,7 +60,7 @@ describe('readClaraEvent', () => {
       })
     )
 
-    expect(event?.label).toBe('User confirmed. Starting saved draft.')
+    expect(event?.message).toBe('User confirmed. Starting saved draft.')
   })
 })
 
@@ -69,14 +73,14 @@ describe('locationEvent', () => {
     expect(event).toEqual({
       id: 'location-2',
       kind: 'location-switched',
-      label: 'Location switched',
-      context: '../worktrees/feature',
+      title: 'Navigation',
+      message: 'Location changed to ../worktrees/feature',
       time: 2,
     })
   })
 
   it('falls back to the directory when there is no subpath', () => {
-    expect(locationEvent(locationSwitched('/repo'))?.context).toBe('/repo')
+    expect(locationEvent(locationSwitched('/repo'))?.message).toBe('Location changed to /repo')
   })
 })
 
@@ -89,8 +93,8 @@ describe('readSystemReminder', () => {
     expect(event).toEqual({
       id: 'synthetic-1',
       kind: 'system-reminder',
-      label: 'System Reminder',
-      detail: 'You are in Plan mode.',
+      title: 'Announcement',
+      message: 'You are in Plan mode.',
       time: 1,
     })
   })
@@ -103,7 +107,7 @@ describe('readSystemReminder', () => {
       )
     )
 
-    expect(event?.detail).toBe('First reminder\n\nSecond reminder')
+    expect(event?.message).toBe('First reminder\n\nSecond reminder')
   })
 
   it('returns null for ordinary synthetic text', () => {

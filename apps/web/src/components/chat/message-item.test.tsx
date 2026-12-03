@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import type { ClaraSessionMessageUser } from '@clara/api-contract'
+import type { ClaraSessionMessageSkill, ClaraSessionMessageUser } from '@clara/api-contract'
 import { MessageItem } from '@/components/chat/message-item'
 
 function userMessage(text: string): ClaraSessionMessageUser {
@@ -58,6 +58,26 @@ describe('message row layout', () => {
     )
 
     expect(html).toMatch(/<button[^>]*class="[^"]*\bw-full\b[^"]*"/)
+  })
+})
+
+describe('system notices', () => {
+  it('renders a skill notice as a transcript row', () => {
+    const message: ClaraSessionMessageSkill = {
+      id: 'skill-1',
+      type: 'skill',
+      time: { created: 1 },
+      skill: 'review',
+      name: 'review',
+      text: '',
+    }
+    const html = renderToStaticMarkup(
+      <MessageItem message={message} streaming={false} showInternal />
+    )
+
+    expect(html).toContain('Skill')
+    expect(html).toContain('Skill review activated')
+    expect(html).not.toContain('italic')
   })
 })
 
