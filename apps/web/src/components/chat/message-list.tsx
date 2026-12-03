@@ -29,7 +29,9 @@ export function MessageList({
   onToggleMessage,
   onForkMessage,
   onForwardMessage,
+  onEditMessage,
   canActOnMessage,
+  canEditMessage,
   canFork,
   actionsDisabled,
 }: {
@@ -47,7 +49,9 @@ export function MessageList({
   onToggleMessage: (id: string) => void
   onForkMessage: (message: ClaraSessionMessage) => void
   onForwardMessage: (message: ClaraSessionMessage, text?: string) => void
+  onEditMessage: (message: ClaraSessionMessage) => void
   canActOnMessage: (message: ClaraSessionMessage) => boolean
+  canEditMessage: (message: ClaraSessionMessage) => boolean
   canFork: boolean
   actionsDisabled: boolean
 }) {
@@ -330,6 +334,7 @@ export function MessageList({
                         ? {
                             onFork: () => onForkMessage(entry.message),
                             onForward: () => onForwardMessage(entry.message),
+                            onEdit: () => onEditMessage(entry.message),
                             onForwardSelection: (text) => onForwardMessage(entry.message, text),
                             onSelect: () =>
                               setSelectingID((current) =>
@@ -337,6 +342,7 @@ export function MessageList({
                               ),
                             canFork,
                             canForward: canForwardMessage(entry.message),
+                            canEdit: canEditMessage(entry.message),
                             canSelect:
                               entry.message.type === 'assistant' &&
                               !collapsedIDs.has(entry.message.id) &&
