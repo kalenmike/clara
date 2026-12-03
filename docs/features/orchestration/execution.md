@@ -42,23 +42,11 @@ Field definitions live in [packages.md](packages.md).
 
 ## Runners
 
-The engine never spawns a process. A runner claims a script step, renews the
-lease, streams `step.output`, and reports the result. The adapter daemon owns
-the runner topology on its machine: it reconciles one supervised runner per
-(machine, workspace) from the engine's live harness rows for that host plus the
-desired state `clara-adapter-<kind> runner start|stop` writes, backing off after
-a crash and locking per workspace so two daemons never duplicate one. On the hub
-host the packaged `clara runner start|stop` runs a runner as a Clara service.
+The engine never spawns a process. A runner claims a script step, renews the lease, streams `step.output`, and reports the result. The adapter daemon owns one supervised runner process per machine, serving every workspace the host should run. It derives that set from live harness rows plus explicit `runner start` entries, minus workspaces the operator stopped. A machine-wide lock makes one daemon the owner, so a host never runs two, and the others take over if it exits. Each workspace keeps its own registration, claim loop, and concurrency budget. On the hub host `clara runner start|stop` runs a runner as a service.
 
-Claims are capability-filtered: agent work stays with its harness, while any
-runner with `script` can claim script work for the workspace it registered.
-The claim matches that path as a string; the engine never stats it on its own
-host. A run records its origin machine, and a runner claim from a different
-known machine is refused; unknown machines keep the work claimable. With no
-capable runner the step stays ready and one `no_runner` alert opens after
-`CLARA_RUNNER_WAIT_MS`. `clara runner status`, `clara status`, and adapter
-`verify` report registrations live or stale against a 120s window; a clean stop
-deregisters, and status rows show state, runtime, platform, uptime, workspace.
+`runner stop --workspace` is sticky; `runner stop` without a workspace turns off automatic discovery and stops the child, and `runner start` reverses either. The state is shared, so any adapter's command controls the same runner.
+
+Claims are capability-filtered: agent work stays with its harness, while any runner with `script` can claim script work for the workspace it registered. The claim matches that path as a string, and a runner claim from a different known machine is refused. With no capable runner the step stays ready and one `no_runner` alert opens after `CLARA_RUNNER_WAIT_MS`. Status and adapter `verify` report registrations live or stale against a 120s window, grouped by runner process.
 
 ## Leases and heartbeats
 
