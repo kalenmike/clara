@@ -79,6 +79,8 @@ export class RunnerClient {
     harness: string
     machine: string
     labels: string[]
+    platform?: string
+    version?: string
     workspace: string
     capabilities: string[]
   }): Promise<{ id: string }> {
@@ -88,6 +90,8 @@ export class RunnerClient {
       role: 'runner',
       machine: input.machine,
       labels: input.labels,
+      ...(input.platform ? { platform: input.platform } : {}),
+      ...(input.version ? { version: input.version } : {}),
       workspace: input.workspace,
       capabilities: input.capabilities,
     })

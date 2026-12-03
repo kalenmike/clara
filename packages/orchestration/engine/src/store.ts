@@ -159,6 +159,8 @@ export interface AdapterRow extends Row {
   role: string
   machine: string | null
   labels: string
+  platform: string | null
+  version: string | null
   session_id: string | null
   workspace: string
   capabilities: string
@@ -339,6 +341,8 @@ export class Store {
     this.ensureColumn('adapters', 'role', "TEXT NOT NULL DEFAULT 'harness'")
     this.ensureColumn('adapters', 'machine', 'TEXT')
     this.ensureColumn('adapters', 'labels', "TEXT NOT NULL DEFAULT '[]'")
+    this.ensureColumn('adapters', 'platform', 'TEXT')
+    this.ensureColumn('adapters', 'version', 'TEXT')
   }
 
   /** Run a callback in one SQLite transaction (savepoints when nested). */
@@ -708,6 +712,8 @@ export class Store {
     role?: string
     machine?: string | null
     labels?: string[]
+    platform?: string | null
+    version?: string | null
     session_id: string | null
     workspace: string
     capabilities: string[]
@@ -715,13 +721,15 @@ export class Store {
     const at = now()
     this.db
       .prepare(
-        `INSERT INTO adapters (id, harness, role, machine, labels, session_id, workspace, capabilities, heartbeat_at, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO adapters (id, harness, role, machine, labels, platform, version, session_id, workspace, capabilities, heartbeat_at, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            harness = excluded.harness,
            role = excluded.role,
            machine = excluded.machine,
            labels = excluded.labels,
+           platform = excluded.platform,
+           version = excluded.version,
            session_id = excluded.session_id,
            workspace = excluded.workspace,
            capabilities = excluded.capabilities,
@@ -733,6 +741,8 @@ export class Store {
         input.role ?? 'harness',
         input.machine ?? null,
         JSON.stringify(input.labels ?? []),
+        input.platform ?? null,
+        input.version ?? null,
         input.session_id,
         input.workspace,
         JSON.stringify(input.capabilities),

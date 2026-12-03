@@ -17,6 +17,7 @@ import {
 } from '../state/runner.ts'
 import { dim, green, red, yellow } from '../ui/color.ts'
 import { formatDuration, success, warn } from '../ui/index.ts'
+import { version } from '../version.ts'
 import { runnerStartGuard } from './role-guard.ts'
 
 type StartOptions = {
@@ -77,6 +78,7 @@ export async function runRunnerStart(args: readonly string[]): Promise<number> {
   const engineUrl = localEngineUrl()
   if (options.foreground) {
     process.env.CLARA_ENGINE_URL ??= engineUrl
+    process.env.CLARA_VERSION ??= version()
     const { serveRunner } = await import('../serve/runner.ts')
     writeRunnerPid(paths, process.pid)
     const cleanup = () => clearRunnerPid(paths)
@@ -98,7 +100,7 @@ export async function runRunnerStart(args: readonly string[]): Promise<number> {
       detached: true,
       stdio: ['ignore', log, log],
       windowsHide: true,
-      env: { ...process.env, CLARA_ENGINE_URL: engineUrl },
+      env: { ...process.env, CLARA_ENGINE_URL: engineUrl, CLARA_VERSION: version() },
     })
     child.unref()
     if (child.pid === undefined) throw new Error('Could not start the runner process.')
@@ -184,8 +186,12 @@ export async function runRunnerStatus(args: readonly string[]): Promise<number> 
       const state = runner.live
         ? green(`live  ${formatDuration(runner.ageMs)}`)
         : yellow(`stale ${formatDuration(runner.ageMs)}`)
+      const platform = runner.platform ? `  ${runner.platform}` : ''
       const machine = runner.machine ? ` @${runner.machine}` : ''
-      console.log(`  ${state}  ${runner.workspace}${machine}  ${dim(runner.id)}`)
+      const version = runner.version ? `  ${runner.version}` : ''
+      console.log(
+        `  ${state}  ${runner.workspace}${platform}${machine}${version}  ${dim(runner.id)}`
+      )
     }
   }
   console.log(

@@ -35,6 +35,7 @@ describe('web static server', () => {
       service: 'clara-web',
       version: '9.9.9',
       protocol: 7,
+      host: '127.0.0.1',
     })
   })
 
@@ -45,7 +46,11 @@ describe('web static server', () => {
     try {
       const response = await fetch(`${bareServer.url}/healthz`)
       expect(response.status).toBe(200)
-      expect(await response.json()).toEqual({ ok: true, service: 'clara-web' })
+      expect(await response.json()).toEqual({
+        ok: true,
+        service: 'clara-web',
+        host: '127.0.0.1',
+      })
     } finally {
       await bareServer.close()
       rmSync(bare, { recursive: true, force: true })

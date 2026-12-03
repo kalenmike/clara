@@ -11,6 +11,8 @@ function row(overrides: Partial<EngineAdapterRow> = {}): EngineAdapterRow {
     role: 'runner',
     machine: 'host',
     labels: '["fast"]',
+    platform: 'linux-x64',
+    version: '0.1.0',
     session_id: null,
     workspace: '/workspace/clara',
     capabilities: '["script"]',
@@ -33,6 +35,8 @@ describe('runnerSnapshots', () => {
     expect(snapshots[0]?.id).toBe('clara-runner-1')
     expect(snapshots[0]?.live).toBe(true)
     expect(snapshots[0]?.ageMs).toBe(5_000)
+    expect(snapshots[0]?.platform).toBe('linux-x64')
+    expect(snapshots[0]?.version).toBe('0.1.0')
     expect(snapshots[1]?.id).toBe('old')
     expect(snapshots[1]?.live).toBe(false)
   })

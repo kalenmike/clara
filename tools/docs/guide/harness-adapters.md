@@ -123,8 +123,10 @@ clara-adapter-opencode clara install   # download and verify the signed CLI
 clara-adapter-opencode clara status    # run the real `clara status`
 ```
 
-After that, `clara status` shows the hub endpoints reported by the adapter, and
-`clara update` keeps the command current. To manage the adapter through Clara
+After that, `clara status` shows the hub endpoints reported by the adapter, lists
+every adapter paired with the hub (including ones on other machines), and puts
+each script runner on its own row with its workspace, platform, runtime, and
+state. `clara update` keeps the command current. To manage the adapter through Clara
 from the start, use `clara adapter install <kind> --pair <code>` with a code from
 the hub host. `clara adapter list`, `start`, `stop`, `logs`, and `upgrade` stay
 local. The service commands belong to the hub host; run `clara start`,

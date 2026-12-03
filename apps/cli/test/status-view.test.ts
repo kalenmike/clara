@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { ServiceStatus } from '../src/service/lifecycle.ts'
-import { mismatchNote, statusColumns } from '../src/service/status-view.ts'
+import { endpointNote, mismatchNote, statusColumns } from '../src/service/status-view.ts'
 import { applyColorChoice } from '../src/ui/color.ts'
 import { renderTable } from '../src/ui/table.ts'
 
@@ -37,6 +37,13 @@ describe('status columns', () => {
   it('leaves unknown values blank instead of guessing', () => {
     const row = renderTable([service()], statusColumns(expected)).split('\n')[1]
     expect(row).toMatch(/\s-\s+-\s/)
+  })
+
+  it('marks and explains an endpoint chosen from a wildcard bind', () => {
+    const services = [service({ url: 'http://192.168.1.20:8790', wildcardBind: true })]
+    const row = renderTable(services, statusColumns(expected)).split('\n')[1]
+    expect(row).toContain('http://192.168.1.20:8790*')
+    expect(endpointNote(services)).toContain('listening on all interfaces')
   })
 
   it('marks a service that differs from this command', () => {

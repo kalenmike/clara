@@ -17,6 +17,12 @@ export interface RunnerConfig {
   labels?: string[]
   /** Machine name reported to the orchestrator. Defaults to os.hostname(). */
   machine?: string
+  /** Harness kind that owns this runner, such as `opencode` or `clara`. */
+  harness?: string
+  /** Platform tag reported for the runner host. Defaults to os/arch. */
+  platform?: string
+  /** Clara version reported for the runner process, when known. */
+  version?: string
   /** Maximum concurrent script processes. Defaults to 2. */
   concurrency?: number
   /** Capabilities advertised to the orchestrator. Defaults to ["script"]. */
@@ -106,6 +112,8 @@ export interface EngineAdapterRow {
   role: 'harness' | 'runner' | string
   machine: string | null
   labels: string
+  platform: string | null
+  version: string | null
   session_id: string | null
   workspace: string
   capabilities: string
@@ -119,6 +127,8 @@ export interface RunnerSnapshot {
   harness: string
   machine: string | null
   workspace: string
+  platform: string | null
+  version: string | null
   labels: string[]
   capabilities: string[]
   ageMs: number

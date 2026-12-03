@@ -157,6 +157,7 @@ export async function startLabServer(options: LabServerOptions): Promise<LabServ
           ok: true,
           service: 'clara-lab',
           version: options.version ?? '0.1.0',
+          host: options.host ?? '127.0.0.1',
           pid: process.pid,
           port,
           root: repoRoot(),
