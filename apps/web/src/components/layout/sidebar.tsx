@@ -11,7 +11,6 @@ import {
   Loader2,
   Plus,
   Search,
-  Settings,
   X,
 } from 'lucide-react'
 import type { ClaraProjectWorkspace, ClaraSession } from '@clara/api-contract'
@@ -40,6 +39,7 @@ import { isSidebarNavItemActive, visibleSidebarNavItems } from '@/components/lay
 import {
   isSidebarSectionAlwaysExpanded,
   splitSidebarSections,
+  visibleSidebarSections,
 } from '@/components/layout/sidebar-sections'
 import { SidebarSessionRow } from '@/components/layout/sidebar-session-row'
 import { SessionActionDialog } from '@/components/sessions/session-action-dialog'
@@ -99,7 +99,7 @@ import { useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { errorMessage } from '@/lib/errors'
 import { isTextEntryTarget } from '@/lib/keyboard'
 import { isDesktop } from '@/lib/runtime'
-import { CHAT_PATH, projectHomePath, settingsProjectPath } from '@/lib/routes'
+import { CHAT_PATH, projectHomePath } from '@/lib/routes'
 import {
   SIDEBAR_WIDTH_MAX,
   SIDEBAR_WIDTH_MIN,
@@ -319,8 +319,8 @@ export function SidebarContent({
   const sections = useMemo<SidebarSectionView[]>(
     () => [
       { id: 'inbox', label: 'Inbox', sessions: grouped.inbox },
-      { id: 'outbox', label: 'Outbox', sessions: grouped.outbox },
       { id: 'drafts', label: 'Drafts', sessions: grouped.drafts },
+      { id: 'outbox', label: 'Outbox', sessions: grouped.outbox },
       { id: 'snoozed', label: 'Snoozed', sessions: grouped.snoozed },
       {
         id: 'archived',
@@ -332,7 +332,8 @@ export function SidebarContent({
     [archivedQuery.hasNextPage, grouped]
   )
 
-  const sectionGroups = useMemo(() => splitSidebarSections(sections), [sections])
+  const visibleSections = useMemo(() => visibleSidebarSections(sections), [sections])
+  const sectionGroups = useMemo(() => splitSidebarSections(visibleSections), [visibleSections])
 
   const renderedIDs = useMemo(() => {
     const ids: string[] = []
@@ -695,7 +696,7 @@ export function SidebarContent({
     })
   }
 
-  const collapsibleSections = sections.filter(
+  const collapsibleSections = visibleSections.filter(
     (section) => !isSidebarSectionAlwaysExpanded(section.id)
   )
   const allSectionsOpen = collapsibleSections.every((section) => openSections[section.id])
@@ -1025,25 +1026,6 @@ export function SidebarContent({
             <span className="sr-only">New {lowerSingular}</span>
           </Button>
         )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-11 shrink-0 md:size-8"
-          onClick={() => {
-            if (!selectedProject) return
-            navigate(settingsProjectPath(selectedProject.id))
-          }}
-          disabled={!selectedProject}
-          aria-label={
-            selectedProject ? `Settings for ${projectLabel(selectedProject)}` : 'Project settings'
-          }
-          title={
-            selectedProject ? `Settings for ${projectLabel(selectedProject)}` : 'Project settings'
-          }
-        >
-          <Settings className="size-5 md:size-4" />
-        </Button>
       </div>
 
       {selection.selectedIDs.size > 0 && (
