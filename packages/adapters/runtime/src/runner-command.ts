@@ -141,8 +141,10 @@ async function printRunnerStatus(
     for (const runner of report.runners) {
       const age = formatAge(runner.ageMs)
       const state = runner.live ? `live  ${age}` : `stale ${age}`
+      const platform = runner.platform ? `  ${runner.platform}` : ''
       const machine = runner.machine ? ` @${runner.machine}` : ''
-      console.log(`  ${state}  ${runner.workspace}${machine}  ${runner.id}`)
+      const version = runner.version ? `  ${runner.version}` : ''
+      console.log(`  ${state}  ${runner.workspace}${platform}${machine}${version}  ${runner.id}`)
     }
   }
   if (report.managed.length === 0 && report.desired.length === 0) {
@@ -231,6 +233,11 @@ export async function serveRunnerProcess(name: string, args: string[]): Promise<
     resolve: () => ({ url: engineURL(), token: engineToken() }),
     workspace: target,
     id: `clara-runner-${name}-${hostname()}-${process.pid}`,
+    harness: name,
+    platform: `${process.platform}-${process.arch}`,
+    ...(process.env.CLARA_ADAPTER_VERSION?.trim()
+      ? { version: process.env.CLARA_ADAPTER_VERSION.trim() }
+      : {}),
     ...(concurrency !== undefined ? { concurrency } : {}),
     ...(labels.length ? { labels } : {}),
   })

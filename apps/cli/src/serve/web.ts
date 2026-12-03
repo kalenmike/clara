@@ -17,7 +17,12 @@ export async function serveWeb(): Promise<void> {
     return
   }
   const ports = resolvePorts()
-  const server = await startStaticServer({ root, port: ports.web })
+  const host = process.env.CLARA_WEB_HOST?.trim()
+  const server = await startStaticServer({
+    root,
+    port: ports.web,
+    ...(host ? { host } : {}),
+  })
   console.log(`[clara-web] serving ${root}`)
   console.log(`[clara-web] listening on ${server.url}`)
   installShutdownHandlers({ label: 'clara-web', close: () => server.close() })

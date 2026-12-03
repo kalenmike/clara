@@ -165,6 +165,7 @@ choices; the hub stores the shared values.
 | `CLARA_PAIRING_BASE_URL`                                   | Public web URL used in pairing links                           |
 | `CLARA_VAPID_SUBJECT`                                      | Web Push contact                                               |
 | `CLARA_WEB_PORT`                                           | Default web port for pairing links (default `8080`)            |
+| `CLARA_WEB_HOST`                                           | Web client listener (default `127.0.0.1`)                      |
 | `CLARA_DB_PATH`                                            | Move the SQLite database                                       |
 | `CLARA_CONFIG_DIR`                                         | Move configuration files                                       |
 | `CLARA_DATA_DIR`                                           | Move data files and logs                                       |

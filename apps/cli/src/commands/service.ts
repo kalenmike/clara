@@ -16,15 +16,17 @@ import {
 import { stopStack, waitForStackStop } from '../service/stop.ts'
 import { followLogs } from '../service/logs.ts'
 import { isServiceName, SPECS } from '../service/specs.ts'
-import { mismatchNote, statusColumns } from '../service/status-view.ts'
-import { adapterListReport, type AdapterListEntry } from './adapters.ts'
+import { endpointNote, mismatchNote, statusColumns } from '../service/status-view.ts'
+import { adapterListReport } from './adapters.ts'
+import { printStatusExtras } from './status-extras.ts'
+import { readPairedAdapters, type PairedAdapterStatus } from '@clara/hub-server/status'
 import { adapterHubLinks, type AdapterHubLink } from '../adapters/hubs.ts'
 import { detectRole, roleLabel, type ClaraRole } from '../state/role.ts'
 import { logsGuard, stackGuard } from './role-guard.ts'
 import { engineRunnerReport, runnerProcess, type EngineRunnerReport } from '../state/runner.ts'
 import { version } from '../version.ts'
 import { bold, cyan, dim, green, red, yellow } from '../ui/color.ts'
-import { formatDuration, stateLabel, success, warn } from '../ui/index.ts'
+import { formatDuration, success, warn } from '../ui/index.ts'
 import { startSpinner } from '../ui/spinner.ts'
 import { renderTable } from '../ui/table.ts'
 import { openUrl } from './open.ts'
@@ -211,6 +213,7 @@ export async function runStatus(args: readonly string[]): Promise<number> {
   const ports = resolvePorts()
   const role = detectRole(paths)
   const adapters = adapterListReport(paths)
+  const pairedAdapters = readPairedAdapters(paths.dataDir)
   const hubs = adapterHubLinks(adapters)
   const runner = runnerProcess(paths)
   const engineRunners = await engineRunnerReport()
@@ -226,6 +229,7 @@ export async function runStatus(args: readonly string[]): Promise<number> {
             services: [],
             hubs,
             adapters,
+            pairedAdapters,
             runner,
             engineRunners,
           },
@@ -235,7 +239,7 @@ export async function runStatus(args: readonly string[]): Promise<number> {
       )
       return 0
     }
-    printRemoteStatus(hubs, adapters, runner, engineRunners)
+    printRemoteStatus(hubs, adapters, pairedAdapters, runner, engineRunners)
     if (parsed.flags.has('--open')) {
       const web = hubs.find((hub) => hub.endpoints.web && !isLoopbackUrl(hub.endpoints.web))
         ?.endpoints.web
@@ -249,12 +253,18 @@ export async function runStatus(args: readonly string[]): Promise<number> {
   const report = await statusStack(paths, ports, services)
 
   if (parsed.flags.has('--json')) {
-    console.log(JSON.stringify({ ...report, role, hubs, adapters, runner, engineRunners }, null, 2))
+    console.log(
+      JSON.stringify(
+        { ...report, role, hubs, adapters, pairedAdapters, runner, engineRunners },
+        null,
+        2
+      )
+    )
     return 0
   }
 
   await printStatus(paths, ports, services, true, report, role)
-  printExtras(adapters, runner, engineRunners)
+  printStatusExtras(adapters, pairedAdapters, runner, engineRunners)
   if (parsed.flags.has('--open')) openUrl(panelUrl(report))
   return 0
 }
@@ -299,11 +309,17 @@ async function printStatus(
     console.log('')
     console.log(`  ${note}`)
   }
+  const endpoint = endpointNote(list)
+  if (endpoint) {
+    console.log('')
+    console.log(`  ${endpoint}`)
+  }
 }
 
 function printRemoteStatus(
   hubs: readonly AdapterHubLink[],
-  adapters: readonly AdapterListEntry[],
+  adapters: readonly ReturnType<typeof adapterListReport>[number][],
+  pairedAdapters: readonly PairedAdapterStatus[],
   runner: ReturnType<typeof runnerProcess>,
   engineRunners: EngineRunnerReport
 ): void {
@@ -338,7 +354,7 @@ function printRemoteStatus(
     }
     console.log(`  ${'adapters'.padEnd(9)} ${hub.adapters.join(', ')}`)
   }
-  printExtras(adapters, runner, engineRunners)
+  printStatusExtras(adapters, pairedAdapters, runner, engineRunners)
 }
 
 function linkState(hub: AdapterHubLink): string {
@@ -360,51 +376,6 @@ function isLoopbackUrl(url: string): boolean {
   } catch {
     return false
   }
-}
-
-function printExtras(
-  adapters: readonly AdapterListEntry[],
-  runner: ReturnType<typeof runnerProcess>,
-  engineRunners: EngineRunnerReport
-): void {
-  console.log('')
-  if (adapters.length === 0) {
-    console.log(dim('  adapters  none installed'))
-  } else {
-    console.log(`  ${bold('ADAPTERS')}`)
-    console.log(
-      renderTable(adapters, [
-        { header: 'KIND', value: (entry) => bold(entry.kind) },
-        { header: 'VERSION', value: (entry) => entry.version },
-        { header: 'PLATFORM', value: (entry) => entry.platform },
-        {
-          header: 'RUNTIME',
-          value: (entry) => (entry.container ? `container ${entry.container.name}` : 'host'),
-        },
-        {
-          header: 'STATE',
-          value: (entry) =>
-            entry.state === 'running'
-              ? stateLabel('running')
-              : entry.state === 'stopped'
-                ? stateLabel('stopped')
-                : dim('unknown'),
-        },
-      ])
-    )
-  }
-  const live = engineRunners.runners.filter((entry) => entry.live)
-  if (engineRunners.reachable) {
-    const summary = live.length
-      ? `${green(`${live.length} live`)} ${live.map((entry) => entry.workspace).join(' ')}`
-      : dim('none registered')
-    console.log(`  ${'runner'.padEnd(9)} ${summary}`)
-  } else {
-    const reason = engineRunners.error ?? 'engine unreachable'
-    console.log(`  ${'runner'.padEnd(9)} ${dim(`engine registrations unavailable (${reason})`)}`)
-  }
-  const localState = runner.running ? green(`running (pid ${runner.pid})`) : dim('stopped')
-  console.log(`  ${'local'.padEnd(9)} shared runner ${localState}`)
 }
 
 function printSummary(services: readonly ServiceStatus[]): void {

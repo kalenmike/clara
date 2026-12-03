@@ -13,6 +13,7 @@ import {
   RunnerClient,
   engineToken,
   readEngineEndpoint,
+  readRunnerConfig,
   runnerSnapshots,
   type RunnerSnapshot,
 } from '@clara/runner'
@@ -22,6 +23,8 @@ import { serviceLogPath, type ClaraPaths } from '../paths.ts'
 export type RunnerProcess = {
   running: boolean
   pid?: number
+  /** Workspace from the local runner config, when it has one. */
+  workspace?: string
 }
 
 export function runnerPidPath(paths: ClaraPaths): string {
@@ -55,7 +58,9 @@ export function clearRunnerPid(paths: ClaraPaths): void {
 export function runnerProcess(paths: ClaraPaths): RunnerProcess {
   const pid = readRunnerPid(paths)
   if (pid === undefined) return { running: false }
-  return isAlive(pid) ? { running: true, pid } : { running: false, pid }
+  if (!isAlive(pid)) return { running: false, pid }
+  const workspace = readRunnerConfig(join(paths.configDir, 'runner.json'))?.workspace
+  return { running: true, pid, ...(workspace ? { workspace } : {}) }
 }
 
 export type EngineRunnerReport = {
