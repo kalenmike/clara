@@ -37,6 +37,7 @@ import {
 } from '@clara/ui/components/dropdown-menu'
 import { projectLabel } from '@/features/projects/project-list'
 import { useArchiveProject, useDeleteProject } from '@/features/projects/use-projects'
+import { SETTINGS_PROJECTS_PATH } from '@/lib/routes'
 
 type ProjectDialog = 'archive' | 'unarchive' | 'delete' | 'disconnect'
 
@@ -72,7 +73,7 @@ export function ProjectActionsMenu({
     }
     setDialog(null)
     if (onDeleted) onDeleted()
-    else navigate('/projects')
+    else navigate(SETTINGS_PROJECTS_PATH)
   }
 
   const confirm = () => {

@@ -11,6 +11,7 @@ import { describePartialHarnesses, type ProjectStats } from '@/features/projects
 import { useProjectStats } from '@/features/projects/use-project-stats'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { formatCount, formatRelativeTime } from '@/lib/format'
+import { settingsProjectPath } from '@/lib/routes'
 
 export function ProjectCard({ project }: { project: ClaraProject }) {
   const statsQuery = useProjectStats(project.id)
@@ -21,7 +22,7 @@ export function ProjectCard({ project }: { project: ClaraProject }) {
   return (
     <Card className="group relative h-full gap-3 py-4 transition-colors hover:ring-foreground/25 focus-within:ring-foreground/25">
       <Link
-        to={`/p/${project.id}`}
+        to={settingsProjectPath(project.id)}
         aria-label={`Open ${label}`}
         className="absolute inset-0 z-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
