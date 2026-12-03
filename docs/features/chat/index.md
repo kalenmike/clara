@@ -52,7 +52,7 @@ sender name, and a timestamp above the content.
 2. History loads the newest 100 messages first; scrolling near the top fetches
    older pages with the server's cursor while keeping the first visible message
    anchored. A request panel above the thread sits in normal flow, so the newest
-   message starts just below it. The left-edge arrows step by message and skip
+   message starts just below it. The composer header's up and down arrows step by message and skip
    system-event and hidden-activity rows.
 3. Each message renders as one row with an avatar, sender name, timestamp, and
    fold control. A user message with `metadata.synthetic === true` uses a Zap
