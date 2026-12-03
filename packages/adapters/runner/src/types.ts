@@ -34,8 +34,10 @@ export interface RunnerConfig {
   capabilities?: string[]
   /** Step-lease heartbeat interval. Defaults to 10s. */
   heartbeatMs?: number
-  /** Idle claim interval. Defaults to 1s. */
+  /** Active claim interval. Defaults to 1s. */
   pollMs?: number
+  /** Claim interval when a workspace has no work. Defaults to `pollMs`. */
+  idlePollMs?: number
   /** Runner registration heartbeat interval. Defaults to 30s. */
   adapterHeartbeatMs?: number
   logger?: RunnerLogger
