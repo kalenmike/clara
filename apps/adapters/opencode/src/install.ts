@@ -41,7 +41,7 @@ const ADAPTER_VERSION = adapterVersion('0.1.0')
 
 const CAPABILITIES = {
   projects: { list: true, update: true },
-  sessions: { list: true, create: true, update: true, delete: true, fork: true },
+  sessions: { list: true, create: true, update: true, delete: true, fork: true, retract: true },
   messages: true,
   forms: true,
   inbox: true,
