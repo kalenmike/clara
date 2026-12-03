@@ -21,8 +21,9 @@ sender name, and a timestamp above the content.
 ## User flow
 
 1. Open a session from the sidebar or Settings → Projects. The app header hosts
-   the title, busy or idle state, agent, harness, Stop, Verbosity, collapse-all,
-   more, and side-panel controls. An empty draft shows the New message view.
+   the title with a subtle-red stop button beside it during a run, busy or idle
+   state, agent, harness, Verbosity, collapse-all, more menu, and side-panel
+   toggle. An empty draft shows the New message view.
 2. Clara opens the thread at its newest output, directly below the app header,
    usage bar, and any request panel, without visible scroll. The view then stays
    where the person leaves it.
@@ -33,9 +34,9 @@ sender name, and a timestamp above the content.
    **Terminal** tab in the right panel watches commands separately.
 5. Tool calls appear as cards that expand to show input, output, duration, and
    status when **Activity** is on.
-6. Use **Stop** or Escape to interrupt a run. Sending another message while the
-   agent works steers the active run, or the composer's chevron menu sends it as
-   queued for the next turn.
+6. Use the red stop button beside the session title to interrupt a run. Sending
+   another message while the agent works steers the active run, or the
+   composer's chevron menu sends it as queued for the next turn.
 7. Click a message header to fold it; the top-right button folds or opens every
    message. The Verbosity menu beside it chooses detail levels.
 8. When the run is idle, read the usage bar below the header and choose **Done**

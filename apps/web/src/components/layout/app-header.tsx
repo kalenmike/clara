@@ -1,9 +1,12 @@
+import type { CSSProperties } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Menu, X } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
 import { AppHeaderSlot } from '@/components/layout/app-header-slot'
 import { ConnectionHealth } from '@/components/layout/connection-health'
+import { useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { isChatPath } from '@/lib/routes'
+import { cn } from '@clara/ui/lib/utils'
 
 /**
  * Fixed chrome for every connected surface. One row keeps the Clara mark, the
@@ -18,48 +21,67 @@ export function AppHeader({
 }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
+  const sidebarWidth = useSidebarWidthState()?.width
+  const hasSidebar = sidebarWidth != null
+  const headerStyle = hasSidebar
+    ? ({ '--sidebar-width': `${sidebarWidth}px` } as CSSProperties)
+    : undefined
 
   return (
-    <header className="relative z-30 shrink-0 border-b bg-background pt-[var(--safe-top)]">
-      <div className="flex h-12 items-center gap-2 px-3 md:px-4">
-        {onOpenNav && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-11 shrink-0 md:hidden"
-            onClick={onOpenNav}
-            title="Open navigation"
-          >
-            <Menu className="size-5" />
-            <span className="sr-only">Open navigation</span>
-          </Button>
-        )}
-
-        <Link
-          to="/"
-          aria-label="Clara home"
-          className="flex min-w-0 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    <header
+      className="relative z-30 shrink-0 border-b bg-background pt-[var(--safe-top)]"
+      style={headerStyle}
+    >
+      <div className={cn('flex h-12 items-center', hasSidebar ? 'px-3 md:px-0' : 'px-3 md:px-4')}>
+        <div
+          className={cn(
+            'flex min-w-0 items-center gap-2 pr-2',
+            hasSidebar && 'md:w-[var(--sidebar-width)] md:shrink-0 md:px-4 md:pr-4'
+          )}
         >
-          <img src="/clara-mark.png" alt="" className="size-7 shrink-0" />
-          <img src="/clara-type.png" alt="Clara" className="hidden h-4 w-auto sm:block" />
-        </Link>
+          {onOpenNav && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11 shrink-0 md:hidden"
+              onClick={onOpenNav}
+              title="Open navigation"
+            >
+              <Menu className="size-5" />
+              <span className="sr-only">Open navigation</span>
+            </Button>
+          )}
 
-        <ConnectionHealth />
-
-        <AppHeaderSlot />
-
-        {!isChatPath(pathname) && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-11 shrink-0 md:size-8"
-            onClick={() => navigate('/')}
-            title="Back to chat"
+          <Link
+            to="/"
+            aria-label="Clara home"
+            className="flex min-w-0 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="size-5 md:size-4" />
-            <span className="sr-only">Back to chat</span>
-          </Button>
-        )}
+            <img src="/clara-mark.png" alt="" className="size-7 shrink-0" />
+            <img src="/clara-type.png" alt="Clara" className="hidden h-4 w-auto sm:block" />
+          </Link>
+
+          <ConnectionHealth />
+        </div>
+
+        <div
+          className={cn('flex min-w-0 flex-1 items-center gap-2', hasSidebar && 'md:pl-3 md:pr-4')}
+        >
+          <AppHeaderSlot />
+
+          {!isChatPath(pathname) && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11 shrink-0 md:size-8"
+              onClick={() => navigate('/')}
+              title="Back to chat"
+            >
+              <X className="size-5 md:size-4" />
+              <span className="sr-only">Back to chat</span>
+            </Button>
+          )}
+        </div>
       </div>
     </header>
   )
