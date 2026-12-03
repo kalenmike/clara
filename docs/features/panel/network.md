@@ -139,7 +139,7 @@ sync, local orchestration, and adapter setup.
   `pairingBaseUrl`; `null` restores the default.
 - Monitoring: `POST /panel/api/v1/monitoring` with `{ "enabled": false }`.
 - Environment: `CLARA_LOCAL_ACCESS`, `CLARA_RELAY_URL`, `CLARA_RELAY_ROOM`,
-  `CLARA_AGENT_TOKEN`, `CLARA_PAIRING_BASE_URL`, and `CLARA_VAPID_SUBJECT`.
+  `CLARA_AGENT_TOKEN`, `CLARA_PAIRING_BASE_URL`, `CLARA_VAPID_SUBJECT`, `CLARA_ACCESS_LIMITS`.
 - Settings files: `server.json` (Web URL and relay URL/room), `vapid.json`
   (VAPID contact), and encrypted `relay-credentials.json` (relay token).
 - Related: [index.md](index.md), [controls.md](controls.md),

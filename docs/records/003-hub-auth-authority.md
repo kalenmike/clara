@@ -290,3 +290,18 @@ Limits are configurable through a typed policy and a validated
 - Commit the design note first, then the connection seam, identity and
   revocation, binding and limits, conformance tests, and docs/capabilities.
 - Land through `pnpm task session close hub-auth-authority`.
+
+## Delivery report
+
+- **What moved:** identity lookup, role and capability checks, session ownership,
+  revocation, and frame/byte/connection/hello/request limits now live in the
+  shared hub access gate. Local and relay both pass a transport-owned
+  `Connection`; the relay client unwraps route frames before the gate sees them.
+- **What the relay still does:** verifies the hub token and per-device grants
+  before upgrade, isolates rooms, applies its tighter room and per-grant limits,
+  terminates TLS, and tags frames with a peer and grant hint. Those checks remain
+  valuable but no longer decide identity or authorization.
+- **What remains before direct/overlay:** implement the new transport against
+  `Connection` (transport-assigned id, send, close, hints), let it feed the same
+  gate, and add one conformance row. No auth, binding, revocation, or limit code
+  needs to change for that transport.
