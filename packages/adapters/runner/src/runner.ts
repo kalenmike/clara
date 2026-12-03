@@ -78,6 +78,9 @@ export async function runRunner(argv: string[]): Promise<void> {
         }
       : {}),
     workspace,
+    harness: 'clara',
+    platform: `${process.platform}-${process.arch}`,
+    ...(process.env.CLARA_VERSION?.trim() ? { version: process.env.CLARA_VERSION.trim() } : {}),
     concurrency,
     labels,
     ...(options.id ? { id: options.id } : {}),

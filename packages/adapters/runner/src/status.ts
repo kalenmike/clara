@@ -26,6 +26,8 @@ export function runnerSnapshots(
         harness: row.harness,
         machine: row.machine,
         workspace: row.workspace,
+        platform: row.platform,
+        version: row.version,
         labels: parseJsonArray(row.labels),
         capabilities: parseJsonArray(row.capabilities),
         ageMs,

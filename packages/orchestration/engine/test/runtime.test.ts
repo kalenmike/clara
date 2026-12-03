@@ -26,6 +26,32 @@ function adapter(): void {
   })
 }
 
+describe('adapter registration', () => {
+  it('stores runner platform and version with the registration', () => {
+    const row = runtime.registerAdapter({
+      harness: 'opencode',
+      role: 'runner',
+      machine: 'build-host',
+      platform: 'linux-x64',
+      version: '0.1.0-dev+abc1234',
+      workspace,
+      capabilities: ['script'],
+    })
+
+    expect(row).toMatchObject({
+      harness: 'opencode',
+      role: 'runner',
+      machine: 'build-host',
+      platform: 'linux-x64',
+      version: '0.1.0-dev+abc1234',
+    })
+    expect(runtime.adapters().find((adapter) => adapter.id === row.id)).toMatchObject({
+      platform: 'linux-x64',
+      version: '0.1.0-dev+abc1234',
+    })
+  })
+})
+
 function budgetRuntime(options: { attempts: number; onExhausted: 'keep' | 'fail' }) {
   const dir = mkdtempSync(join(tmpdir(), 'clara-budget-'))
   mkdirSync(join(dir, 'orchestration', 'agents'), { recursive: true })

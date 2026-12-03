@@ -2077,6 +2077,8 @@ export class Runtime {
     role?: 'harness' | 'runner'
     machine?: string | null
     labels?: string[]
+    platform?: string | null
+    version?: string | null
     workspace: string
     session_id?: string | null
     capabilities: string[]
@@ -2088,6 +2090,8 @@ export class Runtime {
       role: input.role ?? 'harness',
       machine: input.machine ?? null,
       labels: input.labels ?? [],
+      platform: input.platform ?? null,
+      version: input.version ?? null,
       session_id: input.session_id ?? null,
       workspace: resolve(input.workspace),
       capabilities: input.capabilities,
