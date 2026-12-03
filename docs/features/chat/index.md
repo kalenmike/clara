@@ -22,23 +22,23 @@ sender name, and a timestamp above the content.
 
 1. Open a session from the sidebar or Settings → Projects. The app header hosts
    the title with a subtle-red stop button beside it during a run, busy or idle
-   state, agent, harness, Verbosity, collapse-all, more menu, and side-panel
-   toggle. An empty draft shows the New message view.
+   state, agent, harness, more menu, and side-panel toggle. An empty draft shows
+   the New message view.
 2. Clara opens the thread at its newest output, directly below the app header,
    usage bar, and any request panel, without visible scroll. The view then stays
    where the person leaves it.
 3. Type in the composer below the thread and press Enter. The prompt appears
    immediately and the header switches to busy.
-4. Assistant text streams in. Choose **Activity** or **Debug** in the header's
-   Verbosity menu to see reasoning, tool calls, shell commands, and notices. The
-   **Terminal** tab in the right panel watches commands separately.
+4. Assistant text streams in. Choose **Activity** or **Debug** in the composer
+   header's Verbosity menu to see reasoning, tool calls, shell commands, and
+   notices. The **Terminal** tab in the right panel watches commands separately.
 5. Tool calls appear as cards that expand to show input, output, duration, and
    status when **Activity** is on.
 6. Use the red stop button beside the session title to interrupt a run. Sending
    another message while the agent works steers the active run, or the
    composer's chevron menu sends it as queued for the next turn.
-7. Click a message header to fold it; the top-right button folds or opens every
-   message. The Verbosity menu beside it chooses detail levels.
+7. Click a message header to fold it; the composer header button folds or opens
+   every message. The Verbosity menu beside it chooses detail levels.
 8. When the run is idle, read the usage bar below the header and choose **Done**
    or **Reopen** from the send menu. Prompts and questions pause the thread until
    answered; see [approvals.md](approvals.md).
@@ -69,7 +69,7 @@ sender name, and a timestamp above the content.
    assistant text, or the shell command. Collapse state lives in memory for the
    open session. The fold-all button collapses every message unless they are
    already all collapsed, and only that state expands them again.
-5. The header's **Verbosity** menu independently switches detail levels.
+5. The composer header's **Verbosity** menu independently switches detail levels.
    **Focus** is on by default: prompts, replies, provider errors, approvals,
    question answers, and Clara plan or confirmation rows. **Activity** adds
    reasoning, tool calls, shell commands, and skills. **Debug** adds navigation,
@@ -133,10 +133,10 @@ sender name, and a timestamp above the content.
 - Store: `src/features/chat/chat-store.ts`; timeline rows come from
   `src/features/chat/timeline.ts`
 - Message rows: `src/components/chat/message-item.tsx`; list, scroll anchoring,
-  and the step arrows live in `message-list.tsx` and
-  `src/features/chat/message-navigation.ts`
+  and the step arrows live in `message-list.tsx`, portaled through
+  `composer-header-slot.tsx`, with `message-navigation.ts`
 - Collapse: `src/hooks/use-collapsed-messages.ts`; the all-messages button is in
-  `src/components/chat/chat-header.tsx`
+  `chat-header.tsx` and portals into `composer-header-slot.tsx`
 - Verbosity: `src/features/chat/verbosity.ts`, `use-verbosity.ts`,
   `message-visibility.ts`, `usage-summary.ts`, and `hidden-activity-row.tsx`
 - Usage bar: `src/components/chat/session-stats-bar.tsx` and

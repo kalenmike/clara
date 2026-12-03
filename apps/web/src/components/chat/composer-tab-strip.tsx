@@ -16,7 +16,7 @@ import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
 import type { ComposerMode } from '@/features/chat/composer-session'
 import { composerReturnPath, composerSessionTitle } from '@/features/chat/composer-session'
 import type { ComposerTab } from '@/features/chat/composer-tabs'
-import { MessageNavSlot } from '@/features/chat/message-nav-slot'
+import { ChatToolsSlot, MessageNavSlot } from '@/features/chat/composer-header-slot'
 import { useSessionForms } from '@/features/chat/use-forms'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { useSession } from '@/features/sessions/use-sessions'
@@ -81,6 +81,7 @@ export function ComposerTabStrip({
 
       <div className="flex shrink-0 items-center gap-0.5 border-l px-1.5 py-1">
         <MessageNavSlot />
+        <ChatToolsSlot />
         {autoHide ? (
           <Tooltip>
             <TooltipTrigger asChild>

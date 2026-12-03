@@ -39,9 +39,11 @@ import {
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
 import { Input } from '@clara/ui/components/input'
+import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { DeleteSessionDialog } from '@/components/sessions/delete-session-dialog'
 import { useCompactSession, useInterruptSession } from '@/features/chat/use-chat'
+import { useChatToolsSlot } from '@/features/chat/composer-header-slot'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
 import {
@@ -101,6 +103,7 @@ export function ChatHeader({
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const mobileActions = useMobileActions()
   const headerSlot = useAppHeaderSlot()
+  const chatToolsSlot = useChatToolsSlot()
 
   const busy = snapshot.status.type !== 'idle'
   const archived = session != null && isArchivedSession(session)
@@ -152,21 +155,21 @@ export function ChatHeader({
     })
   }
 
-  const actions = (
-    <>
+  const chatTools = (
+    <div role="group" aria-label="Thread display" className="flex items-center">
       <DropdownMenu>
         <Tooltip>
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 className={cn(
-                  'size-8 max-md:size-11',
+                  'max-md:size-11',
                   (verbosity.activity || verbosity.debug) && 'bg-accent'
                 )}
               >
-                <SlidersHorizontal className="size-4 max-md:size-5" />
+                <SlidersHorizontal className="size-3.5 max-md:size-5" />
                 <span className="sr-only">Verbosity</span>
               </Button>
             </DropdownMenuTrigger>
@@ -193,23 +196,29 @@ export function ChatHeader({
 
       <Button
         variant="ghost"
-        size="icon"
+        size="icon-sm"
         onClick={onToggleAll}
         disabled={!canToggleAll}
         aria-pressed={allCollapsed}
         title={allCollapsed ? 'Expand all messages' : 'Collapse all messages'}
-        className="size-8 max-md:size-11"
+        className="max-md:size-11"
       >
         {allCollapsed ? (
-          <ChevronsUpDown className="size-4 max-md:size-5" />
+          <ChevronsUpDown className="size-3.5 max-md:size-5" />
         ) : (
-          <ChevronsDownUp className="size-4 max-md:size-5" />
+          <ChevronsDownUp className="size-3.5 max-md:size-5" />
         )}
         <span className="sr-only">
           {allCollapsed ? 'Expand all messages' : 'Collapse all messages'}
         </span>
       </Button>
 
+      <Separator orientation="vertical" className="mx-1 h-4 max-md:h-5" />
+    </div>
+  )
+
+  const actions = (
+    <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -275,94 +284,101 @@ export function ChatHeader({
 
   if (!headerSlot?.node) return null
 
-  return createPortal(
-    <div className="flex h-full min-w-0 flex-1 items-center gap-1.5">
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={() => {
-              setTitle(session?.title ?? '')
-              setRenameOpen(true)
+  return (
+    <>
+      {chatToolsSlot?.node && createPortal(chatTools, chatToolsSlot.node)}
+      {createPortal(
+        <div className="flex h-full min-w-0 flex-1 items-center gap-1.5">
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setTitle(session?.title ?? '')
+                  setRenameOpen(true)
+                }}
+                className="flex min-w-0 items-center gap-1 text-left"
+              >
+                <span className="truncate text-sm font-medium">
+                  {session?.title || `Untitled ${lowerSingular}`}
+                </span>
+                <Pencil className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
+              </button>
+              {busy && (
+                <Button
+                  variant="destructive"
+                  size="icon-sm"
+                  onClick={() => interrupt.mutate()}
+                  disabled={interrupt.isPending}
+                  title="Stop run"
+                  className="max-md:size-11"
+                >
+                  <Square className="size-3.5 max-md:size-5" />
+                  <span className="sr-only">Stop run</span>
+                </Button>
+              )}
+            </div>
+            <div className="flex min-w-0 items-center gap-2 text-[10px] text-muted-foreground">
+              <span className={cn('shrink-0', busy && 'text-emerald-500')}>
+                {statusLabel(snapshot)}
+              </span>
+              <span className="truncate">
+                {`· ${session?.agent ?? 'build'}${harnessLabel ? ` · ${harnessLabel}` : ''}`}
+              </span>
+            </div>
+          </div>
+
+          {isDesktop && actions}
+          {!isDesktop && mobileActions.node != null && createPortal(actions, mobileActions.node)}
+
+          <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Rename {lowerSingular}</DialogTitle>
+                <DialogDescription>
+                  Give this {lowerSingular} a short, searchable title.
+                </DialogDescription>
+              </DialogHeader>
+              <Input value={title} onChange={(event) => setTitle(event.target.value)} />
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  className="max-md:h-11 max-md:px-4 max-md:text-sm"
+                  onClick={() => setRenameOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  className="max-md:h-11 max-md:px-4 max-md:text-sm"
+                  onClick={() =>
+                    rename.mutate(title.trim(), { onSuccess: () => setRenameOpen(false) })
+                  }
+                  disabled={!title.trim() || rename.isPending}
+                >
+                  Save
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          <DeleteSessionDialog
+            open={deleteTarget != null}
+            sessions={deleteTarget ? [deleteTarget] : []}
+            deleting={remove.isPending}
+            onOpenChange={(open) => {
+              if (!open) setDeleteTarget(null)
             }}
-            className="flex min-w-0 items-center gap-1 text-left"
-          >
-            <span className="truncate text-sm font-medium">
-              {session?.title || `Untitled ${lowerSingular}`}
-            </span>
-            <Pencil className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
-          </button>
-          {busy && (
-            <Button
-              variant="destructive"
-              size="icon-sm"
-              onClick={() => interrupt.mutate()}
-              disabled={interrupt.isPending}
-              title="Stop run"
-              className="max-md:size-11"
-            >
-              <Square className="size-3.5 max-md:size-5" />
-              <span className="sr-only">Stop run</span>
-            </Button>
-          )}
-        </div>
-        <div className="flex min-w-0 items-center gap-2 text-[10px] text-muted-foreground">
-          <span className={cn('shrink-0', busy && 'text-emerald-500')}>
-            {statusLabel(snapshot)}
-          </span>
-          <span className="truncate">
-            {`· ${session?.agent ?? 'build'}${harnessLabel ? ` · ${harnessLabel}` : ''}`}
-          </span>
-        </div>
-      </div>
-
-      {isDesktop && actions}
-      {!isDesktop && mobileActions.node != null && createPortal(actions, mobileActions.node)}
-
-      <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Rename {lowerSingular}</DialogTitle>
-            <DialogDescription>
-              Give this {lowerSingular} a short, searchable title.
-            </DialogDescription>
-          </DialogHeader>
-          <Input value={title} onChange={(event) => setTitle(event.target.value)} />
-          <DialogFooter>
-            <Button
-              variant="outline"
-              className="max-md:h-11 max-md:px-4 max-md:text-sm"
-              onClick={() => setRenameOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              className="max-md:h-11 max-md:px-4 max-md:text-sm"
-              onClick={() => rename.mutate(title.trim(), { onSuccess: () => setRenameOpen(false) })}
-              disabled={!title.trim() || rename.isPending}
-            >
-              Save
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <DeleteSessionDialog
-        open={deleteTarget != null}
-        sessions={deleteTarget ? [deleteTarget] : []}
-        deleting={remove.isPending}
-        onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null)
-        }}
-        onCancel={() => setDeleteTarget(null)}
-        onConfirm={deleteSession}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault()
-          moreActionsRef.current?.focus()
-        }}
-      />
-    </div>,
-    headerSlot.node
+            onCancel={() => setDeleteTarget(null)}
+            onConfirm={deleteSession}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault()
+              moreActionsRef.current?.focus()
+            }}
+          />
+        </div>,
+        headerSlot.node
+      )}
+    </>
   )
 }
 
