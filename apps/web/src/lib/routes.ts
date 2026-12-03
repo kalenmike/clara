@@ -15,3 +15,8 @@ export function settingsProjectPath(projectID: string): string {
 export function isChatPath(pathname: string): boolean {
   return pathname === CHAT_PATH || /^\/p\/[^/]+(?:\/s\/[^/]+)?\/?$/.test(pathname)
 }
+
+/** Routes that mount a session transcript and its composer dock. */
+export function isSessionPath(pathname: string): boolean {
+  return /^\/p\/[^/]+\/s\/[^/]+\/?$/.test(pathname)
+}
