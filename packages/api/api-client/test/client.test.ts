@@ -177,6 +177,30 @@ describe('Clara API client', () => {
     expect(fake.requests[0]?.url).toBe('http://clara.api/v1/info')
   })
 
+  it('retracts, restores, and discards a message rollback', async () => {
+    const fake = fakeFetch((request) => {
+      if (request.url.endsWith('/retract') && request.method === 'POST') {
+        return json({ kind: 'reverted', revert: { messageID: 'm1' } })
+      }
+      return new Response(null, { status: 204 })
+    })
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await expect(
+      client.session.retract({ sessionID: 's1', messageID: 'm1', files: false })
+    ).resolves.toEqual({ kind: 'reverted', revert: { messageID: 'm1' } })
+    expect(fake.requests[0]?.method).toBe('POST')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/sessions/s1/retract')
+    expect(fake.requests[0]?.body).toBe('{"messageID":"m1","files":false}')
+
+    await client.session.unretract({ sessionID: 's1' })
+    await client.session.commitRetract({ sessionID: 's1' })
+    expect(fake.requests[1]?.method).toBe('DELETE')
+    expect(fake.requests[1]?.url).toBe('http://clara.api/v1/sessions/s1/retract')
+    expect(fake.requests[2]?.method).toBe('POST')
+    expect(fake.requests[2]?.url).toBe('http://clara.api/v1/sessions/s1/retract/commit')
+  })
+
   it('passes an abort signal to the transport', async () => {
     const controller = new AbortController()
     let seen: AbortSignal | undefined
