@@ -14,8 +14,11 @@ import {
   type StatusReport,
 } from '../service/lifecycle.ts'
 import { stopStack, waitForStackStop } from '../service/stop.ts'
+import { controlServices } from '../service/control.ts'
 import { followLogs } from '../service/logs.ts'
 import { isServiceName, SPECS } from '../service/specs.ts'
+import { readServicesState } from '../state/services.ts'
+import type { ControlResult } from '../state/control.ts'
 import { endpointNote, mismatchNote, statusColumns } from '../service/status-view.ts'
 import { adapterListReport } from './adapters.ts'
 import { printStatusExtras } from './status-extras.ts'
@@ -115,10 +118,33 @@ export async function runStart(args: readonly string[]): Promise<number> {
     running = liveState(paths)
   }
   if (running) {
-    console.log(warn('The Clara stack is already running.'))
-    await printStatus(paths, ports, services, false)
-    if (parsed.flags.has('--open')) openUrl(panelUrl(await statusStack(paths, ports, ['hub'])))
-    return 0
+    if (parsed.flags.has('--foreground')) {
+      console.error(
+        warn('The Clara stack is already running. Stop it before starting in the foreground.')
+      )
+      return 1
+    }
+    // A live supervisor owns the service set, so add or start the requested
+    // services through it instead of replacing the whole stack.
+    const label = parsed.explicit ? services.join(', ') : 'the full stack'
+    const spinner = startSpinner(`Starting ${label}`)
+    try {
+      const result = await controlServices(paths, 'start', services)
+      if (!result.services.every((item) => item.error === undefined)) {
+        spinner.fail('Some services did not start.')
+        printControlDetails(paths, result)
+        return 1
+      }
+      spinner.succeed('Clara is running')
+      printControlDetails(paths, result)
+      const report = await statusStack(paths, ports, services)
+      printSummary(report.services)
+      if (parsed.flags.has('--open')) openUrl(panelUrl(report))
+      return 0
+    } catch (cause) {
+      spinner.fail('The Clara stack did not start.')
+      throw cause
+    }
   }
 
   const foreground = parsed.flags.has('--foreground')
@@ -160,10 +186,48 @@ export async function runStop(args: readonly string[]): Promise<number> {
     console.error(guard)
     return 1
   }
-  const target = parsed.explicit && parsed.services.length === 1 ? parsed.services[0] : undefined
+
+  if (parsed.explicit) {
+    let running = liveState(paths)
+    if (running?.supervisor.state === 'stopping') {
+      console.log(dim('The previous stack is still stopping…'))
+      await waitForStackStop(paths)
+      running = liveState(paths)
+    }
+    if (!running) {
+      if (readServicesState(paths.stateFile)) {
+        console.log(
+          warn('The Clara stack is not running; leftovers will be cleaned on the next start.')
+        )
+      } else {
+        console.log(dim('The Clara stack is not running.'))
+      }
+      return 0
+    }
+
+    const label = parsed.services.join(', ')
+    const spinner = startSpinner(`Stopping ${label}`)
+    try {
+      const result = await controlServices(paths, 'stop', parsed.services)
+      if (!result.services.every((item) => item.error === undefined)) {
+        spinner.fail('Some services did not stop.')
+        printControlDetails(paths, result)
+        return 1
+      }
+      spinner.succeed(
+        parsed.services.length === 1 ? `Stopped ${label}.` : 'Stopped the selected services.'
+      )
+      printControlDetails(paths, result)
+      return 0
+    } catch (cause) {
+      spinner.fail('The Clara stack did not stop.')
+      throw cause
+    }
+  }
+
   const spinner = startSpinner('Stopping the Clara stack')
   try {
-    const result = await stopStack(paths, target, {
+    const result = await stopStack(paths, {
       onProgress: (message) => spinner.update(message),
     })
     if (result.code === 0) {
@@ -192,16 +256,61 @@ export async function runRestart(args: readonly string[]): Promise<number> {
     return 1
   }
   const ports = resolvePorts()
-  const code = await restartStack(paths, ports, parsed.explicit ? parsed.services : [])
+
+  if (parsed.explicit) {
+    let running = liveState(paths)
+    if (running?.supervisor.state === 'stopping') {
+      console.log(dim('The previous stack is still stopping…'))
+      await waitForStackStop(paths)
+      running = liveState(paths)
+    }
+    const label = parsed.services.join(', ')
+
+    if (running) {
+      const spinner = startSpinner(`Restarting ${label}`)
+      try {
+        const result = await controlServices(paths, 'restart', parsed.services)
+        if (!result.services.every((item) => item.error === undefined)) {
+          spinner.fail('Some services did not restart.')
+          printControlDetails(paths, result)
+          return 1
+        }
+        spinner.succeed(`Restarted ${label}.`)
+        printControlDetails(paths, result)
+      } catch (cause) {
+        spinner.fail('The Clara stack did not restart.')
+        throw cause
+      }
+    } else {
+      const code = await startStack({
+        paths,
+        ports,
+        services: parsed.services,
+        foreground: false,
+      })
+      if (code !== 0) {
+        console.error(red('The Clara stack did not restart.'))
+        for (const name of parsed.services) {
+          const tail = logTail(paths, name, 15)
+          if (tail) console.error(dim(`--- ${name} ---\n${tail}`))
+        }
+        return code
+      }
+    }
+
+    const report = await statusStack(paths, ports, parsed.services)
+    printSummary(report.services)
+    if (parsed.flags.has('--open')) openUrl(panelUrl(report))
+    return 0
+  }
+
+  const code = await restartStack(paths, ports)
   if (code !== 0) {
     console.error(red('The Clara stack did not restart.'))
     return code
   }
-  const report = await statusStack(
-    paths,
-    ports,
-    parsed.explicit ? parsed.services : defaultServices()
-  )
+  const supervised = readServicesState(paths.stateFile)?.supervisor.services ?? defaultServices()
+  const report = await statusStack(paths, ports, supervised)
   printSummary(report.services)
   if (parsed.flags.has('--open')) openUrl(panelUrl(report))
   return 0
@@ -375,6 +484,24 @@ function isLoopbackUrl(url: string): boolean {
     return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]'
   } catch {
     return false
+  }
+}
+
+function printControlDetails(paths: ReturnType<typeof resolvePaths>, result: ControlResult): void {
+  for (const item of result.services) {
+    if (item.error !== undefined) {
+      console.error(red(`${item.name}: ${item.error}`))
+      const tail = logTail(paths, item.name, 15)
+      if (tail) console.error(dim(`--- ${item.name} ---\n${tail}`))
+      continue
+    }
+    if (result.action === 'stop') {
+      console.log(dim(item.already ? `${item.name} was already stopped.` : `Stopped ${item.name}.`))
+    } else if (result.action === 'start' && item.already) {
+      console.log(dim(`${item.name} was already running.`))
+    } else if (result.action === 'restart') {
+      console.log(dim(`Restarted ${item.name}.`))
+    }
   }
 }
 
