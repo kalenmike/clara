@@ -3,10 +3,9 @@
 ## Summary
 
 The composer is the always-open panel at the bottom of a session. It has three
-shapes — pinned, maximized, and minimized — and a tab strip that keeps drafts for
-several sessions in reach, with every tab carrying the same live status mark as
-its sidebar row. It carries prompts, commands, mentions, attachments, model and
-agent selection, waiting question forms, and the plan-ready handoff.
+shapes — pinned, maximized, and minimized — plus a tab strip of drafts that carry
+their sessions' live status marks, and it holds prompts, commands, mentions,
+attachments, model selection, variants in the agent menu, forms, and plan handoff.
 
 ## User flow
 
@@ -67,11 +66,11 @@ agent selection, waiting question forms, and the plan-ready handoff.
    Reopen clears the archived or snoozed state, Save as draft appears before the
    first assistant reply, and Send as queued appears while a run is active.
 5. Unsent text is stored per session in local storage; attachments stay with the
-   open tab. The bottom toolbar has attach on the left and the model (with a
-   harness selector in its dialog), variant, agent, Skip when needed, Send, and
-   send-options on the right; there is no To row, Tab cycles agents, and the
-   agent picker retries when empty. A failed send keeps text, attachments, and
-   delivery; a missing model shows **Set Model** in red.
+   open tab. The bottom toolbar has attach, the model (with its harness dialog),
+   agent, Skip, Send, and send options; the agent menu also lists the current
+   model's variants and hides them when there are none. There is no To row, Tab
+   cycles agents, and the agent picker retries when empty. A failed send keeps
+   text, attachments, and delivery; a missing model shows **Set Model** in red.
 6. **Auto-hide the composer** is a device-local preference. With it on, the dock
    follows the pointer: entering reveals the last expanded shape and leaving
    hides it again. The pointer holds it open while it rests on a select or menu
