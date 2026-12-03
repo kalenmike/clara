@@ -55,6 +55,7 @@ import { useMarkSessionViewed } from '@/features/sessions/use-mark-session-viewe
 import { useSession } from '@/features/sessions/use-sessions'
 import { useStartSession, type ChatComposeState } from '@/features/sessions/use-start-session'
 import { useSessionWording } from '@/features/sessions/use-wording'
+import { useVerbosity } from '@/features/chat/use-verbosity'
 import { useCollapsedMessages } from '@/hooks/use-collapsed-messages'
 import { useKeybinds } from '@/hooks/use-keybinds'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -62,9 +63,7 @@ import { CHAT_PATH, SETTINGS_PROJECTS_PATH, settingsProjectPath } from '@/lib/ro
 import {
   readDraft,
   readLastWorkspace,
-  readShowInternal,
   readSidePanelTab,
-  saveShowInternal,
   saveSidePanelTab,
   type SidePanelTab,
 } from '@/lib/storage'
@@ -116,7 +115,7 @@ function ChatPageContent() {
   const inboxQuery = useSessionInbox(sessionId ?? '')
   const formsQuery = useSessionForms(sessionId ?? '')
   const busy = snapshot.status.type !== 'idle'
-  const [showInternal, setShowInternal] = useState(readShowInternal)
+  const { verbosity, setLevel: setVerbosityLevel } = useVerbosity()
   const [scrollToEndRequest, setScrollToEndRequest] = useState(0)
   const { open: openComposer, draftState, lastSent } = useComposer()
   const storedHasLocalDraft = useMemo(
@@ -148,11 +147,11 @@ function ChatPageContent() {
   const timeline = useMemo(
     () =>
       buildTimeline(allMessages, {
-        showInternal,
+        verbosity,
         streaming: busy,
         estimateCost: costSource === 'estimated' ? estimateMessageCost : undefined,
       }),
-    [allMessages, busy, costSource, estimateMessageCost, showInternal]
+    [allMessages, busy, costSource, estimateMessageCost, verbosity]
   )
   const timelineMessages = useMemo(
     () => timeline.flatMap((item) => (item.type === 'message' ? [item.message] : [])),
@@ -293,16 +292,8 @@ function ChatPageContent() {
   }, [advanceInbox, lastSent, sessionId])
 
   useEffect(() => {
-    saveShowInternal(showInternal)
-  }, [showInternal])
-
-  useEffect(() => {
     saveSidePanelTab(panelTab)
   }, [panelTab])
-
-  const toggleInternal = useCallback(() => {
-    setShowInternal((value) => !value)
-  }, [])
 
   const togglePanel = useCallback(() => {
     if (infoOpen) {
@@ -440,8 +431,8 @@ function ChatPageContent() {
                   allCollapsed={allCollapsed}
                   canToggleAll={canToggleAll}
                   onToggleAll={toggleAll}
-                  showInternal={showInternal}
-                  onToggleInternal={toggleInternal}
+                  verbosity={verbosity}
+                  onSetVerbosity={setVerbosityLevel}
                 />
                 <SessionStatsBar session={session} snapshot={snapshot} harnessID={harnessID} />
                 <MobileActionsRow />
@@ -454,6 +445,7 @@ function ChatPageContent() {
                   directory={directory}
                   harnessID={harnessID}
                   messages={allMessages}
+                  verbosity={verbosity}
                 />
 
                 {messagesPending ? (
@@ -489,7 +481,7 @@ function ChatPageContent() {
                     items={timeline}
                     scrollToEndRequest={scrollToEndRequest}
                     streaming={busy}
-                    showInternal={showInternal}
+                    verbosity={verbosity}
                     revision={snapshot.revision}
                     historyRevision={snapshot.historyRevision}
                     collapsedIDs={collapsedIDs}

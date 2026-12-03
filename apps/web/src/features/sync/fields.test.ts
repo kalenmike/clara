@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
+import { VERBOSITY_KEY, readVerbosity, saveVerbosity } from '@/features/chat/verbosity'
 import { HIDDEN_MODELS_KEY, readHiddenModels, saveHiddenModels } from '@/features/models/visibility'
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
@@ -76,6 +77,33 @@ describe('hidden models sync field', () => {
     expect(field!.apply('[]')).toBe(false)
     expect(field!.apply('{')).toBe(false)
     expect(field!.apply(JSON.stringify({ providers: ['opencode'], models: [] }))).toBe(false)
+  })
+})
+
+describe('verbosity sync field', () => {
+  it('shares the complete level set', () => {
+    storage.clear()
+    saveVerbosity({ focus: true, activity: false, debug: true })
+
+    const field = buildSyncFields().preferences.find((item) => item.key === VERBOSITY_KEY)
+    expect(field).toBeDefined()
+    expect(JSON.parse(field!.read() as string)).toEqual({
+      focus: true,
+      activity: false,
+      debug: true,
+    })
+
+    expect(field!.apply(JSON.stringify({ focus: false, activity: true, debug: false }))).toBe(true)
+    expect(readVerbosity()).toEqual({ focus: false, activity: true, debug: false })
+  })
+
+  it('rejects incomplete or malformed values', () => {
+    storage.clear()
+    const field = buildSyncFields().preferences.find((item) => item.key === VERBOSITY_KEY)
+
+    expect(field!.apply('{}')).toBe(false)
+    expect(field!.apply(JSON.stringify({ focus: true }))).toBe(false)
+    expect(field!.apply('not-json')).toBe(false)
   })
 })
 

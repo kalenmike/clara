@@ -1,10 +1,42 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import type { ClaraSessionMessageSkill, ClaraSessionMessageUser } from '@clara/api-contract'
+import type {
+  ClaraSessionMessageAssistant,
+  ClaraSessionMessageSkill,
+  ClaraSessionMessageUser,
+} from '@clara/api-contract'
 import { MessageItem } from '@/components/chat/message-item'
+
+const FOCUS_ONLY = { focus: true, activity: false, debug: false }
+const ACTIVITY_ON = { focus: true, activity: true, debug: false }
 
 function userMessage(text: string): ClaraSessionMessageUser {
   return { id: 'user-1', type: 'user', time: { created: 1 }, text }
+}
+
+function assistantMessage(): ClaraSessionMessageAssistant {
+  return {
+    id: 'assistant-1',
+    type: 'assistant',
+    time: { created: 2 },
+    agent: 'build',
+    model: { id: 'openai/gpt-5', providerID: 'openai', modelID: 'gpt-5' },
+    content: [
+      { type: 'text', text: 'Visible reply' },
+      { type: 'reasoning', text: 'Private thinking' },
+      {
+        id: 'tool-1',
+        type: 'tool',
+        name: 'read',
+        state: {
+          status: 'completed',
+          input: { path: 'README.md' },
+          content: [{ type: 'text', text: 'ok' }],
+        },
+        time: { created: 3 },
+      },
+    ],
+  }
 }
 
 function userMessageWithFile(name: string): ClaraSessionMessageUser {
@@ -19,7 +51,7 @@ function userMessageWithFile(name: string): ClaraSessionMessageUser {
 
 function renderUser(text: string) {
   return renderToStaticMarkup(
-    <MessageItem message={userMessage(text)} streaming={false} showInternal={false} />
+    <MessageItem message={userMessage(text)} streaming={false} verbosity={FOCUS_ONLY} />
   )
 }
 
@@ -51,7 +83,7 @@ describe('message row layout', () => {
       <MessageItem
         message={userMessage('short')}
         streaming={false}
-        showInternal={false}
+        verbosity={FOCUS_ONLY}
         collapsed
         onToggle={() => {}}
       />
@@ -72,7 +104,7 @@ describe('system notices', () => {
       text: '',
     }
     const html = renderToStaticMarkup(
-      <MessageItem message={message} streaming={false} showInternal />
+      <MessageItem message={message} streaming={false} verbosity={ACTIVITY_ON} />
     )
 
     expect(html).toContain('Skill')
@@ -81,11 +113,33 @@ describe('system notices', () => {
   })
 })
 
+describe('assistant verbosity', () => {
+  it('shows only text at Focus', () => {
+    const html = renderToStaticMarkup(
+      <MessageItem message={assistantMessage()} streaming={false} verbosity={FOCUS_ONLY} />
+    )
+
+    expect(html).toContain('Visible reply')
+    expect(html).not.toContain('Private thinking')
+    expect(html).not.toContain('read')
+  })
+
+  it('adds reasoning and tool cards at Activity', () => {
+    const html = renderToStaticMarkup(
+      <MessageItem message={assistantMessage()} streaming={false} verbosity={ACTIVITY_ON} />
+    )
+
+    expect(html).toContain('Visible reply')
+    expect(html).toContain('Thinking')
+    expect(html).toContain('read')
+  })
+})
+
 describe('user message attachments', () => {
   it('caps a long attachment name instead of widening the transcript', () => {
     const name = `${'a'.repeat(120)}.png`
     const html = renderToStaticMarkup(
-      <MessageItem message={userMessageWithFile(name)} streaming={false} showInternal={false} />
+      <MessageItem message={userMessageWithFile(name)} streaming={false} verbosity={FOCUS_ONLY} />
     )
 
     expect(html).toContain('max-w-full')
