@@ -3,8 +3,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerE
 import {
   clampComposerHeight,
   composerHeightMax,
-  COMPOSER_HEIGHT_DEFAULT,
-  COMPOSER_HEIGHT_MIN,
+  composerHeightMin,
   readComposerHeight,
   saveComposerHeight,
 } from '@/lib/storage'
@@ -28,10 +27,11 @@ export function useComposerHeight() {
   const drag = useRef<DragState | null>(null)
   const heightRef = useRef(height)
 
-  const maxHeight = useCallback(() => composerHeightMax(window.innerHeight), [])
+  const maxHeight = useCallback(() => composerHeightMax(window.innerHeight, window.innerWidth), [])
+  const minHeight = useCallback(() => composerHeightMin(window.innerWidth), [])
 
   const applyHeight = useCallback((next: number, persist: boolean) => {
-    const clamped = clampComposerHeight(next, window.innerHeight)
+    const clamped = clampComposerHeight(next, window.innerHeight, window.innerWidth)
     heightRef.current = clamped
     setHeight(clamped)
     if (persist) saveComposerHeight(clamped)
@@ -95,7 +95,7 @@ export function useComposerHeight() {
       applyHeight(heightRef.current - step, true)
     } else if (event.key === 'Home') {
       event.preventDefault()
-      applyHeight(COMPOSER_HEIGHT_MIN, true)
+      applyHeight(minHeight(), true)
     } else if (event.key === 'End') {
       event.preventDefault()
       applyHeight(maxHeight(), true)
@@ -104,6 +104,7 @@ export function useComposerHeight() {
 
   return {
     height,
+    minHeight: minHeight(),
     maxHeight: maxHeight(),
     dragging,
     handleProps: {
@@ -112,7 +113,7 @@ export function useComposerHeight() {
       onPointerUp: endDrag,
       onPointerCancel: endDrag,
       onKeyDown,
-      onDoubleClick: () => applyHeight(COMPOSER_HEIGHT_DEFAULT, true),
+      onDoubleClick: () => applyHeight(minHeight(), true),
     },
   }
 }

@@ -41,15 +41,17 @@ in your system settings, the shape changes immediately.
 
 Drag the pinned composer's top edge to make it taller or shorter. With the
 resize handle focused, use Up/Down, Home/End, or double-click to reset the
-height. The height is remembered; a reload starts pinned.
+height to the three-line minimum. The height is remembered; a reload starts
+pinned.
 
 If you turn on **Auto-hide the composer** in **Settings → Preferences**, the
-composer rests as its title bar. Point at the composer to expand it, and move
-away to collapse it; typing or sending on its own does not hold it open. An open
-menu or answer selector stays up while you point at it, even when it extends
-past the composer. The collapse chevron becomes a pin: pin the composer to keep
-it open, then unpin to return to auto-hide. A maximized composer stays visible.
-Touch devices do not show the setting or use it.
+composer rests as its title bar. Point at the composer to expand it. Point at
+the message history above it to collapse it again; moving into the sidebar or
+header leaves the composer as it is. Typing or sending on its own does not hold
+it open. An open menu or answer selector stays up while you point at it, even
+when it extends past the composer. The collapse chevron becomes a pin: pin the
+composer to keep it open, then unpin to return to auto-hide. A maximized composer
+stays visible. Touch devices do not show the setting or use it.
 
 ## Tabs
 
@@ -140,7 +142,8 @@ Select the tab to see those question cards stacked above the editor.
 - A question card can be answered alone, with a message, or skipped.
 - A tall question form scrolls with the composer. Scroll down to reach the
   message box and type a custom message or a plan adjustment. At its minimum
-  height the composer shows one scrollbar.
+  height the composer shows one scrollbar only when the form and editor actually
+  overflow.
 - A finished plan offers **Start work** in the send menu. A typed message
   becomes an adjustment when you press Send, or the first Build prompt when you
   choose Start work.
