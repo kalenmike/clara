@@ -37,6 +37,7 @@ describe('runnerSnapshots', () => {
     expect(snapshots[0]?.ageMs).toBe(5_000)
     expect(snapshots[0]?.platform).toBe('linux-x64')
     expect(snapshots[0]?.version).toBe('0.1.0')
+    expect(snapshots[0]?.uptimeMs).toBe(60_000)
     expect(snapshots[1]?.id).toBe('old')
     expect(snapshots[1]?.live).toBe(false)
   })

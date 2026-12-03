@@ -29,7 +29,7 @@ function pairedAdapter(overrides: Partial<PairedAdapterStatus> = {}): PairedAdap
 
 function runner(overrides: Partial<RunnerSnapshot> = {}): RunnerSnapshot {
   return {
-    id: 'runner',
+    id: 'clara-runner-opencode-hub-123',
     harness: 'opencode',
     machine: 'hub',
     workspace: '/workspace/clara',
@@ -38,6 +38,7 @@ function runner(overrides: Partial<RunnerSnapshot> = {}): RunnerSnapshot {
     labels: [],
     capabilities: ['script'],
     ageMs: 1_000,
+    uptimeMs: 60_000,
     live: true,
     ...overrides,
   }
@@ -45,6 +46,22 @@ function runner(overrides: Partial<RunnerSnapshot> = {}): RunnerSnapshot {
 
 function report(runners: RunnerSnapshot[]): EngineRunnerReport {
   return { url: 'http://127.0.0.1:8789', reachable: true, runners }
+}
+
+function liveAdapter(pid: number, startedAt: number): AdapterListEntry['live'] {
+  return {
+    pid,
+    startedAt,
+    updatedAt: startedAt,
+    harnessId: 'harness',
+    hub: {
+      url: 'ws://127.0.0.1:8788/ws',
+      status: 'authenticated',
+      connected: true,
+      authenticated: true,
+    },
+    harness: { url: 'http://127.0.0.1:4096', reachable: true },
+  }
 }
 
 describe('adapterStatusRows', () => {
@@ -105,6 +122,16 @@ describe('adapterStatusRows', () => {
       platform: '-',
     })
   })
+
+  it('reports a local adapter pid and uptime', () => {
+    const rows = adapterStatusRows(
+      [localAdapter({ live: liveAdapter(123, 4_000) })],
+      [],
+      'hub',
+      10_000
+    )
+    expect(rows[0]).toMatchObject({ pid: 123, uptimeMs: 6_000 })
+  })
 })
 
 describe('runnerStatusRows', () => {
@@ -113,55 +140,170 @@ describe('runnerStatusRows', () => {
       report([
         runner(),
         runner({
-          id: 'remote',
+          id: 'clara-runner-opencode-studio-456',
           machine: 'studio',
           workspace: '/home/jet/doggyfood',
           platform: 'darwin-arm64',
-          ageMs: 5_000,
+          uptimeMs: 5_000,
         }),
       ]),
       { running: false },
+      [],
       'hub'
     )
-    expect(rows).toHaveLength(2)
+    expect(rows).toHaveLength(3)
     expect(rows[0]).toMatchObject({
       kind: 'opencode',
       runtime: 'host',
       platform: 'linux-x64',
       state: 'live',
+      pid: 123,
+      uptimeMs: 60_000,
     })
     expect(rows[1]).toMatchObject({
       workspace: '/home/jet/doggyfood',
       runtime: 'remote (studio)',
       platform: 'darwin-arm64',
+      pid: 456,
+      uptimeMs: 5_000,
+    })
+    expect(rows[2]).toMatchObject({ key: 'shared', kind: 'shared', state: 'stopped' })
+  })
+
+  it('correlates a legacy runner with its paired adapter', () => {
+    const rows = runnerStatusRows(
+      report([
+        runner({
+          id: 'clara-runner-opencode-97a04af9dfd9-502433',
+          harness: 'clara-runner',
+          machine: '97a04af9dfd9',
+          platform: null,
+          version: null,
+          uptimeMs: 20_000,
+        }),
+      ]),
+      { running: false },
+      [
+        pairedAdapter({
+          version: '0.1.0-dev+290723b',
+          host: {
+            hostname: '97a04af9dfd9',
+            platform: 'linux',
+            arch: 'x64',
+            container: 'docker',
+          },
+        }),
+      ],
+      'hub'
+    )
+    expect(rows[0]).toMatchObject({
+      kind: 'opencode',
+      platform: 'linux-x64',
+      version: '0.1.0-dev+290723b',
+      runtime: 'container (docker)',
+      pid: 502433,
+      uptimeMs: 20_000,
+    })
+  })
+
+  it('falls back to the only online adapter for a legacy runner host', () => {
+    const rows = runnerStatusRows(
+      report([
+        runner({
+          id: 'clara-runner-opencode-container-1-502433',
+          harness: 'clara-runner',
+          machine: 'container-1',
+          platform: null,
+          version: null,
+        }),
+      ]),
+      { running: false },
+      [
+        pairedAdapter({
+          id: 'stopped',
+          online: false,
+          version: '0.1.0-dev+old',
+          host: { hostname: 'falcon', platform: 'darwin', arch: 'arm64' },
+        }),
+        pairedAdapter({
+          id: 'running',
+          version: '0.1.0-dev+290723b',
+          host: { platform: 'linux', arch: 'x64', container: 'docker' },
+        }),
+      ],
+      'hub'
+    )
+    expect(rows[0]).toMatchObject({
+      kind: 'opencode',
+      platform: 'linux-x64',
+      version: '0.1.0-dev+290723b',
+      runtime: 'container (docker)',
     })
   })
 
   it('adds the local shared runner when it is not registered', () => {
-    const rows = runnerStatusRows(report([]), {
-      running: true,
-      pid: 42,
-      workspace: '/workspace/clara',
-    })
+    const rows = runnerStatusRows(
+      report([]),
+      {
+        running: true,
+        pid: 42,
+        workspace: '/workspace/clara',
+        startedAt: 40_000,
+      },
+      [],
+      'hub',
+      '0.1.0-cli',
+      50_000
+    )
     expect(rows).toEqual([
       {
-        key: 'local',
-        kind: 'clara',
+        key: 'shared',
+        kind: 'shared',
         workspace: '/workspace/clara',
+        version: '0.1.0-cli',
         platform: `${process.platform}-${process.arch}`,
         runtime: 'host',
         state: 'running',
+        pid: 42,
+        uptimeMs: 10_000,
       },
     ])
   })
 
-  it('does not duplicate a registered local shared runner', () => {
+  it('labels a registered local shared runner instead of duplicating it', () => {
     const rows = runnerStatusRows(
-      report([runner({ harness: 'clara' })]),
-      { running: true, pid: 42, workspace: '/workspace/clara' },
-      'hub'
+      report([
+        runner({
+          id: 'clara-runner-clara-hub-42',
+          harness: 'clara',
+          machine: 'hub',
+          version: '0.1.0-engine',
+          uptimeMs: 30_000,
+        }),
+      ]),
+      {
+        running: true,
+        pid: 42,
+        workspace: '/workspace/clara',
+        startedAt: 40_000,
+      },
+      [],
+      'hub',
+      '0.1.0-cli',
+      50_000
     )
-    expect(rows).toHaveLength(1)
-    expect(rows[0]?.key).toBe('runner')
+    expect(rows).toEqual([
+      {
+        key: 'shared',
+        kind: 'shared',
+        workspace: '/workspace/clara',
+        version: '0.1.0-engine',
+        platform: 'linux-x64',
+        runtime: 'host',
+        state: 'live',
+        pid: 42,
+        uptimeMs: 10_000,
+      },
+    ])
   })
 })

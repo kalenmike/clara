@@ -132,5 +132,6 @@ export interface RunnerSnapshot {
   labels: string[]
   capabilities: string[]
   ageMs: number
+  uptimeMs: number | null
   live: boolean
 }
