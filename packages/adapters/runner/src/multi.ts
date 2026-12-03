@@ -43,7 +43,8 @@ function workspaceHash(workspace: string): string {
 
 function sameConfig(a: Normalized, b: Normalized): boolean {
   return (
-    a.concurrency === b.concurrency && a.labels.length === b.labels.length &&
+    a.concurrency === b.concurrency &&
+    a.labels.length === b.labels.length &&
     a.labels.every((label, index) => label === b.labels[index])
   )
 }

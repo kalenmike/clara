@@ -153,7 +153,9 @@ async function printRunnerStatus(args: string[]): Promise<void> {
       const oldest = Math.max(...runners.map((runner) => runner.ageMs))
       console.log(`runner:   ${runnerId}  ${live}/${runners.length} live  ${formatAge(oldest)}`)
       for (const runner of runners) {
-        const state = runner.live ? `live  ${formatAge(runner.ageMs)}` : `stale ${formatAge(runner.ageMs)}`
+        const state = runner.live
+          ? `live  ${formatAge(runner.ageMs)}`
+          : `stale ${formatAge(runner.ageMs)}`
         console.log(`  ${state}  ${runner.workspace}`)
       }
     }

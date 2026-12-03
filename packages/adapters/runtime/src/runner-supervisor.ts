@@ -173,11 +173,9 @@ export function writeRunnerControl(env: NodeJS.ProcessEnv, state: RunnerControlS
   mkdirSync(managedDir(env), { recursive: true, mode: 0o700 })
   const path = runnerControlPath(env)
   const temporary = `${path}.tmp`
-  writeFileSync(
-    temporary,
-    `${JSON.stringify({ ...state, updatedAt: Date.now() }, null, 2)}\n`,
-    { mode: 0o600 }
-  )
+  writeFileSync(temporary, `${JSON.stringify({ ...state, updatedAt: Date.now() }, null, 2)}\n`, {
+    mode: 0o600,
+  })
   renameSync(temporary, path)
 }
 
