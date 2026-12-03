@@ -117,7 +117,7 @@ describe('stopStack', () => {
     const hub = await start(IGNORE_SIGNALS)
     writeState(supervisor.pid as number, [{ name: 'hub', pid: hub.pid as number }])
 
-    const result = await stopStack(paths, undefined, { timings: TIMINGS })
+    const result = await stopStack(paths, { timings: TIMINGS })
 
     expect(result).toMatchObject({ code: 0, cleaned: ['hub'], survivors: [], escalated: true })
     expect(processAlive(supervisor.pid)).toBe(false)
@@ -131,7 +131,7 @@ describe('stopStack', () => {
     const supervisor = await start(EXIT_ON_SIGNAL)
     writeState(supervisor.pid as number, [])
 
-    const result = await stopStack(paths, undefined, { timings: TIMINGS })
+    const result = await stopStack(paths, { timings: TIMINGS })
 
     expect(result).toMatchObject({ code: 0, survivors: [], escalated: false })
     expect(readServicesState(paths.stateFile)).toBeUndefined()
@@ -140,22 +140,11 @@ describe('stopStack', () => {
   it('is a no-op on the second stop when no state remains', async () => {
     const supervisor = await start(IGNORE_SIGNALS)
     writeState(supervisor.pid as number, [])
-    await stopStack(paths, undefined, { timings: TIMINGS })
+    await stopStack(paths, { timings: TIMINGS })
 
-    const again = await stopStack(paths, undefined, { timings: TIMINGS })
+    const again = await stopStack(paths, { timings: TIMINGS })
 
     expect(again).toMatchObject({ code: 0, cleaned: [], survivors: [], escalated: false })
-  })
-
-  it('refuses to stop one service of a multi-service stack', async () => {
-    writeState(999_999, [
-      { name: 'hub', pid: 999_998 },
-      { name: 'web', pid: 999_997 },
-    ])
-
-    await expect(stopStack(paths, 'hub', { timings: TIMINGS })).rejects.toThrow(
-      'supervised as one process'
-    )
   })
 })
 

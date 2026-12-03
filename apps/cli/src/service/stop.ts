@@ -66,24 +66,10 @@ function timings(options: StopOptions): StopTimings {
   return { ...DEFAULT_STOP_TIMINGS, ...options.timings }
 }
 
-export async function stopStack(
-  paths: ClaraPaths,
-  target: ServiceName | undefined,
-  options: StopOptions = {}
-): Promise<StopResult> {
+export async function stopStack(paths: ClaraPaths, options: StopOptions = {}): Promise<StopResult> {
   const limits = timings(options)
   const state = readServicesState(paths.stateFile)
   const supervisorPid = state?.supervisor.pid
-
-  if (
-    target &&
-    state &&
-    !(state.supervisor.services.length === 1 && state.supervisor.services[0] === target)
-  ) {
-    throw new Error(
-      `The stack is supervised as one process (${state.supervisor.services.join(', ')}). Run \`clara stop\` to stop it.`
-    )
-  }
 
   let escalated = false
   let stoppedPid: number | undefined
@@ -158,7 +144,7 @@ export async function clearStaleStack(
   }
 
   options.onProgress?.('Cleaning up services left by a previous stop')
-  const result = await stopStack(paths, undefined, options)
+  const result = await stopStack(paths, options)
   return { ok: result.code === 0, survivors: result.survivors }
 }
 

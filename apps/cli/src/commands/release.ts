@@ -95,7 +95,7 @@ export async function runUpdateCommand(args: readonly string[]): Promise<number>
   if (parsed.flags.has('rollback')) {
     const result = rollback(paths)
     console.log(success(`Rolled back to ${result.version}.`))
-    if (wasRunning) await restartStack(paths, ports, [])
+    if (wasRunning) await restartStack(paths, ports)
     return 0
   }
 
@@ -151,7 +151,7 @@ export async function runUpdateCommand(args: readonly string[]): Promise<number>
     })
     spinner.succeed(`Installed Clara ${result.version}.`)
     if (wasRunning && !parsed.flags.has('no-restart')) {
-      await restartStack(paths, ports, [])
+      await restartStack(paths, ports)
       console.log(success('Restarted the Clara stack.'))
     }
     return 0
@@ -172,6 +172,6 @@ async function installFromFile(parsed: Flags, wasRunning: boolean): Promise<numb
   }
   const result = await applyLocalArchive({ paths, archive: file, version: release })
   console.log(success(`Installed Clara ${result.version} → ${result.binary}`))
-  if (wasRunning && !parsed.flags.has('no-restart')) await restartStack(paths, ports, [])
+  if (wasRunning && !parsed.flags.has('no-restart')) await restartStack(paths, ports)
   return 0
 }
