@@ -9,6 +9,7 @@ export function EmptySessionView({
   actionIcon,
   onAction,
   actionPending = false,
+  secondaryAction,
   footer,
 }: {
   title: string
@@ -17,6 +18,8 @@ export function EmptySessionView({
   actionIcon?: ReactNode
   onAction?: () => void
   actionPending?: boolean
+  /** An extra control shown beside the primary action. */
+  secondaryAction?: ReactNode
   footer?: ReactNode
 }) {
   return (
@@ -26,17 +29,26 @@ export function EmptySessionView({
         <p className="text-sm font-medium">{title}</p>
         <p className="mt-1 text-xs text-muted-foreground">{description}</p>
       </div>
-      {actionLabel && onAction && (
-        <Button
-          type="button"
-          size="sm"
-          className="max-md:h-11 max-md:px-4 max-md:text-sm"
-          onClick={onAction}
-          disabled={actionPending}
-        >
-          {actionPending ? <Loader2 className="size-4 animate-spin max-md:size-5" /> : actionIcon}
-          {actionLabel}
-        </Button>
+      {((actionLabel && onAction) || secondaryAction) && (
+        <div className="flex items-center gap-2">
+          {actionLabel && onAction && (
+            <Button
+              type="button"
+              size="sm"
+              className="max-md:h-11 max-md:px-4 max-md:text-sm"
+              onClick={onAction}
+              disabled={actionPending}
+            >
+              {actionPending ? (
+                <Loader2 className="size-4 animate-spin max-md:size-5" />
+              ) : (
+                actionIcon
+              )}
+              {actionLabel}
+            </Button>
+          )}
+          {secondaryAction}
+        </div>
       )}
       {footer}
     </div>
