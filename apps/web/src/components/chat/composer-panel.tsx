@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ClaraSessionInboxUser } from '@clara/api-contract'
 import { Composer } from '@/components/chat/composer'
 import { ComposerTabStrip } from '@/components/chat/composer-tab-strip'
 import { useComposer } from '@/features/chat/composer-provider'
@@ -62,6 +63,9 @@ function ConnectedComposer({
     consumeHandoff,
     setDraft,
     notifySent,
+    editFor,
+    endEdit,
+    setEditFiles,
   } = useComposer()
   const { height, maxHeight, dragging, handleProps } = useComposerHeight()
   const { enabled: autoHide, pinned, setPinned } = useComposerAutoHide()
@@ -87,6 +91,8 @@ function ConnectedComposer({
   }
   const startText = handoff?.sessionID === sessionID ? handoff.text : undefined
   const startFiles = handoff?.sessionID === sessionID ? handoff.files : undefined
+  const handoffID = handoff?.sessionID === sessionID ? handoff.id : undefined
+  const edit = editFor(sessionID)
 
   useEffect(() => {
     if (handoff) consumeHandoff()
@@ -106,10 +112,13 @@ function ConnectedComposer({
     [sessionID, setDraft]
   )
 
-  const handleSent = useCallback(() => {
-    notifySent(sessionID)
-    if (sessionID !== currentSessionID) closeTab(sessionID)
-  }, [closeTab, currentSessionID, notifySent, sessionID])
+  const handleSent = useCallback(
+    (item?: ClaraSessionInboxUser) => {
+      notifySent(sessionID, item)
+      if (sessionID !== currentSessionID) closeTab(sessionID)
+    },
+    [closeTab, currentSessionID, notifySent, sessionID]
+  )
 
   const handleDone = useCallback(
     (doneSessionID: string) => {
@@ -244,7 +253,12 @@ function ConnectedComposer({
           initialDraft={initialDraft}
           startText={startText}
           startFiles={startFiles}
+          handoffID={handoffID}
+          edit={edit}
+          revert={session?.revert}
           onDraftChange={handleDraftChange}
+          onEditComplete={() => endEdit(sessionID)}
+          onEditFilesChange={(files) => setEditFiles(sessionID, files)}
           onSent={handleSent}
           onDone={handleDone}
           onCycleAgent={cycleAgent}

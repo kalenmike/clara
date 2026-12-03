@@ -92,6 +92,59 @@ describe('chatStore status', () => {
   })
 })
 
+describe('chatStore reverts', () => {
+  it('hides the boundary message and everything after it', () => {
+    chatStore.hydrate(
+      SESSION,
+      [
+        { id: 'm1', type: 'user', text: 'First', time: { created: 1 } },
+        {
+          id: 'm2',
+          type: 'assistant',
+          agent: 'build',
+          model: { id: 'model', providerID: 'provider' },
+          content: [],
+          time: { created: 2 },
+        },
+        { id: 'm3', type: 'user', text: 'Second', time: { created: 3 } },
+      ],
+      null
+    )
+
+    chatStore.applyRevert(SESSION, 'm2')
+
+    expect(chatStore.getSnapshot(SESSION).messages.map((message) => message.id)).toEqual(['m1'])
+  })
+
+  it('drops a just-sent prompt that has not reached the transcript', () => {
+    chatStore.deliverUser(SESSION, {
+      id: 'draft-1',
+      sessionID: SESSION,
+      type: 'user',
+      delivery: 'steer',
+      payload: { text: 'Oops' },
+      time: { created: 5 },
+    })
+
+    chatStore.applyRevert(SESSION, 'draft-1')
+
+    expect(chatStore.getSnapshot(SESSION).sent).toEqual([])
+  })
+
+  it('leaves the snapshot alone when the boundary is not loaded', () => {
+    chatStore.hydrate(
+      SESSION,
+      [{ id: 'm1', type: 'user', text: 'First', time: { created: 1 } }],
+      null
+    )
+    const revision = chatStore.getSnapshot(SESSION).revision
+
+    chatStore.applyRevert(SESSION, 'missing')
+
+    expect(chatStore.getSnapshot(SESSION).revision).toBe(revision)
+  })
+})
+
 describe('chatStore delivered prompts', () => {
   it('keeps a sent prompt until the transcript owns its ID', () => {
     chatStore.dispatch(

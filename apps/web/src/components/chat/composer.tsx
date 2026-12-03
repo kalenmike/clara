@@ -17,7 +17,9 @@ import {
   FileText,
   ListEnd,
   Paperclip,
+  Pencil,
   Play,
+  RotateCcw,
   Save,
   Send,
   SkipForward,
@@ -26,10 +28,19 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import type { ClaraSessionInboxUser, ClaraSession } from '@clara/api-contract'
+import type { ClaraSessionInboxUser, ClaraSession, ClaraSessionRevert } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
+import { Checkbox } from '@clara/ui/components/checkbox'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@clara/ui/components/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -77,6 +88,12 @@ import {
 } from '@/features/chat/use-forms'
 import { useStartWork } from '@/features/chat/use-start-work'
 import { draftTitleFromText } from '@/features/sessions/draft-title'
+import {
+  useCommitRetract,
+  useRetractMessage,
+  useUnretractMessage,
+} from '@/features/chat/use-retract-message'
+import type { ComposerEdit } from '@/features/chat/composer-provider'
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
 import { describeConnectionError } from '@clara/sdk'
 import { saveDraft } from '@/lib/storage'
@@ -107,7 +124,12 @@ export function Composer({
   initialDraft,
   startText,
   startFiles,
+  handoffID,
+  edit,
+  revert,
   onDraftChange,
+  onEditComplete,
+  onEditFilesChange,
   onSent,
   onDone,
   onCycleAgent,
@@ -133,8 +155,16 @@ export function Composer({
   startText?: string
   /** Attachments handed over by a forward action. */
   startFiles?: PromptFile[]
+  /** Identifies one handoff so a second handoff replaces the editor content. */
+  handoffID?: number
+  /** The sent message the next send replaces. */
+  edit?: ComposerEdit
+  /** A staged rollback for this session, with or without an edit. */
+  revert?: ClaraSessionRevert
   onDraftChange: (draft: ComposerDraft) => void
-  onSent: () => void
+  onEditComplete: () => void
+  onEditFilesChange: (files: boolean) => void
+  onSent: (item?: ClaraSessionInboxUser) => void
   /** Archives or deletes the session and closes its tab. */
   onDone: (sessionID: string) => void
   onCycleAgent: (direction: 1 | -1) => void
@@ -150,6 +180,8 @@ export function Composer({
   const [dismissed, setDismissed] = useState(false)
   const [modelOpen, setModelOpen] = useState(false)
   const [agentOpen, setAgentOpen] = useState(false)
+  const [confirmReplace, setConfirmReplace] = useState<'steer' | 'queue' | null>(null)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -165,6 +197,9 @@ export function Composer({
   const sendPrompt = useSendPrompt(sessionID)
   const runCommand = useRunCommand(sessionID)
   const saveAsDraft = useSaveDraft(sessionID)
+  const retract = useRetractMessage(sessionID)
+  const unretract = useUnretractMessage(sessionID)
+  const commitRetract = useCommitRetract(sessionID)
   const done = useDoneSession()
   const reopenSession = useReopenSession()
   const { settings } = useNotificationSettings()
@@ -187,6 +222,17 @@ export function Composer({
       : undefined
   const activeFormTouched = activeForm ? Boolean(touchedForms[activeForm.id]) : false
   const hasText = text.trim().length > 0
+
+  // A forward or edit handoff can land while this session's composer is already
+  // mounted, so the initial state alone is not enough.
+  useEffect(() => {
+    if (handoffID === undefined) return
+    setText(startText ?? '')
+    setFiles(startFiles ?? [])
+    setDismissed(false)
+    requestAnimationFrame(() => textareaRef.current?.focus())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handoffID])
 
   useEffect(() => {
     setFormAnswers((current) => {
@@ -397,13 +443,13 @@ export function Composer({
     requestAnimationFrame(() => textareaRef.current?.focus())
   }
 
-  const clear = () => {
+  const clear = (sent?: ClaraSessionInboxUser) => {
     setText('')
     textRef.current = ''
     setFiles([])
     saveDraft(sessionID, '')
     onDraftChange({ text: '', files: [] })
-    onSent()
+    onSent(sent)
   }
 
   const storedModelHidden = Boolean(
@@ -486,8 +532,9 @@ export function Composer({
     if (started) clear()
   }
 
-  const send = async (delivery: 'steer' | 'queue') => {
+  const sendNow = async (delivery: 'steer' | 'queue') => {
     const value = text.trim()
+    const mode = edit ? 'steer' : delivery
     if (disabled || sendRef.current) return
     if (
       !composerCanSend({
@@ -503,11 +550,29 @@ export function Composer({
     sendRef.current = true
     setSubmittingForms(true)
 
+    if (edit) {
+      try {
+        await retract.mutateAsync({ messageID: edit.messageID, files: edit.files })
+      } catch (cause) {
+        releaseSend()
+        if (isLocationRecoveryError(cause)) return
+        toast.error('Could not retract the message', {
+          description: describeConnectionError(cause),
+        })
+        return
+      }
+    }
+
     const command = value.startsWith('/')
       ? commands.find((item) => item.name === value.slice(1).split(/\s+/)[0])
       : undefined
 
     if (command) {
+      if (edit) {
+        releaseSend()
+        toast.error('Commands cannot replace a message')
+        return
+      }
       if (activeForm) {
         if (activeFormTouched) {
           if (!(await submitActiveForm())) return
@@ -518,7 +583,7 @@ export function Composer({
 
       const [, ...rest] = value.slice(1).split(/\s+/)
       runCommand.mutate(
-        { name: command.name, text: rest.join(' '), files, delivery },
+        { name: command.name, text: rest.join(' '), files, delivery: mode },
         {
           onSuccess: () => {
             releaseSend()
@@ -538,17 +603,18 @@ export function Composer({
 
     if (!activeForm) {
       sendPrompt.mutate(
-        { text: value, files, delivery },
+        { text: value, files, delivery: mode },
         {
-          onSuccess: () => {
+          onSuccess: (sent) => {
             releaseSend()
-            clear()
+            clear(sent)
+            if (edit) onEditComplete()
           },
           onError: (cause) => {
             releaseSend()
             if (isLocationRecoveryError(cause)) return
             toast.error(
-              delivery === 'queue' ? 'Could not queue the message' : 'Could not send the message',
+              mode === 'queue' ? 'Could not queue the message' : 'Could not send the message',
               { description: describeConnectionError(cause) }
             )
           },
@@ -560,17 +626,18 @@ export function Composer({
     if (!activeFormTouched) {
       if (!(await skipActiveForm())) return
       sendPrompt.mutate(
-        { text: value, files, delivery },
+        { text: value, files, delivery: mode },
         {
-          onSuccess: () => {
+          onSuccess: (sent) => {
             releaseSend()
-            clear()
+            clear(sent)
+            if (edit) onEditComplete()
           },
           onError: (cause) => {
             releaseSend()
             if (isLocationRecoveryError(cause)) return
             toast.error(
-              delivery === 'queue' ? 'Could not queue the message' : 'Could not send the message',
+              mode === 'queue' ? 'Could not queue the message' : 'Could not send the message',
               { description: describeConnectionError(cause) }
             )
           },
@@ -588,14 +655,13 @@ export function Composer({
 
     let sent: ClaraSessionInboxUser
     try {
-      sent = await sendPrompt.mutateAsync({ text: value, files, delivery, resume: false })
+      sent = await sendPrompt.mutateAsync({ text: value, files, delivery: mode, resume: false })
     } catch (cause) {
       releaseSend()
       if (isLocationRecoveryError(cause)) return
-      toast.error(
-        delivery === 'queue' ? 'Could not queue the message' : 'Could not send the message',
-        { description: describeConnectionError(cause) }
-      )
+      toast.error(mode === 'queue' ? 'Could not queue the message' : 'Could not send the message', {
+        description: describeConnectionError(cause),
+      })
       return
     }
 
@@ -623,6 +689,38 @@ export function Composer({
 
     releaseSend()
     clear()
+  }
+
+  const send = async (delivery: 'steer' | 'queue') => {
+    const value = text.trim()
+    if (disabled || sendRef.current) return
+    if (
+      !composerCanSend({
+        text,
+        formTouched: activeFormTouched,
+        hasActiveForm: activeForm != null,
+      }) ||
+      !modelReady
+    ) {
+      return
+    }
+    if (!edit) {
+      await sendNow(delivery)
+      return
+    }
+    if (activeForm) {
+      toast.error('Finish the waiting question before replacing a message')
+      return
+    }
+    if (value.startsWith('/')) {
+      toast.error('Commands cannot replace a message')
+      return
+    }
+    if (edit.laterCount > 0) {
+      setConfirmReplace(delivery)
+      return
+    }
+    await sendNow(delivery)
   }
 
   const submit = () => {
@@ -666,18 +764,20 @@ export function Composer({
 
   const archived = session ? isArchivedSession(session) : false
   const snoozed = session ? isSnoozedSession(session) : false
-  const actions = composerActions({
-    ready,
-    hasSession: session != null,
-    busy,
-    empty: draft,
-    archived,
-    snoozed,
-    hasText,
-    canSaveDraft: menuMode === 'draft',
-    planReady,
-    formWaiting: forms.length > 0,
-  })
+  const actions = edit
+    ? []
+    : composerActions({
+        ready,
+        hasSession: session != null,
+        busy,
+        empty: draft,
+        archived,
+        snoozed,
+        hasText,
+        canSaveDraft: menuMode === 'draft',
+        planReady,
+        formWaiting: forms.length > 0,
+      })
 
   const finishSession = () => {
     if (!session || done.isPending) return
@@ -696,6 +796,45 @@ export function Composer({
         onError: () => toast.error(`Could not mark the ${lowerSingular} done`),
       }
     )
+  }
+
+  /** Leave edit mode, restoring a staged rollback when it belongs to the edit. */
+  const cancelEdit = async () => {
+    if (revert && edit && revert.messageID === edit.messageID) {
+      try {
+        await unretract.mutateAsync()
+      } catch (cause) {
+        toast.error('Could not restore the conversation', {
+          description: describeConnectionError(cause),
+        })
+        return
+      }
+    }
+    onEditComplete()
+  }
+
+  const undoRollback = async () => {
+    try {
+      await unretract.mutateAsync()
+      onEditComplete()
+      toast.success('Conversation restored')
+    } catch (cause) {
+      toast.error('Could not restore the conversation', {
+        description: describeConnectionError(cause),
+      })
+    }
+  }
+
+  const discardRollback = async () => {
+    try {
+      await commitRetract.mutateAsync()
+      onEditComplete()
+      toast.success('Messages discarded')
+    } catch (cause) {
+      toast.error('Could not discard the messages', {
+        description: describeConnectionError(cause),
+      })
+    }
   }
 
   const deleteEmptyDraft = () => {
@@ -807,18 +946,75 @@ export function Composer({
     modelReady
   const sendHint = needsModel
     ? 'Choose a model before sending'
-    : activeForm
-      ? hasText
-        ? 'Send the message and form answers'
-        : activeFormTouched
-          ? 'Send the form answers'
-          : 'Answer the form or add a message'
-      : busy
-        ? 'Send and steer the active run'
-        : 'Send and start a run'
+    : edit
+      ? edit.files
+        ? 'Replace the message and restore files'
+        : 'Replace the message and resend'
+      : activeForm
+        ? hasText
+          ? 'Send the message and form answers'
+          : activeFormTouched
+            ? 'Send the form answers'
+            : 'Answer the form or add a message'
+        : busy
+          ? 'Send and steer the active run'
+          : 'Send and start a run'
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {edit ? (
+        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b bg-amber-500/10 px-3 py-2 text-xs max-md:px-2">
+          <Pencil className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span className="min-w-0 flex-1">
+            Editing this message. Sending replaces it and removes everything after it.
+          </span>
+          <label className="flex items-center gap-1.5">
+            <Checkbox
+              checked={edit.files}
+              onCheckedChange={(value) => onEditFilesChange(value === true)}
+            />
+            Restore files
+          </label>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2"
+            onClick={() => void cancelEdit()}
+            disabled={retract.isPending || unretract.isPending}
+          >
+            Cancel
+          </Button>
+        </div>
+      ) : revert ? (
+        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b bg-amber-500/10 px-3 py-2 text-xs max-md:px-2">
+          <RotateCcw className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span className="min-w-0 flex-1">
+            Messages after this point are rolled back. Sending replaces them.
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2"
+            onClick={() => void undoRollback()}
+            disabled={unretract.isPending || commitRetract.isPending}
+          >
+            Undo
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-destructive hover:text-destructive"
+            onClick={() => setConfirmDiscard(true)}
+            disabled={unretract.isPending || commitRetract.isPending}
+          >
+            Discard messages
+          </Button>
+        </div>
+      ) : null}
+
       <div className="relative flex min-h-0 flex-1 flex-col">
         {items.length > 0 && !dismissed && (
           <div className="absolute inset-x-2 bottom-2 z-20 max-h-56 overflow-y-auto rounded-xl border bg-popover shadow-xl">
@@ -1043,6 +1239,63 @@ export function Composer({
           </div>
         </div>
       </div>
+
+      <Dialog
+        open={confirmReplace !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmReplace(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Replace this message?</DialogTitle>
+            <DialogDescription>
+              Sending removes this message and the {edit?.laterCount ?? 0} message
+              {(edit?.laterCount ?? 0) === 1 ? '' : 's'} after it from the conversation. This cannot
+              be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmReplace(null)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                const delivery = confirmReplace
+                setConfirmReplace(null)
+                if (delivery) void sendNow(delivery)
+              }}
+            >
+              Replace and send
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Discard these messages?</DialogTitle>
+            <DialogDescription>
+              The removed messages stay gone and cannot be recovered. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmDiscard(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setConfirmDiscard(false)
+                void discardRollback()
+              }}
+            >
+              Discard messages
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

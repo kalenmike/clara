@@ -102,13 +102,38 @@ export function invalidateForEvent(
     case 'session.compaction.started':
     case 'session.compaction.ended':
     case 'session.compaction.failed':
-    case 'session.revert.staged':
-    case 'session.revert.cleared':
-    case 'session.revert.committed':
       // These can replace or remove messages, so cached older pages are stale.
       if (sessionID) {
         chatStore.resetHistory(sessionID)
         void queryClient.resetQueries({ queryKey: queryKeys.messages(sessionID) })
+      }
+      return
+
+    case 'session.revert.staged':
+    case 'session.revert.committed':
+      // A rollback hides the boundary message and everything after it. Trim the
+      // live transcript now, then refetch the head so the server agrees.
+      if (sessionID) {
+        chatStore.applyRevert(
+          sessionID,
+          event.type === 'session.revert.staged' ? event.data.revert.messageID : event.data.to
+        )
+        chatStore.resetHistory(sessionID)
+        void queryClient.resetQueries({ queryKey: queryKeys.messages(sessionID) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
+        void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+        invalidateSoon('vcs', ['vcs'])
+        invalidateSoon('git-commits', ['git', 'commits'])
+      }
+      return
+
+    case 'session.revert.cleared':
+      // The transcript comes back, so drop the trimmed rows and refetch it.
+      if (sessionID) {
+        chatStore.resetHistory(sessionID)
+        void queryClient.resetQueries({ queryKey: queryKeys.messages(sessionID) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
+        void queryClient.invalidateQueries({ queryKey: ['sessions'] })
       }
       return
 

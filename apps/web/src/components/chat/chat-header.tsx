@@ -68,6 +68,7 @@ export function ChatHeader({
   onToggleAll,
   showInternal,
   onToggleInternal,
+  onStopped,
 }: {
   session: ClaraSession | undefined
   snapshot: ChatSnapshot
@@ -82,6 +83,8 @@ export function ChatHeader({
   onToggleAll: () => void
   showInternal: boolean
   onToggleInternal: () => void
+  /** Called after the stop request is accepted, to offer the last prompt for editing. */
+  onStopped?: () => void
 }) {
   const [renameOpen, setRenameOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<ClaraSession | null>(null)
@@ -274,7 +277,7 @@ export function ChatHeader({
             <Button
               variant="destructive"
               size="icon-sm"
-              onClick={() => interrupt.mutate()}
+              onClick={() => interrupt.mutate(undefined, { onSuccess: () => onStopped?.() })}
               disabled={interrupt.isPending}
               title="Stop run"
               className="max-md:size-11"
