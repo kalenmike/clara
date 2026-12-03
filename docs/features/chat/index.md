@@ -56,7 +56,9 @@ sender name, and a timestamp above the content.
    older pages with the server's cursor while keeping the first visible message
    anchored. A request panel above the thread sits in normal flow, so the newest
    message starts just below it. The composer header's up and down arrows step by message and skip
-   system-event and hidden-activity rows.
+   system-event and hidden-activity rows. A step first reveals a message header
+   that is scrolled off the top edge, so the newest message is not skipped at the
+   bottom of the thread.
 3. Each message renders as one row with an avatar, sender name, timestamp, and
    fold control. A user message with `metadata.synthetic === true` uses a Zap
    avatar and **Automation** instead of the user avatar and **User**; this
