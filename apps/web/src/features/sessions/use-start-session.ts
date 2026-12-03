@@ -1,6 +1,11 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router'
-import type { ClaraProjectWorkspace } from '@clara/api-contract'
+import { useQueryClient } from '@tanstack/react-query'
+import type {
+  ClaraProjectWorkspace,
+  ClaraSession,
+  ClaraSessionActiveOutput,
+} from '@clara/api-contract'
 import {
   readDefaultAgent,
   readLastAgent,
@@ -14,13 +19,16 @@ import {
   resolveInheritedModel,
 } from '@/features/models/visibility'
 import { isWorkspaceStartable } from '@/features/projects/project-workspaces'
+import { inspectEmptyDraft, selectEmptyDraftCandidates } from '@/features/sessions/empty-draft'
 import { latestSessionForHarness } from '@/features/sessions/session-workspace'
 import {
   useCreateSession,
   useSessions,
   type CreateSessionInput,
 } from '@/features/sessions/use-sessions'
-import { saveLastWorkspace } from '@/lib/storage'
+import type { ClaraClient } from '@clara/sdk'
+import { readDraft, saveLastWorkspace } from '@/lib/storage'
+import { useClaraConnection } from '@clara/sdk-react'
 
 export type ChatComposeState = {
   compose?: boolean
@@ -41,6 +49,80 @@ type StartSessionOptions = {
   draftFiles?: PromptFile[]
 }
 
+type ReusedDraft = {
+  session: ClaraSession
+  duplicates: ClaraSession[]
+}
+
+/** Guard creation across New buttons on different screens for the same project. */
+const startingProjects = new Set<string>()
+
+/**
+ * Find an existing empty draft in the project and confirm it with the harness.
+ * The newest confirmed empty thread wins; the rest are duplicates to remove.
+ */
+async function findReusableDraft(
+  client: ClaraClient,
+  sessions: readonly ClaraSession[]
+): Promise<ReusedDraft | undefined> {
+  const candidates = selectEmptyDraftCandidates(
+    sessions,
+    (sessionID) => readDraft(sessionID).trim().length > 0
+  )
+  if (candidates.length === 0) return undefined
+
+  let running: ClaraSessionActiveOutput
+  try {
+    running = await client.session.active()
+  } catch {
+    // Without the active map an empty-looking thread may be a live run.
+    return undefined
+  }
+
+  const empty: ClaraSession[] = []
+  for (const candidate of candidates) {
+    if ((await inspectEmptyDraft(client, candidate.id, { running })) === 'empty') {
+      empty.push(candidate)
+    }
+  }
+  if (empty.length === 0) return undefined
+  return { session: empty[0], duplicates: empty.slice(1) }
+}
+
+/**
+ * A reused draft keeps its own harness. Apply the picker's model and agent when
+ * they belong to that same harness, then clean up the extra empty rows without
+ * blocking navigation.
+ */
+async function prepareReusedDraft(
+  client: ClaraClient,
+  session: ClaraSession,
+  target: ClaraProjectWorkspace,
+  options: StartSessionOptions | undefined,
+  duplicates: ClaraSession[],
+  onCleanup: () => void
+) {
+  if (!session.harnessID || session.harnessID === target.harnessID) {
+    if (options?.model) {
+      await client.session
+        .switchModel({ sessionID: session.id, model: options.model })
+        .catch(() => undefined)
+    }
+    if (options?.agent) {
+      await client.session
+        .switchAgent({ sessionID: session.id, agent: options.agent })
+        .catch(() => undefined)
+    }
+  }
+
+  if (duplicates.length === 0) return
+  void Promise.allSettled(
+    duplicates.map((duplicate) => client.session.remove({ sessionID: duplicate.id }))
+  ).then((results) => {
+    if (results.some((result) => result.status === 'fulfilled')) onCleanup()
+  })
+}
+
 export function useStartSession({
   projectID,
   workspace,
@@ -52,9 +134,12 @@ export function useStartSession({
   agent?: CreateSessionInput['agent']
 }) {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { client } = useClaraConnection()
   const createSession = useCreateSession()
   const agentsQuery = useAgents(workspace?.harnessID)
   const sessionsQuery = useSessions(projectID ?? null, '', Boolean(projectID && workspace))
+  const [starting, setStarting] = useState(false)
 
   /**
    * A model belongs to a harness, not a directory. The newest session on the
@@ -77,6 +162,8 @@ export function useStartSession({
       const targetProjectID = options?.projectID ?? projectID
       if (!targetProjectID || !target || !directory) return undefined
       if (!isWorkspaceStartable(target)) return undefined
+      if (startingProjects.has(targetProjectID)) return undefined
+
       const targetAgent =
         options?.agent ??
         resolveDefaultAgent({
@@ -86,7 +173,39 @@ export function useStartSession({
           agents: target.harnessID === workspace?.harnessID ? agentsQuery.data : undefined,
         })
 
+      startingProjects.add(targetProjectID)
+      setStarting(true)
+
       try {
+        // A composer handoff asks for a specific harness and carries its text,
+        // so it keeps the create path instead of reusing a draft elsewhere.
+        const reuseAllowed =
+          client != null &&
+          (!options?.projectID || options.projectID === projectID) &&
+          options?.draftText === undefined &&
+          options?.draftFiles === undefined
+
+        if (reuseAllowed) {
+          const reused = await findReusableDraft(client, sessionsQuery.data?.data ?? [])
+          if (reused) {
+            saveLastWorkspace(targetProjectID, target.id)
+            await prepareReusedDraft(
+              client,
+              reused.session,
+              target,
+              options,
+              reused.duplicates,
+              () => {
+                void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+              }
+            )
+            navigate(`/p/${targetProjectID}/s/${reused.session.id}`, {
+              state: { compose: true } satisfies ChatComposeState,
+            })
+            return reused.session
+          }
+        }
+
         const session = await createSession.mutateAsync({
           directory,
           harnessID: target.harnessID,
@@ -103,10 +222,24 @@ export function useStartSession({
         return session
       } catch {
         return undefined
+      } finally {
+        startingProjects.delete(targetProjectID)
+        setStarting(false)
       }
     },
-    [agent, agentsQuery.data, createSession, modelForHarness, navigate, projectID, workspace]
+    [
+      agent,
+      agentsQuery.data,
+      client,
+      createSession,
+      modelForHarness,
+      navigate,
+      projectID,
+      queryClient,
+      sessionsQuery.data,
+      workspace,
+    ]
   )
 
-  return { startSession, pending: createSession.isPending }
+  return { startSession, pending: createSession.isPending || starting }
 }
