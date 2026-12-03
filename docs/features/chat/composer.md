@@ -3,10 +3,9 @@
 ## Summary
 
 The composer is the always-open panel at the bottom of a session. It has three
-shapes — pinned, maximized, and minimized — and a tab strip that keeps drafts for
-several sessions in reach, with every tab carrying the same live status mark as
-its sidebar row. It carries prompts, commands, mentions, attachments, model and
-agent selection, waiting question forms, and the plan-ready handoff.
+shapes — pinned, maximized, and minimized — plus a tab strip of drafts that carry
+their sessions' live status marks, and it holds prompts, commands, mentions,
+attachments, model selection, variants in the agent menu, forms, and plan handoff.
 
 ## User flow
 
@@ -40,14 +39,14 @@ agent selection, waiting question forms, and the plan-ready handoff.
 
 ## Core business rules
 
-1. The composer has exactly three shapes. **Pinned** is the default dock at the
-   bottom of the thread and resizes from 220px to 720px. **Maximized** is a
-   fullscreen panel with no margin or corner radius. **Minimized** shows only the
-   tab strip and controls. The leading chevron collapses an expanded composer and
-   restores a minimized one to its last expanded shape; the expand control only
-   toggles fullscreen and the pinned dock. The height persists, but the shape
-   resets to pinned on reload, and reduced-motion users get the change without
-   animation.
+1. The composer has three shapes. **Pinned** docks at the bottom of the thread
+   and resizes from 220px to 720px. **Maximized** is fullscreen with no margin or
+   radius. **Minimized** shows only the tab strip and controls. The leading chevron
+   collapses an expanded composer and restores the last expanded shape; expand only
+   toggles fullscreen and the pinned dock. The strip also carries the transcript's
+   step arrows left of the pin or collapse control, with a thin divider, disabled
+   when there is nowhere to step. Height persists, but the shape resets to pinned
+   on reload and reduced-motion users get the change without animation.
 2. The session on screen always has a highlighted tab and cannot close it, so the
    strip is never empty. Leaving a session keeps its tab only when that session's
    composer still has unsent text or attachments, and tabs persist across reloads
@@ -67,11 +66,11 @@ agent selection, waiting question forms, and the plan-ready handoff.
    Reopen clears the archived or snoozed state, Save as draft appears before the
    first assistant reply, and Send as queued appears while a run is active.
 5. Unsent text is stored per session in local storage; attachments stay with the
-   open tab. The bottom toolbar has attach on the left and the model (with a
-   harness selector in its dialog), variant, agent, Skip when needed, Send, and
-   send-options on the right; there is no To row, Tab cycles agents, and the
-   agent picker retries when empty. A failed send keeps text, attachments, and
-   delivery; a missing model shows **Set Model** in red.
+   open tab. The bottom toolbar has attach, the model (with its harness dialog),
+   agent, Skip, Send, and send options; the agent menu also lists the current
+   model's variants and hides them when there are none. There is no To row, Tab
+   cycles agents, and the agent picker retries when empty. A failed send keeps
+   text, attachments, and delivery; a missing model shows **Set Model** in red.
 6. **Auto-hide the composer** is a device-local preference. With it on, the dock
    follows the pointer: entering reveals the last expanded shape and leaving
    hides it again. The pointer holds it open while it rests on a select or menu
@@ -88,8 +87,8 @@ agent selection, waiting question forms, and the plan-ready handoff.
   are disabled; Done, Delete, and Reopen stay available where they apply.
 - **Mobile Enter** — touch keyboards have no Shift key, so Enter inserts a new
   line and Send submits.
-- **Tab strip overflow** — tabs scroll horizontally and titles truncate; the go-to
-  and close controls stay on the right.
+- **Tab strip overflow** — tabs scroll horizontally and titles truncate; the step,
+  go-to, close, pin or collapse, and expand controls stay on the right.
 - **Tall question forms** — cards and the editor share one scroll region; at
   minimum height there is one scrollbar.
 - **Closing tabs** — the current session's tab has no close control; closing a
