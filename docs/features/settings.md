@@ -2,24 +2,25 @@
 
 ## Summary
 
-Settings groups every Clara preference into seven tabs: Appearance,
+Settings groups every Clara preference into eight tabs: Appearance, Projects,
 Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. A
 device-local simplify switch keeps the common controls in view and hides the
 detail rows that most people leave alone.
 
 ## User flow
 
-1. Open **Settings** from the app header. It opens as a full-window surface: the
-   project sidebar and its banners are not shown, and the fixed header keeps its
-   section links, folded into a menu on phones.
+1. Open **Settings** from the icon links at the bottom of the project sidebar. It
+   opens as a full-window surface: the project sidebar and its banners are not
+   shown, and the header's close button returns to chat.
 2. The page opens on **Appearance**, where the light/dark/system mode and color
    theme live.
-3. Use the tabs to reach **Preferences** for session wording, the per-harness
-   default agent, the auto-hide composer choice, and cost display, **Models** for
-   provider and model visibility, **Notifications** for alerts and sounds, **Sync**
-   for per-category settings sync, **Shortcuts** for the keyboard reference, and
-   **Advanced** for the server connection and app build. On narrow screens the tab
-   strip becomes a section menu.
+3. Use the tabs to reach **Projects** for the former All projects list and a
+   selected project's detail, **Preferences** for session wording, the
+   per-harness default agent, the auto-hide composer choice, and cost display,
+   **Models** for provider and model visibility, **Notifications** for alerts and
+   sounds, **Sync** for per-category settings sync, **Shortcuts** for the
+   keyboard reference, and **Advanced** for the server connection and app build.
+   On narrow screens the tab strip becomes a section menu.
 4. Press the filter icon in the header to open **Filter settings**.
 5. **Simplify settings** is on by default. Turn it off to see the full page.
 6. With it on, the Notifications card shows one Inbox sounds switch instead of
@@ -62,6 +63,10 @@ detail rows that most people leave alone.
    stored separately under `clara.composerPinned`; turning auto-hide off clears
    it. The card is hidden on touch-first devices because the behavior depends on
    a hover pointer.
+10. The **Projects** tab carries the former All projects list and its empty and
+    archived filters. Opening a project shows its detail in place with a back
+    arrow to the list; the old `/projects` and `/p/:projectId` links redirect
+    into this tab. See [projects](sessions/projects.md).
 
 ## Edge cases
 
@@ -89,6 +94,8 @@ detail rows that most people leave alone.
   no migration is needed.
 - **Cost display value unknown** — an absent or invalid `clara.costDisplay`
   value counts as **Actual**; a synced value applies like any other preference.
+- **Old project links** — a saved `/projects` or `/p/:projectId` link lands on
+  the Projects tab, with the project detail open when an ID is present.
 
 ## Out of scope
 
@@ -103,7 +110,10 @@ detail rows that most people leave alone.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Route: `/settings`
+- Route: `/settings`; `/projects` and `/p/:projectId` redirect into the
+  Projects tab.
+- Projects tab: hosts the former All projects list and the project detail view;
+  see [projects](sessions/projects.md).
 - Simplify storage: `clara.simplifySettings` (`on` or `off`; missing means on)
 - Simplify module: `src/features/settings/simplify-settings.ts` and
   `src/features/settings/use-simplify-settings.ts`

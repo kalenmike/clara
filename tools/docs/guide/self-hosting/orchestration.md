@@ -132,7 +132,9 @@ When the hub and the lab service are on different machines:
    CLARA_LAB_TOKEN=<shared-token>
    ```
 
-3. Open Clara Desktop, connect to the hub, and choose **Lab** in the app header.
+3. Open Clara Desktop, connect to the hub, and choose **Lab** in the icon links
+   at the bottom of the sidebar. It opens full-window, and the header's close
+   button returns to chat.
 
 The lab service is not a public service. Keep it on a private network or behind
 a firewall, and open only the port the hub uses. The hub holds no engine token;

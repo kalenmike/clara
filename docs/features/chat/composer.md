@@ -14,8 +14,8 @@ agent selection, waiting question forms, and the plan-ready handoff.
    for the current session. Drag its top edge, use the arrow keys on the handle,
    or double-click the handle to change its height.
 2. Type a prompt and press Enter to steer the active run, or Shift+Enter for a
-   new line. Type `/` for commands and `@` for files, agents, skills, and
-   references. Attach files with the paperclip or by pasting them.
+   new line. Type `/` and `@` for the command and mention palettes; the toolbar
+   no longer has commands or files buttons. Attach with the paperclip or paste.
 3. Open the send menu for **Start work**, **Done**, **Save as draft**, **Send as
    queued**, **Delete empty draft**, or **Reopen**. Start work hands a finished
    plan to the working agent, Done archives an idle session, Save as draft keeps
@@ -67,11 +67,11 @@ agent selection, waiting question forms, and the plan-ready handoff.
    Reopen clears the archived or snoozed state, Save as draft appears before the
    first assistant reply, and Send as queued appears while a run is active.
 5. Unsent text is stored per session in local storage; attachments stay with the
-   open tab. Model and variant pickers sit on the composer's **To** row, the
-   agent picker in the footer, and Tab cycles agents. The agent picker stays
-   visible and retries from its menu when its catalog is empty. Send clears the
-   editor; a failed send keeps the text, attachments, and delivery to retry. A
-   missing or hidden model shows **Set Model** in red and blocks sending.
+   open tab. The bottom toolbar has attach on the left and model, variant, agent,
+   Skip when needed, Send, and send-options on the right; there is no To row and
+   Tab cycles agents. The agent picker stays visible and retries when empty. Send
+   clears the editor; a failed send keeps text, attachments, and delivery to
+   retry, and a missing model shows **Set Model** in red and blocks sending.
 6. **Auto-hide the composer** is a device-local preference. With it on, the dock
    follows the pointer: entering reveals the last expanded shape and leaving
    hides it again. The pointer holds it open while it rests on a select or menu
@@ -90,8 +90,8 @@ agent selection, waiting question forms, and the plan-ready handoff.
   line and Send submits.
 - **Tab strip overflow** — tabs scroll horizontally and titles truncate; the go-to
   and close controls stay on the right.
-- **Tall question forms** — request cards and the editor share one scroll region
-  with a usable editor minimum, so scrolling down always reaches the message box.
+- **Tall question forms** — cards and the editor share one scroll region; at
+  minimum height there is one scrollbar.
 - **Closing tabs** — the current session's tab has no close control; closing a
   selected tab returns the composer to the session on screen.
 - **Attachments only** — an attachment-only tab is kept during the visit but not

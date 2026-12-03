@@ -20,12 +20,12 @@ sender name, and a timestamp above the content, separated by a divider.
 
 ## User flow
 
-1. Open a session from the sidebar or project page. The header names the
-   session, shows whether it is busy or idle, names the active agent, and names
-   the harness that owns the session. A session with no messages and no saved
-   draft shows a dedicated New message view instead of the message list.
+1. Open a session from the sidebar or Settings → Projects. The app header hosts
+   the title, busy or idle state, agent, harness, Stop, internal-output toggle,
+   collapse-all, more menu, and side-panel toggle. A session with no messages and
+   no saved draft shows a dedicated New message view instead of the message list.
 2. Clara loads the newest messages and opens the thread at its newest output,
-   directly below the header, its usage bar, and any request panel above the
+   directly below the app header, its usage bar, and any request panel above the
    thread, without visible scroll. The view then stays where the person leaves
    it; only new output follows while they are at the end.
 3. Type in the composer below the thread and press Enter. The prompt appears
@@ -89,10 +89,10 @@ sender name, and a timestamp above the content, separated by a divider.
 - **Provider failure** — a turn that fails at the provider shows its structured
   error, HTTP status, and a plain-language next step instead of a blank reply,
   even when internal output is off. The error stays attached after a reload.
-- **Stream disconnect** — the sidebar badge turns into a **Retry** control, the
-  provider reconnects with backoff, and a successful reconnect refetches the
-  queries that missed events would have invalidated.
-- **Session missing** — a "Session not found" state offers the project page.
+- **Stream disconnect** — the header health indicator becomes **Retry**, the
+  provider reconnects with backoff, and missed queries refetch.
+- **Session missing** — a "Session not found" state returns to the project view
+  in Settings.
 - **Empty draft** — the New message view replaces the message list; the composer
   stays open and the send menu offers **Delete empty draft**.
 - **Running session opened mid-run** — the header seeds `busy` from the active
@@ -105,8 +105,8 @@ sender name, and a timestamp above the content, separated by a divider.
   attachment count, or just its header.
 - **Streaming while collapsed** — a message folded by hand stays folded as text
   streams in; the header button opens it again.
-- **Narrow viewport** — the title keeps its own row and ellipsizes, and the
-  header actions move below the usage bar with 44px touch targets.
+- **Narrow viewport** — the app header keeps the title and health indicator; the
+  session actions move below the usage bar with 44px touch targets.
 
 ## Out of scope
 

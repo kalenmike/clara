@@ -29,7 +29,8 @@ walks a person through what needs them, and the interface calls a session a
    or the first project when none has been used.
 2. The sidebar project button opens the seven most recently active projects,
    skipping empty ones, plus the current project when it falls outside that
-   window. **New project** and **All projects** end the menu.
+   window. **New project** ends the menu; every non-empty project is listed in
+   Settings → Projects.
 3. Choosing a project loads its sessions into Inbox, Outbox, Drafts, Snoozed,
    and Archived. Each section header shows its count whether expanded or
    collapsed.
