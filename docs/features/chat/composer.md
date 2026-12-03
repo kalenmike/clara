@@ -10,8 +10,8 @@ attachments, model selection, variants in the agent menu, forms, and plan handof
 ## User flow
 
 1. Open a session. The composer is docked at the bottom of the thread with a tab
-   for the current session. Drag its top edge, use the arrow keys on the handle,
-   or double-click the handle to change its height.
+   for the current session. Drag its top edge or use the arrow keys on the handle
+   to change its height; double-click to return to the three-line minimum.
 2. Type a prompt and press Enter to steer the active run, or Shift+Enter for a
    new line. Type `/` and `@` for the command and mention palettes; the toolbar
    no longer has commands or files buttons. Attach with the paperclip or paste.
@@ -29,9 +29,9 @@ attachments, model selection, variants in the agent menu, forms, and plan handof
    the leading chevron. The chevron restores the last expanded shape, while
    Expand always goes fullscreen, including from a collapsed composer. Selecting
    a tab while minimized restores the composer before focusing the editor.
-7. With **Auto-hide the composer** on in Settings, the dock rests as its title
-   bar. Pointing at the composer reveals the last expanded shape, and leaving it
-   hides the composer again. The collapse chevron becomes a pin toggle.
+7. With **Auto-hide the composer** on, the dock rests as its title bar. Pointing
+   at the composer expands it; pointing at the message history collapses it.
+   Moving to the sidebar or header leaves it as is; the chevron becomes a pin.
 8. When a question form is waiting, select its card above the editor. Send
    answers it, optionally with a message; a secondary Skip button sits beside
    Send. When a finished plan is waiting, the send menu offers Start work instead
@@ -40,13 +40,14 @@ attachments, model selection, variants in the agent menu, forms, and plan handof
 ## Core business rules
 
 1. The composer has three shapes. **Pinned** docks at the bottom of the thread
-   and resizes from 220px to 720px. **Maximized** is fullscreen with no margin or
-   radius. **Minimized** shows only the tab strip and controls. The leading chevron
-   collapses an expanded composer and restores the last expanded shape; expand only
-   toggles fullscreen and the pinned dock. The strip also carries the transcript's
-   step arrows left of the pin or collapse control, with a thin divider, disabled
-   when there is nowhere to step. Height persists, but the shape resets to pinned
-   on reload and reduced-motion users get the change without animation.
+   and resizes from a three-line minimum to 720px. **Maximized** is fullscreen
+   with no margin or radius. **Minimized** shows only the tab strip and controls.
+   The leading chevron collapses an expanded composer and restores the last
+   expanded shape; expand only toggles fullscreen and the pinned dock. The strip
+   also carries the transcript's step arrows left of the pin or collapse control,
+   with a thin divider, disabled when there is nowhere to step. Height persists,
+   but the shape resets to pinned on reload and reduced-motion users get the
+   change without animation.
 2. The session on screen always has a highlighted tab and cannot close it, so the
    strip is never empty. Leaving a session keeps its tab only when that session's
    composer still has unsent text or attachments, and tabs persist across reloads
@@ -71,12 +72,11 @@ attachments, model selection, variants in the agent menu, forms, and plan handof
    model's variants and hides them when there are none. There is no To row, Tab
    cycles agents, and the agent picker retries when empty. A failed send keeps
    text, attachments, and delivery; a missing model shows **Set Model** in red.
-6. **Auto-hide the composer** is a device-local preference. With it on, the dock
-   follows the pointer: entering reveals the last expanded shape and leaving
-   hides it again. The pointer holds it open while it rests on a select or menu
-   that the composer opened and that renders outside the panel, and the dock
-   rests once that popup closes and the pointer is away. Keyboard focus and a
-   send never hold it open. The chevron becomes a pin toggle; a pinned composer
+6. **Auto-hide the composer** is a device-local preference. With it on, entering
+   the composer opens the dock and entering the message history closes it.
+   Moving into the sidebar, header, or anywhere else leaves its shape unchanged.
+   A select or menu opened from it holds it open until the popup closes; keyboard
+   focus and a send never do. The chevron becomes a pin toggle; a pinned composer
    stays open across reloads until the pin is turned off, while turning auto-hide
    off clears the pin. A maximized composer never auto-hides, and touch-first
    devices ignore the preference.
@@ -89,8 +89,9 @@ attachments, model selection, variants in the agent menu, forms, and plan handof
   line and Send submits.
 - **Tab strip overflow** — tabs scroll horizontally and titles truncate; the step,
   go-to, close, pin or collapse, and expand controls stay on the right.
-- **Tall question forms** — cards and the editor share one scroll region; at
-  minimum height there is one scrollbar.
+- **Tall question forms** — cards and the editor share one scroll region; it
+  shows a scrollbar only when they actually overflow, including during a shape
+  change.
 - **Closing tabs** — the current session's tab has no close control; closing a
   selected tab returns the composer to the session on screen.
 - **Attachments only** — an attachment-only tab is kept during the visit but not
