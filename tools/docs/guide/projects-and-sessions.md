@@ -122,10 +122,12 @@ available. The session follows your **Default agent** setting for the chosen
 harness. Hidden models are not inherited.
 
 If you leave a new session before sending or saving anything, Clara removes it
-so it does not pile up under **Drafts**. Notes about an agent or model change
-do not count as content; typed text, attachments, and saved drafts keep the
-session. Old empty sessions are also cleaned up when you return to the start or
-project view.
+so it does not pile up under **Drafts**. If an empty untitled draft is already
+waiting in the project, **New** opens that one instead of adding another, and any
+extra empty drafts are cleaned up. Notes about an agent or model change do not
+count as content; typed text, attachments, and saved drafts keep the session.
+Old empty sessions are also cleaned up when you return to the start or project
+view.
 
 ## Save a first prompt as a draft
 
