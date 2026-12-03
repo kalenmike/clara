@@ -10,7 +10,6 @@ type KeybindActions = {
   onToggleMessages?: () => void
   onCompact?: () => void
   onCopyReply?: () => void
-  onInterrupt?: () => void
   onOpenModels?: () => void
   onOpenAgents?: () => void
   onCycleAgent?: (direction: 1 | -1) => void
@@ -110,11 +109,6 @@ export function useKeybinds(actions: KeybindActions) {
           default:
             return
         }
-      }
-
-      if (event.key === 'Escape') {
-        current.onInterrupt?.()
-        return
       }
 
       if ((event.ctrlKey || event.metaKey) && key === 't') {
