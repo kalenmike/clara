@@ -9,7 +9,12 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@clara/ui/components/context-menu'
-import { sessionMenuEntries, type SessionMenuAction } from '@/features/sessions/session-menu'
+import {
+  sessionBatchMenuEntries,
+  sessionMenuEntries,
+  type SessionBatchAction,
+  type SessionMenuAction,
+} from '@/features/sessions/session-menu'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
 import {
   useArchiveSession,
@@ -39,20 +44,32 @@ function menuIcon(action: SessionMenuAction) {
  */
 export function SidebarSessionContextMenu({
   session,
+  targets,
+  onRequestAction,
   onRequestDelete,
   children,
 }: {
   session: ClaraSession
+  targets: readonly ClaraSession[]
+  onRequestAction: (action: SessionBatchAction, sessions: readonly ClaraSession[]) => void
   onRequestDelete: (session: ClaraSession) => void
   children: ReactNode
 }) {
-  const { singular, lowerSingular } = useSessionWording()
+  const { singular, lowerSingular, lowerPlural } = useSessionWording()
   const snooze = useSnoozeSession()
   const archive = useArchiveSession(session.id)
   const reopen = useReopenSession()
   const snoozed = isSnoozedSession(session)
+  const batch = targets.length > 1
 
   const run = (action: SessionMenuAction) => {
+    if (batch) {
+      if (action === 'snooze' || action === 'archive' || action === 'delete') {
+        onRequestAction(action, targets)
+      }
+      return
+    }
+
     switch (action) {
       case 'snooze':
       case 'unsnooze':
@@ -90,11 +107,15 @@ export function SidebarSessionContextMenu({
     }
   }
 
+  const entries = batch
+    ? sessionBatchMenuEntries(targets.length, { lowerSingular, lowerPlural })
+    : sessionMenuEntries(session, { lowerSingular })
+
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
       <ContextMenuContent>
-        {sessionMenuEntries(session, { lowerSingular }).map((entry) => (
+        {entries.map((entry) => (
           <Fragment key={entry.action}>
             {entry.destructive && <ContextMenuSeparator />}
             <ContextMenuItem

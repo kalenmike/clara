@@ -86,9 +86,11 @@ walks a person through what needs them, and the interface calls a session a
    and a grey dot for an idle session to review.
 9. In Clara Desktop, right-clicking a row opens Clara's own menu instead of the
    webview's link menu: **Snooze** (or **Remove from Snoozed**), **Archive** (or
-   **Reopen** on an archived row), and **Delete**. Delete uses the same
-   confirmation dialog as multi-session delete. A browser keeps the native link
-   menu.
+   **Reopen** on an archived row), and **Delete**. With more than one row
+   selected, the menu acts on the whole selection and offers **Snooze N**,
+   **Archive N**, and **Delete N**; each opens a confirmation before writing.
+   Delete uses the same confirmation dialog as multi-session delete. A browser
+   keeps the native link menu.
 
 ## Edge cases
 
