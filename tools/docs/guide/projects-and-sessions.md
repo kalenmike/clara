@@ -74,6 +74,11 @@ Sessions are grouped into five collapsible sections:
 - **Snoozed** — postponed.
 - **Archived** — finished.
 
+Inbox and Outbox come first. Drafts, Snoozed, and Archived sit at the bottom of
+the sidebar, below a spacer that shrinks as sections open. Expanding a section
+gives it its full height without squeezing the others; when the list is taller
+than the window, one scrollbar moves through all five.
+
 The search box filters by title and expands every section while it is active.
 The toggle beside it opens or closes all sections. Archived loads 20 sessions
 at a time; **Load more** at the bottom of the section fetches older ones.
