@@ -41,6 +41,21 @@ body,
  */
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
+
+  /*
+   * The sidebar nav and the composer dock sit side by side on the bottom edge,
+   * so they share one height and their top borders line up. Every mode uses it:
+   * the composer footer while open and the tab strip while collapsed.
+   * `h-11` links + `py-2` + the top border.
+   */
+  --bottom-bar-height: calc(2.75rem + 1rem + 1px);
+}
+
+@media (min-width: 48rem) {
+  :root {
+    /* `md:h-8` links + `md:py-1.5` + the top border. */
+    --bottom-bar-height: calc(2rem + 0.75rem + 1px);
+  }
 }
 
 @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
