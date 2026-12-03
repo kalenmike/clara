@@ -1,4 +1,4 @@
-import { Forward, GitFork, MoreHorizontal, TextSelect } from 'lucide-react'
+import { Forward, GitFork, MoreHorizontal, Pencil, TextSelect } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
 import {
   DropdownMenu,
@@ -12,19 +12,23 @@ export function MessageActions({
   disabled,
   canFork,
   canForward,
+  canEdit,
   canSelect,
   selecting,
   onFork,
   onForward,
+  onEdit,
   onSelect,
 }: {
   disabled?: boolean
   canFork: boolean
   canForward: boolean
+  canEdit?: boolean
   canSelect?: boolean
   selecting?: boolean
   onFork: () => void
   onForward: () => void
+  onEdit?: () => void
   onSelect?: () => void
 }) {
   const { lowerSingular } = useSessionWording()
@@ -40,6 +44,20 @@ export function MessageActions({
       */}
       <div className="pointer-events-none absolute inset-y-0 right-2 z-10 hidden w-8 md:block sm:right-4">
         <div className="sticky top-2 flex flex-col items-center gap-px rounded-lg bg-background/95 opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover/row:pointer-events-auto group-hover/row:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
+          {canEdit ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={onEdit}
+              disabled={disabled}
+              title="Edit and resend"
+              className="size-8"
+            >
+              <Pencil className="size-3.5" />
+              <span className="sr-only">Edit and resend</span>
+            </Button>
+          ) : null}
           {canSelect ? (
             <Button
               type="button"
@@ -100,6 +118,11 @@ export function MessageActions({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {canEdit ? (
+              <DropdownMenuItem onSelect={onEdit} disabled={disabled}>
+                <Pencil className="size-3.5" /> Edit and resend
+              </DropdownMenuItem>
+            ) : null}
             {canSelect ? (
               <DropdownMenuItem onSelect={onSelect} disabled={disabled}>
                 <TextSelect className="size-3.5" />

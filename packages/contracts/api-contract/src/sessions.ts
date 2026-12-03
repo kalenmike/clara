@@ -195,6 +195,14 @@ export const claraSessionInterruptResponseSchema = passthroughObject({
   interrupted: z.boolean(),
 }).meta({ id: 'ClaraSessionInterruptResponse' })
 
+/** How a message retraction ended: a queued prompt was cancelled, or the session was rolled back. */
+export const claraSessionRetractKindSchema = z.enum(['cancelled', 'reverted'])
+
+export const claraSessionRetractResultSchema = passthroughObject({
+  kind: claraSessionRetractKindSchema,
+  revert: claraSessionRevertSchema.optional(),
+}).meta({ id: 'ClaraSessionRetractResult' })
+
 /** The mailbox signals the sidebar and notifications classify a session with. */
 export const claraSessionMailboxSignalsSchema = passthroughObject({
   last: z.enum(['user', 'assistant', 'none']),
@@ -325,6 +333,7 @@ export type ClaraSessionsResponse = z.infer<typeof claraSessionsResponseSchema>
 export type ClaraSessionActive = z.infer<typeof claraSessionActiveSchema>
 export type ClaraSessionActiveOutput = z.infer<typeof claraSessionActiveOutputSchema>
 export type ClaraSessionInterruptResponse = z.infer<typeof claraSessionInterruptResponseSchema>
+export type ClaraSessionRetractResult = z.infer<typeof claraSessionRetractResultSchema>
 export type ClaraSessionInboxUserPayload = z.infer<typeof claraSessionInboxUserPayloadSchema>
 export type ClaraSessionInboxSyntheticPayload = z.infer<
   typeof claraSessionInboxSyntheticPayloadSchema

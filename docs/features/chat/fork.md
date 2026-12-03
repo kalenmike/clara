@@ -106,6 +106,8 @@ source session keeps running in its current direction in every case.
   the text but not attachments.
 - A forwarded assistant reply is presented as user input, because the harness has
   no stable API for injecting an assistant message into a new session.
+- Claude Code and Pi cannot truncate a conversation in place, so Fork is their
+  route to revising an earlier message; OpenCode also offers [edit](edit.md).
 
 ## Technical appendix
 

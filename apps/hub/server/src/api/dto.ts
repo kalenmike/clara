@@ -21,6 +21,7 @@ import {
   claraSessionInterruptResponseSchema,
   claraSessionMessageSchema,
   claraSessionMessagesResponseSchema,
+  claraSessionRetractResultSchema,
   claraSessionSchema,
   claraSessionsResponseSchema,
   claraSkillListOutputSchema,
@@ -77,6 +78,7 @@ export const parseClaraSessionInterrupt = parser(
   claraSessionInterruptResponseSchema,
   'interrupt result'
 )
+export const parseClaraSessionRetract = parser(claraSessionRetractResultSchema, 'retract result')
 export const parseClaraForm = parser(claraFormSchema, 'form')
 export const parseClaraForms = parser(z.array(claraFormSchema), 'form list')
 export const parseClaraPermissionRequests = parser(

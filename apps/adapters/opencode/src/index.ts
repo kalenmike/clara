@@ -27,6 +27,7 @@ const CAPABILITIES = {
     synthetic: true,
     command: true,
     interrupt: true,
+    retract: true,
     compact: true,
     agent: true,
     model: true,

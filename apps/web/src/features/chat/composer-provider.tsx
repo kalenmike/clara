@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useMatches } from 'react-router'
+import type { ClaraSessionInboxUser } from '@clara/api-contract'
 import {
   COMPOSER_LAYOUT_DEFAULT,
   expandComposer,
@@ -52,9 +53,28 @@ type OpenComposerOptions = {
   agent?: boolean
 }
 
+/** A sent message the composer is replacing on the next send. */
+export type ComposerEdit = {
+  messageID: string
+  /** Restore tracked files changed after the message when it is replaced. */
+  files: boolean
+  /** Loaded messages the replacement will remove. */
+  laterCount: number
+}
+
+type BeginEditOptions = {
+  target?: ComposerTarget
+  messageID: string
+  text: string
+  files?: PromptFile[]
+  laterCount?: number
+}
+
 type SentSignal = {
   sessionID: string
   nonce: number
+  /** The accepted prompt, when the send was a plain message that can be undone. */
+  item?: ClaraSessionInboxUser
 }
 
 type ComposerContextValue = {
@@ -69,7 +89,11 @@ type ComposerContextValue = {
   modelRequest: number
   agentRequest: number
   lastSent: SentSignal | null
+  editFor: (sessionID: string) => ComposerEdit | undefined
   open: (options?: OpenComposerOptions) => void
+  beginEdit: (options: BeginEditOptions) => void
+  endEdit: (sessionID: string) => void
+  setEditFiles: (sessionID: string, files: boolean) => void
   selectTab: (sessionID: string) => void
   closeTab: (sessionID: string) => void
   toggleExpand: () => void
@@ -79,7 +103,7 @@ type ComposerContextValue = {
   consumeHandoff: () => void
   setDraft: (sessionID: string, draft: ComposerDraft) => void
   draftState: (sessionID: string | undefined) => boolean | undefined
-  notifySent: (sessionID: string) => void
+  notifySent: (sessionID: string, item?: ClaraSessionInboxUser) => void
 }
 
 const ComposerContext = createContext<ComposerContextValue | null>(null)
@@ -120,6 +144,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
   const [modelRequest, setModelRequest] = useState(0)
   const [agentRequest, setAgentRequest] = useState(0)
   const [lastSent, setLastSent] = useState<SentSignal | null>(null)
+  const [edits, setEdits] = useState<Record<string, ComposerEdit>>({})
   const handoffSeq = useRef(0)
   const sentSeq = useRef(0)
   const draftsRef = useRef<Record<string, ComposerDraft>>({})
@@ -185,6 +210,42 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
     [route]
   )
 
+  const beginEdit = useCallback(
+    (options: BeginEditOptions) => {
+      const target = options.target ?? route
+      if (!target) return
+      setEdits((current) => ({
+        ...current,
+        [target.sessionID]: {
+          messageID: options.messageID,
+          files: false,
+          laterCount: options.laterCount ?? 0,
+        },
+      }))
+      open({ target, text: options.text, files: options.files })
+    },
+    [open, route]
+  )
+
+  const endEdit = useCallback((sessionID: string) => {
+    setEdits((current) => {
+      if (!current[sessionID]) return current
+      const next = { ...current }
+      delete next[sessionID]
+      return next
+    })
+  }, [])
+
+  const setEditFiles = useCallback((sessionID: string, files: boolean) => {
+    setEdits((current) => {
+      const edit = current[sessionID]
+      if (!edit || edit.files === files) return current
+      return { ...current, [sessionID]: { ...edit, files } }
+    })
+  }, [])
+
+  const editFor = useCallback((sessionID: string) => edits[sessionID], [edits])
+
   const selectTab = useCallback((sessionID: string) => {
     setSelectedSessionID(sessionID)
     setLayout((current) => restoreComposer(current))
@@ -249,10 +310,10 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
   )
 
   const notifySent = useCallback(
-    (sessionID: string) => {
+    (sessionID: string, item?: ClaraSessionInboxUser) => {
       if (route?.sessionID !== sessionID) return
       sentSeq.current += 1
-      setLastSent({ sessionID, nonce: sentSeq.current })
+      setLastSent({ sessionID, nonce: sentSeq.current, ...(item ? { item } : {}) })
     },
     [route?.sessionID]
   )
@@ -270,7 +331,11 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       modelRequest,
       agentRequest,
       lastSent,
+      editFor,
       open,
+      beginEdit,
+      endEdit,
+      setEditFiles,
       selectTab,
       closeTab,
       toggleExpand,
@@ -284,10 +349,13 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
     }),
     [
       agentRequest,
+      beginEdit,
       closeTab,
       consumeHandoff,
       draftFor,
       draftState,
+      editFor,
+      endEdit,
       focusSignal,
       handoff,
       lastSent,
@@ -302,6 +370,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       selectTab,
       selectedSessionID,
       setDraft,
+      setEditFiles,
       tabs,
       toggleExpand,
     ]

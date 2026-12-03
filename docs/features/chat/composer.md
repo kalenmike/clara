@@ -104,6 +104,8 @@ attachments, model selection, variants in the agent menu, forms, and plan handof
   auto-hide choice is ignored because there is no hover.
 - **Deleted session** — a restored tab whose session no longer loads shows the
   untitled fallback and can be closed unless it is the current session.
+- **Editing with an unsent draft** — opening a message for edit asks first.
+- **Rollback after reload** — a staged rollback shows its own banner.
 
 ## Out of scope
 
@@ -132,17 +134,15 @@ attachments, model selection, variants in the agent menu, forms, and plan handof
 
 - Components: `composer-panel.tsx`, `composer-tab-strip.tsx`, `composer.tsx`,
   `composer-request-list.tsx`, `model-picker.tsx`, and `agent-picker.tsx`
-- Layout and tabs: `src/features/chat/composer-layout.ts` owns the three shapes
-  and auto-hide; `composer-tabs.ts` owns membership, persistence, and the guard
+- Layout and tabs: `composer-layout.ts` owns the shapes; `composer-tabs.ts` owns tabs
 - Auto-hide: `src/features/settings/composer-auto-hide.ts` stores the choice and
   pin; `use-composer-menu-open.ts` detects an open composer popup
-- Tab status: `src/features/chat/use-composer-tab-status.ts` reads the active
-  map, mailbox signals, and pending permissions per tab
-- State: `src/features/chat/composer-provider.tsx` owns shape, tab order,
-  selected session, drafts, handoff text and files, and focus requests
+- Tab status: `use-composer-tab-status.ts` reads run, mailbox, and requests
+- State: `composer-provider.tsx` owns shape, tabs, drafts, handoff, and focus
 - Actions: `src/features/chat/composer-actions.ts` decides send-menu items;
   send is `client.session.prompt({ ..., delivery: 'steer' })`, queue uses
   `delivery: 'queue'`, and Save as draft uses `resume: false`
+- Edit state: `ComposerProvider` keeps one edit per session; send retracts first
 - Storage: `clara.draft.<sessionID>`, `clara.composerTabs`,
   `clara.composerHeight`, `clara.composerAutoHide`, `clara.composerPinned`
 - Related: [chat](index.md), [approvals](approvals.md), [connection](../connection.md)
