@@ -3,8 +3,8 @@ import { formatCost, formatCount, formatTokens } from '@/lib/format'
 
 /**
  * Usage for one stretch of agent work. Clara hides tool and reasoning steps
- * when internal output is off, so their token and cost totals are rolled into
- * the next visible reply instead of disappearing with their rows.
+ * when Activity is off, so their token and cost totals are rolled into the next
+ * visible reply instead of disappearing with their rows.
  */
 export type UsageSummary = {
   chars: number

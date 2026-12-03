@@ -1,5 +1,6 @@
 import type { ClaraSessionMessageAssistant, ClaraSessionMessage } from '@clara/api-contract'
 import { resolveDisplayCost, type DisplayCost } from '@/features/cost/estimate'
+import type { Verbosity } from '@/features/chat/verbosity'
 import { isQuestionTool, questionEvent } from '@/features/chat/questions'
 import {
   assistantHasContent,
@@ -22,7 +23,7 @@ export type TimelineItem =
   | { type: 'hidden-activity'; key: string; summary: UsageSummary; streaming: boolean }
 
 export type TimelineOptions = {
-  showInternal: boolean
+  verbosity: Verbosity
   streaming: boolean
   /** Resolve estimated cost from model prices. Omit to use reported cost. */
   estimateCost?: (step: ClaraSessionMessageAssistant) => number | undefined
@@ -41,7 +42,7 @@ export function buildTimeline(
   messages: ClaraSessionMessage[],
   options: TimelineOptions
 ): TimelineItem[] {
-  const visible = getVisibleMessages(messages, options.showInternal)
+  const visible = getVisibleMessages(messages, options.verbosity)
   const visibleIDs = new Set(visible.map((message) => message.id))
   const lastAssistantID = [...messages]
     .reverse()
@@ -61,7 +62,10 @@ export function buildTimeline(
   }
 
   const pushSummary = (summary: UsageSummary | undefined, key: string, streaming: boolean) => {
-    if (!summary || options.showInternal) return
+    // The summary stands in for hidden activity while Focus is on. With
+    // Activity enabled the real steps render instead, and with Focus off there
+    // is no reply for the summary to belong to.
+    if (!summary || options.verbosity.activity || !options.verbosity.focus) return
     if (!hasUsage(summary) && !streaming) return
     items.push({ type: 'hidden-activity', key: `hidden:${key}`, summary, streaming })
   }
@@ -77,7 +81,7 @@ export function buildTimeline(
   }
 
   const summaryFor = (message: ClaraSessionMessageAssistant): UsageSummary | undefined => {
-    if (options.showInternal) return undefined
+    if (options.verbosity.activity) return undefined
     const hasInternals = message.content.some(
       (part) => part.type === 'tool' || (part.type === 'reasoning' && part.text.trim().length > 0)
     )
@@ -105,7 +109,7 @@ export function buildTimeline(
           items.push({ type: 'event', key: `event:${event.id}`, event })
           return
         }
-        if (options.showInternal) {
+        if (options.verbosity.debug) {
           items.push({ type: 'message', key: `message:${message.id}`, message })
         }
         return
@@ -136,8 +140,8 @@ export function buildTimeline(
       content: message.content.filter((part) => !isQuestionTool(part)),
     }
     const keepAssistant =
-      assistantHasContent(withoutQuestions, options.showInternal) ||
-      assistantHasFailed(withoutQuestions) ||
+      assistantHasContent(withoutQuestions, options.verbosity) ||
+      (options.verbosity.focus && assistantHasFailed(withoutQuestions)) ||
       (options.streaming && message.id === lastAssistantID)
 
     const usageSummary = summaryFor(withoutQuestions)
@@ -153,9 +157,11 @@ export function buildTimeline(
       pushSummary(usageSummary, message.id, false)
     }
 
-    for (const tool of questionTools) {
-      const event = questionEvent(tool)
-      if (event) items.push({ type: 'event', key: `event:${event.id}`, event })
+    if (options.verbosity.focus) {
+      for (const tool of questionTools) {
+        const event = questionEvent(tool)
+        if (event) items.push({ type: 'event', key: `event:${event.id}`, event })
+      }
     }
   })
 

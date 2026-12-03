@@ -1,15 +1,6 @@
 import { useMemo } from 'react'
-import { Check, SlidersHorizontal } from 'lucide-react'
 import type { ClaraHarnessConnection, ClaraSession } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@clara/ui/components/dropdown-menu'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import { HarnessModelDialog } from '@/components/chat/harness-model-dialog'
 import { useHarnesses } from '@/features/projects/use-projects'
@@ -132,62 +123,5 @@ export function ModelPicker({
         }}
       />
     </>
-  )
-}
-
-export function VariantPicker({
-  session,
-  harnessID,
-}: {
-  session: ClaraSession | undefined
-  harnessID?: string
-}) {
-  const modelsQuery = useModels(harnessID)
-  const { visibility } = useModelVisibility(harnessID)
-  const switchModel = useSwitchModel(session?.id ?? '')
-  const currentModel = (modelsQuery.data ?? [])
-    .filter((model) => isModelVisible(model, visibility))
-    .find(
-      (model) =>
-        model.modelID === session?.model?.id && model.providerID === session?.model?.providerID
-    )
-
-  if (!currentModel || currentModel.variants.length === 0) return null
-
-  const current = session?.model?.variant ?? 'default'
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-10 w-10 max-w-10 min-w-0 shrink justify-center gap-0 px-0 text-sm text-muted-foreground sm:h-7 sm:w-auto sm:max-w-36 sm:justify-start sm:gap-1 sm:px-2.5 sm:text-[11px]"
-        >
-          <SlidersHorizontal className="size-5 sm:size-3" />
-          <span className="truncate max-md:sr-only">{current}</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuLabel>Variant</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {currentModel.variants.map((variant) => (
-          <DropdownMenuItem
-            key={variant.id}
-            onSelect={() =>
-              switchModel.mutate({
-                id: currentModel.modelID,
-                providerID: currentModel.providerID,
-                variant: variant.id === 'default' ? undefined : variant.id,
-              })
-            }
-          >
-            {variant.id}
-            {variant.id === current && <Check className="ml-auto size-3.5" />}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }

@@ -30,6 +30,7 @@ import { ToolCard } from '@/components/chat/tool-card'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import { firstLine } from '@/features/chat/message-preview'
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
+import type { Verbosity } from '@/features/chat/verbosity'
 import { formatUsageSummary, type UsageSummary } from '@/features/chat/usage-summary'
 import type { DisplayCost } from '@/features/cost/estimate'
 import { formatCost, formatTokens } from '@/lib/format'
@@ -38,7 +39,7 @@ import { cn } from '@clara/ui/lib/utils'
 export function MessageItem({
   message,
   streaming,
-  showInternal,
+  verbosity,
   usageSummary,
   displayCost,
   collapsed = false,
@@ -47,7 +48,7 @@ export function MessageItem({
 }: {
   message: ClaraSessionMessage
   streaming: boolean
-  showInternal: boolean
+  verbosity: Verbosity
   usageSummary?: UsageSummary
   displayCost?: DisplayCost
   collapsed?: boolean
@@ -69,7 +70,7 @@ export function MessageItem({
         <AssistantMessage
           message={message}
           streaming={streaming}
-          showInternal={showInternal}
+          verbosity={verbosity}
           usageSummary={usageSummary}
           displayCost={displayCost}
           collapsed={collapsed}
@@ -121,6 +122,15 @@ export function MessageItem({
         />
       )
     case 'agent-switched':
+      return (
+        <SystemRow
+          title="Agent"
+          icon={Bot}
+          tone="muted"
+          time={message.time.created}
+          message={`Agent switched to ${message.agent}`}
+        />
+      )
     case 'system':
     case 'idle':
       return null
@@ -188,7 +198,7 @@ function UserMessage({
 function AssistantMessage({
   message,
   streaming,
-  showInternal,
+  verbosity,
   usageSummary,
   displayCost,
   collapsed,
@@ -197,14 +207,14 @@ function AssistantMessage({
 }: {
   message: ClaraSessionMessageAssistant
   streaming: boolean
-  showInternal: boolean
+  verbosity: Verbosity
   usageSummary?: UsageSummary
   displayCost?: DisplayCost
   collapsed: boolean
   actions?: MessageItemActions
   onToggle?: () => void
 }) {
-  const hasContent = assistantHasContent(message, showInternal)
+  const hasContent = assistantHasContent(message, verbosity)
   const thinking = !hasContent && streaming
   const selecting = Boolean(actions?.selecting)
   const exitSelection = actions?.onSelect
@@ -230,7 +240,7 @@ function AssistantMessage({
   // A visible question-only step can still be waiting for text. Keep usage
   // inline so streaming token counts do not add and remove a footer row, which
   // would jolt the scroll position.
-  const inlineUsage = thinking && !showInternal && !usageSummary ? usage : ''
+  const inlineUsage = thinking && !verbosity.activity && !usageSummary ? usage : ''
 
   return (
     <MessageRow
@@ -250,12 +260,12 @@ function AssistantMessage({
       }
       timestamp={message.time.created}
       meta={inlineUsage ? '' : usage}
-      collapsed={collapsed && !assistantHasFailed(message)}
-      preview={assistantPreview(message, showInternal)}
+      collapsed={collapsed && !(verbosity.focus && assistantHasFailed(message))}
+      preview={assistantPreview(message, verbosity)}
       actions={actions}
       onToggle={onToggle}
     >
-      {message.error && (
+      {verbosity.focus && message.error && (
         <Alert variant="destructive" className="mb-3">
           <CircleAlert className="size-4" />
           <AlertTitle>
@@ -287,7 +297,7 @@ function AssistantMessage({
         <div className={cn('space-y-2', streaming && 'min-h-4')}>
           {message.content.map((part, index) => {
             if (part.type === 'text') {
-              if (!part.text.trim()) return null
+              if (!verbosity.focus || !part.text.trim()) return null
               return (
                 <Markdown key={`text-${index}`} partIndex={textPartIndex(message, index)}>
                   {part.text}
@@ -295,11 +305,11 @@ function AssistantMessage({
               )
             }
             if (part.type === 'reasoning') {
-              if (!showInternal || !part.text.trim()) return null
+              if (!verbosity.activity || !part.text.trim()) return null
               return <ReasoningPart key={`reasoning-${index}`} text={part.text} />
             }
             if (part.type === 'tool') {
-              if (!showInternal) return null
+              if (!verbosity.activity) return null
               return <ToolCard key={`tool-${part.id}-${index}`} tool={part} />
             }
             return null
@@ -342,20 +352,21 @@ function userPreview(message: Extract<ClaraSessionMessage, { type: 'user' }>): s
   return ''
 }
 
-function assistantPreview(message: ClaraSessionMessageAssistant, showInternal: boolean): string {
+function assistantPreview(message: ClaraSessionMessageAssistant, verbosity: Verbosity): string {
   let reasoning = ''
   for (const part of message.content) {
     if (part.type === 'text') {
+      if (!verbosity.focus) continue
       const text = firstLine(part.text)
       if (text) return text
     } else if (part.type === 'tool') {
-      if (showInternal) return part.name
-    } else if (showInternal && !reasoning) {
+      if (verbosity.activity) return part.name
+    } else if (verbosity.activity && !reasoning) {
       reasoning = firstLine(part.text)
     }
   }
   if (reasoning) return reasoning
-  if (message.error) return firstLine(message.error.message)
+  if (verbosity.focus && message.error) return firstLine(message.error.message)
   return ''
 }
 

@@ -3,17 +3,15 @@
 ## Summary
 
 The composer is the always-open panel at the bottom of a session. It has three
-shapes — pinned, maximized, and minimized — and a tab strip that keeps drafts for
-several sessions in reach, with every tab carrying the same live status mark as
-its sidebar row. It carries prompts, commands, mentions, attachments, model and
-agent selection, waiting question forms, and the plan-ready handoff.
+shapes — pinned, maximized, and minimized — plus a tab strip of drafts that carry
+their sessions' live status marks, and it holds prompts, commands, mentions,
+attachments, model selection, variants in the agent menu, forms, and plan handoff.
 
 ## User flow
 
 1. Open a session. The composer is docked at the bottom of the thread with a tab
    for the current session. Drag its top edge or use the arrow keys on the handle
-   to change its height; double-click the handle to return to the three-line
-   minimum.
+   to change its height; double-click to return to the three-line minimum.
 2. Type a prompt and press Enter to steer the active run, or Shift+Enter for a
    new line. Type `/` and `@` for the command and mention palettes; the toolbar
    no longer has commands or files buttons. Attach with the paperclip or paste.
@@ -31,10 +29,9 @@ agent selection, waiting question forms, and the plan-ready handoff.
    the leading chevron. The chevron restores the last expanded shape, while
    Expand always goes fullscreen, including from a collapsed composer. Selecting
    a tab while minimized restores the composer before focusing the editor.
-7. With **Auto-hide the composer** on in Settings, the dock rests as its title
-   bar. Pointing at the composer reveals the last expanded shape. Pointing at the
-   message history collapses it, while moving into the sidebar or header leaves
-   it in its current shape. The collapse chevron becomes a pin toggle.
+7. With **Auto-hide the composer** on, the dock rests as its title bar. Pointing
+   at the composer expands it; pointing at the message history collapses it.
+   Moving to the sidebar or header leaves it as is; the chevron becomes a pin.
 8. When a question form is waiting, select its card above the editor. Send
    answers it, optionally with a message; a secondary Skip button sits beside
    Send. When a finished plan is waiting, the send menu offers Start work instead
@@ -42,14 +39,15 @@ agent selection, waiting question forms, and the plan-ready handoff.
 
 ## Core business rules
 
-1. The composer has exactly three shapes. **Pinned** is the default dock at the
-   bottom of the thread and resizes from a three-line minimum (176px on desktop,
-   212px with the compact touch toolbar) to 720px. **Maximized** is a fullscreen
-   panel with no margin or corner radius. **Minimized** shows only the tab strip
-   and controls. The leading chevron collapses an expanded composer and restores
-   a minimized one to its last expanded shape; the expand control only toggles
-   fullscreen and the pinned dock. The height persists, but the shape resets to
-   pinned on reload, and reduced-motion users get the change without animation.
+1. The composer has three shapes. **Pinned** docks at the bottom of the thread
+   and resizes from a three-line minimum to 720px. **Maximized** is fullscreen
+   with no margin or radius. **Minimized** shows only the tab strip and controls.
+   The leading chevron collapses an expanded composer and restores the last
+   expanded shape; expand only toggles fullscreen and the pinned dock. The strip
+   also carries the transcript's step arrows left of the pin or collapse control,
+   with a thin divider, disabled when there is nowhere to step. Height persists,
+   but the shape resets to pinned on reload and reduced-motion users get the
+   change without animation.
 2. The session on screen always has a highlighted tab and cannot close it, so the
    strip is never empty. Leaving a session keeps its tab only when that session's
    composer still has unsent text or attachments, and tabs persist across reloads
@@ -69,15 +67,15 @@ agent selection, waiting question forms, and the plan-ready handoff.
    Reopen clears the archived or snoozed state, Save as draft appears before the
    first assistant reply, and Send as queued appears while a run is active.
 5. Unsent text is stored per session in local storage; attachments stay with the
-   open tab. The bottom toolbar has attach on the left and the model (with a
-   harness selector in its dialog), variant, agent, Skip when needed, Send, and
-   send-options on the right; there is no To row, Tab cycles agents, and the
-   agent picker retries when empty. A failed send keeps text, attachments, and
-   delivery; a missing model shows **Set Model** in red.
+   open tab. The bottom toolbar has attach, the model (with its harness dialog),
+   agent, Skip, Send, and send options; the agent menu also lists the current
+   model's variants and hides them when there are none. There is no To row, Tab
+   cycles agents, and the agent picker retries when empty. A failed send keeps
+   text, attachments, and delivery; a missing model shows **Set Model** in red.
 6. **Auto-hide the composer** is a device-local preference. With it on, entering
-   the composer opens the dock and entering the message history closes it; moving
-   elsewhere, including the sidebar or header, leaves its shape unchanged. A
-   select or menu opened from it holds it open until the popup closes; keyboard
+   the composer opens the dock and entering the message history closes it.
+   Moving into the sidebar, header, or anywhere else leaves its shape unchanged.
+   A select or menu opened from it holds it open until the popup closes; keyboard
    focus and a send never do. The chevron becomes a pin toggle; a pinned composer
    stays open across reloads until the pin is turned off, while turning auto-hide
    off clears the pin. A maximized composer never auto-hides, and touch-first
@@ -89,8 +87,8 @@ agent selection, waiting question forms, and the plan-ready handoff.
   are disabled; Done, Delete, and Reopen stay available where they apply.
 - **Mobile Enter** — touch keyboards have no Shift key, so Enter inserts a new
   line and Send submits.
-- **Tab strip overflow** — tabs scroll horizontally and titles truncate; the go-to
-  and close controls stay on the right.
+- **Tab strip overflow** — tabs scroll horizontally and titles truncate; the step,
+  go-to, close, pin or collapse, and expand controls stay on the right.
 - **Tall question forms** — cards and the editor share one scroll region; it
   shows a scrollbar only when they actually overflow, including during a shape
   change.
@@ -101,8 +99,9 @@ agent selection, waiting question forms, and the plan-ready handoff.
 - **Switching tabs with form answers** — answers belong to the mounted composer
   and reset when another tab is selected.
 - **Auto-hide while typing or choosing** — the draft and form answers are kept;
-  pointing at the composer restores the last shape and pointing at the history
-  collapses it without dropping the draft.
+  pointing at the composer again restores the last expanded shape.
+- **Auto-hide on a touch device** — the Preferences switch is hidden and a stored
+  auto-hide choice is ignored because there is no hover.
 - **Deleted session** — a restored tab whose session no longer loads shows the
   untitled fallback and can be closed unless it is the current session.
 
@@ -133,9 +132,10 @@ agent selection, waiting question forms, and the plan-ready handoff.
 
 - Components: `composer-panel.tsx`, `composer-tab-strip.tsx`, `composer.tsx`,
   `composer-request-list.tsx`, `model-picker.tsx`, and `agent-picker.tsx`
-- Layout and auto-hide: `composer-layout.ts` owns the shapes and auto-hide;
-  `use-composer-menu-open.ts` detects an open popup; `composer-tabs.ts` owns
-  membership and persistence; `composer-auto-hide.ts` stores the choice and pin
+- Layout and tabs: `src/features/chat/composer-layout.ts` owns the three shapes
+  and auto-hide; `composer-tabs.ts` owns membership, persistence, and the guard
+- Auto-hide: `src/features/settings/composer-auto-hide.ts` stores the choice and
+  pin; `use-composer-menu-open.ts` detects an open composer popup
 - Tab status: `src/features/chat/use-composer-tab-status.ts` reads the active
   map, mailbox signals, and pending permissions per tab
 - State: `src/features/chat/composer-provider.tsx` owns shape, tab order,

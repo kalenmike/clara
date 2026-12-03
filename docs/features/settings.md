@@ -57,7 +57,9 @@ detail rows that most people leave alone.
 8. The **Cost display** choice is stored locally under `clara.costDisplay`,
    defaults to **Actual**, and is part of the Preferences sync category. It
    controls whether every cost surface shows the reported amount or an estimate
-   from model prices.
+   from model prices. The chat header's **Verbosity** choice is stored under
+   `clara.verbosity`, defaults to **Focus** only, and is part of the same
+   Preferences sync category.
 9. **Auto-hide the composer** is stored locally under `clara.composerAutoHide`,
    defaults to off, and is not part of any sync category. The composer's pin is
    stored separately under `clara.composerPinned`; turning auto-hide off clears

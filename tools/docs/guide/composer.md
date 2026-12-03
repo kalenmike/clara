@@ -29,6 +29,11 @@ The composer has three shapes, controlled from the right side of its header:
   expand control always goes fullscreen, so using it from a collapsed composer
   opens fullscreen directly.
 
+The same header carries the chat's message arrows just left of the pin or
+collapse control, with a thin divider between them. The arrows step through
+messages; double-press to jump to the newest output or the top of the loaded
+history.
+
 The composer changes shape with a quick, eased motion instead of a jump:
 collapsing folds it down to its header while the thread takes the space back, and
 Expand fades the fullscreen panel in from the edge. With reduced motion turned on
@@ -93,12 +98,12 @@ appear as removable chips.
 
 ## Choose the model and agent
 
-The bottom toolbar sets the model, variant, and agent for the session. The model
-dialog includes a harness selector that shows which adapter owns the model, and
-a live session stays on that harness. New threads that several active harnesses
-can open choose the harness there. Attach is on the left; the model, variant,
-agent, **Skip** when needed, Send, and the send-options chevron are on the right.
-Every change applies to the session immediately. There is no **To** row.
+The bottom toolbar sets the model and agent for the session. The model dialog
+includes a harness selector that shows which adapter owns the model, and a live
+session stays on that harness. New threads that several active harnesses can
+open choose the harness there. Attach is on the left; the model, agent,
+**Skip** when needed, Send, and the send-options chevron are on the right. Every
+change applies to the session immediately. There is no **To** row.
 
 The agent control always stays visible. While a harness loads its agents the
 menu shows a loading state; if the catalog cannot load or comes back empty, the
@@ -107,8 +112,11 @@ Code), the control lists them read-only under **Subagents** instead of offering
 them as the main agent. A harness without selectable agents (Pi) opens an empty
 menu with a refresh action.
 
-Models hidden in **Settings → Models** do not appear, and the variant menu is
-hidden when the model has no variants.
+The agent menu also lists the current model's variants under **Variant**, with a
+check mark on the active one. Choosing a variant applies it to the session
+immediately. The section is hidden when the model has no variants.
+
+Models hidden in **Settings → Models** do not appear.
 
 ## Save, queue, finish, or steer
 
