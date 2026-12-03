@@ -80,8 +80,12 @@ export function ComposerTabStrip({
       </div>
 
       <div className="flex shrink-0 items-center gap-0.5 border-l px-1.5 py-1">
-        <MessageNavSlot />
-        <ChatToolsSlot />
+        {!fullscreen && (
+          <>
+            <MessageNavSlot />
+            <ChatToolsSlot />
+          </>
+        )}
         {autoHide ? (
           <Tooltip>
             <TooltipTrigger asChild>
