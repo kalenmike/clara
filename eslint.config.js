@@ -55,6 +55,7 @@ export default defineConfig([
       'apps/hub/panel/**/*.{ts,tsx}',
       'packages/panel/**/*.{ts,tsx}',
       'packages/ui/src/patterns/**/*.{ts,tsx}',
+      'packages/client/sdk-react/**/*.{ts,tsx}',
     ],
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
     languageOptions: {
@@ -73,6 +74,17 @@ export default defineConfig([
   {
     files: ['tools/docs/src/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
+    languageOptions: {
+      globals: globals.browser,
+    },
+  },
+  {
+    files: [
+      'packages/client/sdk/src/browser.ts',
+      'packages/client/sdk/src/browser-push.ts',
+      'packages/client/sdk/src/device-store.browser.ts',
+      'packages/client/sdk/src/pairing.browser.ts',
+    ],
     languageOptions: {
       globals: globals.browser,
     },
