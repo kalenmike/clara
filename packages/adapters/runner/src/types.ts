@@ -13,6 +13,11 @@ export interface RunnerConfig {
   workspace: string
   /** Stable runner id. Defaults to host/pid based. */
   id?: string
+  /**
+   * Shared identity for one runner process that serves several workspaces.
+   * Registration rows carry it so status can group them; defaults to `id`.
+   */
+  runnerId?: string
   /** Labels used to satisfy a step's `requires.runner`. */
   labels?: string[]
   /** Machine name reported to the orchestrator. Defaults to os.hostname(). */
@@ -108,6 +113,7 @@ export interface RunnerStatus {
 /** One adapter or runner registration as the engine returns it. */
 export interface EngineAdapterRow {
   id: string
+  runner_id?: string | null
   harness: string
   role: 'harness' | 'runner' | string
   machine: string | null
@@ -124,6 +130,8 @@ export interface EngineAdapterRow {
 /** A runner registration with parsed labels and age against the stale window. */
 export interface RunnerSnapshot {
   id: string
+  /** Shared id of the runner process that owns this registration row. */
+  runnerId: string
   harness: string
   machine: string | null
   workspace: string

@@ -2074,6 +2074,7 @@ export class Runtime {
 
   registerAdapter(input: {
     harness: string
+    runner_id?: string | null
     role?: 'harness' | 'runner'
     machine?: string | null
     labels?: string[]
@@ -2086,6 +2087,7 @@ export class Runtime {
   }) {
     return this.store.upsertAdapter({
       id: input.id ?? randomUUID(),
+      runner_id: input.runner_id ?? null,
       harness: input.harness,
       role: input.role ?? 'harness',
       machine: input.machine ?? null,

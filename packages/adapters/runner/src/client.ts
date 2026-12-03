@@ -76,6 +76,7 @@ export class RunnerClient {
 
   register(input: {
     id: string
+    runnerId?: string
     harness: string
     machine: string
     labels: string[]
@@ -86,6 +87,7 @@ export class RunnerClient {
   }): Promise<{ id: string }> {
     return this.request('POST', '/v1/adapters/register', {
       id: input.id,
+      runner_id: input.runnerId ?? input.id,
       harness: input.harness,
       role: 'runner',
       machine: input.machine,

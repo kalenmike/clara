@@ -30,6 +30,7 @@ function pairedAdapter(overrides: Partial<PairedAdapterStatus> = {}): PairedAdap
 function runner(overrides: Partial<RunnerSnapshot> = {}): RunnerSnapshot {
   return {
     id: 'clara-runner-opencode-hub-123',
+    runnerId: 'clara-runner-opencode-hub-123',
     harness: 'opencode',
     machine: 'hub',
     workspace: '/workspace/clara',

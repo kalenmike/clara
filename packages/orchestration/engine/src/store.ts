@@ -155,6 +155,8 @@ export interface EventRow extends Row {
 
 export interface AdapterRow extends Row {
   id: string
+  /** Shared id of one runner process that serves several workspaces. */
+  runner_id: string | null
   harness: string
   role: string
   machine: string | null
@@ -305,6 +307,7 @@ export class Store {
 
       CREATE TABLE IF NOT EXISTS adapters (
         id TEXT PRIMARY KEY,
+        runner_id TEXT,
         harness TEXT NOT NULL,
         role TEXT NOT NULL DEFAULT 'harness',
         machine TEXT,
@@ -338,6 +341,7 @@ export class Store {
     this.ensureColumn('events', 'attempt_id', 'INTEGER')
     this.ensureColumn('step_attempts', 'budget_exhausted', 'INTEGER NOT NULL DEFAULT 0')
     this.ensureColumn('step_attempts', 'exit_code', 'INTEGER')
+    this.ensureColumn('adapters', 'runner_id', 'TEXT')
     this.ensureColumn('adapters', 'role', "TEXT NOT NULL DEFAULT 'harness'")
     this.ensureColumn('adapters', 'machine', 'TEXT')
     this.ensureColumn('adapters', 'labels', "TEXT NOT NULL DEFAULT '[]'")
@@ -708,6 +712,7 @@ export class Store {
 
   upsertAdapter(input: {
     id: string
+    runner_id?: string | null
     harness: string
     role?: string
     machine?: string | null
@@ -721,9 +726,10 @@ export class Store {
     const at = now()
     this.db
       .prepare(
-        `INSERT INTO adapters (id, harness, role, machine, labels, platform, version, session_id, workspace, capabilities, heartbeat_at, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO adapters (id, runner_id, harness, role, machine, labels, platform, version, session_id, workspace, capabilities, heartbeat_at, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
+           runner_id = excluded.runner_id,
            harness = excluded.harness,
            role = excluded.role,
            machine = excluded.machine,
@@ -737,6 +743,7 @@ export class Store {
       )
       .run(
         input.id,
+        input.runner_id ?? null,
         input.harness,
         input.role ?? 'harness',
         input.machine ?? null,

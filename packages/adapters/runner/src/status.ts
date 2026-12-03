@@ -25,6 +25,7 @@ export function runnerSnapshots(
       const uptimeMs = Number.isFinite(created) ? Math.max(0, nowMs - created) : null
       return {
         id: row.id,
+        runnerId: row.runner_id ?? row.id,
         harness: row.harness,
         machine: row.machine,
         workspace: row.workspace,

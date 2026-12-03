@@ -23,6 +23,7 @@ export interface Runner {
 export function createRunner(config: RunnerConfig): Runner {
   const workspace = config.workspace
   const id = config.id ?? `clara-runner-${hostname()}-${process.pid}`
+  const runnerId = config.runnerId ?? id
   const machine = config.machine ?? hostname()
   const harness = config.harness ?? 'clara-runner'
   const platform = config.platform ?? `${process.platform}-${process.arch}`
@@ -52,6 +53,7 @@ export function createRunner(config: RunnerConfig): Runner {
     try {
       await client.register({
         id,
+        runnerId,
         harness,
         machine,
         labels,
