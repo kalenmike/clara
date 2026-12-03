@@ -232,6 +232,11 @@ export async function runCli(argv: readonly string[]): Promise<void> {
     await runMultiRunnerCommand(args, { name: 'cli' })
     return
   }
+  if (name === '__runner-manager') {
+    const { serveRunnerManager } = await import('./serve/runner-manager.ts')
+    process.exitCode = await serveRunnerManager(resolvePaths())
+    return
+  }
   if (name === '__serve') {
     process.exitCode = await serve(args[0], args.slice(1))
     return
