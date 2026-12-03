@@ -8,12 +8,11 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   Copy,
-  Eye,
-  EyeOff,
   GitFork,
   MoreHorizontal,
   PanelRight,
   Pencil,
+  SlidersHorizontal,
   Square,
   Trash2,
 } from 'lucide-react'
@@ -32,12 +31,15 @@ import {
 } from '@clara/ui/components/dialog'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
 import { Input } from '@clara/ui/components/input'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { DeleteSessionDialog } from '@/components/sessions/delete-session-dialog'
 import { useCompactSession, useInterruptSession } from '@/features/chat/use-chat'
 import { isArchivedSession } from '@/features/sessions/session-archive'
@@ -50,6 +52,7 @@ import {
   useSnoozeSession,
 } from '@/features/sessions/use-sessions'
 import { useSessionWording } from '@/features/sessions/use-wording'
+import { VERBOSITY_OPTIONS, type Verbosity, type VerbosityLevel } from '@/features/chat/verbosity'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import type { ChatSnapshot } from '@clara/sdk'
 import { cn } from '@clara/ui/lib/utils'
@@ -66,8 +69,8 @@ export function ChatHeader({
   allCollapsed,
   canToggleAll,
   onToggleAll,
-  showInternal,
-  onToggleInternal,
+  verbosity,
+  onSetVerbosity,
   onStopped,
 }: {
   session: ClaraSession | undefined
@@ -81,8 +84,8 @@ export function ChatHeader({
   allCollapsed: boolean
   canToggleAll: boolean
   onToggleAll: () => void
-  showInternal: boolean
-  onToggleInternal: () => void
+  verbosity: Verbosity
+  onSetVerbosity: (level: VerbosityLevel, enabled: boolean) => void
   /** Called after the stop request is accepted, to offer the last prompt for editing. */
   onStopped?: () => void
 }) {
@@ -154,23 +157,42 @@ export function ChatHeader({
 
   const actions = (
     <>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={onToggleInternal}
-        aria-pressed={showInternal}
-        title={showInternal ? 'Hide internal messages' : 'Show internal messages'}
-        className={cn('size-8 max-md:size-11', showInternal && 'bg-accent')}
-      >
-        {showInternal ? (
-          <Eye className="size-4 max-md:size-5" />
-        ) : (
-          <EyeOff className="size-4 max-md:size-5" />
-        )}
-        <span className="sr-only">
-          {showInternal ? 'Hide internal messages' : 'Show internal messages'}
-        </span>
-      </Button>
+      <DropdownMenu>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  'size-8 max-md:size-11',
+                  (verbosity.activity || verbosity.debug) && 'bg-accent'
+                )}
+              >
+                <SlidersHorizontal className="size-4 max-md:size-5" />
+                <span className="sr-only">Verbosity</span>
+              </Button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent>Verbosity</TooltipContent>
+        </Tooltip>
+        <DropdownMenuContent align="end" className="min-w-52">
+          <DropdownMenuLabel>Verbosity</DropdownMenuLabel>
+          {VERBOSITY_OPTIONS.map((option) => (
+            <DropdownMenuCheckboxItem
+              key={option.id}
+              checked={verbosity[option.id]}
+              onCheckedChange={(checked) => onSetVerbosity(option.id, checked === true)}
+              onSelect={(event) => event.preventDefault()}
+            >
+              <span className="flex min-w-0 flex-col">
+                <span>{option.label}</span>
+                <span className="text-[10px] text-muted-foreground">{option.description}</span>
+              </span>
+            </DropdownMenuCheckboxItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <Button
         variant="ghost"

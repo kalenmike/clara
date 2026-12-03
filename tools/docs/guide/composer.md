@@ -29,6 +29,11 @@ The composer has three shapes, controlled from the right side of its header:
   expand control always goes fullscreen, so using it from a collapsed composer
   opens fullscreen directly.
 
+The same header carries the chat's message arrows just left of the pin or
+collapse control, with a thin divider between them. The arrows step through
+messages; double-press to jump to the newest output or the top of the loaded
+history.
+
 The composer changes shape with a quick, eased motion instead of a jump:
 collapsing folds it down to its header while the thread takes the space back, and
 Expand fades the fullscreen panel in from the edge. With reduced motion turned on
@@ -92,11 +97,14 @@ appear as removable chips.
 ## Choose the model and agent
 
 The bottom toolbar sets the model and agent for the session. The model dialog
-includes a harness selector that shows which adapter owns the model, and a live
-session stays on that harness. New threads that several active harnesses can
-open choose the harness there. Attach is on the left; the model, agent,
-**Skip** when needed, Send, and the send-options chevron are on the right. Every
-change applies to the session immediately. There is no **To** row.
+includes a harness selector that shows which adapter owns the model. A new
+thread stays editable there until its first message is sent or saved as a draft:
+you can switch both the harness and model. After that the harness stays fixed and
+later changes only switch the model. A live session stays on its harness. The
+agent's gear menu lists the current model's variants when it has any. Attach is
+on the left; the model, agent, **Skip** when needed, Send, and send-options
+chevron are on the right. Every change applies to the session immediately. There
+is no **To** row.
 
 The agent control always stays visible. While a harness loads its agents the
 menu shows a loading state; if the catalog cannot load or comes back empty, the
