@@ -44,8 +44,8 @@ attachments, model selection, variants in the agent menu, forms, and plan handof
    with no margin or radius. **Minimized** shows only the tab strip and controls.
    The leading chevron collapses an expanded composer and restores the last
    expanded shape; expand only toggles fullscreen and the pinned dock. The strip
-   also carries the transcript's step arrows left of the pin or collapse control,
-   with a thin divider, disabled when there is nowhere to step. Height persists,
+   groups the transcript's step arrows, the thread's Verbosity and collapse-all
+   controls, and the pin/expand controls behind thin dividers. Height persists,
    but the shape resets to pinned on reload and reduced-motion users get the
    change without animation.
 2. The session on screen always has a highlighted tab and cannot close it, so the

@@ -9,7 +9,7 @@ import { MobileActionsProvider } from '@/components/layout/mobile-actions'
 import { RouteProgress } from '@/components/layout/route-progress'
 import { Sidebar, SidebarContent } from '@/components/layout/sidebar'
 import { SidebarWidthProvider } from '@/components/layout/sidebar-width'
-import { MessageNavSlotProvider } from '@/features/chat/message-nav-slot'
+import { ComposerHeaderSlotProvider } from '@/features/chat/composer-header-slot'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { UpdateBanner } from '@/components/pwa/update-banner'
 import { ConnectedProviders } from '@/providers/connected-providers'
@@ -38,7 +38,7 @@ export function AppShell() {
       <MobileActionsProvider>
         <SidebarWidthProvider>
           <AppHeaderSlotProvider>
-            <MessageNavSlotProvider>
+            <ComposerHeaderSlotProvider>
               <div className="flex h-full flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] text-foreground">
                 <AppHeader onOpenNav={() => setMobileOpen(true)} />
 
@@ -76,7 +76,7 @@ export function AppShell() {
                   </div>
                 </div>
               </div>
-            </MessageNavSlotProvider>
+            </ComposerHeaderSlotProvider>
           </AppHeaderSlotProvider>
         </SidebarWidthProvider>
       </MobileActionsProvider>

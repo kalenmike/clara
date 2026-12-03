@@ -29,10 +29,11 @@ The composer has three shapes, controlled from the right side of its header:
   expand control always goes fullscreen, so using it from a collapsed composer
   opens fullscreen directly.
 
-The same header carries the chat's message arrows just left of the pin or
-collapse control, with a thin divider between them. The arrows step through
-messages; double-press to jump to the newest output or the top of the loaded
-history.
+The same header carries the thread controls in grouped sections: the message
+arrows, then **Verbosity** and the collapse-all button, then the pin or collapse
+control and fullscreen. Thin dividers separate the groups. The arrows step
+through messages; double-press to jump to the newest output or the top of the
+loaded history.
 
 The composer changes shape with a quick, eased motion instead of a jump:
 collapsing folds it down to its header while the thread takes the space back, and
