@@ -71,8 +71,8 @@ common controls in view and hides the detail rows that most people leave alone.
     and archived filters. Opening a project shows its detail in place with a
     back arrow to the list; old `/projects` links redirect here, and
     `/p/:projectId` opens the project's start view. The settings button beside
-    the sidebar search opens the selected project's detail directly. See
-    [projects](sessions/projects.md).
+    New session on the start view opens the selected project's detail directly.
+    See [projects](sessions/projects.md).
 
 ## Edge cases
 
