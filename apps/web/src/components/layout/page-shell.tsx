@@ -6,13 +6,22 @@ type PageShellProps = {
   description?: ReactNode
   eyebrow?: ReactNode
   actions?: ReactNode
+  /** Extra classes for the centered content column, such as a wider max width. */
+  contentClassName?: string
   children: ReactNode
 }
 
-export function PageShell({ title, description, eyebrow, actions, children }: PageShellProps) {
+export function PageShell({
+  title,
+  description,
+  eyebrow,
+  actions,
+  contentClassName,
+  children,
+}: PageShellProps) {
   return (
     <div className="h-full overflow-auto">
-      <div className="mx-auto max-w-5xl space-y-6 p-6">
+      <div className={cn('mx-auto max-w-5xl space-y-6 p-6', contentClassName)}>
         <header>
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
