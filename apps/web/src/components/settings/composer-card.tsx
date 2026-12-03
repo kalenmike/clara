@@ -21,7 +21,7 @@ export function ComposerCard() {
         </CardTitle>
         <CardDescription>
           Keep the composer out of the way until you need it. Point at its title bar to expand it,
-          then move away to collapse it.
+          then point at the message history to collapse it.
         </CardDescription>
       </CardHeader>
       <CardContent>

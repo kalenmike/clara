@@ -144,6 +144,7 @@ function ChatPageContent() {
   const busy = snapshot.status.type !== 'idle'
   const { verbosity, setLevel: setVerbosityLevel } = useVerbosity()
   const [scrollToEndRequest, setScrollToEndRequest] = useState(0)
+  const [historyHovered, setHistoryHovered] = useState(false)
   const {
     open: openComposer,
     draftState,
@@ -223,6 +224,9 @@ function ChatPageContent() {
   })
   const { collapsedIDs, allCollapsed, canToggleAll, toggleMessage, toggleAll } =
     useCollapsedMessages(sessionId ?? '', timelineMessages)
+  useEffect(() => {
+    setHistoryHovered(false)
+  }, [sessionId])
   const [infoOpen, setInfoOpen] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches
   )
@@ -661,33 +665,40 @@ function ChatPageContent() {
                     />
                   )
                 ) : (
-                  <MessageList
-                    sessionID={sessionId}
-                    items={timeline}
-                    scrollToEndRequest={scrollToEndRequest}
-                    streaming={busy}
-                    verbosity={verbosity}
-                    revision={snapshot.revision}
-                    historyRevision={snapshot.historyRevision}
-                    collapsedIDs={collapsedIDs}
-                    hasOlder={snapshot.hasOlder}
-                    loadingOlder={messagesQuery.loadingOlder}
-                    onLoadOlder={() => void messagesQuery.loadOlder()}
-                    onToggleMessage={toggleMessage}
-                    onForkMessage={handleForkMessage}
-                    onForwardMessage={handleForwardMessage}
-                    onEditMessage={requestEdit}
-                    canActOnMessage={canActOnMessage}
-                    canEditMessage={canEditMessage}
-                    canFork
-                    actionsDisabled={forkPending || forwardPending}
-                  />
+                  <div
+                    className="flex min-h-0 flex-1 flex-col"
+                    onPointerEnter={() => setHistoryHovered(true)}
+                    onPointerLeave={() => setHistoryHovered(false)}
+                  >
+                    <MessageList
+                      sessionID={sessionId}
+                      items={timeline}
+                      scrollToEndRequest={scrollToEndRequest}
+                      streaming={busy}
+                      verbosity={verbosity}
+                      revision={snapshot.revision}
+                      historyRevision={snapshot.historyRevision}
+                      collapsedIDs={collapsedIDs}
+                      hasOlder={snapshot.hasOlder}
+                      loadingOlder={messagesQuery.loadingOlder}
+                      onLoadOlder={() => void messagesQuery.loadOlder()}
+                      onToggleMessage={toggleMessage}
+                      onForkMessage={handleForkMessage}
+                      onForwardMessage={handleForwardMessage}
+                      onEditMessage={requestEdit}
+                      canActOnMessage={canActOnMessage}
+                      canEditMessage={canEditMessage}
+                      canFork
+                      actionsDisabled={forkPending || forwardPending}
+                    />
+                  </div>
                 )}
               </>
             )}
 
             <ComposerPanel
               harnessID={harnessID}
+              historyHovered={historyHovered}
               onDone={handleComposerDone}
               onSwitchDraftWorkspace={switchDraftWorkspace}
             />

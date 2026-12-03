@@ -2,10 +2,11 @@
 
 ## Summary
 
-Settings groups every Clara preference into eight tabs: Appearance, Projects,
-Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. A
-device-local simplify switch keeps the common controls in view and hides the
-detail rows that most people leave alone.
+Settings groups every Clara preference into eight sections: Appearance, Projects,
+Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On a wide
+screen they form a left sidebar beside the cards; below the large breakpoint the
+same list becomes a section menu. A device-local simplify switch keeps the
+common controls in view and hides the detail rows that most people leave alone.
 
 ## User flow
 
@@ -14,13 +15,14 @@ detail rows that most people leave alone.
    shown, and the header's close button returns to chat.
 2. The page opens on **Appearance**, where the light/dark/system mode and color
    theme live.
-3. Use the tabs to reach **Projects** for the former All projects list and a
+3. Use the sections to reach **Projects** for the former All projects list and a
    selected project's detail, **Preferences** for session wording, the
    per-harness default agent, the auto-hide composer choice, and cost display,
    **Models** for provider and model visibility, **Notifications** for alerts and
    sounds, **Sync** for per-category settings sync, **Shortcuts** for the
    keyboard reference, and **Advanced** for the server connection and app build.
-   On narrow screens the tab strip becomes a section menu.
+   On wide screens the sections sit in a left sidebar beside the cards; below
+   the large breakpoint that sidebar becomes a section menu.
 4. Press the filter icon in the header to open **Filter settings**.
 5. **Simplify settings** is on by default. Turn it off to see the full page.
 6. With it on, the Notifications card shows one Inbox sounds switch instead of
@@ -28,15 +30,15 @@ detail rows that most people leave alone.
    Reconnect and Disconnect, and the App card shows only the version, update
    state, and cache reset.
 7. Reload Clara or open it later; the same simplify choice is restored. The Sync
-   tab is hidden when the hub admin disables settings sync, and the
-   Shortcuts tab is hidden on touch-first devices.
+   section is hidden when the hub admin disables settings sync, and the
+   Shortcuts section is hidden on touch-first devices.
 
 ## Core business rules
 
 1. The simplify choice is stored locally under `clara.simplifySettings` and
    defaults to on for everyone, including people who never open the filter.
-2. Tabs change only the layout, not the stored preferences. Switching tabs or
-   simplifying the page never clears a setting.
+2. Sections change only the layout, not the stored preferences. Switching
+   sections or simplifying the page never clears a setting.
 3. In simplified mode, the primary **Inbox notification sounds** switch applies
    its new value to all four Inbox states in one action. Turning it on also
    restores the volume to 70%; turning it off leaves the volume alone. Turning
@@ -45,11 +47,11 @@ detail rows that most people leave alone.
    hiding connection details. Simplified App keeps the version, update state,
    update action, and the clear-cache recovery action, while hiding build and
    runtime details.
-5. The Sync tab contains category switches plus an isolated **Single setting**
-   section. Each device stores its own choices; enabling a category or single
-   setting can pull or push values, but the tab itself is never synchronized.
-   See [sync](sync.md).
-6. The Models tab hides providers and models from the composer per harness. It
+5. The Sync section contains category switches plus an isolated **Single
+   setting** section. Each device stores its own choices; enabling a category or
+   single setting can pull or push values, but the section itself is never
+   synchronized. See [sync](sync.md).
+6. The Models section hides providers and models from the composer per harness. It
    lists every paired harness or filters to one; the whole per-harness group is
    stored locally and syncs with the Models category; see [models](models.md).
 7. Every remaining control behaves the same as before. Simplification is a view
@@ -65,10 +67,10 @@ detail rows that most people leave alone.
    stored separately under `clara.composerPinned`; turning auto-hide off clears
    it. The card is hidden on touch-first devices because the behavior depends on
    a hover pointer.
-10. The **Projects** tab carries the former All projects list and its empty and
-    archived filters. Opening a project shows its detail in place with a back
-    arrow to the list; the old `/projects` and `/p/:projectId` links redirect
-    into this tab. See [projects](sessions/projects.md).
+10. The **Projects** section carries the former All projects list and its empty
+    and archived filters. Opening a project shows its detail in place with a
+    back arrow to the list; the old `/projects` and `/p/:projectId` links
+    redirect here. See [projects](sessions/projects.md).
 
 ## Edge cases
 
@@ -86,25 +88,26 @@ detail rows that most people leave alone.
   the person can act on it.
 - **Update ready** — the update row and **Update and reload** button stay in
   simplified mode.
-- **Touch-first device** — the Shortcuts tab and the auto-hide composer card are
-  absent, and the Notifications card keeps its existing desktop-only row rules.
+- **Touch-first device** — the Shortcuts section and the auto-hide composer card
+  are absent, and the Notifications card keeps its existing desktop-only row
+  rules.
 - **Auto-hide pin** — a stored pin survives a reload, but turning auto-hide off
   clears it so enabling it again rests on the title bar.
-- **Sync disabled by the hub** — the Sync tab disappears and the active section
-  falls back to Appearance. Re-enabling sync makes it available again.
+- **Sync disabled by the hub** — the Sync section disappears and the active
+  section falls back to Appearance. Re-enabling sync makes it available again.
 - **Older stored values** — a missing or unknown simplify value counts as on;
   no migration is needed.
 - **Cost display value unknown** — an absent or invalid `clara.costDisplay`
   value counts as **Actual**; a synced value applies like any other preference.
 - **Old project links** — a saved `/projects` or `/p/:projectId` link lands on
-  the Projects tab, with the project detail open when an ID is present.
+  the Projects section, with the project detail open when an ID is present.
 
 ## Out of scope
 
 - Syncing the simplify choice, the Sync category choices, or the server-owned
   sync cadence between devices.
-- Per-tab deep links or remembering the last open tab.
-- Reordering or customizing the tab set.
+- Per-section deep links or remembering the last open section.
+- Reordering or customizing the section set.
 - Hiding controls beyond the three simplified adjustments above.
 
 ## Technical appendix
@@ -113,9 +116,9 @@ detail rows that most people leave alone.
 <summary>Routes, data, and references</summary>
 
 - Route: `/settings`; `/projects` and `/p/:projectId` redirect into the
-  Projects tab.
-- Projects tab: hosts the former All projects list and the project detail view;
-  see [projects](sessions/projects.md).
+  Projects section.
+- Projects section: hosts the former All projects list and the project detail
+  view; see [projects](sessions/projects.md).
 - Simplify storage: `clara.simplifySettings` (`on` or `off`; missing means on)
 - Simplify module: `src/features/settings/simplify-settings.ts` and
   `src/features/settings/use-simplify-settings.ts`
@@ -129,7 +132,8 @@ detail rows that most people leave alone.
 - Auto-hide card: `src/components/settings/composer-card.tsx`
 - Cost estimation: `src/features/cost/estimate.ts`
 - Filter control: `src/components/settings/settings-filter.tsx`
-- Page and tabs: `src/pages/settings-page.tsx`
+- Page and sections: `src/pages/settings-page.tsx`; the section list is a
+  vertical `Tabs` list at `lg` and above, and a dropdown below `lg`
 - Models card: `src/components/settings/models-card.tsx`
 - Model visibility: `src/features/models/visibility.ts`
 - Sync card: `src/components/settings/sync-card.tsx`

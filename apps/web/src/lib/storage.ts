@@ -115,8 +115,9 @@ export function saveComposerTabsRaw(value: string): void {
   window.localStorage.setItem(COMPOSER_TABS_KEY, value)
 }
 
-export const COMPOSER_HEIGHT_MIN = 220
-export const COMPOSER_HEIGHT_DEFAULT = 320
+export const COMPOSER_HEIGHT_MIN = 176
+/** Three-line minimum when the compact touch toolbar is taller. */
+export const COMPOSER_HEIGHT_MIN_COMPACT = 212
 export const COMPOSER_HEIGHT_MAX = 720
 
 /** Room the dock must leave for the chat header, thread, and usage bar. */
@@ -124,34 +125,43 @@ const COMPOSER_HEIGHT_RESERVED = 200
 
 const COMPOSER_HEIGHT_KEY = 'clara.composerHeight'
 
+/** The smallest dock that still shows three editor lines at this width. */
+export function composerHeightMin(viewportWidth: number): number {
+  return viewportWidth >= 768 ? COMPOSER_HEIGHT_MIN : COMPOSER_HEIGHT_MIN_COMPACT
+}
+
 /** The tallest the dock may grow without covering the whole thread. */
-export function composerHeightMax(viewportHeight: number): number {
+export function composerHeightMax(viewportHeight: number, viewportWidth: number): number {
   return Math.max(
-    COMPOSER_HEIGHT_MIN,
+    composerHeightMin(viewportWidth),
     Math.min(COMPOSER_HEIGHT_MAX, Math.round(viewportHeight - COMPOSER_HEIGHT_RESERVED))
   )
 }
 
-export function clampComposerHeight(height: number, viewportHeight: number): number {
+export function clampComposerHeight(
+  height: number,
+  viewportHeight: number,
+  viewportWidth: number
+): number {
   return Math.min(
-    composerHeightMax(viewportHeight),
-    Math.max(COMPOSER_HEIGHT_MIN, Math.round(height))
+    composerHeightMax(viewportHeight, viewportWidth),
+    Math.max(composerHeightMin(viewportWidth), Math.round(height))
   )
 }
 
 export function readComposerHeight(): number {
   const raw = window.localStorage.getItem(COMPOSER_HEIGHT_KEY)
-  if (!raw) return clampComposerHeight(COMPOSER_HEIGHT_DEFAULT, window.innerHeight)
+  if (!raw) return clampComposerHeight(COMPOSER_HEIGHT_MIN, window.innerHeight, window.innerWidth)
   const value = Number.parseInt(raw, 10)
   if (!Number.isFinite(value))
-    return clampComposerHeight(COMPOSER_HEIGHT_DEFAULT, window.innerHeight)
-  return clampComposerHeight(value, window.innerHeight)
+    return clampComposerHeight(COMPOSER_HEIGHT_MIN, window.innerHeight, window.innerWidth)
+  return clampComposerHeight(value, window.innerHeight, window.innerWidth)
 }
 
 export function saveComposerHeight(height: number): void {
   window.localStorage.setItem(
     COMPOSER_HEIGHT_KEY,
-    String(clampComposerHeight(height, window.innerHeight))
+    String(clampComposerHeight(height, window.innerHeight, window.innerWidth))
   )
 }
 

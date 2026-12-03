@@ -21,18 +21,23 @@ import { useSessionWording } from '@/features/sessions/use-wording'
 import { useComposerHeight } from '@/hooks/use-composer-height'
 import { useElementHeight } from '@/hooks/use-element-height'
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
-import { COMPOSER_HEIGHT_MIN, readDraft } from '@/lib/storage'
+import { readDraft } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
 
 /** Matches the shell height transition, so the shape fade ends with it. */
 const COMPOSER_SHAPE_MS = 150
+/** The height transition plus a frame, so a stray scrollbar cannot flash. */
+const COMPOSER_HEIGHT_SETTLE_MS = 170
 
 export function ComposerPanel({
   harnessID,
+  historyHovered,
   onDone,
   onSwitchDraftWorkspace,
 }: {
   harnessID?: string
+  /** The pointer is over the message history above the composer. */
+  historyHovered: boolean
   /** Called after the session on screen is archived or deleted. */
   onDone: () => void
   onSwitchDraftWorkspace?: (
@@ -47,6 +52,7 @@ export function ComposerPanel({
     <ConnectedComposer
       sessionID={selectedSessionID}
       harnessID={harnessID}
+      historyHovered={historyHovered}
       onDone={onDone}
       onSwitchDraftWorkspace={onSwitchDraftWorkspace}
     />
@@ -56,11 +62,13 @@ export function ComposerPanel({
 function ConnectedComposer({
   sessionID,
   harnessID,
+  historyHovered,
   onDone,
   onSwitchDraftWorkspace,
 }: {
   sessionID: string
   harnessID?: string
+  historyHovered: boolean
   onDone: () => void
   onSwitchDraftWorkspace?: (
     session: ClaraSession,
@@ -91,12 +99,13 @@ function ConnectedComposer({
     endEdit,
     setEditFiles,
   } = useComposer()
-  const { height, maxHeight, dragging, handleProps } = useComposerHeight()
+  const { height, minHeight, maxHeight, dragging, handleProps } = useComposerHeight()
   const { enabled: autoHide, pinned, setPinned } = useComposerAutoHide()
   const isTouchDevice = useIsTouchDevice()
   const autoHideEnabled = autoHide && !isTouchDevice
-  const [hovered, setHovered] = useState(false)
+  const [revealed, setRevealed] = useState(false)
   const [shapeEntering, setShapeEntering] = useState(false)
+  const [heightSettling, setHeightSettling] = useState(false)
   const sectionRef = useRef<HTMLElement>(null)
   const [stripRef, stripHeight] = useElementHeight<HTMLDivElement>()
   const previousShape = useRef(mode)
@@ -169,15 +178,31 @@ function ConnectedComposer({
     [agents, session?.agent, switchAgent]
   )
 
+  /**
+   * Auto-hide is a latch: pointing at the composer opens it and only pointing
+   * at the message history closes it again. Leaving for the sidebar or header
+   * keeps whichever shape it had.
+   */
   useEffect(() => {
-    if (!autoHideEnabled) setHovered(false)
-  }, [autoHideEnabled])
+    if (!autoHideEnabled || historyHovered) setRevealed(false)
+  }, [autoHideEnabled, historyHovered])
 
   const displayMode = autoHideComposerMode(
     { mode, expanded },
-    { enabled: autoHideEnabled, pinned, revealed: hovered, menuOpen }
+    { enabled: autoHideEnabled, pinned, revealed, menuOpen }
   )
   const togglePinned = useCallback(() => setPinned(!pinned), [pinned, setPinned])
+
+  /**
+   * The shell animates its height between the strip and the dock. The editor is
+   * taller than the shrinking shell while that runs, so hide its scrollbar until
+   * the height settles instead of showing a bar for content that fits.
+   */
+  useEffect(() => {
+    setHeightSettling(true)
+    const timer = window.setTimeout(() => setHeightSettling(false), COMPOSER_HEIGHT_SETTLE_MS)
+    return () => window.clearTimeout(timer)
+  }, [displayMode])
 
   /**
    * The dock and the fullscreen panel are different boxes, so the shape change
@@ -209,12 +234,14 @@ function ConnectedComposer({
           ? 'fixed inset-0 z-50 rounded-none pt-[var(--safe-top)]'
           : 'w-full shrink-0 rounded-none shadow-[0_-12px_24px_-16px_rgba(0,0,0,0.35)]',
         shapeEntering && 'clara-composer-enter',
+        heightSettling && 'clara-composer-scrollbar-hidden',
         displayMode !== 'maximized' &&
           !dragging &&
           'transition-[height] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none'
       )}
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
+      onPointerEnter={() => {
+        if (autoHideEnabled) setRevealed(true)
+      }}
     >
       {displayMode === 'pinned' && (
         <div
@@ -223,7 +250,7 @@ function ConnectedComposer({
           aria-orientation="horizontal"
           aria-label="Resize composer"
           aria-valuenow={height}
-          aria-valuemin={COMPOSER_HEIGHT_MIN}
+          aria-valuemin={minHeight}
           aria-valuemax={maxHeight}
           tabIndex={0}
           className="group absolute inset-x-0 top-0 z-20 h-2 cursor-row-resize touch-none outline-none focus-visible:bg-primary/10 max-md:h-3"

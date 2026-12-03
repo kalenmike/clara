@@ -30,9 +30,9 @@ walks a person through what needs them, and the interface calls a session a
 2. The sidebar project button opens the seven most recently active projects,
    skipping empty ones, plus the current project when it falls outside that
    window. **New project** ends the menu; every project is in Settings → Projects.
-3. Choosing a project loads its sessions into Inbox, Outbox, Drafts, Snoozed,
-   and Archived. Each section header shows its count whether expanded or
-   collapsed.
+3. Choosing a project loads five collapsible sections. Inbox and Outbox lead;
+   Drafts, Snoozed, and Archived sit below a spacer that keeps them at the
+   bottom. Opening one shrinks the spacer, then the list scrolls as one.
 4. The person reads Inbox for work that needs them, Outbox for work an agent
    still owes, Drafts for sessions with nothing sent, Snoozed for postponed
    sessions, and Archived for closed ones.
@@ -65,9 +65,9 @@ walks a person through what needs them, and the interface calls a session a
    holds sessions with a server `archived` timestamp. Archived wins when both
    apply. Title text, including a legacy `[DONE]` suffix, never moves a session
    between sections on its own.
-5. Search asks the server for matching titles and forces every section open
-   without overwriting saved collapse state. The toggle beside it opens or
-   closes all sections. Section counts remain visible either way.
+5. Search asks the server for matching titles and opens every section without
+   overwriting saved collapse state. The toggle beside it opens or closes every
+   section; counts stay visible and the whole list scrolls as one column.
 6. Monitor Inbox targets the newest Inbox session by update time, independent of
    the sidebar search. It jumps when turned on, after Done, Send, Build, or
    saving a draft, and when a session newly enters the Inbox while the start view

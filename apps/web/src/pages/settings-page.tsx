@@ -151,6 +151,7 @@ function SettingsScreen() {
       title="Settings"
       description={`Projects, appearance, preferences, models, notifications,${showSync ? ' sync,' : ''}${isTouchDevice ? '' : ' shortcuts,'} and advanced options.`}
       actions={projectsActive ? undefined : <SettingsFilter />}
+      contentClassName="max-w-6xl"
     >
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -184,11 +185,15 @@ function SettingsScreen() {
       </DropdownMenu>
 
       <Tabs
+        orientation="vertical"
         value={activeTab.value}
         onValueChange={(value) => selectTab(value as SettingsTab)}
-        className="gap-4"
+        className="gap-4 lg:gap-8"
       >
-        <TabsList className="hidden lg:inline-flex">
+        <TabsList
+          aria-label="Settings sections"
+          className="hidden lg:sticky lg:top-6 lg:flex lg:w-48 lg:shrink-0 lg:flex-col lg:items-stretch lg:self-start"
+        >
           {tabs.map((item) => (
             <TabsTrigger key={item.value} value={item.value}>
               {item.label}
@@ -196,37 +201,37 @@ function SettingsScreen() {
           ))}
         </TabsList>
 
-        <TabsContent value="appearance" className="space-y-4">
+        <TabsContent value="appearance" className="min-w-0 space-y-4">
           <ThemeCard />
         </TabsContent>
 
-        <TabsContent value="projects" className="space-y-4">
+        <TabsContent value="projects" className="min-w-0 space-y-4">
           {projectID ? <ProjectView projectID={projectID} /> : <ProjectsView />}
         </TabsContent>
 
-        <TabsContent value="preferences" className="space-y-4">
+        <TabsContent value="preferences" className="min-w-0 space-y-4">
           <AgentCard />
           <WordingCard />
           {!isTouchDevice && <ComposerCard />}
           <CostCard />
         </TabsContent>
 
-        <TabsContent value="models" className="space-y-4">
+        <TabsContent value="models" className="min-w-0 space-y-4">
           <ModelsCard />
         </TabsContent>
 
-        <TabsContent value="notifications" className="space-y-4">
+        <TabsContent value="notifications" className="min-w-0 space-y-4">
           <NotificationsCard isTouchDevice={isTouchDevice} simplified={simplified} />
         </TabsContent>
 
         {showSync && (
-          <TabsContent value="sync" className="space-y-4">
+          <TabsContent value="sync" className="min-w-0 space-y-4">
             <SyncCard />
           </TabsContent>
         )}
 
         {!isTouchDevice && (
-          <TabsContent value="shortcuts">
+          <TabsContent value="shortcuts" className="min-w-0">
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm">Keyboard shortcuts</CardTitle>
@@ -251,7 +256,7 @@ function SettingsScreen() {
           </TabsContent>
         )}
 
-        <TabsContent value="advanced" className="space-y-4">
+        <TabsContent value="advanced" className="min-w-0 space-y-4">
           <ServerCard simplified={simplified} />
           <AppCard simplified={simplified} />
         </TabsContent>

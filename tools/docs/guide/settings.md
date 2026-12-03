@@ -8,9 +8,10 @@ sidebar_position: 8
 
 Open **Settings** from the icon links at the bottom of the project sidebar.
 Settings opens full-window, so the project sidebar is not shown; the header's
-close button returns to chat. The page has eight tabs: Appearance, Projects,
-Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On a narrow
-screen the tabs become a section menu.
+close button returns to chat. The page has eight sections: Appearance, Projects,
+Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On a wide
+screen they form a left sidebar beside the settings; on a narrow screen they
+become a section menu.
 
 ## Simplify settings
 
@@ -22,7 +23,7 @@ not change:
   a volume slider.
 - Advanced shows only Reconnect, Disconnect, the surface label and app version
   with its build commit, update state, and the cache reset.
-- Other tabs keep their main controls.
+- Other sections keep their main controls.
 
 Simplification is only a view filter. Turning it on or off never clears a
 setting.
@@ -89,8 +90,10 @@ deleting all happen here. See
 - **Default agent** — per harness, the last agent selected there or a specific
   agent.
 - **Auto-hide composer** — keep the composer folded to its title bar. Point at
-  the composer to expand it, or use the pin in the bar to keep it open. Saved
-  on this device and available with a mouse or trackpad.
+  the composer to expand it. Point at the message history above it to collapse
+  it, or use the pin in the bar to keep it open. Moving into the sidebar or
+  header leaves it as it is. Saved on this device and available with a mouse or
+  trackpad.
 - **Cost display** — **Actual** or **Estimated**. Estimates are marked with `~`.
 
 ## Models
@@ -116,7 +119,7 @@ A separate **Single setting** section shares **Orchestrator mode** on its own. I
 is not part of any category: enabling it shares only the choice to use the
 engine surface, never another preference.
 
-The Sync tab is hidden when the hub disables settings sync.
+The Sync section is hidden when the hub disables settings sync.
 
 ## Shortcuts
 
@@ -125,7 +128,7 @@ touch-first devices. See [Shortcuts](shortcuts.md).
 
 ## Advanced
 
-The Advanced tab contains the server connection, the surface label and app
+The Advanced section contains the server connection, the surface label and app
 version with its build commit and update state, and recovery actions:
 
 - **Reconnect** proves the transport again without forgetting the device.
