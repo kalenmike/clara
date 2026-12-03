@@ -1,4 +1,6 @@
 import { PROTOCOL_VERSION } from '@clara/shared-types/protocol'
+import { hostname as osHostname } from 'node:os'
+import { isAlive, liveConsumers, readManagedRunner } from '@clara/runner'
 import { resolvePaths } from '../paths.ts'
 import { resolvePorts, type Ports } from '../ports.ts'
 import type { ServiceName } from '../ports.ts'
@@ -21,7 +23,8 @@ import { readServicesState } from '../state/services.ts'
 import type { ControlResult } from '../state/control.ts'
 import { endpointNote, statusColumns } from '../service/status-view.ts'
 import { adapterListReport } from './adapters.ts'
-import { printStatusExtras } from './status-extras.ts'
+import { printStatusExtras, type LocalDeviceStatus } from './status-extras.ts'
+import { readHubRunnerControl } from '../runner/hub-control.ts'
 import { readPairedAdapters, type PairedAdapterStatus } from '@clara/hub-server/status'
 import { adapterHubLinks, type AdapterHubLink } from '../adapters/hubs.ts'
 import { detectRole, roleLabel, type ClaraRole } from '../state/role.ts'
@@ -348,7 +351,13 @@ export async function runStatus(args: readonly string[]): Promise<number> {
       )
       return 0
     }
-    printRemoteStatus(hubs, adapters, pairedAdapters, runner, engineRunners)
+    printRemoteStatus(
+      hubs,
+      adapters,
+      pairedAdapters,
+      engineRunners,
+      localDeviceStatus(engineRunners.reachable, false)
+    )
     if (parsed.flags.has('--open')) {
       const web = hubs.find((hub) => hub.endpoints.web && !isLoopbackUrl(hub.endpoints.web))
         ?.endpoints.web
@@ -373,7 +382,12 @@ export async function runStatus(args: readonly string[]): Promise<number> {
   }
 
   await printStatus(paths, ports, services, true, report, role)
-  printStatusExtras(adapters, pairedAdapters, runner, engineRunners)
+  printStatusExtras(
+    adapters,
+    pairedAdapters,
+    engineRunners,
+    localDeviceStatus(engineRunners.reachable, readHubRunnerControl(paths).enabled)
+  )
   if (parsed.flags.has('--open')) openUrl(panelUrl(report))
   return 0
 }
@@ -424,8 +438,8 @@ function printRemoteStatus(
   hubs: readonly AdapterHubLink[],
   adapters: readonly ReturnType<typeof adapterListReport>[number][],
   pairedAdapters: readonly PairedAdapterStatus[],
-  runner: ReturnType<typeof runnerProcess>,
-  engineRunners: EngineRunnerReport
+  engineRunners: EngineRunnerReport,
+  local: LocalDeviceStatus
 ): void {
   console.log(bold(`Clara ${version()} · ${roleLabel('adapter')}`))
   console.log('')
@@ -458,7 +472,26 @@ function printRemoteStatus(
     }
     console.log(`  ${'adapters'.padEnd(9)} ${hub.adapters.join(', ')}`)
   }
-  printStatusExtras(adapters, pairedAdapters, runner, engineRunners)
+  printStatusExtras(adapters, pairedAdapters, engineRunners, local)
+}
+
+function localDeviceStatus(engineReachable: boolean, hubEnabled: boolean): LocalDeviceStatus {
+  const managed = readManagedRunner(process.env)
+  return {
+    host: osHostname(),
+    ...(managed && isAlive(managed.pid)
+      ? {
+          managed: {
+            pid: managed.pid,
+            startedAt: managed.startedAt,
+            workspaces: managed.workspaces,
+          },
+        }
+      : {}),
+    consumers: liveConsumers(process.env),
+    hubEnabled,
+    engineReachable,
+  }
 }
 
 function linkState(hub: AdapterHubLink): string {
