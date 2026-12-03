@@ -21,6 +21,8 @@ export function runnerSnapshots(
       const ageMs = Number.isFinite(heartbeat)
         ? Math.max(0, nowMs - heartbeat)
         : Number.MAX_SAFE_INTEGER
+      const created = Date.parse(row.created_at)
+      const uptimeMs = Number.isFinite(created) ? Math.max(0, nowMs - created) : null
       return {
         id: row.id,
         harness: row.harness,
@@ -31,6 +33,7 @@ export function runnerSnapshots(
         labels: parseJsonArray(row.labels),
         capabilities: parseJsonArray(row.capabilities),
         ageMs,
+        uptimeMs,
         live: ageMs <= staleMs,
       }
     })
