@@ -14,7 +14,7 @@ is yours to change.
 
 ## Create a project
 
-Choose **New project** in the sidebar project menu or in Settings → Projects.
+Choose **New project** in the sidebar project selector or in Settings → Projects.
 Give it a name; it starts with no workspaces.
 
 Open the project and choose **Add workspace**. Pick a paired harness, then enter
@@ -27,13 +27,16 @@ Clara still saves the workspace and links it when the harness reconnects. Use
 
 ## Find a project
 
-The project button in the sidebar opens the seven most recently active projects.
-Each row names the project and shows its workspace directory; once a project has
-more than one workspace, the row counts them instead so no single folder reads as
-the whole project. The button for the current project repeats that line under its
-name. Projects without sessions are hidden by default. Choosing a project opens
-its start view, where you can start a new session or pick up recent work. The
-settings button beside **New session** opens that project's settings.
+The project icon beside the sidebar search opens a searchable list where you
+choose up to five projects to keep close. They appear in the sidebar's
+**Projects** section: the project you are viewing is highlighted, and the others
+show a small mark when they need you, such as a question, a failed run, a ready
+plan, or an unread reply, or while one of their agents is still running. Choose a
+project in that section to switch to it. The project you are viewing always stays
+in the list; choosing a sixth project replaces the one you added longest ago.
+Projects without sessions are hidden from the selector by default. Choosing a
+project opens its start view, where you can start a new session or pick up recent
+work. The settings button beside **New session** opens that project's settings.
 
 Open **Settings → Projects** to see every non-empty project. The filter icon at
 the right of the tab header reveals empty and archived projects. A project card
@@ -84,9 +87,8 @@ squeezing the others; when the list is taller than the window, one scrollbar
 moves through all five. When Inbox is empty, it says **Nothing to review**.
 
 The search box filters by title and expands every collapsible section while it
-is active. The toggle beside it opens or closes the collapsible sections.
-Archived loads 20 sessions at a time; **Load more** at the bottom of the section
-fetches older ones.
+is active. Archived loads 20 sessions at a time; **Load more** at the bottom of
+the section fetches older ones.
 
 ## Start a session
 
