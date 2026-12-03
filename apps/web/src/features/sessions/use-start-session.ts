@@ -28,7 +28,7 @@ export type ChatComposeState = {
   draftFiles?: PromptFile[]
 }
 
-export type StartSessionOptions = {
+type StartSessionOptions = {
   /** A harness and model chosen in the New thread picker. */
   model?: CreateSessionInput['model']
   /** The agent resolved for the target harness. */
