@@ -89,7 +89,7 @@ import {
 } from '@/features/sessions/use-sessions'
 import { useStartSession } from '@/features/sessions/use-start-session'
 import { useSessionWording } from '@/features/sessions/use-wording'
-import { useSidebarWidth } from '@/hooks/use-sidebar-width'
+import { useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { errorMessage } from '@/lib/errors'
 import { isTextEntryTarget } from '@/lib/keyboard'
 import { isDesktop } from '@/lib/runtime'
@@ -115,7 +115,9 @@ type SidebarSectionView = {
 }
 
 export function Sidebar() {
-  const { width, dragging, handleProps } = useSidebarWidth()
+  const sidebar = useSidebarWidthState()
+  if (!sidebar) throw new Error('Sidebar must be used inside SidebarWidthProvider')
+  const { width, dragging, handleProps } = sidebar
 
   return (
     <aside
