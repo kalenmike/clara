@@ -43,6 +43,8 @@ describe('sidebar navigation', () => {
 describe('isChatPath', () => {
   it('matches chat home and session routes', () => {
     expect(isChatPath('/')).toBe(true)
+    expect(isChatPath('/p/project-1')).toBe(true)
+    expect(isChatPath('/p/project-1/')).toBe(true)
     expect(isChatPath('/p/project-1/s/session-1')).toBe(true)
     expect(isChatPath('/p/project-1/s/session-1/')).toBe(true)
   })

@@ -29,7 +29,7 @@ walks a person through what needs them, and the interface calls a session a
    or the first project when none has been used.
 2. The sidebar project button opens the seven most recently active projects,
    skipping empty ones, plus the current project when it falls outside that
-   window. **New project** ends the menu; every project is in Settings → Projects.
+   window. Choosing one opens its start view; **New project** ends the menu.
 3. Choosing a project loads five collapsible sections. Inbox and Outbox lead;
    Drafts, Snoozed, and Archived sit below a spacer that keeps them at the
    bottom. Opening one shrinks the spacer, then the list scrolls as one.
@@ -37,7 +37,7 @@ walks a person through what needs them, and the interface calls a session a
    still owes, Drafts for sessions with nothing sent, Snoozed for postponed
    sessions, and Archived for closed ones.
 5. The search box filters by title and temporarily opens every section. A toggle
-   beside it opens or closes all sections at once.
+   beside it opens all sections; the settings button opens the project's detail.
 6. The plus button beside the search box creates a new session and opens its
    composer. Multi-harness directories use their newest harness and last model.
 7. Opening a session loads the chat, or the New message view when there is no
