@@ -26,10 +26,7 @@ export function AppHeaderSlotProvider({ children }: { children: ReactNode }) {
 export function AppHeaderSlot({ className }: { className?: string }) {
   const context = useContext(AppHeaderSlotContext)
   return (
-    <div
-      ref={context?.setNode}
-      className={cn('flex min-w-0 flex-1 items-center', className)}
-    />
+    <div ref={context?.setNode} className={cn('flex min-w-0 flex-1 items-center', className)} />
   )
 }
 

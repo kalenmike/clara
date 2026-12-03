@@ -1,10 +1,4 @@
-import {
-  Activity,
-  FlaskConical,
-  LayoutDashboard,
-  Settings,
-  type LucideIcon,
-} from 'lucide-react'
+import { Activity, FlaskConical, LayoutDashboard, Settings, type LucideIcon } from 'lucide-react'
 import { SETTINGS_PATH } from '@/lib/routes'
 
 /** Destinations pinned to the bottom of the project sidebar. */
