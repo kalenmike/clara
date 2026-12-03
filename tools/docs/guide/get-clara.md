@@ -84,6 +84,9 @@ clara ps                 # what is running, with version, protocol, and uptime
 clara logs -f            # follow every service
 clara logs hub -f        # follow one service
 clara pair hub           # print a browser pairing code and QR
+clara start web          # start one service, or add it to a running stack
+clara stop web           # stop one service without stopping the rest
+clara restart web        # restart one service in place
 clara restart            # restart the stack
 clara stop               # stop the stack
 clara doctor             # paths, versions, ports, and login service
@@ -110,6 +113,12 @@ version, platform, pid, uptime, and workspace. The local shared runner is the
 that refused to stop; run it again to retry the pids it kept. An interrupted
 stop never becomes a second stack on the same ports — the next `clara start`
 cleans up first.
+
+Name a service to work on it alone. `clara stop web` stops only the web client,
+`clara start web` starts it again, and `clara restart web` restarts it in place;
+the supervisor and every other service keep running. `clara start` with no
+service adds every missing service, so it always leaves you with the full
+stack. Stopping the last supervised service stops the stack.
 
 ## Pair a harness
 
