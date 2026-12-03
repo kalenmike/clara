@@ -1,4 +1,4 @@
-import { Bot } from 'lucide-react'
+import { Settings } from 'lucide-react'
 import type { ClaraSession } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -11,6 +11,7 @@ import { useAgents } from '@/features/catalog/use-catalog'
 import { agentPickerStatus } from '@/features/agents/agent-picker-status'
 import { primaryAgents, subagents } from '@/features/agents/default-agent'
 import { useSwitchAgent } from '@/features/chat/use-chat'
+import { useSessionVariants } from '@/features/models/use-session-variants'
 
 export function AgentPicker({
   session,
@@ -26,6 +27,7 @@ export function AgentPicker({
 }) {
   const agentsQuery = useAgents(harnessID)
   const switchAgent = useSwitchAgent(session?.id ?? '')
+  const { variants, currentVariant, selectVariant } = useSessionVariants(session, harnessID)
   const agents = agentsQuery.data ?? []
   const primary = primaryAgents(agents)
   const delegated = subagents(agents)
@@ -55,19 +57,22 @@ export function AgentPicker({
           size="sm"
           className="h-10 w-10 max-w-10 min-w-0 shrink justify-center gap-0 px-0 text-muted-foreground sm:h-8 sm:w-auto sm:max-w-36 sm:justify-start sm:gap-1.5 sm:px-2.5"
         >
-          <Bot className="size-5 sm:size-3.5" />
+          <Settings className="size-5 sm:size-3.5" />
           <span className="truncate text-xs text-foreground max-md:sr-only">{label}</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="end" className="w-64">
+      <DropdownMenuContent side="top" align="end" className="w-64 max-h-[60vh] overflow-y-auto">
         <AgentPickerMenu
           status={status}
           primary={primary}
           delegated={delegated}
+          variants={variants}
           selectedAgent={session?.agent}
+          selectedVariant={currentVariant}
           refreshing={refreshing}
           onRefresh={refresh}
           onSelectAgent={(agentID) => switchAgent.mutate(agentID)}
+          onSelectVariant={selectVariant}
         />
       </DropdownMenuContent>
     </DropdownMenu>
