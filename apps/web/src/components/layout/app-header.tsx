@@ -1,21 +1,14 @@
-import { Link, useLocation } from 'react-router'
-import { Check, Menu } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { Menu, X } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@clara/ui/components/dropdown-menu'
-import { visibleAppNavItems, type AppNavItem } from '@/components/layout/app-nav'
-import { isDesktop } from '@/lib/runtime'
-import { cn } from '@clara/ui/lib/utils'
+import { AppHeaderSlot } from '@/components/layout/app-header-slot'
+import { ConnectionHealth } from '@/components/layout/connection-health'
+import { isChatPath } from '@/lib/routes'
 
 /**
- * Fixed chrome for every connected surface. The desktop row pairs the Clara
- * mark with text destinations. Phones keep a single row: the left button opens
- * the project drawer and the right button folds the destinations into a menu,
- * so the header leaves its height to the session below it.
+ * Fixed chrome for every connected surface. One row keeps the Clara mark, the
+ * stream health, and the current screen's controls; phones add the drawer
+ * button, and every surface without a session shows a way back to chat.
  */
 export function AppHeader({
   onOpenNav,
@@ -24,7 +17,7 @@ export function AppHeader({
   onOpenNav?: () => void
 }) {
   const { pathname } = useLocation()
-  const items = visibleAppNavItems(isDesktop)
+  const navigate = useNavigate()
 
   return (
     <header className="relative z-30 shrink-0 border-b bg-background pt-[var(--safe-top)]">
@@ -33,7 +26,7 @@ export function AppHeader({
           <Button
             variant="ghost"
             size="icon"
-            className="size-11 md:hidden"
+            className="size-11 shrink-0 md:hidden"
             onClick={onOpenNav}
             title="Open navigation"
           >
@@ -45,68 +38,29 @@ export function AppHeader({
         <Link
           to="/"
           aria-label="Clara home"
-          className="flex min-w-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-w-0 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <img src="/clara-mark.png" alt="" className="size-7 shrink-0" />
           <img src="/clara-type.png" alt="Clara" className="hidden h-4 w-auto sm:block" />
         </Link>
 
-        <nav aria-label="Main" className="ml-auto hidden items-center gap-1 md:flex">
-          {items.map((item) => (
-            <AppNavLink key={item.key} item={item} pathname={pathname} />
-          ))}
-        </nav>
+        <ConnectionHealth />
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="ml-auto size-11 md:hidden"
-              title="Open main menu"
-            >
-              <Menu className="size-5" />
-              <span className="sr-only">Open main menu</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            {items.map((item) => {
-              const current = item.active(pathname)
-              return (
-                <DropdownMenuItem
-                  key={item.key}
-                  asChild
-                  className={cn('min-h-11', current && 'bg-accent text-accent-foreground')}
-                >
-                  <Link to={item.to} aria-current={current ? 'page' : undefined}>
-                    {item.label}
-                    {current && <Check className="ml-auto size-4" />}
-                  </Link>
-                </DropdownMenuItem>
-              )
-            })}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <AppHeaderSlot />
+
+        {!isChatPath(pathname) && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-11 shrink-0 md:size-8"
+            onClick={() => navigate('/')}
+            title="Back to chat"
+          >
+            <X className="size-5 md:size-4" />
+            <span className="sr-only">Back to chat</span>
+          </Button>
+        )}
       </div>
     </header>
-  )
-}
-
-function AppNavLink({ item, pathname }: { item: AppNavItem; pathname: string }) {
-  const current = item.active(pathname)
-  return (
-    <Link
-      to={item.to}
-      aria-current={current ? 'page' : undefined}
-      className={cn(
-        'flex min-w-0 items-center justify-center rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors',
-        'outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        current
-          ? 'bg-accent text-foreground'
-          : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
-      )}
-    >
-      <span className="truncate">{item.label}</span>
-    </Link>
   )
 }
