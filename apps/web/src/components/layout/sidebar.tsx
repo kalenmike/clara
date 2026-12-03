@@ -29,13 +29,13 @@ import {
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
 import { Input } from '@clara/ui/components/input'
-import { ScrollArea } from '@clara/ui/components/scroll-area'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { AddProjectDialog } from '@/components/projects/add-project-dialog'
 import { NewThreadModelDialog } from '@/components/chat/new-thread-model-dialog'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
 import { isSidebarNavItemActive, visibleSidebarNavItems } from '@/components/layout/sidebar-nav'
+import { splitSidebarSections } from '@/components/layout/sidebar-sections'
 import { SidebarSessionRow } from '@/components/layout/sidebar-session-row'
 import { SessionActionDialog } from '@/components/sessions/session-action-dialog'
 import { useWorkspacePendingPermissions } from '@/features/chat/use-permissions'
@@ -319,6 +319,8 @@ export function SidebarContent({
     ],
     [archivedQuery.hasNextPage, grouped]
   )
+
+  const sectionGroups = useMemo(() => splitSidebarSections(sections), [sections])
 
   const renderedIDs = useMemo(() => {
     const ids: string[] = []
@@ -732,6 +734,56 @@ export function SidebarContent({
     })
   }
 
+  const renderSection = (section: SidebarSectionView) => {
+    const open = searching || openSections[section.id]
+    return (
+      <div key={section.id} className="pb-2">
+        <Collapsible
+          open={open}
+          onOpenChange={(next) => {
+            if (!searching) setSectionOpen(section.id, next)
+          }}
+        >
+          <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
+            <ChevronRight
+              className={cn(
+                'size-3.5 shrink-0 transition-transform md:size-3',
+                open && 'rotate-90'
+              )}
+            />
+            <span>{section.label}</span>
+            <span className="ml-auto min-w-4 pr-1 text-right tabular-nums">
+              {section.hasMore ? `${section.sessions.length}+` : section.sessions.length}
+            </span>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            {renderSessionRows(section)}
+            {section.id === 'archived' && archivedQuery.hasNextPage && (
+              <div className="px-2 pb-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-full justify-center text-xs text-muted-foreground"
+                  onClick={() => void archivedQuery.fetchNextPage()}
+                  disabled={archivedQuery.isFetchingNextPage}
+                >
+                  {archivedQuery.isFetchingNextPage ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      Loading…
+                    </>
+                  ) : (
+                    'Load more'
+                  )}
+                </Button>
+              </div>
+            )}
+          </CollapsibleContent>
+        </Collapsible>
+      </div>
+    )
+  }
+
   return (
     <>
       {scope === 'drawer' && (
@@ -954,115 +1006,80 @@ export function SidebarContent({
         </span>
       )}
 
-      <ScrollArea className="min-h-0 flex-1 px-2.5 md:px-2">
-        {listPending && (
-          <div className="space-y-2 p-2">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <Skeleton key={index} className="h-14 w-full md:h-11" />
-            ))}
+      <div
+        className={cn(
+          'flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 md:px-2',
+          '[scrollbar-gutter:stable] [scrollbar-width:thin]'
+        )}
+      >
+        <div className="shrink-0">
+          {listPending && (
+            <div className="space-y-2 p-2">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <Skeleton key={index} className="h-14 w-full md:h-11" />
+              ))}
+            </div>
+          )}
+
+          {!listPending && sessionsError && !sessionsAvailable && (
+            <div className="p-3 text-sm text-muted-foreground md:text-xs">
+              Could not load {lowerPlural}.{' '}
+              <button
+                className="underline"
+                onClick={() => {
+                  void sessionsQuery.refetch()
+                  void archivedQuery.refetch()
+                }}
+              >
+                Retry
+              </button>
+              {sessionsErrorDetail && (
+                <span className="mt-1 block break-words text-[10px] text-muted-foreground/70">
+                  {sessionsErrorDetail}
+                </span>
+              )}
+            </div>
+          )}
+
+          {!listPending && sessionsError && sessionsAvailable && (
+            <div className="px-3 pb-2 text-[10px] text-muted-foreground md:text-[11px]">
+              Could not refresh {lowerPlural}.{' '}
+              <button
+                className="underline"
+                onClick={() => {
+                  void sessionsQuery.refetch()
+                  void archivedQuery.refetch()
+                }}
+              >
+                Retry
+              </button>
+              {sessionsErrorDetail && (
+                <span className="mt-0.5 block break-words text-muted-foreground/70">
+                  {sessionsErrorDetail}
+                </span>
+              )}
+            </div>
+          )}
+
+          {!listPending && !sessionsError && allSessions.length === 0 && (
+            <div className="p-3 text-sm text-muted-foreground md:text-xs">
+              {search
+                ? `No ${lowerPlural} match your search.`
+                : `No ${lowerPlural} yet. Start a new one.`}
+            </div>
+          )}
+
+          {!listPending &&
+            (!sessionsError || sessionsAvailable) &&
+            sectionGroups.primary.map(renderSection)}
+        </div>
+
+        {!listPending && (!sessionsError || sessionsAvailable) && (
+          <div className="mt-auto shrink-0 border-t pt-1">
+            {sectionGroups.pinned.map(renderSection)}
           </div>
         )}
-
-        {!listPending && sessionsError && !sessionsAvailable && (
-          <div className="p-3 text-sm text-muted-foreground md:text-xs">
-            Could not load {lowerPlural}.{' '}
-            <button
-              className="underline"
-              onClick={() => {
-                void sessionsQuery.refetch()
-                void archivedQuery.refetch()
-              }}
-            >
-              Retry
-            </button>
-            {sessionsErrorDetail && (
-              <span className="mt-1 block break-words text-[10px] text-muted-foreground/70">
-                {sessionsErrorDetail}
-              </span>
-            )}
-          </div>
-        )}
-
-        {!listPending && sessionsError && sessionsAvailable && (
-          <div className="px-3 pb-2 text-[10px] text-muted-foreground md:text-[11px]">
-            Could not refresh {lowerPlural}.{' '}
-            <button
-              className="underline"
-              onClick={() => {
-                void sessionsQuery.refetch()
-                void archivedQuery.refetch()
-              }}
-            >
-              Retry
-            </button>
-            {sessionsErrorDetail && (
-              <span className="mt-0.5 block break-words text-muted-foreground/70">
-                {sessionsErrorDetail}
-              </span>
-            )}
-          </div>
-        )}
-
-        {!listPending && !sessionsError && allSessions.length === 0 && (
-          <div className="p-3 text-sm text-muted-foreground md:text-xs">
-            {search
-              ? `No ${lowerPlural} match your search.`
-              : `No ${lowerPlural} yet. Start a new one.`}
-          </div>
-        )}
-
-        {!listPending &&
-          (!sessionsError || sessionsAvailable) &&
-          sections.map((section) => {
-            const open = searching || openSections[section.id]
-            return (
-              <div key={section.id} className="pb-2">
-                <Collapsible
-                  open={open}
-                  onOpenChange={(next) => {
-                    if (!searching) setSectionOpen(section.id, next)
-                  }}
-                >
-                  <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
-                    <ChevronRight
-                      className={cn(
-                        'size-3.5 shrink-0 transition-transform md:size-3',
-                        open && 'rotate-90'
-                      )}
-                    />
-                    <span>{section.label}</span>
-                    <span className="ml-auto min-w-4 pr-1 text-right tabular-nums">
-                      {section.hasMore ? `${section.sessions.length}+` : section.sessions.length}
-                    </span>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    {renderSessionRows(section)}
-                    {section.id === 'archived' && archivedQuery.hasNextPage && (
-                      <div className="px-2 pb-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-full justify-center text-xs text-muted-foreground"
-                          onClick={() => void archivedQuery.fetchNextPage()}
-                          disabled={archivedQuery.isFetchingNextPage}
-                        >
-                          {archivedQuery.isFetchingNextPage ? (
-                            <>
-                              <Loader2 className="size-3.5 animate-spin" />
-                              Loading…
-                            </>
-                          ) : (
-                            'Load more'
-                          )}
-                        </Button>
-                      </div>
-                    )}
-                  </CollapsibleContent>
-                </Collapsible>
-              </div>
-            )
-          })}
-      </ScrollArea>
+      </div>
 
       <nav
         aria-label="Clara"
