@@ -1,5 +1,6 @@
-import { bold, cyan, dim, yellow } from '../ui/color.ts'
+import { bold, cyan, dim, green, yellow } from '../ui/color.ts'
 import { formatDuration, stateLabel } from '../ui/index.ts'
+import { symbols } from '../ui/symbols.ts'
 import type { Column } from '../ui/table.ts'
 import type { ServiceStatus } from './lifecycle.ts'
 
@@ -10,8 +11,13 @@ export type StatusExpectation = {
   protocol: number
 }
 
+export type RunnerStateKind = 'live' | 'stale' | 'running' | 'stopped'
+
 /** Columns for the status table; reported values are compared with this command. */
-export function statusColumns(expected: StatusExpectation): Column<ServiceStatus>[] {
+export function statusColumns(
+  expected: StatusExpectation,
+  sharedRunner?: RunnerStateKind
+): Column<ServiceStatus>[] {
   return [
     { header: 'SERVICE', value: (service) => bold(service.name) },
     { header: 'STATE', value: (service) => stateLabel(service.state) },
@@ -28,7 +34,20 @@ export function statusColumns(expected: StatusExpectation): Column<ServiceStatus
       value: (service) => (service.uptimeMs ? formatDuration(service.uptimeMs) : '-'),
       align: 'right',
     },
+    {
+      header: 'RUNNER',
+      value: (service) => (service.name === 'hub' ? runnerStateCell(sharedRunner) : '-'),
+    },
   ]
+}
+
+/** Shared runner state for the hub service row, or a dash when there is none. */
+export function runnerStateCell(state: RunnerStateKind | undefined): string {
+  if (state === undefined) return '-'
+  if (state === 'live') return `${green(symbols.dot)} ${green('live')}`
+  if (state === 'stale') return `${yellow(symbols.dot)} ${yellow('stale')}`
+  if (state === 'stopped') return stateLabel('stopped')
+  return `${green(symbols.dot)} ${green('running')}`
 }
 
 /**

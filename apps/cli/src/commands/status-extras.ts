@@ -4,10 +4,10 @@ import type { RunnerSnapshot } from '@clara/runner'
 import type { AdapterListEntry } from './adapters.ts'
 import type { EngineRunnerReport, RunnerProcess } from '../state/runner.ts'
 import { version } from '../version.ts'
-import { bold, dim, green, yellow } from '../ui/color.ts'
+import { bold, dim } from '../ui/color.ts'
 import { formatDuration, stateLabel } from '../ui/index.ts'
-import { symbols } from '../ui/symbols.ts'
 import { renderTable, type Column } from '../ui/table.ts'
+import { runnerStateCell, type RunnerStateKind } from '../service/status-view.ts'
 
 type AdapterState = 'running' | 'stopped' | 'unknown'
 
@@ -20,9 +20,11 @@ type AdapterStatusRow = {
   state: AdapterState
   pid?: number
   uptimeMs?: number
+  /** State of the runner serving this adapter's machine. */
+  runner?: RunnerStateKind
+  /** Number of workspaces the runner serves. */
+  workspaces?: number
 }
-
-type RunnerState = 'live' | 'stale' | 'running' | 'stopped'
 
 type RunnerStatusRow = {
   key: string
@@ -30,10 +32,12 @@ type RunnerStatusRow = {
   workspace: string
   /** Every workspace served by this runner process. */
   workspaces?: string[]
+  /** Number of workspaces shown in the status table. */
+  workspaceCount: number
   version: string
   platform: string
   runtime: string
-  state: RunnerState
+  state: RunnerStateKind
   pid?: number
   uptimeMs?: number
 }
@@ -43,7 +47,8 @@ export function adapterStatusRows(
   local: readonly AdapterListEntry[],
   paired: readonly PairedAdapterStatus[],
   localHost = osHostname(),
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  runners: readonly RunnerStatusRow[] = []
 ): AdapterStatusRow[] {
   const rows: AdapterStatusRow[] = paired.map((adapter) => {
     const match = local.find(
@@ -81,6 +86,16 @@ export function adapterStatusRows(
     })
   }
 
+  const machineRunners = runners.filter((runner) => runner.kind !== 'shared')
+  for (const row of rows) {
+    const matched = machineRunners.filter((runner) => runner.runtime === row.runtime)
+    if (matched.length === 0) continue
+    row.runner = matched.some((runner) => runner.state === 'live') ? 'live' : 'stale'
+    row.workspaces = new Set(
+      matched.flatMap((runner) => runner.workspaces ?? [runner.workspace])
+    ).size
+  }
+
   return rows.sort((a, b) => a.kind.localeCompare(b.kind) || a.runtime.localeCompare(b.runtime))
 }
 
@@ -113,15 +128,17 @@ export function runnerStatusRows(
     if (index >= 0) rows.splice(index, 1)
   }
 
+  const sharedWorkspaces = shared ? [shared.workspace] : local.workspace ? [local.workspace] : []
   rows.push({
     key: 'shared',
     kind: 'shared',
     workspace: local.workspace ?? shared?.workspace ?? '-',
-    workspaces: shared ? [shared.workspace] : [],
+    workspaces: sharedWorkspaces,
+    workspaceCount: sharedWorkspaces.length,
     version: shared?.version ?? sharedVersion,
     platform: shared?.platform ?? `${process.platform}-${process.arch}`,
     runtime: 'host',
-    state: !local.running ? 'stopped' : shared?.live ? 'live' : 'running',
+    state: !local.running ? 'stopped' : shared ? (shared.live ? 'live' : 'stale') : 'running',
     ...(local.pid !== undefined ? { pid: local.pid } : {}),
     ...(local.startedAt
       ? { uptimeMs: Math.max(0, nowMs - local.startedAt) }
@@ -137,10 +154,18 @@ export function printStatusExtras(
   localAdapters: readonly AdapterListEntry[],
   pairedAdapters: readonly PairedAdapterStatus[],
   localRunner: RunnerProcess,
-  engine: EngineRunnerReport
+  engine: EngineRunnerReport,
+  runnerRows?: readonly RunnerStatusRow[]
 ): void {
   console.log('')
-  const adapters = adapterStatusRows(localAdapters, pairedAdapters)
+  const runners = runnerRows ?? runnerStatusRows(engine, localRunner, pairedAdapters)
+  const adapters = adapterStatusRows(
+    localAdapters,
+    pairedAdapters,
+    osHostname(),
+    Date.now(),
+    runners
+  )
   if (adapters.length === 0) {
     console.log(dim('  adapters  none installed'))
   } else {
@@ -148,7 +173,6 @@ export function printStatusExtras(
   }
 
   console.log('')
-  const runners = runnerStatusRows(engine, localRunner, pairedAdapters)
   if (runners.length === 0) {
     const detail = engine.reachable
       ? 'none registered'
@@ -156,11 +180,6 @@ export function printStatusExtras(
     console.log(`  ${'runner'.padEnd(9)} ${dim(detail)}`)
   } else {
     console.log(renderTable(runners, runnerColumns()))
-    for (const row of runners) {
-      if (!row.workspaces || row.workspaces.length <= 1) continue
-      console.log(dim(`  ${row.key}`))
-      for (const workspace of row.workspaces) console.log(dim(`    ${workspace}`))
-    }
     if (!engine.reachable) {
       console.log(
         dim(`  runner registrations could not be read (${engine.error ?? 'engine unreachable'})`)
@@ -185,13 +204,19 @@ function adapterColumns(): Column<AdapterStatusRow>[] {
       value: (row) => uptimeCell(row.uptimeMs),
       align: 'right',
     },
+    { header: 'RUNNER', value: (row) => runnerStateCell(row.runner) },
+    {
+      header: 'WORKSPACES',
+      value: (row) => (row.workspaces === undefined ? '-' : String(row.workspaces)),
+      align: 'right',
+    },
   ]
 }
 
 function runnerColumns(): Column<RunnerStatusRow>[] {
   return [
     { header: 'RUNNER', value: (row) => bold(row.kind) },
-    { header: 'STATE', value: (row) => runnerState(row.state) },
+    { header: 'STATE', value: (row) => runnerStateCell(row.state) },
     { header: 'RUNTIME', value: (row) => row.runtime },
     { header: 'VERSION', value: (row) => row.version },
     { header: 'PLATFORM', value: (row) => row.platform },
@@ -201,7 +226,7 @@ function runnerColumns(): Column<RunnerStatusRow>[] {
       value: (row) => uptimeCell(row.uptimeMs),
       align: 'right',
     },
-    { header: 'WORKSPACE', value: (row) => row.workspace },
+    { header: 'WORKSPACES', value: (row) => String(row.workspaceCount), align: 'right' },
   ]
 }
 
@@ -222,6 +247,7 @@ function runnerGroupRow(
     kind,
     workspace: workspaces.length === 1 ? workspaces[0] : `${workspaces.length} workspaces`,
     workspaces,
+    workspaceCount: workspaces.length,
     version: first.version ?? adapter?.version ?? '-',
     platform: first.platform ?? platformLabel(adapter?.host) ?? '-',
     runtime: runnerRuntime(first.machine, localHost, adapter),
@@ -229,13 +255,6 @@ function runnerGroupRow(
     ...(pid !== undefined ? { pid } : {}),
     ...(first.uptimeMs !== null ? { uptimeMs: first.uptimeMs } : {}),
   }
-}
-
-function runnerState(state: RunnerState): string {
-  if (state === 'live') return `${green(symbols.dot)} ${green('live')}`
-  if (state === 'stale') return `${yellow(symbols.dot)} ${yellow('stale')}`
-  if (state === 'stopped') return stateLabel('stopped')
-  return `${green(symbols.dot)} ${green('running')}`
 }
 
 function runnerOwner(runner: RunnerSnapshot, paired: readonly PairedAdapterStatus[]): string {

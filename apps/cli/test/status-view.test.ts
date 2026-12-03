@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { ServiceStatus } from '../src/service/lifecycle.ts'
-import { endpointNote, mismatchNote, statusColumns } from '../src/service/status-view.ts'
+import {
+  endpointNote,
+  mismatchNote,
+  runnerStateCell,
+  statusColumns,
+} from '../src/service/status-view.ts'
 import { applyColorChoice } from '../src/ui/color.ts'
 import { renderTable } from '../src/ui/table.ts'
 
@@ -65,6 +70,23 @@ describe('status columns', () => {
     expect(row).toContain('0.1.0-dev+abc1234')
     expect(row).not.toContain('0.1.0-dev+abc1234*')
     expect(mismatchNote([service({ version: dev.version, protocol: 4 })], dev)).toBeUndefined()
+  })
+
+  it('shows the shared runner state on the hub row only', () => {
+    const table = renderTable(
+      [service({ name: 'hub' }), service({ name: 'engine' })],
+      statusColumns(expected, 'live')
+    )
+    const [header, hub, engine] = table.split('\n')
+    expect(header).toContain('RUNNER')
+    expect(hub).toMatch(/\slive\s*$/)
+    expect(engine).toMatch(/\s-\s*$/)
+  })
+
+  it('leaves the runner column blank without a shared runner', () => {
+    const row = renderTable([service()], statusColumns(expected)).split('\n')[1]
+    expect(row).toMatch(/\s-\s*$/)
+    expect(runnerStateCell(undefined)).toBe('-')
   })
 })
 

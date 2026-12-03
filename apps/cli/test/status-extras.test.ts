@@ -134,6 +134,45 @@ describe('adapterStatusRows', () => {
     )
     expect(rows[0]).toMatchObject({ pid: 123, uptimeMs: 6_000 })
   })
+
+  it('shows the runner state and workspace count for the adapter machine', () => {
+    const paired = [pairedAdapter({ host: { hostname: 'hub', platform: 'linux', arch: 'x64' } })]
+    const runnerRows = runnerStatusRows(
+      report([
+        runner({
+          id: 'clara-runner-opencode-hub-123:a',
+          runnerId: 'clara-runner-opencode-hub-123',
+          workspace: '/work/a',
+        }),
+        runner({
+          id: 'clara-runner-opencode-hub-123:b',
+          runnerId: 'clara-runner-opencode-hub-123',
+          workspace: '/work/b',
+        }),
+      ]),
+      { running: false },
+      paired,
+      'hub'
+    )
+    const rows = adapterStatusRows([], paired, 'hub', 10_000, runnerRows)
+    expect(rows[0]).toMatchObject({ runtime: 'host', runner: 'live', workspaces: 2 })
+  })
+
+  it('shows a stale runner and leaves a missing runner undefined', () => {
+    const paired = [pairedAdapter({ host: { hostname: 'hub', platform: 'linux', arch: 'x64' } })]
+    const stale = runnerStatusRows(
+      report([runner({ live: false })]),
+      { running: false },
+      paired,
+      'hub'
+    )
+    const rows = adapterStatusRows([], paired, 'hub', 10_000, stale)
+    expect(rows[0]).toMatchObject({ runner: 'stale', workspaces: 1 })
+
+    const none = adapterStatusRows([], paired, 'hub', 10_000, [])
+    expect(none[0]?.runner).toBeUndefined()
+    expect(none[0]?.workspaces).toBeUndefined()
+  })
 })
 
 describe('runnerStatusRows', () => {
@@ -198,6 +237,7 @@ describe('runnerStatusRows', () => {
       key: 'clara-runner-host-1234',
       workspace: '2 workspaces',
       workspaces: ['/work/a', '/work/b'],
+      workspaceCount: 2,
       state: 'live',
       pid: 1234,
     })
@@ -293,7 +333,8 @@ describe('runnerStatusRows', () => {
         key: 'shared',
         kind: 'shared',
         workspace: '/workspace/clara',
-        workspaces: [],
+        workspaces: ['/workspace/clara'],
+        workspaceCount: 1,
         version: '0.1.0-cli',
         platform: `${process.platform}-${process.arch}`,
         runtime: 'host',
@@ -332,6 +373,7 @@ describe('runnerStatusRows', () => {
         kind: 'shared',
         workspace: '/workspace/clara',
         workspaces: ['/workspace/clara'],
+        workspaceCount: 1,
         version: '0.1.0-engine',
         platform: 'linux-x64',
         runtime: 'host',
