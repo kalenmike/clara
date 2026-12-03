@@ -286,6 +286,8 @@ export function useSwitchModel(sessionID: string) {
       client!.session.switchModel({ sessionID, model }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
+      // New threads inherit the newest model for their harness.
+      void queryClient.invalidateQueries({ queryKey: ['sessions'] })
     },
   })
 }
