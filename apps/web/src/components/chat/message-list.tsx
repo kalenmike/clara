@@ -162,7 +162,14 @@ export function MessageList({
       return
     }
 
-    const target = stepMessageIndex(items, current, direction)
+    // A long newest message starts above the viewport at the bottom of the
+    // thread. Treat its cut-off header as the step target so the first press
+    // reveals it instead of jumping to the previous message.
+    const element = parentRef.current
+    const row = virtualizer.getVirtualItems().find((item) => item.index === current)
+    const topVisible = !element || !row || row.start >= element.scrollTop - 1
+
+    const target = stepMessageIndex(items, current, direction, topVisible)
     if (target === null) {
       if (direction === 'down') scrollToEnd()
       else scrollToTop()

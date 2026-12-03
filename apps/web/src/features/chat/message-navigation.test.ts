@@ -37,6 +37,23 @@ describe('stepMessageIndex', () => {
     expect(stepMessageIndex(items, 2, 'up')).toBe(0)
   })
 
+  it('aligns a message cut off at the top edge before stepping back', () => {
+    expect(stepMessageIndex(items, 4, 'up', false)).toBe(4)
+    expect(stepMessageIndex(items, 2, 'up', false)).toBe(2)
+  })
+
+  it('steps past a message whose top is already visible', () => {
+    expect(stepMessageIndex(items, 4, 'up', true)).toBe(2)
+  })
+
+  it('skips a cut-off non-message row instead of aligning it', () => {
+    expect(stepMessageIndex(items, 3, 'up', false)).toBe(2)
+  })
+
+  it('ignores top visibility when stepping down', () => {
+    expect(stepMessageIndex(items, 2, 'down', false)).toBe(4)
+  })
+
   it('returns null when no message remains in the direction', () => {
     expect(stepMessageIndex(items, 4, 'down')).toBeNull()
     expect(stepMessageIndex(items, 0, 'up')).toBeNull()
