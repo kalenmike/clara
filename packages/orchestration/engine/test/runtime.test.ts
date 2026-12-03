@@ -50,6 +50,21 @@ describe('adapter registration', () => {
       version: '0.1.0-dev+abc1234',
     })
   })
+
+  it('stores the shared runner id so one process can serve several workspaces', () => {
+    const row = runtime.registerAdapter({
+      harness: 'clara-runner',
+      runner_id: 'runner-process-1',
+      role: 'runner',
+      workspace,
+      capabilities: ['script'],
+    })
+
+    expect(row.runner_id).toBe('runner-process-1')
+    expect(runtime.adapters().find((adapter) => adapter.id === row.id)?.runner_id).toBe(
+      'runner-process-1'
+    )
+  })
 })
 
 function budgetRuntime(options: { attempts: number; onExhausted: 'keep' | 'fail' }) {

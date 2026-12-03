@@ -28,6 +28,8 @@ type RunnerStatusRow = {
   key: string
   kind: string
   workspace: string
+  /** Every workspace served by this runner process. */
+  workspaces?: string[]
   version: string
   platform: string
   runtime: string
@@ -91,17 +93,23 @@ export function runnerStatusRows(
   sharedVersion = version(),
   nowMs = Date.now()
 ): RunnerStatusRow[] {
-  const rows: RunnerStatusRow[] = engine.runners.map((runner) =>
-    runnerRow(runner, paired, localHost)
+  const groups = new Map<string, RunnerSnapshot[]>()
+  for (const runner of engine.runners) {
+    const list = groups.get(runner.runnerId) ?? []
+    list.push(runner)
+    groups.set(runner.runnerId, list)
+  }
+  const rows: RunnerStatusRow[] = [...groups].map(([runnerId, runners]) =>
+    runnerGroupRow(runnerId, runners, paired, localHost)
   )
 
   const shared = local.running
     ? engine.runners.find(
-        (runner) => local.pid !== undefined && runner.id.endsWith(`-${local.pid}`)
+        (runner) => local.pid !== undefined && runner.runnerId.endsWith(`-${local.pid}`)
       )
     : undefined
   if (shared) {
-    const index = rows.findIndex((row) => row.key === shared.id)
+    const index = rows.findIndex((row) => row.key === shared.runnerId)
     if (index >= 0) rows.splice(index, 1)
   }
 
@@ -109,6 +117,7 @@ export function runnerStatusRows(
     key: 'shared',
     kind: 'shared',
     workspace: local.workspace ?? shared?.workspace ?? '-',
+    workspaces: shared ? [shared.workspace] : [],
     version: shared?.version ?? sharedVersion,
     platform: shared?.platform ?? `${process.platform}-${process.arch}`,
     runtime: 'host',
@@ -147,6 +156,11 @@ export function printStatusExtras(
     console.log(`  ${'runner'.padEnd(9)} ${dim(detail)}`)
   } else {
     console.log(renderTable(runners, runnerColumns()))
+    for (const row of runners) {
+      if (!row.workspaces || row.workspaces.length <= 1) continue
+      console.log(dim(`  ${row.key}`))
+      for (const workspace of row.workspaces) console.log(dim(`    ${workspace}`))
+    }
     if (!engine.reachable) {
       console.log(
         dim(`  runner registrations could not be read (${engine.error ?? 'engine unreachable'})`)
@@ -191,24 +205,29 @@ function runnerColumns(): Column<RunnerStatusRow>[] {
   ]
 }
 
-function runnerRow(
-  runner: RunnerSnapshot,
+function runnerGroupRow(
+  runnerId: string,
+  runners: readonly RunnerSnapshot[],
   paired: readonly PairedAdapterStatus[],
   localHost: string
 ): RunnerStatusRow {
-  const kind = runnerOwner(runner, paired)
-  const adapter = matchingAdapter(kind, runner.machine, paired)
-  const pid = runnerPid(runner.id)
+  const first = runners[0]
+  if (!first) throw new Error('a runner group needs at least one registration')
+  const kind = runnerOwner(first, paired)
+  const adapter = matchingAdapter(kind, first.machine, paired)
+  const pid = runnerPid(runnerId)
+  const workspaces = runners.map((runner) => runner.workspace)
   return {
-    key: runner.id,
+    key: runnerId,
     kind,
-    workspace: runner.workspace,
-    version: runner.version ?? adapter?.version ?? '-',
-    platform: runner.platform ?? platformLabel(adapter?.host) ?? '-',
-    runtime: runnerRuntime(runner.machine, localHost, adapter),
-    state: runner.live ? 'live' : 'stale',
+    workspace: workspaces.length === 1 ? workspaces[0] : `${workspaces.length} workspaces`,
+    workspaces,
+    version: first.version ?? adapter?.version ?? '-',
+    platform: first.platform ?? platformLabel(adapter?.host) ?? '-',
+    runtime: runnerRuntime(first.machine, localHost, adapter),
+    state: runners.some((runner) => runner.live) ? 'live' : 'stale',
     ...(pid !== undefined ? { pid } : {}),
-    ...(runner.uptimeMs !== null ? { uptimeMs: runner.uptimeMs } : {}),
+    ...(first.uptimeMs !== null ? { uptimeMs: first.uptimeMs } : {}),
   }
 }
 

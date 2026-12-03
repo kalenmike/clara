@@ -28,8 +28,10 @@ function pairedAdapter(overrides: Partial<PairedAdapterStatus> = {}): PairedAdap
 }
 
 function runner(overrides: Partial<RunnerSnapshot> = {}): RunnerSnapshot {
+  const id = overrides.id ?? 'clara-runner-opencode-hub-123'
   return {
-    id: 'clara-runner-opencode-hub-123',
+    id,
+    runnerId: overrides.runnerId ?? id,
     harness: 'opencode',
     machine: 'hub',
     workspace: '/workspace/clara',
@@ -170,6 +172,37 @@ describe('runnerStatusRows', () => {
     expect(rows[2]).toMatchObject({ key: 'shared', kind: 'shared', state: 'stopped' })
   })
 
+  it('groups per-workspace registrations from one runner process', () => {
+    const rows = runnerStatusRows(
+      report([
+        runner({
+          id: 'clara-runner-host-1234:aaaa',
+          runnerId: 'clara-runner-host-1234',
+          workspace: '/work/a',
+          uptimeMs: 10_000,
+        }),
+        runner({
+          id: 'clara-runner-host-1234:bbbb',
+          runnerId: 'clara-runner-host-1234',
+          workspace: '/work/b',
+          uptimeMs: 10_000,
+        }),
+      ]),
+      { running: false },
+      [],
+      'hub'
+    )
+
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toMatchObject({
+      key: 'clara-runner-host-1234',
+      workspace: '2 workspaces',
+      workspaces: ['/work/a', '/work/b'],
+      state: 'live',
+      pid: 1234,
+    })
+  })
+
   it('correlates a legacy runner with its paired adapter', () => {
     const rows = runnerStatusRows(
       report([
@@ -260,6 +293,7 @@ describe('runnerStatusRows', () => {
         key: 'shared',
         kind: 'shared',
         workspace: '/workspace/clara',
+        workspaces: [],
         version: '0.1.0-cli',
         platform: `${process.platform}-${process.arch}`,
         runtime: 'host',
@@ -297,6 +331,7 @@ describe('runnerStatusRows', () => {
         key: 'shared',
         kind: 'shared',
         workspace: '/workspace/clara',
+        workspaces: ['/workspace/clara'],
         version: '0.1.0-engine',
         platform: 'linux-x64',
         runtime: 'host',

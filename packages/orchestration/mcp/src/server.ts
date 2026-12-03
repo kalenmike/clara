@@ -325,6 +325,7 @@ export function createClaraServer(backend: ClaraBackend, version = '0.1.0'): Mcp
       description: 'Register a strict-enforcement adapter for a workspace.',
       inputSchema: {
         harness: z.string().min(1),
+        runner_id: z.string().nullable().optional(),
         role: z.enum(['harness', 'runner']).optional(),
         machine: z.string().nullable().optional(),
         labels: z.array(z.string()).optional(),

@@ -182,16 +182,30 @@ export async function runRunnerStatus(args: readonly string[]): Promise<number> 
     console.log(`runners:   ${dim('none registered')}`)
   } else {
     console.log('runners:')
+    const groups = new Map<string, typeof engine.runners>()
     for (const runner of engine.runners) {
-      const state = runner.live
-        ? green(`live  ${formatDuration(runner.ageMs)}`)
-        : yellow(`stale ${formatDuration(runner.ageMs)}`)
-      const platform = runner.platform ? `  ${runner.platform}` : ''
-      const machine = runner.machine ? ` @${runner.machine}` : ''
-      const version = runner.version ? `  ${runner.version}` : ''
-      console.log(
-        `  ${state}  ${runner.workspace}${platform}${machine}${version}  ${dim(runner.id)}`
-      )
+      const list = groups.get(runner.runnerId) ?? []
+      list.push(runner)
+      groups.set(runner.runnerId, list)
+    }
+    for (const [runnerId, runners] of groups) {
+      const first = runners[0]
+      if (!first) continue
+      const live = runners.some((runner) => runner.live)
+      const age = Math.max(...runners.map((runner) => runner.ageMs))
+      const state = live
+        ? green(`live  ${formatDuration(age)}`)
+        : yellow(`stale ${formatDuration(age)}`)
+      const platform = first.platform ? `  ${first.platform}` : ''
+      const machine = first.machine ? ` @${first.machine}` : ''
+      const version = first.version ? `  ${first.version}` : ''
+      const workspace = runners.length === 1 ? first.workspace : `${runners.length} workspaces`
+      console.log(`  ${state}  ${workspace}${platform}${machine}${version}  ${dim(runnerId)}`)
+      if (runners.length > 1) {
+        for (const runner of runners) {
+          console.log(dim(`      ${runner.workspace}${runner.live ? '' : ' (stale)'}`))
+        }
+      }
     }
   }
   console.log(

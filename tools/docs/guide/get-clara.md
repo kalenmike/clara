@@ -169,8 +169,8 @@ well. Adapter search, install, start, stop, logs, and upgrades remain local.
 ## Run scripts
 
 Scripts run in a runner on the machine that owns the workspace. The adapter
-daemon supervises one runner per workspace there, and the Clara command runs
-the runner for the hub host.
+daemon supervises one runner per machine there, serving every workspace, and
+the Clara command runs the runner for the hub host.
 
 ```bash
 clara runner start --workspace ~/src/clara
@@ -180,10 +180,12 @@ clara runner stop
 ```
 
 The runner connects to the local engine and executes pipeline scripts in the
-workspace you name. `clara runner status [--workspace <path>]` lists the
-runners the engine currently knows about, live or stale, including the runners
-adapter daemons supervise. A harness machine without the Clara command uses
-`clara-adapter-<kind> runner status|start|stop`.
+workspace you name. `clara runner status [--workspace <path>]` groups the
+runners the engine currently knows about by process, live or stale, including
+the machine runner an adapter daemon supervises. A harness machine without the
+Clara command uses `clara-adapter-<kind> runner status|start|stop`; there,
+`stop --workspace <path>` keeps that workspace stopped across reconciles, and
+`stop` without a workspace turns off automatic discovery.
 
 ## Update
 

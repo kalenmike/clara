@@ -23,6 +23,7 @@ export interface Runner {
 export function createRunner(config: RunnerConfig): Runner {
   const workspace = config.workspace
   const id = config.id ?? `clara-runner-${hostname()}-${process.pid}`
+  const runnerId = config.runnerId ?? id
   const machine = config.machine ?? hostname()
   const harness = config.harness ?? 'clara-runner'
   const platform = config.platform ?? `${process.platform}-${process.arch}`
@@ -33,6 +34,7 @@ export function createRunner(config: RunnerConfig): Runner {
   const concurrency = Math.max(1, config.concurrency ?? DEFAULT_CONCURRENCY)
   const heartbeatMs = config.heartbeatMs ?? DEFAULT_HEARTBEAT_MS
   const pollMs = config.pollMs ?? DEFAULT_POLL_MS
+  const idlePollMs = config.idlePollMs ?? pollMs
   const adapterHeartbeatMs = config.adapterHeartbeatMs ?? DEFAULT_ADAPTER_HEARTBEAT_MS
   const logger = config.logger ?? console
   const client = new RunnerClient(config)
@@ -52,6 +54,7 @@ export function createRunner(config: RunnerConfig): Runner {
     try {
       await client.register({
         id,
+        runnerId,
         harness,
         machine,
         labels,
@@ -109,7 +112,7 @@ export function createRunner(config: RunnerConfig): Runner {
       const orders = await client.workNext({
         workspace,
         capabilities,
-        runner: { id, labels, machine },
+        runner: { id: runnerId, labels, machine },
         limit: capacity,
       })
       const running = orders.map((order) => run(order))
@@ -124,6 +127,17 @@ export function createRunner(config: RunnerConfig): Runner {
     }
   }
 
+  const schedule = (delay: number): void => {
+    if (stopped) return
+    pollTimer = setTimeout(async () => {
+      const claimed = await poll()
+      // Poll quickly while a workspace is busy so a freed slot is not idle,
+      // and back off once every workspace is quiet.
+      schedule(claimed > 0 || active > 0 ? pollMs : idlePollMs)
+    }, delay)
+    pollTimer.unref?.()
+  }
+
   return {
     id,
     workspace,
@@ -134,14 +148,13 @@ export function createRunner(config: RunnerConfig): Runner {
       stopped = false
       await register()
       adapterTimer = setInterval(() => void heartbeatAdapter(), adapterHeartbeatMs)
-      pollTimer = setInterval(() => void poll(), pollMs)
-      void poll()
+      schedule(0)
     },
 
     async stop(): Promise<void> {
       stopped = true
       started = false
-      if (pollTimer) clearInterval(pollTimer)
+      if (pollTimer) clearTimeout(pollTimer)
       if (adapterTimer) clearInterval(adapterTimer)
       pollTimer = undefined
       adapterTimer = undefined

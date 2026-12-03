@@ -49,8 +49,9 @@ clara adapter install opencode
 ```
 
 The command links the OpenCode plugin and installs the `Clara` agent on the
-machine that runs OpenCode. That adapter also runs the script runners for its
-own machine: exactly one runner per workspace, supervised by the adapter. The
+machine that runs OpenCode. That adapter also runs the script runner for its
+own machine: exactly one process serving every workspace, supervised by the
+adapter. The
 engine and its run state stay on the hub host. A panel install does this
 automatically and does not need an environment variable.
 
