@@ -157,7 +157,7 @@ function SettingsScreen() {
         <DropdownMenuTrigger asChild>
           <Button
             variant="outline"
-            className="w-full justify-between lg:hidden"
+            className="w-full justify-between sm:hidden"
             aria-label={`Settings section: ${activeTab.label}`}
           >
             {activeTab.label}
@@ -192,7 +192,7 @@ function SettingsScreen() {
       >
         <TabsList
           aria-label="Settings sections"
-          className="hidden lg:sticky lg:top-6 lg:flex lg:w-48 lg:shrink-0 lg:flex-col lg:items-stretch lg:self-start"
+          className="hidden sm:sticky sm:top-6 sm:flex sm:w-40 sm:shrink-0 sm:flex-col sm:items-stretch sm:self-start lg:w-48"
         >
           {tabs.map((item) => (
             <TabsTrigger key={item.value} value={item.value}>
