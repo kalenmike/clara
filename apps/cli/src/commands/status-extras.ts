@@ -1,8 +1,20 @@
 import { hostname as osHostname } from 'node:os'
 import type { PairedAdapterStatus } from '@clara/hub-server/status'
-import type { RunnerSnapshot } from '@clara/runner'
+import {
+  deviceLogPath,
+  liveConsumers,
+  readDeviceLock,
+  readDisabled,
+  readManagedRunner,
+  type DeviceLock,
+  type ManagedRunner,
+  type RunnerConsumer,
+  type RunnerSnapshot,
+} from '@clara/runner'
 import type { AdapterListEntry } from './adapters.ts'
-import type { EngineRunnerReport, RunnerProcess } from '../state/runner.ts'
+import type { ClaraPaths } from '../paths.ts'
+import { readHubRunnerControl, type HubRunnerControl } from '../runner/hub-control.ts'
+import type { EngineRunnerReport } from '../state/runner.ts'
 import { version } from '../version.ts'
 import { bold, dim } from '../ui/color.ts'
 import { formatDuration, stateLabel } from '../ui/index.ts'
@@ -20,26 +32,58 @@ type AdapterStatusRow = {
   state: AdapterState
   pid?: number
   uptimeMs?: number
-  /** State of the runner serving this adapter's machine. */
-  runner?: RunnerStateKind
-  /** Number of workspaces the runner serves. */
-  workspaces?: number
 }
 
-type RunnerStatusRow = {
+export type DeviceStatusRow = {
   key: string
-  kind: string
-  workspace: string
-  /** Every workspace served by this runner process. */
-  workspaces?: string[]
-  /** Number of workspaces shown in the status table. */
-  workspaceCount: number
-  version: string
-  platform: string
+  device: string
   runtime: string
-  state: RunnerStateKind
+  runner?: RunnerStateKind
+  workspaces?: number
+  version?: string
+  platform?: string
   pid?: number
   uptimeMs?: number
+}
+
+/** Local device state gathered by the command that runs `status`. */
+export type LocalDeviceStatus = {
+  host: string
+  managed?: { pid: number; startedAt: number; workspaces: string[] }
+  consumers: readonly RunnerConsumer[]
+  hubEnabled: boolean
+  engineReachable: boolean
+}
+
+/** Device, consumer, and hub control fields shared by every `status --json` role. */
+export function statusDeviceJson(
+  engine: EngineRunnerReport,
+  paired: readonly PairedAdapterStatus[],
+  local: LocalDeviceStatus,
+  paths: ClaraPaths,
+  env: NodeJS.ProcessEnv = process.env
+): {
+  devices: DeviceStatusRow[]
+  consumers: RunnerConsumer[]
+  device: {
+    managed: ManagedRunner | null
+    lock: DeviceLock | null
+    disabled: string[]
+    log: string
+  }
+  hub: HubRunnerControl
+} {
+  return {
+    devices: deviceStatusRows(engine, paired, local),
+    consumers: liveConsumers(env),
+    device: {
+      managed: readManagedRunner(env) ?? null,
+      lock: readDeviceLock(env) ?? null,
+      disabled: readDisabled(env),
+      log: deviceLogPath(env),
+    },
+    hub: readHubRunnerControl(paths, env),
+  }
 }
 
 /** Pair every adapter the hub knows with local installs it does not cover. */
@@ -47,8 +91,7 @@ export function adapterStatusRows(
   local: readonly AdapterListEntry[],
   paired: readonly PairedAdapterStatus[],
   localHost = osHostname(),
-  nowMs = Date.now(),
-  runners: readonly RunnerStatusRow[] = []
+  nowMs = Date.now()
 ): AdapterStatusRow[] {
   const rows: AdapterStatusRow[] = paired.map((adapter) => {
     const match = local.find(
@@ -86,104 +129,154 @@ export function adapterStatusRows(
     })
   }
 
-  const machineRunners = runners.filter((runner) => runner.kind !== 'shared')
-  for (const row of rows) {
-    const matched = machineRunners.filter((runner) => runner.runtime === row.runtime)
-    if (matched.length === 0) continue
-    row.runner = matched.some((runner) => runner.state === 'live') ? 'live' : 'stale'
-    row.workspaces = new Set(
-      matched.flatMap((runner) => runner.workspaces ?? [runner.workspace])
-    ).size
-  }
-
-  const shared = runners.find((runner) => runner.key === 'shared')
-  if (shared) rows.push(sharedAdapterRow(shared))
-
   return rows.sort((a, b) => a.kind.localeCompare(b.kind) || a.runtime.localeCompare(b.runtime))
 }
 
-/** The packaged hub-host runner belongs in the adapter table, not a separate table. */
-function sharedAdapterRow(row: RunnerStatusRow): AdapterStatusRow {
-  return {
-    key: 'shared',
-    kind: 'shared',
-    version: row.version,
-    platform: row.platform,
-    runtime: 'host',
-    state: row.state === 'stopped' ? 'stopped' : 'running',
-    ...(row.pid !== undefined ? { pid: row.pid } : {}),
-    ...(row.uptimeMs !== undefined ? { uptimeMs: row.uptimeMs } : {}),
-    runner: row.state,
-    workspaces: row.workspaceCount,
+/** One row per device, merging runner registrations, adapter pairings, and this host. */
+export function deviceStatusRows(
+  engine: EngineRunnerReport,
+  paired: readonly PairedAdapterStatus[],
+  local: LocalDeviceStatus,
+  nowMs = Date.now()
+): DeviceStatusRow[] {
+  const groups = groupRunnersByMachine(engine.runners)
+  const rows = new Map<string, DeviceStatusRow>()
+  const attached = new Set<string>()
+
+  addRunnerRows(rows, attached, groups, paired, local.host)
+  addLocalRow(rows, attached, groups.get(local.host) ?? [], paired, local, nowMs)
+  addAdapterRows(rows, attached, paired, local.host)
+
+  return [...rows.values()].sort(
+    (a, b) => a.device.localeCompare(b.device) || a.key.localeCompare(b.key)
+  )
+}
+
+function addRunnerRows(
+  rows: Map<string, DeviceStatusRow>,
+  attached: Set<string>,
+  groups: Map<string, RunnerSnapshot[]>,
+  paired: readonly PairedAdapterStatus[],
+  localHost: string
+): void {
+  for (const [machine, runners] of groups) {
+    if (machine === localHost) continue
+    const display = runners.find((runner) => runner.live) ?? runners[0]
+    if (!display) continue
+    const hostAdapters = paired.filter((adapter) => adapter.host?.hostname === machine)
+    const matched = matchingAdapters(display, paired)
+    for (const adapter of [...matched, ...hostAdapters]) attached.add(adapter.id)
+    const fallback =
+      matched.find((adapter) => adapter.online) ??
+      matched[0] ??
+      hostAdapters.find((adapter) => adapter.online) ??
+      hostAdapters[0]
+    const runtimeAdapter = hostAdapters.find((adapter) => adapter.host?.container) ?? fallback
+    const pid = runnerPid(display.runnerId)
+    const device = machine || 'unknown'
+    const displayVersion = display.version ?? fallback?.version
+    const displayPlatform = display.platform ?? platformLabel(fallback?.host)
+    const uptimeMs = Math.max(...runners.map((runner) => runner.uptimeMs ?? 0))
+    rows.set(device, {
+      key: device,
+      device,
+      runtime: runnerRuntime(machine, localHost, runtimeAdapter),
+      runner: runners.some((runner) => runner.live) ? 'live' : 'stale',
+      workspaces: new Set(runners.map((runner) => runner.workspace)).size,
+      ...(displayVersion ? { version: displayVersion } : {}),
+      ...(displayPlatform ? { platform: displayPlatform } : {}),
+      ...(pid !== undefined ? { pid } : {}),
+      ...(uptimeMs > 0 ? { uptimeMs } : {}),
+    })
   }
 }
 
-/** One row per live or stale runner registration, plus the local shared runner. */
-export function runnerStatusRows(
-  engine: EngineRunnerReport,
-  local: RunnerProcess,
-  paired: readonly PairedAdapterStatus[] = [],
-  localHost = osHostname(),
-  sharedVersion = version(),
-  nowMs = Date.now()
-): RunnerStatusRow[] {
-  const groups = new Map<string, RunnerSnapshot[]>()
-  for (const runner of engine.runners) {
-    const list = groups.get(runner.runnerId) ?? []
-    list.push(runner)
-    groups.set(runner.runnerId, list)
-  }
-  const rows: RunnerStatusRow[] = [...groups].map(([runnerId, runners]) =>
-    runnerGroupRow(runnerId, runners, paired, localHost)
-  )
-
-  const shared = local.running
-    ? engine.runners.find(
-        (runner) => local.pid !== undefined && runner.runnerId.endsWith(`-${local.pid}`)
-      )
-    : undefined
-  if (shared) {
-    const index = rows.findIndex((row) => row.key === shared.runnerId)
-    if (index >= 0) rows.splice(index, 1)
-  }
-
-  const sharedWorkspaces = shared ? [shared.workspace] : local.workspace ? [local.workspace] : []
-  rows.push({
-    key: 'shared',
-    kind: 'shared',
-    workspace: local.workspace ?? shared?.workspace ?? '-',
-    workspaces: sharedWorkspaces,
-    workspaceCount: sharedWorkspaces.length,
-    version: shared?.version ?? sharedVersion,
-    platform: shared?.platform ?? `${process.platform}-${process.arch}`,
+function addLocalRow(
+  rows: Map<string, DeviceStatusRow>,
+  attached: Set<string>,
+  group: readonly RunnerSnapshot[],
+  paired: readonly PairedAdapterStatus[],
+  local: LocalDeviceStatus,
+  nowMs: number
+): void {
+  const localAdapters = paired.filter((adapter) => adapter.host?.hostname === local.host)
+  for (const adapter of localAdapters) attached.add(adapter.id)
+  const display = group.find((runner) => runner.live) ?? group[0]
+  const fallback = localAdapters.find((adapter) => adapter.online) ?? localAdapters[0]
+  const active =
+    (local.hubEnabled && local.engineReachable) ||
+    local.consumers.some((consumer) => consumer.kind === 'adapter') ||
+    localAdapters.some((adapter) => adapter.online)
+  const managed = local.managed
+  const runner: RunnerStateKind | undefined = managed ? 'live' : active ? 'stopped' : undefined
+  const localVersion = display?.version ?? fallback?.version ?? version()
+  const localPlatform =
+    display?.platform ?? platformLabel(fallback?.host) ?? `${process.platform}-${process.arch}`
+  rows.set(local.host, {
+    key: local.host,
+    device: local.host,
     runtime: 'host',
-    state: !local.running ? 'stopped' : shared ? (shared.live ? 'live' : 'stale') : 'running',
-    ...(local.pid !== undefined ? { pid: local.pid } : {}),
-    ...(local.startedAt
-      ? { uptimeMs: Math.max(0, nowMs - local.startedAt) }
-      : shared?.uptimeMs !== null && shared?.uptimeMs !== undefined
-        ? { uptimeMs: shared.uptimeMs }
-        : {}),
+    ...(runner ? { runner } : {}),
+    ...(managed
+      ? {
+          workspaces:
+            group.length > 0
+              ? new Set(group.map((entry) => entry.workspace)).size
+              : managed.workspaces.length,
+        }
+      : {}),
+    ...(runner === 'live'
+      ? {
+          ...(localVersion ? { version: localVersion } : {}),
+          ...(localPlatform ? { platform: localPlatform } : {}),
+        }
+      : {}),
+    ...(managed ? { pid: managed.pid } : {}),
+    ...(managed && managed.startedAt > 0
+      ? { uptimeMs: Math.max(0, nowMs - managed.startedAt) }
+      : {}),
   })
+}
 
-  return rows
+function addAdapterRows(
+  rows: Map<string, DeviceStatusRow>,
+  attached: Set<string>,
+  paired: readonly PairedAdapterStatus[],
+  localHost: string
+): void {
+  for (const adapter of paired) {
+    if (attached.has(adapter.id)) continue
+    const key = pairedDeviceKey(adapter)
+    if (rows.has(key)) continue
+    const deviceAdapters = paired.filter(
+      (entry) => !attached.has(entry.id) && pairedDeviceKey(entry) === key
+    )
+    const primary = deviceAdapters.find((entry) => entry.online) ?? deviceAdapters[0]
+    if (!primary) continue
+    const platform = platformLabel(primary.host)
+    rows.set(key, {
+      key,
+      device: primary.host?.hostname ?? 'unknown',
+      runtime: runnerRuntime(primary.host?.hostname ?? null, localHost, primary),
+      ...(deviceAdapters.some((entry) => entry.online) ? { runner: 'stopped' as const } : {}),
+      ...(primary.version ? { version: primary.version } : {}),
+      ...(platform ? { platform } : {}),
+    })
+  }
 }
 
 export function printStatusExtras(
   localAdapters: readonly AdapterListEntry[],
   pairedAdapters: readonly PairedAdapterStatus[],
-  localRunner: RunnerProcess,
-  engine: EngineRunnerReport
+  engine: EngineRunnerReport,
+  local: LocalDeviceStatus,
+  nowMs = Date.now()
 ): void {
   console.log('')
-  const runners = runnerStatusRows(engine, localRunner, pairedAdapters)
-  const adapters = adapterStatusRows(
-    localAdapters,
-    pairedAdapters,
-    osHostname(),
-    Date.now(),
-    runners
-  )
+  console.log(renderTable(deviceStatusRows(engine, pairedAdapters, local, nowMs), deviceColumns()))
+
+  const adapters = adapterStatusRows(localAdapters, pairedAdapters, local.host, nowMs)
+  console.log('')
   if (adapters.length === 0) {
     console.log(dim('  adapters  none installed'))
   } else {
@@ -195,6 +288,23 @@ export function printStatusExtras(
       dim(`  runner registrations could not be read (${engine.error ?? 'engine unreachable'})`)
     )
   }
+}
+
+function deviceColumns(): Column<DeviceStatusRow>[] {
+  return [
+    { header: 'DEVICE', value: (row) => bold(row.device) },
+    { header: 'RUNTIME', value: (row) => row.runtime },
+    { header: 'RUNNER', value: (row) => runnerStateCell(row.runner) },
+    {
+      header: 'WORKSPACES',
+      value: (row) => (row.workspaces === undefined ? '-' : String(row.workspaces)),
+      align: 'right',
+    },
+    { header: 'VERSION', value: (row) => formatVersion(row.version, version()) },
+    { header: 'PLATFORM', value: (row) => row.platform ?? '-' },
+    { header: 'PID', value: (row) => pidCell(row.pid), align: 'right' },
+    { header: 'UPTIME', value: (row) => uptimeCell(row.uptimeMs), align: 'right' },
+  ]
 }
 
 function adapterColumns(): Column<AdapterStatusRow>[] {
@@ -213,40 +323,41 @@ function adapterColumns(): Column<AdapterStatusRow>[] {
       value: (row) => uptimeCell(row.uptimeMs),
       align: 'right',
     },
-    { header: 'RUNNER', value: (row) => runnerStateCell(row.runner) },
-    {
-      header: 'WORKSPACES',
-      value: (row) => (row.workspaces === undefined ? '-' : String(row.workspaces)),
-      align: 'right',
-    },
   ]
 }
 
-function runnerGroupRow(
-  runnerId: string,
-  runners: readonly RunnerSnapshot[],
-  paired: readonly PairedAdapterStatus[],
-  localHost: string
-): RunnerStatusRow {
-  const first = runners[0]
-  if (!first) throw new Error('a runner group needs at least one registration')
-  const kind = runnerOwner(first, paired)
-  const adapter = matchingAdapter(kind, first.machine, paired)
-  const pid = runnerPid(runnerId)
-  const workspaces = runners.map((runner) => runner.workspace)
-  return {
-    key: runnerId,
-    kind,
-    workspace: workspaces.length === 1 ? workspaces[0] : `${workspaces.length} workspaces`,
-    workspaces,
-    workspaceCount: workspaces.length,
-    version: first.version ?? adapter?.version ?? '-',
-    platform: first.platform ?? platformLabel(adapter?.host) ?? '-',
-    runtime: runnerRuntime(first.machine, localHost, adapter),
-    state: runners.some((runner) => runner.live) ? 'live' : 'stale',
-    ...(pid !== undefined ? { pid } : {}),
-    ...(first.uptimeMs !== null ? { uptimeMs: first.uptimeMs } : {}),
+function groupRunnersByMachine(runners: readonly RunnerSnapshot[]): Map<string, RunnerSnapshot[]> {
+  const groups = new Map<string, RunnerSnapshot[]>()
+  for (const runner of runners) {
+    const machine = runner.machine ?? ''
+    const list = groups.get(machine) ?? []
+    list.push(runner)
+    groups.set(machine, list)
   }
+  return groups
+}
+
+/**
+ * Adapters that belong to a runner's machine. Named hosts match exactly; a
+ * legacy registration without a hostname falls back to the only adapter of the
+ * same kind that also has no hostname.
+ */
+function matchingAdapters(
+  runner: RunnerSnapshot,
+  paired: readonly PairedAdapterStatus[]
+): PairedAdapterStatus[] {
+  const kind = runnerOwner(runner, paired)
+  const byKind = paired.filter((adapter) => adapter.kind === kind)
+  if (runner.machine) {
+    const exact = byKind.filter(
+      (adapter) =>
+        adapter.host?.hostname === runner.machine ||
+        (!adapter.host?.hostname && adapter.host?.container === runner.machine)
+    )
+    if (exact.length > 0) return exact
+  }
+  const unnamed = byKind.filter((adapter) => !adapter.host?.hostname)
+  return unnamed.length === 1 ? unnamed : []
 }
 
 function runnerOwner(runner: RunnerSnapshot, paired: readonly PairedAdapterStatus[]): string {
@@ -255,23 +366,6 @@ function runnerOwner(runner: RunnerSnapshot, paired: readonly PairedAdapterStatu
     paired.find((adapter) => runner.id.startsWith(`clara-runner-${adapter.kind}-`))?.kind ??
     runner.harness
   )
-}
-
-function matchingAdapter(
-  kind: string,
-  machine: string | null,
-  paired: readonly PairedAdapterStatus[]
-): PairedAdapterStatus | undefined {
-  const byKind = paired.filter((adapter) => adapter.kind === kind)
-  const exactOnline = byKind.find(
-    (adapter) => adapter.online && machine !== null && adapter.host?.hostname === machine
-  )
-  if (exactOnline) return exactOnline
-  const exact = byKind.find((adapter) => machine !== null && adapter.host?.hostname === machine)
-  if (exact) return exact
-  const online = byKind.filter((adapter) => adapter.online)
-  if (online.length === 1) return online[0]
-  return byKind.length === 1 ? byKind[0] : undefined
 }
 
 function runnerRuntime(
@@ -295,6 +389,10 @@ function pairedRuntime(host: PairedAdapterStatus['host'], localHost: string): st
 function platformLabel(host: PairedAdapterStatus['host']): string | undefined {
   const value = [host?.platform, host?.arch].filter(Boolean).join('-')
   return value || undefined
+}
+
+function pairedDeviceKey(adapter: PairedAdapterStatus): string {
+  return adapter.host?.hostname ?? 'unknown'
 }
 
 function runnerPid(id: string): number | undefined {

@@ -1,4 +1,5 @@
 import { main as hubMain } from '@clara/hub-server/main'
+import { runMultiRunnerCommand } from '@clara/runner'
 import { resolvePaths } from './paths.ts'
 import { resolvePorts } from './ports.ts'
 import { isServiceName } from './service/specs.ts'
@@ -112,15 +113,15 @@ export const commands: Command[] = [
   },
   {
     name: 'runner',
-    summary: 'Manage the shared script runner',
+    summary: 'Manage the hub device script runner',
     usage:
-      'start [--workspace <path>] [--foreground] | stop | status [--workspace <path>] [--json] | logs [--tail <n>] [--no-follow]',
+      'start [--workspace <path>] [--foreground] | stop [--workspace <path>] | status [--workspace <path>] [--json] | logs [--tail <n>] [--no-follow]',
     options: [
       {
         flags: '--workspace <path>',
-        description: 'workspace to start in, or to filter status to',
+        description: 'workspace to add, disable, or filter status to',
       },
-      { flags: '--foreground', description: 'run the runner in this terminal' },
+      { flags: '--foreground', description: 'run the hub consumer manager in this terminal' },
       { flags: '--json', description: 'machine-readable status' },
       { flags: '--tail <n>', description: 'number of log lines to print first (default 80)' },
       { flags: '--no-follow', description: 'print the log tail and exit' },
@@ -227,8 +228,17 @@ export async function runCli(argv: readonly string[]): Promise<void> {
     process.exitCode = await supervise(args)
     return
   }
+  if (name === '__runner') {
+    await runMultiRunnerCommand(args, { name: 'cli' })
+    return
+  }
+  if (name === '__runner-manager') {
+    const { serveRunnerManager } = await import('./serve/runner-manager.ts')
+    process.exitCode = await serveRunnerManager(resolvePaths())
+    return
+  }
   if (name === '__serve') {
-    process.exitCode = await serve(args[0], args.slice(1))
+    process.exitCode = await serve(args[0])
     return
   }
   if (name === '__hub') {
@@ -261,7 +271,7 @@ async function supervise(args: readonly string[]): Promise<number> {
   return runSupervisor({ services: parsed, paths: resolvePaths(), ports: resolvePorts() })
 }
 
-async function serve(name: string | undefined, extra: readonly string[] = []): Promise<number> {
+async function serve(name: string | undefined): Promise<number> {
   if (name === 'hub') {
     await (await import('./serve/hub.ts')).serveHub()
     return typeof process.exitCode === 'number' ? process.exitCode : 0
@@ -276,10 +286,6 @@ async function serve(name: string | undefined, extra: readonly string[] = []): P
   }
   if (name === 'lab') {
     await (await import('./serve/lab.ts')).serveLab()
-    return typeof process.exitCode === 'number' ? process.exitCode : 0
-  }
-  if (name === 'runner') {
-    await (await import('./serve/runner.ts')).serveRunner(extra)
     return typeof process.exitCode === 'number' ? process.exitCode : 0
   }
   console.error(`unknown service: ${name ?? '(missing)'}`)

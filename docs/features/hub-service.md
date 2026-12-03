@@ -2,10 +2,8 @@
 
 ## Summary
 
-Clara ships the hub two ways: a single `clara-server` executable that runs the
-hub service with its panel embedded, and the packaged `clara` command that runs
-that same hub next to the engine, the Lab service, and the web client. Both use
-the same database, transports, pairing, and adapter routing.
+Clara ships the hub two ways: a single `clara-server` executable that runs the hub service with its panel embedded, and the packaged `clara` command that runs that same hub next to the engine, the Lab service, and the web client.
+Both use the same database, transports, pairing, and adapter routing.
 
 ## User flow
 
@@ -67,15 +65,13 @@ the same database, transports, pairing, and adapter routing.
     directory, and runs the adapter's own installer with a code from the hub.
     The hub issues the code and command but never executes an install; adapter
     setup is off until the owner enables **Network → Adapter setup**.
-11. `clara start` detaches one supervisor that starts engine → Lab → hub → web
-    and restarts crashed children. It also accepts per-service requests: named
-    `start`, `stop`, and `restart` change only those services, bare `start` adds
-    every missing default service, bare `stop` stops the set, and stopping the
-    last service stops the supervisor. `status`/`ps` reads live state and `logs`
-    follows one service.
-12. The hub bridges the Lab; it does not host it. `/v1/lab/*` is forwarded to
-    `CLARA_LAB_URL` with the shared `CLARA_LAB_TOKEN`; the hub holds no engine
-    token and runs no Lab process. `CLARA_LAB_URL=off` disables the bridge.
+11. `clara start` detaches one supervisor that starts engine → Lab → hub → web and restarts crashed children. It also accepts per-service requests: named `start`, `stop`, and `restart` change only those services, bare `start` adds every missing default service, bare `stop` stops the set, and stopping the last service stops the supervisor.
+    `status`/`ps` reads live state and `logs` follows one service.
+12. The hub bridges the Lab; it does not host it. `/v1/lab/*` is forwarded to `CLARA_LAB_URL` with the shared `CLARA_LAB_TOKEN`;
+    the hub holds no engine token and runs no Lab process. `CLARA_LAB_URL=off` disables the bridge.
+13. The hub runner is the engine's companion on the hub device. While the engine is healthy and `hub.json` is enabled, the CLI supervisor publishes the `hub` device consumer; one script-runner child serves the engine workspace plus explicit workspaces and is shared with any adapter consumer on that device.
+    Without a supervisor, `clara runner start` launches the detached `clara __runner-manager` to publish the same consumer. `hub.json` is `{ enabled, workspaces }`; `clara runner stop` disables the consumer until `clara runner start`, and `runner stop --workspace` disables one path instead.
+    The panel's Orchestration switch only starts and stops the engine; the supervisor or manager follows engine health and ensures or releases the hub consumer on its own. A panel-started engine uses the same `runnerWorkspace` as the hub runner.
 
 ## Edge cases
 
@@ -133,13 +129,17 @@ clara start|stop|restart [default|hub|web|engine|lab] [--build]
 clara update [--check|--rollback]
 clara service install|uninstall|status|print
 clara adapter search|install <kind>|list|upgrade|verify|remove
+clara runner start|stop|status|logs
 clara uninstall [--purge]
 ```
 
+- The hub runner commands manage the hub consumer and device state: `start` needs a reachable engine and uses the live supervisor or a detached manager; `stop` makes the hub consumer sticky-disabled and `stop --workspace` adds a device-disabled path; `status` reports the child, consumers, lock, disabled paths, and engine registrations.
 - Default ports: panel `8790`, hub local WebSocket `8788`, engine `8789`, Lab
   `8791`, web `8080`; config `~/.config/clara`, data `~/.local/share/clara`, cache `~/.cache/clara`, each with an environment override.
 - Runtime file: `$XDG_RUNTIME_DIR/clara/runtime.json` on Linux,
   `~/Library/Application Support/Clara/runtime.json` on macOS, `%LOCALAPPDATA%\Clara\runtime.json` on Windows; `CLARA_RUNTIME_FILE` overrides.
+- Device runner: `<data>/clara/runner-managed/{machine.lock,workspaces.json,runner.pid,runner.log,disabled.json,hub.json,hub-manager.pid}`, with one heartbeat file per consumer under `consumers/`;
+  `hub.json` is the hub consumer control and `hub-manager.pid` tracks its detached manager.
 - A release reports its release version; a checkout build reports
   `<package version>-dev+<7-character commit>`. `--json` output is stable and never colored.
 - Build: `pnpm hub:binary` embeds the panel and compiles one executable; `pnpm hub:headless` adds a service definition and install helper under

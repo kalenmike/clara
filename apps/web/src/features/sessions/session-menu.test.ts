@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraSession } from '@clara/api-contract'
-import { sessionMenuEntries } from './session-menu'
+import { sessionBatchMenuEntries, sessionMenuEntries } from './session-menu'
 
 function session(options: { snoozed?: boolean; archived?: boolean } = {}): ClaraSession {
   return {
@@ -44,6 +44,25 @@ describe('sessionMenuEntries', () => {
     expect(sessionMenuEntries(session(), { lowerSingular: 'task' })[0]).toEqual({
       action: 'snooze',
       label: 'Snooze task',
+    })
+  })
+})
+
+describe('sessionBatchMenuEntries', () => {
+  const wording = { lowerSingular: 'brief', lowerPlural: 'briefs' }
+
+  it('offers snooze, archive, and delete for a selection', () => {
+    expect(sessionBatchMenuEntries(3, wording)).toEqual([
+      { action: 'snooze', label: 'Snooze 3 briefs' },
+      { action: 'archive', label: 'Archive 3 briefs' },
+      { action: 'delete', label: 'Delete 3 briefs', destructive: true },
+    ])
+  })
+
+  it('follows the configured session noun', () => {
+    expect(sessionBatchMenuEntries(2, { lowerSingular: 'task', lowerPlural: 'tasks' })[0]).toEqual({
+      action: 'snooze',
+      label: 'Snooze 2 tasks',
     })
   })
 })

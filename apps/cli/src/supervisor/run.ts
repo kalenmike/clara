@@ -23,6 +23,7 @@ import {
 import { clearStopRequest, readStopRequest } from '../state/stop-request.ts'
 import { probe, waitFor } from '../service/probe.ts'
 import { SPECS, START_ORDER, STOP_ORDER } from '../service/specs.ts'
+import { HubRunnerController } from '../runner/hub-consumer.ts'
 import { version } from '../version.ts'
 import { stopChildren } from './stop-children.ts'
 
@@ -138,6 +139,21 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     return result.ok
   }
 
+  const hubRunner = new HubRunnerController({
+    paths: options.paths,
+    role: 'supervisor',
+    health: () => healthy('engine'),
+    log,
+  })
+
+  const reconcileHubRunner = async (): Promise<void> => {
+    try {
+      await hubRunner.reconcile()
+    } catch (cause) {
+      log(`hub runner reconcile failed: ${cause instanceof Error ? cause.message : String(cause)}`)
+    }
+  }
+
   const exitCleanup = (name: ServiceName, entry: ChildRecord): void => {
     // A start may replace this entry before its exit event arrives.
     if (children.get(name) !== entry) return
@@ -244,6 +260,10 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     stopPolls = undefined
     persist()
 
+    // Release the hub consumer before stopping children so the device runner
+    // child exits promptly when the hub was its last consumer.
+    await hubRunner.stop()
+
     const watchdog = setTimeout(() => {
       log(`shutdown did not finish in ${SHUTDOWN_DEADLINE_MS}ms; exiting`)
       clearStopRequest(options.paths.stopRequestFile)
@@ -329,6 +349,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     if (result.survivors.length > 0) {
       return { name, state: 'failed', already: false, error: `${name} did not stop` }
     }
+    if (name === 'engine') await reconcileHubRunner()
     log(`stopped ${name}`)
     return { name, state: 'stopped', already: false }
   }
@@ -357,6 +378,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
       return { name, state: 'failed', already: false, error: `${name} did not become healthy` }
     }
     log(`${name} is healthy`)
+    if (name === 'engine') await reconcileHubRunner()
     return { name, state: 'running', already: false }
   }
 
@@ -469,6 +491,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
   }, STOP_REQUEST_POLL_MS)
 
   persist()
+  await hubRunner.start()
   for (const name of names) {
     if (shuttingDown) break
     log(`starting ${name}`)
@@ -482,6 +505,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
       return 1
     }
     log(`${name} is healthy`)
+    if (name === 'engine') await reconcileHubRunner()
     persist()
   }
   markReady()

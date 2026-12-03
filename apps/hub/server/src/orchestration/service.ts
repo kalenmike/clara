@@ -5,6 +5,7 @@ import type { PanelOrchestrationControl } from '@clara/shared-types'
 import {
   baseURL,
   collectStatus,
+  runnerWorkspace,
   startLocalService,
   stopService,
   type StatusReport,
@@ -80,7 +81,11 @@ export async function readOrchestrationControl(
   }
 }
 
-/** Start a local service when nothing else is answering. */
+/**
+ * Start a local service when nothing else is answering. The panel only drives
+ * the engine: the CLI supervisor (or the detached hub manager) watches engine
+ * health and the `hub.json` control, so it starts the hub runner on its own.
+ */
 export async function startOrchestration(): Promise<void> {
   if (isContainerized()) {
     const report = await collectStatus()
@@ -103,7 +108,12 @@ export async function startOrchestration(): Promise<void> {
     )
   }
 
-  const result = await startLocalService({ command })
+  // Match the workspace the hub runner serves, so a panel-started engine and
+  // the runner beside it use the same project.
+  const result = await startLocalService({
+    command,
+    env: { ...process.env, CLARA_ENGINE_WORKSPACE: runnerWorkspace(process.env) },
+  })
   if (result.kind === 'started' || result.kind === 'already-running') return
   if (result.kind === 'unresponsive') {
     throw new PanelControlError(
@@ -126,7 +136,10 @@ export async function startOrchestration(): Promise<void> {
   )
 }
 
-/** Stop only a local instance started from this data directory. */
+/**
+ * Stop only a local instance started from this data directory. Once health
+ * drops the supervisor stops the hub runner too; the panel does not.
+ */
 export async function stopOrchestration(): Promise<void> {
   const result = await stopService()
   if (result.kind === 'stopped' || result.kind === 'already-stopped') return
