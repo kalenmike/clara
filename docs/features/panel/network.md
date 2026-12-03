@@ -84,8 +84,7 @@ sync, local orchestration, and adapter setup.
 6. **Storage health is metadata.** The panel reports existence, mode, size,
    schema, and permissions, never contents. Errors outrank warnings.
 7. **Limits compose as two layers.** The relay keeps its room and per-grant
-   limits; the hub applies one per-identity budget on every transport, so local
-   mode is covered and a reconnect cannot reset it.
+   limits; the hub applies one per-identity budget on every transport.
 
 ## Edge cases
 

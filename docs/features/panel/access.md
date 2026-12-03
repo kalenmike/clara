@@ -72,9 +72,8 @@ and editing a label all take effect from this surface.
    that creates it, expires, and cannot enroll twice.
 3. **Adapters enroll like clients.** Adapter pairing uses the same fingerprint,
    expiry, E2EE handshake, replay guard, and revocation model. The credential is
-   encrypted at rest and never returned in the snapshot; the table shows its
-   fingerprint. Forgetting or deleting an adapter ends its live session, and the
-   hub rejects its next action even if the socket close races the revoke.
+   encrypted at rest and never returned; the table shows its fingerprint.
+   Forgetting or deleting an adapter ends its live session on the next action.
 4. **Paired harnesses are peers.** There is no hub-wide default. The Harness
    tile reports how many paired harnesses are online, and context-free requests
    must name a harness.

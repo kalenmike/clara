@@ -50,9 +50,8 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 4. On the target the adapter authenticates the harness, keeps its password in
    `config.json`, translates traffic into Clara frames, and samples its machine.
 5. A stable harness identity means reinstall and re-pair reconnect the same
-   sessions and Clara project metadata. **Forget** keeps that identity but
-   revokes the credential and ends its live adapter session; **Delete** removes
-   it all. The hub rechecks the credential before every action.
+   sessions and Clara metadata. **Forget** revokes the credential and ends its
+   live session; **Delete** removes it all. The hub rechecks before every action.
 6. The hub owns Clara metadata: adapters return harness-native data and never
    store snooze, archive, view, or project settings. Archive, unarchive, and
    delete are capability-gated per harness; OpenCode maps them to bulk session
