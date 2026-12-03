@@ -44,7 +44,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    carries a ten-minute enrollment grant, then a thirty-day refreshed grant.
 3. Included installers place different pieces, all with `--pair <code>`: OpenCode installs the daemon and its
    binding; Claude Code and Pi install only the daemon and a user service. `--no-service` and `--from <path>` select
-   those pieces or a checkout build. The daemon supervises one script runner per workspace on its machine, the
+   those pieces or a checkout build. The daemon supervises one script runner for the machine, serving every live workspace, the
    binding stamps that machine on the run origin and registers the policy plugin, so a running server reloads its Clara tools without a restart. The adapter
    resolves the engine from the hub after authentication and writes `engine.json`; the pairing code carries no endpoint or token.
 4. On the target the adapter authenticates the harness, keeps its password in
@@ -110,7 +110,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
   active adapter per hub.
 - One-click installs into a remote Docker host; copy or SSH the command.
 - A Claude Code or Pi orchestration binding, or a shipped container image; every
-  adapter daemon supervises the script runners for its own machine.
+  adapter daemon competes for the one script runner on its own machine.
 - Attaching to an already-running Pi TUI process; Pi exposes no attach API.
 
 ## Known gaps
@@ -128,13 +128,8 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 <details>
 <summary>Commands, data, and references</summary>
 
-- Config: `<config>/clara/adapters/<kind>/config.json`; data:
-  `<data>/clara/adapters/<kind>/{identity.json,adapter.log,adapter.pid,runner.json,
-runner-*.pid,runner.log,state.json,update.json,update.log}`. Claude keeps `catalog.json`; Pi keeps `prompt-ids.json`.
-- Commands: `clara-adapter-<kind> install --pair <code>` (plus `--no-service`),
-  `runner status|start|stop [--workspace <path>]`,
-  `upgrade [--check]`, and `clara <command…>`. Hub-facing:
-  `clara adapter install|list|status|start|stop|logs|verify|upgrade|remove <kind>`.
+- Config: `<config>/clara/adapters/<kind>/config.json`; data: `<data>/clara/adapters/<kind>/{identity.json,adapter.log,adapter.pid,state.json,update.json,update.log}`. The machine runner keeps its state, workspace set, lock, pid, and log under `<data>/clara/runner-managed/`; old per-workspace files are migrated on first start. Claude keeps `catalog.json`; Pi keeps `prompt-ids.json`.
+- Commands: `clara-adapter-<kind> install --pair <code>` (plus `--no-service`), `runner status|start|stop [--workspace <path>]` (no workspace toggles automatic discovery), `upgrade [--check]`, and `clara <command…>`. Hub-facing: `clara adapter install|list|status|start|stop|logs|verify|upgrade|remove <kind>`.
   The panel update posts to `/harness/v1/maintenance/update`; the hidden
   `apply-update --plan <path>` supervisor performs the switch.
 - Registry: `<registry>/<kind>/manifest.json` and `v<version>-install.sh`;

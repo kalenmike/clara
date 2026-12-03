@@ -396,9 +396,9 @@ pnpm cli adapter upgrade opencode   # reruns install without a new pairing
 
 `clara-dev start lab` and `clara-dev start docs` run the host-only development
 sites. Their one-shot checks are `status lab --check`, `status docs --check`,
-and `status docs --typecheck`. The adapter daemon supervises the script runner
-for each workspace; `clara-adapter-<kind> runner start|stop|status` edits that
-desired state from a checkout build.
+and `status docs --typecheck`. The adapter daemon supervises one script runner
+for the machine, serving each live workspace; `clara-adapter-<kind> runner
+start|stop|status` edits the shared state from a checkout build.
 
 `clara-dev rebuild` snapshots the running services, rebuilds the primary
 checkout, installs the adapters, restarts only the captured services, and
