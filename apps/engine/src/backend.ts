@@ -268,6 +268,7 @@ export class RuntimeBackend implements ClaraBackend {
 
   async registerAdapter(input: {
     harness: string
+    runner_id?: string | null
     role?: 'harness' | 'runner'
     machine?: string | null
     labels?: string[]
