@@ -7,6 +7,7 @@ import {
   ChevronsUpDown,
   FolderGit2,
   FolderPlus,
+  Inbox,
   Loader2,
   Plus,
   Search,
@@ -36,7 +37,10 @@ import { AddProjectDialog } from '@/components/projects/add-project-dialog'
 import { NewThreadModelDialog } from '@/components/chat/new-thread-model-dialog'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
 import { isSidebarNavItemActive, visibleSidebarNavItems } from '@/components/layout/sidebar-nav'
-import { splitSidebarSections } from '@/components/layout/sidebar-sections'
+import {
+  isSidebarSectionAlwaysExpanded,
+  splitSidebarSections,
+} from '@/components/layout/sidebar-sections'
 import { SidebarSessionRow } from '@/components/layout/sidebar-session-row'
 import { SessionActionDialog } from '@/components/sessions/session-action-dialog'
 import { useWorkspacePendingPermissions } from '@/features/chat/use-permissions'
@@ -333,7 +337,7 @@ export function SidebarContent({
   const renderedIDs = useMemo(() => {
     const ids: string[] = []
     for (const section of sections) {
-      if (searching || openSections[section.id]) {
+      if (searching || isSidebarSectionAlwaysExpanded(section.id) || openSections[section.id]) {
         for (const session of section.sessions) ids.push(session.id)
       }
     }
@@ -691,11 +695,14 @@ export function SidebarContent({
     })
   }
 
-  const allSectionsOpen = sections.every((section) => openSections[section.id])
+  const collapsibleSections = sections.filter(
+    (section) => !isSidebarSectionAlwaysExpanded(section.id)
+  )
+  const allSectionsOpen = collapsibleSections.every((section) => openSections[section.id])
   const toggleAllSections = () => {
     const open = !allSectionsOpen
     const next = { ...openSections }
-    for (const section of sections) next[section.id] = open
+    for (const section of collapsibleSections) next[section.id] = open
     saveSidebarSections(next)
     setOpenSections(next)
   }
@@ -704,7 +711,7 @@ export function SidebarContent({
     if (section.sessions.length === 0) {
       return (
         <div className="px-2 py-1 text-sm text-muted-foreground md:text-[11px]">
-          No {lowerPlural}
+          {section.id === 'inbox' ? 'Nothing to review' : `No ${lowerPlural}`}
         </div>
       )
     }
@@ -747,6 +754,21 @@ export function SidebarContent({
   }
 
   const renderSection = (section: SidebarSectionView) => {
+    if (isSidebarSectionAlwaysExpanded(section.id)) {
+      return (
+        <div key={section.id} className="pb-2">
+          <div className="flex items-center gap-1.5 px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground md:px-2 md:py-1.5 md:text-[10px]">
+            <Inbox className="size-3.5 shrink-0 md:size-3" aria-hidden="true" />
+            <span>{section.label}</span>
+            <span className="ml-auto min-w-4 pr-1 text-right tabular-nums">
+              {section.hasMore ? `${section.sessions.length}+` : section.sessions.length}
+            </span>
+          </div>
+          {renderSessionRows(section)}
+        </div>
+      )
+    }
+
     const open = searching || openSections[section.id]
     return (
       <div key={section.id} className="pb-2">

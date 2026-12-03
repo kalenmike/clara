@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { isPinnedSidebarSection, splitSidebarSections } from './sidebar-sections'
+import {
+  isPinnedSidebarSection,
+  isSidebarSectionAlwaysExpanded,
+  splitSidebarSections,
+} from './sidebar-sections'
 
 const sections = [
   { id: 'inbox' as const, label: 'Inbox' },
@@ -31,6 +35,14 @@ describe('sidebar sections', () => {
     expect(isPinnedSidebarSection('drafts')).toBe(true)
     expect(isPinnedSidebarSection('snoozed')).toBe(true)
     expect(isPinnedSidebarSection('archived')).toBe(true)
+  })
+
+  it('keeps Inbox always expanded and the other sections collapsible', () => {
+    expect(isSidebarSectionAlwaysExpanded('inbox')).toBe(true)
+    expect(isSidebarSectionAlwaysExpanded('outbox')).toBe(false)
+    expect(isSidebarSectionAlwaysExpanded('drafts')).toBe(false)
+    expect(isSidebarSectionAlwaysExpanded('snoozed')).toBe(false)
+    expect(isSidebarSectionAlwaysExpanded('archived')).toBe(false)
   })
 
   it('preserves the given order within each group', () => {
