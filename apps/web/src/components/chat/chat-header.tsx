@@ -256,19 +256,34 @@ export function ChatHeader({
   return createPortal(
     <div className="flex h-full min-w-0 flex-1 items-center gap-1.5">
       <div className="min-w-0 flex-1">
-        <button
-          type="button"
-          onClick={() => {
-            setTitle(session?.title ?? '')
-            setRenameOpen(true)
-          }}
-          className="flex w-full min-w-0 items-center gap-1 text-left"
-        >
-          <span className="truncate text-sm font-medium">
-            {session?.title || `Untitled ${lowerSingular}`}
-          </span>
-          <Pencil className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
-        </button>
+        <div className="flex min-w-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setTitle(session?.title ?? '')
+              setRenameOpen(true)
+            }}
+            className="flex min-w-0 items-center gap-1 text-left"
+          >
+            <span className="truncate text-sm font-medium">
+              {session?.title || `Untitled ${lowerSingular}`}
+            </span>
+            <Pencil className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
+          </button>
+          {busy && (
+            <Button
+              variant="destructive"
+              size="icon-sm"
+              onClick={() => interrupt.mutate()}
+              disabled={interrupt.isPending}
+              title="Stop run"
+              className="max-md:size-11"
+            >
+              <Square className="size-3.5 max-md:size-5" />
+              <span className="sr-only">Stop run</span>
+            </Button>
+          )}
+        </div>
         <div className="flex min-w-0 items-center gap-2 text-[10px] text-muted-foreground">
           <span className={cn('shrink-0', busy && 'text-emerald-500')}>
             {statusLabel(snapshot)}
@@ -278,19 +293,6 @@ export function ChatHeader({
           </span>
         </div>
       </div>
-
-      {busy && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => interrupt.mutate()}
-          disabled={interrupt.isPending}
-          className="gap-1.5 max-md:h-11 max-md:min-w-11"
-        >
-          <Square className="size-3.5 max-md:size-5" />
-          <span className="hidden sm:inline">Stop</span>
-        </Button>
-      )}
 
       {isDesktop && actions}
       {!isDesktop && mobileActions.node != null && createPortal(actions, mobileActions.node)}
