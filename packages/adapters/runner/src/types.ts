@@ -13,6 +13,11 @@ export interface RunnerConfig {
   workspace: string
   /** Stable runner id. Defaults to host/pid based. */
   id?: string
+  /**
+   * Shared identity for one runner process that serves several workspaces.
+   * Registration rows carry it so status can group them; defaults to `id`.
+   */
+  runnerId?: string
   /** Labels used to satisfy a step's `requires.runner`. */
   labels?: string[]
   /** Machine name reported to the orchestrator. Defaults to os.hostname(). */
@@ -29,8 +34,10 @@ export interface RunnerConfig {
   capabilities?: string[]
   /** Step-lease heartbeat interval. Defaults to 10s. */
   heartbeatMs?: number
-  /** Idle claim interval. Defaults to 1s. */
+  /** Active claim interval. Defaults to 1s. */
   pollMs?: number
+  /** Claim interval when a workspace has no work. Defaults to `pollMs`. */
+  idlePollMs?: number
   /** Runner registration heartbeat interval. Defaults to 30s. */
   adapterHeartbeatMs?: number
   logger?: RunnerLogger
@@ -40,6 +47,13 @@ export interface RunnerLogger {
   log(message: string): void
   warn(message: string): void
   error(message: string): void
+}
+
+/** One workspace a multi-workspace runner process serves. */
+export interface RunnerWorkspace {
+  path: string
+  concurrency?: number
+  labels?: string[]
 }
 
 export interface ScriptSpec {
@@ -105,9 +119,29 @@ export interface RunnerStatus {
   lastError?: string
 }
 
+/** Per-workspace state inside one multi-workspace runner process. */
+export interface RunnerWorkspaceStatus {
+  workspace: string
+  registered: boolean
+  active: number
+  completed: number
+  failed: number
+  lastError?: string
+}
+
+export interface MultiRunnerStatus {
+  id: string
+  runnerId: string
+  workspaces: RunnerWorkspaceStatus[]
+  active: number
+  completed: number
+  failed: number
+}
+
 /** One adapter or runner registration as the engine returns it. */
 export interface EngineAdapterRow {
   id: string
+  runner_id?: string | null
   harness: string
   role: 'harness' | 'runner' | string
   machine: string | null
@@ -124,6 +158,8 @@ export interface EngineAdapterRow {
 /** A runner registration with parsed labels and age against the stale window. */
 export interface RunnerSnapshot {
   id: string
+  /** Shared id of the runner process that owns this registration row. */
+  runnerId: string
   harness: string
   machine: string | null
   workspace: string

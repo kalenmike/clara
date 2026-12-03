@@ -89,6 +89,7 @@ export interface ClaraBackend {
   catalog(workspace?: string): Promise<unknown>
   registerAdapter(input: {
     harness: string
+    runner_id?: string | null
     role?: 'harness' | 'runner'
     machine?: string | null
     labels?: string[]

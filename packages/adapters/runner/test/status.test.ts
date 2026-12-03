@@ -7,6 +7,7 @@ const NOW = Date.UTC(2026, 10, 25, 12, 0, 0)
 function row(overrides: Partial<EngineAdapterRow> = {}): EngineAdapterRow {
   return {
     id: 'clara-runner-1',
+    runner_id: 'runner-process-1',
     harness: 'opencode',
     role: 'runner',
     machine: 'host',
@@ -38,6 +39,7 @@ describe('runnerSnapshots', () => {
     expect(snapshots[0]?.platform).toBe('linux-x64')
     expect(snapshots[0]?.version).toBe('0.1.0')
     expect(snapshots[0]?.uptimeMs).toBe(60_000)
+    expect(snapshots[0]?.runnerId).toBe('runner-process-1')
     expect(snapshots[1]?.id).toBe('old')
     expect(snapshots[1]?.live).toBe(false)
   })
@@ -61,6 +63,11 @@ describe('runnerSnapshots', () => {
     )
     expect(snapshots[0]?.labels).toEqual([])
     expect(snapshots[0]?.capabilities).toEqual(['script', 'extra'])
+  })
+
+  it('falls back to the registration id when runner_id is absent', () => {
+    const snapshots = runnerSnapshots([row({ runner_id: null })], { nowMs: NOW })
+    expect(snapshots[0]?.runnerId).toBe('clara-runner-1')
   })
 
   it('treats an unparseable heartbeat as stale', () => {

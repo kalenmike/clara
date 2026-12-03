@@ -23,8 +23,8 @@ process. `CLARA_ORCHESTRATION_*` is a compatibility name for one release.
 2. Install the adapter from the hub panel or with
    `clara adapter install opencode --pair <code>`; it resolves the engine
    endpoint after authentication ([endpoints.md](endpoints.md)) and supervises
-   one script runner per workspace on its machine. `--mcp` and `--no-service`
-   select the other pieces.
+   one script runner for the machine, serving every workspace it should run.
+   `--mcp` and `--no-service` select the other pieces.
 3. Preview a package in Clara Lab: choose host files, read the workspace the
    engine reports, compile the target, inspect rendered prompts and policy, then
    drive the run by hand. See [lab.md](lab.md).
