@@ -57,8 +57,8 @@ host. A run records its origin machine, and a runner claim from a different
 known machine is refused; unknown machines keep the work claimable. With no
 capable runner the step stays ready and one `no_runner` alert opens after
 `CLARA_RUNNER_WAIT_MS`. `clara runner status`, `clara status`, and adapter
-`verify` report registrations live or stale against a 120s window; a clean
-stop deregisters and the watchdog deletes one quiet for ten windows.
+`verify` report registrations live or stale against a 120s window; a clean stop
+deregisters, and status shows each runner with harness, platform, and machine.
 
 ## Leases and heartbeats
 

@@ -94,8 +94,16 @@ so a stack that is still on the previous build after an update is visible before
 you restart it. A build from a checkout reports its commit as well, such as
 `0.1.0-dev+abc1234`, so the exact local build is visible. A value marked with `*`
 differs from the installed command; a service that does not report one shows `-`.
+When a service listens on every interface, the endpoint column shows the most
+obvious reachable address instead of loopback and marks the row with `*`.
 `clara status --json` is the machine-readable form for scripts. Colors and the
 spinner are disabled automatically when the output is not a terminal.
+
+Below the services, `clara status` lists every paired adapter, including
+adapters on other machines, with its version, platform, runtime, and state. A
+remote adapter shows its host, and a container adapter shows the container
+runtime. Each live or stale script runner appears on its own row with its
+workspace, platform, host, state, and heartbeat age.
 
 `clara stop` stops every service within a bounded window and names any service
 that refused to stop; run it again to retry the pids it kept. An interrupted
