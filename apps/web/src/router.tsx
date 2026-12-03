@@ -2,7 +2,6 @@ import { createBrowserRouter, Navigate } from 'react-router'
 import { ConnectionSplash } from '@/components/connect/connection-splash'
 import { RouteError } from '@/components/errors/route-error'
 import { AppShell } from '@/components/layout/app-shell'
-import { ProjectRedirect } from '@/components/layout/project-redirect'
 import { isDesktop } from '@/lib/runtime'
 import { SETTINGS_PROJECTS_PATH } from '@/lib/routes'
 import { ConnectPage } from '@/pages/connect-page'
@@ -60,7 +59,6 @@ export const router = createBrowserRouter([
     HydrateFallback: () => <ConnectionSplash label="Loading settings…" />,
   },
   { path: '/projects', element: <Navigate to={SETTINGS_PROJECTS_PATH} replace /> },
-  { path: '/p/:projectId', element: <ProjectRedirect /> },
   {
     element: <AppShell />,
     errorElement: <RouteError />,
@@ -69,6 +67,7 @@ export const router = createBrowserRouter([
     HydrateFallback: () => <ConnectionSplash label="Loading Clara…" />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: 'p/:projectId', element: <HomePage /> },
       {
         path: 'p/:projectId/s/:sessionId',
         lazy: () => import('@/pages/chat-page').then((m) => ({ Component: m.ChatPage })),
