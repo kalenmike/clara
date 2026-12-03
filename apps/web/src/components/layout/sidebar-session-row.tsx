@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { ClaraSession } from '@clara/api-contract'
 import { SidebarSessionContextMenu } from '@/components/layout/sidebar-session-context-menu'
 import { SessionStatusIcon } from '@/components/sessions/session-status-icon'
+import type { SessionBatchAction } from '@/features/sessions/session-menu'
 import type { SessionStatusKind } from '@/features/sessions/session-status'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { formatRelativeTime } from '@/lib/format'
@@ -18,8 +19,11 @@ export function SidebarSessionRow({
   unread,
   onSelect,
   onExtend,
-  onNavigate,
+  onContextTarget,
+  contextSessions,
+  onRequestAction,
   onRequestDelete,
+  onNavigate,
   linkRef,
 }: {
   session: ClaraSession
@@ -30,8 +34,11 @@ export function SidebarSessionRow({
   unread: boolean
   onSelect: () => void
   onExtend: () => void
-  onNavigate?: () => void
+  onContextTarget: () => void
+  contextSessions: readonly ClaraSession[]
+  onRequestAction: (action: SessionBatchAction, sessions: readonly ClaraSession[]) => void
   onRequestDelete: (session: ClaraSession) => void
+  onNavigate?: () => void
   linkRef?: Ref<HTMLAnchorElement>
 }) {
   const { lowerSingular } = useSessionWording()
@@ -65,13 +72,13 @@ export function SidebarSessionRow({
       to={`/p/${projectID}/s/${session.id}`}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
+      onContextMenu={onContextTarget}
       data-sidebar-session-id={session.id}
       aria-keyshortcuts="Shift+Enter"
       className={cn(
         'group flex items-start gap-2.5 rounded-md px-2.5 py-2 transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:gap-2 md:px-2 md:py-1.5',
         selected && 'bg-sidebar-accent',
-        bulkSelected &&
-          'bg-destructive/10 ring-1 ring-inset ring-destructive/50 hover:bg-destructive/15'
+        bulkSelected && 'bg-primary/10 ring-1 ring-inset ring-primary/40 hover:bg-primary/15'
       )}
     >
       <span className="flex h-5 w-4 shrink-0 items-center justify-center md:h-4 md:w-3">
@@ -105,14 +112,19 @@ export function SidebarSessionRow({
           <span className="shrink-0">{formatRelativeTime(session.time.updated)}</span>
         </span>
       </span>
-      {bulkSelected && <span className="sr-only">Selected for deletion</span>}
+      {bulkSelected && <span className="sr-only">Selected</span>}
     </Link>
   )
 
   if (!isDesktop) return row
 
   return (
-    <SidebarSessionContextMenu session={session} onRequestDelete={onRequestDelete}>
+    <SidebarSessionContextMenu
+      session={session}
+      targets={contextSessions}
+      onRequestAction={onRequestAction}
+      onRequestDelete={onRequestDelete}
+    >
       {row}
     </SidebarSessionContextMenu>
   )
