@@ -95,8 +95,11 @@ errors the caller's stream when an adapter disconnects.
 - `/projects` is list and update; `POST /projects/:id/archive`,
   `.../unarchive`, and `DELETE /projects/:id` are capability-gated.
 - `/sessions` covers list, create, update, delete, fork, move, view,
-  prompt, synthetic, command, interrupt, compact, agent, model, context,
-  messages, forms, inbox, and permissions replies.
+  prompt, synthetic, command, interrupt, retract, compact, agent, model,
+  context, messages, forms, inbox, and permissions replies. `POST
+/sessions/:id/retract` stops the run behind a prompt, waits for it to settle,
+  and stages a rollback; `DELETE .../retract` clears it and `POST
+.../retract/commit` keeps it without sending a replacement.
 - Files, VCS, git, and worktrees are read inside the adapter. `/events` is a
   Server-Sent Events stream of Clara events translated from the harness.
 
@@ -105,19 +108,19 @@ errors the caller's stream when an adapter disconnects.
 The hub stores the capabilities an adapter sends at enrollment and reads them
 again from `/info`. It branches on flags, never on harness kind:
 
-| Flag                                                              | Gates                                                |
-| ----------------------------------------------------------------- | ---------------------------------------------------- |
-| `projects.list`, `.update`                                        | Harness project records and workspace linking        |
-| `projects.archive`, `.unarchive`                                  | Project archive actions; `unarchive` reads `archive` |
-| `projects.delete`                                                 | Project deletion                                     |
-| `sessions.*`                                                      | Each session action, including `move` and `agent`    |
-| `messages`, `forms`, `inbox`                                      | Message history, forms, and inbox items              |
-| `permissions`                                                     | Approval cards and replies                           |
-| `catalog.agents\|models\|providers\|commands\|skills\|references` | Composer and picker catalogs                         |
-| `files`, `vcs`, `worktrees`, `git`                                | Read-only host queries                               |
-| `events`                                                          | The event stream                                     |
-| `host.metrics`                                                    | `/host` samples in the panel                         |
-| `maintenance.update`                                              | Remote adapter update in the panel                   |
+| Flag                                                              | Gates                                                         |
+| ----------------------------------------------------------------- | ------------------------------------------------------------- |
+| `projects.list`, `.update`                                        | Harness project records and workspace linking                 |
+| `projects.archive`, `.unarchive`                                  | Project archive actions; `unarchive` reads `archive`          |
+| `projects.delete`                                                 | Project deletion                                              |
+| `sessions.*`                                                      | Each session action, including `move`, `agent`, and `retract` |
+| `messages`, `forms`, `inbox`                                      | Message history, forms, and inbox items                       |
+| `permissions`                                                     | Approval cards and replies                                    |
+| `catalog.agents\|models\|providers\|commands\|skills\|references` | Composer and picker catalogs                                  |
+| `files`, `vcs`, `worktrees`, `git`                                | Read-only host queries                                        |
+| `events`                                                          | The event stream                                              |
+| `host.metrics`                                                    | `/host` samples in the panel                                  |
+| `maintenance.update`                                              | Remote adapter update in the panel                            |
 
 A missing flag is reported as `unsupported` for that route, not as a failure;
 Clara still applies its own project state. A flag that changes is refreshed
@@ -131,6 +134,7 @@ new routes without a new pairing.
 | `projects.archive/delete` | yes      | no          | no  |
 | `sessions.move`           | yes      | yes         | no  |
 | `sessions.agent`          | yes      | yes         | no  |
+| `sessions.retract`        | yes      | no          | no  |
 | `catalog.agents`          | yes      | yes         | no  |
 | `catalog.references`      | yes      | yes         | no  |
 | `host.metrics`            | yes      | yes         | yes |

@@ -17,6 +17,7 @@ sender name, and a timestamp above the content.
 | [approvals.md](approvals.md) | You are working on permission prompts, thinking, questions, or the plan handoff |
 | [composer.md](composer.md)   | You are working on the prompt box, its tabs, attachments, or send menu          |
 | [fork.md](fork.md)           | You are working on forking a session or forwarding a message                    |
+| [edit.md](edit.md)           | You are working on retracting, editing, or undoing a sent message               |
 
 ## User flow
 
@@ -42,6 +43,8 @@ sender name, and a timestamp above the content.
 8. When the run is idle, read the usage bar below the header and choose **Done**
    or **Reopen** from the send menu. Prompts and questions pause the thread until
    answered; see [approvals.md](approvals.md).
+9. Choose **Undo** on the send toast, or **Edit and resend** on a user message,
+   to stop the run and replace a prompt; see [edit.md](edit.md).
 
 ## Core business rules
 
@@ -97,22 +100,22 @@ sender name, and a timestamp above the content.
 - **Empty draft** — the New message view replaces the message list; the composer
   stays open and the send menu offers **Delete empty draft**.
 - **Running session opened mid-run** — the header seeds `busy` from the active
-  session map, then returns to idle when the run ends or the next fetch disagrees.
-- **Very long conversation** — older pages load as the list approaches the top,
-  and the first visible message stays in place while pages are prepended.
-- **History changed** — compaction or a revert clears cached older pages and
-  reloads the newest page from the server.
-- **No preview text** — a collapsed message falls back to the first tool name, an
-  attachment count, or just its header.
-- **Streaming while collapsed** — a message folded by hand stays folded as text
-  streams in; the header button opens it again.
+  map and returns to idle when the run ends.
+- **Very long conversation** — older pages load near the top and the first
+  visible message stays in place while pages are prepended.
+- **History changed** — compaction or a rollback clears cached pages and reloads
+  the newest page; a staged rollback also hides its boundary and everything
+  after it.
+- **No preview text** — a collapsed row falls back to its first tool name,
+  attachment count, or header.
+- **Streaming while collapsed** — a folded message stays folded as text streams
+  in; the header button opens it again.
 - **Narrow viewport** — the header keeps the title and health dot; actions move below.
 
 ## Out of scope
 
 - Diff review, revert, or snapshot browsing
 - Todos, worktrees, interactive PTY sessions, or MCP management
-- Editing or deleting individual messages
 - Message search inside a session
 
 ## Known gaps
@@ -126,25 +129,21 @@ sender name, and a timestamp above the content.
 <summary>Routes, data, and references</summary>
 
 - Route: `/p/:projectId/s/:sessionId`; start view `/`
-- History: `client.message.list({ sessionID, order: 'desc', limit: 100 })` for
-  the newest page, reversed for display; older pages use the cursor form and are
-  merged by ID into `chatStore`
+- History: `message.list` loads the newest 100 in reverse; older pages use the
+  cursor form and merge by ID into `chatStore`
 - Stream: `client.event.subscribe()` through `EventProvider`
 - Send: `client.session.prompt({ sessionID, text, files, delivery })`
-- Store: `src/features/chat/chat-store.ts`; timeline rows come from
-  `src/features/chat/timeline.ts`
-- Message rows: `src/components/chat/message-item.tsx`; list, scroll anchoring,
-  and the step arrows live in `message-list.tsx` and
-  `src/features/chat/message-navigation.ts`
+- Store: `chat-store.ts`; timeline rows come from `timeline.ts`
+- Message rows: `message-item.tsx`; list, scroll, and arrows live in
+  `message-list.tsx` and `message-navigation.ts`
 - Collapse: `src/hooks/use-collapsed-messages.ts`; the all-messages button is in
   `src/components/chat/chat-header.tsx`
 - Internal output: `src/features/chat/message-visibility.ts`,
   `src/features/chat/usage-summary.ts`, and `hidden-activity-row.tsx`
-- Usage bar: `src/components/chat/session-stats-bar.tsx` and
-  `src/features/chat/session-usage.ts`; totals come from
-  `snapshot.tokens ?? session.tokens`
+- Usage bar: `session-stats-bar.tsx`; totals come from the session or snapshot
 - System events: `src/features/chat/system-events.ts`,
   `src/features/chat/questions.ts`, and `system-event-row.tsx`
 - Run state: `src/features/chat/use-session-status.ts`
+- Message edit: `use-retract-message.ts`, `session-revert.ts`, and [edit.md](edit.md)
 
 </details>
