@@ -11,8 +11,8 @@ sidebar_position: 3
 A Clara project is the container the sidebar and session list work in. People
 create projects, link one or more workspaces on paired harnesses, and manage the
 project's name, icon, color, and startup script from Clara. The switcher keeps
-recent projects close, and the All projects page and project page carry the
-management actions.
+recent projects close, and the All projects list and project detail in
+Settings → Projects carry the management actions.
 
 Clara projects are containers, not directories: each workspace links one
 `(harness, directory)` pair, and a project can span any number of paired
@@ -23,18 +23,19 @@ scoping rules.
 ## User flow
 
 1. The sidebar switcher lists the seven most recently active projects and ends
-   with **New project** and **All projects**. Each row, and the current project's
-   button, shows the workspace directory for a single-workspace project and a
-   workspace count once the project holds several.
+   with **New project**. Each row, and the current project's button, shows the
+   workspace directory for a single-workspace project and a workspace count once
+   the project holds several.
 2. **New project** creates an empty container that can exist before any
-   workspace; **All projects** shows one card per non-empty project with its
-   workspace summary, last activity, and active and archived session counts.
-3. A filter icon at the far right of the All projects header reveals **Show empty
+   workspace. **Settings → Projects** shows one card per non-empty project with
+   its workspace summary, last activity, and active and archived session counts.
+3. A filter icon at the far right of the Projects tab header reveals **Show empty
    projects** and **Show archived projects**, both off by default.
 4. The card menu renames the project, adds a workspace, or archives, restores,
    deletes, or removes it.
-5. The project page shows an info card with the container ID, workspaces, default
-   workspace, timestamps, and session counts.
+5. Choosing a card opens its detail inside the Projects tab with a back arrow to
+   the list. The detail shows an info card with the container ID, workspaces,
+   default workspace, timestamps, and session counts.
 6. Each workspace row has actions to set the default, sync, or remove it from
    Clara.
 7. A settings card below edits the project icon, avatar color, and workspace
@@ -48,9 +49,9 @@ scoping rules.
    session update seen for the project on any harness. The switcher takes the
    newest seven and pins the current project when it falls outside them, even
    when it is empty.
-2. Projects with zero total sessions are hidden from the switcher and All
-   projects by default. The header filter reveals empty and archived projects and
-   saves the choice on the device. The All projects page lists every non-archived
+2. Projects with zero total sessions are hidden from the switcher and the
+   Projects tab by default. The header filter reveals empty and archived projects
+   and saves the choice on the device. The Projects tab lists every non-archived
    project unless the archive filter asks for more.
 3. Project names, icons, and startup scripts are stored in Clara and shared by
    every connected client. A project created in Clara can exist before any
@@ -80,7 +81,7 @@ scoping rules.
 
 ## Edge cases
 
-- **No workspaces** — New session is disabled and the project page invites the
+- **No workspaces** — New session is disabled and the project detail invites the
   person to add a directory on a paired harness.
 - **Workspace harness is offline** — adding still succeeds with an unresolved
   link; a later sync fills in the canonical path and harness records.
@@ -95,10 +96,10 @@ scoping rules.
   the failure.
 - **Project metadata changes on another client** — the `project.updated` event
   refreshes the page and every avatar.
-- **Every project is empty** — All projects shows a filter-aware empty state with
-  a **Show empty projects** action.
-- **Project removed from the server** — the project page shows "Project not
-  found" with a way home.
+- **Every project is empty** — the Projects tab shows a filter-aware empty state
+  with a **Show empty projects** action.
+- **Project removed from the server** — the project detail shows "Project not
+  found" with a back arrow to the Projects list.
 
 ## Out of scope
 
@@ -110,15 +111,16 @@ scoping rules.
 
 ## Known gaps
 
-- The workspace startup script set on the project page is not run by New session
-  because Clara does not create worktrees.
+- The workspace startup script set in the project detail is not run by New
+  session because Clara does not create worktrees.
 
 ## Technical appendix
 
 <details>
 <summary>Routes, data, and references</summary>
 
-- Routes: see the [routing table](../../architecture/overview.md#routing).
+- Routes: see the [routing table](../../architecture/overview.md#routing);
+  `/projects` and `/p/:projectId` redirect into Settings → Projects.
 - Projects: `client.project.list()` returns Clara containers sorted by
   `last_active_at`; `client.project.create({ name })` creates one without a
   directory.

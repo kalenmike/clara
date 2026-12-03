@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
-import { Link, useParams } from 'react-router'
-import { ArrowUpRight, FolderGit2, Loader2, Plus, SearchX } from 'lucide-react'
-import { PageShell } from '@/components/layout/page-shell'
+import { Link } from 'react-router'
+import { ArrowLeft, ArrowUpRight, FolderGit2, Loader2, Plus, SearchX } from 'lucide-react'
 import { ProjectInfoCard } from '@/components/projects/project-info-card'
 import { ProjectSettingsCard } from '@/components/projects/project-settings-card'
 import { Badge } from '@clara/ui/components/badge'
@@ -20,12 +19,16 @@ import { useStartSession } from '@/features/sessions/use-start-session'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { errorMessage } from '@/lib/errors'
 import { formatCost, formatRelativeTime, formatTokens } from '@/lib/format'
+import { SETTINGS_PROJECTS_PATH } from '@/lib/routes'
 import { readLastWorkspace } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
 
-export function SessionsPage() {
-  const { projectId } = useParams<{ projectId: string }>()
-  const projectQuery = useProject(projectId)
+/**
+ * One project's details and sessions. It is mounted inside the Settings
+ * Projects tab, so the Settings page supplies the frame and scrolling surface.
+ */
+export function ProjectView({ projectID }: { projectID: string }) {
+  const projectQuery = useProject(projectID)
   const project = projectQuery.project
   const lastWorkspaceID = project ? readLastWorkspace(project.id) : null
   const workspaceTarget = useMemo(
@@ -73,7 +76,7 @@ export function SessionsPage() {
             It may have been removed from the server.
           </p>
           <Button asChild variant="outline" size="sm" className="mt-4">
-            <Link to="/">Go home</Link>
+            <Link to={SETTINGS_PROJECTS_PATH}>Back to projects</Link>
           </Button>
         </div>
       </Centered>
@@ -82,22 +85,40 @@ export function SessionsPage() {
 
   return (
     <HarnessScopeProvider harnessID={workspace?.harnessID}>
-      <PageShell
-        title={projectLabel(project)}
-        eyebrow={
-          <>
-            <FolderGit2 className="size-3.5" />
-            <span>Project</span>
-          </>
-        }
-        description={`Project details and ${lowerPlural}.`}
-        actions={
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-2">
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              className="-ml-2 size-8 shrink-0"
+              aria-label="Back to projects"
+              title="Back to projects"
+            >
+              <Link to={SETTINGS_PROJECTS_PATH}>
+                <ArrowLeft className="size-4" />
+              </Link>
+            </Button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <FolderGit2 className="size-3.5" />
+                <span>Project</span>
+              </div>
+              <h2 className="mt-1 truncate text-lg font-semibold tracking-tight">
+                {projectLabel(project)}
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Project details and {lowerPlural}.
+              </p>
+            </div>
+          </div>
           <Button onClick={() => startSession()} disabled={!workspaceTarget.startable || pending}>
             {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
             New {lowerSingular}
           </Button>
-        }
-      >
+        </div>
+
         <ProjectInfoCard project={project} />
         <ProjectSettingsCard project={project} />
 
@@ -222,14 +243,14 @@ export function SessionsPage() {
             })}
           </div>
         </section>
-      </PageShell>
+      </div>
     </HarnessScopeProvider>
   )
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-full items-center justify-center gap-2 p-8 text-sm text-muted-foreground">
+    <div className="flex items-center justify-center gap-2 rounded-xl border border-dashed p-8 text-sm text-muted-foreground">
       {children}
     </div>
   )

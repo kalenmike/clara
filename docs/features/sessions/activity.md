@@ -15,9 +15,10 @@ see waiting work and work in progress in one place.
 
 ## User flow
 
-1. Choose **Activity** in the app header. The page follows the project opened
-   last, or the first project when none has been used, and opens without the
-   project sidebar.
+1. Choose **Activity** from the icon links at the bottom of the sidebar. The page
+   follows the project opened last, or the first project when none has been used,
+   and opens full-window without the project sidebar; the header's close button
+   returns to chat.
 2. Read the summary for active sessions, Inbox and Outbox counts, harnesses,
    tokens, and reported spend.
 3. Read each harness section. Only harnesses with a workspace in the active

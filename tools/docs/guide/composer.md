@@ -81,6 +81,8 @@ open tab and are not kept across a reload.
 - Type `@` to mention a file, agent, skill, or reference. Mentions insert a path
   reference; they do not upload the file contents. Only agents that can run the
   session appear here; model-invoked subagents do not.
+- The toolbar has no commands or files buttons; typing still opens the same
+  palettes.
 
 ## Attach files
 
@@ -89,10 +91,12 @@ appear as removable chips.
 
 ## Choose the model and agent
 
-The **To** row sets the model and variant for the session. Its harness selector
-shows which adapter owns the model, and a live session stays on that harness.
-New threads that several active harnesses can open choose the harness there.
-The footer sets the active agent. Both change the session immediately.
+The bottom toolbar sets the model, variant, and agent for the session. The model
+dialog includes a harness selector that shows which adapter owns the model, and
+a live session stays on that harness. New threads that several active harnesses
+can open choose the harness there. Attach is on the left; the model, variant,
+agent, **Skip** when needed, Send, and the send-options chevron are on the right.
+Every change applies to the session immediately. There is no **To** row.
 
 The agent control always stays visible. While a harness loads its agents the
 menu shows a loading state; if the catalog cannot load or comes back empty, the
@@ -124,7 +128,8 @@ Select the tab to see those question cards stacked above the editor.
 
 - A question card can be answered alone, with a message, or skipped.
 - A tall question form scrolls with the composer. Scroll down to reach the
-  message box and type a custom message or a plan adjustment.
+  message box and type a custom message or a plan adjustment. At its minimum
+  height the composer shows one scrollbar.
 - A finished plan offers **Start work** in the send menu. A typed message
   becomes an adjustment when you press Send, or the first Build prompt when you
   choose Start work.

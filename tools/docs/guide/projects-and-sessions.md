@@ -14,7 +14,7 @@ is yours to change.
 
 ## Create a project
 
-Choose **New project** in the sidebar project menu or on the All projects page.
+Choose **New project** in the sidebar project menu or in Settings → Projects.
 Give it a name; it starts with no workspaces.
 
 Open the project and choose **Add workspace**. Pick a paired harness, then enter
@@ -33,10 +33,10 @@ more than one workspace, the row counts them instead so no single folder reads a
 the whole project. The button for the current project repeats that line under its
 name. Projects without sessions are hidden by default.
 
-Choose **All projects** at the end of the menu to see every non-empty project.
-The filter icon in the header reveals empty and archived projects. A project card
+Open **Settings → Projects** to see every non-empty project. The filter icon at
+the right of the tab header reveals empty and archived projects. A project card
 shows its workspace summary, last activity, and active and archived session
-counts.
+counts. Choose a card to open its detail with a back arrow to the list.
 
 The harness can keep more than one project record for the same directory, for
 example before and after `git init`. Clara combines the sessions from every
@@ -61,7 +61,7 @@ The project menu offers three different actions:
   Harness projects and sessions stay untouched.
 
 Clara always applies its own change and reports any harness that was offline or
-does not support the action. Removing a workspace from the project page only
+does not support the action. Removing a workspace from the project detail only
 unlinks it from Clara.
 
 ## Work the mailbox
@@ -96,8 +96,8 @@ Clara remembers the workspace you chose for each project. A directory that only
 one harness can open still starts immediately. If the remembered harness is
 offline, Clara opens the harness picker for another online harness instead of
 silently moving work to a different machine. When no harness can open a
-directory, its menu row is disabled. Set the project's default workspace on the
-project page.
+directory, its menu row is disabled. Set the project's default workspace in the
+project detail under Settings → Projects.
 
 A new session inherits the model of the most recent working session in the
 workspace you start it in. If that workspace has no earlier session, Clara
@@ -144,7 +144,7 @@ the harness session underneath is unchanged.
 To delete one session, use the header menu and confirm the dialog. To delete
 several, select rows with Shift-click or Shift+Enter, then press Delete or
 Backspace. A confirmation lists the count. Partial failures keep the failed rows
-selected.
+selected; deleting the open session returns to the chat start view.
 
 ## Monitor the Inbox
 
@@ -156,8 +156,9 @@ The switch reports how many agents are working in the project's Outbox.
 
 ## See agent activity
 
-Choose **Activity** in the app header to open it. Activity opens full-window, so
-the project sidebar is not shown; it shows every session in the Inbox or Outbox
+Choose **Activity** in the icon links at the bottom of the sidebar. Activity
+opens full-window, so the project sidebar is not shown and the header's close
+button returns to chat; it shows every session in the Inbox or Outbox
 for the project you opened last, across all of that project's workspaces and
 harnesses. To switch projects, open another one from **Chat** and return to
 Activity. Archived and snoozed sessions stay hidden.

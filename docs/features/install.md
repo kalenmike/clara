@@ -20,8 +20,8 @@ the other build target; see [desktop.md](desktop.md).
    page, and only then reloads onto the new build.
 5. **Later** keeps the current build for this session. Closing every Clara
    window installs the update for the next launch.
-6. Settings → App shows the surface label, running version, and build, reports
-   whether an update is ready, and offers **Clear cached app data**.
+6. Settings → Advanced shows the surface label, running version, and build,
+   reports whether an update is ready, and offers **Clear cached app data**.
 7. Before pairing, and on every boot splash, a footer shows the surface label,
    app version, the wire protocol version, and a reload control. On the web the
    control unregisters the worker, drops every cache, and reloads; on desktop it
@@ -83,7 +83,7 @@ in [connection.md](connection.md).
   working; a plain browser tab without worker control recovers with one reload.
 - **Install interrupted**: closing the app mid-install or deploying during it
   discards the install or fails it quietly, and the next check retries.
-- **Wedged app**: Settings → App or the footer reload control clears the worker
+- **Wedged app**: Settings → Advanced or the footer reload control clears the worker
   and every cache, then reloads from the network; pairing, settings, and drafts
   are untouched. Push may need subscribing again, and the notifications card
   offers it.
@@ -127,8 +127,8 @@ in [connection.md](connection.md).
 - Banner: `apps/web/src/components/pwa/update-banner.tsx`. Footer:
   `apps/web/src/components/pwa/app-footer.tsx`, with `reloadApp` in
   `apps/web/src/features/updates/app-update.ts` picking the surface reset.
-- Reset action and build stamp: `apps/web/src/components/settings/app-card.tsx`.
-  Status bar: `apps/web/src/components/layout/app-status-bar.tsx`.
+- Reset action and build stamp: `apps/web/src/components/settings/app-card.tsx`
+  in Settings → Advanced. The former app status bar is gone.
 - Cache headers: `apps/web/public/_headers` revalidates `/sw.js`,
   `/index.html`, and `/manifest.webmanifest`. Push handlers:
   `apps/web/public/push-sw.js`.

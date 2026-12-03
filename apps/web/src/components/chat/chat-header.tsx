@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ClaraSession } from '@clara/api-contract'
+import { useAppHeaderSlot } from '@/components/layout/app-header-slot'
 import { useMobileActions } from '@/components/layout/mobile-actions'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -96,6 +97,7 @@ export function ChatHeader({
   const { singular, lowerSingular } = useSessionWording()
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const mobileActions = useMobileActions()
+  const headerSlot = useAppHeaderSlot()
 
   const busy = snapshot.status.type !== 'idle'
   const archived = session != null && isArchivedSession(session)
@@ -249,8 +251,10 @@ export function ChatHeader({
     </>
   )
 
-  return (
-    <header className="flex h-14 shrink-0 items-center gap-1.5 border-b px-2 md:px-3">
+  if (!headerSlot?.node) return null
+
+  return createPortal(
+    <div className="flex h-full min-w-0 flex-1 items-center gap-1.5">
       <div className="min-w-0 flex-1">
         <button
           type="button"
@@ -333,7 +337,8 @@ export function ChatHeader({
           moreActionsRef.current?.focus()
         }}
       />
-    </header>
+    </div>,
+    headerSlot.node
   )
 }
 

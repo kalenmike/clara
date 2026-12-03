@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import {
   ChevronDown,
   ChevronRight,
@@ -7,7 +7,6 @@ import {
   ChevronsUpDown,
   FolderGit2,
   FolderPlus,
-  LayoutGrid,
   Loader2,
   Plus,
   Search,
@@ -32,9 +31,11 @@ import {
 import { Input } from '@clara/ui/components/input'
 import { ScrollArea } from '@clara/ui/components/scroll-area'
 import { Skeleton } from '@clara/ui/components/skeleton'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { AddProjectDialog } from '@/components/projects/add-project-dialog'
 import { NewThreadModelDialog } from '@/components/chat/new-thread-model-dialog'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
+import { isSidebarNavItemActive, visibleSidebarNavItems } from '@/components/layout/sidebar-nav'
 import { SidebarSessionRow } from '@/components/layout/sidebar-session-row'
 import { SessionActionDialog } from '@/components/sessions/session-action-dialog'
 import { useWorkspacePendingPermissions } from '@/features/chat/use-permissions'
@@ -91,6 +92,8 @@ import { useSessionWording } from '@/features/sessions/use-wording'
 import { useSidebarWidth } from '@/hooks/use-sidebar-width'
 import { errorMessage } from '@/lib/errors'
 import { isTextEntryTarget } from '@/lib/keyboard'
+import { isDesktop } from '@/lib/runtime'
+import { CHAT_PATH, settingsProjectPath } from '@/lib/routes'
 import {
   SIDEBAR_WIDTH_MAX,
   SIDEBAR_WIDTH_MIN,
@@ -155,6 +158,8 @@ export function SidebarContent({
   scope?: 'sidebar' | 'drawer'
 }) {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const navItems = visibleSidebarNavItems(isDesktop)
   const params = useParams<{ projectId: string; sessionId?: string }>()
   const { lowerSingular, lowerPlural } = useSessionWording()
   const projectsQuery = useProjects()
@@ -494,14 +499,12 @@ export function SidebarContent({
             setSelection({ anchorID: firstFailed, selectedIDs: failedIDs })
           }
 
-          const projectID = selectedProject?.id ?? targets[0]?.projectID
           if (
             nextAction === 'delete' &&
             params.sessionId &&
-            projectID &&
             result.completed.includes(params.sessionId)
           ) {
-            pendingNavigationRef.current = `/p/${projectID}`
+            pendingNavigationRef.current = CHAT_PATH
           }
 
           setDialogOpen(false)
@@ -518,16 +521,7 @@ export function SidebarContent({
         },
       }
     )
-  }, [
-    action,
-    batch,
-    lowerPlural,
-    lowerSingular,
-    params.sessionId,
-    projectOrderedIDs,
-    selectedProject?.id,
-    snapshot,
-  ])
+  }, [action, batch, lowerPlural, lowerSingular, params.sessionId, projectOrderedIDs, snapshot])
 
   const handleCloseAutoFocus = useCallback(
     (event: Event) => {
@@ -669,7 +663,7 @@ export function SidebarContent({
 
   const selectProject = (projectID: string) => {
     saveLastProject(projectID)
-    navigate(`/p/${projectID}`)
+    navigate(settingsProjectPath(projectID))
     onNavigate?.()
   }
 
@@ -815,15 +809,6 @@ export function SidebarContent({
             <DropdownMenuItem onSelect={() => setAddProjectOpen(true)} className="gap-2">
               <FolderPlus className="size-3.5 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate text-xs">New project</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link to="/projects" onClick={onNavigate} className="gap-2">
-                <LayoutGrid className="size-3.5 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate text-xs">All projects</span>
-                <span className="text-[10px] tabular-nums text-muted-foreground">
-                  {visibleProjectOptions.length}
-                </span>
-              </Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -1076,6 +1061,39 @@ export function SidebarContent({
             )
           })}
       </ScrollArea>
+
+      <nav
+        aria-label="Clara"
+        className="flex shrink-0 items-center gap-1 border-t px-2.5 py-2 md:px-2 md:py-1.5"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon
+          const active = isSidebarNavItemActive(item, pathname)
+          return (
+            <Tooltip key={item.key}>
+              <TooltipTrigger asChild>
+                <Link
+                  to={item.to}
+                  onClick={onNavigate}
+                  aria-label={item.label}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex h-11 min-w-11 flex-1 items-center justify-center rounded-md transition-colors md:h-8 md:min-w-0',
+                    'outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    active
+                      ? 'bg-accent text-foreground'
+                      : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground'
+                  )}
+                >
+                  <Icon className="size-5 md:size-4" />
+                  <span className="sr-only">{item.label}</span>
+                </Link>
+              </TooltipTrigger>
+              <TooltipContent side="top">{item.label}</TooltipContent>
+            </Tooltip>
+          )
+        })}
+      </nav>
 
       <SessionActionDialog
         action={action}

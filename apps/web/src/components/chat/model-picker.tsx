@@ -87,7 +87,7 @@ export function ModelPicker({
         onClick={() => onOpenChange(true)}
         title={title}
         className={cn(
-          'max-w-40 min-w-0 shrink gap-1.5 max-md:h-11 max-md:px-3 max-md:text-sm sm:max-w-56',
+          'h-10 w-10 max-w-10 min-w-0 shrink justify-center gap-0 px-0 text-sm sm:h-8 sm:w-auto sm:max-w-56 sm:justify-start sm:gap-1.5 sm:px-2.5 sm:text-xs',
           needsModel && 'text-destructive hover:text-destructive'
         )}
       >
@@ -95,7 +95,7 @@ export function ModelPicker({
           kind={harness?.kind}
           className={cn('text-muted-foreground max-md:size-5', needsModel && 'text-destructive')}
         />
-        <span className="truncate text-xs">{modelLabel}</span>
+        <span className="truncate text-xs max-md:sr-only">{modelLabel}</span>
       </Button>
       <HarnessModelDialog
         open={open}
@@ -163,10 +163,10 @@ export function VariantPicker({
           type="button"
           variant="outline"
           size="sm"
-          className="h-7 max-w-24 min-w-0 shrink gap-1 text-[11px] text-muted-foreground max-md:h-11 max-md:px-3 max-md:text-sm sm:max-w-36"
+          className="h-10 w-10 max-w-10 min-w-0 shrink justify-center gap-0 px-0 text-sm text-muted-foreground sm:h-7 sm:w-auto sm:max-w-36 sm:justify-start sm:gap-1 sm:px-2.5 sm:text-[11px]"
         >
-          <SlidersHorizontal className="size-3 max-md:size-5" />
-          <span className="truncate">{current}</span>
+          <SlidersHorizontal className="size-5 sm:size-3" />
+          <span className="truncate max-md:sr-only">{current}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
