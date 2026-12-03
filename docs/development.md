@@ -268,13 +268,19 @@ command (`pnpm clara:link` installs the shim).
 
 ```bash
 # Lifecycle (clara-dev)
-clara-dev start [default|hub|web|engine|runner|lab|docs] [--build]
-clara-dev stop [default|hub|web|engine|runner|lab|docs]
-clara-dev restart [default|hub|web|engine|runner|lab|docs] [--build]
-clara-dev status [default|hub|web|engine|runner|lab|docs] [--json]
-clara-dev logs [default|hub|web|engine|runner|lab|docs]
+clara-dev start [default|hub|web|engine|lab|docs] [--build]
+clara-dev stop [default|hub|web|engine|lab|docs]
+clara-dev restart [default|hub|web|engine|lab|docs] [--build]
+clara-dev status [default|hub|web|engine|lab|docs] [--json]
+clara-dev logs [default|hub|web|engine|lab|docs]
 clara-dev start hub --open
 clara-dev status hub --open
+
+# Hub device runner (packaged command)
+clara runner start [--workspace <path>] [--foreground]
+clara runner stop [--workspace <path>]
+clara runner status [--workspace <path>] [--json]
+clara runner logs [--tail <n>] [--no-follow]
 
 # Adapters (packaged command)
 clara adapter search [--json]
@@ -396,9 +402,12 @@ pnpm cli adapter upgrade opencode   # reruns install without a new pairing
 
 `clara-dev start lab` and `clara-dev start docs` run the host-only development
 sites. Their one-shot checks are `status lab --check`, `status docs --check`,
-and `status docs --typecheck`. The adapter daemon supervises one script runner
-for the machine, serving each live workspace; `clara-adapter-<kind> runner
-start|stop|status` edits the shared state from a checkout build.
+and `status docs --typecheck`. The adapter daemon publishes a consumer to the
+machine's device runner, and `clara-adapter-<kind> runner start|stop|status`
+edits its control file from a checkout build. On the hub host, `clara runner
+start|stop|status|logs` manages the hub consumer and the machine-wide child;
+`start` requires a reachable engine and uses the live supervisor or a detached
+`clara __runner-manager`.
 
 `clara-dev rebuild` snapshots the running services, rebuilds the primary
 checkout, installs the adapters, restarts only the captured services, and
@@ -414,14 +423,23 @@ agents and developers share one command surface.
 The checkout CLI and the packaged command both use the host directories under
 `~/.config/clara` and `~/.local/share/clara`.
 
-| State           | Location                            |
-| --------------- | ----------------------------------- |
-| Server config   | `~/.config/clara`                   |
-| Server database | `~/.local/share/clara/clara.db`     |
-| Engine database | `~/.local/share/clara/engine.db`    |
-| Engine token    | `~/.local/share/clara/engine.token` |
-| Rebuild state   | `~/.local/share/clara/rebuild`      |
-| Workspace       | the checked-out path                |
+| State           | Location                              |
+| --------------- | ------------------------------------- |
+| Server config   | `~/.config/clara`                     |
+| Server database | `~/.local/share/clara/clara.db`       |
+| Engine database | `~/.local/share/clara/engine.db`      |
+| Engine token    | `~/.local/share/clara/engine.token`   |
+| Device runner   | `~/.local/share/clara/runner-managed` |
+| Rebuild state   | `~/.local/share/clara/rebuild`        |
+| Workspace       | the checked-out path                  |
+
+The device runner directory holds one set of machine-wide files:
+`machine.lock`, `workspaces.json`, `runner.pid`, `runner.log`, and
+`disabled.json`, plus the hub control `hub.json`, its detached manager pid
+`hub-manager.pid`, and one heartbeat file per consumer under
+`consumers/<id>.json`. Each adapter keeps its own `runner-control.json` under
+`<data>/clara/adapters/<kind>/`. The old machine `state.json` and
+per-workspace `runner-*.pid` files are read or stopped once, then ignored.
 
 Back up a local install by archiving the two host directories while the stack
 is stopped. Hub setup, setup tokens, and admin resets use the hub binary
