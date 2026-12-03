@@ -1,5 +1,6 @@
 export * from './client.ts'
 export * from './config.ts'
+export * from './device.ts'
 export * from './execute.ts'
 export * from './loop.ts'
 export * from './multi.ts'
