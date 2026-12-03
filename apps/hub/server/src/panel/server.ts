@@ -108,6 +108,7 @@ export async function startPanelServer(options: PanelServerOptions): Promise<Pan
       feature: options.feature,
       auth: options.auth,
       port,
+      host,
       allowRemote: options.allowRemote === true,
       assetsRoot,
       indexHtml,
@@ -162,6 +163,7 @@ type RequestContext = {
   feature?: PanelFeature
   auth: PanelAuth
   port: number
+  host: string
   allowRemote: boolean
   assetsRoot: string | undefined
   indexHtml: Buffer | undefined
@@ -205,6 +207,7 @@ async function handleRequest(
       version: SERVER_VERSION,
       protocol: PROTOCOL_VERSION,
       mode: isContainerized() ? 'container' : 'local',
+      host: context.host,
       setupRequired: !context.auth.configured(),
       setupTokenRequired: context.auth.requiresSetupToken(),
     })
