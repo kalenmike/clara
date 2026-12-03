@@ -1,41 +1,41 @@
 import { assistantHasFailed } from '@clara/shared-types'
 import type { ClaraSessionMessageAssistant, ClaraSessionMessage } from '@clara/api-contract'
+import type { Verbosity } from '@/features/chat/verbosity'
 import { isQuestionTool } from '@/features/chat/questions'
 import { isClaraSynthetic } from '@/features/chat/system-events'
 
 export { assistantHasFailed }
 
 /**
- * Internal messages are useful while debugging or auditing a run, but they are
- * not part of the conversation. They are hidden unless the reader opts in.
+ * Each message belongs to one detail level. Focus is the conversation, Activity
+ * is the work behind it, and Debug is session plumbing such as navigation and
+ * agent changes. A message is visible when its level is enabled.
  */
 export function getVisibleMessages(
   messages: ClaraSessionMessage[],
-  showInternal: boolean
+  verbosity: Verbosity
 ): ClaraSessionMessage[] {
   return messages.filter((message) => {
     switch (message.type) {
       case 'system':
-      case 'agent-switched':
       case 'idle':
         return false
-      case 'user':
+      case 'agent-switched':
       case 'model-switched':
       case 'location-switched':
-        return true
+        return verbosity.debug
+      case 'user':
+        return verbosity.focus
       case 'synthetic':
-        return isClaraSynthetic(message) || showInternal
+        return isClaraSynthetic(message) ? verbosity.focus : verbosity.debug
       case 'skill':
+        return verbosity.activity
       case 'compaction':
+        return verbosity.debug
       case 'shell':
-        return showInternal
+        return verbosity.activity
       case 'assistant':
-        if (showInternal) return true
-        return (
-          assistantHasContent(message, false) ||
-          assistantHasFailed(message) ||
-          message.content.some(isQuestionTool)
-        )
+        return assistantHasContent(message, verbosity)
       default:
         return false
     }
@@ -57,11 +57,14 @@ export function assistantHasReply(message: ClaraSessionMessageAssistant): boolea
 /** Whether an assistant message has anything that is shown at this detail level. */
 export function assistantHasContent(
   message: ClaraSessionMessageAssistant,
-  showInternal: boolean
+  verbosity: Verbosity
 ): boolean {
+  if (message.error && verbosity.focus) return true
+
   return message.content.some((part) => {
-    if (part.type === 'text') return part.text.trim().length > 0
-    if (!showInternal) return false
-    return part.type === 'tool' || part.text.trim().length > 0
+    if (part.type === 'text') return verbosity.focus && part.text.trim().length > 0
+    if (part.type === 'reasoning') return verbosity.activity && part.text.trim().length > 0
+    if (isQuestionTool(part)) return verbosity.focus
+    return verbosity.activity
   })
 }
