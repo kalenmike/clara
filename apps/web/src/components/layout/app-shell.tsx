@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { ConnectionSplash } from '@/components/connect/connection-splash'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@clara/ui/components/sheet'
 import { AppHeader } from '@/components/layout/app-header'
-import { AppStatusBar } from '@/components/layout/app-status-bar'
+import { AppHeaderSlotProvider } from '@/components/layout/app-header-slot'
 import { HarnessBanner } from '@/components/layout/harness-banner'
 import { MobileActionsProvider } from '@/components/layout/mobile-actions'
 import { RouteProgress } from '@/components/layout/route-progress'
@@ -34,43 +34,45 @@ export function AppShell() {
   return (
     <ConnectedProviders>
       <MobileActionsProvider>
-        <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
-          <AppHeader onOpenNav={() => setMobileOpen(true)} />
+        <AppHeaderSlotProvider>
+          <div className="flex h-full flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] text-foreground">
+            <AppHeader onOpenNav={() => setMobileOpen(true)} />
 
-          <div className="flex min-h-0 flex-1 overflow-hidden">
-            <Sidebar />
+            <div className="flex min-h-0 flex-1 overflow-hidden">
+              <Sidebar />
 
-            {/* Full-height sheet: the drawer covers the app header, as the
-                pinned sidebar starts below it. */}
-            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-              <SheetContent
-                side="left"
-                className="gap-0 p-0"
-                // Inline width beats the sheet's `data-[side=left]:w-3/4` and leaves a
-                // 44px strip of scrim to tap out, while capping the list on wide phones.
-                style={{ width: 'min(24rem, calc(100vw - 2.75rem))' }}
-                showCloseButton={false}
-              >
-                <SheetTitle className="sr-only">Navigation</SheetTitle>
-                <SheetDescription className="sr-only">Projects and {lowerPlural}</SheetDescription>
-                <SidebarContent onNavigate={() => setMobileOpen(false)} scope="drawer" />
-              </SheetContent>
-            </Sheet>
+              {/* Full-height sheet: the drawer covers the app header, as the
+                  pinned sidebar starts below it. */}
+              <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+                <SheetContent
+                  side="left"
+                  className="gap-0 p-0"
+                  // Inline width beats the sheet's `data-[side=left]:w-3/4` and leaves a
+                  // 44px strip of scrim to tap out, while capping the list on wide phones.
+                  style={{ width: 'min(24rem, calc(100vw - 2.75rem))' }}
+                  showCloseButton={false}
+                >
+                  <SheetTitle className="sr-only">Navigation</SheetTitle>
+                  <SheetDescription className="sr-only">
+                    Projects and {lowerPlural}
+                  </SheetDescription>
+                  <SidebarContent onNavigate={() => setMobileOpen(false)} scope="drawer" />
+                </SheetContent>
+              </Sheet>
 
-            <div className="flex min-w-0 flex-1 flex-col">
-              <UpdateBanner />
-              <HarnessBanner />
-              <div className="min-h-0 flex-1">
-                <div className="relative h-full">
-                  <RouteProgress />
-                  <Outlet />
+              <div className="flex min-w-0 flex-1 flex-col">
+                <UpdateBanner />
+                <HarnessBanner />
+                <div className="min-h-0 flex-1">
+                  <div className="relative h-full">
+                    <RouteProgress />
+                    <Outlet />
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-
-          <AppStatusBar />
-        </div>
+        </AppHeaderSlotProvider>
       </MobileActionsProvider>
     </ConnectedProviders>
   )

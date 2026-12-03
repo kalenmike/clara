@@ -79,7 +79,7 @@ bulk actions from the right-click menu. The mailbox sections are defined in
    unless focus is in a text-entry target or another Clara dialog, menu, popover,
    select, or sheet is open. Confirming writes once per session, four at a time.
    Partial failure keeps failed rows selected and names them; success focuses a
-   surviving row. Deleting the open session returns to its project page.
+   surviving row. Deleting the open session returns to the chat start view.
 10. The mobile drawer keeps and clears its own selection when closed. With no
     Clear control, a normal row click, project or search change, or completed
     action clears the selection.
@@ -99,8 +99,8 @@ bulk actions from the right-click menu. The mailbox sections are defined in
 - **Partial bulk action failure** — successful sessions move or disappear, failed
   rows stay selected with their titles in the toast, and retrying acts only on
   what remains.
-- **Open session deleted in a batch** — Clara shows the result and routes out
-  unless that session failed.
+- **Open session deleted in a batch** — Clara shows the result and returns to the
+  chat start view unless that session failed.
 - **Shift-click with no anchor** — the clicked row becomes the anchor and the only
   selected row.
 - **Delete or Backspace in search, the composer, or contenteditable text** — the

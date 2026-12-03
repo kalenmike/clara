@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { Check, ChevronDown } from 'lucide-react'
 import { PageShell } from '@/components/layout/page-shell'
 import { FullWindowShell } from '@/components/layout/full-window-shell'
@@ -33,15 +34,26 @@ import { WordingCard } from '@/components/settings/wording-card'
 import { useSimplifySettings } from '@/features/settings/use-simplify-settings'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import type { SessionWording } from '@/features/sessions/wording'
+import { SETTINGS_PATH, SETTINGS_PROJECTS_PATH } from '@/lib/routes'
+import { ProjectsView } from '@/pages/projects-page'
+import { ProjectView } from '@/pages/sessions-page'
 import { ConnectedProviders } from '@/providers/connected-providers'
 import { useSettingsSync } from '@/providers/settings-sync-provider'
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
 
 type SettingsTab =
-  'appearance' | 'preferences' | 'models' | 'notifications' | 'sync' | 'shortcuts' | 'advanced'
+  | 'appearance'
+  | 'projects'
+  | 'preferences'
+  | 'models'
+  | 'notifications'
+  | 'sync'
+  | 'shortcuts'
+  | 'advanced'
 
 const SETTINGS_TABS: Array<{ value: SettingsTab; label: string }> = [
   { value: 'appearance', label: 'Appearance' },
+  { value: 'projects', label: 'Projects' },
   { value: 'preferences', label: 'Preferences' },
   { value: 'models', label: 'Models' },
   { value: 'notifications', label: 'Notifications' },
@@ -71,6 +83,17 @@ function shortcutList(wording: SessionWording): Array<[string, string]> {
   ]
 }
 
+function projectIDFromPath(pathname: string): string | null {
+  if (!pathname.startsWith(`${SETTINGS_PROJECTS_PATH}/`)) return null
+  const raw = pathname.slice(SETTINGS_PROJECTS_PATH.length + 1).replace(/\/+$/, '')
+  if (!raw) return null
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
+
 export function SettingsPage() {
   return (
     <FullWindowShell>
@@ -85,6 +108,8 @@ export function SettingsPage() {
 
 function SettingsScreen() {
   const isTouchDevice = useIsTouchDevice()
+  const location = useLocation()
+  const navigate = useNavigate()
   const { simplified } = useSimplifySettings()
   const { serverEnabled } = useSettingsSync()
   const wording = useSessionWording()
@@ -96,17 +121,37 @@ function SettingsScreen() {
     if (item.value === 'sync') return showSync
     return true
   })
-  const activeTab = tabs.find((item) => item.value === tab) ?? tabs[0] ?? SETTINGS_TABS[0]
+  const projectsActive =
+    location.pathname === SETTINGS_PROJECTS_PATH ||
+    location.pathname.startsWith(`${SETTINGS_PROJECTS_PATH}/`)
+  const projectID = projectIDFromPath(location.pathname)
+  const projectsTab = SETTINGS_TABS.find((item) => item.value === 'projects') ?? SETTINGS_TABS[0]
+  const activeTab = projectsActive
+    ? projectsTab
+    : (tabs.find((item) => item.value === tab) ?? tabs[0] ?? SETTINGS_TABS[0])
 
   useEffect(() => {
     if (tab === 'sync' && !showSync) setTab('appearance')
   }, [showSync, tab])
 
+  const selectTab = (value: SettingsTab) => {
+    if (value === 'projects') {
+      navigate(SETTINGS_PROJECTS_PATH)
+      return
+    }
+    setTab(value)
+    if (projectsActive) navigate(SETTINGS_PATH)
+  }
+
   return (
     <PageShell
+      // A new key on a project/list change resets the page scroll, so a card
+      // opened from deep in the list starts at its own header rather than
+      // halfway down the previous view.
+      key={location.pathname}
       title="Settings"
-      description={`Appearance, preferences, models, notifications,${showSync ? ' sync,' : ''}${isTouchDevice ? '' : ' shortcuts,'} and advanced options.`}
-      actions={<SettingsFilter />}
+      description={`Projects, appearance, preferences, models, notifications,${showSync ? ' sync,' : ''}${isTouchDevice ? '' : ' shortcuts,'} and advanced options.`}
+      actions={projectsActive ? undefined : <SettingsFilter />}
     >
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -127,7 +172,7 @@ function SettingsScreen() {
             return (
               <DropdownMenuItem
                 key={item.value}
-                onSelect={() => setTab(item.value)}
+                onSelect={() => selectTab(item.value)}
                 aria-current={active ? 'page' : undefined}
                 className={active ? 'bg-accent text-accent-foreground' : undefined}
               >
@@ -141,7 +186,7 @@ function SettingsScreen() {
 
       <Tabs
         value={activeTab.value}
-        onValueChange={(value) => setTab(value as SettingsTab)}
+        onValueChange={(value) => selectTab(value as SettingsTab)}
         className="gap-4"
       >
         <TabsList className="hidden lg:inline-flex">
@@ -154,6 +199,10 @@ function SettingsScreen() {
 
         <TabsContent value="appearance" className="space-y-4">
           <ThemeCard />
+        </TabsContent>
+
+        <TabsContent value="projects" className="space-y-4">
+          {projectID ? <ProjectView projectID={projectID} /> : <ProjectsView />}
         </TabsContent>
 
         <TabsContent value="preferences" className="space-y-4">

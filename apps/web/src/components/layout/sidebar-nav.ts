@@ -1,12 +1,12 @@
-/**
- * Destinations in the fixed app header. The header is shared by the chat
- * shell, the hub panel, and Clara Lab, so the list and its active rules live
- * here instead of inside the header component.
- */
-export type AppNavItem = {
+import { Activity, FlaskConical, LayoutDashboard, Settings, type LucideIcon } from 'lucide-react'
+import { SETTINGS_PATH } from '@/lib/routes'
+
+/** Destinations pinned to the bottom of the project sidebar. */
+export type SidebarNavItem = {
   key: string
   to: string
   label: string
+  icon: LucideIcon
   /** Matched against `location.pathname` to mark the current section. */
   active: (pathname: string) => boolean
   /** Routed only where the surface exists (Clara Lab needs the desktop shell). */
@@ -16,46 +16,42 @@ export type AppNavItem = {
 const pathWithin = (pathname: string, root: string) =>
   pathname === root || pathname.startsWith(`${root}/`)
 
-export const APP_NAV_ITEMS: readonly AppNavItem[] = [
-  {
-    key: 'chat',
-    to: '/',
-    label: 'Chat',
-    // The start view, the project browser, and every session are one section.
-    active: (pathname) =>
-      pathname === '/' || pathname.startsWith('/p/') || pathWithin(pathname, '/projects'),
-  },
+export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
   {
     key: 'activity',
     to: '/activity',
     label: 'Activity',
+    icon: Activity,
     active: (pathname) => pathWithin(pathname, '/activity'),
   },
   {
     key: 'panel',
     to: '/hub',
     label: 'Panel',
+    icon: LayoutDashboard,
     active: (pathname) => pathWithin(pathname, '/hub'),
   },
   {
     key: 'lab',
     to: '/lab',
     label: 'Lab',
+    icon: FlaskConical,
     active: (pathname) => pathWithin(pathname, '/lab'),
     desktopOnly: true,
   },
   {
     key: 'settings',
-    to: '/settings',
+    to: SETTINGS_PATH,
     label: 'Settings',
-    active: (pathname) => pathWithin(pathname, '/settings'),
+    icon: Settings,
+    active: (pathname) => pathWithin(pathname, SETTINGS_PATH),
   },
 ]
 
-export function visibleAppNavItems(desktop: boolean): AppNavItem[] {
-  return APP_NAV_ITEMS.filter((item) => !item.desktopOnly || desktop)
+export function visibleSidebarNavItems(desktop: boolean): SidebarNavItem[] {
+  return SIDEBAR_NAV_ITEMS.filter((item) => !item.desktopOnly || desktop)
 }
 
-export function isAppNavItemActive(item: AppNavItem, pathname: string): boolean {
+export function isSidebarNavItemActive(item: SidebarNavItem, pathname: string): boolean {
   return item.active(pathname)
 }

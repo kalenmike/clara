@@ -61,7 +61,7 @@ export function HomePage() {
     return (
       <EmptySessionView
         title="Add a workspace"
-        description="This project does not have a workspace yet. Add a directory on the project page."
+        description="This project does not have a workspace yet. Add a directory from Settings → Projects."
       />
     )
   }

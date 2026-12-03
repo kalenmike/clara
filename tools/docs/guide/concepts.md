@@ -51,11 +51,14 @@ means the latest run failed. An orange dot marks a finished Plan waiting for
 
 ## The chat screen
 
-- The header shows the session title, whether the run is busy or idle, the
-  active agent, and the harness that owns the session.
-- On a phone, the session controls sit in their own row below the title and
-  usage line, and **Chat**, **Activity**, **Panel**, and **Settings** live behind
-  the menu button at the top right.
+- The app header shows the session title, whether the run is busy or idle, the
+  active agent, the harness that owns the session, and the session controls. On a
+  phone, those controls move into their own row below the usage line.
+- A stream-health dot sits beside the Clara logo: green while connected, and a
+  **Retry** button when the connection drops.
+- **Activity**, **Panel**, **Lab** (desktop only), and **Settings** are icon
+  links at the bottom of the sidebar. They open full-window without the project
+  sidebar, and the header's close button returns to chat.
 - The thread renders prompts and replies as Markdown. Each message has a sender,
   a timestamp, and a fold control.
 - **Internal output** is hidden by default. Turn it on to see reasoning, tool

@@ -22,7 +22,7 @@ paired hub's bridge; the app runs neither service.
    connect.
 4. Use Clara as usual: browse projects, start and steer sessions, answer
    approvals, and read usage. A message link opens in the system browser.
-5. Run `clara desktop install` to update; Settings → App reports the version.
+5. Run `clara desktop install` to update; Settings → Advanced shows the version.
 6. Open **Hub** and use **Harness → Pair Harness**. Choose an **SSH host**, or
    **Local machine** under **Advanced**, to install on **This computer**, an
    **SSH host**, or a **Docker container**. The install starts automatically; a

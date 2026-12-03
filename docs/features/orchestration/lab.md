@@ -15,9 +15,9 @@ It is for people writing custom pipelines, not an end-user surface.
 ## User flow
 
 1. `clara start` supervises the lab service with the rest of the stack; use
-   `clara start lab` for only it. In Clara Desktop, open **Clara Lab** at `/lab`;
-   a checkout can also run `pnpm dev:lab` or `clara-dev start lab` for the
-   standalone workbench on `127.0.0.1:8791`.
+   `clara start lab` for only it. In Clara Desktop, open **Lab** from the sidebar
+   footer; it opens full-window and closes back to chat. Run `pnpm dev:lab` or
+   `clara-dev start lab` for the standalone workbench on `127.0.0.1:8791`.
 2. In **Settings**, choose **Files on this machine** and pick the repository as
    the lab sees it. The engine's reported workspace is shown read-only beside it,
    and **Run setup check** reports whether the host path compiles, whether the
@@ -43,10 +43,10 @@ It is for people writing custom pipelines, not an end-user surface.
 The lab has three parts, and only the first is a window:
 
 1. **The desktop UI.** Clara Desktop compiles the lab UI into its own build and
-   opens it at `/lab` in a flex slot under the app header. The deployed web/PWA
-   build contains no lab code: the route is not registered, Vite replaces the lab
-   modules with stubs, and the bundle check fails if a lab chunk reaches the web
-   artifact.
+   opens it at `/lab` as a full-window surface under the app header, with the
+   header's close button returning to chat. The deployed web/PWA build contains
+   no lab code: the route is not registered, Vite replaces the lab modules with
+   stubs, and the bundle check fails if a lab chunk reaches the web artifact.
 2. **The lab service.** `@clara/lab-server` runs next to the engine, not on the
    desktop and not inside the hub. It owns the workspace files, preview and
    import graph, engine token, run and admin calls over MCP and SSE, and the
