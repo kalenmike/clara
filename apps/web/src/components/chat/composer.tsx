@@ -915,7 +915,7 @@ export function Composer({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-0.5 border-t px-2 py-2 max-md:pb-3 md:gap-1">
+      <div className="flex h-[var(--bottom-bar-height)] shrink-0 items-center gap-0.5 border-t px-2 md:gap-1">
         <input
           ref={fileInputRef}
           type="file"
