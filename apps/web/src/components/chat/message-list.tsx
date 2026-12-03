@@ -9,6 +9,7 @@ import { SystemEventRow } from '@/components/chat/system-event-row'
 import { stepMessageIndex, type MessageStepDirection } from '@/features/chat/message-navigation'
 import { canForwardMessage } from '@/features/sessions/forward'
 import type { TimelineItem } from '@/features/chat/timeline'
+import type { Verbosity } from '@/features/chat/verbosity'
 import { cn } from '@clara/ui/lib/utils'
 
 /** A second press inside this window turns a step into an edge jump. */
@@ -18,7 +19,7 @@ export function MessageList({
   sessionID,
   items,
   streaming,
-  showInternal,
+  verbosity,
   revision,
   historyRevision,
   collapsedIDs,
@@ -36,7 +37,7 @@ export function MessageList({
   sessionID: string
   items: TimelineItem[]
   streaming: boolean
-  showInternal: boolean
+  verbosity: Verbosity
   revision: number
   historyRevision: number
   collapsedIDs: ReadonlySet<string>
@@ -321,7 +322,7 @@ export function MessageList({
                   <MessageItem
                     message={entry.message}
                     streaming={streaming && item.index === lastMessageIndex}
-                    showInternal={showInternal}
+                    verbosity={verbosity}
                     usageSummary={entry.usageSummary}
                     displayCost={entry.displayCost}
                     collapsed={collapsedIDs.has(entry.message.id)}

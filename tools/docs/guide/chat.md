@@ -25,19 +25,29 @@ newest output or the top of the loaded history.
 
 System notices use the same layout as messages, with a category where the
 sender name usually sits: **Announcement**, **Navigation**, **Confirmation**,
-**Plan**, **Questions**, **Skill**, **Model**, or **Compaction**. When a session
-moves to another folder, a **Navigation** row names the new folder. Each row
-shows the first line of its message and expands to the full text.
+**Plan**, **Questions**, **Skill**, **Model**, **Agent**, or **Compaction**.
+When a session moves to another folder, a **Navigation** row names the new
+folder at the **Debug** level. Each row shows the first line of its message and
+expands to the full text.
 
-## Show internal work
+## Choose what the thread shows
 
-Internal output is hidden by default. Use the eye control in the thread header to
-show reasoning, tool calls, shell commands, and **Announcement** reminders. Tool
-cards expand to show input, output, duration, and status.
+Use the **Verbosity** control in the thread header to choose which parts of the
+session appear. Each level can be turned on or off independently:
+
+- **Focus** is on by default: prompts, replies, provider errors, approvals,
+  question answers, and plan or confirmation notices.
+- **Activity** adds the agent's thinking, tool calls and their results, shell
+  commands, and skill notices. Tool cards expand to show input, output,
+  duration, and status.
+- **Debug** adds navigation between folders, model and agent switches, context
+  compaction, and system reminders.
 
 Token and cost totals from hidden steps roll into the next visible reply, so
-turning internal output off does not lose usage. A turn that ends on hidden work
-shows one **Thinking** summary at its end.
+turning **Activity** off does not lose usage. A turn that ends on hidden work
+shows one **Thinking** summary at its end. Pending approvals stay visible at
+every level; **Agent's thinking** follows **Activity**. The choice is saved on
+this device and syncs with **Settings → Sync → Preferences**.
 
 ## Answer an approval
 
