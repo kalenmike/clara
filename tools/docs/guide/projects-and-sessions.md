@@ -80,10 +80,10 @@ at a time; **Load more** at the bottom of the section fetches older ones.
 
 ## Start a session
 
-1. Choose **New session**. When the project has more than one workspace
-   directory, a menu lists each directory once; directories with no online
-   harness are shown disabled. Otherwise Clara starts in the directory the
-   project last used.
+1. Choose the plus button beside the sidebar search. When the project has more
+   than one workspace directory, a menu lists each directory once; directories
+   with no online harness are shown disabled. Otherwise Clara starts in the
+   directory the project last used.
 2. If more than one connected harness can open that directory, choose a harness
    and model before the session is created. The picker searches every eligible
    adapter, and choosing a harness narrows the model list to it.
