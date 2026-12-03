@@ -40,7 +40,8 @@ export function questionEvent(tool: ClaraSessionMessageAssistantTool): SystemEve
   return {
     id: `question:${tool.id}`,
     kind: dismissed ? 'question-dismissed' : 'question-answer',
-    label,
+    title: 'Questions',
+    message: label,
     detail: questionDetail(questions, answers),
     time: tool.time.completed ?? tool.time.created,
   }

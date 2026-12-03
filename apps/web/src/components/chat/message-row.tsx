@@ -1,0 +1,163 @@
+import { Bot, ChevronRight, Info, User, Zap } from 'lucide-react'
+import { Avatar, AvatarFallback } from '@clara/ui/components/avatar'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@clara/ui/components/collapsible'
+import { MessageActions } from '@/components/chat/message-actions'
+import { formatDateTime, formatRelativeTime } from '@/lib/format'
+import { cn } from '@clara/ui/lib/utils'
+
+export type MessageItemActions = {
+  onFork: () => void
+  onForward: () => void
+  onSelect?: () => void
+  onForwardSelection?: (text: string) => void
+  canFork: boolean
+  canForward: boolean
+  canSelect?: boolean
+  selecting?: boolean
+  disabled?: boolean
+}
+
+/**
+ * The transcript chrome shared by messages and system rows: an avatar, a
+ * sender, a timestamp, a fold trigger, and an optional one-line preview.
+ */
+export function MessageRow({
+  avatar,
+  sender,
+  senderSuffix,
+  timestamp,
+  meta,
+  collapsed,
+  preview,
+  collapsible = true,
+  actions,
+  onToggle,
+  children,
+}: {
+  avatar: React.ReactNode
+  sender: string
+  senderSuffix?: React.ReactNode
+  timestamp: number
+  meta?: string
+  collapsed: boolean
+  preview: string
+  /** Static rows keep their preview visible without a fold control. */
+  collapsible?: boolean
+  actions?: MessageItemActions
+  onToggle?: () => void
+  children: React.ReactNode
+}) {
+  const header = (
+    <>
+      <div className="flex w-full items-start gap-3">
+        {avatar}
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-sm font-medium">{sender}</span>
+            {senderSuffix}
+          </div>
+          <time
+            className="text-xs text-muted-foreground"
+            dateTime={new Date(timestamp).toISOString()}
+          >
+            {formatDateTime(timestamp)} ({formatRelativeTime(timestamp)})
+          </time>
+        </div>
+        {collapsible ? (
+          <ChevronRight
+            aria-hidden="true"
+            className={cn(
+              'mt-1 size-4 shrink-0 text-muted-foreground transition-transform',
+              !collapsed && 'rotate-90'
+            )}
+          />
+        ) : null}
+      </div>
+
+      {collapsed && preview ? (
+        <p className="w-full truncate pl-12 text-xs text-muted-foreground">{preview}</p>
+      ) : null}
+    </>
+  )
+
+  const headerClassName = cn(
+    // A button sizes to its content even when it is a flex container, so ask
+    // for the row explicitly; otherwise the header and the collapsed hover tint
+    // shrink-wrap short messages.
+    'flex w-full min-w-0 flex-col gap-1.5 rounded-lg py-3 pl-2 text-left',
+    collapsible &&
+      'pr-12 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:pr-9',
+    collapsible && collapsed && 'hover:bg-accent/40',
+    !collapsible && 'pr-2'
+  )
+
+  return (
+    <Collapsible
+      open={!collapsed}
+      onOpenChange={(open) => {
+        if (collapsible && open === collapsed) onToggle?.()
+      }}
+    >
+      <article className="group/row relative px-2 py-1 sm:px-4">
+        <div className="min-w-0">
+          {collapsible ? (
+            <CollapsibleTrigger asChild>
+              <button
+                type="button"
+                aria-label={collapsed ? `Expand ${sender} message` : `Collapse ${sender} message`}
+                className={headerClassName}
+              >
+                {header}
+              </button>
+            </CollapsibleTrigger>
+          ) : (
+            <div className={headerClassName}>{header}</div>
+          )}
+
+          {collapsible ? (
+            <CollapsibleContent>
+              <div className="pr-2 pb-3 pl-14 text-sm leading-relaxed">{children}</div>
+
+              {meta ? (
+                <div className="pr-2 pb-3 pl-14 text-[11px] text-muted-foreground">{meta}</div>
+              ) : null}
+            </CollapsibleContent>
+          ) : null}
+        </div>
+
+        {actions ? <MessageActions {...actions} /> : null}
+      </article>
+    </Collapsible>
+  )
+}
+
+export function MessageAvatar({ role }: { role: 'user' | 'agent' | 'automation' | 'system' }) {
+  return (
+    <Avatar aria-hidden="true" className="size-9">
+      <AvatarFallback
+        className={cn(
+          'font-medium',
+          role === 'user'
+            ? 'bg-primary text-primary-foreground'
+            : role === 'system'
+              ? 'bg-muted text-muted-foreground'
+              : 'bg-muted text-foreground'
+        )}
+      >
+        {role === 'user' ? (
+          <User className="size-4" aria-hidden="true" />
+        ) : role === 'automation' ? (
+          <Zap className="size-4" aria-hidden="true" />
+        ) : role === 'system' ? (
+          <Info className="size-4" aria-hidden="true" />
+        ) : (
+          <Bot className="size-4" aria-hidden="true" />
+        )}
+      </AvatarFallback>
+    </Avatar>
+  )
+}
