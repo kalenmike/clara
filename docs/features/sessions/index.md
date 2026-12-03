@@ -8,11 +8,10 @@ sidebar_position: 1
 
 ## Summary
 
-The project and session browser is how people find their work. The sidebar
-switcher moves between recent projects, and the session list sorts every session
-into five mailbox sections so waiting work, running work, drafts, and closed work
-stay apart. Search and collapse controls keep long lists usable, Monitor Inbox
-walks a person through what needs them, and the interface calls a session a
+The sidebar switches projects and sorts every session into five mailbox sections
+so waiting work, running work, drafts, and closed work stay apart. Search and
+collapse controls keep long lists usable, Inbox always stays expanded, Monitor
+Inbox walks a person through what needs them, and the interface calls a session a
 **Brief** by default.
 
 ## Read when
@@ -30,14 +29,14 @@ walks a person through what needs them, and the interface calls a session a
 2. The sidebar project button opens the seven most recently active projects,
    skipping empty ones, plus the current project when it falls outside that
    window. Choosing one opens its start view; **New project** ends the menu.
-3. Choosing a project loads five collapsible sections. Inbox and Outbox lead;
-   Drafts, Snoozed, and Archived sit below a spacer that keeps them at the
-   bottom. Opening one shrinks the spacer, then the list scrolls as one.
+3. Choosing a project loads five sections. Inbox is always expanded; the other
+   four collapse. Inbox and Outbox lead; Drafts, Snoozed, and Archived sit below
+   a spacer; opening one gives it full height and one scrollbar moves through all.
 4. The person reads Inbox for work that needs them, Outbox for work an agent
    still owes, Drafts for sessions with nothing sent, Snoozed for postponed
    sessions, and Archived for closed ones.
-5. The search box filters by title and temporarily opens every section. A toggle
-   beside it opens all sections; the settings button opens the project's detail.
+5. The search box filters by title and temporarily opens every collapsible
+   section; the toggle beside it opens or closes them, and settings opens details.
 6. The plus button beside the search box creates a new session and opens its
    composer. Multi-harness directories use their newest harness and last model.
 7. Opening a session loads the chat, or the New message view when there is no
@@ -65,9 +64,9 @@ walks a person through what needs them, and the interface calls a session a
    holds sessions with a server `archived` timestamp. Archived wins when both
    apply. Title text, including a legacy `[DONE]` suffix, never moves a session
    between sections on its own.
-5. Search asks the server for matching titles and opens every section without
-   overwriting saved collapse state. The toggle beside it opens or closes every
-   section; counts stay visible and the whole list scrolls as one column.
+5. Search asks the server for matching titles and opens every collapsible
+   section without overwriting saved collapse state, while Inbox stays expanded.
+   The toggle beside it opens or closes the others, and counts stay visible.
 6. Monitor Inbox targets the newest Inbox session by update time, independent of
    the sidebar search. It jumps when turned on, after Done, Send, Build, or
    saving a draft, and when a session newly enters the Inbox while the start view
@@ -96,10 +95,11 @@ walks a person through what needs them, and the interface calls a session a
 
 - **No projects** — the start view offers **New project**; a project can exist
   before any workspace.
-- **No sessions** — the list invites the person to create one.
+- **No sessions** — the list invites the person to create one; an empty Inbox
+  says **Nothing to review**.
 - **Search with no matches** — the list says so without clearing the query.
-- **Search active** — every section is temporarily expanded; clearing the search
-  restores the saved collapse state.
+- **Search active** — every collapsible section is temporarily expanded; clearing
+  the search restores the saved collapse state.
 - **No Inbox sessions while monitoring** — the start view stays with the switch
   on, so monitoring can be turned off, and the next arrival opens automatically.
 - **Manual navigation while monitoring** — opening a session outside the Inbox,
@@ -137,8 +137,8 @@ walks a person through what needs them, and the interface calls a session a
 - Mailbox signals load in one batched request per screen: each session's latest
   `user` and `assistant` message plus pending forms, sent with `time.updated`
   and fanned out by the hub.
-- Section state: `clara.sidebarSections` in local storage; monitor preference
-  `clara.monitorInbox`; session wording `clara.sessionWording`.
+- Section state: `clara.sidebarSections` in local storage; Inbox never stores a
+  collapsed state; monitor `clara.monitorInbox`; wording `clara.sessionWording`.
 - Inbox monitor: `src/features/sessions/inbox-monitor.tsx` and
   `use-inbox-sessions.ts`.
 - Unread: `isSessionUnread` compares `time.idle` with `time.viewed`;

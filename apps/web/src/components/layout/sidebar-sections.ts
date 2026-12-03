@@ -3,8 +3,15 @@ import type { SidebarSection } from '@/lib/storage'
 /** Parked or closed sessions group together below the scrolling list. */
 const SIDEBAR_PINNED_SECTIONS: readonly SidebarSection[] = ['drafts', 'snoozed', 'archived']
 
+/** Inbox is the landing list, so it cannot be collapsed or hidden. */
+const SIDEBAR_ALWAYS_EXPANDED_SECTIONS: readonly SidebarSection[] = ['inbox']
+
 export function isPinnedSidebarSection(section: SidebarSection): boolean {
   return SIDEBAR_PINNED_SECTIONS.includes(section)
+}
+
+export function isSidebarSectionAlwaysExpanded(section: SidebarSection): boolean {
+  return SIDEBAR_ALWAYS_EXPANDED_SECTIONS.includes(section)
 }
 
 /**
