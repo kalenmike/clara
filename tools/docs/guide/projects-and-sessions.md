@@ -31,7 +31,9 @@ The project button in the sidebar opens the seven most recently active projects.
 Each row names the project and shows its workspace directory; once a project has
 more than one workspace, the row counts them instead so no single folder reads as
 the whole project. The button for the current project repeats that line under its
-name. Projects without sessions are hidden by default.
+name. Projects without sessions are hidden by default. Choosing a project opens
+its start view, where you can start a new session or pick up recent work. The
+settings button beside **New session** opens that project's settings.
 
 Open **Settings → Projects** to see every non-empty project. The filter icon at
 the right of the tab header reveals empty and archived projects. A project card
