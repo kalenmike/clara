@@ -91,12 +91,12 @@ appear as removable chips.
 
 ## Choose the model and agent
 
-The bottom toolbar sets the model, variant, and agent for the session. The model
-dialog includes a harness selector that shows which adapter owns the model, and
-a live session stays on that harness. New threads that several active harnesses
-can open choose the harness there. Attach is on the left; the model, variant,
-agent, **Skip** when needed, Send, and the send-options chevron are on the right.
-Every change applies to the session immediately. There is no **To** row.
+The bottom toolbar sets the model and agent for the session. The model dialog
+includes a harness selector that shows which adapter owns the model, and a live
+session stays on that harness. New threads that several active harnesses can
+open choose the harness there. Attach is on the left; the model, agent,
+**Skip** when needed, Send, and the send-options chevron are on the right. Every
+change applies to the session immediately. There is no **To** row.
 
 The agent control always stays visible. While a harness loads its agents the
 menu shows a loading state; if the catalog cannot load or comes back empty, the
@@ -105,8 +105,11 @@ Code), the control lists them read-only under **Subagents** instead of offering
 them as the main agent. A harness without selectable agents (Pi) opens an empty
 menu with a refresh action.
 
-Models hidden in **Settings → Models** do not appear, and the variant menu is
-hidden when the model has no variants.
+The agent menu also lists the current model's variants under **Variant**, with a
+check mark on the active one. Choosing a variant applies it to the session
+immediately. The section is hidden when the model has no variants.
+
+Models hidden in **Settings → Models** do not appear.
 
 ## Save, queue, finish, or steer
 
