@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ChevronRight, SquareTerminal } from 'lucide-react'
 import type { ClaraSessionMessage } from '@clara/api-contract'
-import type { ChatSnapshot } from '@/features/chat/chat-store'
+import type { ChatSnapshot } from '@clara/sdk'
 import {
   buildTerminalLog,
   type TerminalEntry,
@@ -10,7 +10,7 @@ import {
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { formatDuration } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
-import { useEventStream } from '@/providers/event-provider'
+import { useClaraEvents } from '@clara/sdk-react'
 
 export function PairTerminal({
   sessionID,
@@ -30,7 +30,7 @@ export function PairTerminal({
   const [follow, setFollow] = useState(true)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
   const log = useMemo(() => buildTerminalLog(messages), [messages])
-  const live = useEventStream().live
+  const live = useClaraEvents().live
   const running = status.type !== 'idle'
 
   useEffect(() => {

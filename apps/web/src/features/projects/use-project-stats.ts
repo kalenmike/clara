@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { PROJECT_STATS_LIMIT, summarizeProjectSessions } from '@/features/projects/project-stats'
-import { queryKeys } from '@/lib/query-keys'
-import { useConnection } from '@/providers/connection-provider'
+import { queryKeys } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
 
 /**
  * Session totals for one project. The server returns archived and
@@ -10,7 +10,7 @@ import { useConnection } from '@/providers/connection-provider'
  * answers stay distinguishable from complete ones.
  */
 export function useProjectStats(projectID: string | null, enabled = true) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   return useQuery({
     queryKey: queryKeys.projectStats(projectID),
     queryFn: async () => {

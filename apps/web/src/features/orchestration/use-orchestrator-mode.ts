@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 import {
   orchestratorModeActive,
   readOrchestratorMode,
@@ -11,7 +11,7 @@ import {
  * The hub enables the feature; this device still has to choose it.
  */
 export function useOrchestratorMode() {
-  const { relayStatus } = useConnection()
+  const { relayStatus } = useClaraConnection()
   const optedIn = useSyncExternalStore(
     subscribeOrchestratorMode,
     readOrchestratorMode,

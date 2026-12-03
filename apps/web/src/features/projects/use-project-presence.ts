@@ -1,7 +1,7 @@
 import { useQueries } from '@tanstack/react-query'
 import type { ClaraSessionsHarnessStatus } from '@clara/api-contract'
-import { queryKeys } from '@/lib/query-keys'
-import { useConnection } from '@/providers/connection-provider'
+import { queryKeys } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
 
 export type ProjectPresenceAnswer = {
   hasSessions: boolean
@@ -54,7 +54,7 @@ export function combineProjectPresence(
  * lookup cheap enough to run for every project in the switcher.
  */
 export function useProjectSessionPresence(projectIDs: string[], enabled = true) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
 
   return useQueries({
     queries: projectIDs.map((projectID) => ({

@@ -3,8 +3,8 @@ import type { ClaraProject, ClaraSession } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { resolveProjectWorkspaceTarget } from '@/features/projects/project-workspaces'
 import { findProject } from '@/features/projects/use-projects'
-import { describeConnectionError, type ClaraClient } from '@/lib/client'
-import { queryKeys } from '@/lib/query-keys'
+import { describeConnectionError, type ClaraClient } from '@clara/sdk'
+import { queryKeys } from '@clara/sdk'
 import { readLastWorkspace } from '@/lib/storage'
 
 type LocationNotFoundError = {

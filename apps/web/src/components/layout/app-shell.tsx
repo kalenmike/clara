@@ -11,10 +11,10 @@ import { Sidebar, SidebarContent } from '@/components/layout/sidebar'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { UpdateBanner } from '@/components/pwa/update-banner'
 import { ConnectedProviders } from '@/providers/connected-providers'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 
 export function AppShell() {
-  const { status } = useConnection()
+  const { status } = useClaraConnection()
   const location = useLocation()
   const { lowerPlural } = useSessionWording()
   const [mobileOpen, setMobileOpen] = useState(false)

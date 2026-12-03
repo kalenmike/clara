@@ -9,10 +9,10 @@ import { useSessions } from '@/features/sessions/use-sessions'
 import { useStartSession } from '@/features/sessions/use-start-session'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { readLastProject, readLastWorkspace, saveLastProject } from '@/lib/storage'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 
 export function HomePage() {
-  const { status } = useConnection()
+  const { status } = useClaraConnection()
   const { lowerSingular } = useSessionWording()
   const projectsQuery = useProjects()
   const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data])

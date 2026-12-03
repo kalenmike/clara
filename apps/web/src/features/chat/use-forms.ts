@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { unsnoozeSessionOnEngage } from '@/features/sessions/unsnooze'
-import { queryKeys } from '@/lib/query-keys'
-import { useConnection } from '@/providers/connection-provider'
+import { queryKeys } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
 
 export type FormAnswerValue = string | number | boolean | string[]
 
 export function useSessionForms(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   return useQuery({
     queryKey: queryKeys.forms(sessionID),
     queryFn: () => client!.session.form.list({ sessionID }),
@@ -16,7 +16,7 @@ export function useSessionForms(sessionID: string) {
 }
 
 export function useReplyForm(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (input: { formID: string; answer: Record<string, FormAnswerValue> }) => {
@@ -34,7 +34,7 @@ export function useReplyForm(sessionID: string) {
 }
 
 export function useRejectForm(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (input: { formID: string; message?: string }) => {

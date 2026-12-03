@@ -12,9 +12,9 @@ import {
 } from '@/features/sessions/forward'
 import type { ChatComposeState } from '@/features/sessions/use-start-session'
 import { useSessionWording } from '@/features/sessions/use-wording'
-import { queryKeys } from '@/lib/query-keys'
+import { queryKeys } from '@clara/sdk'
 import { saveDraft } from '@/lib/storage'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 
 type SessionTarget = {
   session: ClaraSession | undefined
@@ -32,7 +32,7 @@ type ForwardInput = {
  * editable text. Nothing reaches the server until the person sends it.
  */
 export function useForwardMessage({ session, projectID }: SessionTarget) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { lowerSingular } = useSessionWording()

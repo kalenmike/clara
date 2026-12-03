@@ -17,10 +17,10 @@ import {
   readPendingAdapterLink,
   type PendingAdapterLink,
 } from '@/features/harness/adapter-link'
-import type { ClientControl } from '@/lib/client'
+import type { ClientControl } from '@clara/sdk'
 import { adapterHostAvailable, desktopAdapterHost } from '@/lib/desktop-adapter-host'
 import { hubPanelCapabilities, hubPanelTransport } from '@/lib/hub-panel'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 
 /**
  * The hub panel at `/hub`. It rides the paired E2EE connection and reaches the
@@ -28,7 +28,7 @@ import { useConnection } from '@/providers/connection-provider'
  * no new port. Controls that would cut or retarget that connection stay disabled.
  */
 export function HubPanelPage() {
-  const { status, config, control } = useConnection()
+  const { status, config, control } = useClaraConnection()
   const location = useLocation()
   // The panel reads its transport from module state on mount, so the first
   // render waits until this effect has installed it.

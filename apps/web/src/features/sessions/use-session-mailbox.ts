@@ -1,8 +1,8 @@
 import { useQueries } from '@tanstack/react-query'
 import type { ClaraSession } from '@clara/api-contract'
 import { loadSessionMailboxSignals } from '@/features/sessions/session-mailbox-signals'
-import { queryKeys } from '@/lib/query-keys'
-import { useConnection } from '@/providers/connection-provider'
+import { queryKeys } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
 
 /**
  * Collect the signals that decide a session's mailbox: the author of the latest
@@ -14,7 +14,7 @@ import { useConnection } from '@/providers/connection-provider'
  * leaves the message signals intact.
  */
 export function useSessionMailboxSignals(sessions: ClaraSession[]) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
 
   return useQueries({
     queries: sessions.map((session) => ({

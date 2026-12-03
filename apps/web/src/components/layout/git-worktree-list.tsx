@@ -5,7 +5,7 @@ import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { useGitWorktrees } from '@/features/git/use-git'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 import { cn } from '@clara/ui/lib/utils'
 import { errorMessage } from '@/lib/errors'
 import { GitPanelMessage } from './git-panel-parts'
@@ -24,7 +24,7 @@ export function GitWorktreeList({
   directory: string
   canonical: string | undefined
 }) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   const query = useGitWorktrees(projectID, directory, canonical, Boolean(projectID))
   const [scanning, setScanning] = useState(false)

@@ -1,17 +1,10 @@
+import type { ClaraSyncPreferences } from '@clara/sdk'
 import { SYNC_CATEGORIES, type SyncCategory } from './categories'
 import { SYNC_STANDALONE, type SyncStandalone } from './standalone'
 
 export const SYNC_PREFERENCES_KEY = 'clara.sync'
 
-export type SyncPreferences = {
-  categories: Record<SyncCategory, boolean>
-  /** Single settings shared on their own, outside every category group. */
-  standalone: Record<SyncStandalone, boolean>
-  /** The last namespace revision applied on this client. */
-  revision: number | null
-  /** Keys changed locally that the server has not accepted yet. */
-  dirty: string[]
-}
+export type SyncPreferences = ClaraSyncPreferences<SyncCategory, SyncStandalone>
 
 export const DEFAULT_SYNC_PREFERENCES: SyncPreferences = {
   categories: {
