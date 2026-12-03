@@ -52,14 +52,14 @@ synchronized. See [connection](connection.md) for pairing and
    owns the gate and cadence: `sync.enabled` hides the feature everywhere and
    makes the hub reject sync with `disabled`, while `sync.intervalMs` is the check
    cadence (30 seconds by default), broadcast with the status to every client.
-4. **Records move whole and per harness.** The **Models** category carries
-   `clara.hiddenModels`, and **Preferences** carries `clara.defaultAgent` and
-   `clara.lastAgent`; each is a v2 record keyed by harness. A local toggle rewrites
-   that one group, a pull replaces it whole, v1 values are rejected, and an agent
-   chosen on one harness never applies to another. Notifications sync only sounds,
-   UI sounds, volume, per-state switches, and the desk idle window, while
-   permission, the desktop switch, and this device's push subscription stay local;
-   see [notifications](notifications.md).
+4. **Records move whole and per harness.** **Models** carries `clara.hiddenModels`;
+   **Preferences** carries the v2 per-harness `clara.defaultAgent` and
+   `clara.lastAgent` records plus flat `clara.sessionWording`, `clara.costDisplay`,
+   and `clara.verbosity` values. A local toggle rewrites one group, a pull
+   replaces it whole, v1 values are rejected, and an agent chosen on one harness
+   never applies to another. Notifications sync only sounds, UI sounds, volume,
+   per-state switches, and the desk idle window, while permission, the desktop
+   switch, and push subscriptions stay local; see [notifications](notifications.md).
 5. **Themes move as one catalog plus a selection.** The **Theme** category
    carries `clara.theme`, `clara.colorTheme`, and `clara.customThemes`; the list
    is one versioned document that a pull replaces whole, with the hub's copy
@@ -124,7 +124,7 @@ synchronized. See [connection](connection.md) for pairing and
   - Theme: `clara.theme`, `clara.colorTheme`, `clara.customThemes` (v1 catalog
     with generated `custom-` ids); see [theme](theme.md)
   - Preferences: `clara.defaultAgent`, `clara.lastAgent` (both v2, per harness),
-    `clara.sessionWording`, `clara.costDisplay`
+    `clara.sessionWording`, `clara.costDisplay`, `clara.verbosity`
   - Models: `clara.hiddenModels` (v2, per harness); see [models](models.md)
   - Notifications: `clara.notifications` (sounds, UI sounds, volume,
     `soundKinds`, `deskIdleMs` only)

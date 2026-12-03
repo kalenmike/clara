@@ -52,8 +52,8 @@ prices, and variants so people can decide what to keep.
    and cache write prices. An empty cost list is also free. Any positive price
    makes the model **Paid**. The **Cost display** setting uses these same price
    entries, including context tiers, when it estimates usage.
-6. Hidden models disappear from the composer picker and variant menu on that
-   harness. New or forwarded sessions do not inherit a hidden model.
+6. Hidden models disappear from the composer picker and the Variant section on
+   that harness; new or forwarded sessions do not inherit a hidden model.
 7. A session with no model, or one already stored on a hidden model, opens
    with **Set Model** in red. Send stays disabled until the person picks a
    visible model. The stored model is not changed until then. A new session
