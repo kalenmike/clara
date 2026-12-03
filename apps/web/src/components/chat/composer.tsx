@@ -39,7 +39,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { AgentPicker } from '@/components/chat/agent-picker'
 import { ComposerRequestList } from '@/components/chat/composer-request-list'
-import { ModelPicker, VariantPicker } from '@/components/chat/model-picker'
+import { ModelPicker } from '@/components/chat/model-picker'
 import { useAgents, useCommands, useReferences, useSkills } from '@/features/catalog/use-catalog'
 import { primaryAgents } from '@/features/agents/default-agent'
 import { composerActions, type ComposerAction } from '@/features/chat/composer-actions'
@@ -949,7 +949,6 @@ export function Composer({
             open={modelOpen}
             onOpenChange={setModelOpen}
           />
-          <VariantPicker session={session} harnessID={harnessID} />
           <AgentPicker
             session={session}
             harnessID={harnessID}

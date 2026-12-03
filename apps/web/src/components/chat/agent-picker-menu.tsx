@@ -1,5 +1,5 @@
-import { Bot, Check, Loader2, RefreshCw } from 'lucide-react'
-import type { ClaraAgent } from '@clara/api-contract'
+import { Bot, Check, Loader2, RefreshCw, SlidersHorizontal } from 'lucide-react'
+import type { ClaraAgent, ClaraModelVariant } from '@clara/api-contract'
 import {
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -11,18 +11,24 @@ export function AgentPickerMenu({
   status,
   primary,
   delegated,
+  variants,
   selectedAgent,
+  selectedVariant,
   refreshing,
   onRefresh,
   onSelectAgent,
+  onSelectVariant,
 }: {
   status: AgentPickerStatus
   primary: readonly ClaraAgent[]
   delegated: readonly ClaraAgent[]
+  variants: readonly ClaraModelVariant[]
   selectedAgent: string | undefined
+  selectedVariant: string
   refreshing: boolean
   onRefresh: () => void
   onSelectAgent: (agentID: string) => void
+  onSelectVariant: (variantID: string) => void
 }) {
   return (
     <>
@@ -49,9 +55,15 @@ export function AgentPickerMenu({
           ))}
         </>
       )}
+      <VariantSection
+        variants={variants}
+        selectedVariant={selectedVariant}
+        separated={primary.length > 0}
+        onSelectVariant={onSelectVariant}
+      />
       {delegated.length > 0 && (
         <>
-          {primary.length > 0 && <DropdownMenuSeparator />}
+          {(primary.length > 0 || variants.length > 0) && <DropdownMenuSeparator />}
           <DropdownMenuLabel>Subagents</DropdownMenuLabel>
           <div className="px-2 pb-1 text-[10px] text-muted-foreground">Invoked by the model</div>
           {delegated.map((agent) => (
@@ -67,6 +79,39 @@ export function AgentPickerMenu({
           ))}
         </>
       )}
+    </>
+  )
+}
+
+function VariantSection({
+  variants,
+  selectedVariant,
+  separated,
+  onSelectVariant,
+}: {
+  variants: readonly ClaraModelVariant[]
+  selectedVariant: string
+  separated: boolean
+  onSelectVariant: (variantID: string) => void
+}) {
+  if (variants.length === 0) return null
+
+  return (
+    <>
+      {separated && <DropdownMenuSeparator />}
+      <DropdownMenuLabel>Variant</DropdownMenuLabel>
+      <DropdownMenuSeparator />
+      {variants.map((variant) => (
+        <DropdownMenuItem
+          key={variant.id}
+          onSelect={() => onSelectVariant(variant.id)}
+          className="gap-2"
+        >
+          <SlidersHorizontal className="size-3.5 text-muted-foreground" />
+          <span className="min-w-0 flex-1 text-xs">{variant.id}</span>
+          {variant.id === selectedVariant && <Check className="size-3.5" />}
+        </DropdownMenuItem>
+      ))}
     </>
   )
 }
