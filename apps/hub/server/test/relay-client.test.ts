@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
-import { WebSocketServer } from 'ws'
+import { WebSocketServer, type WebSocket } from 'ws'
 import { describe, expect, it, vi } from 'vitest'
+import type { Connection } from '../src/access/types.ts'
 import type { Agent } from '../src/agent.ts'
 import { RelayClient } from '../src/relay-client.ts'
 
@@ -12,17 +13,19 @@ function fakeAgent(): {
   agent: Agent
   modes: string[]
   issuers: Array<{ room: string; agentToken: string } | undefined>
+  received: Array<{ raw: string; connection?: Connection }>
 } {
   const modes: string[] = []
   const issuers: Array<{ room: string; agentToken: string } | undefined> = []
+  const received: Array<{ raw: string; connection?: Connection }> = []
   const agent = {
     setEnvelope: (mode: string) => modes.push(mode),
     setGrantIssuer: (issuer: { room: string; agentToken: string } | undefined) =>
       issuers.push(issuer),
     reset: () => {},
-    handleMessage: () => {},
+    handleMessage: (raw: string, connection?: Connection) => received.push({ raw, connection }),
   } as unknown as Agent
-  return { agent, modes, issuers }
+  return { agent, modes, issuers, received }
 }
 
 type RelayServer = {
@@ -31,7 +34,12 @@ type RelayServer = {
 }
 
 async function startRelay(
-  options: { version?: string; closeCode?: number; terminate?: boolean } = {}
+  options: {
+    version?: string
+    closeCode?: number
+    terminate?: boolean
+    onConnection?: (socket: WebSocket) => void
+  } = {}
 ): Promise<RelayServer> {
   const server = createServer()
   const sockets = new WebSocketServer({ server, handleProtocols: () => 'clara.v1' })
@@ -41,6 +49,7 @@ async function startRelay(
     })
   }
   sockets.on('connection', (socket) => {
+    options.onConnection?.(socket)
     if (options.terminate) socket.terminate()
     else if (options.closeCode !== undefined) socket.close(options.closeCode, 'test close')
   })
@@ -97,6 +106,67 @@ describe('relay client', () => {
       client.start()
       await waitFor(() => (client.getSnapshot().status === 'online' ? true : undefined))
       expect(client.getSnapshot().lastError).toBeUndefined()
+    } finally {
+      client.close()
+      await relay.close()
+    }
+  })
+
+  it('unwraps a route frame into a relay connection', async () => {
+    const inner = JSON.stringify({ t: 'hello', v: 4, sid: 'route-test' })
+    const relay = await startRelay({
+      version: '3',
+      onConnection: (socket) => {
+        socket.send(
+          JSON.stringify({
+            t: 'route',
+            v: 4,
+            p: 'peer-route',
+            i: 'device-route',
+            m: inner,
+          })
+        )
+      },
+    })
+    const { agent, received } = fakeAgent()
+    const client = new RelayClient({
+      url: relay.url,
+      room: 'room',
+      agentToken: 'token',
+      agent,
+    })
+    try {
+      client.start()
+      await waitFor(() => (received.length > 0 ? true : undefined))
+      expect(received[0]?.raw).toBe(inner)
+      expect(received[0]?.connection).toMatchObject({
+        id: 'peer-route',
+        transport: 'relay',
+        hints: { role: 'client', grantId: 'device-route', peerId: 'peer-route' },
+      })
+    } finally {
+      client.close()
+      await relay.close()
+    }
+  })
+
+  it('drops an unwrapped frame in relay mode', async () => {
+    const relay = await startRelay({
+      version: '3',
+      onConnection: (socket) => socket.send('{"t":"sealed"}'),
+    })
+    const { agent, received } = fakeAgent()
+    const client = new RelayClient({
+      url: relay.url,
+      room: 'room',
+      agentToken: 'token',
+      agent,
+    })
+    try {
+      client.start()
+      await waitFor(() => (client.getSnapshot().status === 'online' ? true : undefined))
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(received).toHaveLength(0)
     } finally {
       client.close()
       await relay.close()

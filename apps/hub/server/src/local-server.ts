@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 import { getRequestListener } from '@hono/node-server'
 import { WebSocket, WebSocketServer } from 'ws'
-import { parseWireFrame, type WireFrame } from '@clara/shared-types'
+import type { WireFrame } from '@clara/shared-types'
 import type { Agent } from './agent.ts'
 import type { ApiApp } from './api/context.ts'
+import type { Connection } from './access/types.ts'
 
 export type LocalTransportOptions = {
   host: string
@@ -207,21 +209,17 @@ export class LocalTransport {
       wss.handleUpgrade(request, socket, head, (client) => {
         this.options.sockets.add(client)
         this.options.log?.('local client connected')
-        const sids = new Set<string>()
+        const connection = new LocalConnection(client)
         let dropped = false
         const drop = () => {
           if (dropped) return
           dropped = true
           this.options.sockets.delete(client)
-          for (const sid of sids) this.options.agent.disconnect(sid)
-          sids.clear()
+          this.options.agent.releaseConnection(connection)
           this.options.log?.('local client disconnected')
         }
         client.on('message', (data) => {
-          const text = data.toString()
-          this.options.agent.handleMessage(text)
-          const sid = frameSid(text)
-          if (sid) sids.add(sid)
+          this.options.agent.handleMessage(data.toString(), connection)
         })
         client.on('close', drop)
         client.on('error', drop)
@@ -267,11 +265,32 @@ function normalizeHosts(hosts: readonly string[]): string[] {
   return next.length > 0 ? next : ['127.0.0.1']
 }
 
-function frameSid(text: string): string | undefined {
-  try {
-    return parseWireFrame(JSON.parse(text))?.sid
-  } catch {
-    return undefined
+/** One local WebSocket. The hub owns the id; a client cannot supply it. */
+class LocalConnection implements Connection {
+  readonly id = randomUUID()
+  readonly transport = 'local' as const
+  readonly hints = {}
+  private readonly socket: WebSocket
+
+  constructor(socket: WebSocket) {
+    this.socket = socket
+  }
+
+  send(frame: WireFrame): void {
+    if (this.socket.readyState !== WebSocket.OPEN) return
+    try {
+      this.socket.send(JSON.stringify(frame))
+    } catch {
+      // A dead socket is released through its close event.
+    }
+  }
+
+  close(code: number, reason: string): void {
+    try {
+      this.socket.close(code, reason)
+    } catch {
+      this.socket.terminate()
+    }
   }
 }
 

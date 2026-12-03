@@ -4,9 +4,12 @@ import {
   RELAY_ROLE_PREFIX,
   RELAY_SUBPROTOCOL,
   RELAY_WIRE_VERSION,
+  isRouteFrameV3,
   type WireFrame,
 } from '@clara/shared-types'
+import { base64UrlToBytes } from '@clara/crypto'
 import type { Agent } from './agent.ts'
+import type { Connection } from './access/types.ts'
 
 const MAX_BACKOFF_MS = 30_000
 const HEARTBEAT_MS = 20_000
@@ -62,6 +65,7 @@ export class RelayClient {
   private reconnectTimer: NodeJS.Timeout | null = null
   private heartbeatTimer: NodeJS.Timeout | null = null
   private lastPong = 0
+  private warnedUnwrapped = false
   private readonly options: RelayClientOptions
 
   constructor(options: RelayClientOptions) {
@@ -159,7 +163,7 @@ export class RelayClient {
 
     socket.on('message', (data) => {
       this.lastPong = Date.now()
-      this.options.agent.handleMessage(data.toString())
+      this.handleMessage(data.toString())
     })
 
     socket.on('unexpected-response', (_request, response) => {
@@ -190,6 +194,36 @@ export class RelayClient {
       }
       this.scheduleReconnect()
     })
+  }
+
+  /**
+   * The relay wraps every client frame in a route envelope. Unwrap it here so
+   * the agent sees a bare frame plus the transport-owned connection that sent
+   * it. The grant id is a hint for consistency checks, never identity proof.
+   */
+  private handleMessage(raw: string): void {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(raw)
+    } catch {
+      return
+    }
+    if (!isRouteFrameV3(parsed)) {
+      if (!this.warnedUnwrapped) {
+        this.warnedUnwrapped = true
+        this.options.log?.('ignored an unwrapped relay frame; the relay is outdated')
+      }
+      return
+    }
+
+    let text: string
+    try {
+      text = parsed.b ? new TextDecoder().decode(base64UrlToBytes(parsed.m)) : parsed.m
+    } catch {
+      return
+    }
+    const connection = new RelayConnection(parsed.p, parsed.i, this)
+    this.options.agent.handleMessage(text, connection)
   }
 
   private scheduleReconnect(minimumDelay = 0): void {
@@ -229,6 +263,32 @@ export class RelayClient {
   private stopHeartbeat(): void {
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer)
     this.heartbeatTimer = null
+  }
+}
+
+/**
+ * One relay peer. The relay assigns the id and verifies the grant before the
+ * frame reaches the hub; both are hints for the hub's own gate.
+ */
+class RelayConnection implements Connection {
+  readonly id: string
+  readonly transport = 'relay' as const
+  readonly hints: Connection['hints']
+  private readonly client: RelayClient
+
+  constructor(id: string, grantId: string, client: RelayClient) {
+    this.id = id
+    this.client = client
+    this.hints = { role: 'client', grantId, peerId: id }
+  }
+
+  send(frame: WireFrame): void {
+    this.client.send(frame)
+  }
+
+  close(_code: number, _reason: string): void {
+    // The relay owns the remote client socket. The hub ends a session by
+    // sending an error frame; the relay decides when to close the transport.
   }
 }
 

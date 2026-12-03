@@ -48,7 +48,8 @@ only regenerates a fresh random value.
   hibernation. Every client frame is wrapped in a route envelope that carries
   that peer id before it reaches the hub. Hub frames are broadcast to every
   client unchanged. The DO holds no per-session routing state: the hub binds
-  each session to the peer that opened it.
+  each session to the transport connection that opened it, using the relay peer
+  id as a transport hint.
 - Each client uses its own `sid` and per-session keys. The hello also carries a
   stable `deviceId` for a browser or a stable adapter identity for an adapter, so
   the relay can correlate connections from one peer even though the `sid` is
@@ -103,16 +104,24 @@ pnpm exec wrangler secret put CLARA_AGENT_TOKEN
 ```
 
 A grant is not an encryption key. It gates relay socket access for exactly one
-device, adapter, or enrollment, and it carries no key material. The hub still
-binds each session to the peer that opened it: it serves a hello or sealed frame
-only from that peer, so a guessed `sid` cannot kill or hijack a session. Every
-client frame arrives wrapped in a route envelope that names the sender's peer
-and grant id, so the hub never treats the payload's `sid` as proof of ownership.
-A leaked grant can open a socket and add noise, but cannot read or act without
-the matching device or adapter key; revocation stops refreshes and the grant
-expires on its own. The grant format, lifetimes, and verification rules are
-covered under [Relay grants and the v4 handshake](#relay-grants-and-the-v4-handshake).
-The adapter adds its own long-lived credential after enrollment.
+device, adapter, or enrollment, and it carries no key material. The hub does not
+treat the grant as identity: it authenticates the device or adapter key itself,
+binds each E2EE session to the transport connection that opened it, and serves a
+hello or sealed frame only from that connection. The relay's peer id and grant
+id are hints for consistency checks and telemetry, so a guessed `sid` cannot
+kill or hijack a session even if the relay metadata is wrong. Every client frame
+still arrives wrapped in a route envelope, but the hub never treats the
+payload's `sid` as proof of ownership. A leaked grant can open a socket and add
+noise, but cannot read or act without the matching device or adapter key;
+revocation takes effect at the hub on the next action and stops refreshes. The
+grant format, lifetimes, and verification rules are covered under
+[Relay grants and the v4 handshake](#relay-grants-and-the-v4-handshake). The
+adapter adds its own long-lived credential after enrollment.
+
+The relay remains an outer gate: its hub token, grant verification, room
+isolation, TLS, and per-grant limits are unchanged. The hub applies its own
+per-identity limits on every transport, so a direct or overlay transport can be
+added later without reproducing the relay's authority.
 
 The hub token must be 32–512 characters with no whitespace and no comma. The
 panel refuses to save anything else and names the rule, because a comma would
@@ -367,6 +376,7 @@ without the flag. The manual Wrangler path below remains the supported fallback.
 | Per-peer rate limited     | A browser above 60 frames/s or 512 KiB/s, or an adapter above 600 frames/s or 4 MiB/s, closes with `4008`; no later frame is forwarded. The web client keeps its own frames under the browser budget and, when refused, reconnects after five seconds at half its previous rate. |
 | Oversized client frame    | A frame above 128 KiB closes with `4009`; no later frame is forwarded.                                                                                                                                                                                                           |
 | Hub session limit         | A hello beyond 64 live sessions gets `not_allowed`; the client retries with backoff.                                                                                                                                                                                             |
+| Hub per-identity limit    | The hub shares one frame/byte, connection, hello, and request budget per device or adapter across local and relay. A refusal ends that session; relay budgets remain the tighter outer gate.                                                                                     |
 | Version mismatch          | Handshake is rejected; update web and hub together.                                                                                                                                                                                                                              |
 | Slow client               | DO closes above the buffered-output threshold.                                                                                                                                                                                                                                   |
 | Many clients              | Egress scales with client count because hub frames are broadcast.                                                                                                                                                                                                                |

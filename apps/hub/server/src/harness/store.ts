@@ -651,6 +651,7 @@ function toConnection(row: ConnectionRow): HarnessConnection {
   return {
     id: row.id,
     harnessId: row.harness_id,
+    ...(row.credential_id ? { adapterId: row.credential_id } : {}),
     kind: row.kind,
     label: row.label,
     transport: row.transport === 'relay' ? 'relay' : 'local',
