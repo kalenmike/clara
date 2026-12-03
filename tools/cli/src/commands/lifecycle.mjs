@@ -10,8 +10,8 @@
 //
 // `hub`, `web`, and `engine` are the core services. `lab` and `docs` are
 // host-side targets. `default` means the core stack. Adapters are managed by
-// the packaged `clara` command, and the adapter daemon supervises the script
-// runner for each workspace.
+// the packaged `clara` command, and each adapter daemon publishes a consumer
+// to the device script runner.
 
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

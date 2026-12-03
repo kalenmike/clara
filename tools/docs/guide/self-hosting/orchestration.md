@@ -49,11 +49,10 @@ clara adapter install opencode
 ```
 
 The command links the OpenCode plugin and installs the `Clara` agent on the
-machine that runs OpenCode. That adapter also runs the script runner for its
-own machine: exactly one process serving every workspace, supervised by the
-adapter. The
-engine and its run state stay on the hub host. A panel install does this
-automatically and does not need an environment variable.
+machine that runs OpenCode. That adapter also joins the machine's shared device
+runner: one process serving every workspace the hub and the adapters on that
+machine need. The engine and its run state stay on the hub host. A panel install
+does this automatically and does not need an environment variable.
 
 After the adapter authenticates, the hub tells it where the engine can be
 reached. The adapter tests the direct addresses from its own machine and, when
@@ -77,10 +76,20 @@ clara-adapter-opencode runner start --workspace /srv/project
 clara-adapter-opencode runner stop --workspace /srv/project
 ```
 
+On the hub host, the engine's companion is the same device runner the adapters
+share. `clara runner start` enables the hub's consumer and serves the engine
+workspace, or adds an explicit workspace with `--workspace`; `clara runner stop`
+releases that consumer without disturbing an adapter that still needs the
+runner. Starting or stopping the engine from the hub panel starts or releases
+the hub runner automatically when the stack supervisor or the detached manager
+is running; the panel does not spawn a runner itself. `start` uses the running
+supervisor, or a detached manager when none is up, and `--foreground` keeps the
+manager in the terminal.
+
 To see which runners the engine can dispatch scripts to, run
 `clara runner status` on the hub host or
-`clara-adapter-<kind> runner status` on the harness machine; adapter
-`verify` also fails when the workspace you verify has no live runner.
+`clara-adapter-<kind> runner status` on the harness machine; adapter `verify`
+also fails when the workspace you verify has no live runner.
 
 A run remembers the machine that started it. Its script steps only run on that
 machine: a runner on another machine does not pick them up, even when the same

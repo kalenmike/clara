@@ -35,9 +35,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/to
 import { AddProjectDialog } from '@/components/projects/add-project-dialog'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
 import { isSidebarNavItemActive, visibleSidebarNavItems } from '@/components/layout/sidebar-nav'
-import { SidebarSelectionBar } from '@/components/layout/sidebar-selection-bar'
 import { SidebarSessionRow } from '@/components/layout/sidebar-session-row'
-import { DeleteSessionDialog } from '@/components/sessions/delete-session-dialog'
+import { SessionActionDialog } from '@/components/sessions/session-action-dialog'
 import { useWorkspacePendingPermissions } from '@/features/chat/use-permissions'
 import { usePruneEmptyDrafts } from '@/features/chat/use-prune-empty-drafts'
 import { resolveAttentionKind } from '@/features/notifications/attention'
@@ -59,10 +58,18 @@ import { findProject, useProjects } from '@/features/projects/use-projects'
 import { resolveDeleteFocusTarget } from '@/features/sessions/delete-focus'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import {
+  describeSessionActionOutcome,
+  sessionActionVerb,
+  useSessionAction,
+  type SessionAction,
+  type SessionActionOutcomeCopy,
+} from '@/features/sessions/session-action'
+import {
   groupSessionsByMailbox,
   mergeSessionLists,
   mergeSessionPages,
 } from '@/features/sessions/session-sections'
+import type { SessionBatchAction } from '@/features/sessions/session-menu'
 import { resolveSessionStatus } from '@/features/sessions/session-status'
 import {
   pruneSelection,
@@ -71,11 +78,6 @@ import {
 } from '@/features/sessions/session-selection'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
 import { isSessionUnread } from '@/features/sessions/session-unread'
-import {
-  describeDeleteOutcome,
-  useDeleteSessions,
-  type DeleteOutcomeCopy,
-} from '@/features/sessions/use-delete-sessions'
 import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
 import {
   useActiveSessions,
@@ -166,23 +168,23 @@ export function SidebarContent({
     anchorID: null,
     selectedIDs: new Set(),
   })
-  const [failureNote, setFailureNote] = useState<string | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [action, setAction] = useState<SessionAction>('delete')
   const [addProjectOpen, setAddProjectOpen] = useState(false)
   const [snapshot, setSnapshot] = useState<ClaraSession[]>([])
-  const clearButtonRef = useRef<HTMLButtonElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const rowRefs = useRef(new Map<string, HTMLAnchorElement>())
   const focusBeforeDialogRef = useRef<HTMLElement | null>(null)
   const beforeOrderRef = useRef<string[]>([])
-  const pendingOutcomeRef = useRef<DeleteOutcomeCopy | null>(null)
+  const pendingOutcomeRef = useRef<SessionActionOutcomeCopy | null>(null)
   const pendingNavigationRef = useRef<string | null>(null)
-  const focusIntentRef = useRef<{
-    kind: 'dismiss' | 'success' | 'failure'
-    deleted?: ReadonlySet<string>
-    failed?: ReadonlySet<string>
-  }>({ kind: 'dismiss' })
-  const remove = useDeleteSessions()
+  const focusIntentRef = useRef<
+    | { kind: 'dismiss' }
+    | { kind: 'deleted'; ids: ReadonlySet<string> }
+    | { kind: 'acted'; ids: ReadonlySet<string> }
+    | { kind: 'failure'; failed: ReadonlySet<string> }
+  >({ kind: 'dismiss' })
+  const batch = useSessionAction()
   const searching = search.trim().length > 0
 
   const projectOptions = projects
@@ -357,117 +359,128 @@ export function SidebarContent({
 
   const select = useCallback((id: string) => {
     setSelection({ anchorID: id, selectedIDs: new Set() })
-    setFailureNote(null)
   }, [])
 
   const extendTo = useCallback(
     (id: string) => {
       setSelection((current) => selectRange(renderedIDs, current.anchorID, id))
-      setFailureNote(null)
     },
     [renderedIDs]
   )
 
-  const clear = useCallback(() => {
-    setSelection({ anchorID: null, selectedIDs: new Set() })
-    setFailureNote(null)
+  const targetRow = useCallback((id: string) => {
+    const current = selectionRef.current
+    if (current.selectedIDs.size > 1 && current.selectedIDs.has(id)) return
+    setSelection({ anchorID: id, selectedIDs: new Set() })
   }, [])
 
-  const beginDelete = useCallback(
-    (sessions: readonly ClaraSession[], focusTarget?: HTMLElement | null) => {
+  const beginAction = useCallback(
+    (
+      nextAction: SessionAction,
+      sessions: readonly ClaraSession[],
+      focusTarget?: HTMLElement | null
+    ) => {
       focusIntentRef.current = { kind: 'dismiss' }
       beforeOrderRef.current = projectOrderedIDsRef.current
       pendingOutcomeRef.current = null
       pendingNavigationRef.current = null
       const active = document.activeElement
       focusBeforeDialogRef.current = focusTarget ?? (active instanceof HTMLElement ? active : null)
+      setAction(nextAction)
       setSnapshot([...sessions])
       setDialogOpen(true)
     },
     []
   )
 
-  const openConfirm = useCallback(() => {
+  const openDeleteConfirm = useCallback(() => {
     if (selectedSessions.length === 0) {
       toast.message(`Select ${lowerPlural} to delete.`)
       return
     }
 
-    beginDelete(selectedSessions)
-  }, [beginDelete, lowerPlural, selectedSessions])
+    beginAction('delete', selectedSessions)
+  }, [beginAction, lowerPlural, selectedSessions])
 
   const requestDelete = useCallback(
-    (session: ClaraSession) => beginDelete([session], rowRefs.current.get(session.id) ?? null),
-    [beginDelete]
+    (session: ClaraSession) =>
+      beginAction('delete', [session], rowRefs.current.get(session.id) ?? null),
+    [beginAction]
+  )
+
+  const requestAction = useCallback(
+    (nextAction: SessionBatchAction, sessions: readonly ClaraSession[]) => {
+      beginAction(nextAction, sessions)
+    },
+    [beginAction]
   )
 
   const closeDialog = useCallback(() => {
     setDialogOpen(false)
   }, [])
 
-  const confirmDelete = useCallback(() => {
+  const confirmAction = useCallback(() => {
     const targets = snapshot
-    if (targets.length === 0 || remove.isPending) return
+    const nextAction = action
+    if (targets.length === 0 || batch.isPending) return
 
-    remove.mutate(targets, {
-      onSuccess: (result) => {
-        const outcome = describeDeleteOutcome(result, { lowerSingular, lowerPlural })
-        const failedIDs = new Set(result.failed.map((item) => item.session.id))
+    batch.mutate(
+      { action: nextAction, sessions: targets },
+      {
+        onSuccess: (result) => {
+          const outcome = describeSessionActionOutcome(nextAction, result, {
+            lowerSingular,
+            lowerPlural,
+          })
+          const failedIDs = new Set(result.failed.map((item) => item.session.id))
 
-        if (!outcome) {
-          focusIntentRef.current = { kind: 'dismiss' }
+          if (!outcome) {
+            focusIntentRef.current = { kind: 'dismiss' }
+            setDialogOpen(false)
+            return
+          }
+
+          pendingOutcomeRef.current = outcome
+
+          if (outcome.tone === 'success') {
+            focusIntentRef.current =
+              nextAction === 'delete'
+                ? { kind: 'deleted', ids: new Set(result.completed) }
+                : { kind: 'acted', ids: new Set(result.completed) }
+            setSelection({ anchorID: null, selectedIDs: new Set() })
+          } else {
+            const firstFailed =
+              projectOrderedIDs.find((id) => failedIDs.has(id)) ??
+              result.failed[0]?.session.id ??
+              null
+
+            focusIntentRef.current = { kind: 'failure', failed: failedIDs }
+            setSelection({ anchorID: firstFailed, selectedIDs: failedIDs })
+          }
+
+          if (
+            nextAction === 'delete' &&
+            params.sessionId &&
+            result.completed.includes(params.sessionId)
+          ) {
+            pendingNavigationRef.current = CHAT_PATH
+          }
+
           setDialogOpen(false)
-          return
-        }
-
-        pendingOutcomeRef.current = outcome
-
-        if (outcome.tone === 'success') {
-          focusIntentRef.current = { kind: 'success', deleted: new Set(result.deleted) }
-          setSelection({ anchorID: null, selectedIDs: new Set() })
-          setFailureNote(null)
-        } else {
-          const firstFailed =
-            projectOrderedIDs.find((id) => failedIDs.has(id)) ??
-            result.failed[0]?.session.id ??
-            null
-          const failedNoun = result.failed.length === 1 ? lowerSingular : lowerPlural
-          const pronoun =
-            result.failed.length === 1 ? 'It is still selected.' : 'They are still selected.'
-
-          focusIntentRef.current = { kind: 'failure', failed: failedIDs }
-          setSelection({ anchorID: firstFailed, selectedIDs: failedIDs })
-          setFailureNote(`Could not delete ${result.failed.length} ${failedNoun}. ${pronoun}`)
-        }
-
-        const projectID = selectedProject?.id ?? targets[0]?.projectID
-        if (params.sessionId && projectID && result.deleted.includes(params.sessionId)) {
-          pendingNavigationRef.current = CHAT_PATH
-        }
-
-        setDialogOpen(false)
-      },
-      onError: () => {
-        focusIntentRef.current = { kind: 'dismiss' }
-        pendingOutcomeRef.current = {
-          tone: 'error',
-          title: `Could not delete ${targets.length} ${
-            targets.length === 1 ? lowerSingular : lowerPlural
-          }`,
-        }
-        pendingNavigationRef.current = null
-        setDialogOpen(false)
-      },
-    })
-  }, [
-    lowerPlural,
-    lowerSingular,
-    params.sessionId,
-    projectOrderedIDs,
-    remove,
-    selectedProject?.id,
-    snapshot,
-  ])
+        },
+        onError: () => {
+          focusIntentRef.current = { kind: 'dismiss' }
+          const noun = targets.length === 1 ? lowerSingular : lowerPlural
+          pendingOutcomeRef.current = {
+            tone: 'error',
+            title: `Could not ${sessionActionVerb(nextAction)} ${targets.length} ${noun}`,
+          }
+          pendingNavigationRef.current = null
+          setDialogOpen(false)
+        },
+      }
+    )
+  }, [action, batch, lowerPlural, lowerSingular, params.sessionId, projectOrderedIDs, snapshot])
 
   const handleCloseAutoFocus = useCallback(
     (event: Event) => {
@@ -489,11 +502,11 @@ export function SidebarContent({
 
         if (navigation) navigate(navigation)
 
-        if (intent.kind === 'success') {
+        if (intent.kind === 'deleted') {
           const target = resolveDeleteFocusTarget(
             beforeOrderRef.current,
             renderedIDsRef.current,
-            intent.deleted ?? new Set<string>()
+            intent.ids
           )
           const row = target ? rowRefs.current.get(target) : undefined
           if (row) {
@@ -504,8 +517,19 @@ export function SidebarContent({
           return
         }
 
+        if (intent.kind === 'acted') {
+          for (const id of projectOrderedIDsRef.current) {
+            if (!intent.ids.has(id)) continue
+            const row = rowRefs.current.get(id)
+            if (row) {
+              row.focus()
+              return
+            }
+          }
+        }
+
         if (intent.kind === 'failure') {
-          const failed = intent.failed ?? new Set<string>()
+          const failed = intent.failed
           for (const id of projectOrderedIDsRef.current) {
             if (!failed.has(id)) continue
             const row = rowRefs.current.get(id)
@@ -513,10 +537,6 @@ export function SidebarContent({
               row.focus()
               return
             }
-          }
-          if (clearButtonRef.current) {
-            clearButtonRef.current.focus()
-            return
           }
           searchInputRef.current?.focus()
           return
@@ -541,10 +561,6 @@ export function SidebarContent({
           }
         }
 
-        if (clearButtonRef.current) {
-          clearButtonRef.current.focus()
-          return
-        }
         searchInputRef.current?.focus()
       })
     },
@@ -553,13 +569,11 @@ export function SidebarContent({
 
   useEffect(() => {
     setSelection({ anchorID: null, selectedIDs: new Set() })
-    setFailureNote(null)
     setDialogOpen(false)
   }, [params.projectId])
 
   useEffect(() => {
     setSelection({ anchorID: null, selectedIDs: new Set() })
-    setFailureNote(null)
   }, [search])
 
   const sessionsSucceeded = sessionsQuery.isSuccess
@@ -572,7 +586,6 @@ export function SidebarContent({
     const next = pruneSelection(current, availableIDs)
     if (next === current) return
     setSelection(next)
-    setFailureNote(null)
   }, [allSessions, archivedSucceeded, sessionsSucceeded])
 
   useEffect(() => {
@@ -583,7 +596,7 @@ export function SidebarContent({
       if (event.repeat) return
       if (event.isComposing || event.keyCode === 229) return
       if (isTextEntryTarget(event.target)) return
-      if (dialogOpen || remove.isPending) return
+      if (dialogOpen || batch.isPending) return
 
       const wide = window.matchMedia('(min-width: 768px)').matches
       if (scope === 'sidebar' && !wide) return
@@ -600,12 +613,12 @@ export function SidebarContent({
       }
 
       event.preventDefault()
-      openConfirm()
+      openDeleteConfirm()
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [dialogOpen, openConfirm, remove.isPending, scope, selection.selectedIDs.size])
+  }, [batch.isPending, dialogOpen, openDeleteConfirm, scope, selection.selectedIDs.size])
 
   const selectProject = (projectID: string) => {
     saveLastProject(projectID)
@@ -658,7 +671,14 @@ export function SidebarContent({
           unread={section.id === 'inbox' && isSessionUnread(session)}
           onSelect={() => select(session.id)}
           onExtend={() => extendTo(session.id)}
+          onContextTarget={() => targetRow(session.id)}
+          contextSessions={
+            selection.selectedIDs.has(session.id) && selectedSessions.length > 1
+              ? selectedSessions
+              : [session]
+          }
           onNavigate={onNavigate}
+          onRequestAction={requestAction}
           onRequestDelete={requestDelete}
           linkRef={(element) => {
             if (element) rowRefs.current.set(session.id, element)
@@ -864,13 +884,13 @@ export function SidebarContent({
         </Button>
       </div>
 
-      <SidebarSelectionBar
-        selectedSessions={selectedSessions}
-        failureNote={failureNote}
-        onClear={clear}
-        onDelete={openConfirm}
-        clearRef={clearButtonRef}
-      />
+      {selection.selectedIDs.size > 0 && (
+        <span role="status" aria-live="polite" className="sr-only">
+          {selection.selectedIDs.size === 1
+            ? `1 ${lowerSingular} selected`
+            : `${selection.selectedIDs.size} ${lowerPlural} selected`}
+        </span>
+      )}
 
       <ScrollArea className="min-h-0 flex-1 px-2.5 md:px-2">
         {listPending && (
@@ -1015,15 +1035,16 @@ export function SidebarContent({
         })}
       </nav>
 
-      <DeleteSessionDialog
+      <SessionActionDialog
+        action={action}
         open={dialogOpen}
         sessions={snapshot}
-        deleting={remove.isPending}
+        pending={batch.isPending}
         onOpenChange={(open) => {
           if (!open) closeDialog()
         }}
         onCancel={closeDialog}
-        onConfirm={confirmDelete}
+        onConfirm={confirmAction}
         onCloseAutoFocus={handleCloseAutoFocus}
       />
     </>
