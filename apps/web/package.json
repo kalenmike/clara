@@ -16,9 +16,10 @@
   "dependencies": {
     "@clara/api-client": "workspace:*",
     "@clara/api-contract": "workspace:*",
-    "@clara/crypto": "workspace:*",
     "@clara/lab": "workspace:*",
     "@clara/panel": "workspace:*",
+    "@clara/sdk": "workspace:*",
+    "@clara/sdk-react": "workspace:*",
     "@clara/shared-types": "workspace:*",
     "@clara/theme": "workspace:*",
     "@clara/ui": "workspace:*",
@@ -43,9 +44,7 @@
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.1.2",
-    "fake-indexeddb": "^6.2.8",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.3",
     "vite": "^8.3.5",
@@ -56,7 +55,6 @@
     "workbox-precaching": "^7.4.1",
     "workbox-routing": "^7.4.1",
     "workbox-strategies": "^7.4.1",
-    "wrangler": "^4.156.0",
-    "ws": "^8.22.1"
+    "wrangler": "^4.156.0"
   }
 }
