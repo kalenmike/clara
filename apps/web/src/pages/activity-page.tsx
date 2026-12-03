@@ -19,6 +19,7 @@ import { projectLabel } from '@/features/projects/project-list'
 import { findProject, useArchivedProjects, useProjects } from '@/features/projects/use-projects'
 import { errorMessage } from '@/lib/errors'
 import { formatCost, formatCount, formatRelativeTime, formatTokens } from '@/lib/format'
+import { SETTINGS_PROJECTS_PATH, settingsProjectPath } from '@/lib/routes'
 import { readLastProject } from '@/lib/storage'
 import { ConnectedProviders } from '@/providers/connected-providers'
 
@@ -234,7 +235,7 @@ function ActivityNoProject() {
         Open a project from Chat before checking its activity.
       </p>
       <Button asChild className="mt-4" size="sm" variant="outline">
-        <Link to="/projects">Browse projects</Link>
+        <Link to={SETTINGS_PROJECTS_PATH}>Browse projects</Link>
       </Button>
     </div>
   )
@@ -266,7 +267,7 @@ function ActivityEmpty({
       <p className="mt-3 text-sm font-medium">{title}</p>
       <p className="mt-1 max-w-sm text-xs text-muted-foreground">{description}</p>
       <Button asChild className="mt-4" size="sm" variant="outline">
-        <Link to={`/p/${projectID}`}>Open project</Link>
+        <Link to={settingsProjectPath(projectID)}>Open project</Link>
       </Button>
     </div>
   )
