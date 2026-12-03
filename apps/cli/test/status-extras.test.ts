@@ -173,6 +173,28 @@ describe('adapterStatusRows', () => {
     expect(none[0]?.runner).toBeUndefined()
     expect(none[0]?.workspaces).toBeUndefined()
   })
+
+  it('adds the shared runner as a row in the adapter table', () => {
+    const shared = runnerStatusRows(
+      report([]),
+      { running: true, pid: 42, workspace: '/workspace/clara', startedAt: 40_000 },
+      [],
+      'hub',
+      '0.1.0',
+      50_000
+    )
+    const rows = adapterStatusRows([], [], 'hub', 50_000, shared)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      key: 'shared',
+      kind: 'shared',
+      state: 'running',
+      runner: 'running',
+      workspaces: 1,
+      pid: 42,
+      version: '0.1.0',
+    })
+  })
 })
 
 describe('runnerStatusRows', () => {

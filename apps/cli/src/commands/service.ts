@@ -19,14 +19,9 @@ import { followLogs } from '../service/logs.ts'
 import { isServiceName, SPECS } from '../service/specs.ts'
 import { readServicesState } from '../state/services.ts'
 import type { ControlResult } from '../state/control.ts'
-import {
-  endpointNote,
-  mismatchNote,
-  statusColumns,
-  type RunnerStateKind,
-} from '../service/status-view.ts'
+import { endpointNote, statusColumns } from '../service/status-view.ts'
 import { adapterListReport } from './adapters.ts'
-import { printStatusExtras, runnerStatusRows } from './status-extras.ts'
+import { printStatusExtras } from './status-extras.ts'
 import { readPairedAdapters, type PairedAdapterStatus } from '@clara/hub-server/status'
 import { adapterHubLinks, type AdapterHubLink } from '../adapters/hubs.ts'
 import { detectRole, roleLabel, type ClaraRole } from '../state/role.ts'
@@ -377,16 +372,8 @@ export async function runStatus(args: readonly string[]): Promise<number> {
     return 0
   }
 
-  const runnerRows = runnerStatusRows(engineRunners, runner, pairedAdapters)
-  const sharedRunner = runnerRows.find((row) => row.key === 'shared')?.state
-  await printStatus(paths, ports, services, true, report, role, sharedRunner)
-  printStatusExtras(
-    adapters,
-    pairedAdapters,
-    runner,
-    engineRunners,
-    runnerRows.filter((row) => row.key !== 'shared')
-  )
+  await printStatus(paths, ports, services, true, report, role)
+  printStatusExtras(adapters, pairedAdapters, runner, engineRunners)
   if (parsed.flags.has('--open')) openUrl(panelUrl(report))
   return 0
 }
@@ -415,8 +402,7 @@ async function printStatus(
   services: readonly ServiceName[],
   header: boolean,
   known?: StatusReport,
-  role: ClaraRole = 'hub',
-  sharedRunner?: RunnerStateKind
+  role: ClaraRole = 'hub'
 ): Promise<void> {
   const list = known?.services ?? (await statusStack(paths, ports, services)).services
   if (header) {
@@ -426,12 +412,7 @@ async function printStatus(
     console.log('')
   }
   const expected = { version: version(), protocol: PROTOCOL_VERSION }
-  console.log(renderTable(list, statusColumns(expected, sharedRunner)))
-  const note = mismatchNote(list, expected)
-  if (note) {
-    console.log('')
-    console.log(`  ${note}`)
-  }
+  console.log(renderTable(list, statusColumns(expected)))
   const endpoint = endpointNote(list)
   if (endpoint) {
     console.log('')
