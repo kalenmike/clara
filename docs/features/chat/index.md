@@ -127,7 +127,7 @@ sender name, and a timestamp above the content.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Route: `/p/:projectId/s/:sessionId`; start view `/`
+- Route: `/p/:projectId/s/:sessionId`; start views `/` and `/p/:projectId`
 - History: `message.list` loads the newest 100 in reverse; older pages use the
   cursor form and merge by ID into `chatStore`
 - Stream: `client.event.subscribe()` through `EventProvider`

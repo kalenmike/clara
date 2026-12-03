@@ -69,8 +69,10 @@ common controls in view and hides the detail rows that most people leave alone.
    a hover pointer.
 10. The **Projects** section carries the former All projects list and its empty
     and archived filters. Opening a project shows its detail in place with a
-    back arrow to the list; the old `/projects` and `/p/:projectId` links
-    redirect here. See [projects](sessions/projects.md).
+    back arrow to the list; old `/projects` links redirect here, and
+    `/p/:projectId` opens the project's start view. The settings button beside
+    the sidebar search opens the selected project's detail directly. See
+    [projects](sessions/projects.md).
 
 ## Edge cases
 
@@ -99,8 +101,8 @@ common controls in view and hides the detail rows that most people leave alone.
   no migration is needed.
 - **Cost display value unknown** — an absent or invalid `clara.costDisplay`
   value counts as **Actual**; a synced value applies like any other preference.
-- **Old project links** — a saved `/projects` or `/p/:projectId` link lands on
-  the Projects section, with the project detail open when an ID is present.
+- **Old project links** — a saved `/projects` link lands on the Projects
+  section. A saved `/p/:projectId` link opens that project's start view.
 
 ## Out of scope
 
@@ -115,8 +117,8 @@ common controls in view and hides the detail rows that most people leave alone.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Route: `/settings`; `/projects` and `/p/:projectId` redirect into the
-  Projects section.
+- Route: `/settings`; `/projects` redirects into the Projects section, and
+  `/p/:projectId` is the project start view.
 - Projects section: hosts the former All projects list and the project detail
   view; see [projects](sessions/projects.md).
 - Simplify storage: `clara.simplifySettings` (`on` or `off`; missing means on)
