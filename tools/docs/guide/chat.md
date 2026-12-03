@@ -15,7 +15,7 @@ Each message is full width with a sender, timestamp, and fold control. Prompts
 and replies render as Markdown, and single line breaks in prompts are preserved.
 Older messages start collapsed so the newest reply is visible. A chat opens at
 its newest output, and stays where you leave it while you read. The fold control
-in the thread header collapses every message; once they are all collapsed it
+in the composer header collapses every message; once they are all collapsed it
 expands them again, and its icon shows which action comes next.
 
 The header shows the session title, busy or idle state, the active agent, and the
@@ -32,7 +32,7 @@ expands to the full text.
 
 ## Choose what the thread shows
 
-Use the **Verbosity** control in the thread header to choose which parts of the
+Use the **Verbosity** control in the composer header to choose which parts of the
 session appear. Each level can be turned on or off independently:
 
 - **Focus** is on by default: prompts, replies, provider errors, approvals,
