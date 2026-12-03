@@ -235,13 +235,13 @@ ConnectionProvider
 
 ## Routing
 
-| Route                        | Screen                                                     |
-| ---------------------------- | ---------------------------------------------------------- |
-| `/connect`                   | Pairing and stored-device connection                       |
-| `/`                          | Start view; creates a session and opens its draft composer |
-| `/p/:projectId`              | Project details and session grid                           |
-| `/p/:projectId/s/:sessionId` | Chat                                                       |
-| `/settings`                  | Appearance, preferences, notifications, sync, shortcuts    |
+| Route                        | Screen                                                  |
+| ---------------------------- | ------------------------------------------------------- |
+| `/connect`                   | Pairing and stored-device connection                    |
+| `/`                          | Start view for the last project                         |
+| `/p/:projectId`              | Project start view                                      |
+| `/p/:projectId/s/:sessionId` | Chat                                                    |
+| `/settings`                  | Appearance, preferences, notifications, sync, shortcuts |
 
 The start view is reused inside `/p/:projectId/s/:sessionId` when the session has
 no messages. Its action opens the composer pinned below the thread instead of

@@ -25,7 +25,9 @@ scoping rules.
 1. The sidebar switcher lists the seven most recently active projects and ends
    with **New project**. Each row, and the current project's button, shows the
    workspace directory for a single-workspace project and a workspace count once
-   the project holds several.
+   the project holds several. Choosing a project opens its start view; the
+   settings button beside **New session** opens its detail in Settings →
+   Projects.
 2. **New project** creates an empty container that can exist before any
    workspace. **Settings → Projects** shows one card per non-empty project with
    its workspace summary, last activity, and active and archived session counts.
@@ -120,7 +122,8 @@ scoping rules.
 <summary>Routes, data, and references</summary>
 
 - Routes: see the [routing table](../../architecture/overview.md#routing);
-  `/projects` and `/p/:projectId` redirect into Settings → Projects.
+  `/projects` redirects into Settings → Projects, and `/p/:projectId` opens the
+  project start view.
 - Projects: `client.project.list()` returns Clara containers sorted by
   `last_active_at`; `client.project.create({ name })` creates one without a
   directory.
