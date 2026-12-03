@@ -33,6 +33,7 @@ import type {
   ClaraSessionMessageType,
   ClaraSessionMessagesResponse,
   ClaraSessionMetadata,
+  ClaraSessionRetractResult,
   ClaraSessionSignalsResponse,
   ClaraSessionsResponse,
   ClaraSkillListOutput,
@@ -245,6 +246,14 @@ export type ClaraSessionInterruptInput = {
   readonly resume?: boolean
 }
 
+/** Stop the run that owns this message and roll the session back to it. */
+export type ClaraSessionRetractInput = {
+  readonly sessionID: string
+  readonly messageID: string
+  /** Restore tracked files changed by the removed turns. Defaults to false. */
+  readonly files?: boolean
+}
+
 export type ClaraSessionCompactInput = {
   readonly sessionID: string
   readonly id?: string
@@ -415,6 +424,12 @@ export type ClaraClient = {
       input: ClaraSessionInterruptInput,
       options?: RequestOptions
     ) => Promise<ClaraSessionInterruptResponse>
+    retract: (
+      input: ClaraSessionRetractInput,
+      options?: RequestOptions
+    ) => Promise<ClaraSessionRetractResult>
+    unretract: (input: { sessionID: string }, options?: RequestOptions) => Promise<void>
+    commitRetract: (input: { sessionID: string }, options?: RequestOptions) => Promise<void>
     compact: (
       input: ClaraSessionCompactInput,
       options?: RequestOptions

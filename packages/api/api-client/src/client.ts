@@ -27,6 +27,7 @@ import type {
   ClaraSessionInterruptResponse,
   ClaraSessionMessage,
   ClaraSessionMessagesResponse,
+  ClaraSessionRetractResult,
   ClaraSessionSignalsResponse,
   ClaraSessionsResponse,
   ClaraSkillListOutput,
@@ -274,6 +275,24 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           { body, options: requestOptions }
         )
       },
+      retract: (input, requestOptions) => {
+        const { sessionID, ...body } = input
+        return request<ClaraSessionRetractResult>(
+          'POST',
+          `/v1/sessions/${encodeURIComponent(sessionID)}/retract`,
+          { body, options: requestOptions }
+        )
+      },
+      unretract: (input, requestOptions) =>
+        request<void>('DELETE', `/v1/sessions/${encodeURIComponent(input.sessionID)}/retract`, {
+          options: requestOptions,
+        }),
+      commitRetract: (input, requestOptions) =>
+        request<void>(
+          'POST',
+          `/v1/sessions/${encodeURIComponent(input.sessionID)}/retract/commit`,
+          { options: requestOptions }
+        ),
       compact: (input, requestOptions) => {
         const { sessionID, ...body } = input
         return request<ClaraSessionInboxCompaction>(

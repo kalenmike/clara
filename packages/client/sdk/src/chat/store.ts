@@ -192,6 +192,27 @@ export class ChatStore {
     this.scheduleNotify(sessionID)
   }
 
+  /**
+   * A staged rollback hides the boundary message and everything after it. The
+   * server still returns those rows until the rollback is committed, so every
+   * view trims locally from the same boundary.
+   */
+  applyRevert(sessionID: string, messageID: string) {
+    const snapshot = this.snapshots.get(sessionID) ?? EMPTY
+    const index = snapshot.messages.findIndex((message) => message.id === messageID)
+    const sentBoundary = snapshot.sent.find((message) => message.id === messageID)
+    if (index === -1 && !sentBoundary) return
+
+    const boundary =
+      index === -1 ? sentBoundary?.time.created : snapshot.messages[index]?.time.created
+    const created = boundary ?? Number.POSITIVE_INFINITY
+    this.update(sessionID, (current) => ({
+      ...current,
+      messages: index === -1 ? current.messages : current.messages.slice(0, index),
+      sent: current.sent.filter((message) => message.time.created < created),
+    }))
+  }
+
   /** The cursor and generation that identify the next older page. */
   getOlderPage(sessionID: string) {
     const history = this.histories.get(sessionID)

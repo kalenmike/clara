@@ -73,6 +73,7 @@ export function ChatHeader({
   onToggleAll,
   verbosity,
   onSetVerbosity,
+  onStopped,
 }: {
   session: ClaraSession | undefined
   snapshot: ChatSnapshot
@@ -87,6 +88,8 @@ export function ChatHeader({
   onToggleAll: () => void
   verbosity: Verbosity
   onSetVerbosity: (level: VerbosityLevel, enabled: boolean) => void
+  /** Called after the stop request is accepted, to offer the last prompt for editing. */
+  onStopped?: () => void
 }) {
   const [renameOpen, setRenameOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<ClaraSession | null>(null)
@@ -308,7 +311,7 @@ export function ChatHeader({
                 <Button
                   variant="destructive"
                   size="icon-sm"
-                  onClick={() => interrupt.mutate()}
+                  onClick={() => interrupt.mutate(undefined, { onSuccess: () => onStopped?.() })}
                   disabled={interrupt.isPending}
                   title="Stop run"
                   className="max-md:size-11"

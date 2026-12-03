@@ -6,6 +6,7 @@ import { inboxDraftToMessage, mergeSessionMessages } from '@/features/chat/sessi
 import { useChatSnapshot, useSessionInbox, useSessionMessages } from '@/features/chat/use-chat'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import { useSession } from '@/features/sessions/use-sessions'
+import { withoutRevertedMessages } from '@/features/chat/session-revert'
 
 /**
  * Session data for the composer window. It is deliberately independent of the
@@ -29,8 +30,12 @@ export function useComposerTarget(sessionID: string) {
     [pendingDrafts, snapshot.sent]
   )
   const messages = useMemo(
-    () => mergeSessionMessages(snapshot.messages, messagesQuery.data?.messages ?? [], drafts),
-    [drafts, messagesQuery.data?.messages, snapshot.messages]
+    () =>
+      withoutRevertedMessages(
+        mergeSessionMessages(snapshot.messages, messagesQuery.data?.messages ?? [], drafts),
+        session?.revert
+      ),
+    [drafts, messagesQuery.data?.messages, session?.revert, snapshot.messages]
   )
 
   const busy = snapshot.status.type !== 'idle'

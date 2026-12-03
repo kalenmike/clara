@@ -10,9 +10,18 @@ import type {
   ClaraSessionInboxUser,
   ClaraSessionMessageAssistant,
   ClaraSessionMessage,
+  ClaraSessionMessageUser,
 } from '@clara/api-contract'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@clara/ui/components/dialog'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@clara/ui/components/sheet'
 import { ChatHeader } from '@/components/chat/chat-header'
 import { DraftStartPanel } from '@/components/chat/draft-start-panel'
@@ -43,10 +52,19 @@ import {
   useSwitchModel,
 } from '@/features/chat/use-chat'
 import { useSessionForms } from '@/features/chat/use-forms'
+import { isSyntheticMessage } from '@/features/chat/message-attribution'
+import {
+  laterMessageCount,
+  promptFilesFromAttachments,
+  promptFilesFromUserMessage,
+  withoutRevertedMessages,
+} from '@/features/chat/session-revert'
+import { useRetractMessage, useUnretractMessage } from '@/features/chat/use-retract-message'
 import { useActiveSessionStatus } from '@/features/chat/use-session-status'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import { isModelVisible } from '@/features/models/visibility'
 import { HarnessScopeProvider } from '@/features/harness/harness-scope'
+import { harnessSupports } from '@/features/harness/capabilities'
 import { useInboxMonitor } from '@/features/sessions/inbox-monitor'
 import { resolveProjectWorkspaceTarget } from '@/features/projects/project-workspaces'
 import { useHarnesses, useProject } from '@/features/projects/use-projects'
@@ -73,6 +91,7 @@ import {
   type SidePanelTab,
 } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
+import { describeConnectionError } from '@clara/sdk'
 
 export function ChatPage() {
   return (
@@ -114,6 +133,8 @@ function ChatPageContent() {
     const host = harnessHostSummary(workspace?.harnessHost ?? paired?.host)
     return [label, host].filter(Boolean).join(' · ') || undefined
   }, [harnessesQuery.data, session?.harnessID, workspace?.harnessHost, workspace?.harnessLabel])
+  const harness = harnessesQuery.data?.find((item) => item.harnessID === harnessID)
+  const canRetract = harnessSupports(harness, 'sessions.retract')
   useMarkSessionViewed(session)
   const snapshot = useChatSnapshot(sessionId ?? '')
   useActiveSessionStatus(sessionId ?? '')
@@ -124,7 +145,16 @@ function ChatPageContent() {
   const { verbosity, setLevel: setVerbosityLevel } = useVerbosity()
   const [scrollToEndRequest, setScrollToEndRequest] = useState(0)
   const [historyHovered, setHistoryHovered] = useState(false)
-  const { open: openComposer, draftState, lastSent, draftFor, setDraft, closeTab } = useComposer()
+  const {
+    open: openComposer,
+    draftState,
+    lastSent,
+    draftFor,
+    setDraft,
+    closeTab,
+    beginEdit,
+    endEdit,
+  } = useComposer()
   const storedHasLocalDraft = useMemo(
     () => (sessionId ? readDraft(sessionId).trim().length > 0 : false),
     [sessionId]
@@ -142,8 +172,12 @@ function ChatPageContent() {
     [pendingDrafts, snapshot.sent]
   )
   const allMessages = useMemo<ClaraSessionMessage[]>(
-    () => mergeSessionMessages(snapshot.messages, messagesQuery.data?.messages ?? [], drafts),
-    [drafts, messagesQuery.data?.messages, snapshot.messages]
+    () =>
+      withoutRevertedMessages(
+        mergeSessionMessages(snapshot.messages, messagesQuery.data?.messages ?? [], drafts),
+        session?.revert
+      ),
+    [drafts, messagesQuery.data?.messages, session?.revert, snapshot.messages]
   )
   const modelsQuery = useModels(harnessID)
   const { source: costSource } = useCostDisplay()
@@ -213,6 +247,9 @@ function ChatPageContent() {
   const draftAgentReset = useRef<string | null>(null)
   const { visibility } = useModelVisibility(harnessID)
   const compact = useCompactSession(sessionId ?? '')
+  const retract = useRetractMessage(sessionId ?? '')
+  const unretract = useUnretractMessage(sessionId ?? '')
+  const [pendingEdit, setPendingEdit] = useState<ClaraSessionMessageUser | null>(null)
   const { mutate: forkSession, isPending: forkPending } = useForkSession({
     session,
     projectID: projectId,
@@ -240,6 +277,91 @@ function ChatPageContent() {
   const handleForwardMessage = useCallback(
     (message: ClaraSessionMessage, text?: string) => forwardMessage({ message, text }),
     [forwardMessage]
+  )
+
+  const beginEditFor = useCallback(
+    (message: ClaraSessionMessageUser) => {
+      if (!sessionId) return
+      beginEdit({
+        target: { sessionID: sessionId, projectID: projectId },
+        messageID: message.id,
+        text: message.text,
+        files: promptFilesFromUserMessage(message),
+        laterCount: laterMessageCount(snapshot.messages, message.id),
+      })
+    },
+    [beginEdit, projectId, sessionId, snapshot.messages]
+  )
+
+  const canEditMessage = useCallback(
+    (message: ClaraSessionMessage) =>
+      canRetract &&
+      message.type === 'user' &&
+      !isSyntheticMessage(message) &&
+      serverMessageIDs.has(message.id),
+    [canRetract, serverMessageIDs]
+  )
+
+  const requestEdit = useCallback(
+    (message: ClaraSessionMessage) => {
+      if (message.type !== 'user' || !canEditMessage(message)) return
+      if (hasLocalDraft) {
+        setPendingEdit(message)
+        return
+      }
+      beginEditFor(message)
+    },
+    [beginEditFor, canEditMessage, hasLocalDraft]
+  )
+
+  const restoreRetracted = useCallback(async () => {
+    if (!sessionId) return
+    try {
+      await unretract.mutateAsync()
+      endEdit(sessionId)
+      toast.success('Conversation restored')
+    } catch (cause) {
+      toast.error('Could not restore the conversation', {
+        description: describeConnectionError(cause),
+      })
+    }
+  }, [endEdit, sessionId, unretract])
+
+  const undoMessage = useCallback(
+    async (item: ClaraSessionInboxUser) => {
+      if (!sessionId) return
+      const toastID = `retract-${item.id}`
+      toast.dismiss(`sent-${item.id}`)
+      toast.loading('Retracting…', { id: toastID })
+      try {
+        const result = await retract.mutateAsync({ messageID: item.id, files: false })
+        const files = promptFilesFromAttachments(item.payload.files)
+        beginEdit({
+          target: { sessionID: sessionId, projectID: projectId },
+          messageID: item.id,
+          text: item.payload.text,
+          files,
+          laterCount: 0,
+        })
+        toast.success(
+          result.kind === 'cancelled' ? 'Queued message cancelled' : 'Message retracted',
+          {
+            id: toastID,
+            duration: 8000,
+            action:
+              result.kind === 'reverted'
+                ? { label: 'Undo', onClick: () => void restoreRetracted() }
+                : undefined,
+          }
+        )
+      } catch (cause) {
+        toast.error('Could not retract the message', {
+          id: toastID,
+          description: describeConnectionError(cause),
+        })
+      }
+    },
+    [beginEdit, projectId, restoreRetracted, retract, sessionId]
   )
 
   /**
@@ -324,6 +446,20 @@ function ChatPageContent() {
     }
     navigate('/')
   }, [inboxMonitor, navigate, sessionId])
+
+  /** After a stop, offer the prompt that started the run for correction. */
+  const handleStopped = useCallback(() => {
+    if (!canRetract) return
+    const last = [...snapshot.messages]
+      .reverse()
+      .find((message) => message.type === 'user' && !isSyntheticMessage(message))
+    if (!last) return
+    toast('Run stopped', {
+      id: 'run-stopped',
+      duration: 8000,
+      action: { label: 'Edit last message', onClick: () => requestEdit(last) },
+    })
+  }, [canRetract, requestEdit, snapshot.messages])
   const handledSent = useRef(0)
 
   useEffect(() => {
@@ -333,7 +469,15 @@ function ChatPageContent() {
     handledSent.current = lastSent.nonce
     advanceInbox()
     setScrollToEndRequest((value) => value + 1)
-  }, [advanceInbox, lastSent, sessionId])
+
+    const item = lastSent.item
+    if (!item || !canRetract) return
+    toast('Message sent', {
+      id: `sent-${item.id}`,
+      duration: 8000,
+      action: { label: 'Undo', onClick: () => void undoMessage(item) },
+    })
+  }, [advanceInbox, canRetract, lastSent, sessionId, undoMessage])
 
   useEffect(() => {
     saveSidePanelTab(panelTab)
@@ -477,6 +621,7 @@ function ChatPageContent() {
                   onToggleAll={toggleAll}
                   verbosity={verbosity}
                   onSetVerbosity={setVerbosityLevel}
+                  onStopped={handleStopped}
                 />
                 <SessionStatsBar session={session} snapshot={snapshot} harnessID={harnessID} />
                 <MobileActionsRow />
@@ -540,7 +685,9 @@ function ChatPageContent() {
                       onToggleMessage={toggleMessage}
                       onForkMessage={handleForkMessage}
                       onForwardMessage={handleForwardMessage}
+                      onEditMessage={requestEdit}
                       canActOnMessage={canActOnMessage}
+                      canEditMessage={canEditMessage}
                       canFork
                       actionsDisabled={forkPending || forwardPending}
                     />
@@ -601,6 +748,37 @@ function ChatPageContent() {
           </Sheet>
         )}
       </div>
+
+      <Dialog
+        open={pendingEdit !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingEdit(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Replace your unsent draft?</DialogTitle>
+            <DialogDescription>
+              Editing this message puts its text and attachments in the composer and replaces what
+              you were writing.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingEdit(null)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                const message = pendingEdit
+                setPendingEdit(null)
+                if (message) beginEditFor(message)
+              }}
+            >
+              Replace draft
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </HarnessScopeProvider>
   )
 }

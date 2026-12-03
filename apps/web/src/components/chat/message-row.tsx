@@ -12,10 +12,12 @@ import { cn } from '@clara/ui/lib/utils'
 export type MessageItemActions = {
   onFork: () => void
   onForward: () => void
+  onEdit?: () => void
   onSelect?: () => void
   onForwardSelection?: (text: string) => void
   canFork: boolean
   canForward: boolean
+  canEdit?: boolean
   canSelect?: boolean
   selecting?: boolean
   disabled?: boolean
