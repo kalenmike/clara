@@ -88,7 +88,7 @@ import { useSidebarWidth } from '@/hooks/use-sidebar-width'
 import { errorMessage } from '@/lib/errors'
 import { isTextEntryTarget } from '@/lib/keyboard'
 import { isDesktop } from '@/lib/runtime'
-import { settingsProjectPath } from '@/lib/routes'
+import { CHAT_PATH, settingsProjectPath } from '@/lib/routes'
 import {
   SIDEBAR_WIDTH_MAX,
   SIDEBAR_WIDTH_MIN,
@@ -442,7 +442,7 @@ export function SidebarContent({
 
         const projectID = selectedProject?.id ?? targets[0]?.projectID
         if (params.sessionId && projectID && result.deleted.includes(params.sessionId)) {
-          pendingNavigationRef.current = `/p/${projectID}`
+          pendingNavigationRef.current = CHAT_PATH
         }
 
         setDialogOpen(false)

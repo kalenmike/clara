@@ -14,6 +14,7 @@ import {
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
 import { useCreateProject } from '@/features/projects/use-projects'
+import { settingsProjectPath } from '@/lib/routes'
 
 export function AddProjectDialog({
   open,
@@ -42,7 +43,7 @@ export function AddProjectDialog({
         onSuccess: (project) => {
           toast.success(`Created ${trimmed}`)
           onOpenChange(false)
-          navigate(`/p/${project.id}`)
+          navigate(settingsProjectPath(project.id))
         },
         onError: (error) => {
           toast.error(error instanceof Error ? error.message : 'Could not create the project')

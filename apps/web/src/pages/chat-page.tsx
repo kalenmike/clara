@@ -59,6 +59,7 @@ import { useSessionWording } from '@/features/sessions/use-wording'
 import { useCollapsedMessages } from '@/hooks/use-collapsed-messages'
 import { useKeybinds } from '@/hooks/use-keybinds'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { CHAT_PATH, SETTINGS_PROJECTS_PATH, settingsProjectPath } from '@/lib/routes'
 import {
   readDraft,
   readLastWorkspace,
@@ -377,7 +378,7 @@ function ChatPageContent() {
   useKeybinds({
     onNewSession: startSession,
     onSessions: () => {
-      if (project) navigate(`/p/${project.id}`)
+      if (project) navigate(settingsProjectPath(project.id))
     },
     onToggleInfo: togglePanel,
     onOpenGit: openGitPanel,
@@ -406,7 +407,7 @@ function ChatPageContent() {
   }
 
   if (!sessionId) {
-    return <Navigate to={projectId ? `/p/${projectId}` : '/'} replace />
+    return <Navigate to={projectId ? settingsProjectPath(projectId) : CHAT_PATH} replace />
   }
 
   return (
@@ -425,7 +426,7 @@ function ChatPageContent() {
                   It may have been deleted or the server is unreachable.
                 </p>
                 <Button asChild variant="outline" size="sm">
-                  <Link to={projectId ? `/p/${projectId}` : '/'}>
+                  <Link to={projectId ? settingsProjectPath(projectId) : SETTINGS_PROJECTS_PATH}>
                     <ArrowLeft className="size-4" /> Back to {lowerPlural}
                   </Link>
                 </Button>
@@ -440,7 +441,7 @@ function ChatPageContent() {
                   onToggleInfo={togglePanel}
                   onFork={handleForkSession}
                   forkPending={forkPending}
-                  onDeleted={() => navigate(`/p/${projectId ?? session.projectID}`)}
+                  onDeleted={() => navigate(CHAT_PATH)}
                   allCollapsed={allCollapsed}
                   canToggleAll={canToggleAll}
                   onToggleAll={toggleAll}
