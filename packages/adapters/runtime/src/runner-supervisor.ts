@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import {
   closeSync,
+  existsSync,
   mkdirSync,
   openSync,
   readFileSync,
@@ -11,7 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { hostname } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { RUNNER_STALE_MS, RunnerClient, claraDataDir, engineToken, engineURL } from '@clara/runner'
 import { selfCommand, selfEntry } from './service.ts'
 import type { AdapterPaths } from './types.ts'
@@ -21,18 +22,67 @@ const BACKOFF_BASE_MS = 5_000
 const BACKOFF_MAX_MS = 5 * 60_000
 const STOP_WAIT_MS = 5_000
 
-/** One workspace an operator asked this adapter daemon to run a script runner for. */
+/** One workspace this machine's runner should serve. */
 export type RunnerDesired = {
   path: string
   concurrency?: number
   labels?: string[]
 }
 
-/** A supervised runner child recorded on disk by its workspace hash. */
+/** Shared, sticky control state written by `runner start|stop`. */
+export type RunnerControlState = {
+  /** Follow live harness registrations on this machine. */
+  auto: boolean
+  /** Workspaces requested explicitly with `runner start --workspace`. */
+  workspaces: RunnerDesired[]
+  /** Workspaces the operator stopped; they stay stopped across reconciles. */
+  disabled: string[]
+}
+
+/** The one supervised runner child recorded for this machine. */
+export type ManagedRunner = {
+  pid: number
+  workspaces: string[]
+  startedAt: number
+}
+
+export type RunnerLock = {
+  pid: number
+  owner: string
+  adapter: string
+  childPid?: number
+  startedAt: number
+}
+
+/** A legacy per-workspace runner child, kept for upgrade cleanup. */
 export type RunnerChild = {
   hash: string
   pid: number
   workspace: string
+}
+
+function managedDir(env: NodeJS.ProcessEnv = process.env): string {
+  return join(claraDataDir(env), 'runner-managed')
+}
+
+export function runnerControlPath(env: NodeJS.ProcessEnv = process.env): string {
+  return join(managedDir(env), 'state.json')
+}
+
+export function runnerWorkspacesPath(env: NodeJS.ProcessEnv = process.env): string {
+  return join(managedDir(env), 'workspaces.json')
+}
+
+export function runnerManagedPidPath(env: NodeJS.ProcessEnv = process.env): string {
+  return join(managedDir(env), 'runner.pid')
+}
+
+export function runnerLockPath(env: NodeJS.ProcessEnv = process.env): string {
+  return join(managedDir(env), 'machine.lock')
+}
+
+export function runnerManagedLogPath(env: NodeJS.ProcessEnv = process.env): string {
+  return join(managedDir(env), 'runner.log')
 }
 
 export function runnerDesiredPath(paths: AdapterPaths): string {
@@ -51,34 +101,38 @@ function childPidPath(paths: AdapterPaths, hash: string): string {
   return join(paths.dataDir, `runner-${hash}.pid`)
 }
 
-/** The workspaces `runner start` asked this adapter to serve. */
+function parseDesired(value: unknown): RunnerDesired[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return []
+    const entry = item as { path?: unknown; concurrency?: unknown; labels?: unknown }
+    if (typeof entry.path !== 'string' || !entry.path.trim()) return []
+    const concurrency =
+      typeof entry.concurrency === 'number' &&
+      Number.isInteger(entry.concurrency) &&
+      entry.concurrency > 0
+        ? entry.concurrency
+        : undefined
+    const labels = Array.isArray(entry.labels)
+      ? entry.labels.filter((label): label is string => typeof label === 'string' && !!label)
+      : undefined
+    return [
+      {
+        path: entry.path,
+        ...(concurrency !== undefined ? { concurrency } : {}),
+        ...(labels?.length ? { labels } : {}),
+      },
+    ]
+  })
+}
+
+/** The workspaces `runner start` asked this adapter to serve (legacy file). */
 export function readRunnerDesired(paths: AdapterPaths): RunnerDesired[] {
   try {
     const parsed = JSON.parse(readFileSync(runnerDesiredPath(paths), 'utf8')) as {
       workspaces?: unknown
     }
-    if (!Array.isArray(parsed.workspaces)) return []
-    return parsed.workspaces.flatMap((item) => {
-      if (!item || typeof item !== 'object') return []
-      const entry = item as { path?: unknown; concurrency?: unknown; labels?: unknown }
-      if (typeof entry.path !== 'string' || !entry.path.trim()) return []
-      const concurrency =
-        typeof entry.concurrency === 'number' &&
-        Number.isInteger(entry.concurrency) &&
-        entry.concurrency > 0
-          ? entry.concurrency
-          : undefined
-      const labels = Array.isArray(entry.labels)
-        ? entry.labels.filter((label): label is string => typeof label === 'string' && !!label)
-        : undefined
-      return [
-        {
-          path: entry.path,
-          ...(concurrency ? { concurrency } : {}),
-          ...(labels?.length ? { labels } : {}),
-        },
-      ]
-    })
+    return parseDesired(parsed.workspaces)
   } catch {
     return []
   }
@@ -94,6 +148,139 @@ export function writeRunnerDesired(paths: AdapterPaths, entries: RunnerDesired[]
     { mode: 0o600 }
   )
   renameSync(temporary, path)
+}
+
+export function readRunnerControl(env: NodeJS.ProcessEnv = process.env): RunnerControlState {
+  try {
+    const parsed = JSON.parse(readFileSync(runnerControlPath(env), 'utf8')) as {
+      auto?: unknown
+      workspaces?: unknown
+      disabled?: unknown
+    }
+    return {
+      auto: parsed.auto !== false,
+      workspaces: parseDesired(parsed.workspaces),
+      disabled: Array.isArray(parsed.disabled)
+        ? parsed.disabled.filter((path): path is string => typeof path === 'string' && !!path)
+        : [],
+    }
+  } catch {
+    return { auto: true, workspaces: [], disabled: [] }
+  }
+}
+
+export function writeRunnerControl(env: NodeJS.ProcessEnv, state: RunnerControlState): void {
+  mkdirSync(managedDir(env), { recursive: true, mode: 0o700 })
+  const path = runnerControlPath(env)
+  const temporary = `${path}.tmp`
+  writeFileSync(
+    temporary,
+    `${JSON.stringify({ ...state, updatedAt: Date.now() }, null, 2)}\n`,
+    { mode: 0o600 }
+  )
+  renameSync(temporary, path)
+}
+
+export function readManagedRunner(env: NodeJS.ProcessEnv = process.env): ManagedRunner | undefined {
+  try {
+    const parsed = JSON.parse(readFileSync(runnerManagedPidPath(env), 'utf8')) as {
+      pid?: unknown
+      workspaces?: unknown
+      startedAt?: unknown
+    }
+    if (typeof parsed.pid !== 'number') return undefined
+    return {
+      pid: parsed.pid,
+      workspaces: Array.isArray(parsed.workspaces)
+        ? parsed.workspaces.filter((path): path is string => typeof path === 'string')
+        : [],
+      startedAt: typeof parsed.startedAt === 'number' ? parsed.startedAt : 0,
+    }
+  } catch {
+    return undefined
+  }
+}
+
+function writeManagedRunner(env: NodeJS.ProcessEnv, runner: ManagedRunner): void {
+  mkdirSync(managedDir(env), { recursive: true, mode: 0o700 })
+  const path = runnerManagedPidPath(env)
+  const temporary = `${path}.tmp`
+  writeFileSync(temporary, `${JSON.stringify(runner, null, 2)}\n`, { mode: 0o600 })
+  renameSync(temporary, path)
+}
+
+export function readRunnerLock(env: NodeJS.ProcessEnv = process.env): RunnerLock | undefined {
+  try {
+    const parsed = JSON.parse(readFileSync(runnerLockPath(env), 'utf8')) as {
+      pid?: unknown
+      owner?: unknown
+      adapter?: unknown
+      childPid?: unknown
+      startedAt?: unknown
+    }
+    if (typeof parsed.pid !== 'number' || typeof parsed.owner !== 'string') return undefined
+    return {
+      pid: parsed.pid,
+      owner: parsed.owner,
+      adapter: typeof parsed.adapter === 'string' ? parsed.adapter : '',
+      ...(typeof parsed.childPid === 'number' ? { childPid: parsed.childPid } : {}),
+      startedAt: typeof parsed.startedAt === 'number' ? parsed.startedAt : 0,
+    }
+  } catch {
+    return undefined
+  }
+}
+
+function writeRunnerLock(env: NodeJS.ProcessEnv, lock: RunnerLock): void {
+  mkdirSync(managedDir(env), { recursive: true, mode: 0o700 })
+  const path = runnerLockPath(env)
+  const temporary = `${path}.tmp`
+  writeFileSync(temporary, `${JSON.stringify(lock, null, 2)}\n`, { mode: 0o600 })
+  renameSync(temporary, path)
+}
+
+/** Merge live harness workspaces, explicit requests, and sticky stops. */
+export function mergeRunnerDesired(
+  control: RunnerControlState,
+  harness: readonly RunnerDesired[]
+): RunnerDesired[] {
+  const map = new Map<string, RunnerDesired>()
+  if (control.auto) {
+    for (const entry of harness) map.set(resolve(entry.path), { path: entry.path })
+  }
+  for (const entry of control.workspaces) {
+    map.set(resolve(entry.path), entry)
+  }
+  for (const path of control.disabled) {
+    map.delete(resolve(path))
+  }
+  return [...map.values()].sort((a, b) => a.path.localeCompare(b.path))
+}
+
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+
+function terminate(pid: number): void {
+  try {
+    process.kill(pid, 'SIGTERM')
+  } catch {
+    // Already gone.
+  }
+}
+
+async function waitForExit(pid: number): Promise<boolean> {
+  const deadline = Date.now() + STOP_WAIT_MS
+  while (Date.now() < deadline) {
+    if (!alive(pid)) return true
+    await new Promise((done) => setTimeout(done, 100))
+  }
+  return !alive(pid)
 }
 
 /** Runner children this adapter recorded, whether or not their processes live. */
@@ -132,36 +319,9 @@ function removeChild(paths: AdapterPaths, hash: string): void {
   rmSync(childPidPath(paths, hash), { force: true })
 }
 
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM'
-  }
-}
-
-function terminate(pid: number): void {
-  try {
-    process.kill(pid, 'SIGTERM')
-  } catch {
-    // Already gone.
-  }
-}
-
-async function waitForExit(pid: number): Promise<boolean> {
-  const deadline = Date.now() + STOP_WAIT_MS
-  while (Date.now() < deadline) {
-    if (!alive(pid)) return true
-    await new Promise((done) => setTimeout(done, 100))
-  }
-  return !alive(pid)
-}
-
 /**
- * Stop the locally supervised runner children, optionally only the one serving
- * a workspace. The daemon's reconcile loop will not restart them while the
- * desired state excludes that workspace.
+ * Stop the legacy per-workspace runner children an older adapter daemon left
+ * behind. The machine-wide runner is tracked in `runner-managed/runner.pid`.
  */
 export async function stopRunnerChildren(
   paths: AdapterPaths,
@@ -181,8 +341,20 @@ export async function stopRunnerChildren(
   return stopped
 }
 
+/** Stop the one machine-wide runner child, if any daemon recorded one. */
+export async function stopRunnerChild(env: NodeJS.ProcessEnv = process.env): Promise<number[]> {
+  const managed = readManagedRunner(env)
+  if (!managed) return []
+  if (alive(managed.pid)) {
+    terminate(managed.pid)
+    await waitForExit(managed.pid)
+  }
+  rmSync(runnerManagedPidPath(env), { force: true })
+  return [managed.pid]
+}
+
 export type RunnerSupervisorOptions = {
-  /** Adapter kind; it supervises runners for harness rows it registered. */
+  /** Adapter kind; it competes with peer daemons for the machine runner. */
   name: string
   paths: AdapterPaths
   env?: NodeJS.ProcessEnv
@@ -194,12 +366,10 @@ export type RunnerSupervisorOptions = {
 
 /**
  * The adapter daemon owns the script-runner topology on its machine. Each
- * reconcile pass derives the desired workspaces from two sources: the
- * `runner.json` desired state written by `clara-adapter-<kind> runner
- * start|stop`, and the engine's live harness registrations for this machine.
- * It then converges to exactly one supervised `__runner` child per
- * (machine, workspace), with backoff after crashes and a shared data-dir lock
- * so two adapter daemons never duplicate a workspace.
+ * reconcile pass derives the desired workspaces from live harness
+ * registrations for this machine, the explicit `runner start` entries, and the
+ * sticky disabled list. One process serves all of them; daemons coordinate
+ * through a machine lock so a host never runs two runners.
  */
 export class RunnerSupervisor {
   private readonly name: string
@@ -209,12 +379,13 @@ export class RunnerSupervisor {
   private readonly log: (message: string) => void
   private readonly spawnChild: (command: string, args: string[]) => ChildProcess
   private timer?: NodeJS.Timeout
-  private tracked = new Map<string, { pid: number; workspace: string; proc?: ChildProcess }>()
-  private backoff = new Map<string, { failures: number; nextAt: number }>()
-  private skipping = new Set<string>()
+  private tracked?: { pid: number }
+  private backoff?: { failures: number; nextAt: number }
   private stopping = false
   private reconciling = false
-  /** Identifies this supervisor instance in the workspace lock across restarts. */
+  private bootstrapped = false
+  private lastWorkspaces: string | undefined
+  /** Identifies this supervisor instance in the machine lock across restarts. */
   private readonly ownerId = randomUUID()
 
   constructor(options: RunnerSupervisorOptions) {
@@ -226,8 +397,8 @@ export class RunnerSupervisor {
     this.spawnChild =
       options.spawnChild ??
       ((command, args) => {
-        mkdirSync(this.paths.dataDir, { recursive: true, mode: 0o700 })
-        const log = openSync(runnerLogPath(this.paths), 'a', 0o600)
+        mkdirSync(managedDir(this.env), { recursive: true, mode: 0o700 })
+        const log = openSync(runnerManagedLogPath(this.env), 'a', 0o600)
         try {
           return spawn(command, args, {
             detached: false,
@@ -252,89 +423,74 @@ export class RunnerSupervisor {
     this.stopping = true
     if (this.timer) clearInterval(this.timer)
     this.timer = undefined
-    for (const [hash, child] of this.tracked) {
-      if (alive(child.pid)) {
-        terminate(child.pid)
-        await waitForExit(child.pid)
-      }
-      removeChild(this.paths, hash)
-      rmSync(this.lockPath(hash), { force: true })
+    const lock = readRunnerLock(this.env)
+    const otherOwner = lock !== undefined && lock.owner !== this.ownerId && alive(lock.pid)
+    if (!otherOwner) {
+      await this.stopChild()
+      this.releaseLock()
     }
-    this.tracked.clear()
+    this.tracked = undefined
   }
 
   async reconcile(): Promise<void> {
     if (this.reconciling || this.stopping) return
     this.reconciling = true
     try {
-      const desired = await this.desiredWorkspaces()
-      for (const [hash, child] of [...this.tracked]) {
-        if (desired.has(hash)) continue
-        if (alive(child.pid)) {
-          terminate(child.pid)
-          await waitForExit(child.pid)
-        }
-        this.tracked.delete(hash)
-        removeChild(this.paths, hash)
-        rmSync(this.lockPath(hash), { force: true })
-        this.log(`stopped the runner for ${child.workspace}`)
+      await this.bootstrap()
+      const control = readRunnerControl(this.env)
+      const harness = control.auto ? await this.hostedHarnessWorkspaces() : []
+      const desired = mergeRunnerDesired(control, harness)
+      const keepAlive = control.auto || control.workspaces.length > 0
+
+      if (!this.claimLock()) {
+        this.log('another adapter already owns the machine runner')
+        return
       }
-      for (const [hash, entry] of desired) {
-        const existing = this.tracked.get(hash) ?? readChild(this.paths, hash)
-        if (existing && alive(existing.pid)) {
-          if (this.lockHeldByOther(hash)) {
-            // Another daemon owns this workspace now; drop any leftover child of
-            // ours so there is exactly one runner per (machine, workspace).
-            terminate(existing.pid)
-            await waitForExit(existing.pid)
-            this.tracked.delete(hash)
-            removeChild(this.paths, hash)
-            if (!this.skipping.has(hash)) {
-              this.skipping.add(hash)
-              this.log(`another adapter already runs the runner for ${entry.path}`)
-            }
-            continue
-          }
-          this.skipping.delete(hash)
-          this.claimLock(hash, entry.path)
-          this.tracked.set(hash, { pid: existing.pid, workspace: existing.workspace })
-          continue
-        }
-        if (existing) removeChild(this.paths, hash)
-        const wait = this.backoff.get(hash)
-        if (wait && wait.nextAt > Date.now()) continue
-        if (!this.claimLock(hash, entry.path)) {
-          if (!this.skipping.has(hash)) {
-            this.skipping.add(hash)
-            this.log(`another adapter already runs the runner for ${entry.path}`)
-          }
-          continue
-        }
-        this.skipping.delete(hash)
-        this.spawn(hash, entry)
+
+      if (!keepAlive && desired.length === 0) {
+        await this.stopChild()
+        this.releaseLock()
+        return
       }
+
+      const existing = readManagedRunner(this.env)
+      if (existing && alive(existing.pid)) {
+        this.tracked = { pid: existing.pid }
+        this.writeWorkspaces(desired)
+        writeManagedRunner(this.env, {
+          pid: existing.pid,
+          workspaces: desired.map((entry) => entry.path),
+          startedAt: existing.startedAt,
+        })
+        this.refreshLock(existing.pid)
+        this.backoff = undefined
+        return
+      }
+      if (existing) rmSync(runnerManagedPidPath(this.env), { force: true })
+      this.tracked = undefined
+      if (this.backoff && this.backoff.nextAt > Date.now()) return
+
+      this.writeWorkspaces(desired)
+      this.spawn(desired)
     } finally {
       this.reconciling = false
     }
   }
 
-  private async desiredWorkspaces(): Promise<Map<string, RunnerDesired>> {
-    const map = new Map<string, RunnerDesired>()
-    for (const entry of readRunnerDesired(this.paths)) {
-      map.set(runnerWorkspaceHash(entry.path), entry)
+  private async bootstrap(): Promise<void> {
+    if (this.bootstrapped) return
+    this.bootstrapped = true
+    if (!existsSync(runnerControlPath(this.env))) {
+      const legacy = readRunnerDesired(this.paths)
+      if (legacy.length) {
+        writeRunnerControl(this.env, { auto: true, workspaces: legacy, disabled: [] })
+        this.log(`migrated ${legacy.length} legacy workspace(s) into the shared runner state`)
+      }
     }
-    for (const entry of await this.hostedHarnessWorkspaces()) {
-      const hash = runnerWorkspaceHash(entry.path)
-      if (!map.has(hash)) map.set(hash, entry)
-    }
-    return map
+    // A daemon upgrade must not leave the old per-workspace children running.
+    await stopRunnerChildren(this.paths)
   }
 
-  /**
-   * Live harness registrations this adapter registered from this machine. The
-   * plugin reports the harness project directory, which is exactly the
-   * workspace a local runner must serve.
-   */
   private async hostedHarnessWorkspaces(): Promise<RunnerDesired[]> {
     const token = engineToken(this.env)
     if (!token) return []
@@ -343,109 +499,110 @@ export class RunnerSupervisor {
       const rows = await client.adapters()
       const machine = hostname()
       const now = Date.now()
-      return rows
-        .filter(
-          (row) => row.role === 'harness' && row.harness === this.name && row.machine === machine
-        )
-        .filter((row) => {
-          const heartbeat = Date.parse(row.heartbeat_at)
-          return Number.isFinite(heartbeat) && now - heartbeat <= RUNNER_STALE_MS
-        })
-        .map((row) => ({ path: row.workspace }))
+      const seen = new Map<string, RunnerDesired>()
+      for (const row of rows) {
+        if (row.role !== 'harness' || row.machine !== machine) continue
+        const heartbeat = Date.parse(row.heartbeat_at)
+        if (!Number.isFinite(heartbeat) || now - heartbeat > RUNNER_STALE_MS) continue
+        seen.set(resolve(row.workspace), { path: row.workspace })
+      }
+      return [...seen.values()]
     } catch {
       return []
     }
   }
 
-  private lockDir(): string {
-    return join(claraDataDir(this.env), 'runner-managed')
+  private ownsLock(): boolean {
+    return readRunnerLock(this.env)?.owner === this.ownerId
   }
 
-  private lockPath(hash: string): string {
-    return join(this.lockDir(), `${hash}.lock`)
-  }
-
-  private lockOwner(hash: string): { pid?: number; owner?: string } | undefined {
-    try {
-      const current = JSON.parse(readFileSync(this.lockPath(hash), 'utf8')) as {
-        pid?: unknown
-        owner?: unknown
-      }
-      return {
-        ...(typeof current.pid === 'number' ? { pid: current.pid } : {}),
-        ...(typeof current.owner === 'string' ? { owner: current.owner } : {}),
-      }
-    } catch {
-      return undefined
-    }
-  }
-
-  /** True when a live adapter daemon other than this one owns the workspace lock. */
-  private lockHeldByOther(hash: string): boolean {
-    const current = this.lockOwner(hash)
-    if (!current || current.owner === this.ownerId) return false
-    return current.pid !== undefined && alive(current.pid)
-  }
-
-  /** One supervised runner per (machine, workspace) across adapter daemons. */
-  private claimLock(hash: string, workspace: string): boolean {
-    const current = this.lockOwner(hash)
-    if (
-      current &&
-      current.owner !== this.ownerId &&
-      current.pid !== undefined &&
-      alive(current.pid)
-    ) {
-      return false
-    }
-    const path = this.lockPath(hash)
-    mkdirSync(this.lockDir(), { recursive: true, mode: 0o700 })
-    const temporary = `${path}.tmp`
-    writeFileSync(
-      temporary,
-      `${JSON.stringify(
-        { pid: process.pid, owner: this.ownerId, adapter: this.name, workspace },
-        null,
-        2
-      )}\n`,
-      { mode: 0o600 }
-    )
-    renameSync(temporary, path)
+  /** One machine-wide runner across every adapter daemon on the host. */
+  private claimLock(): boolean {
+    const current = readRunnerLock(this.env)
+    if (current && current.owner !== this.ownerId && alive(current.pid)) return false
+    this.refreshLock(this.tracked?.pid)
     return true
   }
 
-  private spawn(hash: string, entry: RunnerDesired): void {
-    const args = ['--workspace', entry.path]
-    if (entry.concurrency !== undefined) args.push('--concurrency', String(entry.concurrency))
-    for (const label of entry.labels ?? []) args.push('--label', label)
+  private refreshLock(childPid?: number): void {
+    writeRunnerLock(this.env, {
+      pid: process.pid,
+      owner: this.ownerId,
+      adapter: this.name,
+      ...(childPid !== undefined ? { childPid } : {}),
+      startedAt: Date.now(),
+    })
+  }
+
+  private releaseLock(): void {
+    if (this.ownsLock()) rmSync(runnerLockPath(this.env), { force: true })
+  }
+
+  private writeWorkspaces(desired: RunnerDesired[]): void {
+    const signature = JSON.stringify(desired)
+    if (signature === this.lastWorkspaces) return
+    mkdirSync(managedDir(this.env), { recursive: true, mode: 0o700 })
+    const path = runnerWorkspacesPath(this.env)
+    const temporary = `${path}.tmp`
+    writeFileSync(
+      temporary,
+      `${JSON.stringify({ workspaces: desired, updatedAt: Date.now() }, null, 2)}\n`,
+      { mode: 0o600 }
+    )
+    renameSync(temporary, path)
+    this.lastWorkspaces = signature
+  }
+
+  private spawn(desired: RunnerDesired[]): void {
     try {
-      const proc = this.spawnChild(process.execPath, selfCommand(selfEntry(), '__runner', args))
+      const args = selfCommand(selfEntry(), '__runner', [
+        '--workspaces-file',
+        runnerWorkspacesPath(this.env),
+      ])
+      const proc = this.spawnChild(process.execPath, args)
       if (proc.pid === undefined) throw new Error('the runner child has no pid')
-      const pidPath = childPidPath(this.paths, hash)
-      writeFileSync(
-        pidPath,
-        `${JSON.stringify({ pid: proc.pid, workspace: entry.path, startedAt: Date.now() }, null, 2)}\n`,
-        { mode: 0o600 }
-      )
-      this.tracked.set(hash, { pid: proc.pid, workspace: entry.path, proc })
-      this.backoff.delete(hash)
-      proc.once('exit', () => {
-        const current = this.tracked.get(hash)
-        if (!current || current.pid !== proc.pid) return
-        this.tracked.delete(hash)
-        removeChild(this.paths, hash)
-        if (this.stopping) return
-        const failures = (this.backoff.get(hash)?.failures ?? 0) + 1
-        const delay = Math.min(BACKOFF_BASE_MS * 2 ** (failures - 1), BACKOFF_MAX_MS)
-        this.backoff.set(hash, { failures, nextAt: Date.now() + delay })
-        this.log(`the runner for ${entry.path} exited; retrying in ${Math.round(delay / 1000)}s`)
+      writeManagedRunner(this.env, {
+        pid: proc.pid,
+        workspaces: desired.map((entry) => entry.path),
+        startedAt: Date.now(),
       })
-      this.log(`started the runner for ${entry.path} (pid ${proc.pid})`)
+      this.tracked = { pid: proc.pid }
+      this.refreshLock(proc.pid)
+      this.backoff = undefined
+      proc.once('exit', () => {
+        if (!this.tracked || this.tracked.pid !== proc.pid) return
+        this.tracked = undefined
+        const managed = readManagedRunner(this.env)
+        if (managed?.pid === proc.pid) rmSync(runnerManagedPidPath(this.env), { force: true })
+        if (this.stopping) return
+        const failures = (this.backoff?.failures ?? 0) + 1
+        const delay = Math.min(BACKOFF_BASE_MS * 2 ** (failures - 1), BACKOFF_MAX_MS)
+        this.backoff = { failures, nextAt: Date.now() + delay }
+        this.log(`the machine runner exited; retrying in ${Math.round(delay / 1000)}s`)
+      })
+      this.log(`started the machine runner (pid ${proc.pid})`)
     } catch (cause) {
-      rmSync(this.lockPath(hash), { force: true })
+      this.releaseLock()
       this.log(
-        `could not start the runner for ${entry.path}: ${cause instanceof Error ? cause.message : String(cause)}`
+        `could not start the machine runner: ${
+          cause instanceof Error ? cause.message : String(cause)
+        }`
       )
     }
+  }
+
+  private async stopChild(): Promise<void> {
+    const managed = readManagedRunner(this.env)
+    const pid = this.tracked?.pid ?? managed?.pid
+    if (pid !== undefined) {
+      if (alive(pid)) {
+        terminate(pid)
+        await waitForExit(pid)
+      }
+      const current = readManagedRunner(this.env)
+      if (current?.pid === pid) rmSync(runnerManagedPidPath(this.env), { force: true })
+    }
+    this.tracked = undefined
+    this.lastWorkspaces = undefined
   }
 }
