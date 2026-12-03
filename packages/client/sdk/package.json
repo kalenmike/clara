@@ -40,7 +40,8 @@
     "@clara/api-client": "workspace:*",
     "@clara/api-contract": "workspace:*",
     "@clara/crypto": "workspace:*",
-    "@clara/shared-types": "workspace:*"
+    "@clara/shared-types": "workspace:*",
+    "zod": "^4.1.13"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

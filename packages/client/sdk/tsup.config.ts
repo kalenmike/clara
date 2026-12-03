@@ -10,4 +10,5 @@ export default defineConfig({
   platform: 'neutral',
   target: 'es2022',
   noExternal: [/^@clara\//],
+  external: ['zod'],
 })
