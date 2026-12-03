@@ -9,17 +9,25 @@ sidebar_position: 7
 ## Pick a model
 
 The composer's **To** row opens the model picker. It lists only models the server
-has enabled and that you have not hidden. Choosing a model changes the session
-immediately. If the model has variants, the variant menu appears beside it. When
-the session already has a model, the picker opens with that model's provider at
-the top and the model first in its group; choosing another model does not
-reshuffle the open list.
+has enabled and that you have not hidden. The harness selector at the top shows
+OpenCode, Claude Code, and Pi; a harness with no connected adapter is disabled,
+and the icon beside each model matches its harness. Choosing a model changes the
+session immediately. If the model has variants, the variant menu appears beside
+it. When the session already has a model, the picker opens with that model's
+provider at the top and the model first in its group; choosing another model
+does not reshuffle the open list.
+
+A conversation stays on its current harness. When you start a new thread in a
+directory that more than one connected harness can open, Clara asks for the
+harness and model before creating the session. That picker searches every
+eligible adapter, and choosing a harness narrows the list to it.
 
 A new session inherits the model of the most recent active session in the
 workspace you start it in. A workspace with no earlier session asks the harness
 for its default model when the session is created and shows that model in the
-composer. A model from another workspace is not carried over, and a model hidden
-for that harness in Settings is not inherited either.
+composer. A model chosen in the new-thread picker wins over inheritance, a model
+from another workspace is not carried over, and a model hidden for that harness
+in Settings is not inherited either.
 
 ## Hide models and providers
 
