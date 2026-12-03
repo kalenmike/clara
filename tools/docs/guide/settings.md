@@ -9,9 +9,9 @@ sidebar_position: 8
 Open **Settings** from the icon links at the bottom of the project sidebar.
 Settings opens full-window, so the project sidebar is not shown; the header's
 close button returns to chat. The page has eight sections: Appearance, Projects,
-Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On a wide
-screen they form a left sidebar beside the settings; on a narrow screen they
-become a section menu.
+Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On larger
+screens they form a left sidebar beside the settings; on a phone they become a
+section menu.
 
 ## Simplify settings
 
