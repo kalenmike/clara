@@ -18,16 +18,17 @@ provider at the top and the model first in its group; choosing another model
 does not reshuffle the open list.
 
 A conversation stays on its current harness. When you start a new thread in a
-directory that more than one connected harness can open, Clara asks for the
-harness and model before creating the session. That picker searches every
-eligible adapter, and choosing a harness narrows the list to it.
+directory that more than one connected harness can open, Clara uses the harness
+from the newest session in that directory. If there is no usable recent harness,
+the picker asks for a harness and model before creating the session.
 
-A new session inherits the model of the most recent active session in the
-workspace you start it in. A workspace with no earlier session asks the harness
-for its default model when the session is created and shows that model in the
-composer. A model chosen in the new-thread picker wins over inheritance, a model
-from another workspace is not carried over, and a model hidden for that harness
-in Settings is not inherited either.
+A new session inherits the most recent model used on the chosen harness. A
+harness with no earlier session asks for its default model when the session is
+created and shows that model in the composer. A model chosen in the picker wins
+over inheritance, and a model hidden for that harness in Settings is not
+inherited either. While the thread is an unsent, unsaved draft, you can still
+switch both the harness and model; sending or saving the first message fixes the
+harness.
 
 ## Hide models and providers
 
