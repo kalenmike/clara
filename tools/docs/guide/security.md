@@ -21,6 +21,9 @@ explains the boundary in plain language.
 - Cloudflare and the relay see encrypted frames, frame sizes, timing, room
   metadata, and connection metadata. They do not see your conversation.
 - Each paired device has its own key and can be revoked on its own.
+- The hub, not the relay, authenticates each device or adapter and binds its
+  session to the connection that opened it. A relay grant is an extra outer
+  check, not the identity.
 
 ## Where the keys live
 
@@ -63,9 +66,11 @@ devices use the relay.
 ## Device revocation
 
 The host can revoke one device or every device from the hub panel or the pairing
-command. A revoked device is rejected on its next handshake or action. Deleting
-the record permanently removes it; later connections are rejected as an unknown
-device.
+command. A revoked device is rejected on its next handshake or action, and its
+live session ends. Deleting the record permanently removes it; later connections
+are rejected as an unknown device. Forgetting or deleting a paired harness
+revokes its adapter credential and ends its live adapter session in the same
+way.
 
 If you lose a device, ask the host to revoke it. Disconnecting in Clara only
 forgets the device locally; it does not revoke the key on the hub.
@@ -79,6 +84,10 @@ forgets the device locally; it does not revoke the key on the hub.
   attacker with a grant and no device or adapter key can open sockets and cause
   noise until it expires, not read traffic. Grants last thirty days and refresh
   on each connect.
+- The hub also applies a per-device or per-adapter frame, byte, connection, and
+  request budget on every transport. The budget is shared across reconnects and
+  local or relay connections, so switching transports does not reset it. The
+  relay keeps its tighter outer limits.
 - Push delivery depends on the browser push service. A notification preview may
   show on a locked screen depending on your operating system settings.
 - The hub panel is loopback-only. Do not expose it to the internet.

@@ -79,12 +79,13 @@ sync, local orchestration, and adapter setup.
    valid while the subscription file is unreadable. Existing subscriptions are
    kept until an explicit reset, which deletes all of them.
 5. **Traffic is advisory and in memory.** The meter counts frame sizes,
-   decrypted request actions, and failures the hub already detects; it never
-   reads or stores payloads. Counters live in a sixty-minute ring and reset on
-   restart, a monitoring toggle, or a new window. Nothing is throttled or
-   persisted.
+   decrypted actions, and failures; it never reads payloads. Counters live in a
+   sixty-minute ring and reset on restart, a monitoring toggle, or a new window.
 6. **Storage health is metadata.** The panel reports existence, mode, size,
    schema, and permissions, never contents. Errors outrank warnings.
+7. **Limits compose as two layers.** The relay keeps its room and per-grant
+   limits; the hub applies one per-identity budget on every transport, so local
+   mode is covered and a reconnect cannot reset it.
 
 ## Edge cases
 

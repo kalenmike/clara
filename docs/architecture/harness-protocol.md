@@ -17,7 +17,9 @@ Pairing, install, and user-visible behavior are in
   is bare. The relay verifies the grant before the upgrade, so an expired or
   unknown grant answers `401` and retrying cannot succeed.
 - The adapter hello carries `sid`, `nonce`, `role`, `eph`, its adapter id, and an
-  adapter flag. The hub answers with a v4 hello whose MAC covers the transcript
+  adapter flag. The hub access gate resolves the adapter credential, rejects a
+  conflicting relay role or grant hint, and binds the session to the transport
+  connection. The hub answers with a v4 hello whose MAC covers the transcript
   and is keyed by the adapter credential. The adapter verifies the MAC before
   adopting any derived key.
 - An enrollment session uses the one-time token as its static key. Its first
@@ -144,6 +146,10 @@ new routes without a new pairing.
 - The relay closes a socket with `4009` when one frame exceeds 128 KiB and with
   `4008` when the frame or byte budget refuses it. A persistent loop means a
   response is not being split.
+- The hub also enforces a per-adapter-identity frame, byte, connection, and
+  request budget on every transport. The relay's limits stay the tighter outer
+  gate; the hub budget is the authority and survives a reconnect or a second
+  transport.
 - A strict sequence guard rejects a replayed or out-of-order frame before
   decryption. A frame that fails to open closes the socket as a bad frame.
 - An adapter JSON request body is capped at 10 MiB.
