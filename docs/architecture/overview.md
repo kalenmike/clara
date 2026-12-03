@@ -147,10 +147,10 @@ loopback listener. OpenAPI is at `/openapi.json` and Swagger UI at `/docs`. See
 
 Clara supports two transports, both through the hub:
 
-| Mode  | Selected by                        | Auth                          |
-| ----- | ---------------------------------- | ----------------------------- |
-| Relay | `VITE_CLARA_WS_URL` + pairing code | Device key + per-device grant |
-| Local | Pairing payload URL (`local` room) | Device key + local WebSocket  |
+| Mode  | Selected by                        | Auth                                                     |
+| ----- | ---------------------------------- | -------------------------------------------------------- |
+| Relay | `VITE_CLARA_WS_URL` + pairing code | Hub-verified device key; relay grant is defense in depth |
+| Local | Pairing payload URL (`local` room) | Hub-verified device key                                  |
 
 The connect screen first proves any pairing link or stored device behind a
 branded splash. If none connects, it shows the pairing form. There is no direct
@@ -188,9 +188,11 @@ ConnectionProvider
 - **EventProvider** reconnects with jittered exponential backoff, treats 45s
   without a heartbeat as a dead stream, and invalidates cached queries after a
   reconnect. It tolerates unknown event types.
-- The hub keeps one E2EE session per browser connection. Relay clients
-  are independent; the Durable Object broadcasts hub frames and clients drop
-  frames for other sessions.
+- The hub keeps one E2EE session per browser connection. The hub access gate
+  binds each session to the transport connection that completed its handshake,
+  so a local socket, relay peer, or future transport cannot act on another
+  connection's session. Relay clients are independent; the Durable Object
+  broadcasts hub frames and clients drop frames for other sessions.
 - For push, the hub keeps one harness event stream per online harness and stores
   Web Push subscriptions at `~/.config/clara/subscriptions.json`. VAPID keys
   live in `~/.config/clara/vapid.json`.
@@ -346,11 +348,15 @@ guaranteed to be connected, so alerts still reach a closed app.
 - The web stores a non-extractable device key in IndexedDB; no raw connection
   key is written to `localStorage`. `_headers` ships a CSP, but XSS on the Pages
   origin can still use the key while the page is open.
-- Relay grants are defense in depth; the per-device key is the real
-  authentication key.
+- The hub is the authorization authority on every transport. It authenticates
+  the device or adapter key, binds each E2EE session to the connection that
+  opened it, rechecks revocation before every action, and applies per-identity
+  limits shared across transports. Relay grants, roles, and peer ids are hints
+  and defense in depth, not proof of identity.
 - The Worker accepts the shared hub token only for the agent role and a signed
   per-device grant for clients, so a paired client cannot impersonate the hub.
-  Grants name one device, adapter, or enrollment and expire.
+  Grants name one device, adapter, or enrollment and expire. The Worker also
+  keeps its room and per-grant limits as an outer gate.
 - The hub panel requires a superadmin login and defaults to `127.0.0.1`. It
   checks the socket address when remote access is not explicitly allowed, plus
   `Host`, `Origin`, and fetch metadata, and never returns device keys, adapter
