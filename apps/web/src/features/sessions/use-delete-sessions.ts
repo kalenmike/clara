@@ -2,35 +2,31 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ClaraSession } from '@clara/api-contract'
 import type { ClaraClient } from '@clara/sdk'
-import { runWithConcurrencySettled } from '@/lib/concurrency'
-import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
+import {
+  SESSION_ACTION_CONCURRENCY,
+  describeFailedSessions,
+  describeSessionActionOutcome,
+  invalidateSessionAction,
+  runSessionAction,
+  type SessionActionOutcomeCopy,
+  type SessionActionResult,
+} from './session-action'
 
 export type DeleteSessionsResult = {
   deleted: string[]
-  failed: Array<{ session: ClaraSession; error: unknown }>
+  failed: SessionActionResult['failed']
 }
 
-export const SESSION_DELETE_CONCURRENCY = 4
+export const SESSION_DELETE_CONCURRENCY = SESSION_ACTION_CONCURRENCY
 
 /** Delete sessions with four concurrent writes and keep per-session results. */
 export async function deleteSessions(
   client: ClaraClient,
   sessions: readonly ClaraSession[]
 ): Promise<DeleteSessionsResult> {
-  const settled = await runWithConcurrencySettled(sessions, SESSION_DELETE_CONCURRENCY, (session) =>
-    client.session.remove({ sessionID: session.id })
-  )
-
-  const deleted: string[] = []
-  const failed: DeleteSessionsResult['failed'] = []
-
-  settled.forEach((result) => {
-    if (result.status === 'fulfilled') deleted.push(result.item.id)
-    else failed.push({ session: result.item, error: result.reason })
-  })
-
-  return { deleted, failed }
+  const result = await runSessionAction(client, 'delete', sessions)
+  return { deleted: result.completed, failed: result.failed }
 }
 
 /** Invalidate the list once and each successfully deleted session's query. */
@@ -38,63 +34,26 @@ export async function invalidateDeletedSessions(
   queryClient: QueryClient,
   result: DeleteSessionsResult
 ): Promise<void> {
-  await queryClient.invalidateQueries({ queryKey: ['sessions'] })
-  await queryClient.invalidateQueries({ queryKey: queryKeys.archivedSessionsRoot })
-  await Promise.all(
-    result.deleted.map((sessionID) =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
-    )
-  )
-}
-
-/** Build a short failure description, naming at most three sessions. */
-export function describeFailedSessions(
-  failed: DeleteSessionsResult['failed'],
-  lowerSingular: string
-): string {
-  const names = failed.map(({ session }) => {
-    const title = session.title?.trim()
-    return title || `Untitled ${lowerSingular}`
+  await invalidateSessionAction(queryClient, {
+    completed: result.deleted,
+    failed: result.failed,
   })
-
-  const shown = names.slice(0, 3)
-  const remaining = names.length - shown.length
-
-  if (shown.length === 0) return ''
-  if (remaining > 0) return `${shown.join(', ')} and ${remaining} more`
-  if (shown.length === 1) return shown[0]!
-  return `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`
 }
 
-export type DeleteOutcomeCopy = {
-  tone: 'success' | 'error'
-  title: string
-  description?: string
-}
+export { describeFailedSessions }
+
+export type DeleteOutcomeCopy = SessionActionOutcomeCopy
 
 /** Build the result toast copy, or null when nothing was attempted. */
 export function describeDeleteOutcome(
   result: DeleteSessionsResult,
   wording: { lowerSingular: string; lowerPlural: string }
 ): DeleteOutcomeCopy | null {
-  const deleted = result.deleted.length
-  const failed = result.failed.length
-  if (deleted === 0 && failed === 0) return null
-
-  const deletedNoun = deleted === 1 ? wording.lowerSingular : wording.lowerPlural
-  const failedNoun = failed === 1 ? wording.lowerSingular : wording.lowerPlural
-
-  if (failed === 0) {
-    return { tone: 'success', title: `Deleted ${deleted} ${deletedNoun}` }
-  }
-
-  const description = describeFailedSessions(result.failed, wording.lowerSingular)
-  const title =
-    deleted === 0
-      ? `Could not delete ${failed} ${failedNoun}`
-      : `Deleted ${deleted} ${deletedNoun} and failed to delete ${failed} ${failedNoun}`
-
-  return description ? { tone: 'error', title, description } : { tone: 'error', title }
+  return describeSessionActionOutcome(
+    'delete',
+    { completed: result.deleted, failed: result.failed },
+    wording
+  )
 }
 
 export function useDeleteSessions() {
