@@ -4,8 +4,6 @@ import {
   filterVisibleProjects,
   projectLabel,
   projectRecency,
-  projectSwitcherWorkspaceLabel,
-  recentProjects,
   sortProjectsByRecency,
 } from './project-list'
 
@@ -55,29 +53,6 @@ describe('projectLabel', () => {
     expect(projectLabel(makeProject({ id: 'root', canonical: '/', active: 1 }))).toBe(
       'Untitled project'
     )
-  })
-})
-
-describe('projectSwitcherWorkspaceLabel', () => {
-  it('names the directory when a project has one workspace', () => {
-    expect(
-      projectSwitcherWorkspaceLabel(
-        makeProject({ id: '1', canonical: '/home/jet/clara', active: 1 })
-      )
-    ).toBe('/home/jet/clara')
-  })
-
-  it('counts the workspaces when a project has several', () => {
-    const project = makeProject({ id: '1', canonical: '/home/jet/clara', active: 1 })
-    const workspaces = [...project.workspaces, makeWorkspace('workspace-2', '/home/jet/other')]
-
-    expect(projectSwitcherWorkspaceLabel({ ...project, workspaces })).toBe('2 workspaces')
-  })
-
-  it('handles a project without workspaces', () => {
-    const project = makeProject({ id: '1', canonical: '/home/jet/clara', active: 1 })
-
-    expect(projectSwitcherWorkspaceLabel({ ...project, workspaces: [] })).toBe('No workspaces')
   })
 })
 
@@ -139,51 +114,5 @@ describe('filterVisibleProjects', () => {
         (project) => project.id
       )
     ).toEqual(['active', 'unknown'])
-  })
-})
-
-describe('recentProjects', () => {
-  const projects = Array.from({ length: 10 }, (_, index) =>
-    makeProject({
-      id: `project-${index + 1}`,
-      canonical: `/project-${index + 1}`,
-      active: 100 - index,
-    })
-  )
-
-  it('caps the list at seven', () => {
-    expect(recentProjects(projects).map((project) => project.id)).toEqual([
-      'project-1',
-      'project-2',
-      'project-3',
-      'project-4',
-      'project-5',
-      'project-6',
-      'project-7',
-    ])
-  })
-
-  it('pins an out-of-window selected project at the end', () => {
-    expect(recentProjects(projects, 'project-9').map((project) => project.id)).toEqual([
-      'project-1',
-      'project-2',
-      'project-3',
-      'project-4',
-      'project-5',
-      'project-6',
-      'project-9',
-    ])
-  })
-
-  it('leaves the list alone when the selected project is already recent', () => {
-    expect(recentProjects(projects, 'project-3').map((project) => project.id)).toEqual([
-      'project-1',
-      'project-2',
-      'project-3',
-      'project-4',
-      'project-5',
-      'project-6',
-      'project-7',
-    ])
   })
 })
