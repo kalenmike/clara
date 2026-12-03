@@ -49,13 +49,14 @@ Clara works; the guide describes how to use it.
 
 ### Architecture
 
-| Document                                                | Read when…                                                      |
-| ------------------------------------------------------- | --------------------------------------------------------------- |
-| [overview.md](architecture/overview.md)                 | You need the workspace, modes, auth model, or event flow        |
-| [api.md](architecture/api.md)                           | You are working on the hub API, OpenAPI, or read-only MCP       |
-| [relay.md](architecture/relay.md)                       | You are working on the Worker, Durable Object, or remote access |
-| [e2ee.md](architecture/e2ee.md)                         | You are working on pairing, key derivation, or encrypted frames |
-| [harness-protocol.md](architecture/harness-protocol.md) | You are working on the harness protocol frames or transport     |
+| Document                                                | Read when…                                                       |
+| ------------------------------------------------------- | ---------------------------------------------------------------- |
+| [overview.md](architecture/overview.md)                 | You need the workspace, modes, auth model, or event flow         |
+| [api.md](architecture/api.md)                           | You are working on the hub API, OpenAPI, or read-only MCP        |
+| [relay.md](architecture/relay.md)                       | You are working on the Worker, Durable Object, or remote access  |
+| [e2ee.md](architecture/e2ee.md)                         | You are working on pairing, key derivation, or encrypted frames  |
+| [harness-protocol.md](architecture/harness-protocol.md) | You are working on the harness protocol frames or transport      |
+| [sdk.md](architecture/sdk.md)                           | You are working on the client SDK, its exports, or its consumers |
 
 ### Standards
 
