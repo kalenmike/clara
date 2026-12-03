@@ -85,14 +85,13 @@ themselves are defined in [index.md](index.md).
 
 - **Last-used harness is offline** — the directory row opens the harness/model
   picker for its other online harnesses instead of silently switching.
-- **Every workspace on a directory is offline** — that directory row is disabled
-  and names itself, while other directories in the menu stay usable.
+- **Every workspace on a directory is offline** — that row is disabled while
+  other directories stay usable.
 - **Several harnesses share one directory** — the menu shows the directory once
   and the picker lists the active harnesses that can open it.
 - **Two adapters of one kind share a directory** — both stay selectable in the
   picker and their model rows name the adapter host.
-- **Session creation fails** — the button returns to normal and no navigation
-  happens.
+- **Session creation fails** — the button returns to normal without navigating.
 - **Done or composer Reopen while running** — both are hidden until the run
   finishes; the header's more menu still offers Reopen on an archived session.
 - **Snoozing while running** — the run continues but the session stays out of

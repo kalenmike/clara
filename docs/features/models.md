@@ -22,24 +22,16 @@ prices, and variants so people can decide what to keep.
    date, status, and variants.
 8. Use **Disable all** to hide every provider on one harness at once, or
    **Enable all** / **Show all** to restore that harness.
-9. Open the composer model picker. Hidden providers and models are absent, and
-   the picker only lists models the server marks as enabled for the session's
-   harness. The harness selector shows OpenCode, Claude Code, and Pi, and each
-   model row carries the icon of its owning harness.
-10. In a live session the owning harness is selected and other harnesses stay
-    disabled: a conversation keeps its harness until a later fork-and-handoff
-    flow lands. A new thread opened from a directory that several active
-    harnesses can own uses the same picker before the session exists, so every
-    active harness is selectable there.
-11. In the new-thread picker the list starts across every candidate active
-    adapter; selecting a harness filters it to that harness. Search matches
-    model, provider, harness, and adapter host.
-12. When the session already has a model, the picker opens with that model's
-    provider group at the top and the model first inside it. The order is
-    captured at opening, so choosing another model does not reshuffle the list.
-13. If the session has no model or its model is hidden, the composer shows
-    **Set Model** in red and Send stays disabled until a visible model is
-    chosen.
+9. Open the composer model picker. The harness selector shows OpenCode,
+   Claude Code, and Pi; every row carries its harness icon and omits hidden
+   models. A live session keeps its owning harness, while a new thread on a
+   directory several active harnesses can open uses the picker before the
+   session exists.
+10. The new-thread list starts across every candidate adapter; selecting a
+    harness filters it. Search matches model, provider, harness, and host.
+11. The picker pins the selected model's provider and model at the top. If the
+    session has no model or its model is hidden, **Set Model** turns red and
+    Send stays disabled until a visible model is chosen.
 
 ## Core business rules
 
@@ -67,13 +59,10 @@ prices, and variants so people can decide what to keep.
    visible model. The stored model is not changed until then. A new session
    asks the adapter for the harness default at creation, so it normally arrives
    with a model already attached.
-8. A harness button is enabled only when at least one adapter of that kind is
-   online. Multiple online adapters of one kind share the button; their model
-   rows stay distinct and name the adapter host.
-9. A live session keeps its exact owning harness. The selector shows all three
-   supported harnesses, but only the current one can be chosen until fork and
-   handoff support arrives. A new thread that several active harnesses can own
-   chooses both harness and model before creating the session.
+8. A harness button needs one online adapter of its kind. Several online
+   adapters share the button; their rows stay distinct and name the host.
+9. A live session keeps its exact owning harness until fork handoff arrives.
+   A new thread that several active harnesses can own picks both first.
 10. The picker pins the selected model when it opens: its provider group moves
     to the top, and that adapter's model moves to the first row of the group.
     The rest of the list keeps provider-ID order and the catalog's model order.
@@ -114,8 +103,7 @@ prices, and variants so people can decide what to keep.
   hub's snapshot. Individual toggles are never merged across devices.
 - **Server-disabled model** — it is omitted from the settings list and cannot be
   selected in the composer.
-- **Two harnesses share a provider or model ID** — their visibility is still
-  independent because the storage key includes the harness ID.
+- **Two harnesses share a provider or model ID** — visibility stays independent.
 
 ## Out of scope
 
