@@ -3,36 +3,32 @@ import {
   isPinnedSidebarSection,
   isSidebarSectionAlwaysExpanded,
   splitSidebarSections,
+  visibleSidebarSections,
 } from './sidebar-sections'
 
 const sections = [
-  { id: 'inbox' as const, label: 'Inbox' },
-  { id: 'outbox' as const, label: 'Outbox' },
-  { id: 'drafts' as const, label: 'Drafts' },
-  { id: 'snoozed' as const, label: 'Snoozed' },
-  { id: 'archived' as const, label: 'Archived' },
+  { id: 'inbox' as const, label: 'Inbox', sessions: [] as string[] },
+  { id: 'drafts' as const, label: 'Drafts', sessions: [] as string[] },
+  { id: 'outbox' as const, label: 'Outbox', sessions: [] as string[] },
+  { id: 'snoozed' as const, label: 'Snoozed', sessions: [] as string[] },
+  { id: 'archived' as const, label: 'Archived', sessions: [] as string[] },
 ]
 
-describe('sidebar sections', () => {
-  it('keeps Inbox and Outbox in the scrolling list', () => {
-    expect(splitSidebarSections(sections).primary.map((section) => section.id)).toEqual([
-      'inbox',
-      'outbox',
-    ])
+const ids = (list: readonly { id: string }[]) => list.map((section) => section.id)
+
+describe('splitSidebarSections', () => {
+  it('keeps Inbox and Drafts in the scrolling list', () => {
+    expect(ids(splitSidebarSections(sections).primary)).toEqual(['inbox', 'drafts'])
   })
 
-  it('pins Drafts, Snoozed, and Archived in display order', () => {
-    expect(splitSidebarSections(sections).pinned.map((section) => section.id)).toEqual([
-      'drafts',
-      'snoozed',
-      'archived',
-    ])
+  it('pins Outbox, Snoozed, and Archived in display order', () => {
+    expect(ids(splitSidebarSections(sections).pinned)).toEqual(['outbox', 'snoozed', 'archived'])
   })
 
-  it('does not treat Inbox or Outbox as pinned', () => {
+  it('marks only the bottom mailbox ids as pinned', () => {
     expect(isPinnedSidebarSection('inbox')).toBe(false)
-    expect(isPinnedSidebarSection('outbox')).toBe(false)
-    expect(isPinnedSidebarSection('drafts')).toBe(true)
+    expect(isPinnedSidebarSection('drafts')).toBe(false)
+    expect(isPinnedSidebarSection('outbox')).toBe(true)
     expect(isPinnedSidebarSection('snoozed')).toBe(true)
     expect(isPinnedSidebarSection('archived')).toBe(true)
   })
@@ -47,14 +43,29 @@ describe('sidebar sections', () => {
 
   it('preserves the given order within each group', () => {
     const reversed = [...sections].reverse()
-    expect(splitSidebarSections(reversed).primary.map((section) => section.id)).toEqual([
-      'outbox',
-      'inbox',
-    ])
-    expect(splitSidebarSections(reversed).pinned.map((section) => section.id)).toEqual([
-      'archived',
-      'snoozed',
-      'drafts',
-    ])
+    expect(ids(splitSidebarSections(reversed).primary)).toEqual(['drafts', 'inbox'])
+    expect(ids(splitSidebarSections(reversed).pinned)).toEqual(['archived', 'snoozed', 'outbox'])
+  })
+})
+
+describe('visibleSidebarSections', () => {
+  it('keeps Inbox and Outbox when every section is empty', () => {
+    expect(ids(visibleSidebarSections(sections))).toEqual(['inbox', 'outbox'])
+  })
+
+  it('shows each other section as soon as it holds a session', () => {
+    const withRows = sections.map((section) =>
+      section.id === 'drafts' ? { ...section, sessions: ['draft-1'] } : section
+    )
+    expect(ids(visibleSidebarSections(withRows))).toEqual(['inbox', 'drafts', 'outbox'])
+  })
+
+  it('keeps the given order and hides only the empty optional sections', () => {
+    const mixed = sections.map((section) =>
+      section.id === 'snoozed' || section.id === 'archived'
+        ? { ...section, sessions: [`${section.id}-1`] }
+        : section
+    )
+    expect(ids(visibleSidebarSections(mixed))).toEqual(['inbox', 'outbox', 'snoozed', 'archived'])
   })
 })

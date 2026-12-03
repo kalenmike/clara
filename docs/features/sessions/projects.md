@@ -26,8 +26,8 @@ scoping rules.
    with **New project**. Each row, and the current project's button, shows the
    workspace directory for a single-workspace project and a workspace count once
    the project holds several. Choosing a project opens its start view; the
-   settings button beside **New session** opens its detail in Settings →
-   Projects.
+   settings button beside **New session** on the start view opens its detail in
+   Settings → Projects.
 2. **New project** creates an empty container that can exist before any
    workspace. **Settings → Projects** shows one card per non-empty project with
    its workspace summary, last activity, and active and archived session counts.

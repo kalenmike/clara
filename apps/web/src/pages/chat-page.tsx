@@ -145,6 +145,23 @@ function ChatPageContent() {
   const { verbosity, setLevel: setVerbosityLevel } = useVerbosity()
   const [scrollToEndRequest, setScrollToEndRequest] = useState(0)
   const [historyHovered, setHistoryHovered] = useState(false)
+  /**
+   * Header controls are portaled into the composer from the transcript, so
+   * React's synthetic enter events would report a timeline hover when the
+   * pointer is really over the composer header. Attach native listeners so the
+   * actual DOM decides which box the pointer is in.
+   */
+  const historyRef = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return
+    const enter = () => setHistoryHovered(true)
+    const leave = () => setHistoryHovered(false)
+    node.addEventListener('pointerenter', enter)
+    node.addEventListener('pointerleave', leave)
+    return () => {
+      node.removeEventListener('pointerenter', enter)
+      node.removeEventListener('pointerleave', leave)
+    }
+  }, [])
   const {
     open: openComposer,
     draftState,
@@ -665,11 +682,7 @@ function ChatPageContent() {
                     />
                   )
                 ) : (
-                  <div
-                    className="flex min-h-0 flex-1 flex-col"
-                    onPointerEnter={() => setHistoryHovered(true)}
-                    onPointerLeave={() => setHistoryHovered(false)}
-                  >
+                  <div ref={historyRef} className="flex min-h-0 flex-1 flex-col">
                     <MessageList
                       sessionID={sessionId}
                       items={timeline}

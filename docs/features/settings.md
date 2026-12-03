@@ -3,8 +3,8 @@
 ## Summary
 
 Settings groups every Clara preference into eight sections: Appearance, Projects,
-Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On a wide
-screen they form a left sidebar beside the cards; below the large breakpoint the
+Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On screens
+wider than a phone they form a left sidebar beside the cards; on a phone the
 same list becomes a section menu. A device-local simplify switch keeps the
 common controls in view and hides the detail rows that most people leave alone.
 
@@ -21,8 +21,8 @@ common controls in view and hides the detail rows that most people leave alone.
    **Models** for provider and model visibility, **Notifications** for alerts and
    sounds, **Sync** for per-category settings sync, **Shortcuts** for the
    keyboard reference, and **Advanced** for the server connection and app build.
-   On wide screens the sections sit in a left sidebar beside the cards; below
-   the large breakpoint that sidebar becomes a section menu.
+   On larger screens the sections sit in a left sidebar beside the cards; on a
+   phone that sidebar becomes a section menu.
 4. Press the filter icon in the header to open **Filter settings**.
 5. **Simplify settings** is on by default. Turn it off to see the full page.
 6. With it on, the Notifications card shows one Inbox sounds switch instead of
@@ -71,8 +71,8 @@ common controls in view and hides the detail rows that most people leave alone.
     and archived filters. Opening a project shows its detail in place with a
     back arrow to the list; old `/projects` links redirect here, and
     `/p/:projectId` opens the project's start view. The settings button beside
-    the sidebar search opens the selected project's detail directly. See
-    [projects](sessions/projects.md).
+    New session on the start view opens the selected project's detail directly.
+    See [projects](sessions/projects.md).
 
 ## Edge cases
 
@@ -135,7 +135,7 @@ common controls in view and hides the detail rows that most people leave alone.
 - Cost estimation: `src/features/cost/estimate.ts`
 - Filter control: `src/components/settings/settings-filter.tsx`
 - Page and sections: `src/pages/settings-page.tsx`; the section list is a
-  vertical `Tabs` list at `lg` and above, and a dropdown below `lg`
+  vertical `Tabs` list from `sm` up, and a dropdown below `sm`
 - Models card: `src/components/settings/models-card.tsx`
 - Model visibility: `src/features/models/visibility.ts`
 - Sync card: `src/components/settings/sync-card.tsx`

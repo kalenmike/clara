@@ -63,7 +63,7 @@ bulk actions from the right-click menu. The mailbox sections are defined in
    archived session regardless of run state, without starting a new turn.
 7. A normal click opens a session and makes its row the anchor. Shift-click or
    Shift+Enter selects the inclusive rendered range from the anchor in section
-   order (Inbox, Outbox, Drafts, Snoozed, Archived); collapsed sections contribute
+   order (Inbox, Drafts, Outbox, Snoozed, Archived); collapsed sections contribute
    no rows. A project change, search change, or successful action clears the
    selection, and a refresh prunes IDs that disappeared. No selection card shows.
 8. In Clara Desktop, right-clicking one row keeps the single-row menu. With more
