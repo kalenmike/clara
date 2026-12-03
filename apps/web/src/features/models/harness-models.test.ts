@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest'
+import type { ClaraHarnessConnection, ClaraModel } from '@clara/api-contract'
+import {
+  buildHarnessModelOptions,
+  harnessKindOptions,
+  harnessModelSearchValue,
+} from './harness-models'
+import type { HiddenModelsState } from './visibility'
+
+function harness(overrides: Partial<ClaraHarnessConnection>): ClaraHarnessConnection {
+  return {
+    harnessID: 'harness-a',
+    kind: 'opencode',
+    label: 'OpenCode',
+    online: true,
+    capabilities: {},
+    ...overrides,
+  }
+}
+
+function model(overrides: Partial<ClaraModel>): ClaraModel {
+  return {
+    id: 'model',
+    modelID: 'model',
+    providerID: 'provider',
+    name: 'Model',
+    capabilities: { tools: true, input: ['text'], output: ['text'] },
+    variants: [],
+    time: { released: 0 },
+    cost: [],
+    status: 'active',
+    enabled: true,
+    limit: { context: 1000, output: 1000 },
+    ...overrides,
+  }
+}
+
+const hidden: HiddenModelsState = {
+  version: 2,
+  harnesses: {
+    'harness-b': { providers: [], models: ['provider/hidden'] },
+  },
+}
+
+describe('buildHarnessModelOptions', () => {
+  it('collects visible models from every harness and respects each visibility group', () => {
+    const catalogs = new Map([
+      [
+        'harness-a',
+        {
+          data: [model({ modelID: 'a1' }), model({ modelID: 'off', enabled: false })],
+          isPending: false,
+          isError: false,
+        },
+      ],
+      [
+        'harness-b',
+        {
+          data: [model({ modelID: 'b1' }), model({ modelID: 'hidden' })],
+          isPending: false,
+          isError: false,
+        },
+      ],
+    ])
+
+    const options = buildHarnessModelOptions({
+      harnesses: [
+        harness({ harnessID: 'harness-a' }),
+        harness({ harnessID: 'harness-b', kind: 'claude', label: 'Claude Code' }),
+      ],
+      catalogs,
+      hidden,
+    })
+
+    expect(options.map((option) => `${option.harness.harnessID}/${option.model.modelID}`)).toEqual([
+      'harness-a/a1',
+      'harness-b/b1',
+    ])
+  })
+
+  it('filters by harness kind and keeps duplicate provider/model rows per adapter', () => {
+    const catalogs = new Map([
+      [
+        'a',
+        {
+          data: [model({ modelID: 'same' })],
+          isPending: false,
+          isError: false,
+        },
+      ],
+      [
+        'b',
+        {
+          data: [model({ modelID: 'same' })],
+          isPending: false,
+          isError: false,
+        },
+      ],
+    ])
+    const harnesses = [
+      harness({ harnessID: 'a', kind: 'opencode' }),
+      harness({ harnessID: 'b', kind: 'opencode' }),
+    ]
+
+    expect(buildHarnessModelOptions({ harnesses, catalogs, hidden, kind: 'claude' })).toHaveLength(
+      0
+    )
+    expect(
+      buildHarnessModelOptions({ harnesses, catalogs, hidden, kind: 'opencode' })
+    ).toHaveLength(2)
+  })
+})
+
+describe('harnessKindOptions', () => {
+  it('keeps the shipped order and disables harnesses without an active candidate', () => {
+    const options = harnessKindOptions({
+      harnesses: [
+        harness({ harnessID: 'o', kind: 'opencode', online: true }),
+        harness({ harnessID: 'c', kind: 'claude', online: false }),
+      ],
+    })
+
+    expect(options.map((option) => option.kind)).toEqual(['opencode', 'claude', 'pi'])
+    expect(options.map((option) => option.enabled)).toEqual([true, false, false])
+  })
+
+  it('narrows candidates for a new thread directory', () => {
+    const options = harnessKindOptions({
+      harnesses: [
+        harness({ harnessID: 'o', kind: 'opencode', online: true }),
+        harness({ harnessID: 'c', kind: 'claude', online: true }),
+      ],
+      allowedHarnessIDs: new Set(['c']),
+    })
+
+    expect(options.find((option) => option.kind === 'opencode')?.enabled).toBe(false)
+    expect(options.find((option) => option.kind === 'claude')?.enabled).toBe(true)
+  })
+})
+
+describe('harnessModelSearchValue', () => {
+  it('includes the adapter label, kind, and host', () => {
+    const value = harnessModelSearchValue({
+      harness: harness({
+        harnessID: 'a',
+        kind: 'claude',
+        label: 'Claude Code',
+        host: { hostname: 'build-box' },
+      }),
+      model: model({ name: 'Sonnet', providerID: 'anthropic', modelID: 'sonnet' }),
+    })
+
+    expect(value).toContain('Sonnet')
+    expect(value).toContain('anthropic')
+    expect(value).toContain('claude')
+    expect(value).toContain('build-box')
+  })
+})

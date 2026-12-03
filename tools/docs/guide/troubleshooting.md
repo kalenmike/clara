@@ -69,11 +69,12 @@ machine. When one of them is offline:
 - Counts on project cards and the project page stay visible but are marked
   partial and name the missing harness. **Counts unavailable** means no linked
   harness answered.
-- **New session** shows the offline workspace as disabled. Start in another
-  workspace, or reconnect that harness and try again.
-- If the same path exists on two machines, Clara refuses to guess and reports
-  that the path matches more than one harness. Make the intended harness the
-  active one, or give the workspaces distinct labels.
+- **New session** disables a directory when none of its harnesses are online.
+  Start in another directory, or reconnect the harness and try again.
+- If the same path exists on two machines, Clara lists the directory once and
+  asks which harness and model to use. If you are starting from a stored
+  workspace instead, Clara refuses to guess and reports that the path matches
+  more than one harness.
 
 ## The relay is offline
 

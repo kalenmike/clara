@@ -42,6 +42,21 @@ describe('orderModelGroups', () => {
     expect(groups.map((group) => group.provider)).toEqual(['alpha', 'beta', 'zeta'])
   })
 
+  it('pins the selected adapter when provider and model repeat', () => {
+    const shared = [
+      { harnessID: 'a', providerID: 'zeta', modelID: 'z1' },
+      { harnessID: 'b', providerID: 'zeta', modelID: 'z1' },
+    ]
+
+    const groups = orderModelGroups(shared, {
+      harnessID: 'b',
+      providerID: 'zeta',
+      modelID: 'z1',
+    })
+
+    expect(groups[0]?.models.map((model) => model.harnessID)).toEqual(['b', 'a'])
+  })
+
   it('does not mutate the input order', () => {
     orderModelGroups(models, { providerID: 'zeta', modelID: 'z2' })
 

@@ -12,7 +12,7 @@ import {
   Search,
   X,
 } from 'lucide-react'
-import type { ClaraSession } from '@clara/api-contract'
+import type { ClaraProjectWorkspace, ClaraSession } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -33,6 +33,7 @@ import { ScrollArea } from '@clara/ui/components/scroll-area'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { AddProjectDialog } from '@/components/projects/add-project-dialog'
+import { NewThreadModelDialog } from '@/components/chat/new-thread-model-dialog'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
 import { isSidebarNavItemActive, visibleSidebarNavItems } from '@/components/layout/sidebar-nav'
 import { SidebarSessionRow } from '@/components/layout/sidebar-session-row'
@@ -52,9 +53,11 @@ import {
   isWorkspaceStartable,
   projectSessionWorkspaces,
   resolveProjectWorkspaceTarget,
+  uniqueWorkspaceDirectories,
   workspaceHarnessLabels,
+  type WorkspaceDirectory,
 } from '@/features/projects/project-workspaces'
-import { findProject, useProjects } from '@/features/projects/use-projects'
+import { findProject, useHarnesses, useProjects } from '@/features/projects/use-projects'
 import { resolveDeleteFocusTarget } from '@/features/sessions/delete-focus'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import {
@@ -171,6 +174,11 @@ export function SidebarContent({
   const [dialogOpen, setDialogOpen] = useState(false)
   const [action, setAction] = useState<SessionAction>('delete')
   const [addProjectOpen, setAddProjectOpen] = useState(false)
+  const [newThread, setNewThread] = useState<{
+    directory: string
+    workspaces: ClaraProjectWorkspace[]
+  } | null>(null)
+  const [newThreadOpen, setNewThreadOpen] = useState(false)
   const [snapshot, setSnapshot] = useState<ClaraSession[]>([])
   const searchInputRef = useRef<HTMLInputElement>(null)
   const rowRefs = useRef(new Map<string, HTMLAnchorElement>())
@@ -219,6 +227,12 @@ export function SidebarContent({
     [sessionWorkspaces]
   )
   const lastWorkspaceID = selectedProject ? readLastWorkspace(selectedProject.id) : null
+  const harnessesQuery = useHarnesses()
+  const harnesses = useMemo(() => harnessesQuery.data ?? [], [harnessesQuery.data])
+  const directoryRows = useMemo(
+    () => uniqueWorkspaceDirectories(sessionWorkspaces, lastWorkspaceID),
+    [lastWorkspaceID, sessionWorkspaces]
+  )
   const workspaceTarget = useMemo(
     () => resolveProjectWorkspaceTarget(selectedProject, lastWorkspaceID),
     [lastWorkspaceID, selectedProject]
@@ -345,6 +359,33 @@ export function SidebarContent({
     workspace: sessionWorkspace,
     agent: latest?.agent,
   })
+
+  const startableWorkspaces = (directory: WorkspaceDirectory) =>
+    directory.workspaces.filter((workspace) => isWorkspaceStartable(workspace))
+
+  const chooseDirectory = (directory: WorkspaceDirectory) => {
+    const candidates = startableWorkspaces(directory)
+    if (candidates.length === 0) return
+    if (candidates.length === 1 && !directory.lastUsed) {
+      newSession(candidates[0])
+      return
+    }
+    if (candidates.length === 1 && directory.lastUsed && isWorkspaceStartable(directory.lastUsed)) {
+      newSession(candidates[0])
+      return
+    }
+    setNewThread({ directory: directory.directory, workspaces: [...directory.workspaces] })
+    setNewThreadOpen(true)
+  }
+
+  const startChosenThread = (
+    workspace: ClaraProjectWorkspace,
+    selection: { providerID: string; modelID: string }
+  ) => {
+    newSession(workspace, {
+      model: { id: selection.modelID, providerID: selection.providerID },
+    })
+  }
 
   const sessionsLoading = sessionsQuery.isLoading || archivedQuery.isLoading
   const sessionsError = sessionsQuery.isError || archivedQuery.isError
@@ -775,7 +816,7 @@ export function SidebarContent({
       </div>
 
       <div className="flex flex-col gap-2 px-3 pb-3">
-        {sessionWorkspaces.length > 1 ? (
+        {directoryRows.length > 1 ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -794,31 +835,35 @@ export function SidebarContent({
             <DropdownMenuContent align="start" className="w-72">
               <DropdownMenuLabel>New {lowerSingular} in</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {sessionWorkspaces.map((workspace) => {
-                const harnessLabel = harnessLabels.get(workspace.id) ?? workspace.harnessLabel
-                const startable = isWorkspaceStartable(workspace)
+              {directoryRows.map((directory) => {
+                const candidates = startableWorkspaces(directory)
+                const startable = candidates.length > 0
+                const labels = candidates.map(
+                  (workspace) => harnessLabels.get(workspace.id) ?? workspace.harnessLabel
+                )
+                const primary = directory.preferred.label ?? directory.directory
+                const detail =
+                  candidates.length > 1
+                    ? `${candidates.length} harnesses · ${directory.directory}`
+                    : candidates.length === 1
+                      ? `${labels[0] ?? 'Harness'} · ${directory.directory}`
+                      : directory.directory
                 return (
                   <DropdownMenuItem
-                    key={workspace.id}
+                    key={directory.key}
                     disabled={!startable}
-                    onSelect={() => newSession(workspace)}
+                    onSelect={() => chooseDirectory(directory)}
                     className="gap-2"
                   >
-                    <FolderGit2 className="size-3.5 text-muted-foreground" />
+                    <FolderGit2 className="size-3.5 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs">
-                        {workspace.label ?? harnessLabel}
-                      </span>
+                      <span className="block truncate text-xs">{primary}</span>
                       <span className="block truncate font-mono text-[10px] text-muted-foreground">
-                        {workspace.label
-                          ? `${harnessLabel} · ${workspace.directory}`
-                          : workspace.directory}
+                        {detail}
                       </span>
                     </span>
                     {!startable && (
-                      <span className="text-[10px] text-muted-foreground">
-                        {workspace.online ? 'Unlinked' : 'Offline'}
-                      </span>
+                      <span className="text-[10px] text-muted-foreground">Offline</span>
                     )}
                   </DropdownMenuItem>
                 )
@@ -828,9 +873,12 @@ export function SidebarContent({
         ) : (
           <Button
             className="h-11 w-full text-sm md:h-7 md:text-[0.8rem]"
-            onClick={() => newSession()}
+            onClick={() => directoryRows[0] && chooseDirectory(directoryRows[0])}
             disabled={
-              !selectedProject || !sessionWorkspace || !workspaceTarget.startable || createPending
+              !selectedProject ||
+              !directoryRows[0] ||
+              startableWorkspaces(directoryRows[0]).length === 0 ||
+              createPending
             }
           >
             {createPending ? (
@@ -842,6 +890,18 @@ export function SidebarContent({
           </Button>
         )}
       </div>
+
+      <NewThreadModelDialog
+        open={newThreadOpen && newThread != null}
+        onOpenChange={(open) => {
+          setNewThreadOpen(open)
+          if (!open) setNewThread(null)
+        }}
+        directory={newThread?.directory ?? ''}
+        workspaces={newThread?.workspaces ?? []}
+        harnesses={harnesses}
+        onStart={startChosenThread}
+      />
 
       <div className="flex items-center gap-1.5 px-3 pb-2">
         <div className="relative min-w-0 flex-1">
