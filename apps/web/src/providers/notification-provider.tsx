@@ -16,13 +16,13 @@ import {
   subscribeNativeNotificationActions,
 } from '@/features/notifications/native'
 import { loadSessionAttention, resolveProjectID } from '@/features/notifications/session-attention'
-import { isPushActive } from '@/features/notifications/push'
+import { isPushActive } from '@clara/sdk/browser'
 import { isAutomationSession } from '@/features/sessions/session-automation'
 import { useOrchestratorMode } from '@/features/orchestration/use-orchestrator-mode'
 import { readNotificationSettings } from '@/features/notifications/settings'
 import { ensureSoundUnlock, playAttentionSound } from '@/features/notifications/sounds'
-import { useConnection } from '@/providers/connection-provider'
-import { useEventStream } from '@/providers/event-provider'
+import { useClaraConnection } from '@clara/sdk-react'
+import { useClaraEvents } from '@clara/sdk-react'
 
 /** Wait for the server to persist the last message before classifying a run. */
 const EVALUATE_DELAY_MS = 750
@@ -31,9 +31,9 @@ const ALERT_COOLDOWN_MS = 5_000
 const BODY_DETAIL_MAX = 180
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const { active: orchestratorMode } = useOrchestratorMode()
-  const { subscribe } = useEventStream()
+  const { subscribe } = useClaraEvents()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 

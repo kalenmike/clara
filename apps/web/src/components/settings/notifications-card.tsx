@@ -47,7 +47,7 @@ import { useNotificationPermission } from '@/features/notifications/use-notifica
 import { useNotificationSettings } from '@/features/notifications/use-notification-settings'
 import { playAttentionSound, playDoneSound } from '@/features/notifications/sounds'
 import { DESK_IDLE_OPTIONS_MS, simplifiedInboxSoundPatch } from '@/features/notifications/settings'
-import { usePush } from '@/providers/push-provider'
+import { useClaraPush } from '@clara/sdk-react'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { isDesktop } from '@/lib/runtime'
 
@@ -321,7 +321,7 @@ function PushNotificationsSetting({
 }: {
   setPermission: (permission: NotificationPermissionState) => void
 }) {
-  const push = usePush()
+  const push = useClaraPush()
 
   const togglePush = async (enabled: boolean) => {
     if (enabled) await push.enable()

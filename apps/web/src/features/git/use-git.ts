@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import type { ClaraSessionMessage, ClaraVcsFileStatus, ClaraWorktree } from '@clara/api-contract'
 import { ClaraApiError } from '@clara/api-client'
 import { harnessLocation, useHarnessScope } from '@/features/harness/harness-scope'
-import { queryKeys } from '@/lib/query-keys'
-import { useConnection } from '@/providers/connection-provider'
+import { queryKeys } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
 
 export type GitRange = 'working' | 'commits' | 'branch'
 
@@ -42,7 +42,7 @@ export type CommitWindow = {
 }
 
 export function useGitInfo(directory: string | undefined, harnessID?: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const scope = useHarnessScope()
   const target = harnessID ?? scope
   return useQuery({
@@ -55,7 +55,7 @@ export function useGitInfo(directory: string | undefined, harnessID?: string) {
 }
 
 export function useGitBase(directory: string | undefined, harnessID?: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const scope = useHarnessScope()
   const target = harnessID ?? scope
   return useQuery({
@@ -73,7 +73,7 @@ export function useGitChanges(
   base: string | undefined,
   harnessID?: string
 ) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const scope = useHarnessScope()
   const target = harnessID ?? scope
   return useQuery({
@@ -113,7 +113,7 @@ export function useGitCommits(
   enabled: boolean,
   harnessID?: string
 ) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const scope = useHarnessScope()
   const target = harnessID ?? scope
   return useQuery({
@@ -147,7 +147,7 @@ export function useGitWorktrees(
   enabled: boolean,
   harnessID?: string
 ) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const scope = useHarnessScope()
   const target = harnessID ?? scope
   return useQuery({

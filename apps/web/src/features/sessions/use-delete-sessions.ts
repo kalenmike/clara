@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ClaraSession } from '@clara/api-contract'
-import type { ClaraClient } from '@/lib/client'
+import type { ClaraClient } from '@clara/sdk'
 import { runWithConcurrencySettled } from '@/lib/concurrency'
-import { queryKeys } from '@/lib/query-keys'
-import { useConnection } from '@/providers/connection-provider'
+import { queryKeys } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
 
 export type DeleteSessionsResult = {
   deleted: string[]
@@ -98,7 +98,7 @@ export function describeDeleteOutcome(
 }
 
 export function useDeleteSessions() {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
 
   return useMutation({

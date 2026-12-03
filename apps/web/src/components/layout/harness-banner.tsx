@@ -3,7 +3,7 @@ import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import { useHarnesses } from '@/features/projects/use-projects'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 
 /**
  * The hub tunnel can be healthy while every harness adapter is missing or
@@ -11,7 +11,7 @@ import { useConnection } from '@/providers/connection-provider'
  * of failing the connection screen.
  */
 export function HarnessBanner() {
-  const { status } = useConnection()
+  const { status } = useClaraConnection()
   const harnessesQuery = useHarnesses()
   const [retrying, setRetrying] = useState(false)
 

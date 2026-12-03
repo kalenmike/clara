@@ -7,12 +7,12 @@ import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { usePairingForm } from '@/features/pairing/use-pairing-form'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { isCameraScanningAvailable } from '@/lib/qr-scan'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 
 export function ConnectPage() {
   const location = useLocation()
   const { lowerPlural } = useSessionWording()
-  const { status, error, attempt, booting, bootSource, relayStatus } = useConnection()
+  const { status, error, attempt, booting, bootSource, relayStatus } = useClaraConnection()
   const form = usePairingForm()
 
   const target = (location.state as { from?: string } | null)?.from ?? '/'

@@ -5,9 +5,9 @@ import type { SessionMailboxSignals } from '@clara/shared-types'
 import { discardEmptyDraft } from '@/features/chat/use-discard-empty-draft'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
-import { queryKeys } from '@/lib/query-keys'
+import { queryKeys } from '@clara/sdk'
 import { readDraft } from '@/lib/storage'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 
 /** Let a brief settle before the list sweep removes it. */
 export const EMPTY_DRAFT_GRACE_MS = 60_000
@@ -54,7 +54,7 @@ export function usePruneEmptyDrafts({
   running: Readonly<Record<string, unknown>> | undefined
   enabled: boolean
 }) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
 
   useEffect(() => {

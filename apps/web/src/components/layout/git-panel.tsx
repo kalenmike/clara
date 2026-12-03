@@ -28,7 +28,7 @@ import { useSessionWording } from '@/features/sessions/use-wording'
 import { errorMessage } from '@/lib/errors'
 import { formatCount } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 
 const STATUS_COLOR: Record<ClaraVcsFileStatus['status'], string> = {
   added: 'text-emerald-600 dark:text-emerald-400',
@@ -57,7 +57,7 @@ export function GitPanel({
   /** The session window, used to scope commit history. */
   commitWindow: CommitWindow | undefined
 }) {
-  const { config } = useConnection()
+  const { config } = useClaraConnection()
   const queryClient = useQueryClient()
   const infoQuery = useGitInfo(directory)
   const baseQuery = useGitBase(directory)

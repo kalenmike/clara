@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ClaraSession } from '@clara/api-contract'
-import type { ChatSnapshot } from '@/features/chat/chat-store'
+import type { ChatSnapshot } from '@clara/sdk'
 import { formatSessionUsage } from '@/features/chat/session-usage'
 import { useSessionCost } from '@/features/cost/use-session-cost'
 import { formatSessionAge } from '@/lib/format'

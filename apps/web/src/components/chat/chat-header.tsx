@@ -50,7 +50,7 @@ import {
 } from '@/features/sessions/use-sessions'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { useMediaQuery } from '@/hooks/use-media-query'
-import type { ChatSnapshot } from '@/features/chat/chat-store'
+import type { ChatSnapshot } from '@clara/sdk'
 import { cn } from '@clara/ui/lib/utils'
 
 export function ChatHeader({

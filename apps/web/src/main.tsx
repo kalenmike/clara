@@ -6,7 +6,7 @@ import { App } from './App'
 import { AppErrorBoundary } from './components/errors/app-error-boundary'
 import { startServiceWorker } from './features/pwa/update-store'
 import { initColorTheme } from './features/theme/color-theme'
-import { capturePairingLink } from './lib/pairing'
+import { capturePairingLink } from '@clara/sdk/browser'
 
 capturePairingLink()
 initColorTheme()

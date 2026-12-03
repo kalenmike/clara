@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { chatStore } from '@/features/chat/chat-store'
+import { chatStore } from '@clara/sdk'
 import { useActiveSessions } from '@/features/sessions/use-sessions'
 
 /**

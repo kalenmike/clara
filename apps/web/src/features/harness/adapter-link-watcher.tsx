@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { router } from '@/router'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 import { subscribeAdapterHostLinks, takeAdapterHostLink } from '@/lib/desktop-adapter-host'
 import {
   readPendingAdapterLink,
@@ -14,7 +14,7 @@ import {
  * the one-time code instead of opening a second dialog in Settings.
  */
 export function AdapterLinkWatcher() {
-  const { status } = useConnection()
+  const { status } = useClaraConnection()
 
   useEffect(() => {
     const receive = (link: PendingAdapterLink) => {
