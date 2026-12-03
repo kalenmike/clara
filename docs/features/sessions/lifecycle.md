@@ -17,37 +17,38 @@ bulk actions from the right-click menu. The mailbox sections are defined in
 ## User flow
 
 1. **New session** creates a session in the selected project. With several
-   workspaces the button opens a menu; otherwise it uses the workspace the
-   project last used.
-2. The new empty session appears in Drafts with its composer focused, ready for
+   unique workspace directories the button opens a menu; otherwise it uses the
+   directory the project last used.
+2. Directories that more than one active harness can open ask for a harness and
+   model before the session exists. A directory with one usable harness keeps
+   the one-click path and inherits its model.
+3. The new empty session appears in Drafts with its composer focused, ready for
    a first prompt.
-3. Sending the first prompt moves the session to Outbox as soon as the harness
+4. Sending the first prompt moves the session to Outbox as soon as the harness
    accepts it.
-4. **Done** in the composer's send menu archives the session without renaming it
+5. **Done** in the composer's send menu archives the session without renaming it
    and returns to the start view, or opens the next Inbox session while Monitor
    Inbox is active. An empty draft offers **Delete empty draft** instead.
-5. Snooze in the chat header postpones a session until it is reopened or engaged.
+6. Snooze in the chat header postpones a session until it is reopened or engaged.
    An archived or snoozed session offers **Reopen** in the send menu.
-6. A normal click selects and opens a session. Shift-click or Shift+Enter extends
+7. A normal click selects and opens a session. Shift-click or Shift+Enter extends
    the selection from the anchor.
-7. In Clara Desktop, right-click a selected row to snooze, archive, or delete the
-   whole selection. The plural menu opens a confirmation; confirming applies the
-   action to every selected session.
-8. Delete or Backspace opens the same delete confirmation for the selected range.
+8. In Clara Desktop, right-click a selection to snooze, archive, or delete it
+   after one confirmation. Delete or Backspace opens the same confirmation.
 9. Leaving an untitled draft with nothing in it discards the empty session.
 
 ## Core business rules
 
-1. New session picks a workspace in this order: the workspace last used for this
-   project, the project's default workspace when online, the first online
-   workspace, then the first linked workspace. The last-used workspace wins even
-   when its harness is offline, so work never silently moves to another machine.
-   A workspace can start work only when it is linked and its harness is online.
-2. A new session inherits the model of the most recent active session in the same
-   workspace and harness. A workspace without one starts on the harness default,
-   and a model hidden in Settings → Models is never inherited. Its agent follows
-   the **Default agent** setting; a specific agent also replaces the agent of an
-   empty draft the first time that draft is opened.
+1. New session menu rows are unique linked directories, not one row per
+   harness. A directory with one usable harness creates immediately; a directory
+   with more than one active harness opens the harness/model picker first. If
+   its remembered harness is offline, Clara opens the picker instead of
+   switching. A row starts only when one linked workspace is online.
+2. A new session inherits the model of the most recent active session in the
+   chosen workspace and harness, unless the pre-creation picker chose one. A
+   workspace without one starts on the harness default, and a hidden model is
+   never inherited. Its agent follows the **Default agent** setting for the
+   chosen harness; a specific agent also replaces an empty draft's agent.
 3. Leaving an untitled session with no user or assistant message, no composer
    text or attachments, no saved draft, and no waiting request removes it. Titled,
    running, worker, archived, and snoozed sessions are kept, and selection or an
@@ -85,22 +86,21 @@ bulk actions from the right-click menu. The mailbox sections are defined in
 
 ## Edge cases
 
-- **Last-used workspace is offline** — New session stays pointed at it and is
-  disabled until the harness reconnects; other workspaces appear disabled in the
-  menu.
-- **Every workspace is offline** — New session is disabled and the view names the
-  offline harness, pointing at the workspace menu.
-- **Two workspaces share a harness label** — the menu appends a short harness id.
+- **Last-used harness is offline** — the row opens the picker for its other
+  online harnesses instead of silently switching.
+- **No workspace on a directory is online** — that row is disabled.
+- **Several harnesses or adapters share a directory** — the menu shows the
+  directory once, and the picker names each adapter host.
 - **Session creation fails** — the button returns to normal without navigating.
 - **Done or composer Reopen while running** — both stay hidden until the run
   finishes; the header's more menu still offers Reopen on an archived session.
-- **Snoozing while running** — the run continues but the session leaves Outbox
-  and alerts; Reopen stays hidden until it finishes.
+- **Snoozing while running** — the run continues but stays out of Outbox and
+  alerts; Reopen stays hidden until it finishes.
 - **Partial bulk action failure** — successful sessions move or disappear, failed
   rows stay selected with their titles in the toast, and retrying acts only on
   what remains.
 - **Open session deleted in a batch** — Clara shows the result and returns to the
-  chat start view; if that session failed, the chat stays open.
+  chat start view unless that session failed.
 - **Shift-click with no anchor** — the clicked row becomes the anchor and the only
   selected row.
 - **Delete or Backspace in search, the composer, or contenteditable text** — the

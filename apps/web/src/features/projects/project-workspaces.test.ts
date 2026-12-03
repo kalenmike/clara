@@ -5,6 +5,7 @@ import {
   projectSessionWorkspaces,
   projectSpansHarnesses,
   resolveProjectWorkspaceTarget,
+  uniqueWorkspaceDirectories,
   workspaceHarnessLabels,
 } from './project-workspaces'
 
@@ -58,6 +59,48 @@ describe('projectSessionWorkspaces', () => {
         (workspace) => workspace.id
       )
     ).toEqual(['offline', 'online'])
+  })
+})
+
+describe('uniqueWorkspaceDirectories', () => {
+  it('collapses the same directory across harnesses and keeps its candidates', () => {
+    const opencode = makeWorkspace({
+      id: 'opencode',
+      harnessID: 'harness_o',
+      directory: '/work/shared',
+    })
+    const claude = makeWorkspace({
+      id: 'claude',
+      harnessID: 'harness_c',
+      directory: '/work/shared',
+    })
+    const other = makeWorkspace({ id: 'other', harnessID: 'harness_o', directory: '/work/other' })
+
+    const directories = uniqueWorkspaceDirectories([opencode, claude, other], opencode.id)
+
+    expect(directories.map((directory) => directory.key)).toEqual(['/work/shared', '/work/other'])
+    expect(directories[0]?.workspaces.map((workspace) => workspace.id)).toEqual([
+      'opencode',
+      'claude',
+    ])
+    expect(directories[0]?.lastUsed?.id).toBe('opencode')
+    expect(directories[1]?.lastUsed).toBeUndefined()
+  })
+
+  it('drops unlinked workspaces and ignores an unknown last-used workspace', () => {
+    const unlinked = makeWorkspace({
+      id: 'unlinked',
+      harnessID: 'harness_a',
+      linked: false,
+    })
+    const linked = makeWorkspace({ id: 'linked', harnessID: 'harness_a' })
+
+    const directories = uniqueWorkspaceDirectories([unlinked, linked], 'missing')
+
+    expect(directories).toHaveLength(1)
+    expect(directories[0]?.workspaces.map((workspace) => workspace.id)).toEqual(['linked'])
+    expect(directories[0]?.lastUsed).toBeUndefined()
+    expect(directories[0]?.preferred.id).toBe('linked')
   })
 })
 

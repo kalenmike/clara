@@ -1,22 +1,7 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Check, Cpu, SlidersHorizontal } from 'lucide-react'
-import type { ClaraSession } from '@clara/api-contract'
+import { useMemo } from 'react'
+import { Check, SlidersHorizontal } from 'lucide-react'
+import type { ClaraHarnessConnection, ClaraSession } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@clara/ui/components/command'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@clara/ui/components/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,13 +10,31 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
+import { HarnessIcon } from '@/components/harness/harness-icon'
+import { HarnessModelDialog } from '@/components/chat/harness-model-dialog'
+import { useHarnesses } from '@/features/projects/use-projects'
 import { useModels } from '@/features/catalog/use-catalog'
 import { useSwitchModel } from '@/features/chat/use-chat'
-import { orderModelGroups, type PinnedModel } from '@/features/models/picker-order'
 import { sessionModelState } from '@/features/models/session-model'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import { isModelVisible } from '@/features/models/visibility'
 import { cn } from '@clara/ui/lib/utils'
+
+function sessionHarness(
+  harnesses: readonly ClaraHarnessConnection[],
+  harnessID: string | undefined
+): ClaraHarnessConnection | undefined {
+  if (!harnessID) return undefined
+  return (
+    harnesses.find((harness) => harness.harnessID === harnessID) ?? {
+      harnessID,
+      kind: '',
+      label: harnessID,
+      online: false,
+      capabilities: {},
+    }
+  )
+}
 
 export function ModelPicker({
   session,
@@ -40,12 +43,13 @@ export function ModelPicker({
   onOpenChange,
 }: {
   session: ClaraSession | undefined
-  /** The session's harness, so the picker lists that harness's models. */
+  /** The session's harness, so the picker stays locked to that adapter. */
   harnessID?: string
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
   const modelsQuery = useModels(harnessID)
+  const harnessesQuery = useHarnesses()
   const switchModel = useSwitchModel(session?.id ?? '')
   const { visibility, isModelHidden } = useModelVisibility(harnessID)
   const models = useMemo(
@@ -61,20 +65,9 @@ export function ModelPicker({
   )
   const needsModel =
     session != null && sessionModelState(session.model, storedModelHidden) !== 'ready'
-  const [pinnedModel, setPinnedModel] = useState<PinnedModel | null>(null)
-  const wasOpen = useRef(false)
-
-  // Capture the selection when the picker opens so choosing a model while it
-  // stays open does not reshuffle the list above the pointer.
-  useLayoutEffect(() => {
-    if (open && !wasOpen.current) {
-      const model = session?.model
-      setPinnedModel(
-        model?.id && model.providerID ? { providerID: model.providerID, modelID: model.id } : null
-      )
-    }
-    wasOpen.current = open
-  }, [open, session?.model])
+  const harness = sessionHarness(harnessesQuery.data ?? [], harnessID)
+  const sessionHarnesses = harness ? [harness] : []
+  const allowedHarnessIDs = useMemo(() => new Set(harnessID ? [harnessID] : []), [harnessID])
 
   const modelLabel = needsModel
     ? 'Set Model'
@@ -98,68 +91,46 @@ export function ModelPicker({
           needsModel && 'text-destructive hover:text-destructive'
         )}
       >
-        <Cpu
-          className={cn(
-            'size-5 text-muted-foreground sm:size-3.5',
-            needsModel && 'text-destructive'
-          )}
+        <HarnessIcon
+          kind={harness?.kind}
+          className={cn('text-muted-foreground max-md:size-5', needsModel && 'text-destructive')}
         />
         <span className="truncate text-xs max-md:sr-only">{modelLabel}</span>
       </Button>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="overflow-hidden p-0 sm:max-w-xl">
-          <DialogHeader className="px-4 pt-4">
-            <DialogTitle>Switch model</DialogTitle>
-            <DialogDescription>
-              {needsModel
-                ? storedModelHidden
-                  ? 'The current model is hidden. Pick a visible model to continue.'
-                  : 'No model is set for this session. Pick one before sending.'
-                : `${models.length} visible ${models.length === 1 ? 'model' : 'models'}`}
-            </DialogDescription>
-          </DialogHeader>
-          <Command className="max-h-[60vh]">
-            <CommandInput placeholder="Search models…" />
-            <CommandList>
-              <CommandEmpty>
-                {models.length === 0
-                  ? 'No visible models. Enable one in Settings → Models.'
-                  : 'No models found.'}
-              </CommandEmpty>
-              {orderModelGroups(models, pinnedModel).map((group) => (
-                <CommandGroup key={group.provider} heading={group.provider}>
-                  {group.models.map((model) => (
-                    <CommandItem
-                      key={`${model.providerID}/${model.modelID}`}
-                      value={`${model.name} ${model.modelID} ${model.providerID}`}
-                      onSelect={() => {
-                        switchModel.mutate(
-                          {
-                            id: model.modelID,
-                            providerID: model.providerID,
-                          },
-                          { onSuccess: () => onOpenChange(false) }
-                        )
-                      }}
-                      className="gap-2"
-                    >
-                      <Cpu className="size-3.5 text-muted-foreground" />
-                      <span className="min-w-0 flex-1 truncate">{model.name}</span>
-                      <span className="truncate font-mono text-[10px] text-muted-foreground">
-                        {model.providerID}/{model.modelID}
-                      </span>
-                      {model.modelID === session?.model?.id &&
-                        model.providerID === session?.model?.providerID && (
-                          <Check className="size-3.5" />
-                        )}
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              ))}
-            </CommandList>
-          </Command>
-        </DialogContent>
-      </Dialog>
+      <HarnessModelDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        harnesses={harnessesQuery.data ?? []}
+        modelHarnesses={sessionHarnesses}
+        allowedHarnessIDs={allowedHarnessIDs}
+        selectedKind={harness?.kind || undefined}
+        lockKind={harness?.kind || undefined}
+        current={{
+          harnessID,
+          providerID: session?.model?.providerID,
+          modelID: session?.model?.id,
+        }}
+        title="Switch model"
+        description={
+          needsModel
+            ? storedModelHidden
+              ? 'The current model is hidden. Pick a visible model to continue.'
+              : 'No model is set for this session. Pick one before sending.'
+            : undefined
+        }
+        emptyMessage={
+          models.length === 0 ? 'No visible models. Enable one in Settings → Models.' : undefined
+        }
+        onSelect={(selection) => {
+          switchModel.mutate(
+            {
+              id: selection.modelID,
+              providerID: selection.providerID,
+            },
+            { onSuccess: () => onOpenChange(false) }
+          )
+        }}
+      />
     </>
   )
 }
