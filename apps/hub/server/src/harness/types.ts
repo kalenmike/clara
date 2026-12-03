@@ -6,6 +6,8 @@ export type HarnessTransport = 'local' | 'relay'
 export type HarnessConnection = {
   id: string
   harnessId: string
+  /** Long-lived adapter credential id; used by the hub access gate. */
+  adapterId?: string
   kind: HarnessKind
   label: string
   transport: HarnessTransport

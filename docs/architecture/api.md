@@ -12,9 +12,11 @@ MCP / local tools
 ```
 
 The browser never calls a harness directly. The hub only exposes `/v1`; there is
-no generic `/api/*` proxy. Each request goes to one harness: the session's owner,
-the workspace that holds the directory, an explicit `harnessID`, or the active
-harness as the default.
+no generic `/api/*` proxy. Every WebSocket request arrives on a connection the
+hub access gate authenticated and bound to its E2EE session; the loopback HTTP
+listener keeps its separate bearer token. Each request goes to one harness: the
+session's owner, the workspace that holds the directory, an explicit
+`harnessID`, or the active harness as the default.
 
 ## API surface
 

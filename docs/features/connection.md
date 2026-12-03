@@ -48,7 +48,8 @@ never reaches the browser.
    `CryptoKey` in IndexedDB; the hub stores the same key encrypted with
    `secrets.key`. The fingerprint is a truncated SHA-256 of that key. There is
    no shared browser key, and the transport never carries the harness password:
-   the adapter adds harness authentication.
+   the adapter adds harness authentication. The hub authenticates the device key
+   itself on every transport; a relay grant or role is only defense in depth.
 3. Clara talks to one hub at a time. Connecting again replaces the client,
    clears cached queries when the target changes, and restarts the stream.
    `VITE_CLARA_WS_URL` retargets relay-room payloads only; a `local` pairing
@@ -60,9 +61,11 @@ never reaches the browser.
    12-second watchdog reveals the form. The web transport also queues requests
    above a small in-flight cap, so query bursts wait instead of hitting the
    hub's 64-request ceiling.
-5. Each device is revocable on its own. A revoked device is rejected on its next
-   handshake or action, its live sessions end, and its push subscriptions are
-   removed; other devices keep working.
+5. Each device is revocable on its own. A revoked device is rejected on its
+   next handshake or action, its live sessions end, and its push subscriptions
+   are removed. The hub binds each E2EE session to the transport connection that
+   opened it and applies one per-device limit across local and relay, so a
+   guessed `sid` or a reconnect cannot reset another connection's budget.
 
 ## Adapter pairing
 
@@ -78,26 +81,23 @@ paths, transport choices, and adapter failure modes.
 - **Adapter code pasted** — the connect screen names it and points at
   **Clients → Pair Client** or `clara pair`; adapter codes only install an
   adapter.
-- **Fingerprint mismatch** — the enrollment reports the mismatch; request a
-  fresh code rather than accepting the device.
+- **Fingerprint mismatch** — the enrollment reports it; request a fresh code.
 - **Hub unreachable** — a relay `401` means the grant is wrong, expired, or
   rotated, so retrying is pointless; a `1013` close means the room has no hub.
-- **Local-only code on HTTPS** — the transport reports that the code is
-  local-only instead of a bare socket close; create a relay code for that
-  device.
+- **Local-only code on HTTPS** — the transport reports local-only instead of a
+  bare socket close; create a relay code for that device.
 - **Device revoked** — the hub sends `revoked_device`, the client disconnects,
   and the panel shows the device as revoked until its record is deleted.
-- **Stored device cannot connect** — Clara falls back to the pair form rather
-  than silently trying another hub; revoke the stale entry in the panel.
-- **Harness not configured or offline** — the tunnel connects and the app shows
-  a banner with `harness_unconfigured` or `harness_offline` and Retry; pair or
-  start the adapter in the panel.
-- **Camera unavailable** — a denied, missing, or busy camera is named in the
-  dialog with retry and paste; a plain `http://` page hides scanning (browsers
-  need HTTPS or localhost), and a non-Clara QR never starts a connection.
-- **Throttled by the relay** — a `4008` or `4009` close is reported as throttling,
-  not a lost socket: the transport waits five seconds, halves its send rate, and
-  recovers after 45 stable seconds.
+- **Stored device cannot connect** — Clara falls back to the pair form; revoke
+  the stale entry in the panel.
+- **Harness not configured or offline** — the app shows a banner with
+  `harness_unconfigured` or `harness_offline` and Retry; pair or start the adapter.
+- **Camera unavailable** — a denied, missing, or busy camera is named with retry
+  and paste; `http://` hides scanning, and a non-Clara QR never connects.
+- **Throttled by the relay or hub** — a `4008` or `4009` relay close is
+  throttling, not a lost socket: wait five seconds, halve the send rate, and
+  recover after 45 stable seconds. A hub per-identity limit ends the session with
+  `not_allowed`; the next connect keeps the same budget.
 
 ## Out of scope
 

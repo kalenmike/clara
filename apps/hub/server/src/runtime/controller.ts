@@ -51,6 +51,8 @@ import {
   port as enginePort,
 } from '@clara/service-control'
 import type { WebSocket } from 'ws'
+import { HubAccessGate } from '../access/gate.ts'
+import { readAccessLimits } from '../access/limits.ts'
 import { Agent } from '../agent.ts'
 import { createApiApp } from '../api/app.ts'
 import type { ApiApp, LabEndpoint, PanelEndpoint } from '../api/context.ts'
@@ -142,6 +144,7 @@ function adapterSessions(harness: HarnessManager) {
   return {
     pairingToken: (id: string) => harness.pairingToken(id),
     credential: (id: string) => harness.credential(id),
+    isActive: (id: string) => harness.credentialActive(id),
     enroll: (
       action: Parameters<HarnessManager['enrollAdapter']>[0],
       pairToken: string,
@@ -184,6 +187,8 @@ export class RuntimeController {
   private readonly options: ControllerOptions
   private readonly localSockets = new Set<WebSocket>()
   private readonly api: ApiApp
+  private readonly access: HubAccessGate
+  private readonly adapterSessions: ReturnType<typeof adapterSessions>
   private readonly localAgent: Agent
   private relayAgent?: Agent
   private relayClient?: RelayClient
@@ -228,6 +233,15 @@ export class RuntimeController {
       { token: options.apiToken }
     )
 
+    this.adapterSessions = adapterSessions(options.harness)
+    this.access = new HubAccessGate({
+      devices: options.devices,
+      adapters: this.adapterSessions,
+      limits: readAccessLimits(),
+      log: options.log,
+      onLimited: () => this.trafficMeter.recordError('limited'),
+    })
+
     this.localAgent = new Agent({
       api: this.api,
       devices: options.devices,
@@ -236,7 +250,8 @@ export class RuntimeController {
       push: options.push,
       sync: options.sync,
       traffic: this.trafficMeter,
-      adapters: adapterSessions(options.harness),
+      adapters: this.adapterSessions,
+      access: this.access,
       engine: this.engineBridge(),
       transport: 'local',
       policy: {
@@ -326,7 +341,8 @@ export class RuntimeController {
       push: options.push,
       sync: options.sync,
       traffic: this.trafficMeter,
-      adapters: adapterSessions(options.harness),
+      adapters: this.adapterSessions,
+      access: this.access,
       engine: this.engineBridge(),
       transport: 'relay',
       policy: {
@@ -484,8 +500,7 @@ export class RuntimeController {
   revokeDevice(id: string): DeviceInfo | undefined {
     const device = this.options.devices.revokeDevice(id)
     if (!device) return undefined
-    this.localAgent.abortDevice(id)
-    this.relayAgent?.abortDevice(id)
+    this.access.revoke('client', id)
     this.dropPushRoutes(id)
     this.options.log(`device revoked (${id})`)
     return device
@@ -503,8 +518,7 @@ export class RuntimeController {
       throw cause
     }
     if (!device) return undefined
-    this.localAgent.abortDevice(id)
-    this.relayAgent?.abortDevice(id)
+    this.access.revoke('client', id)
     this.dropPushRoutes(id)
     this.options.log(`device record deleted (${id})`)
     return device
@@ -1361,12 +1375,16 @@ export class RuntimeController {
   }
 
   async deleteHarness(id: string): Promise<PanelHarnessMutationResponse> {
+    const adapterId = this.options.harness.adapterIdFor(id)
     await harnessCall(async () => this.options.harness.remove(id))
+    if (adapterId) this.access.revoke('adapter', adapterId)
     return this.harnessMutation()
   }
 
   async forgetHarness(id: string): Promise<PanelHarnessMutationResponse> {
+    const adapterId = this.options.harness.adapterIdFor(id)
     await harnessCall(async () => this.options.harness.forget(id))
+    if (adapterId) this.access.revoke('adapter', adapterId)
     return this.harnessMutation()
   }
 

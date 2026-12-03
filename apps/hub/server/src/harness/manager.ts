@@ -249,6 +249,17 @@ export class HarnessManager {
     return this.store.list().find((connection) => connection.harnessId === harnessId)
   }
 
+  /** Resolve the adapter credential id from a panel connection id. */
+  adapterIdFor(id: string): string | undefined {
+    return this.store.get(id)?.adapterId
+  }
+
+  /** True while an adapter credential is present and not revoked. */
+  credentialActive(adapterId: string): boolean {
+    const credential = this.store.findCredential(adapterId)
+    return Boolean(credential && credential.revokedAt === undefined)
+  }
+
   async reload(): Promise<void> {
     // The adapter owns its upstream lifecycle. A new adapter session reconnects
     // automatically; there is nothing to reload here.

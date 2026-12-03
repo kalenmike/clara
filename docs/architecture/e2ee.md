@@ -47,6 +47,11 @@ client ── sealed ready.ack ──▶ hub
   [Forward secrecy](#forward-secrecy) for the key schedule and its limits.
 - The hub MACs the transcript with the static key. The client verifies it
   before sending any sealed frame, so a forged hub hello cannot start a session.
+- The hub access gate resolves identity from the credential lookup and rejects
+  any transport hint that conflicts with it. It binds the `sid` to the
+  transport connection that completed the handshake; the first sealed frame
+  that opens is the proof of possession. A guessed or replayed `sid` cannot
+  move to another connection.
 - A fresh nonce and ephemeral key per connection prevent replaying an old
   handshake and keep recorded sessions unreadable after a later static-key leak.
 - A replayed or out-of-order frame is rejected by a strict sequence guard before
@@ -174,8 +179,11 @@ service cannot read the payload, but it sees the endpoint and delivery metadata.
 ## Revocation
 
 - The panel revokes one device, deletes its encrypted key, aborts its live
-  sessions, and removes its push subscriptions.
+  sessions, and removes its push subscriptions. The hub access gate also
+  rechecks the device on every action, so a missed close still fails.
 - A revoked device cannot complete a new handshake.
+- Forgetting or deleting an adapter revokes its credential and closes its live
+  adapter session; the next action fails even if the close raced the revoke.
 - A revoked record can be deleted permanently from the panel. The key is already
   gone, so the device is rejected as unknown instead of revoked.
 - Revoking one device never rotates another device or the hub.
@@ -192,8 +200,9 @@ service cannot read the payload, but it sees the endpoint and delivery metadata.
 - A relay grant is per identity and expires, but revocation is enforced by the
   hub: the relay keeps accepting an issued grant until `exp`. Without the
   device key the socket can only add bounded noise.
-- Peer binding requires relay v3. An older Worker cannot verify grants or bind a
-  session to the socket that opened it, which is why the hub refuses one.
+- Relay transport still requires relay v3 for the route envelope and verified
+  grant hint. The hub's session binding is transport-agnostic and works in local
+  mode and on a future transport without the relay.
 - Hello and error frames are plaintext and broadcast to the room. Any room
   member can read them and can spoof one for another `sid`.
 - A stolen enrollment link can enroll one device before it expires; the panel
