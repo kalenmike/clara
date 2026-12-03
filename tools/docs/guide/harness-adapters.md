@@ -124,9 +124,9 @@ clara-adapter-opencode clara status    # run the real `clara status`
 ```
 
 After that, `clara status` shows the hub endpoints reported by the adapter, lists
-every adapter paired with the hub (including ones on other machines), and puts
-each script runner on its own row with its workspace, platform, runtime, and
-state. `clara update` keeps the command current. To manage the adapter through Clara
+every adapter paired with the hub (including ones on other machines), and gives
+each machine a device row with its runtime and shared runner state. `clara update`
+keeps the command current. To manage the adapter through Clara
 from the start, use `clara adapter install <kind> --pair <code>` with a code from
 the hub host. `clara adapter list`, `start`, `stop`, `logs`, and `upgrade` stay
 local. The service commands belong to the hub host; run `clara start`,
@@ -168,8 +168,9 @@ Clara orchestration binding: the `clara` agent, the policy plugin, and an entry
 for that plugin in the OpenCode configuration, so a running OpenCode server
 reloads the plugin — and the Clara tools in the `clara` agent — without a
 restart. If OpenCode is reachable but has not loaded the plugin, the install
-prints a warning telling you to restart OpenCode. The adapter also supervises
-the script runner for each workspace on the OpenCode machine. After the adapter
+prints a warning telling you to restart OpenCode. The adapter also joins the
+machine's shared device runner, which serves every workspace the hub and the
+adapters on that machine need. After the adapter
 authenticates, the hub supplies the engine endpoint: the adapter uses a
 reachable direct address when it can, and otherwise routes engine traffic
 through the same sealed hub connection. Docker and SSH installs therefore need
@@ -302,9 +303,14 @@ adapter is not installed, its section is skipped.
 The report also carries a `runner` line: pipeline scripts run only in a
 workspace that has a live runner registered with the engine, so the check fails
 when the directory you verify has none and names the workspaces that live
-runners do serve. `clara runner status` and `clara-adapter-<kind> runner
-status` list those registrations, and `clara-adapter-<kind> runner start
---workspace <path>` asks the adapter daemon on that machine to supervise one.
+runners do serve. Adapters on the same machine share one device runner.
+`clara-adapter-<kind> runner start|stop` controls that adapter's consumer of the
+runner: `start --workspace <path>` asks it to serve one workspace, `start` with
+no workspace turns automatic discovery back on, and `stop` without a workspace
+releases the adapter's consumer. A stopped adapter does not stop the runner
+while the hub or another adapter still needs it.
+`clara runner status` and `clara-adapter-<kind> runner status` list the
+registrations.
 
 ## Update an adapter
 

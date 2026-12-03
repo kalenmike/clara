@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { isRuntimeLive, readRuntimeState } from '@clara/runtime-state'
+import { isRuntimeLive, readRuntimeState, runtimeFile } from '@clara/runtime-state'
 import { buildVersion } from '../../../build/version.mjs'
 import { root, run } from './router.mjs'
 
@@ -57,13 +57,13 @@ export function engineURL(env = process.env) {
 }
 
 export function panelURL(env = process.env) {
-  const state = readRuntimeState()
+  const state = readRuntimeState(runtimeFile(env))
   if (isRuntimeLive(state) && state.panel) return state.panel.url.replace(/\/+$/, '')
   return `http://127.0.0.1:${panelPort(env)}`
 }
 
 export function localURL(env = process.env) {
-  const state = readRuntimeState()
+  const state = readRuntimeState(runtimeFile(env))
   if (isRuntimeLive(state) && state.local) return state.local.url.replace(/\/+$/, '')
   return `http://127.0.0.1:${localPort(env)}`
 }
@@ -110,7 +110,7 @@ export function runLocalServerProcess(args) {
 export function serverLocalState(env = process.env) {
   const configHome = env.XDG_CONFIG_HOME?.trim() || join(homedir(), '.config')
   const dataHome = env.XDG_DATA_HOME?.trim() || join(homedir(), '.local', 'share')
-  const runtime = readRuntimeState()
+  const runtime = readRuntimeState(runtimeFile(env))
   const configDir =
     (isRuntimeLive(runtime) ? runtime.configDir : undefined) ||
     env.CLARA_CONFIG_DIR?.trim() ||
