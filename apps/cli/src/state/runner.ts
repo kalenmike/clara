@@ -25,6 +25,8 @@ export type RunnerProcess = {
   pid?: number
   /** Workspace from the local runner config, when it has one. */
   workspace?: string
+  /** When the running pid file was written, used as a status uptime hint. */
+  startedAt?: number
 }
 
 export function runnerPidPath(paths: ClaraPaths): string {
@@ -60,7 +62,21 @@ export function runnerProcess(paths: ClaraPaths): RunnerProcess {
   if (pid === undefined) return { running: false }
   if (!isAlive(pid)) return { running: false, pid }
   const workspace = readRunnerConfig(join(paths.configDir, 'runner.json'))?.workspace
-  return { running: true, pid, ...(workspace ? { workspace } : {}) }
+  const startedAt = fileMtime(runnerPidPath(paths))
+  return {
+    running: true,
+    pid,
+    ...(workspace ? { workspace } : {}),
+    ...(startedAt ? { startedAt } : {}),
+  }
+}
+
+function fileMtime(path: string): number | undefined {
+  try {
+    return statSync(path).mtimeMs
+  } catch {
+    return undefined
+  }
 }
 
 export type EngineRunnerReport = {
