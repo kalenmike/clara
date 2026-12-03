@@ -1,9 +1,10 @@
-import { createBrowserRouter, Navigate, useParams } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 import { ConnectionSplash } from '@/components/connect/connection-splash'
 import { RouteError } from '@/components/errors/route-error'
 import { AppShell } from '@/components/layout/app-shell'
+import { ProjectRedirect } from '@/components/layout/project-redirect'
 import { isDesktop } from '@/lib/runtime'
-import { SETTINGS_PROJECTS_PATH, settingsProjectPath } from '@/lib/routes'
+import { SETTINGS_PROJECTS_PATH } from '@/lib/routes'
 import { ConnectPage } from '@/pages/connect-page'
 import { HomePage } from '@/pages/home-page'
 
@@ -20,17 +21,6 @@ const labRoute = isDesktop
       HydrateFallback: () => <ConnectionSplash label="Loading Clara Lab…" />,
     }
   : null
-
-/**
- * Old project URLs stay valid as bookmarks and notification targets. Projects
- * now live under Settings, so send both the list and a project to its tab.
- */
-function ProjectRedirect() {
-  const { projectId } = useParams<{ projectId: string }>()
-  return (
-    <Navigate to={projectId ? settingsProjectPath(projectId) : SETTINGS_PROJECTS_PATH} replace />
-  )
-}
 
 /**
  * Every screen except the shell, the landing view, and the pairing view loads
