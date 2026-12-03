@@ -33,7 +33,8 @@ The same header carries the thread controls in grouped sections: the message
 arrows, then **Verbosity** and the collapse-all button, then the pin or collapse
 control and fullscreen. Thin dividers separate the groups. The arrows step
 through messages; double-press to jump to the newest output or the top of the
-loaded history.
+loaded history. In fullscreen the message arrows, **Verbosity**, and the
+collapse-all button are hidden, so the header keeps only the shape controls.
 
 The composer changes shape with a quick, eased motion instead of a jump:
 collapsing folds it down to its header while the thread takes the space back, and
