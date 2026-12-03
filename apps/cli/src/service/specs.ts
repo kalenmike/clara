@@ -1,4 +1,4 @@
-import { homedir } from 'node:os'
+import { runnerWorkspace } from '@clara/service-control'
 import type { ServiceName } from '../ports.ts'
 import { portFor, type Ports } from '../ports.ts'
 
@@ -21,9 +21,7 @@ export const STOP_ORDER: readonly ServiceName[] = ['web', 'hub', 'lab', 'engine'
  * run it, so the supervisor pins the value instead.
  */
 export function engineWorkspace(env: NodeJS.ProcessEnv = process.env): string {
-  return (
-    env.CLARA_ENGINE_WORKSPACE?.trim() || env.CLARA_ORCHESTRATION_WORKSPACE?.trim() || homedir()
-  )
+  return runnerWorkspace(env)
 }
 
 export const SPECS: Record<ServiceName, ServiceSpec> = {
