@@ -1,7 +1,10 @@
 import type { SidebarSection } from '@/lib/storage'
 
-/** Parked or closed sessions group together below the scrolling list. */
-const SIDEBAR_PINNED_SECTIONS: readonly SidebarSection[] = ['drafts', 'snoozed', 'archived']
+/** Sessions that are done, parked, or draft-only group below the scrolling list. */
+const SIDEBAR_PINNED_SECTIONS: readonly SidebarSection[] = ['outbox', 'snoozed', 'archived']
+
+/** Inbox and Outbox always show, even when they hold nothing. */
+const SIDEBAR_ALWAYS_VISIBLE_SECTIONS: readonly SidebarSection[] = ['inbox', 'outbox']
 
 /** Inbox is the landing list, so it cannot be collapsed or hidden. */
 const SIDEBAR_ALWAYS_EXPANDED_SECTIONS: readonly SidebarSection[] = ['inbox']
@@ -15,8 +18,20 @@ export function isSidebarSectionAlwaysExpanded(section: SidebarSection): boolean
 }
 
 /**
+ * Keep Inbox and Outbox visible and drop every other section until it holds a
+ * session. Hidden sections keep their saved collapse state for when they return.
+ */
+export function visibleSidebarSections<
+  T extends { id: SidebarSection; sessions: readonly unknown[] },
+>(sections: readonly T[]): T[] {
+  return sections.filter(
+    (section) => section.sessions.length > 0 || SIDEBAR_ALWAYS_VISIBLE_SECTIONS.includes(section.id)
+  )
+}
+
+/**
  * Split sidebar sections for display without changing their order: Inbox and
- * Outbox scroll at the top, Drafts, Snoozed, and Archived stay pinned below.
+ * Drafts scroll at the top, Outbox, Snoozed, and Archived stay pinned below.
  * Range selection and focus order still follow the rendered order.
  */
 export function splitSidebarSections<T extends { id: SidebarSection }>(

@@ -39,6 +39,7 @@ import { isSidebarNavItemActive, visibleSidebarNavItems } from '@/components/lay
 import {
   isSidebarSectionAlwaysExpanded,
   splitSidebarSections,
+  visibleSidebarSections,
 } from '@/components/layout/sidebar-sections'
 import { SidebarSessionRow } from '@/components/layout/sidebar-session-row'
 import { SessionActionDialog } from '@/components/sessions/session-action-dialog'
@@ -318,8 +319,8 @@ export function SidebarContent({
   const sections = useMemo<SidebarSectionView[]>(
     () => [
       { id: 'inbox', label: 'Inbox', sessions: grouped.inbox },
-      { id: 'outbox', label: 'Outbox', sessions: grouped.outbox },
       { id: 'drafts', label: 'Drafts', sessions: grouped.drafts },
+      { id: 'outbox', label: 'Outbox', sessions: grouped.outbox },
       { id: 'snoozed', label: 'Snoozed', sessions: grouped.snoozed },
       {
         id: 'archived',
@@ -331,7 +332,8 @@ export function SidebarContent({
     [archivedQuery.hasNextPage, grouped]
   )
 
-  const sectionGroups = useMemo(() => splitSidebarSections(sections), [sections])
+  const visibleSections = useMemo(() => visibleSidebarSections(sections), [sections])
+  const sectionGroups = useMemo(() => splitSidebarSections(visibleSections), [visibleSections])
 
   const renderedIDs = useMemo(() => {
     const ids: string[] = []
@@ -694,7 +696,7 @@ export function SidebarContent({
     })
   }
 
-  const collapsibleSections = sections.filter(
+  const collapsibleSections = visibleSections.filter(
     (section) => !isSidebarSectionAlwaysExpanded(section.id)
   )
   const allSectionsOpen = collapsibleSections.every((section) => openSections[section.id])
