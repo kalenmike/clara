@@ -1,4 +1,5 @@
 import { main as hubMain } from '@clara/hub-server/main'
+import { runMultiRunnerCommand } from '@clara/runner'
 import { resolvePaths } from './paths.ts'
 import { resolvePorts } from './ports.ts'
 import { isServiceName } from './service/specs.ts'
@@ -225,6 +226,10 @@ export async function runCli(argv: readonly string[]): Promise<void> {
   const name = args.shift() ?? ''
   if (name === '__supervise') {
     process.exitCode = await supervise(args)
+    return
+  }
+  if (name === '__runner') {
+    await runMultiRunnerCommand(args, { name: 'cli' })
     return
   }
   if (name === '__serve') {

@@ -1,15 +1,11 @@
-import { readFileSync } from 'node:fs'
-import { hostname } from 'node:os'
 import { resolve } from 'node:path'
 import {
   RunnerClient,
-  createMultiRunner,
-  createRunner,
   engineToken,
   engineURL,
+  runMultiRunnerCommand,
   runnerSnapshots,
   type RunnerSnapshot,
-  type RunnerWorkspace,
 } from '@clara/runner'
 import {
   readManagedRunner,
@@ -252,182 +248,16 @@ async function releaseRunner(args: string[]): Promise<void> {
   console.log(`${target} stays stopped until \`runner start --workspace ${target}\`.`)
 }
 
-const WORKSPACES_POLL_MS = 2_000
-
 /**
- * Hidden `__runner` command: the daemon-supervised runner child. It
- * re-resolves the engine endpoint per request so a daemon restart (new
- * gateway port and token) does not kill it.
+ * Hidden `__runner` command: the daemon-supervised runner child. It re-resolves
+ * the engine endpoint per request so a daemon restart (new gateway port and
+ * token) does not kill it.
  *
  * With `--workspaces-file` one process serves every workspace in that file;
  * the daemon rewrites the file as harness registrations appear and disappear.
  */
 export async function serveRunnerProcess(name: string, args: string[]): Promise<void> {
-  const options = parseServeArgs(args)
-  const version = process.env.CLARA_ADAPTER_VERSION?.trim() || process.env.CLARA_VERSION?.trim()
-  const base = {
-    url: engineURL(),
-    token: engineToken(),
-    resolve: () => ({ url: engineURL(), token: engineToken() }),
-    id: options.id ?? `clara-runner-${name}-${hostname()}-${process.pid}`,
-    harness: 'clara-runner',
-    machine: options.machine ?? hostname(),
-    platform: `${process.platform}-${process.arch}`,
-    ...(version ? { version } : {}),
-    ...(options.concurrency !== undefined ? { concurrency: options.concurrency } : {}),
-    ...(options.labels.length ? { labels: options.labels } : {}),
-  }
-
-  if (options.workspacesFile) {
-    const file = resolve(options.workspacesFile)
-    const read = (): RunnerWorkspace[] => readWorkspacesFile(file)
-    const runner = createMultiRunner({ ...base, idlePollMs: 5_000, workspaces: read() })
-    await runner.start()
-    const count = runner.status().workspaces.length
-    console.log(`[clara-runner] ${runner.id} serving ${count} workspace(s)`)
-    let applying: Promise<void> = Promise.resolve()
-    const timer = setInterval(() => {
-      applying = applying
-        .then(() => runner.setWorkspaces(read()))
-        .catch((error: unknown) => {
-          console.warn(
-            `[clara-runner] could not update workspaces: ${
-              error instanceof Error ? error.message : String(error)
-            }`
-          )
-        })
-    }, WORKSPACES_POLL_MS)
-    timer.unref?.()
-    const stop = () => {
-      clearInterval(timer)
-      void applying
-        .catch(() => {})
-        .then(() => runner.stop())
-        .then(() => process.exit(0))
-    }
-    process.once('SIGTERM', stop)
-    process.once('SIGINT', stop)
-    return
-  }
-
-  const target = resolve(options.workspace ?? process.cwd())
-  const runner = createRunner({ ...base, workspace: target })
-  await runner.start()
-  console.log(`[clara-runner] ${runner.id} serving ${target}`)
-  const stop = () => {
-    void runner.stop().then(() => process.exit(0))
-  }
-  process.once('SIGTERM', stop)
-  process.once('SIGINT', stop)
-}
-
-function readWorkspacesFile(path: string): RunnerWorkspace[] {
-  try {
-    const parsed = JSON.parse(readFileSync(path, 'utf8')) as unknown
-    const list = Array.isArray(parsed)
-      ? parsed
-      : ((parsed as { workspaces?: unknown } | null)?.workspaces ?? [])
-    if (!Array.isArray(list)) return []
-    return list.flatMap((item) => {
-      if (!item || typeof item !== 'object') return []
-      const entry = item as { path?: unknown; concurrency?: unknown; labels?: unknown }
-      if (typeof entry.path !== 'string' || !entry.path.trim()) return []
-      const concurrency =
-        typeof entry.concurrency === 'number' &&
-        Number.isInteger(entry.concurrency) &&
-        entry.concurrency > 0
-          ? entry.concurrency
-          : undefined
-      const labels = Array.isArray(entry.labels)
-        ? entry.labels.filter((label): label is string => typeof label === 'string' && !!label)
-        : []
-      return [
-        {
-          path: entry.path,
-          ...(concurrency !== undefined ? { concurrency } : {}),
-          ...(labels.length ? { labels } : {}),
-        },
-      ]
-    })
-  } catch {
-    return []
-  }
-}
-
-function parseServeArgs(args: string[]): {
-  workspace?: string
-  workspacesFile?: string
-  id?: string
-  machine?: string
-  concurrency?: number
-  labels: string[]
-} {
-  let workspace: string | undefined
-  let workspacesFile: string | undefined
-  let id: string | undefined
-  let machine: string | undefined
-  let concurrency: number | undefined
-  const labels: string[] = []
-  const value = (index: number, flag: string): string => {
-    const next = args[index + 1]
-    if (!next) throw new Error(`${flag} needs a value`)
-    return next
-  }
-  for (let index = 0; index < args.length; index++) {
-    const arg = args[index]
-    if (arg === '--workspace') {
-      workspace = value(index++, '--workspace')
-      continue
-    }
-    if (arg.startsWith('--workspace=')) {
-      workspace = arg.slice('--workspace='.length)
-      continue
-    }
-    if (arg === '--workspaces-file') {
-      workspacesFile = value(index++, '--workspaces-file')
-      continue
-    }
-    if (arg.startsWith('--workspaces-file=')) {
-      workspacesFile = arg.slice('--workspaces-file='.length)
-      continue
-    }
-    if (arg === '--id') {
-      id = value(index++, '--id')
-      continue
-    }
-    if (arg.startsWith('--id=')) {
-      id = arg.slice('--id='.length)
-      continue
-    }
-    if (arg === '--machine') {
-      machine = value(index++, '--machine')
-      continue
-    }
-    if (arg.startsWith('--machine=')) {
-      machine = arg.slice('--machine='.length)
-      continue
-    }
-    if (arg === '--concurrency') {
-      const parsed = Number.parseInt(value(index++, '--concurrency'), 10)
-      if (!Number.isInteger(parsed) || parsed <= 0) throw new Error('--concurrency needs a number')
-      concurrency = parsed
-      continue
-    }
-    if (arg === '--label') {
-      const label = value(index++, '--label')
-      labels.push(label)
-      continue
-    }
-    throw new Error(`unknown runner option: ${arg}`)
-  }
-  return {
-    ...(workspace ? { workspace } : {}),
-    ...(workspacesFile ? { workspacesFile } : {}),
-    ...(id ? { id } : {}),
-    ...(machine ? { machine } : {}),
-    ...(concurrency !== undefined ? { concurrency } : {}),
-    labels,
-  }
+  await runMultiRunnerCommand(args, { name })
 }
 
 function parseStatusArgs(args: string[]): { workspace?: string; json: boolean } {
