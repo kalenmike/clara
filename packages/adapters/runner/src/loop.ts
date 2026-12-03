@@ -24,6 +24,10 @@ export function createRunner(config: RunnerConfig): Runner {
   const workspace = config.workspace
   const id = config.id ?? `clara-runner-${hostname()}-${process.pid}`
   const machine = config.machine ?? hostname()
+  const harness = config.harness ?? 'clara-runner'
+  const platform = config.platform ?? `${process.platform}-${process.arch}`
+  const version =
+    config.version ?? process.env.CLARA_VERSION?.trim() ?? process.env.CLARA_ADAPTER_VERSION?.trim()
   const labels = config.labels ?? []
   const capabilities = config.capabilities ?? ['script']
   const concurrency = Math.max(1, config.concurrency ?? DEFAULT_CONCURRENCY)
@@ -48,9 +52,11 @@ export function createRunner(config: RunnerConfig): Runner {
     try {
       await client.register({
         id,
-        harness: 'clara-runner',
+        harness,
         machine,
         labels,
+        platform,
+        ...(version ? { version } : {}),
         workspace,
         capabilities,
       })

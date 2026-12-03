@@ -92,6 +92,8 @@ export interface ClaraBackend {
     role?: 'harness' | 'runner'
     machine?: string | null
     labels?: string[]
+    platform?: string | null
+    version?: string | null
     workspace: string
     session_id?: string | null
     capabilities: string[]

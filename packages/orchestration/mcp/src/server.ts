@@ -328,6 +328,8 @@ export function createClaraServer(backend: ClaraBackend, version = '0.1.0'): Mcp
         role: z.enum(['harness', 'runner']).optional(),
         machine: z.string().nullable().optional(),
         labels: z.array(z.string()).optional(),
+        platform: z.string().nullable().optional(),
+        version: z.string().nullable().optional(),
         workspace: z.string().min(1),
         session_id: z.string().nullable().optional(),
         capabilities: z.array(z.string()).min(1),
