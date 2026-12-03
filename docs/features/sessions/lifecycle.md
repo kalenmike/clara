@@ -16,9 +16,9 @@ bulk actions from the right-click menu. The mailbox sections are defined in
 
 ## User flow
 
-1. **New session** creates a session in the selected project. With several
-   unique workspace directories the button opens a menu; otherwise it uses the
-   directory the project last used.
+1. **New session** creates a session in the selected project, or opens the
+   project's existing empty untitled draft. With several unique workspace
+   directories the button opens a menu; otherwise it uses the last directory.
 2. A directory with more than one active harness uses the harness from its newest session, then the project's remembered workspace in that directory. It asks for a harness and model only when neither is usable, and an unsent, unsaved draft can switch harnesses without losing its content; sending or saving the first message fixes the harness.
 3. The new empty session appears in Drafts with its composer focused, ready for
    a first prompt.
@@ -34,7 +34,7 @@ bulk actions from the right-click menu. The mailbox sections are defined in
    the selection from the anchor.
 8. In Clara Desktop, right-click a selection to snooze, archive, or delete it
    after one confirmation. Delete or Backspace opens the same confirmation.
-9. Leaving an untitled draft with nothing in it discards the empty session.
+9. Leaving an untitled draft with nothing in it discards the empty session; the check re-reads the session and composer after the view leaves, so a slow load or quick switch does not leave the row behind.
 
 ## Core business rules
 
@@ -43,11 +43,7 @@ bulk actions from the right-click menu. The mailbox sections are defined in
    Clara uses the newest session's harness, then the remembered workspace, or opens
    the picker when neither is usable. A row needs one online linked workspace.
 2. A new session inherits the most recent model on the chosen harness, unless a picker chose one; a harness without a recent session uses its default, and hidden models are never inherited. An unsent draft may switch harness and model; sending or saving fixes the harness while later model switches stay available. Its agent follows **Default agent**; a specific agent also replaces an empty draft's agent.
-3. Leaving an untitled session with no user or assistant message, no composer
-   text or attachments, no saved draft, and no waiting request removes it. Titled,
-   running, worker, archived, and snoozed sessions are kept, and selection or an
-   idle note does not count as content. Old untitled empty sessions are swept from
-   the list when the chat view is closed.
+3. New session reuses an existing empty untitled draft in the project instead of adding another and removes the extra confirmed-empty drafts. Leaving an untitled session with no user or assistant message, no composer text or attachments, no saved draft, and no waiting request removes it; the check re-reads the fresh session, run state, messages, inbox, and forms after the view leaves, and the list sweep retries a failed check. Titled, running, archived, and snoozed sessions are kept, and selection or an idle note does not count as content. Old untitled empty sessions are swept from the list when the chat view is closed.
 4. **Done** sets the archived flag without changing the title and is hidden while
    the agent runs and on snoozed sessions. **Delete empty draft** removes a
    non-archived draft immediately. Archive state comes only from the server's

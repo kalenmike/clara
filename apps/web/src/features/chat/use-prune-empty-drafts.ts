@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { ClaraSession } from '@clara/api-contract'
 import type { SessionMailboxSignals } from '@clara/shared-types'
-import { discardEmptyDraft } from '@/features/chat/use-discard-empty-draft'
+import { discardEmptyDraft } from '@/features/sessions/empty-draft'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
 import { queryKeys } from '@clara/sdk'
@@ -87,6 +87,12 @@ export function usePruneEmptyDrafts({
             return !cancelled && readDraft(session.id).trim().length === 0
           })
           if (cancelled) return
+          if (result === 'failed') {
+            // A transport failure is not proof the brief has content. Retry it
+            // on a later pass instead of leaving it for a manual delete.
+            inspected.delete(session.id)
+            continue
+          }
           if (result !== 'deleted') continue
           removed = true
           queryClient.removeQueries({ queryKey: queryKeys.session(session.id) })
