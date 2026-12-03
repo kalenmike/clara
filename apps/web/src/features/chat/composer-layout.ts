@@ -20,7 +20,7 @@ export const COMPOSER_LAYOUT_DEFAULT: ComposerLayout = {
 export type ComposerAutoHideState = {
   enabled: boolean
   pinned: boolean
-  /** The pointer is over the composer. */
+  /** The composer is being held open, usually by pointing at it. */
   revealed: boolean
   /** A select or menu that the composer opened is showing outside it. */
   menuOpen?: boolean
