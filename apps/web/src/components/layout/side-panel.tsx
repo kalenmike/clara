@@ -3,7 +3,7 @@ import { BarChart3, GitBranch, SquareTerminal, X } from 'lucide-react'
 import type { ClaraSession, ClaraSessionMessage } from '@clara/api-contract'
 import { PairTerminal } from '@/components/chat/pair-terminal'
 import { GitPanel } from '@/components/layout/git-panel'
-import { SessionInfoPanel } from '@/components/layout/session-info-panel'
+import { SessionInfoPanel, type SessionHarnessInfo } from '@/components/layout/session-info-panel'
 import { SessionPlanDock } from '@/components/layout/session-plan-dock'
 import { Button } from '@clara/ui/components/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
@@ -20,6 +20,7 @@ export function SidePanel({
   directory,
   projectID,
   canonical,
+  harness,
   draft,
   tab,
   onTabChange,
@@ -33,6 +34,7 @@ export function SidePanel({
   directory: string | undefined
   projectID: string | undefined
   canonical: string | undefined
+  harness?: SessionHarnessInfo
   draft: boolean
   tab: SidePanelTab
   onTabChange: (tab: SidePanelTab) => void
@@ -120,7 +122,7 @@ export function SidePanel({
           )}
         </div>
         <TabsContent value="info" className="min-h-0 flex-1 overflow-y-auto p-3">
-          <SessionInfoPanel session={session} snapshot={snapshot} />
+          <SessionInfoPanel session={session} snapshot={snapshot} harness={harness} />
         </TabsContent>
         <TabsContent value="git" className="min-h-0 flex-1 overflow-y-auto p-3">
           <GitPanel

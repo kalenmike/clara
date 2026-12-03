@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { BarChart3, Coins, MessagesSquare, Timer } from 'lucide-react'
-import type { ClaraSession } from '@clara/api-contract'
+import { BarChart3, Coins, MessagesSquare, Server, Timer } from 'lucide-react'
+import type { ClaraHarnessHost, ClaraSession } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import { Separator } from '@clara/ui/components/separator'
 import { useModels } from '@/features/catalog/use-catalog'
@@ -19,12 +19,20 @@ import {
 } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 
+export type SessionHarnessInfo = {
+  label: string
+  kind: string
+  host?: ClaraHarnessHost
+}
+
 export function SessionInfoPanel({
   session,
   snapshot,
+  harness,
 }: {
   session: ClaraSession | undefined
   snapshot: ChatSnapshot
+  harness?: SessionHarnessInfo
 }) {
   const contextQuery = useSessionContext(session?.id ?? '', Boolean(session))
   const { singular } = useSessionWording()
@@ -32,6 +40,9 @@ export function SessionInfoPanel({
   const model = modelsQuery.data?.find(
     (item) => item.modelID === session?.model?.id && item.providerID === session?.model?.providerID
   )
+  const harnessLabel = harness?.label || 'default'
+  const harnessKind = harness?.kind || 'unknown'
+  const harnessHost = harness?.host
 
   const latest = useMemo(() => {
     for (let index = snapshot.messages.length - 1; index >= 0; index -= 1) {
@@ -199,6 +210,43 @@ export function SessionInfoPanel({
             <span className="text-right font-mono">{formatTokens(model.limit.context)}</span>
             <span>max output</span>
             <span className="text-right font-mono">{formatTokens(model.limit.output)}</span>
+          </div>
+        )}
+      </div>
+
+      <Separator className="my-3" />
+
+      <div className="space-y-2">
+        <div className="flex items-center gap-1.5 text-muted-foreground">
+          <Server className="size-3.5" /> Harness
+        </div>
+        <div className="flex flex-wrap gap-1">
+          <Badge variant="secondary" className="text-[10px]">
+            {harnessLabel}
+          </Badge>
+          <Badge variant="outline" className="text-[10px]">
+            {harnessKind}
+          </Badge>
+        </div>
+        {(harnessHost?.hostname ||
+          harnessHost?.platform ||
+          harnessHost?.arch ||
+          harnessHost?.container?.runtime ||
+          harnessHost?.installMethod) && (
+          <div className="space-y-1 text-[10px] text-muted-foreground">
+            {harnessHost?.hostname && <Row label="host" value={harnessHost.hostname} />}
+            {(harnessHost?.platform || harnessHost?.arch) && (
+              <Row
+                label="platform"
+                value={[harnessHost?.platform, harnessHost?.arch].filter(Boolean).join(' / ')}
+              />
+            )}
+            {harnessHost?.container?.runtime && (
+              <Row label="container" value={harnessHost.container.runtime} />
+            )}
+            {harnessHost?.installMethod && (
+              <Row label="install" value={harnessHost.installMethod} />
+            )}
           </div>
         )}
       </div>

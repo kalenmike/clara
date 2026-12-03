@@ -12,7 +12,7 @@ import type {
   ClaraSessionMessage,
   ClaraSessionMessageUser,
 } from '@clara/api-contract'
-import { harnessHostSummary } from '@clara/shared-types'
+import { harnessKindLabel } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import {
   Dialog,
@@ -127,13 +127,21 @@ function ChatPageContent() {
   const workspace = workspaceTarget.workspace
   const harnessID = session?.harnessID ?? workspace?.harnessID
   const harnessesQuery = useHarnesses()
-  const harnessLabel = useMemo(() => {
-    const paired = harnessesQuery.data?.find((harness) => harness.harnessID === session?.harnessID)
-    const label = workspace?.harnessLabel?.trim() || paired?.label?.trim()
-    const host = harnessHostSummary(workspace?.harnessHost ?? paired?.host)
-    return [label, host].filter(Boolean).join(' · ') || undefined
-  }, [harnessesQuery.data, session?.harnessID, workspace?.harnessHost, workspace?.harnessLabel])
   const harness = harnessesQuery.data?.find((item) => item.harnessID === harnessID)
+  const harnessInfo = useMemo(() => {
+    const paired = harnessesQuery.data?.find((item) => item.harnessID === session?.harnessID)
+    const label = workspace?.harnessLabel?.trim() || paired?.label?.trim()
+    const kind = workspace?.harnessKind || paired?.kind
+    const host = workspace?.harnessHost ?? paired?.host
+    if (!label && !kind && !host) return undefined
+    return { label: label || 'default', kind: harnessKindLabel(kind) || 'unknown', host }
+  }, [
+    harnessesQuery.data,
+    session?.harnessID,
+    workspace?.harnessHost,
+    workspace?.harnessKind,
+    workspace?.harnessLabel,
+  ])
   const canRetract = harnessSupports(harness, 'sessions.retract')
   useMarkSessionViewed(session)
   const snapshot = useChatSnapshot(sessionId ?? '')
@@ -618,7 +626,6 @@ function ChatPageContent() {
                 <ChatHeader
                   session={session}
                   snapshot={snapshot}
-                  harnessLabel={harnessLabel}
                   infoOpen={infoOpen}
                   onToggleInfo={togglePanel}
                   onFork={handleForkSession}
@@ -717,6 +724,7 @@ function ChatPageContent() {
             directory={directory}
             projectID={owningProject?.id ?? projectId}
             canonical={workspace?.canonical ?? workspace?.directory}
+            harness={harnessInfo}
             draft={isDraftSession}
             tab={panelTab}
             onTabChange={setPanelTab}
@@ -741,6 +749,7 @@ function ChatPageContent() {
                 directory={directory}
                 projectID={owningProject?.id ?? projectId}
                 canonical={workspace?.canonical ?? workspace?.directory}
+                harness={harnessInfo}
                 draft={isDraftSession}
                 tab={panelTab}
                 onTabChange={setPanelTab}
