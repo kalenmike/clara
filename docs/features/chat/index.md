@@ -8,7 +8,7 @@ tool activity behind an internal-output toggle, and pauses for approval when the
 agent needs permission. Prompt and reply text renders as GitHub-flavored
 Markdown, with single line breaks preserved in prompts; the composer stays plain
 text. Each message is a full-width, left-aligned row with a small avatar, the
-sender name, and a timestamp above the content, separated by a divider.
+sender name, and a timestamp above the content.
 
 ## Read when
 
@@ -20,14 +20,12 @@ sender name, and a timestamp above the content, separated by a divider.
 
 ## User flow
 
-1. Open a session from the sidebar or project page. The header names the
-   session, shows whether it is busy or idle, names the active agent, and names
-   the harness that owns the session. A session with no messages and no saved
-   draft shows a dedicated New message view instead of the message list.
+1. Open a session from the sidebar or project page. The header shows the title,
+   busy or idle state, active agent, and owning harness; an empty draft shows the
+   New message view instead of the message list.
 2. Clara loads the newest messages and opens the thread at its newest output,
-   directly below the header, its usage bar, and any request panel above the
-   thread, without visible scroll. The view then stays where the person leaves
-   it; only new output follows while they are at the end.
+   below the header, usage bar, and any request panel, without visible scroll. It
+   then stays where the person leaves it; new output follows only at the end.
 3. Type in the composer below the thread and press Enter. The prompt appears
    immediately and the header switches to busy.
 4. Assistant text streams in. Turn on internal output in the header to see
@@ -56,11 +54,14 @@ sender name, and a timestamp above the content, separated by a divider.
    document flow, so the newest message starts just below it without an offset.
    The left-edge arrows step by message and skip system-event and hidden-activity
    rows.
-3. Each message renders as one row with a `U`/`A` avatar, sender name, timestamp,
-   and divider. A user message with `metadata.synthetic === true` uses a Zap
-   avatar and the sender name **Automation** instead of `U` and **User**; this
+3. Each message renders as one row with an avatar, sender name, timestamp, and
+   fold control. A user message with `metadata.synthetic === true` uses a Zap
+   avatar and **Automation** instead of the user avatar and **User**; this
    attribution is not gated by orchestration. Assistant headers show the model
-   name and an agent chip.
+   name and an agent chip. System rows reuse the layout with a tinted category
+   avatar (**Announcement**, **Navigation**, **Confirmation**, **Plan**,
+   **Questions**, **Skill**, **Model**, **Compaction**), showing the category
+   where the sender sits and previewing the first line of the message.
 4. The newest prompt or reply starts expanded and every earlier reply starts
    collapsed. An assistant step does not count as a reply until it has text or
    fails, so the prompt that started a run stays expanded while the agent thinks.
@@ -70,13 +71,12 @@ sender name, and a timestamp above the content, separated by a divider.
    unless they are already all collapsed, and only that fully collapsed state
    expands them again; the icon reflects the next action.
 5. Internal output is hidden by default. The header toggle covers reasoning, tool
-   calls, shell commands, collapsed **System Reminder** rows whose detail drops
-   the reminder tags, and untagged synthetic, skill, and compaction notices; the
-   preference persists in `localStorage`. Clara's own system events,
-   question-answer summaries, and location switches stay visible at every detail
-   level; a location row names the new folder with a start-elided path.
-   Agent-switched and system messages are never rendered, and a failed turn stays
-   visible because an error is never treated as internal output.
+   calls, shell commands, **Announcement** rows that drop the reminder tags, and
+   untagged synthetic, skill, and compaction notices; the preference persists in
+   `localStorage`. Clara's own system events, question-answer summaries, and
+   location changes stay visible at every detail level. Agent-switched and system
+   messages are never rendered, and a failed turn stays visible because an error
+   is never treated as internal output.
 6. Token and cost details sit in a muted footer under the content, following the
    **Cost display** setting. With internal output off, the next visible reply
    absorbs hidden steps and shows one combined footer; a turn that ends on hidden
