@@ -112,7 +112,7 @@ export function createRunner(config: RunnerConfig): Runner {
       const orders = await client.workNext({
         workspace,
         capabilities,
-        runner: { id, labels, machine },
+        runner: { id: runnerId, labels, machine },
         limit: capacity,
       })
       const running = orders.map((order) => run(order))
