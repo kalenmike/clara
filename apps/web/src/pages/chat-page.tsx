@@ -68,7 +68,7 @@ import {
   saveSidePanelTab,
   type SidePanelTab,
 } from '@/lib/storage'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 
 export function ChatPage() {
   return (
@@ -82,7 +82,7 @@ function ChatPageContent() {
   const { projectId, sessionId } = useParams<{ projectId: string; sessionId: string }>()
   const navigate = useNavigate()
   const location = useLocation()
-  const { status } = useConnection()
+  const { status } = useClaraConnection()
   const { singular, lowerSingular, lowerPlural } = useSessionWording()
   const inboxMonitor = useInboxMonitor()
   const { setTheme, resolvedTheme } = useTheme()

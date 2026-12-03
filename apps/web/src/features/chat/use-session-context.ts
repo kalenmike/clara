@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 
 export function useSessionContext(sessionID: string, enabled = true) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   return useQuery({
     queryKey: ['context', sessionID],
     queryFn: () => client!.session.context({ sessionID }),

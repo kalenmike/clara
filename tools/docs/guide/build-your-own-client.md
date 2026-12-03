@@ -1,0 +1,125 @@
+---
+title: Build your own client
+description: Connect a custom web, mobile, or desktop frontend to a Clara hub.
+sidebar_position: 20
+---
+
+# Build your own client
+
+The Clara web client is built on two reusable packages:
+
+- `@clara/sdk` — connection lifecycle, pairing, encrypted transport, events,
+  chat state, settings sync, and push primitives.
+- `@clara/sdk-react` — React providers and hooks, plus TanStack Query
+  invalidation.
+
+The packages are framework-agnostic in the core. A custom frontend can use the
+core directly, or mount the React bindings.
+
+## Connect
+
+```ts
+import { connectClara } from '@clara/sdk'
+import { createBrowserDeviceStore } from '@clara/sdk/browser'
+import { capturePairingLink } from '@clara/sdk/browser'
+
+// Read a `#clara1_…` link before the router rewrites the URL.
+capturePairingLink()
+
+const clara = await connectClara({
+  pairing: 'clara1_…',
+  storage: createBrowserDeviceStore(),
+  relayWsUrl: import.meta.env.VITE_CLARA_WS_URL,
+})
+```
+
+A pairing link wins over the stored device. Without a code, `connectClara` boots
+the device already saved on this browser. The SDK verifies the hub's wire
+protocol and fails with an actionable error if the hub and client releases do
+not match.
+
+## List, create, and prompt
+
+```ts
+const projects = await clara.projects.list()
+const project = projects.find((item) => item.workspaces.length > 0)
+const workspace = project.workspaces[0]
+
+const session = await clara.sessions.create({
+  location: { directory: workspace.directory },
+  harnessID: workspace.harnessID,
+})
+
+await clara.sessions.prompt({
+  sessionID: session.id,
+  text: 'Summarize the open work.',
+})
+```
+
+`clara.client` is the full typed API client for every `/v1` resource. The
+facade namespaces are aliases, not a second API.
+
+## Stream events
+
+```ts
+const controller = new AbortController()
+
+for await (const event of clara.events.subscribe({
+  harnessID: session.harnessID,
+  signal: controller.signal,
+})) {
+  if (event.type === 'session.text.delta') {
+    append(event.data.delta)
+  }
+}
+```
+
+One stream carries one harness. Open one stream per online harness when a
+screen needs events from several.
+
+## Connection control
+
+```ts
+clara.connection.status()
+clara.connection.subscribe(() => render(clara.connection.snapshot()))
+
+await clara.connection.reconnect()
+clara.connection.disconnect()
+```
+
+`control.fetch` reaches typed surfaces over the same encrypted session, and
+`control.send` accepts a raw wire action.
+
+## Settings and push
+
+Settings sync is generic. Declare your categories, standalone scopes, and
+field readers/appliers; the SDK owns revisions, dirty keys, debounced pushes,
+and conflict handling. The SDK does not decide which settings exist.
+
+Web Push belongs to the hub. The browser entry wraps the Push API and service
+worker lookup, and the React provider sends `push.subscribe`,
+`push.unsubscribe`, and `push.test` over the sealed session. Your client still
+owns its notification preferences, permission prompts, sounds, and native
+notifications.
+
+## React bindings
+
+```tsx
+import { ClaraProvider, useClara } from '@clara/sdk-react'
+
+export function App() {
+  return (
+    <ClaraProvider relayWsUrl={import.meta.env.VITE_CLARA_WS_URL}>
+      <Projects />
+    </ClaraProvider>
+  )
+}
+
+function Projects() {
+  const clara = useClara()
+  // query with clara.client, or call clara.projects.list()
+}
+```
+
+The example in `examples/minimal-client` is a framework-free Vite application
+that pairs, lists, prompts, and streams with only the SDK packages.

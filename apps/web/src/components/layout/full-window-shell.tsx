@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { ConnectionSplash } from '@/components/connect/connection-splash'
 import { AppHeader } from '@/components/layout/app-header'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 
 /**
  * Frame for a destination that replaces the project sidebar instead of sitting
@@ -12,7 +12,7 @@ import { useConnection } from '@/providers/connection-provider'
  * their own flex roots.
  */
 export function FullWindowShell({ children }: { children: ReactNode }) {
-  const { status, booting } = useConnection()
+  const { status, booting } = useClaraConnection()
   const location = useLocation()
 
   if (booting) return <ConnectionSplash label="Checking connection…" />

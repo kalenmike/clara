@@ -8,11 +8,11 @@ export type PromptFile = {
   description?: string
 }
 import { saveLastAgent } from '@/features/agents/default-agent'
-import { chatStore, type ChatSnapshot } from '@/features/chat/chat-store'
+import { chatStore, type ChatSnapshot } from '@clara/sdk'
 import { withLocationRecovery } from '@/features/chat/location-recovery'
 import { unsnoozeSessionOnEngage } from '@/features/sessions/unsnooze'
-import { queryKeys } from '@/lib/query-keys'
-import { useConnection } from '@/providers/connection-provider'
+import { queryKeys } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
 
 /** The server rejects page sizes above 100. */
 const MESSAGE_PAGE_SIZE = 100
@@ -32,7 +32,7 @@ export function useChatSnapshot(sessionID: string): ChatSnapshot {
 }
 
 export function useSessionMessages(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const [loadingOlder, setLoadingOlder] = useState(false)
   const loading = useRef<string | null>(null)
   const query = useQuery({
@@ -94,7 +94,7 @@ export function useSessionMessages(sessionID: string) {
 }
 
 export function useSessionInbox(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   return useQuery({
     queryKey: queryKeys.sessionInbox(sessionID),
     queryFn: () => client!.session.inbox.list({ sessionID }),
@@ -103,7 +103,7 @@ export function useSessionInbox(sessionID: string) {
 }
 
 export function useSendPrompt(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
 
   return useMutation({
@@ -136,7 +136,7 @@ export function useSendPrompt(sessionID: string) {
 }
 
 export function useCancelInbox(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
 
   return useMutation({
@@ -154,7 +154,7 @@ export function useCancelInbox(sessionID: string) {
  * model, and `description` is a free UI label that is never sent to the model.
  */
 export function useSendSynthetic(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
 
   return useMutation({
@@ -189,7 +189,7 @@ export function useSendSynthetic(sessionID: string) {
 }
 
 export function useSaveDraft(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
 
   return useMutation({
@@ -226,7 +226,7 @@ export function useSaveDraft(sessionID: string) {
 }
 
 export function useRunCommand(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
 
   return useMutation({
@@ -256,14 +256,14 @@ export function useRunCommand(sessionID: string) {
 }
 
 export function useInterruptSession(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   return useMutation({
     mutationFn: () => client!.session.interrupt({ sessionID }),
   })
 }
 
 export function useSwitchAgent(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (agent: string) =>
@@ -279,7 +279,7 @@ export function useSwitchAgent(sessionID: string) {
 }
 
 export function useSwitchModel(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (model: { id: string; providerID: string; variant?: string }) =>
@@ -291,7 +291,7 @@ export function useSwitchModel(sessionID: string) {
 }
 
 export function useCompactSession(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => client!.session.compact({ sessionID }),

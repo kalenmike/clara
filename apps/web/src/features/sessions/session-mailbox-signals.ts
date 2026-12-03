@@ -3,7 +3,7 @@ import type { ClaraSessionMessage } from '@clara/api-contract'
 import type { SessionMailboxSignals } from '@clara/shared-types'
 import { assistantHasFailed } from '@/features/chat/message-visibility'
 import { isFinishedPlanReply } from '@/features/chat/plan-ready'
-import type { ClaraClient } from '@/lib/client'
+import type { ClaraClient } from '@clara/sdk'
 
 /**
  * Sessions per request; the hub rejects a larger batch. A sidebar lists at

@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { queryKeys } from '@/lib/query-keys'
-import { useConnection } from '@/providers/connection-provider'
+import { queryKeys } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
 
 /** Inbox and Outbox sessions for one project across its workspaces and harnesses. */
 export function useActivitySessions(projectID: string | null) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   const queryKey = queryKeys.activityProjectSessions(projectID)
   const activity = useQuery({

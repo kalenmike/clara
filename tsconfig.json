@@ -83,6 +83,12 @@
       "path": "./packages/theme"
     },
     {
+      "path": "./packages/client/sdk"
+    },
+    {
+      "path": "./packages/client/sdk-react"
+    },
+    {
       "path": "./packages/ui"
     },
     {

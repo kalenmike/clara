@@ -5,8 +5,8 @@ import { toast } from 'sonner'
 import type { MessageFork } from '@/features/sessions/fork'
 import { isSnoozedSession, unsnoozeMetadata } from '@/features/sessions/session-snooze'
 import { useSessionWording } from '@/features/sessions/use-wording'
-import { queryKeys } from '@/lib/query-keys'
-import { useConnection } from '@/providers/connection-provider'
+import { queryKeys } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
 
 type SessionTarget = {
   session: ClaraSession | undefined
@@ -15,7 +15,7 @@ type SessionTarget = {
 
 /** Create a child session from the whole transcript or from a message boundary. */
 export function useForkSession({ session, projectID }: SessionTarget) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { lowerSingular } = useSessionWording()

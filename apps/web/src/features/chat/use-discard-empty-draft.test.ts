@@ -1,6 +1,6 @@
 import type { ClaraSession } from '@clara/api-contract'
 import { describe, expect, it, vi } from 'vitest'
-import type { ClaraClient } from '@/lib/client'
+import type { ClaraClient } from '@clara/sdk'
 import {
   discardEmptyDraft,
   shouldDiscardEmptyDraft,

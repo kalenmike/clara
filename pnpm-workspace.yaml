@@ -4,6 +4,7 @@ packages:
   - packages/*
   - packages/*/*
   - tools/*
+  - examples/*
   - infra/*
 
 allowBuilds:

@@ -2,15 +2,15 @@ import { useMemo } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import type { ClaraAgent, ClaraModel, ClaraProvider } from '@clara/api-contract'
 import { resolveHarnessID, useHarnessScope } from '@/features/harness/harness-scope'
-import { harnessKey, queryKeys } from '@/lib/query-keys'
-import { useConnection } from '@/providers/connection-provider'
+import { harnessKey, queryKeys } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
 
 function useCatalogHarness(harnessID: string | undefined): string | undefined {
   return resolveHarnessID(harnessID, useHarnessScope())
 }
 
 export function useAgents(harnessID?: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const target = useCatalogHarness(harnessID)
   return useQuery({
     queryKey: queryKeys.agents(target),
@@ -21,7 +21,7 @@ export function useAgents(harnessID?: string) {
 }
 
 export function useModels(harnessID?: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const target = useCatalogHarness(harnessID)
   return useQuery({
     queryKey: queryKeys.models(target),
@@ -37,7 +37,7 @@ export function useModels(harnessID?: string) {
  * need each session's own prices, and every harness prices its models itself.
  */
 export function useModelsForHarnesses(harnessIDs: readonly string[]) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const targets = useMemo(() => {
     const seen = new Set<string>()
     const next: string[] = []
@@ -102,7 +102,7 @@ function uniqueHarnesses(harnessIDs: readonly string[]): string[] {
 export function useModelsForHarnessDetails(
   harnessIDs: readonly string[]
 ): Map<string, HarnessCatalogResult<ClaraModel>> {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const targets = useMemo(() => uniqueHarnesses(harnessIDs), [harnessIDs])
   const queries = useQueries({
     queries: targets.map((harnessID) => ({
@@ -118,7 +118,7 @@ export function useModelsForHarnessDetails(
 export function useProvidersForHarnessDetails(
   harnessIDs: readonly string[]
 ): Map<string, HarnessCatalogResult<ClaraProvider>> {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const targets = useMemo(() => uniqueHarnesses(harnessIDs), [harnessIDs])
   const queries = useQueries({
     queries: targets.map((harnessID) => ({
@@ -134,7 +134,7 @@ export function useProvidersForHarnessDetails(
 export function useAgentsForHarnessDetails(
   harnessIDs: readonly string[]
 ): Map<string, HarnessCatalogResult<ClaraAgent>> {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const targets = useMemo(() => uniqueHarnesses(harnessIDs), [harnessIDs])
   const queries = useQueries({
     queries: targets.map((harnessID) => ({
@@ -155,7 +155,7 @@ export function modelsForHarness<T>(
 }
 
 export function useProviders(harnessID?: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const target = useCatalogHarness(harnessID)
   return useQuery({
     queryKey: queryKeys.providers(target),
@@ -167,7 +167,7 @@ export function useProviders(harnessID?: string) {
 }
 
 export function useCommands(harnessID?: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const target = useCatalogHarness(harnessID)
   return useQuery({
     queryKey: queryKeys.commands(target),
@@ -179,7 +179,7 @@ export function useCommands(harnessID?: string) {
 }
 
 export function useSkills(directory: string | undefined, harnessID?: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const target = useCatalogHarness(harnessID)
   return useQuery({
     queryKey: queryKeys.skills(directory, target),
@@ -191,7 +191,7 @@ export function useSkills(directory: string | undefined, harnessID?: string) {
 }
 
 export function useReferences(directory: string | undefined, harnessID?: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const target = useCatalogHarness(harnessID)
   return useQuery({
     queryKey: queryKeys.references(directory, target),

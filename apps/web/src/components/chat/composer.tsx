@@ -71,9 +71,9 @@ import {
 import { useStartWork } from '@/features/chat/use-start-work'
 import { draftTitleFromText } from '@/features/sessions/draft-title'
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
-import { describeConnectionError } from '@/lib/client'
+import { describeConnectionError } from '@clara/sdk'
 import { saveDraft } from '@/lib/storage'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 import { cn } from '@clara/ui/lib/utils'
 
 type MenuItem = {
@@ -132,7 +132,7 @@ export function Composer({
   onDone: (sessionID: string) => void
   onCycleAgent: (direction: 1 | -1) => void
 }) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const [text, setText] = useState(() => startText ?? initialDraft.text)
   const [files, setFiles] = useState<PromptFile[]>(() => startFiles ?? initialDraft.files)
   const [submittingForms, setSubmittingForms] = useState(false)

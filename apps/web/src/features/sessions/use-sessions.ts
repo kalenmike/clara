@@ -5,14 +5,14 @@ import {
   snoozeMetadata,
   unsnoozeMetadata,
 } from '@/features/sessions/session-snooze'
-import { queryKeys } from '@/lib/query-keys'
-import { useConnection } from '@/providers/connection-provider'
+import { queryKeys } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
 
 /** Archived rows are older and read on demand instead of with the active list. */
 const ARCHIVED_SESSIONS_PAGE_SIZE = 20
 
 export function useSessions(projectID: string | null, search: string, enabled = true) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   return useQuery({
     queryKey: [...queryKeys.sessions(projectID), search],
     queryFn: () =>
@@ -27,7 +27,7 @@ export function useSessions(projectID: string | null, search: string, enabled = 
 }
 
 export function useArchivedSessions(projectID: string | null, search: string, enabled = true) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   return useInfiniteQuery({
     queryKey: [...queryKeys.archivedSessions(projectID), search],
     queryFn: ({ pageParam }) =>
@@ -45,7 +45,7 @@ export function useArchivedSessions(projectID: string | null, search: string, en
 }
 
 export function useSession(sessionID: string | null) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   return useQuery({
     queryKey: sessionID ? queryKeys.session(sessionID) : ['session', 'none'],
     queryFn: () => client!.session.get({ sessionID: sessionID! }),
@@ -54,7 +54,7 @@ export function useSession(sessionID: string | null) {
 }
 
 export function useActiveSessions() {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   return useQuery({
     queryKey: queryKeys.activeSessions,
     queryFn: () => client!.session.active(),
@@ -72,7 +72,7 @@ export type CreateSessionInput = {
 }
 
 export function useCreateSession() {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: CreateSessionInput & { directory: string }) =>
@@ -91,7 +91,7 @@ export function useCreateSession() {
 }
 
 export function useRenameSession(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (title: string) => client!.session.update({ sessionID, title }),
@@ -104,7 +104,7 @@ export function useRenameSession(sessionID: string) {
 }
 
 export function useArchiveSession(sessionID: string) {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (archived: boolean) => client!.session.update({ sessionID, archived }),
@@ -117,7 +117,7 @@ export function useArchiveSession(sessionID: string) {
 }
 
 export function useSnoozeSession() {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ session, snoozed }: { session: ClaraSession; snoozed: boolean }) =>
@@ -134,7 +134,7 @@ export function useSnoozeSession() {
 
 /** Reopen a session, clearing its archived flag and any snooze metadata. */
 export function useReopenSession() {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ session }: { session: ClaraSession }) =>
@@ -152,7 +152,7 @@ export function useReopenSession() {
 }
 
 export function useDeleteSession() {
-  const { client } = useConnection()
+  const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (sessionID: string) => client!.session.remove({ sessionID }),

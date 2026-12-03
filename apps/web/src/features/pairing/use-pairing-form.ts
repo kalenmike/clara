@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { parsePairingInput, type PairingPayload } from '@clara/shared-types'
-import { pairingInputError } from '@/lib/pairing'
-import { useConnection } from '@/providers/connection-provider'
+import { pairingInputError } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
 
 /**
  * One pairing attempt: the pasted code, the payload being connected, and the
@@ -9,7 +9,7 @@ import { useConnection } from '@/providers/connection-provider'
  * attempt itself lives here so the page keeps no more than its layout.
  */
 export function usePairingForm() {
-  const { connect } = useConnection()
+  const { connect } = useClaraConnection()
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pairing, setPairing] = useState<PairingPayload | null>(null)

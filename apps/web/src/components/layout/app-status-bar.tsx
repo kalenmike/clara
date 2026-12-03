@@ -1,7 +1,7 @@
 import { cn } from '@clara/ui/lib/utils'
 import { claraBuildTitle, claraVersionLabel } from '@/lib/build-info'
-import { useConnection } from '@/providers/connection-provider'
-import { useEventStream } from '@/providers/event-provider'
+import { useClaraConnection } from '@clara/sdk-react'
+import { useClaraEvents } from '@clara/sdk-react'
 
 /**
  * The app-wide status strip. It owns the bottom safe-area inset for the shell,
@@ -9,8 +9,8 @@ import { useEventStream } from '@/providers/event-provider'
  * version at the far right on every page.
  */
 export function AppStatusBar() {
-  const { reconnect, reconnecting } = useConnection()
-  const { state } = useEventStream()
+  const { reconnect, reconnecting } = useClaraConnection()
+  const { state } = useClaraEvents()
 
   return (
     <footer

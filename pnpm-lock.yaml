@@ -409,15 +409,18 @@ importers:
       '@clara/api-contract':
         specifier: workspace:*
         version: link:../../packages/contracts/api-contract
-      '@clara/crypto':
-        specifier: workspace:*
-        version: link:../../packages/crypto
       '@clara/lab':
         specifier: workspace:*
         version: link:../../packages/lab
       '@clara/panel':
         specifier: workspace:*
         version: link:../../packages/panel
+      '@clara/sdk':
+        specifier: workspace:*
+        version: link:../../packages/client/sdk
+      '@clara/sdk-react':
+        specifier: workspace:*
+        version: link:../../packages/client/sdk-react
       '@clara/shared-types':
         specifier: workspace:*
         version: link:../../packages/contracts/shared-types
@@ -485,15 +488,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.0)
-      '@types/ws':
-        specifier: ^8.18.2
-        version: 8.18.2
       '@vitejs/plugin-react':
         specifier: ^6.1.2
         version: 6.1.2(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-      fake-indexeddb:
-        specifier: ^6.2.8
-        version: 6.2.8
       tailwindcss:
         specifier: ^4.3.3
         version: 4.3.3
@@ -527,9 +524,19 @@ importers:
       wrangler:
         specifier: ^4.156.0
         version: 4.156.0(@cloudflare/workers-types@5.20261031.1)(@types/node@24.19.2)
-      ws:
-        specifier: ^8.22.1
-        version: 8.22.1
+
+  examples/minimal-client:
+    dependencies:
+      '@clara/sdk':
+        specifier: workspace:*
+        version: link:../../packages/client/sdk
+    devDependencies:
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.3.5
+        version: 8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
 
   infra/relay:
     dependencies:
@@ -723,6 +730,74 @@ importers:
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.0.5
+        version: 5.0.5(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/client/sdk:
+    dependencies:
+      '@clara/api-client':
+        specifier: workspace:*
+        version: link:../../api/api-client
+      '@clara/api-contract':
+        specifier: workspace:*
+        version: link:../../contracts/api-contract
+      '@clara/crypto':
+        specifier: workspace:*
+        version: link:../../crypto
+      '@clara/shared-types':
+        specifier: workspace:*
+        version: link:../../contracts/shared-types
+      zod:
+        specifier: ^4.1.13
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
+      fake-indexeddb:
+        specifier: ^6.2.8
+        version: 6.2.8
+      tsup:
+        specifier: ^9.0.0
+        version: 9.0.0(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.0.5
+        version: 5.0.5(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      ws:
+        specifier: ^8.22.1
+        version: 8.22.1
+
+  packages/client/sdk-react:
+    dependencies:
+      '@clara/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@tanstack/react-query':
+        specifier: ^5.105.0
+        version: 5.105.0(@types/react@19.3.0)(react@19.3.1)
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      tsup:
+        specifier: ^9.0.0
+        version: 9.0.0(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3

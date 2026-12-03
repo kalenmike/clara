@@ -4,7 +4,7 @@ import '@clara/lab/styles.css'
 import { ConnectionSplash } from '@/components/connect/connection-splash'
 import { FullWindowShell } from '@/components/layout/full-window-shell'
 import { labAvailable, readLabHealth } from '@/lib/desktop-lab'
-import { useConnection } from '@/providers/connection-provider'
+import { useClaraConnection } from '@clara/sdk-react'
 
 /**
  * Clara Lab at `/lab`. The UI is compiled only into the desktop build. Its
@@ -12,7 +12,7 @@ import { useConnection } from '@/providers/connection-provider'
  * `/v1/lab`, so the desktop works even when the hub and engine are remote.
  */
 export function LabPage() {
-  const { control } = useConnection()
+  const { control } = useClaraConnection()
   const [error, setError] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
 
