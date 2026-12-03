@@ -1,11 +1,11 @@
-import { Braces, Cpu, Pi, Sparkles, type LucideIcon } from 'lucide-react'
+import { Cpu } from 'lucide-react'
 import { isHarnessKind, type HarnessKind } from '@clara/shared-types'
 import { cn } from '@clara/ui/lib/utils'
 
-const HARNESS_ICONS: Record<HarnessKind, LucideIcon> = {
-  opencode: Braces,
-  claude: Sparkles,
-  pi: Pi,
+const HARNESS_ICON_PATHS: Record<HarnessKind, string> = {
+  opencode: '/assets/opencode.svg',
+  claude: '/assets/claude-code.svg',
+  pi: '/assets/pi.svg',
 }
 
 /**
@@ -13,6 +13,21 @@ const HARNESS_ICONS: Record<HarnessKind, LucideIcon> = {
  * and beside every model that belongs to that harness.
  */
 export function HarnessIcon({ kind, className }: { kind: string | undefined; className?: string }) {
-  const Icon = isHarnessKind(kind) ? HARNESS_ICONS[kind] : Cpu
-  return <Icon aria-hidden="true" className={cn('size-3.5', className)} />
+  if (!isHarnessKind(kind)) {
+    return <Cpu aria-hidden="true" className={cn('size-3.5', className)} />
+  }
+
+  return (
+    <img
+      src={HARNESS_ICON_PATHS[kind]}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      className={cn(
+        'size-3.5 shrink-0 object-contain',
+        kind === 'opencode' && 'invert dark:invert-0',
+        className
+      )}
+    />
+  )
 }
