@@ -1,0 +1,13 @@
+/** Canonical web routes shared by navigation, redirects, and links. */
+export const CHAT_PATH = '/'
+export const SETTINGS_PATH = '/settings'
+export const SETTINGS_PROJECTS_PATH = '/settings/projects'
+
+export function settingsProjectPath(projectID: string): string {
+  return `${SETTINGS_PROJECTS_PATH}/${encodeURIComponent(projectID)}`
+}
+
+/** Routes that keep the project sidebar and the session header. */
+export function isChatPath(pathname: string): boolean {
+  return pathname === CHAT_PATH || /^\/p\/[^/]+\/s\/[^/]+\/?$/.test(pathname)
+}
