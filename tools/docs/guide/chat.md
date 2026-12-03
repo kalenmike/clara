@@ -20,8 +20,8 @@ expands them again, and its icon shows which action comes next.
 
 The header shows the session title, busy or idle state, the active agent, and the
 harness that owns the session.
-The arrows at the left edge step through messages; double-press to jump to the
-newest output or the top of the loaded history.
+The arrows in the composer header, just left of the pin, step through messages;
+double-press to jump to the newest output or the top of the loaded history.
 
 System notices use the same layout as messages, with a category where the
 sender name usually sits: **Announcement**, **Navigation**, **Confirmation**,
