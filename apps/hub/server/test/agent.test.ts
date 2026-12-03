@@ -1768,7 +1768,7 @@ describe('agent relay envelope', () => {
       expect(frames.some((frame) => frame.t === 'error')).toBe(false)
       expect(agent.getSnapshot()).toHaveLength(1)
       expect(traffic.snapshot().errors.misrouted).toBe(1)
-      const dropped = logs.find((entry) => entry.message.includes('another relay peer'))
+      const dropped = logs.find((entry) => entry.message.includes('another connection'))
       expect(dropped?.detail).toBe(`sid=${client.sid} grant=${DEVICE_ID}`)
 
       await sendRelay(client, agent, PEER_A, {
@@ -2101,15 +2101,15 @@ describe('agent relay limits', () => {
 
       expect(findActiveDevice).toHaveBeenCalledTimes(MAX_HELLOS_PER_WINDOW)
       expect(agent.sessionCount).toBe(MAX_HELLOS_PER_WINDOW)
-      const limited = logs.filter((entry) => entry.message.includes('relay peer limit'))
+      const limited = logs.filter((entry) => entry.message.includes('connection limit'))
       expect(limited).toHaveLength(1)
-      expect(limited[0]?.detail).toBe(`peer=${peer}`)
+      expect(limited[0]?.detail).toBe(`connection=${peer}`)
     } finally {
       await fake.close()
     }
   })
 
-  it('does not apply relay hello limits on the local transport', async () => {
+  it('applies hello limits on the local transport', async () => {
     const fake = await startFakeOpenCode()
     try {
       const key = generateKey()
@@ -2124,15 +2124,14 @@ describe('agent relay limits', () => {
       })
       agents.push(agent)
 
-      // More hellos than both the per-peer budget and the relay session cap.
-      const total = MAX_SESSIONS + 2
+      const total = MAX_HELLOS_PER_WINDOW + 2
       for (let index = 0; index < total; index += 1) {
         agent.handleMessage(JSON.stringify(await helloFrame(`local-${index}`)))
       }
 
-      await waitFor(() => (agent.sessionCount === total ? true : undefined))
-      expect(findActiveDevice).toHaveBeenCalledTimes(total)
-      expect(frames.some((frame) => frame.t === 'error')).toBe(false)
+      await waitFor(() => (agent.sessionCount === MAX_HELLOS_PER_WINDOW ? true : undefined))
+      expect(findActiveDevice).toHaveBeenCalledTimes(MAX_HELLOS_PER_WINDOW)
+      expect(frames.some((frame) => frame.t === 'error')).toBe(true)
     } finally {
       await fake.close()
     }
