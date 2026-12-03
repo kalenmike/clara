@@ -145,7 +145,7 @@ export function ClaraSettingsSyncProvider<C extends string, S extends string>({
       if (current.categories[category as C]) engine.disable(category as C)
       else await engine.enable(category as C)
     },
-    [engine, preferences]
+    [engine, readPreferences]
   )
 
   const toggleStandalone = useCallback(
@@ -155,7 +155,7 @@ export function ClaraSettingsSyncProvider<C extends string, S extends string>({
       if (current.standalone[standaloneID as S]) engine.disableStandalone(standaloneID as S)
       else await engine.enableStandalone(standaloneID as S)
     },
-    [engine, preferences]
+    [engine, readPreferences]
   )
 
   const syncNow = useCallback(async () => {

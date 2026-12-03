@@ -40,10 +40,10 @@ export function SettingsSyncProvider({ children }: { children: ReactNode }) {
   // field callback stable so a theme change does not recreate the sync engine.
   const setThemeRef = useRef(setTheme)
   setThemeRef.current = setTheme
-  const appliedTheme = useRef<string | null>(null)
+  const appliedThemeRef = useRef<string | null>(null)
   const applyThemeMode = useCallback((value: string) => {
     if (!isThemeMode(value)) return false
-    appliedTheme.current = value
+    appliedThemeRef.current = value
     setThemeRef.current(value)
     return true
   }, [])
@@ -75,7 +75,7 @@ export function SettingsSyncProvider({ children }: { children: ReactNode }) {
       }}
       subscribeLocalChanges={subscribeSettingChanged}
     >
-      <ThemeSyncBridge theme={theme} appliedTheme={appliedTheme} />
+      <ThemeSyncBridge theme={theme} appliedThemeRef={appliedThemeRef} />
       {children}
     </ClaraSettingsSyncProvider>
   )
@@ -88,23 +88,23 @@ export function SettingsSyncProvider({ children }: { children: ReactNode }) {
  */
 function ThemeSyncBridge({
   theme,
-  appliedTheme,
+  appliedThemeRef,
 }: {
   theme: string | undefined
-  appliedTheme: { current: string | null }
+  appliedThemeRef: { current: string | null }
 }) {
   const { notifyLocalChange } = useClaraSettingsSync()
   const previousTheme = useRef(theme)
   useEffect(() => {
     if (previousTheme.current === theme) return
     previousTheme.current = theme
-    if (theme && appliedTheme.current === theme) {
-      appliedTheme.current = null
+    if (theme && appliedThemeRef.current === theme) {
+      appliedThemeRef.current = null
       return
     }
-    appliedTheme.current = null
+    appliedThemeRef.current = null
     notifyLocalChange(THEME_KEY)
-  }, [appliedTheme, notifyLocalChange, theme])
+  }, [appliedThemeRef, notifyLocalChange, theme])
   return null
 }
 
