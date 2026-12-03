@@ -491,7 +491,6 @@ function ChatPageContent() {
                       scrollToEndRequest={scrollToEndRequest}
                       streaming={busy}
                       verbosity={verbosity}
-                      showInternal={showInternal}
                       revision={snapshot.revision}
                       historyRevision={snapshot.historyRevision}
                       collapsedIDs={collapsedIDs}
