@@ -89,8 +89,10 @@ deleting all happen here. See
 - **Default agent** — per harness, the last agent selected there or a specific
   agent.
 - **Auto-hide composer** — keep the composer folded to its title bar. Point at
-  the composer to expand it, or use the pin in the bar to keep it open. Saved
-  on this device and available with a mouse or trackpad.
+  the composer to expand it. Point at the message history above it to collapse
+  it, or use the pin in the bar to keep it open. Moving into the sidebar or
+  header leaves it as it is. Saved on this device and available with a mouse or
+  trackpad.
 - **Cost display** — **Actual** or **Estimated**. Estimates are marked with `~`.
 
 ## Models
