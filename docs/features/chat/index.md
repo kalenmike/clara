@@ -22,14 +22,15 @@ sender name, and a timestamp above the content.
 ## User flow
 
 1. Open a session from the sidebar or Settings → Projects. The app header hosts
-   the title with a subtle-red stop button beside it during a run, busy or idle
-   state, agent, harness, more menu, and side-panel toggle. An empty draft shows
-   the New message view.
+   the title with a subtle-red stop button beside it during a run, more menu, and
+   side-panel toggle. The usage bar below it shows the active agent and the
+   session's whole-session totals. An empty draft shows the New message view.
 2. Clara opens the thread at its newest output, directly below the app header,
    usage bar, and any request panel, without visible scroll. The view then stays
    where the person leaves it.
 3. Type in the composer below the thread and press Enter. The prompt appears
-   immediately and the header switches to busy.
+   immediately, the header gains the stop button, and the usage bar keeps
+   updating.
 4. Assistant text streams in. Choose **Activity** or **Debug** in the composer
    header's Verbosity menu to see reasoning, tool calls, shell commands, and
    notices. The **Terminal** tab in the right panel watches commands separately.
@@ -86,8 +87,9 @@ sender name, and a timestamp above the content.
    **Cost display** setting. While **Focus** is on and **Activity** is off, the
    next visible reply absorbs hidden steps and shows one combined footer; a turn
    that ends on hidden work keeps one compact **Thinking** footer, even when
-   system rows split the steps. The usage bar below the header shows whole-session
-   totals from the server rather than loaded pages. See [session panel](../session-panel.md).
+   system rows split the steps. The usage bar below the header shows the active
+   agent and whole-session totals from the server rather than loaded pages. See
+   [session panel](../session-panel.md).
 
 ## Edge cases
 
@@ -100,8 +102,8 @@ sender name, and a timestamp above the content.
   in Settings.
 - **Empty draft** — the New message view replaces the message list; the composer
   stays open and the send menu offers **Delete empty draft**.
-- **Running session opened mid-run** — the header seeds `busy` from the active
-  map and returns to idle when the run ends.
+- **Running session opened mid-run** — the stop button appears from the active
+  map and clears when the run ends.
 - **Very long conversation** — older pages load near the top and the first
   visible message stays in place while pages are prepended.
 - **History changed** — compaction or a rollback clears cached pages and reloads
@@ -141,7 +143,8 @@ sender name, and a timestamp above the content.
   `chat-header.tsx` and portals into `composer-header-slot.tsx`
 - Verbosity: `src/features/chat/verbosity.ts`, `use-verbosity.ts`,
   `message-visibility.ts`, `usage-summary.ts`, and `hidden-activity-row.tsx`
-- Usage bar: `session-stats-bar.tsx`; totals come from the session or snapshot
+- Usage bar: `session-stats-bar.tsx`; the agent comes from the session and totals
+  come from the session or snapshot
 - System events: `src/features/chat/system-events.ts`,
   `src/features/chat/questions.ts`, and `system-event-row.tsx`
 - Run state: `src/features/chat/use-session-status.ts`

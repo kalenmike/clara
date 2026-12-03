@@ -55,13 +55,14 @@ Picking a model does not change the stored session history.
 
 The bar just below a chat's header shows:
 
+- The active agent.
 - Input, output, reasoning, and cache tokens.
 - Cost in the selected display mode.
 - How long ago the session started.
 
 These are server session totals, so older history pages do not reduce them. The
-right panel's Info tab has the same detail with message counts, timing, and model
-limits.
+right panel's Info tab has the same detail with message counts, timing, model
+limits, and the harness's name, kind, and host details.
 
 ## Actual or estimated cost
 
