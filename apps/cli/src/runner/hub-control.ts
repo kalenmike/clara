@@ -13,8 +13,8 @@ import {
   writeJsonAtomic,
   type RunnerWorkspace,
 } from '@clara/runner'
+import { runnerWorkspace } from '@clara/service-control'
 import type { ClaraPaths } from '../paths.ts'
-import { engineWorkspace } from '../service/specs.ts'
 
 const STOP_WAIT_MS = 5_000
 const KILL_WAIT_MS = 1_000
@@ -82,7 +82,7 @@ export function ensureHubRunnerControl(
 
 /** The hub's default workspace matches the supervised engine. */
 export function hubRunnerWorkspace(env: NodeJS.ProcessEnv = process.env): string {
-  return engineWorkspace(env)
+  return runnerWorkspace(env)
 }
 
 /** The old single-workspace runner pid, kept apart from `runner-managed/runner.pid`. */
