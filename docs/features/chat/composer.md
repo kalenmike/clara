@@ -39,14 +39,14 @@ attachments, model selection, variants in the agent menu, forms, and plan handof
 
 ## Core business rules
 
-1. The composer has exactly three shapes. **Pinned** is the default dock at the
-   bottom of the thread and resizes from 220px to 720px. **Maximized** is a
-   fullscreen panel with no margin or corner radius. **Minimized** shows only the
-   tab strip and controls. The leading chevron collapses an expanded composer and
-   restores a minimized one to its last expanded shape; the expand control only
-   toggles fullscreen and the pinned dock. The height persists, but the shape
-   resets to pinned on reload, and reduced-motion users get the change without
-   animation.
+1. The composer has three shapes. **Pinned** docks at the bottom of the thread
+   and resizes from 220px to 720px. **Maximized** is fullscreen with no margin or
+   radius. **Minimized** shows only the tab strip and controls. The leading chevron
+   collapses an expanded composer and restores the last expanded shape; expand only
+   toggles fullscreen and the pinned dock. The strip also carries the transcript's
+   step arrows left of the pin or collapse control, with a thin divider, disabled
+   when there is nowhere to step. Height persists, but the shape resets to pinned
+   on reload and reduced-motion users get the change without animation.
 2. The session on screen always has a highlighted tab and cannot close it, so the
    strip is never empty. Leaving a session keeps its tab only when that session's
    composer still has unsent text or attachments, and tabs persist across reloads
@@ -87,8 +87,8 @@ attachments, model selection, variants in the agent menu, forms, and plan handof
   are disabled; Done, Delete, and Reopen stay available where they apply.
 - **Mobile Enter** — touch keyboards have no Shift key, so Enter inserts a new
   line and Send submits.
-- **Tab strip overflow** — tabs scroll horizontally and titles truncate; the go-to
-  and close controls stay on the right.
+- **Tab strip overflow** — tabs scroll horizontally and titles truncate; the step,
+  go-to, close, pin or collapse, and expand controls stay on the right.
 - **Tall question forms** — cards and the editor share one scroll region; at
   minimum height there is one scrollbar.
 - **Closing tabs** — the current session's tab has no close control; closing a
