@@ -31,3 +31,36 @@ export function latestSessionInWorkspace(
   }
   return latest
 }
+
+/** The newest session that ran in any of the workspaces sharing a directory. */
+export function latestSessionInDirectory(
+  sessions: readonly ClaraSession[],
+  workspaces: readonly ClaraProjectWorkspace[]
+): ClaraSession | undefined {
+  if (workspaces.length === 0) return undefined
+
+  let latest: ClaraSession | undefined
+  for (const session of sessions) {
+    if (!workspaces.some((workspace) => belongsToWorkspace(session, workspace))) continue
+    if (!latest || session.time.updated > latest.time.updated) latest = session
+  }
+  return latest
+}
+
+/**
+ * The newest session on one harness. Models belong to the adapter, so this can
+ * carry the last model across directories on the same machine and harness.
+ */
+export function latestSessionForHarness(
+  sessions: readonly ClaraSession[],
+  harnessID: string | null | undefined
+): ClaraSession | undefined {
+  if (!harnessID) return undefined
+
+  let latest: ClaraSession | undefined
+  for (const session of sessions) {
+    if (session.harnessID !== harnessID) continue
+    if (!latest || session.time.updated > latest.time.updated) latest = session
+  }
+  return latest
+}

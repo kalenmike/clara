@@ -51,6 +51,7 @@ import { useProjectSessionPresence } from '@/features/projects/use-project-prese
 import { useShowEmptyProjects } from '@/features/projects/use-show-empty-projects'
 import {
   isWorkspaceStartable,
+  preferredDirectoryWorkspace,
   projectSessionWorkspaces,
   resolveProjectWorkspaceTarget,
   uniqueWorkspaceDirectories,
@@ -255,6 +256,8 @@ export function SidebarContent({
 
   const projectHasWorkspaces = Boolean(selectedProject?.workspaces.length)
   const sessionsQuery = useSessions(selectedProject?.id ?? null, search, projectHasWorkspaces)
+  /** New-thread defaults must not follow the search filter. */
+  const recentSessionsQuery = useSessions(selectedProject?.id ?? null, '', projectHasWorkspaces)
   const archivedQuery = useArchivedSessions(
     selectedProject?.id ?? null,
     search,
@@ -266,6 +269,10 @@ export function SidebarContent({
   }, [selectedProject])
 
   const sessions = useMemo(() => sessionsQuery.data?.data ?? [], [sessionsQuery.data])
+  const recentSessions = useMemo(
+    () => recentSessionsQuery.data?.data ?? [],
+    [recentSessionsQuery.data]
+  )
   const archivedSessions = useMemo(
     () => mergeSessionPages(archivedQuery.data?.pages.map((page) => page.data) ?? []),
     [archivedQuery.data]
@@ -364,16 +371,20 @@ export function SidebarContent({
 
   const startableWorkspaces = (directory: WorkspaceDirectory) =>
     directory.workspaces.filter((workspace) => isWorkspaceStartable(workspace))
+  const noStartableDirectory = directoryRows.every(
+    (directory) => startableWorkspaces(directory).length === 0
+  )
 
   const chooseDirectory = (directory: WorkspaceDirectory) => {
     const candidates = startableWorkspaces(directory)
     if (candidates.length === 0) return
-    if (candidates.length === 1 && !directory.lastUsed) {
+    if (candidates.length === 1) {
       newSession(candidates[0])
       return
     }
-    if (candidates.length === 1 && directory.lastUsed && isWorkspaceStartable(directory.lastUsed)) {
-      newSession(candidates[0])
+    const preferred = preferredDirectoryWorkspace(directory, recentSessions)
+    if (preferred) {
+      newSession(preferred)
       return
     }
     setNewThread({ directory: directory.directory, workspaces: [...directory.workspaces] })
@@ -817,82 +828,6 @@ export function SidebarContent({
         <AddProjectDialog open={addProjectOpen} onOpenChange={setAddProjectOpen} />
       </div>
 
-      <div className="flex flex-col gap-2 px-3 pb-3">
-        {directoryRows.length > 1 ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                className="h-11 w-full text-sm md:h-7 md:text-[0.8rem]"
-                disabled={!selectedProject || createPending}
-              >
-                {createPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Plus className="size-4" />
-                )}
-                New {lowerSingular}
-                <ChevronDown className="ml-auto size-4 opacity-70" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-72">
-              <DropdownMenuLabel>New {lowerSingular} in</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {directoryRows.map((directory) => {
-                const candidates = startableWorkspaces(directory)
-                const startable = candidates.length > 0
-                const labels = candidates.map(
-                  (workspace) => harnessLabels.get(workspace.id) ?? workspace.harnessLabel
-                )
-                const primary = directory.preferred.label ?? directory.directory
-                const detail =
-                  candidates.length > 1
-                    ? `${candidates.length} harnesses · ${directory.directory}`
-                    : candidates.length === 1
-                      ? `${labels[0] ?? 'Harness'} · ${directory.directory}`
-                      : directory.directory
-                return (
-                  <DropdownMenuItem
-                    key={directory.key}
-                    disabled={!startable}
-                    onSelect={() => chooseDirectory(directory)}
-                    className="gap-2"
-                  >
-                    <FolderGit2 className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs">{primary}</span>
-                      <span className="block truncate font-mono text-[10px] text-muted-foreground">
-                        {detail}
-                      </span>
-                    </span>
-                    {!startable && (
-                      <span className="text-[10px] text-muted-foreground">Offline</span>
-                    )}
-                  </DropdownMenuItem>
-                )
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          <Button
-            className="h-11 w-full text-sm md:h-7 md:text-[0.8rem]"
-            onClick={() => directoryRows[0] && chooseDirectory(directoryRows[0])}
-            disabled={
-              !selectedProject ||
-              !directoryRows[0] ||
-              startableWorkspaces(directoryRows[0]).length === 0 ||
-              createPending
-            }
-          >
-            {createPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Plus className="size-4" />
-            )}
-            New {lowerSingular}
-          </Button>
-        )}
-      </div>
-
       <NewThreadModelDialog
         open={newThreadOpen && newThread != null}
         onOpenChange={(open) => {
@@ -944,6 +879,77 @@ export function SidebarContent({
             {allSectionsOpen ? 'Collapse all groups' : 'Expand all groups'}
           </span>
         </Button>
+        {directoryRows.length > 1 ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="icon"
+                disabled={!selectedProject || noStartableDirectory || createPending}
+                title={`New ${lowerSingular}`}
+                className="size-11 shrink-0 md:size-8"
+              >
+                {createPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Plus className="size-4" />
+                )}
+                <span className="sr-only">New {lowerSingular}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72">
+              <DropdownMenuLabel>New {lowerSingular} in</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {directoryRows.map((directory) => {
+                const candidates = startableWorkspaces(directory)
+                const startable = candidates.length > 0
+                const labels = candidates.map(
+                  (workspace) => harnessLabels.get(workspace.id) ?? workspace.harnessLabel
+                )
+                const primary = directory.preferred.label ?? directory.directory
+                const detail =
+                  candidates.length > 1
+                    ? `${candidates.length} harnesses · ${directory.directory}`
+                    : candidates.length === 1
+                      ? `${labels[0] ?? 'Harness'} · ${directory.directory}`
+                      : directory.directory
+                return (
+                  <DropdownMenuItem
+                    key={directory.key}
+                    disabled={!startable}
+                    onSelect={() => chooseDirectory(directory)}
+                    className="gap-2"
+                  >
+                    <FolderGit2 className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs">{primary}</span>
+                      <span className="block truncate font-mono text-[10px] text-muted-foreground">
+                        {detail}
+                      </span>
+                    </span>
+                    {!startable && (
+                      <span className="text-[10px] text-muted-foreground">Offline</span>
+                    )}
+                  </DropdownMenuItem>
+                )
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <Button
+            size="icon"
+            onClick={() => directoryRows[0] && chooseDirectory(directoryRows[0])}
+            disabled={!selectedProject || noStartableDirectory || createPending}
+            title={`New ${lowerSingular}`}
+            className="size-11 shrink-0 md:size-8"
+          >
+            {createPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Plus className="size-4" />
+            )}
+            <span className="sr-only">New {lowerSingular}</span>
+          </Button>
+        )}
       </div>
 
       {selection.selectedIDs.size > 0 && (
@@ -1066,7 +1072,7 @@ export function SidebarContent({
 
       <nav
         aria-label="Clara"
-        className="flex shrink-0 items-center gap-1 border-t px-2.5 py-2 md:px-2 md:py-1.5"
+        className="flex h-[var(--bottom-bar-height)] shrink-0 items-center gap-1 border-t px-2.5 md:px-2"
       >
         {navItems.map((item) => {
           const Icon = item.icon

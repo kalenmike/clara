@@ -80,31 +80,36 @@ at a time; **Load more** at the bottom of the section fetches older ones.
 
 ## Start a session
 
-1. Choose **New session**. When the project has more than one workspace
-   directory, a menu lists each directory once; directories with no online
-   harness are shown disabled. Otherwise Clara starts in the directory the
-   project last used.
-2. If more than one connected harness can open that directory, choose a harness
-   and model before the session is created. The picker searches every eligible
-   adapter, and choosing a harness narrows the model list to it.
-3. Type a prompt and send it. The session moves to Outbox while the agent works.
+1. Choose the plus button beside the sidebar search. When the project has more
+   than one workspace directory, a menu lists each directory once; directories
+   with no online harness are shown disabled. Otherwise Clara starts in the
+   directory the project last used.
+2. If more than one connected harness can open that directory, Clara starts on
+   the harness from the newest session there and the last model used on that
+   harness. If there is no usable recent harness, choose one and a model first.
+3. Type a prompt and send it. Until the first prompt is sent or saved as a
+   draft, you can still switch the harness and model without losing what you
+   typed. The session moves to Outbox while the agent works.
 4. When the reply arrives, the session moves to Inbox if it needs review.
 5. Continue in the composer, or choose **Done** from its send menu to archive
    the session.
 
 Clara remembers the workspace you chose for each project. A directory that only
-one harness can open still starts immediately. If the remembered harness is
-offline, Clara opens the harness picker for another online harness instead of
-silently moving work to a different machine. When no harness can open a
-directory, its menu row is disabled. Set the project's default workspace in the
-project detail under Settings → Projects.
+one harness can open still starts immediately. A multi-harness directory uses
+the harness from its newest session, then the project's remembered workspace
+when it belongs to that directory. If no recent harness is usable, or the newest
+harness is offline, Clara opens the harness picker for another online harness
+instead of silently moving work to a different machine. When no harness can open
+a directory, its menu row is disabled. Set the project's default workspace in
+the project detail under Settings → Projects.
 
-A new session inherits the model of the most recent working session in the
-workspace you start it in. If that workspace has no earlier session, Clara
-starts on the harness default rather than borrowing another workspace's model.
-A model you choose in the new-thread picker wins over inheritance. The session
-follows your **Default agent** setting for the chosen harness. Hidden models are
-not inherited.
+A new session starts on the most recent model used on the chosen harness. If
+that harness has no earlier session, Clara starts on the harness default. A
+model you choose in the picker wins over inheritance. While a thread is an
+unsent, unsaved draft, both the harness and model can still be changed. Sending
+or saving the first message fixes the harness; later model switches remain
+available. The session follows your **Default agent** setting for the chosen
+harness. Hidden models are not inherited.
 
 If you leave a new session before sending or saving anything, Clara removes it
 so it does not pile up under **Drafts**. Notes about an agent or model change

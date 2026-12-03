@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import type {
+  ClaraProjectWorkspace,
+  ClaraSession,
   ClaraSessionInboxUser,
   ClaraSessionMessageAssistant,
   ClaraSessionMessage,
@@ -27,6 +30,7 @@ import { EmptySessionView } from '@/components/chat/empty-session-view'
 import { MessageList } from '@/components/chat/message-list'
 import { PermissionPanel } from '@/components/chat/permission-panel'
 import { ComposerPanel } from '@/components/chat/composer-panel'
+import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
 import { SessionStatsBar } from '@/components/chat/session-stats-bar'
 import { MobileActionsRow } from '@/components/layout/mobile-actions'
 import { SidePanel } from '@/components/layout/side-panel'
@@ -36,7 +40,7 @@ import { useAgents, useModels } from '@/features/catalog/use-catalog'
 import { ComposerProvider, useComposer } from '@/features/chat/composer-provider'
 import { inboxDraftToMessage, mergeSessionMessages } from '@/features/chat/session-messages'
 import { buildTimeline } from '@/features/chat/timeline'
-import { useDiscardEmptyDraft } from '@/features/chat/use-discard-empty-draft'
+import { discardEmptyDraft, useDiscardEmptyDraft } from '@/features/chat/use-discard-empty-draft'
 import { estimateStepCost } from '@/features/cost/estimate'
 import { useCostDisplay } from '@/features/cost/use-cost-display'
 import {
@@ -73,6 +77,7 @@ import { useMarkSessionViewed } from '@/features/sessions/use-mark-session-viewe
 import { useSession } from '@/features/sessions/use-sessions'
 import { useStartSession, type ChatComposeState } from '@/features/sessions/use-start-session'
 import { useSessionWording } from '@/features/sessions/use-wording'
+import { useVerbosity } from '@/features/chat/use-verbosity'
 import { useCollapsedMessages } from '@/hooks/use-collapsed-messages'
 import { useKeybinds } from '@/hooks/use-keybinds'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -80,9 +85,8 @@ import { CHAT_PATH, SETTINGS_PROJECTS_PATH, settingsProjectPath } from '@/lib/ro
 import {
   readDraft,
   readLastWorkspace,
-  readShowInternal,
   readSidePanelTab,
-  saveShowInternal,
+  saveDraft,
   saveSidePanelTab,
   type SidePanelTab,
 } from '@/lib/storage'
@@ -101,7 +105,8 @@ function ChatPageContent() {
   const { projectId, sessionId } = useParams<{ projectId: string; sessionId: string }>()
   const navigate = useNavigate()
   const location = useLocation()
-  const { status } = useClaraConnection()
+  const queryClient = useQueryClient()
+  const { client, status } = useClaraConnection()
   const { singular, lowerSingular, lowerPlural } = useSessionWording()
   const inboxMonitor = useInboxMonitor()
   const { setTheme, resolvedTheme } = useTheme()
@@ -137,9 +142,18 @@ function ChatPageContent() {
   const inboxQuery = useSessionInbox(sessionId ?? '')
   const formsQuery = useSessionForms(sessionId ?? '')
   const busy = snapshot.status.type !== 'idle'
-  const [showInternal, setShowInternal] = useState(readShowInternal)
+  const { verbosity, setLevel: setVerbosityLevel } = useVerbosity()
   const [scrollToEndRequest, setScrollToEndRequest] = useState(0)
-  const { open: openComposer, draftState, lastSent, beginEdit, endEdit } = useComposer()
+  const {
+    open: openComposer,
+    draftState,
+    lastSent,
+    draftFor,
+    setDraft,
+    closeTab,
+    beginEdit,
+    endEdit,
+  } = useComposer()
   const storedHasLocalDraft = useMemo(
     () => (sessionId ? readDraft(sessionId).trim().length > 0 : false),
     [sessionId]
@@ -173,11 +187,11 @@ function ChatPageContent() {
   const timeline = useMemo(
     () =>
       buildTimeline(allMessages, {
-        showInternal,
+        verbosity,
         streaming: busy,
         estimateCost: costSource === 'estimated' ? estimateMessageCost : undefined,
       }),
-    [allMessages, busy, costSource, estimateMessageCost, showInternal]
+    [allMessages, busy, costSource, estimateMessageCost, verbosity]
   )
   const timelineMessages = useMemo(
     () => timeline.flatMap((item) => (item.type === 'message' ? [item.message] : [])),
@@ -383,6 +397,40 @@ function ChatPageContent() {
     clearComposeState()
   }, [clearComposeState, composeState, location.key, openComposer, projectId, sessionId])
 
+  const switchDraftWorkspace = useCallback(
+    async (
+      source: ClaraSession,
+      targetWorkspace: ClaraProjectWorkspace,
+      selection: HarnessModelSelection
+    ) => {
+      const draft = draftFor(source.id) ?? { text: readDraft(source.id), files: [] }
+      const created = await startSession(targetWorkspace, {
+        projectID: source.projectID && source.projectID !== 'global' ? source.projectID : projectId,
+        model: { id: selection.modelID, providerID: selection.providerID },
+        draftText: draft.text,
+        draftFiles: draft.files,
+      })
+      if (!created) {
+        toast.error('Could not switch harness', {
+          description: 'The draft is unchanged. Try again.',
+        })
+        return
+      }
+
+      saveDraft(source.id, '')
+      setDraft(source.id, { text: '', files: [] })
+      // The route owns the current tab until navigation settles, so close it on
+      // the next task after the replacement session becomes current.
+      window.setTimeout(() => closeTab(source.id), 0)
+      if (!client) return
+      const discarded = await discardEmptyDraft(client, source.id, () => true)
+      if (discarded === 'deleted') {
+        void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+      }
+    },
+    [client, closeTab, draftFor, projectId, queryClient, setDraft, startSession]
+  )
+
   const advanceInbox = useCallback(() => {
     if (inboxMonitor.active) inboxMonitor.advance(sessionId)
   }, [inboxMonitor, sessionId])
@@ -428,16 +476,8 @@ function ChatPageContent() {
   }, [advanceInbox, canRetract, lastSent, sessionId, undoMessage])
 
   useEffect(() => {
-    saveShowInternal(showInternal)
-  }, [showInternal])
-
-  useEffect(() => {
     saveSidePanelTab(panelTab)
   }, [panelTab])
-
-  const toggleInternal = useCallback(() => {
-    setShowInternal((value) => !value)
-  }, [])
 
   const togglePanel = useCallback(() => {
     if (infoOpen) {
@@ -575,8 +615,8 @@ function ChatPageContent() {
                   allCollapsed={allCollapsed}
                   canToggleAll={canToggleAll}
                   onToggleAll={toggleAll}
-                  showInternal={showInternal}
-                  onToggleInternal={toggleInternal}
+                  verbosity={verbosity}
+                  onSetVerbosity={setVerbosityLevel}
                   onStopped={handleStopped}
                 />
                 <SessionStatsBar session={session} snapshot={snapshot} harnessID={harnessID} />
@@ -590,6 +630,7 @@ function ChatPageContent() {
                   directory={directory}
                   harnessID={harnessID}
                   messages={allMessages}
+                  verbosity={verbosity}
                 />
 
                 {messagesPending ? (
@@ -625,7 +666,7 @@ function ChatPageContent() {
                     items={timeline}
                     scrollToEndRequest={scrollToEndRequest}
                     streaming={busy}
-                    showInternal={showInternal}
+                    verbosity={verbosity}
                     revision={snapshot.revision}
                     historyRevision={snapshot.historyRevision}
                     collapsedIDs={collapsedIDs}
@@ -645,7 +686,11 @@ function ChatPageContent() {
               </>
             )}
 
-            <ComposerPanel harnessID={harnessID} onDone={handleComposerDone} />
+            <ComposerPanel
+              harnessID={harnessID}
+              onDone={handleComposerDone}
+              onSwitchDraftWorkspace={switchDraftWorkspace}
+            />
           </div>
         </div>
 

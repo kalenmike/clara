@@ -1,4 +1,4 @@
-import type { ClaraHarnessConnection, ClaraModel } from '@clara/api-contract'
+import type { ClaraHarnessConnection, ClaraModel, ClaraProjectWorkspace } from '@clara/api-contract'
 import { HARNESS_KINDS, harnessHostSummary, type HarnessKind } from '@clara/shared-types'
 import {
   hiddenModelsFor,
@@ -28,6 +28,41 @@ type HarnessKindOption = {
 export function adapterLabel(harness: ClaraHarnessConnection): string {
   const host = harnessHostSummary(harness.host)
   return [harness.label, host].filter(Boolean).join(' · ')
+}
+
+/**
+ * Connections whose adapters can open the given workspaces. A paired harness
+ * that went offline still gets a synthetic connection so the picker can show
+ * the workspace instead of dropping it.
+ */
+export function harnessConnectionsForWorkspaces(
+  workspaces: readonly ClaraProjectWorkspace[],
+  harnesses: readonly ClaraHarnessConnection[]
+): ClaraHarnessConnection[] {
+  const known = new Map(harnesses.map((harness) => [harness.harnessID, harness]))
+  const allowed = new Set(workspaces.map((workspace) => workspace.harnessID))
+  const connections: ClaraHarnessConnection[] = []
+
+  for (const workspace of workspaces) {
+    const existing = known.get(workspace.harnessID)
+    if (existing) {
+      if (!connections.some((connection) => connection.harnessID === existing.harnessID)) {
+        connections.push(existing)
+      }
+      continue
+    }
+    if (connections.some((connection) => connection.harnessID === workspace.harnessID)) continue
+    connections.push({
+      harnessID: workspace.harnessID,
+      kind: workspace.harnessKind,
+      label: workspace.harnessLabel,
+      online: workspace.online,
+      capabilities: {},
+      ...(workspace.harnessHost ? { host: workspace.harnessHost } : {}),
+    })
+  }
+
+  return connections.filter((connection) => allowed.has(connection.harnessID))
 }
 
 export function harnessModelSearchValue(option: HarnessModelOption): string {

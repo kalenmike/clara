@@ -11,6 +11,7 @@ import {
 } from '@clara/ui/components/collapsible'
 import { Markdown } from '@/components/chat/markdown'
 import { findPermissionThinking } from '@/features/chat/permission-thinking'
+import type { Verbosity } from '@/features/chat/verbosity'
 import { usePendingPermissions, useReplyPermission } from '@/features/chat/use-permissions'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -19,12 +20,14 @@ export function PermissionPanel({
   directory,
   harnessID,
   messages,
+  verbosity,
 }: {
   sessionID: string
   directory: string | undefined
   /** The session's harness, so approvals are read from the right one. */
   harnessID?: string
   messages: ClaraSessionMessage[]
+  verbosity: Verbosity
 }) {
   const permissionsQuery = usePendingPermissions(directory, harnessID)
   const reply = useReplyPermission()
@@ -61,7 +64,7 @@ export function PermissionPanel({
               </code>
             ))}
           </div>
-          <PermissionThinking request={request} messages={messages} />
+          {verbosity.activity && <PermissionThinking request={request} messages={messages} />}
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
               size="sm"

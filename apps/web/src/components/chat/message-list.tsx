@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { ClaraSessionMessage } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
+import { Separator } from '@clara/ui/components/separator'
 import { HiddenActivityRow } from '@/components/chat/hidden-activity-row'
 import { MessageItem } from '@/components/chat/message-item'
 import { SystemEventRow } from '@/components/chat/system-event-row'
 import { stepMessageIndex, type MessageStepDirection } from '@/features/chat/message-navigation'
+import { useMessageNavSlot } from '@/features/chat/message-nav-slot'
 import { canForwardMessage } from '@/features/sessions/forward'
 import type { TimelineItem } from '@/features/chat/timeline'
+import type { Verbosity } from '@/features/chat/verbosity'
 import { cn } from '@clara/ui/lib/utils'
 
 /** A second press inside this window turns a step into an edge jump. */
@@ -18,7 +22,7 @@ export function MessageList({
   sessionID,
   items,
   streaming,
-  showInternal,
+  verbosity,
   revision,
   historyRevision,
   collapsedIDs,
@@ -38,7 +42,7 @@ export function MessageList({
   sessionID: string
   items: TimelineItem[]
   streaming: boolean
-  showInternal: boolean
+  verbosity: Verbosity
   revision: number
   historyRevision: number
   collapsedIDs: ReadonlySet<string>
@@ -56,6 +60,7 @@ export function MessageList({
   actionsDisabled: boolean
 }) {
   const parentRef = useRef<HTMLDivElement>(null)
+  const navSlot = useMessageNavSlot()
   const [atBottom, setAtBottom] = useState(true)
   const [showJump, setShowJump] = useState(false)
   const [showUp, setShowUp] = useState(false)
@@ -325,7 +330,7 @@ export function MessageList({
                   <MessageItem
                     message={entry.message}
                     streaming={streaming && item.index === lastMessageIndex}
-                    showInternal={showInternal}
+                    verbosity={verbosity}
                     usageSummary={entry.usageSummary}
                     displayCost={entry.displayCost}
                     collapsed={collapsedIDs.has(entry.message.id)}
@@ -366,40 +371,37 @@ export function MessageList({
         </div>
       </div>
 
-      <div className="absolute bottom-4 left-4 z-20 flex flex-col items-center gap-2 md:bottom-16 max-md:left-5">
-        <Button
-          type="button"
-          size="icon"
-          variant="secondary"
-          onClick={() => handleStepPress('up')}
-          disabled={!showUp}
-          aria-hidden={!showUp}
-          title="Previous message (double-tap for the top)"
-          className={cn(
-            'size-8 touch-manipulation rounded-full shadow-md transition-opacity max-md:size-11',
-            showUp ? 'opacity-100' : 'pointer-events-none opacity-0'
-          )}
-        >
-          <ArrowUp className="size-4 max-md:size-5" />
-          <span className="sr-only">Scroll to previous message; double-tap for the top</span>
-        </Button>
-        <Button
-          type="button"
-          size="icon"
-          variant="secondary"
-          onClick={() => handleStepPress('down')}
-          disabled={!showJump}
-          aria-hidden={!showJump}
-          title="Next message (double-tap for the bottom)"
-          className={cn(
-            'size-8 touch-manipulation rounded-full shadow-md transition-opacity max-md:size-11',
-            showJump ? 'opacity-100' : 'pointer-events-none opacity-0'
-          )}
-        >
-          <ArrowDown className="size-4 max-md:size-5" />
-          <span className="sr-only">Scroll to next message; double-tap for the bottom</span>
-        </Button>
-      </div>
+      {navSlot?.node &&
+        createPortal(
+          <div role="group" aria-label="Message navigation" className="flex items-center">
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              onClick={() => handleStepPress('up')}
+              disabled={!showUp}
+              title="Previous message (double-tap for the top)"
+              className="max-md:size-11"
+            >
+              <ArrowUp className="size-3.5 max-md:size-5" />
+              <span className="sr-only">Scroll to previous message; double-tap for the top</span>
+            </Button>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              onClick={() => handleStepPress('down')}
+              disabled={!showJump}
+              title="Next message (double-tap for the bottom)"
+              className="max-md:size-11"
+            >
+              <ArrowDown className="size-3.5 max-md:size-5" />
+              <span className="sr-only">Scroll to next message; double-tap for the bottom</span>
+            </Button>
+            <Separator orientation="vertical" className="mx-1 h-4 max-md:h-5" />
+          </div>,
+          navSlot.node
+        )}
     </div>
   )
 }
