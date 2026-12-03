@@ -1,8 +1,15 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArchiveRestore,
-  AtSign,
   BookOpen,
   Bot,
   Check,
@@ -144,6 +151,7 @@ export function Composer({
   const [modelOpen, setModelOpen] = useState(false)
   const [agentOpen, setAgentOpen] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textRef = useRef(text)
   const sendRef = useRef(false)
@@ -335,6 +343,52 @@ export function Composer({
     const frame = requestAnimationFrame(() => textareaRef.current?.focus())
     return () => cancelAnimationFrame(frame)
   }, [focusSignal])
+
+  /**
+   * The editor grows with its content so the composer's scroll area is the
+   * only vertical scroller. A fixed-height flex child would scroll internally
+   * while the scroll area around it also overflowed, showing two scrollbars.
+   * Measure from zero rather than auto: with flex-grow, auto measures the
+   * grown box and would keep the editor tall after the composer shrinks.
+   */
+  const resizeEditor = useCallback(() => {
+    const editor = textareaRef.current
+    if (!editor) return
+    const scroller = scrollRef.current
+    const previousTop = scroller?.scrollTop ?? 0
+    const wasAtBottom = scroller
+      ? scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 2
+      : false
+    editor.style.height = '0px'
+    editor.style.height = `${editor.scrollHeight}px`
+    if (scroller) {
+      // Measuring briefly collapses the editor, so keep the reader in place
+      // unless they were already following the newest lines.
+      scroller.scrollTop = wasAtBottom ? scroller.scrollHeight : previousTop
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    resizeEditor()
+  }, [resizeEditor, text])
+
+  useEffect(() => {
+    window.addEventListener('resize', resizeEditor)
+    return () => window.removeEventListener('resize', resizeEditor)
+  }, [resizeEditor])
+
+  useEffect(() => {
+    const scroller = scrollRef.current
+    if (!scroller || typeof ResizeObserver === 'undefined') return
+    let width = scroller.clientWidth
+    const observer = new ResizeObserver(() => {
+      if (scroller.clientWidth === width) return
+      width = scroller.clientWidth
+      resizeEditor()
+    })
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [resizeEditor])
 
   const selectItem = (item: MenuItem) => {
     if (!token) return
@@ -765,17 +819,6 @@ export function Composer({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
-        <span className="text-xs text-muted-foreground">To</span>
-        <ModelPicker
-          session={session}
-          harnessID={harnessID}
-          open={modelOpen}
-          onOpenChange={setModelOpen}
-        />
-        <VariantPicker session={session} harnessID={harnessID} />
-      </div>
-
       <div className="relative flex min-h-0 flex-1 flex-col">
         {items.length > 0 && !dismissed && (
           <div className="absolute inset-x-2 bottom-2 z-20 max-h-56 overflow-y-auto rounded-xl border bg-popover shadow-xl">
@@ -812,7 +855,10 @@ export function Composer({
           </div>
         )}
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+        <div
+          ref={scrollRef}
+          className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain"
+        >
           <ComposerRequestList
             forms={forms}
             selection={activeSelection}
@@ -864,12 +910,12 @@ export function Composer({
                 : 'Write your reply…  / commands   @ files'
             }
             disabled={disabled}
-            className="min-h-24 flex-1 resize-none bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted-foreground disabled:opacity-60 md:text-sm"
+            className="min-h-24 w-full shrink-0 grow basis-auto resize-none overflow-y-hidden bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted-foreground disabled:opacity-60 md:text-sm"
           />
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1 border-t px-2 py-2 max-md:gap-0.5 max-md:px-3 max-md:pb-3">
+      <div className="flex shrink-0 items-center gap-0.5 border-t px-2 py-2 max-md:pb-3 md:gap-1">
         <input
           ref={fileInputRef}
           type="file"
@@ -886,43 +932,24 @@ export function Composer({
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="max-md:size-11"
+              className="size-10 md:size-7"
               onClick={() => fileInputRef.current?.click()}
             >
-              <Paperclip className="size-3.5 max-md:size-5" />
+              <Paperclip className="size-4 md:size-3.5" />
               <span className="sr-only">Attach file</span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>Attach file</TooltipContent>
         </Tooltip>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-7 gap-1 px-1.5 text-[10px] text-muted-foreground max-md:h-11 max-sm:w-11"
-          onClick={() => {
-            setText((current) => `${current}/`)
-            textareaRef.current?.focus()
-          }}
-        >
-          <Slash className="size-3 max-md:size-5" />{' '}
-          <span className="hidden sm:inline">commands</span>
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-7 gap-1 px-1.5 text-[10px] text-muted-foreground max-md:h-11 max-sm:w-11"
-          onClick={() => {
-            setText((current) => `${current}@`)
-            textareaRef.current?.focus()
-          }}
-        >
-          <AtSign className="size-3 max-md:size-5" />{' '}
-          <span className="hidden sm:inline">files</span>
-        </Button>
 
-        <div className="ml-auto flex items-center gap-1 max-md:gap-0.5">
+        <div className="ml-auto flex min-w-0 items-center gap-0.5 md:gap-1">
+          <ModelPicker
+            session={session}
+            harnessID={harnessID}
+            open={modelOpen}
+            onOpenChange={setModelOpen}
+          />
+          <VariantPicker session={session} harnessID={harnessID} />
           <AgentPicker
             session={session}
             harnessID={harnessID}
@@ -937,16 +964,16 @@ export function Composer({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-8 gap-1 max-md:h-11"
+                  className="h-10 w-10 justify-center gap-0 px-0 sm:h-8 sm:w-auto sm:gap-1 sm:px-2.5"
                   onClick={skipQuestion}
                   disabled={pending}
                 >
                   {rejectForm.isPending ? (
-                    <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent max-md:size-5" />
+                    <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent sm:size-3.5" />
                   ) : (
-                    <SkipForward className="size-3.5 max-md:size-4" />
+                    <SkipForward className="size-4 sm:size-3.5" />
                   )}
-                  Skip
+                  <span className="max-md:sr-only">Skip</span>
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Skip this question</TooltipContent>
@@ -959,16 +986,19 @@ export function Composer({
                 <Button
                   type="button"
                   size="sm"
-                  className={cn('h-8 gap-1 max-md:h-11', actions.length > 0 && 'rounded-r-none')}
+                  className={cn(
+                    'h-10 w-10 justify-center gap-0 px-0 sm:h-8 sm:w-auto sm:gap-1 sm:px-2.5',
+                    actions.length > 0 && 'rounded-r-none'
+                  )}
                   onClick={submit}
                   disabled={!canSend}
                 >
                   {sendPending ? (
-                    <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent max-md:size-5" />
+                    <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent sm:size-3.5" />
                   ) : (
-                    <Send className="size-3.5 max-md:size-4" />
+                    <Send className="size-4 sm:size-3.5" />
                   )}
-                  Send
+                  <span className="max-md:sr-only">Send</span>
                 </Button>
               </TooltipTrigger>
               <TooltipContent>{sendHint}</TooltipContent>
@@ -982,10 +1012,10 @@ export function Composer({
                       <Button
                         type="button"
                         size="icon-sm"
-                        className="h-8 rounded-l-none border-l border-primary-foreground/25 max-md:size-11"
+                        className="size-10 rounded-l-none border-l border-primary-foreground/25 sm:h-8 sm:w-7"
                         disabled={pending}
                       >
-                        <ChevronDown className="size-3.5 max-md:size-5" />
+                        <ChevronDown className="size-5 sm:size-3.5" />
                         <span className="sr-only">Message options</span>
                       </Button>
                     </DropdownMenuTrigger>
