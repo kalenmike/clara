@@ -5,10 +5,10 @@ import {
   ChevronRight,
   CircleAlert,
   FileText,
+  Info,
+  RefreshCw,
   Sparkles,
   Terminal,
-  User,
-  Zap,
 } from 'lucide-react'
 import type {
   ClaraSessionMessageAssistant,
@@ -16,7 +16,6 @@ import type {
   ClaraSessionMessageShell,
 } from '@clara/api-contract'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
-import { Avatar, AvatarFallback } from '@clara/ui/components/avatar'
 import { Badge } from '@clara/ui/components/badge'
 import {
   Collapsible,
@@ -25,26 +24,16 @@ import {
 } from '@clara/ui/components/collapsible'
 import { Markdown } from '@/components/chat/markdown'
 import { MarkdownSelectionProvider } from '@/components/chat/markdown-selection'
-import { MessageActions } from '@/components/chat/message-actions'
+import { MessageAvatar, MessageRow, type MessageItemActions } from '@/components/chat/message-row'
+import { SystemRow } from '@/components/chat/system-event-row'
 import { ToolCard } from '@/components/chat/tool-card'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
+import { firstLine } from '@/features/chat/message-preview'
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
 import { formatUsageSummary, type UsageSummary } from '@/features/chat/usage-summary'
 import type { DisplayCost } from '@/features/cost/estimate'
-import { formatCost, formatDateTime, formatRelativeTime, formatTokens } from '@/lib/format'
+import { formatCost, formatTokens } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
-
-export type MessageItemActions = {
-  onFork: () => void
-  onForward: () => void
-  onSelect?: () => void
-  onForwardSelection?: (text: string) => void
-  canFork: boolean
-  canForward: boolean
-  canSelect?: boolean
-  selecting?: boolean
-  disabled?: boolean
-}
 
 export function MessageItem({
   message,
@@ -91,22 +80,46 @@ export function MessageItem({
     case 'shell':
       return <ShellMessage message={message} collapsed={collapsed} onToggle={onToggle} />
     case 'synthetic':
-      return <Note>{message.text}</Note>
+      return (
+        <SystemRow
+          title="Announcement"
+          icon={Info}
+          tone="muted"
+          time={message.time.created}
+          message={message.text}
+        />
+      )
     case 'skill':
       return (
-        <Note>
-          <Sparkles className="size-3" />
-          Skill <span className="min-w-0 break-words font-medium">{message.name}</span> activated
-        </Note>
+        <SystemRow
+          title="Skill"
+          icon={Sparkles}
+          tone="accent"
+          time={message.time.created}
+          message={`Skill ${message.name} activated`}
+        />
       )
     case 'model-switched':
       return (
-        <Note>
-          Model switched to <span className="min-w-0 break-words">{message.model.id}</span>
-        </Note>
+        <SystemRow
+          title="Model"
+          icon={Bot}
+          tone="muted"
+          time={message.time.created}
+          message={`Model switched to ${message.model.id}`}
+        />
       )
     case 'compaction':
-      return <Note>Context compaction {message.status}</Note>
+      return (
+        <SystemRow
+          title="Compaction"
+          icon={RefreshCw}
+          tone="muted"
+          time={message.time.created}
+          message={`Context compaction ${message.status}`}
+          detail={message.status !== 'failed' ? message.summary : undefined}
+        />
+      )
     case 'agent-switched':
     case 'system':
     case 'idle':
@@ -114,116 +127,6 @@ export function MessageItem({
     default:
       return null
   }
-}
-
-function MessageRow({
-  role,
-  sender,
-  senderSuffix,
-  timestamp,
-  meta,
-  collapsed,
-  preview,
-  actions,
-  onToggle,
-  children,
-}: {
-  role: 'user' | 'agent' | 'automation'
-  sender: string
-  senderSuffix?: React.ReactNode
-  timestamp: number
-  meta?: string
-  collapsed: boolean
-  preview: string
-  actions?: MessageItemActions
-  onToggle?: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <Collapsible
-      open={!collapsed}
-      onOpenChange={(open) => {
-        if (open === collapsed) onToggle?.()
-      }}
-    >
-      <article className="group/row relative px-2 py-1 sm:px-4">
-        <div className="min-w-0">
-          <CollapsibleTrigger asChild>
-            <button
-              type="button"
-              aria-label={collapsed ? `Expand ${sender} message` : `Collapse ${sender} message`}
-              className={cn(
-                // A button sizes to its content even when it is a flex
-                // container, so ask for the row explicitly; otherwise the
-                // header and the collapsed hover tint shrink-wrap short
-                // messages.
-                'flex w-full min-w-0 flex-col gap-1.5 rounded-lg py-3 pr-12 pl-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:pr-9',
-                collapsed && 'hover:bg-accent/40'
-              )}
-            >
-              <div className="flex w-full items-start gap-3">
-                <MessageAvatar role={role} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <span className="truncate text-sm font-medium">{sender}</span>
-                    {senderSuffix}
-                  </div>
-                  <time
-                    className="text-xs text-muted-foreground"
-                    dateTime={new Date(timestamp).toISOString()}
-                  >
-                    {formatDateTime(timestamp)} ({formatRelativeTime(timestamp)})
-                  </time>
-                </div>
-                <ChevronRight
-                  aria-hidden="true"
-                  className={cn(
-                    'mt-1 size-4 shrink-0 text-muted-foreground transition-transform',
-                    !collapsed && 'rotate-90'
-                  )}
-                />
-              </div>
-
-              {collapsed && preview ? (
-                <p className="w-full truncate pl-12 text-xs text-muted-foreground">{preview}</p>
-              ) : null}
-            </button>
-          </CollapsibleTrigger>
-
-          <CollapsibleContent>
-            <div className="pr-2 pb-3 pl-14 text-sm leading-relaxed">{children}</div>
-
-            {meta ? (
-              <div className="pr-2 pb-3 pl-14 text-[11px] text-muted-foreground">{meta}</div>
-            ) : null}
-          </CollapsibleContent>
-        </div>
-
-        {actions ? <MessageActions {...actions} /> : null}
-      </article>
-    </Collapsible>
-  )
-}
-
-function MessageAvatar({ role }: { role: 'user' | 'agent' | 'automation' }) {
-  return (
-    <Avatar aria-hidden="true" className="size-9">
-      <AvatarFallback
-        className={cn(
-          'font-medium',
-          role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'
-        )}
-      >
-        {role === 'user' ? (
-          <User className="size-4" aria-hidden="true" />
-        ) : role === 'automation' ? (
-          <Zap className="size-4" aria-hidden="true" />
-        ) : (
-          <Bot className="size-4" aria-hidden="true" />
-        )}
-      </AvatarFallback>
-    </Avatar>
-  )
 }
 
 function UserMessage({
@@ -241,7 +144,7 @@ function UserMessage({
 
   return (
     <MessageRow
-      role={automation ? 'automation' : 'user'}
+      avatar={<MessageAvatar role={automation ? 'automation' : 'user'} />}
       sender={automation ? 'Automation' : 'User'}
       timestamp={message.time.created}
       collapsed={collapsed}
@@ -331,7 +234,7 @@ function AssistantMessage({
 
   return (
     <MessageRow
-      role="agent"
+      avatar={<MessageAvatar role="agent" />}
       sender={message.model.id}
       senderSuffix={
         message.agent ? (
@@ -456,11 +359,6 @@ function assistantPreview(message: ClaraSessionMessageAssistant, showInternal: b
   return ''
 }
 
-function firstLine(text: string): string {
-  const line = text.split('\n').find((value) => value.trim().length > 0)
-  return line?.trim() ?? ''
-}
-
 /** The part index used by the inspector: text parts only, in render order. */
 function textPartIndex(message: ClaraSessionMessageAssistant, index: number): number {
   let count = 0
@@ -492,7 +390,7 @@ function ShellMessage({
 }) {
   return (
     <MessageRow
-      role="agent"
+      avatar={<MessageAvatar role="agent" />}
       sender="Shell"
       timestamp={message.time.created}
       collapsed={collapsed}
@@ -512,13 +410,5 @@ function ShellMessage({
         )}
       </div>
     </MessageRow>
-  )
-}
-
-function Note({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="px-4 py-3 text-xs italic text-muted-foreground sm:px-6">
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5 break-words">{children}</div>
-    </div>
   )
 }

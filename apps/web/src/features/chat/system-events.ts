@@ -16,16 +16,24 @@ export type SystemEventKind =
   | 'system-reminder'
 
 const SYSTEM_REMINDER_TAG = /<system-reminder>([\s\S]*?)<\/system-reminder>/gi
-const SYSTEM_REMINDER_LABEL = 'System Reminder'
 
 export type SystemEvent = {
   id: string
   kind: SystemEventKind
-  label: string
-  /** Short inline context shown beside the label, such as a path. */
-  context?: string
+  /** Short category shown where a message row shows its sender. */
+  title: string
+  /** Full message; the row previews its first line. */
+  message: string
+  /** Extra content revealed when the row expands. */
   detail?: string
   time: number
+}
+
+const CLARA_TITLES: Record<ClaraEventKind, string> = {
+  'plan-request': 'Plan',
+  'plan-update': 'Plan',
+  'build-start': 'Confirmation',
+  'draft-start': 'Confirmation',
 }
 
 const CLARA_LABELS: Record<ClaraEventKind, string> = {
@@ -57,7 +65,8 @@ export function readClaraEvent(message: ClaraSessionMessageSynthetic): SystemEve
   return {
     id: message.id,
     kind,
-    label: message.description?.trim() || CLARA_LABELS[kind],
+    title: CLARA_TITLES[kind],
+    message: message.description?.trim() || CLARA_LABELS[kind],
     detail,
     time: message.time.created,
   }
@@ -68,11 +77,12 @@ export function readClaraEvent(message: ClaraSessionMessageSynthetic): SystemEve
  * it as a system row so the switch reads as a transcript event, not a prompt.
  */
 export function locationEvent(message: ClaraSessionMessageLocationSwitched): SystemEvent {
+  const path = message.subpath?.trim() || message.location.directory
   return {
     id: message.id,
     kind: 'location-switched',
-    label: 'Location switched',
-    context: message.subpath?.trim() || message.location.directory,
+    title: 'Navigation',
+    message: `Location changed to ${path}`,
     time: message.time.created,
   }
 }
@@ -89,8 +99,8 @@ export function readSystemReminder(message: ClaraSessionMessageSynthetic): Syste
   return {
     id: message.id,
     kind: 'system-reminder',
-    label: SYSTEM_REMINDER_LABEL,
-    detail,
+    title: 'Announcement',
+    message: detail,
     time: message.time.created,
   }
 }

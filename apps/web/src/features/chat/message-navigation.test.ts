@@ -14,7 +14,13 @@ function event(key: string): TimelineItem {
   return {
     type: 'event',
     key,
-    event: { id: key, kind: 'plan-request', label: 'Requested a plan', time: 1 },
+    event: {
+      id: key,
+      kind: 'plan-request',
+      title: 'Plan',
+      message: 'Requested a plan',
+      time: 1,
+    },
   }
 }
 

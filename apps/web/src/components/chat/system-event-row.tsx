@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import {
-  ChevronRight,
   CircleHelp,
   CircleSlash,
   FolderSymlink,
@@ -9,101 +8,92 @@ import {
   ListTodo,
   Play,
   RefreshCw,
+  type LucideIcon,
 } from 'lucide-react'
+import { Avatar, AvatarFallback } from '@clara/ui/components/avatar'
+import { MessageRow } from '@/components/chat/message-row'
+import { firstLine } from '@/features/chat/message-preview'
 import type { SystemEvent, SystemEventKind } from '@/features/chat/system-events'
-import { formatDateTime, formatRelativeTime, truncatePathStart } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
+
+/** The tinted avatar background used by a system row. */
+export type SystemTone = 'info' | 'success' | 'warning' | 'accent' | 'muted'
+
+const TONE_CLASSES: Record<SystemTone, string> = {
+  info: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+  success: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  accent: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
+  muted: 'bg-muted text-muted-foreground',
+}
 
 /**
  * A system row is a part of the transcript that did not come from a person
- * typing. It reads as a divider rather than a chat bubble.
+ * typing. It shares the message row's avatar, header, timestamp, preview, and
+ * fold behavior, but shows a category instead of a sender.
  */
-export function SystemEventRow({ event }: { event: SystemEvent }) {
+export function SystemRow({
+  title,
+  icon,
+  tone,
+  time,
+  message,
+  detail,
+}: {
+  title: string
+  icon: LucideIcon
+  tone: SystemTone
+  time: number
+  message: string
+  detail?: string
+}) {
   const [open, setOpen] = useState(false)
-  const Icon = iconFor(event.kind)
-  const detail = event.detail?.trim()
-  const context = event.context?.trim()
-  const content = (
-    <>
-      <Icon className={cn('size-3 shrink-0', colorFor(event.kind))} aria-hidden="true" />
-      <span className="min-w-0 truncate font-medium text-foreground/75">
-        {event.label}
-        {context ? '.' : ''}
-      </span>
-      {context ? <ContextPath value={context} /> : null}
-      <span className="text-muted-foreground/50" aria-hidden="true">
-        ·
-      </span>
-      <time
-        className="shrink-0"
-        dateTime={new Date(event.time).toISOString()}
-        title={formatDateTime(event.time)}
-      >
-        {formatRelativeTime(event.time)}
-      </time>
+  const preview = firstLine(message)
+  const lines = message.split('\n').filter((line) => line.trim().length > 0)
+  const hasMore = Boolean(detail) || lines.length > 1 || message.length > 96
+
+  return (
+    <MessageRow
+      avatar={<SystemAvatar icon={icon} tone={tone} />}
+      sender={title}
+      timestamp={time}
+      collapsed={!hasMore || !open}
+      preview={preview}
+      collapsible={hasMore}
+      onToggle={() => setOpen((value) => !value)}
+    >
+      <p className="break-words whitespace-pre-wrap">{message}</p>
       {detail ? (
-        <ChevronRight
-          aria-hidden="true"
-          className={cn('size-3 shrink-0 transition-transform', open && 'rotate-90')}
-        />
+        <p className="mt-2 break-words whitespace-pre-wrap text-muted-foreground">{detail}</p>
       ) : null}
-    </>
-  )
-
-  return (
-    <div className="px-3 py-2 sm:px-6">
-      <div className="flex items-center gap-2">
-        <span className="h-px flex-1 bg-border/60" aria-hidden="true" />
-        {detail ? (
-          <button
-            type="button"
-            onClick={() => setOpen((value) => !value)}
-            aria-expanded={open}
-            className="flex max-w-[min(34rem,80%)] items-center gap-1.5 rounded-full border bg-muted/30 px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-9"
-          >
-            {content}
-          </button>
-        ) : (
-          <div className="flex max-w-[min(34rem,80%)] items-center gap-1.5 rounded-full border bg-muted/30 px-2.5 py-1 text-[11px] text-muted-foreground">
-            {content}
-          </div>
-        )}
-        <span className="h-px flex-1 bg-border/60" aria-hidden="true" />
-      </div>
-
-      {detail && open ? (
-        <div className="mx-auto mt-2 max-h-64 max-w-xl overflow-auto whitespace-pre-wrap break-words rounded-lg border bg-muted/20 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-          {detail}
-        </div>
-      ) : null}
-    </div>
+    </MessageRow>
   )
 }
 
-/**
- * A long path keeps its final directory in view. Only the leading part
- * truncates, so the folder a session moved to never disappears.
- */
-function ContextPath({ value }: { value: string }) {
-  const truncated = truncatePathStart(value)
-  const cut = truncated.lastIndexOf('/')
-  const head = cut > 0 ? truncated.slice(0, cut) : ''
-  const tail = cut > 0 ? truncated.slice(cut + 1) : truncated
-
+export function SystemEventRow({ event }: { event: SystemEvent }) {
   return (
-    <span className="flex min-w-0 items-baseline" title={value}>
-      {head ? (
-        <>
-          <span className="min-w-0 truncate">{head}</span>
-          <span aria-hidden="true">/</span>
-        </>
-      ) : null}
-      <span className="shrink-0">{tail}</span>
-    </span>
+    <SystemRow
+      title={event.title}
+      icon={iconFor(event.kind)}
+      tone={toneFor(event.kind)}
+      time={event.time}
+      message={event.message}
+      detail={event.detail}
+    />
   )
 }
 
-function iconFor(kind: SystemEventKind) {
+function SystemAvatar({ icon: Icon, tone }: { icon: LucideIcon; tone: SystemTone }) {
+  return (
+    <Avatar aria-hidden="true" className="size-9">
+      <AvatarFallback className={cn('font-medium', TONE_CLASSES[tone])}>
+        <Icon className="size-4" aria-hidden="true" />
+      </AvatarFallback>
+    </Avatar>
+  )
+}
+
+function iconFor(kind: SystemEventKind): LucideIcon {
   switch (kind) {
     case 'plan-request':
       return ListTodo
@@ -126,22 +116,21 @@ function iconFor(kind: SystemEventKind) {
   }
 }
 
-function colorFor(kind: SystemEventKind): string {
+function toneFor(kind: SystemEventKind): SystemTone {
   switch (kind) {
     case 'build-start':
     case 'draft-start':
-      return 'text-emerald-500'
+      return 'success'
     case 'plan-request':
     case 'plan-update':
     case 'question-answer':
-      return 'text-sky-500'
+      return 'info'
     case 'location-switched':
-      return 'text-amber-500'
+      return 'warning'
     case 'question-dismissed':
-      return 'text-muted-foreground/60'
     case 'system-reminder':
-      return 'text-muted-foreground'
+      return 'muted'
     default:
-      return 'text-muted-foreground'
+      return 'muted'
   }
 }
