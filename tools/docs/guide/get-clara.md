@@ -102,14 +102,18 @@ obvious reachable address instead of loopback and marks the row with `*`.
 `clara status --json` is the machine-readable form for scripts. Colors and the
 spinner are disabled automatically when the output is not a terminal.
 
-Below the services, `clara status` lists every paired adapter, including
-adapters on other machines, with its version, platform, runtime, and state. A
-remote adapter shows its host, and a container adapter shows the container
-runtime. The adapter row also shows the machine runner's state and its workspace
-count, and the local shared runner is a `shared` row in the same table. A version
-that differs from the installed command carries the same yellow `*` marker.
-Workspace paths are not printed; use `clara runner status` or
-`clara runner status --json` when you need them.
+Below the services, `clara status` prints a device table and then an adapter
+table. The device table has one row per machine, with `DEVICE`, `RUNTIME`,
+`RUNNER`, `WORKSPACES`, `VERSION`, `PLATFORM`, `PID`, and `UPTIME`. `RUNNER` is
+`live`, `stale`, `stopped`, or `-`, and `WORKSPACES` is a count. A remote device
+is named by its hostname, and a container device shows the container runtime.
+The adapter table lists every paired adapter, including ones on other machines,
+with its state, version, platform, runtime, pid, and uptime; runner and workspace
+details stay on the device row. A version that differs from the installed command
+carries the same yellow `*` marker. Workspace paths are not printed; use
+`clara runner status` or `clara runner status --json` when you need them.
+`clara status --json` adds `devices`, `consumers`, `device`, and `hub` beside the
+existing fields.
 
 `clara stop` stops every service within a bounded window and names any service
 that refused to stop; run it again to retry the pids it kept. An interrupted
@@ -170,24 +174,44 @@ well. Adapter search, install, start, stop, logs, and upgrades remain local.
 
 ## Run scripts
 
-Scripts run in a runner on the machine that owns the workspace. The adapter
-daemon supervises one runner per machine there, serving every workspace, and
-the Clara command runs the runner for the hub host.
+Scripts run in one runner per device. The hub and the adapters on that machine
+share the runner, so an engine and an adapter installed side by side use the
+same process and serve every workspace either one needs.
+
+On the hub host, the Clara command manages the hub's consumer of that runner:
 
 ```bash
+clara runner start                      # enable the hub consumer
 clara runner start --workspace ~/src/clara
-clara runner status
+clara runner status [--workspace <path>] [--json]
 clara runner logs -f
-clara runner stop
+clara runner stop                       # disable the hub consumer
+clara runner stop --workspace ~/src/clara
 ```
 
-The runner connects to the local engine and executes pipeline scripts in the
-workspace you name. `clara runner status [--workspace <path>]` groups the
-runners the engine currently knows about by process, live or stale, including
-the machine runner an adapter daemon supervises. A harness machine without the
-Clara command uses `clara-adapter-<kind> runner status|start|stop`; there,
-`stop --workspace <path>` keeps that workspace stopped across reconciles, and
-`stop` without a workspace turns off automatic discovery.
+`start` needs a reachable engine. With no workspace it enables the hub consumer,
+which serves the engine workspace; with `--workspace` it also adds that
+workspace. It uses a running supervisor when one is up, and otherwise starts a
+detached manager; add `--foreground` to keep the manager in this terminal.
+`stop` with no workspace disables the hub consumer until the next `start`, while
+`stop --workspace` only stops serving that one workspace, and `start --workspace`
+brings it back. `status` shows the hub control, managers, the device child, live
+consumers, desired and disabled workspaces, the runner lock, and the log path;
+add `--json` for scripts. `logs` follows the device runner log.
+
+The runner serves the hub and every adapter on the machine. Stopping an adapter
+releases only its consumer: the runner keeps running while the hub or another
+adapter still needs it, and stops with the last one. The reverse holds too, so
+releasing the hub consumer leaves the runner up for any adapter that is still
+registered.
+
+An existing single-workspace setup carries over on first use: the old runner
+process is stopped, and the workspace it saved becomes an explicit hub
+workspace.
+
+A harness machine without the Clara command uses
+`clara-adapter-<kind> runner start|stop|status` to control that adapter's
+consumer of the same device runner.
 
 ## Update
 

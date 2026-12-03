@@ -1,4 +1,4 @@
-import { homedir } from 'node:os'
+import { runnerWorkspace } from '@clara/service-control'
 import type { ServiceName } from '../ports.ts'
 import { portFor, type Ports } from '../ports.ts'
 
@@ -20,12 +20,8 @@ export const STOP_ORDER: readonly ServiceName[] = ['web', 'hub', 'lab', 'engine'
  * workspace. A supervised service starts wherever the login service happens to
  * run it, so the supervisor pins the value instead.
  */
-function engineWorkspace(): string {
-  return (
-    process.env.CLARA_ENGINE_WORKSPACE?.trim() ||
-    process.env.CLARA_ORCHESTRATION_WORKSPACE?.trim() ||
-    homedir()
-  )
+export function engineWorkspace(env: NodeJS.ProcessEnv = process.env): string {
+  return runnerWorkspace(env)
 }
 
 export const SPECS: Record<ServiceName, ServiceSpec> = {

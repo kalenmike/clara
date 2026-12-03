@@ -134,3 +134,15 @@ export function workspace(): string {
   const configured = engineEnv('CLARA_ENGINE_WORKSPACE', 'CLARA_ORCHESTRATION_WORKSPACE')
   return resolve(configured || process.cwd())
 }
+
+/**
+ * The workspace shared by the hub host's engine and its hub runner. Unlike
+ * `workspace()`, this does not fall back to the caller's working directory:
+ * a supervised engine and the runner it feeds must agree even when they start
+ * from different places.
+ */
+export function runnerWorkspace(env: NodeJS.ProcessEnv = process.env): string {
+  return (
+    env.CLARA_ENGINE_WORKSPACE?.trim() || env.CLARA_ORCHESTRATION_WORKSPACE?.trim() || homedir()
+  )
+}
