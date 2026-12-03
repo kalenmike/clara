@@ -217,6 +217,13 @@ function respond(
   if (match && (input.method === 'PATCH' || input.method === 'DELETE')) {
     return new Response(null, { status: 204 })
   }
+  if (/^\/sessions\/[^/]+\/retract\/commit$/.test(input.path) && input.method === 'POST') {
+    return new Response(null, { status: 204 })
+  }
+  if (/^\/sessions\/[^/]+\/retract$/.test(input.path)) {
+    if (input.method === 'DELETE') return new Response(null, { status: 204 })
+    return json({ kind: 'reverted', revert: { messageID: 'm1' } })
+  }
   if (input.path === '/worktrees') {
     const projectID = search.get('projectID') ?? ''
     return json([{ directory: '/workspace/demo', strategy: `${harnessID}:${projectID}` }])
@@ -644,5 +651,38 @@ describe('multi-harness sessions and projects', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ 'harness-b-running': { type: 'running' } })
     expect(fake.requests.map((item) => item.harnessID)).toEqual(['harness-b'])
+  })
+
+  it('forwards retract, undo, and discard to the session harness', async () => {
+    const fake = fixture({
+      sessions: { 'harness-b:project-b': [session('s-b', 'project-b', 20)] },
+    })
+    const api = createTestApi(fake.harness)
+
+    const retracted = await api.fetch(
+      post('/v1/sessions/s-b/retract', { messageID: 'm1', files: false })
+    )
+    expect(retracted.status).toBe(200)
+    expect(await retracted.json()).toEqual({
+      kind: 'reverted',
+      revert: { messageID: 'm1' },
+    })
+    expect(fake.requests[0]).toMatchObject({
+      harnessID: 'harness-b',
+      method: 'POST',
+      path: '/sessions/s-b/retract',
+      body: { messageID: 'm1', files: false },
+    })
+
+    const undone = await api.fetch(request('/v1/sessions/s-b/retract', { method: 'DELETE' }))
+    expect(undone.status).toBe(204)
+    const discarded = await api.fetch(
+      request('/v1/sessions/s-b/retract/commit', { method: 'POST' })
+    )
+    expect(discarded.status).toBe(204)
+    expect(fake.requests.slice(1).map((item) => `${item.method} ${item.path}`)).toEqual([
+      'DELETE /sessions/s-b/retract',
+      'POST /sessions/s-b/retract/commit',
+    ])
   })
 })

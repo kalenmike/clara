@@ -12,6 +12,7 @@ import {
   claraSessionInterruptResponseSchema,
   claraSessionMessageSchema,
   claraSessionMessagesResponseSchema,
+  claraSessionRetractResultSchema,
   claraSessionSchema,
   claraSessionSignalsResponseSchema,
   type ClaraSession,
@@ -34,6 +35,7 @@ import {
   parseClaraSessionInterrupt,
   parseClaraSessionMessages,
   parseClaraSessionMessagesResponse,
+  parseClaraSessionRetract,
   parseClaraSessions,
 } from '../dto.ts'
 import { forwardResultTo, locationQuery, query } from '../harness.ts'
@@ -139,6 +141,13 @@ const moveBody = z
 const viewBody = z.object({ idle: z.number().optional() }).passthrough()
 
 const interruptBody = z.object({ resume: z.boolean().optional() }).passthrough()
+
+const retractBody = z
+  .object({
+    messageID: z.string().min(1),
+    files: z.boolean().optional(),
+  })
+  .passthrough()
 
 const compactBody = z
   .object({
@@ -658,6 +667,85 @@ export function registerSessionRoutes(
         true
       )
       return c.json(result)
+    }
+  )
+
+  app.post(
+    '/v1/sessions/:sessionID/retract',
+    describeRoute({
+      tags: ['sessions'],
+      operationId: 'retractSessionMessage',
+      summary: 'Stop a run and roll the session back to a message',
+      responses: responses(
+        jsonResponse(resolver(claraSessionRetractResultSchema), 'Retracted message')
+      ),
+    }),
+    validator('param', sessionParam),
+    validator('json', retractBody),
+    async (c) => {
+      const { sessionID } = c.req.valid('param')
+      const result = await forwardScopedDto(
+        deps,
+        resolveHarnessForSession(deps, sessionID),
+        {
+          method: 'POST',
+          path: `/sessions/${encodeURIComponent(sessionID)}/retract`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(c.req.valid('json')),
+        },
+        c.req.raw.signal,
+        parseClaraSessionRetract,
+        true
+      )
+      return c.json(result)
+    }
+  )
+
+  app.delete(
+    '/v1/sessions/:sessionID/retract',
+    describeRoute({
+      tags: ['sessions'],
+      operationId: 'unretractSessionMessage',
+      summary: 'Undo a staged message retraction',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', sessionParam),
+    async (c) => {
+      const { sessionID } = c.req.valid('param')
+      await forwardScopedResult(
+        deps,
+        resolveHarnessForSession(deps, sessionID),
+        {
+          method: 'DELETE',
+          path: `/sessions/${encodeURIComponent(sessionID)}/retract`,
+        },
+        c.req.raw.signal
+      )
+      return c.body(null, 204)
+    }
+  )
+
+  app.post(
+    '/v1/sessions/:sessionID/retract/commit',
+    describeRoute({
+      tags: ['sessions'],
+      operationId: 'commitSessionRetract',
+      summary: 'Discard the messages removed by a staged retraction',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', sessionParam),
+    async (c) => {
+      const { sessionID } = c.req.valid('param')
+      await forwardScopedResult(
+        deps,
+        resolveHarnessForSession(deps, sessionID),
+        {
+          method: 'POST',
+          path: `/sessions/${encodeURIComponent(sessionID)}/retract/commit`,
+        },
+        c.req.raw.signal
+      )
+      return c.body(null, 204)
     }
   )
 
