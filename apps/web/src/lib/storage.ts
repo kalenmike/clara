@@ -194,14 +194,6 @@ export function saveSidePanelTab(tab: SidePanelTab): void {
   window.localStorage.setItem('clara.sidePanelTab', tab)
 }
 
-export function readShowInternal(): boolean {
-  return window.localStorage.getItem('clara.internalMessages') === 'shown'
-}
-
-export function saveShowInternal(show: boolean): void {
-  window.localStorage.setItem('clara.internalMessages', show ? 'shown' : 'hidden')
-}
-
 export const MONITOR_INBOX_KEY = 'clara.monitorInbox'
 
 export function readInboxMonitor(): boolean {

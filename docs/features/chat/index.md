@@ -4,8 +4,8 @@
 
 The chat view is where people read and steer a harness session. It shows the
 conversation as an email-style thread, streams new output as it arrives, exposes
-tool activity behind an internal-output toggle, and pauses for approval when the
-agent needs permission. Prompt and reply text renders as GitHub-flavored
+tool activity behind a Verbosity menu, and pauses for approval when the agent
+needs permission. Prompt and reply text renders as GitHub-flavored
 Markdown, with single line breaks preserved in prompts; the composer stays plain
 text. Each message is a full-width, left-aligned row with a small avatar, the
 sender name, and a timestamp above the content.
@@ -22,23 +22,23 @@ sender name, and a timestamp above the content.
 
 1. Open a session from the sidebar or Settings → Projects. The app header hosts
    the title with a subtle-red stop button beside it during a run, busy or idle
-   state, agent, harness, internal-output toggle, collapse-all, more menu, and
-   side-panel toggle. An empty draft shows the New message view.
+   state, agent, harness, Verbosity, collapse-all, more menu, and side-panel
+   toggle. An empty draft shows the New message view.
 2. Clara opens the thread at its newest output, directly below the app header,
    usage bar, and any request panel, without visible scroll. The view then stays
    where the person leaves it.
 3. Type in the composer below the thread and press Enter. The prompt appears
    immediately and the header switches to busy.
-4. Assistant text streams in. Turn on internal output in the header to see
-   reasoning, tool calls, shell commands, and untagged system notices. Open the
-   **Terminal** tab in the right panel to watch commands separately.
+4. Assistant text streams in. Choose **Activity** or **Debug** in the header's
+   Verbosity menu to see reasoning, tool calls, shell commands, and notices. The
+   **Terminal** tab in the right panel watches commands separately.
 5. Tool calls appear as cards that expand to show input, output, duration, and
-   status when internal output is on.
+   status when **Activity** is on.
 6. Use the red stop button beside the session title to interrupt a run. Sending
    another message while the agent works steers the active run, or the
    composer's chevron menu sends it as queued for the next turn.
-7. Click a message header to fold it; the button in the top-right folds or opens
-   every message. The eye button beside it shows or hides internal output.
+7. Click a message header to fold it; the top-right button folds or opens every
+   message. The Verbosity menu beside it chooses detail levels.
 8. When the run is idle, read the usage bar below the header and choose **Done**
    or **Reopen** from the send menu. Prompts and questions pause the thread until
    answered; see [approvals.md](approvals.md).
@@ -49,47 +49,46 @@ sender name, and a timestamp above the content.
    loaded on open and refetched on idle to reconcile. Unknown event types are
    ignored so a newer server cannot break the view. The frame-by-frame model is
    described in [the streaming model](../../architecture/overview.md#streaming-model).
-2. History loads the newest 100 messages first, and scrolling near the top
-   fetches older pages with the server's cursor while keeping the first visible
-   message anchored in place. A request panel above the thread sits in normal
-   document flow, so the newest message starts just below it without an offset.
-   The left-edge arrows step by message and skip system-event and hidden-activity
-   rows.
+2. History loads the newest 100 messages first; scrolling near the top fetches
+   older pages with the server's cursor while keeping the first visible message
+   anchored. A request panel above the thread sits in normal flow, so the newest
+   message starts just below it. The composer header's up and down arrows step by message and skip
+   system-event and hidden-activity rows.
 3. Each message renders as one row with an avatar, sender name, timestamp, and
    fold control. A user message with `metadata.synthetic === true` uses a Zap
    avatar and **Automation** instead of the user avatar and **User**; this
    attribution is not gated by orchestration. Assistant headers show the model
    name and an agent chip. System rows reuse the layout with a tinted category
    avatar (**Announcement**, **Navigation**, **Confirmation**, **Plan**,
-   **Questions**, **Skill**, **Model**, **Compaction**), showing the category
-   where the sender sits and previewing the first line of the message.
-4. The newest prompt or reply starts expanded and every earlier reply starts
+   **Questions**, **Skill**, **Model**, **Agent**, **Compaction**), showing the
+   category where the sender sits and previewing the first line of the message.
+4. The newest prompt or reply starts expanded and earlier replies start
    collapsed. An assistant step does not count as a reply until it has text or
-   fails, so the prompt that started a run stays expanded while the agent thinks.
-   A collapsed message shows its header and one line: the prompt's first line,
-   the first assistant text, or the shell command. Collapse state lives in memory
-   for the open session. The header's fold-all button collapses every message
-   unless they are already all collapsed, and only that fully collapsed state
-   expands them again; the icon reflects the next action.
-5. Internal output is hidden by default. The header toggle covers reasoning, tool
-   calls, shell commands, **Announcement** rows that drop the reminder tags, and
-   untagged synthetic, skill, and compaction notices; the preference persists in
-   `localStorage`. Clara's own system events, question-answer summaries, and
-   location changes stay visible at every detail level. Agent-switched and system
-   messages are never rendered, and a failed turn stays visible because an error
-   is never treated as internal output.
+   fails, so the prompt stays expanded while the agent thinks. A collapsed
+   message shows its header and one line: the prompt's first line, the first
+   assistant text, or the shell command. Collapse state lives in memory for the
+   open session. The fold-all button collapses every message unless they are
+   already all collapsed, and only that state expands them again.
+5. The header's **Verbosity** menu independently switches detail levels.
+   **Focus** is on by default: prompts, replies, provider errors, approvals,
+   question answers, and Clara plan or confirmation rows. **Activity** adds
+   reasoning, tool calls, shell commands, and skills. **Debug** adds navigation,
+   model and agent switches, compaction, reminders, and untagged notices. The
+   choice persists locally and syncs with **Preferences**. Pending approvals
+   always stay visible; their **Agent's thinking** block follows **Activity**.
+   Failed turns stay visible under **Focus**.
 6. Token and cost details sit in a muted footer under the content, following the
-   **Cost display** setting. With internal output off, the next visible reply
-   absorbs hidden steps and shows one combined footer; a turn that ends on hidden
-   work keeps one compact **Thinking** footer, even when system rows split the
-   steps. The usage bar below the header shows whole-session totals from the
-   server rather than loaded pages. See [session panel](../session-panel.md).
+   **Cost display** setting. While **Focus** is on and **Activity** is off, the
+   next visible reply absorbs hidden steps and shows one combined footer; a turn
+   that ends on hidden work keeps one compact **Thinking** footer, even when
+   system rows split the steps. The usage bar below the header shows whole-session
+   totals from the server rather than loaded pages. See [session panel](../session-panel.md).
 
 ## Edge cases
 
 - **Provider failure** — a turn that fails at the provider shows its structured
   error, HTTP status, and a plain-language next step instead of a blank reply,
-  even when internal output is off. The error stays attached after a reload.
+  even while **Activity** is off. The error stays attached after a reload.
 - **Stream disconnect** — the header health indicator becomes **Retry**, the
   provider reconnects with backoff, and missed queries refetch.
 - **Session missing** — a "Session not found" state returns to the project view
@@ -138,8 +137,8 @@ sender name, and a timestamp above the content.
   `src/features/chat/message-navigation.ts`
 - Collapse: `src/hooks/use-collapsed-messages.ts`; the all-messages button is in
   `src/components/chat/chat-header.tsx`
-- Internal output: `src/features/chat/message-visibility.ts`,
-  `src/features/chat/usage-summary.ts`, and `hidden-activity-row.tsx`
+- Verbosity: `src/features/chat/verbosity.ts`, `use-verbosity.ts`,
+  `message-visibility.ts`, `usage-summary.ts`, and `hidden-activity-row.tsx`
 - Usage bar: `src/components/chat/session-stats-bar.tsx` and
   `src/features/chat/session-usage.ts`; totals come from
   `snapshot.tokens ?? session.tokens`
