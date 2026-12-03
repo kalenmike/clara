@@ -69,11 +69,9 @@ agent selection, waiting question forms, and the plan-ready handoff.
 5. Unsent text is stored per session in local storage; attachments stay with the
    open tab. The bottom toolbar has attach on the left and the model (with a
    harness selector in its dialog), variant, agent, Skip when needed, Send, and
-   send-options on the right; there is no To row and Tab cycles agents. The agent
-   picker stays visible and retries from its menu when its catalog is empty. Send
-   clears the editor; a failed send keeps the text, attachments, and delivery to
-   retry, and a missing or hidden model shows **Set Model** in red and blocks
-   sending.
+   send-options on the right; there is no To row, Tab cycles agents, and the
+   agent picker retries when empty. A failed send keeps text, attachments, and
+   delivery; a missing model shows **Set Model** in red.
 6. **Auto-hide the composer** is a device-local preference. With it on, the dock
    follows the pointer: entering reveals the last expanded shape and leaving
    hides it again. The pointer holds it open while it rests on a select or menu
