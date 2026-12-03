@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isChatPath } from '@/lib/routes'
+import { isChatPath, isSessionPath } from '@/lib/routes'
 import { SIDEBAR_NAV_ITEMS, isSidebarNavItemActive, visibleSidebarNavItems } from './sidebar-nav'
 
 const activeLabels = (pathname: string) =>
@@ -53,5 +53,19 @@ describe('isChatPath', () => {
     expect(isChatPath('/settings')).toBe(false)
     expect(isChatPath('/activity')).toBe(false)
     expect(isChatPath('/settings/projects/abc')).toBe(false)
+  })
+})
+
+describe('isSessionPath', () => {
+  it('matches session routes with their composer dock', () => {
+    expect(isSessionPath('/p/project-1/s/session-1')).toBe(true)
+    expect(isSessionPath('/p/project-1/s/session-1/')).toBe(true)
+  })
+
+  it('does not match chat screens without a composer', () => {
+    expect(isSessionPath('/')).toBe(false)
+    expect(isSessionPath('/p/project-1')).toBe(false)
+    expect(isSessionPath('/p/project-1/')).toBe(false)
+    expect(isSessionPath('/settings')).toBe(false)
   })
 })
