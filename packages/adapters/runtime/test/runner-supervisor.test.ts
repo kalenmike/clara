@@ -155,10 +155,7 @@ describe('runner control state', () => {
       )
     ).toEqual([{ path: '/work/explicit' }, { path: '/work/hosted' }])
     expect(
-      mergeRunnerDesired(
-        { auto: false, workspaces: [], disabled: [] },
-        [{ path: '/work/hosted' }]
-      )
+      mergeRunnerDesired({ auto: false, workspaces: [], disabled: [] }, [{ path: '/work/hosted' }])
     ).toEqual([])
   })
 })
