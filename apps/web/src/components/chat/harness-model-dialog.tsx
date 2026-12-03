@@ -137,6 +137,9 @@ export function HarnessModelDialog({
           {kinds.map((option) => {
             const selected = kind === option.kind
             const disabled = !option.enabled
+            const activeElsewhere = harnesses.some(
+              (harness) => harness.kind === option.kind && harness.online
+            )
             return (
               <Button
                 key={option.kind}
@@ -148,7 +151,9 @@ export function HarnessModelDialog({
                   disabled
                     ? lockKind
                       ? `This session stays on ${harnessKindLabel(lockKind)}`
-                      : `No active ${option.label} adapter for this selection`
+                      : activeElsewhere
+                        ? `No ${option.label} workspace can open this directory`
+                        : `No active ${option.label} adapter`
                     : option.active
                       ? `${option.label}${option.connections.length > 1 ? ` · ${option.connections.length} adapters` : ''}`
                       : `${option.label} is offline`

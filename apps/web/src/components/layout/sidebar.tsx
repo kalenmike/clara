@@ -830,7 +830,7 @@ export function SidebarContent({
                   candidates.length > 1
                     ? `${candidates.length} harnesses · ${directory.directory}`
                     : candidates.length === 1
-                      ? `${labels[0]} · ${directory.directory}`
+                      ? `${labels[0] ?? 'Harness'} · ${directory.directory}`
                       : directory.directory
                 return (
                   <DropdownMenuItem
