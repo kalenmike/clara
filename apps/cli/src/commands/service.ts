@@ -23,13 +23,13 @@ import { readServicesState } from '../state/services.ts'
 import type { ControlResult } from '../state/control.ts'
 import { endpointNote, statusColumns } from '../service/status-view.ts'
 import { adapterListReport } from './adapters.ts'
-import { printStatusExtras, type LocalDeviceStatus } from './status-extras.ts'
+import { printStatusExtras, statusDeviceJson, type LocalDeviceStatus } from './status-extras.ts'
 import { readHubRunnerControl } from '../runner/hub-control.ts'
 import { readPairedAdapters, type PairedAdapterStatus } from '@clara/hub-server/status'
 import { adapterHubLinks, type AdapterHubLink } from '../adapters/hubs.ts'
 import { detectRole, roleLabel, type ClaraRole } from '../state/role.ts'
 import { logsGuard, stackGuard } from './role-guard.ts'
-import { engineRunnerReport, runnerProcess, type EngineRunnerReport } from '../state/runner.ts'
+import { engineRunnerReport, type EngineRunnerReport } from '../state/runner.ts'
 import { version } from '../version.ts'
 import { bold, cyan, dim, green, red, yellow } from '../ui/color.ts'
 import { formatDuration, success, warn } from '../ui/index.ts'
@@ -327,10 +327,10 @@ export async function runStatus(args: readonly string[]): Promise<number> {
   const adapters = adapterListReport(paths)
   const pairedAdapters = readPairedAdapters(paths.dataDir)
   const hubs = adapterHubLinks(adapters)
-  const runner = runnerProcess(paths)
   const engineRunners = await engineRunnerReport()
 
   if (role === 'adapter') {
+    const local = localDeviceStatus(engineRunners.reachable, false)
     if (parsed.flags.has('--json')) {
       console.log(
         JSON.stringify(
@@ -342,8 +342,8 @@ export async function runStatus(args: readonly string[]): Promise<number> {
             hubs,
             adapters,
             pairedAdapters,
-            runner,
             engineRunners,
+            ...statusDeviceJson(engineRunners, pairedAdapters, local, paths, process.env),
           },
           null,
           2
@@ -351,13 +351,7 @@ export async function runStatus(args: readonly string[]): Promise<number> {
       )
       return 0
     }
-    printRemoteStatus(
-      hubs,
-      adapters,
-      pairedAdapters,
-      engineRunners,
-      localDeviceStatus(engineRunners.reachable, false)
-    )
+    printRemoteStatus(hubs, adapters, pairedAdapters, engineRunners, local)
     if (parsed.flags.has('--open')) {
       const web = hubs.find((hub) => hub.endpoints.web && !isLoopbackUrl(hub.endpoints.web))
         ?.endpoints.web
@@ -369,11 +363,20 @@ export async function runStatus(args: readonly string[]): Promise<number> {
 
   const services = parsed.explicit ? parsed.services : defaultServices()
   const report = await statusStack(paths, ports, services)
+  const local = localDeviceStatus(engineRunners.reachable, readHubRunnerControl(paths).enabled)
 
   if (parsed.flags.has('--json')) {
     console.log(
       JSON.stringify(
-        { ...report, role, hubs, adapters, pairedAdapters, runner, engineRunners },
+        {
+          ...report,
+          role,
+          hubs,
+          adapters,
+          pairedAdapters,
+          engineRunners,
+          ...statusDeviceJson(engineRunners, pairedAdapters, local, paths, process.env),
+        },
         null,
         2
       )
@@ -382,12 +385,7 @@ export async function runStatus(args: readonly string[]): Promise<number> {
   }
 
   await printStatus(paths, ports, services, true, report, role)
-  printStatusExtras(
-    adapters,
-    pairedAdapters,
-    engineRunners,
-    localDeviceStatus(engineRunners.reachable, readHubRunnerControl(paths).enabled)
-  )
+  printStatusExtras(adapters, pairedAdapters, engineRunners, local)
   if (parsed.flags.has('--open')) openUrl(panelUrl(report))
   return 0
 }

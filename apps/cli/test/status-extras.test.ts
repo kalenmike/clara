@@ -1,13 +1,27 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { PairedAdapterStatus } from '@clara/hub-server/status'
-import type { RunnerConsumer, RunnerSnapshot } from '@clara/runner'
+import {
+  deviceLockPath,
+  deviceLogPath,
+  writeConsumer,
+  writeDisabled,
+  writeManagedRunner,
+  type RunnerConsumer,
+  type RunnerSnapshot,
+} from '@clara/runner'
 import type { AdapterListEntry } from '../src/commands/adapters.ts'
 import {
   adapterStatusRows,
   deviceStatusRows,
   printStatusExtras,
+  statusDeviceJson,
   type LocalDeviceStatus,
 } from '../src/commands/status-extras.ts'
+import { resolvePaths } from '../src/paths.ts'
+import { writeHubRunnerControl } from '../src/runner/hub-control.ts'
 import type { EngineRunnerReport } from '../src/state/runner.ts'
 
 function localAdapter(overrides: Partial<AdapterListEntry> = {}): AdapterListEntry {
@@ -438,6 +452,58 @@ describe('deviceStatusRows', () => {
       10_000
     )
     expect(rows.map((row) => row.device)).toEqual(['alpha', 'hub', 'studio'])
+  })
+})
+
+describe('statusDeviceJson', () => {
+  it('reports devices, consumers, device state, and hub control', () => {
+    const root = mkdtempSync(join(tmpdir(), 'clara-status-json-'))
+    try {
+      const env = {
+        CLARA_CONFIG_DIR: join(root, 'config'),
+        CLARA_DATA_DIR: join(root, 'data'),
+        CLARA_CACHE_DIR: join(root, 'cache'),
+      }
+      const paths = resolvePaths(env)
+      const managed = { pid: 4242, startedAt: 1_000, workspaces: ['/work/a'] }
+      writeManagedRunner(env, managed)
+      writeDisabled(env, ['/work/off'])
+      writeHubRunnerControl(paths, { enabled: false, workspaces: [] }, env)
+      writeConsumer(env, consumer({ pid: process.pid, updatedAt: Date.now(), workspaces: [] }))
+      writeFileSync(
+        deviceLockPath(env),
+        JSON.stringify({
+          pid: process.pid,
+          owner: 'device-manager',
+          adapter: 'device',
+          startedAt: 1_000,
+          heartbeatAt: 2_000,
+        })
+      )
+
+      const json = statusDeviceJson(report([]), [], localDevice({ managed }), paths, env)
+
+      expect(json.devices).toHaveLength(1)
+      expect(json.devices[0]).toMatchObject({
+        device: 'hub',
+        runner: 'live',
+        workspaces: 1,
+        pid: 4242,
+      })
+      expect(json.consumers).toHaveLength(1)
+      expect(json.consumers[0]).toMatchObject({ id: 'adapter:opencode:123', pid: process.pid })
+      expect(json.device.managed).toEqual(managed)
+      expect(json.device.lock).toMatchObject({
+        pid: process.pid,
+        owner: 'device-manager',
+        adapter: 'device',
+      })
+      expect(json.device.disabled).toEqual(['/work/off'])
+      expect(json.device.log).toBe(deviceLogPath(env))
+      expect(json.hub.enabled).toBe(false)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })
 
