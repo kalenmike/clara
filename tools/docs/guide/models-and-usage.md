@@ -8,14 +8,14 @@ sidebar_position: 7
 
 ## Pick a model
 
-The composer's **To** row opens the model picker. It lists only models the server
-has enabled and that you have not hidden. The harness selector at the top shows
-OpenCode, Claude Code, and Pi; a harness with no connected adapter is disabled,
-and the icon beside each model matches its harness. Choosing a model changes the
-session immediately. If the model has variants, the variant menu appears beside
-it. When the session already has a model, the picker opens with that model's
-provider at the top and the model first in its group; choosing another model
-does not reshuffle the open list.
+The composer's model control opens the model picker. It lists only models the
+server has enabled and that you have not hidden. The harness selector at the top
+shows OpenCode, Claude Code, and Pi; a harness with no connected adapter is
+disabled, and the icon beside each model matches its harness. Choosing a model
+changes the session immediately. If the model has variants, they appear under
+**Variant** in the composer's agent menu. When the session already has a model,
+the picker opens with that model's provider at the top and the model first in
+its group; choosing another model does not reshuffle the open list.
 
 A conversation stays on its current harness. When you start a new thread in a
 directory that more than one connected harness can open, Clara asks for the
