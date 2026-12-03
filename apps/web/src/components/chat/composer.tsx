@@ -83,6 +83,7 @@ import {
 import { useStartWork } from '@/features/chat/use-start-work'
 import { draftTitleFromText } from '@/features/sessions/draft-title'
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
+import { useScrollOverflow } from '@/hooks/use-scroll-overflow'
 import { describeConnectionError } from '@clara/sdk'
 import { saveDraft } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -163,6 +164,7 @@ export function Composer({
   const [agentOpen, setAgentOpen] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const scrollOverflow = useScrollOverflow(scrollRef)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textRef = useRef(text)
   const sendRef = useRef(false)
@@ -869,7 +871,10 @@ export function Composer({
 
         <div
           ref={scrollRef}
-          className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain"
+          className={cn(
+            'clara-composer-scroll flex min-h-0 flex-1 flex-col overflow-x-hidden overscroll-contain',
+            scrollOverflow ? 'overflow-y-auto' : 'overflow-y-hidden'
+          )}
         >
           <ComposerRequestList
             forms={forms}
@@ -922,7 +927,7 @@ export function Composer({
                 : 'Write your reply…  / commands   @ files'
             }
             disabled={disabled}
-            className="min-h-24 w-full shrink-0 grow basis-auto resize-none overflow-y-hidden bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted-foreground disabled:opacity-60 md:text-sm"
+            className="min-h-24 w-full shrink-0 grow basis-auto resize-none overflow-y-hidden bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted-foreground disabled:opacity-60 md:min-h-[5.25rem] md:text-sm"
           />
         </div>
       </div>
