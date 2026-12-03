@@ -128,7 +128,12 @@ describe('buildTimeline', () => {
     expect(items).toHaveLength(1)
     expect(items[0]).toMatchObject({
       type: 'event',
-      event: { kind: 'plan-request', label: 'Requested a plan', time: 2 },
+      event: {
+        kind: 'plan-request',
+        title: 'Plan',
+        message: 'Requested a plan',
+        time: 2,
+      },
     })
   })
 
@@ -142,7 +147,8 @@ describe('buildTimeline', () => {
       type: 'event',
       event: {
         kind: 'draft-start',
-        label: 'User confirmed. Starting saved draft.',
+        title: 'Confirmation',
+        message: 'User confirmed. Starting saved draft.',
         time: 2,
       },
     })
@@ -158,8 +164,8 @@ describe('buildTimeline', () => {
       type: 'event',
       event: {
         kind: 'location-switched',
-        label: 'Location switched',
-        context: '../worktrees/feature',
+        title: 'Navigation',
+        message: 'Location changed to ../worktrees/feature',
         time: 4,
       },
     })
@@ -179,8 +185,8 @@ describe('buildTimeline', () => {
         event: {
           id: 'synthetic-2',
           kind: 'system-reminder',
-          label: 'System Reminder',
-          detail: 'You are in Plan mode.',
+          title: 'Announcement',
+          message: 'You are in Plan mode.',
           time: 2,
         },
       },
@@ -207,7 +213,8 @@ describe('buildTimeline', () => {
       type: 'event',
       event: {
         kind: 'question-answer',
-        label: 'Answered 2 questions',
+        title: 'Questions',
+        message: 'Answered 2 questions',
         time: 4,
       },
     })
@@ -229,7 +236,7 @@ describe('buildTimeline', () => {
     }
     expect(items[1]).toMatchObject({
       type: 'event',
-      event: { label: 'Answered 1 question' },
+      event: { title: 'Questions', message: 'Answered 1 question' },
     })
     expect(items[1]?.type === 'event' ? items[1].event.detail : '').toContain(
       'Q: Which features?\nA: Unanswered'
@@ -242,7 +249,7 @@ describe('buildTimeline', () => {
     expect(items).toHaveLength(1)
     expect(items[0]).toMatchObject({
       type: 'event',
-      event: { kind: 'question-dismissed', label: 'Question dismissed' },
+      event: { kind: 'question-dismissed', title: 'Questions', message: 'Question dismissed' },
     })
   })
 
