@@ -47,6 +47,13 @@ export interface RunnerLogger {
   error(message: string): void
 }
 
+/** One workspace a multi-workspace runner process serves. */
+export interface RunnerWorkspace {
+  path: string
+  concurrency?: number
+  labels?: string[]
+}
+
 export interface ScriptSpec {
   command: string
   interpreter?: string
@@ -108,6 +115,25 @@ export interface RunnerStatus {
   completed: number
   failed: number
   lastError?: string
+}
+
+/** Per-workspace state inside one multi-workspace runner process. */
+export interface RunnerWorkspaceStatus {
+  workspace: string
+  registered: boolean
+  active: number
+  completed: number
+  failed: number
+  lastError?: string
+}
+
+export interface MultiRunnerStatus {
+  id: string
+  runnerId: string
+  workspaces: RunnerWorkspaceStatus[]
+  active: number
+  completed: number
+  failed: number
 }
 
 /** One adapter or runner registration as the engine returns it. */
