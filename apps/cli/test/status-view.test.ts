@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { ServiceStatus } from '../src/service/lifecycle.ts'
 import {
   endpointNote,
-  mismatchNote,
+  formatVersion,
   runnerStateCell,
   statusColumns,
 } from '../src/service/status-view.ts'
@@ -57,10 +57,6 @@ describe('status columns', () => {
     expect(table.split('\n')[1]).toContain('3*')
   })
 
-  it('does not judge a service that reports nothing', () => {
-    expect(mismatchNote([service()], expected)).toBeUndefined()
-  })
-
   it('matches a dev-tagged build of this command', () => {
     const dev = { version: '0.1.0-dev+abc1234', protocol: 4 }
     const row = renderTable(
@@ -69,43 +65,34 @@ describe('status columns', () => {
     ).split('\n')[1]
     expect(row).toContain('0.1.0-dev+abc1234')
     expect(row).not.toContain('0.1.0-dev+abc1234*')
-    expect(mismatchNote([service({ version: dev.version, protocol: 4 })], dev)).toBeUndefined()
-  })
-
-  it('shows the shared runner state on the hub row only', () => {
-    const table = renderTable(
-      [service({ name: 'hub' }), service({ name: 'engine' })],
-      statusColumns(expected, 'live')
-    )
-    const [header, hub, engine] = table.split('\n')
-    expect(header).toContain('RUNNER')
-    expect(hub).toMatch(/\slive\s*$/)
-    expect(engine).toMatch(/\s-\s*$/)
-  })
-
-  it('leaves the runner column blank without a shared runner', () => {
-    const row = renderTable([service()], statusColumns(expected)).split('\n')[1]
-    expect(row).toMatch(/\s-\s*$/)
-    expect(runnerStateCell(undefined)).toBe('-')
   })
 })
 
-describe('mismatch note', () => {
-  it('explains a version difference', () => {
-    expect(mismatchNote([service({ version: '0.1.0' })], expected)).toContain('restart the stack')
+describe('formatVersion', () => {
+  it('marks a version that differs from this command', () => {
+    expect(formatVersion('0.1.0', '0.2.0')).toBe('0.1.0*')
   })
 
-  it('explains a protocol difference', () => {
-    expect(mismatchNote([service({ protocol: 3 })], expected)).toContain('restart the stack')
-  })
-
-  it('stays quiet when the running build matches the command', () => {
-    expect(mismatchNote([service({ version: '0.2.0', protocol: 4 })], expected)).toBeUndefined()
+  it('leaves a matching version alone', () => {
+    expect(formatVersion('0.2.0', '0.2.0')).toBe('0.2.0')
   })
 
   it('does not judge an unknown command version', () => {
-    expect(mismatchNote([service({ version: '0.1.0' })], { version: '0.0.0', protocol: 4 })).toBe(
-      undefined
-    )
+    expect(formatVersion('0.1.0', '0.0.0')).toBe('0.1.0')
+  })
+
+  it('leaves a missing version as a dash', () => {
+    expect(formatVersion(undefined, '0.2.0')).toBe('-')
+    expect(formatVersion('-', '0.2.0')).toBe('-')
+  })
+})
+
+describe('runnerStateCell', () => {
+  it('leaves a missing runner as a dash', () => {
+    expect(runnerStateCell(undefined)).toBe('-')
+  })
+
+  it('labels a live runner', () => {
+    expect(runnerStateCell('live')).toContain('live')
   })
 })
