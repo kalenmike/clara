@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
-import { root } from '../lib/router.mjs'
+import { join, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { root as defaultRoot } from '../lib/router.mjs'
 
 /**
  * Harness SDKs may only appear inside their own adapter. Adding a third
@@ -23,8 +24,55 @@ const rules = [
   },
 ]
 
-const roots = ['apps', 'packages', 'tools']
-const skippedDirs = new Set(['node_modules', 'dist', 'build', 'coverage', '.git'])
+const forbiddenForSdk = [
+  /^react$/,
+  /^react-dom(\/|$)/,
+  /^@tanstack\//,
+  /^@tauri-apps\//,
+  /^@opencode\/client$/,
+  /^@anthropic-ai\/claude-agent-sdk$/,
+  /^@earendil-works\/pi-coding-agent$/,
+  /^@clara\/hub-server$/,
+  /^@clara\/engine$/,
+  /^@clara\/adapter-/,
+  /^@clara\/panel$/,
+  /^@clara\/ui(\/|$)/,
+  /^@clara\/lab(\/|$)/,
+]
+
+const forbiddenForSdkReact = [
+  /^@tauri-apps\//,
+  /^@opencode\/client$/,
+  /^@anthropic-ai\/claude-agent-sdk$/,
+  /^@earendil-works\/pi-coding-agent$/,
+  /^@clara\/hub-server$/,
+  /^@clara\/engine$/,
+  /^@clara\/adapter-/,
+]
+
+const packageRules = [
+  {
+    packageRoot: 'packages/client/sdk',
+    include: /\.(?:[cm]?[jt]s|[jt]sx)$/,
+    forbidden: forbiddenForSdk,
+    forbidRelativeApps: true,
+  },
+  {
+    packageRoot: 'packages/client/sdk-react',
+    include: /\.(?:[cm]?[jt]s|[jt]sx)$/,
+    forbidden: forbiddenForSdkReact,
+    forbidRelativeApps: true,
+  },
+  {
+    packageRoot: 'examples/minimal-client',
+    include: /src\/.*\.(?:[cm]?[jt]s|[jt]sx)$/,
+    allowed: [/^@clara\/sdk(\/|$)/, /^\.{1,2}\//],
+    forbidRelativeApps: true,
+  },
+]
+
+const roots = ['apps', 'packages', 'tools', 'examples']
+const skippedDirs = new Set(['node_modules', 'dist', 'build', 'coverage', '.git', '.turbo'])
 
 const cloudflareFeaturePattern = /features\/cloudflare-deployment\/(?!loader\.(?:ts|tsx))/
 const cloudflareFeatureRoots = [
@@ -32,14 +80,31 @@ const cloudflareFeatureRoots = [
   'packages/panel/src/features/cloudflare-deployment',
 ]
 
-const violations = []
-
 function isAllowed(path, allowed) {
   return allowed.some((prefix) => path === prefix || path.startsWith(`${prefix}${sep}`))
 }
 
 function normalize(path) {
   return path.split(sep).join('/')
+}
+
+function importPattern(specifier) {
+  const escaped = specifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(
+    `(?:from\\s+['"]${escaped}['"]|import\\s*\\(\\s*['"]${escaped}['"]|require\\s*\\(\\s*['"]${escaped}['"]\\s*\\))`
+  )
+}
+
+function importSpecifiers(source) {
+  const found = []
+  const pattern =
+    /(?:from\s+['"]([^'"]+)['"]|import\s+['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)|require\s*\(\s*['"]([^'"]+)['"]\s*\))/g
+  let match
+  while ((match = pattern.exec(source))) {
+    const specifier = match[1] ?? match[2] ?? match[3] ?? match[4]
+    if (specifier) found.push(specifier)
+  }
+  return found
 }
 
 function checkSource(path, relativePath, specifier) {
@@ -86,11 +151,45 @@ function checkManifest(path, relativePath, specifier) {
   }
 }
 
-function importPattern(specifier) {
-  const escaped = specifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(
-    `(?:from\\s+['"]${escaped}['"]|import\\s*\\(\\s*['"]${escaped}['"]|require\\s*\\(\\s*['"]${escaped}['"]\\s*\\))`
-  )
+function checkPackageRule(path, relativePath, rule) {
+  const normalized = normalize(relativePath)
+  if (normalized !== rule.packageRoot && !normalized.startsWith(`${rule.packageRoot}/`)) return
+
+  const source = readFileSync(path, 'utf8')
+  if (path.endsWith('package.json') && rule.forbidden) {
+    let manifest
+    try {
+      manifest = JSON.parse(source)
+    } catch {
+      return
+    }
+    for (const section of ['dependencies', 'peerDependencies', 'optionalDependencies']) {
+      for (const name of Object.keys(manifest[section] ?? {})) {
+        if (rule.forbidden.some((pattern) => pattern.test(name))) {
+          violations.push(`${normalized} depends on ${name}`)
+        }
+      }
+    }
+  }
+
+  if (rule.include && !rule.include.test(normalized)) return
+
+  for (const specifier of importSpecifiers(source)) {
+    if (rule.allowed) {
+      if (rule.allowed.some((pattern) => pattern.test(specifier))) continue
+      violations.push(`${normalized} imports ${specifier}`)
+      continue
+    }
+    if (rule.forbidden.some((pattern) => pattern.test(specifier))) {
+      violations.push(`${normalized} imports ${specifier}`)
+    }
+    if (rule.forbidRelativeApps && specifier.startsWith('.')) {
+      const target = normalize(resolve(path, '..', specifier))
+      if (target.includes('/apps/') || target.startsWith('apps/')) {
+        violations.push(`${normalized} imports ${specifier}`)
+      }
+    }
+  }
 }
 
 function walk(directory) {
@@ -98,7 +197,7 @@ function walk(directory) {
     if (skippedDirs.has(entry)) continue
     const path = join(directory, entry)
     const stat = statSync(path)
-    const relativePath = relative(root, path)
+    const relativePath = relative(currentRoot, path)
     if (stat.isDirectory()) {
       walk(path)
       continue
@@ -109,41 +208,56 @@ function walk(directory) {
       checkSource(path, relativePath, rule.specifier)
       checkManifest(path, relativePath, rule.specifier)
     }
+    for (const rule of packageRules) checkPackageRule(path, relativePath, rule)
   }
 }
 
-for (const directory of roots) {
-  try {
-    walk(join(root, directory))
-  } catch {
-    // A workspace may not exist in every checkout.
-  }
-}
+let violations = []
+let currentRoot = defaultRoot
 
-for (const relativePath of [
-  'apps/hub/server/src/api/routes',
-  'apps/hub/server/src/harness',
-  'apps/hub/server/src/push',
-]) {
-  const directory = join(root, relativePath)
-  try {
-    const files = readdirSync(directory)
-    for (const file of files) {
-      if (!file.endsWith('.ts')) continue
-      const source = readFileSync(join(directory, file), 'utf8')
-      if (/['"`]\/api\//.test(source)) {
-        violations.push(`${relativePath}/${file} contains an OpenCode /api/ path`)
-      }
+export function findBoundaryViolations(rootOverride = defaultRoot) {
+  violations = []
+  currentRoot = rootOverride
+
+  for (const directory of roots) {
+    try {
+      walk(join(rootOverride, directory))
+    } catch {
+      // A workspace may not exist in every checkout.
     }
-  } catch {
-    // The directory may not exist in every checkout.
   }
+
+  for (const relativePath of [
+    'apps/hub/server/src/api/routes',
+    'apps/hub/server/src/harness',
+    'apps/hub/server/src/push',
+  ]) {
+    const directory = join(rootOverride, relativePath)
+    try {
+      const files = readdirSync(directory)
+      for (const file of files) {
+        if (!file.endsWith('.ts')) continue
+        const source = readFileSync(join(directory, file), 'utf8')
+        if (/['"`]\/api\//.test(source)) {
+          violations.push(`${relativePath}/${file} contains an OpenCode /api/ path`)
+        }
+      }
+    } catch {
+      // The directory may not exist in every checkout.
+    }
+  }
+
+  return violations
 }
 
-if (violations.length > 0) {
-  console.error('Source boundary violations:')
-  for (const violation of violations) console.error(`  ${violation}`)
-  process.exit(1)
+function main() {
+  const found = findBoundaryViolations()
+  if (found.length > 0) {
+    console.error('Source boundary violations:')
+    for (const violation of found) console.error(`  ${violation}`)
+    process.exit(1)
+  }
+  console.log('Source boundaries are clean.')
 }
 
-console.log('Source boundaries are clean.')
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()

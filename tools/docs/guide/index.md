@@ -48,6 +48,9 @@ You run a harness and want to reach it from your own devices.
 
 ## Work on Clara
 
+- [Build your own client](build-your-own-client.md) — connect a custom frontend
+  with the Clara client SDK.
+
 Architecture, feature specs, and implementation notes live in the
 [developer documentation](/internals/). They describe how Clara works, not how to
 use it.

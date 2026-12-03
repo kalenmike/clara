@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clara minimal client</title>
+  </head>
+  <body>
+    <main>
+      <h1>Clara minimal client</h1>
+      <p>Paste a browser pairing code from <code>clara pair hub</code>.</p>
+      <form id="pair-form">
+        <input id="pairing" autocomplete="off" placeholder="clara1_…" />
+        <button type="submit">Connect</button>
+      </form>
+      <p id="status">Not connected.</p>
+      <pre id="log"></pre>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

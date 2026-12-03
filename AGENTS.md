@@ -23,6 +23,8 @@ tools/lab                            Standalone lab CLI and UI entry (clara-lab 
 tools/docs                           User guide and internal documentation site
 tools/cli                            Developer CLI for the stack, worktrees, and docs
 packages/contracts/shared-types      Wire frames, actions, states, pairing payloads
+packages/client/sdk                 Framework-agnostic client runtime
+packages/client/sdk-react           React providers, hooks, and query wiring
 packages/contracts/api-contract      Hub API DTOs, zod schemas, and OpenAPI components
 packages/contracts/harness-protocol  Clara Harness Protocol frames and client
 packages/api/api-client              Fetch-based hub API SDK
@@ -44,6 +46,7 @@ packages/lab                         Shared Clara Lab UI mounted by the desktop 
 packages/lab-server                  Lab service: workspace preview, engine token, MCP/SSE, asset cache
 packages/preview                     Pipeline preview, diagnostics, and snapshot diff SDK
 packages/crypto                      Device-key derivation, AES-GCM envelopes, replay guard
+examples/minimal-client             Framework-free SDK example
 infra/relay                          Cloudflare Worker + RelayRoom Durable Object
 infra/docker                         Desktop build image and the OpenCode adapter container
 ```
