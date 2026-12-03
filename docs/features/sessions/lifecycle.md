@@ -19,9 +19,7 @@ bulk actions from the right-click menu. The mailbox sections are defined in
 1. **New session** creates a session in the selected project. With several
    unique workspace directories the button opens a menu; otherwise it uses the
    directory the project last used.
-2. Directories that more than one active harness can open ask for a harness and
-   model before the session exists. A directory with one usable harness keeps
-   the one-click path and inherits its model.
+2. A directory with more than one active harness uses the harness from its newest session, then the project's remembered workspace in that directory. It asks for a harness and model only when neither is usable, and an unsent, unsaved draft can switch harnesses without losing its content; sending or saving the first message fixes the harness.
 3. The new empty session appears in Drafts with its composer focused, ready for
    a first prompt.
 4. Sending the first prompt moves the session to Outbox as soon as the harness
@@ -39,16 +37,11 @@ bulk actions from the right-click menu. The mailbox sections are defined in
 
 ## Core business rules
 
-1. New session menu rows are unique linked directories, not one row per
-   harness. A directory with one usable harness creates immediately; a directory
-   with more than one active harness opens the harness/model picker first. If
-   its remembered harness is offline, Clara opens the picker instead of
-   switching. A row starts only when one linked workspace is online.
-2. A new session inherits the model of the most recent active session in the
-   chosen workspace and harness, unless the pre-creation picker chose one. A
-   workspace without one starts on the harness default, and a hidden model is
-   never inherited. Its agent follows the **Default agent** setting for the
-   chosen harness; a specific agent also replaces an empty draft's agent.
+1. New session rows are unique linked directories, not one per harness. A
+   directory with one usable harness creates immediately; with more than one,
+   Clara uses the newest session's harness, then the remembered workspace, or opens
+   the picker when neither is usable. A row needs one online linked workspace.
+2. A new session inherits the most recent model on the chosen harness, unless a picker chose one; a harness without a recent session uses its default, and hidden models are never inherited. An unsent draft may switch harness and model; sending or saving fixes the harness while later model switches stay available. Its agent follows **Default agent**; a specific agent also replaces an empty draft's agent.
 3. Leaving an untitled session with no user or assistant message, no composer
    text or attachments, no saved draft, and no waiting request removes it. Titled,
    running, worker, archived, and snoozed sessions are kept, and selection or an
@@ -89,8 +82,13 @@ bulk actions from the right-click menu. The mailbox sections are defined in
 - **Last-used harness is offline** — the row opens the picker for its other
   online harnesses instead of silently switching.
 - **No workspace on a directory is online** — that row is disabled.
+- **No usable recent harness** — a multi-harness directory with no recent
+  session and no remembered online workspace opens the picker.
 - **Several harnesses or adapters share a directory** — the menu shows the
-  directory once, and the picker names each adapter host.
+  directory once. The newest session there supplies the default harness and
+  model, and the picker names each adapter host when it is needed.
+- **Switching harness on an unsent draft** — the replacement session keeps the
+  typed text and attachments, and the old empty draft is removed.
 - **Session creation fails** — the button returns to normal without navigating.
 - **Done or composer Reopen while running** — both stay hidden until the run
   finishes; the header's more menu still offers Reopen on an archived session.

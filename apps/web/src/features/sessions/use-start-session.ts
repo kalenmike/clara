@@ -14,7 +14,7 @@ import {
   resolveInheritedModel,
 } from '@/features/models/visibility'
 import { isWorkspaceStartable } from '@/features/projects/project-workspaces'
-import { latestSessionInWorkspace } from '@/features/sessions/session-workspace'
+import { latestSessionForHarness } from '@/features/sessions/session-workspace'
 import {
   useCreateSession,
   useSessions,
@@ -33,6 +33,12 @@ type StartSessionOptions = {
   model?: CreateSessionInput['model']
   /** The agent resolved for the target harness. */
   agent?: string
+  /** Start in this project instead of the route's project, for a composer tab. */
+  projectID?: string
+  /** Unsent composer text carried into the new session. */
+  draftText?: string
+  /** Unsent attachments carried into the new session. */
+  draftFiles?: PromptFile[]
 }
 
 export function useStartSession({
@@ -51,27 +57,26 @@ export function useStartSession({
   const sessionsQuery = useSessions(projectID ?? null, '', Boolean(projectID && workspace))
 
   /**
-   * A model belongs to the harness and workspace that saved it. A new brief in
-   * another workspace must not inherit a model from a different harness or
-   * machine, so an unknown pair starts on the harness default.
+   * A model belongs to a harness, not a directory. The newest session on the
+   * chosen harness supplies the default model so it survives a change of
+   * directory on the same machine; hidden models still fall back to the
+   * harness default.
    */
-  const modelForWorkspace = useCallback(
-    (target: ClaraProjectWorkspace) => {
-      const latest = latestSessionInWorkspace(sessionsQuery.data?.data ?? [], target)
-      return resolveInheritedModel(
-        latest?.model,
-        hiddenModelsFor(readHiddenModels(), target.harnessID)
-      )
+  const modelForHarness = useCallback(
+    (harnessID: string) => {
+      const latest = latestSessionForHarness(sessionsQuery.data?.data ?? [], harnessID)
+      return resolveInheritedModel(latest?.model, hiddenModelsFor(readHiddenModels(), harnessID))
     },
     [sessionsQuery.data?.data]
   )
 
   const startSession = useCallback(
-    (nextWorkspace?: ClaraProjectWorkspace, options?: StartSessionOptions) => {
+    async (nextWorkspace?: ClaraProjectWorkspace, options?: StartSessionOptions) => {
       const target = nextWorkspace ?? workspace
       const directory = target?.canonical ?? target?.directory
-      if (!projectID || !target || !directory) return
-      if (!isWorkspaceStartable(target)) return
+      const targetProjectID = options?.projectID ?? projectID
+      if (!targetProjectID || !target || !directory) return undefined
+      if (!isWorkspaceStartable(target)) return undefined
       const targetAgent =
         options?.agent ??
         resolveDefaultAgent({
@@ -80,23 +85,27 @@ export function useStartSession({
           fallbackAgent: target.harnessID === workspace?.harnessID ? agent : undefined,
           agents: target.harnessID === workspace?.harnessID ? agentsQuery.data : undefined,
         })
-      createSession.mutate(
-        {
+
+      try {
+        const session = await createSession.mutateAsync({
           directory,
           harnessID: target.harnessID,
           agent: targetAgent,
-          model: options?.model ?? modelForWorkspace(target),
-        },
-        {
-          onSuccess: (session) => {
-            saveLastWorkspace(projectID, target.id)
-            const state: ChatComposeState = { compose: true }
-            navigate(`/p/${projectID}/s/${session.id}`, { state })
-          },
+          model: options?.model ?? modelForHarness(target.harnessID),
+        })
+        saveLastWorkspace(targetProjectID, target.id)
+        const state: ChatComposeState = {
+          compose: true,
+          ...(options?.draftText !== undefined ? { draftText: options.draftText } : {}),
+          ...(options?.draftFiles !== undefined ? { draftFiles: options.draftFiles } : {}),
         }
-      )
+        navigate(`/p/${targetProjectID}/s/${session.id}`, { state })
+        return session
+      } catch {
+        return undefined
+      }
     },
-    [agent, agentsQuery.data, createSession, modelForWorkspace, navigate, projectID, workspace]
+    [agent, agentsQuery.data, createSession, modelForHarness, navigate, projectID, workspace]
   )
 
   return { startSession, pending: createSession.isPending }

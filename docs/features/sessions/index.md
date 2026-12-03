@@ -39,7 +39,7 @@ walks a person through what needs them, and the interface calls a session a
 5. The search box filters by title and temporarily opens every section. A toggle
    beside it opens or closes all sections at once.
 6. The plus button beside the search box creates a new session and opens its
-   composer. Several workspaces ask which directory, then harness and model.
+   composer. Multi-harness directories use their newest harness and last model.
 7. Opening a session loads the chat, or the New message view when there is no
    message and no pending draft. The session's composer tab becomes active.
 8. **Monitor Inbox** on the start view jumps to the newest Inbox session and

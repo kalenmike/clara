@@ -57,7 +57,7 @@ export function ComposerTabStrip({
   return (
     <div
       className={cn(
-        'flex shrink-0 items-stretch border-b bg-popover text-popover-foreground',
+        'flex h-[var(--bottom-bar-height)] shrink-0 items-stretch border-b bg-popover text-popover-foreground',
         mode !== 'maximized' && 'border-t'
       )}
     >
