@@ -110,6 +110,20 @@ function ConnectedComposer({
   const [stripRef, stripHeight] = useElementHeight<HTMLDivElement>()
   const previousShape = useRef(mode)
   const menuOpen = useComposerMenuOpen(sectionRef, autoHideEnabled)
+
+  /**
+   * The header's controls are portaled from the transcript and session header,
+   * so React's synthetic enter events follow those trees instead of this DOM.
+   * A native listener treats every pointer over the composer, including the
+   * portaled controls, as composer hover.
+   */
+  useEffect(() => {
+    const section = sectionRef.current
+    if (!section || !autoHideEnabled) return
+    const reveal = () => setRevealed(true)
+    section.addEventListener('pointerenter', reveal)
+    return () => section.removeEventListener('pointerenter', reveal)
+  }, [autoHideEnabled])
   const { lowerSingular } = useSessionWording()
   const { session, directory, busy, ready, empty, menuMode, planReady, disabled } =
     useComposerTarget(sessionID)
@@ -239,9 +253,6 @@ function ConnectedComposer({
           !dragging &&
           'transition-[height] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none'
       )}
-      onPointerEnter={() => {
-        if (autoHideEnabled) setRevealed(true)
-      }}
     >
       {displayMode === 'pinned' && (
         <div
