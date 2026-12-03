@@ -51,6 +51,7 @@ import { useProjectSessionPresence } from '@/features/projects/use-project-prese
 import { useShowEmptyProjects } from '@/features/projects/use-show-empty-projects'
 import {
   isWorkspaceStartable,
+  preferredDirectoryWorkspace,
   projectSessionWorkspaces,
   resolveProjectWorkspaceTarget,
   uniqueWorkspaceDirectories,
@@ -255,6 +256,8 @@ export function SidebarContent({
 
   const projectHasWorkspaces = Boolean(selectedProject?.workspaces.length)
   const sessionsQuery = useSessions(selectedProject?.id ?? null, search, projectHasWorkspaces)
+  /** New-thread defaults must not follow the search filter. */
+  const recentSessionsQuery = useSessions(selectedProject?.id ?? null, '', projectHasWorkspaces)
   const archivedQuery = useArchivedSessions(
     selectedProject?.id ?? null,
     search,
@@ -266,6 +269,10 @@ export function SidebarContent({
   }, [selectedProject])
 
   const sessions = useMemo(() => sessionsQuery.data?.data ?? [], [sessionsQuery.data])
+  const recentSessions = useMemo(
+    () => recentSessionsQuery.data?.data ?? [],
+    [recentSessionsQuery.data]
+  )
   const archivedSessions = useMemo(
     () => mergeSessionPages(archivedQuery.data?.pages.map((page) => page.data) ?? []),
     [archivedQuery.data]
@@ -368,12 +375,13 @@ export function SidebarContent({
   const chooseDirectory = (directory: WorkspaceDirectory) => {
     const candidates = startableWorkspaces(directory)
     if (candidates.length === 0) return
-    if (candidates.length === 1 && !directory.lastUsed) {
+    if (candidates.length === 1) {
       newSession(candidates[0])
       return
     }
-    if (candidates.length === 1 && directory.lastUsed && isWorkspaceStartable(directory.lastUsed)) {
-      newSession(candidates[0])
+    const preferred = preferredDirectoryWorkspace(directory, recentSessions)
+    if (preferred) {
+      newSession(preferred)
       return
     }
     setNewThread({ directory: directory.directory, workspaces: [...directory.workspaces] })

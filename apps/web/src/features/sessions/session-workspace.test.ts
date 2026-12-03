@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraProjectWorkspace, ClaraSession } from '@clara/api-contract'
-import { latestSessionInWorkspace } from './session-workspace'
+import {
+  latestSessionForHarness,
+  latestSessionInDirectory,
+  latestSessionInWorkspace,
+} from './session-workspace'
 
 function makeWorkspace(input: {
   id: string
@@ -136,5 +140,90 @@ describe('latestSessionInWorkspace', () => {
 
     expect(latestSessionInWorkspace(sessions, workspace)).toBeUndefined()
     expect(latestSessionInWorkspace(sessions, null)).toBeUndefined()
+  })
+})
+
+describe('latestSessionInDirectory', () => {
+  it('chooses the newest session across harnesses that share a directory', () => {
+    const opencode = makeWorkspace({
+      id: 'opencode',
+      harnessID: 'harness_o',
+      directory: '/work/shared',
+    })
+    const claude = makeWorkspace({
+      id: 'claude',
+      harnessID: 'harness_c',
+      directory: '/work/shared',
+    })
+    const sessions = [
+      makeSession({
+        id: 'older',
+        updated: 10,
+        harnessID: opencode.harnessID,
+        workspaceID: opencode.id,
+        directory: opencode.directory,
+      }),
+      makeSession({
+        id: 'newer',
+        updated: 30,
+        harnessID: claude.harnessID,
+        workspaceID: claude.id,
+        directory: claude.directory,
+      }),
+    ]
+
+    expect(latestSessionInDirectory(sessions, [opencode, claude])?.id).toBe('newer')
+  })
+
+  it('ignores sessions outside the directory and returns undefined without workspaces', () => {
+    const workspace = makeWorkspace({ id: 'workspace', directory: '/work/shared' })
+    const sessions = [
+      makeSession({
+        id: 'elsewhere',
+        updated: 30,
+        harnessID: workspace.harnessID,
+        workspaceID: 'other',
+        directory: '/work/elsewhere',
+      }),
+    ]
+
+    expect(latestSessionInDirectory(sessions, [workspace])).toBeUndefined()
+    expect(latestSessionInDirectory(sessions, [])).toBeUndefined()
+  })
+})
+
+describe('latestSessionForHarness', () => {
+  it('chooses the newest session on a harness across directories', () => {
+    const sessions = [
+      makeSession({
+        id: 'older',
+        updated: 10,
+        harnessID: 'harness_a',
+        directory: '/work/one',
+      }),
+      makeSession({
+        id: 'newer',
+        updated: 30,
+        harnessID: 'harness_a',
+        directory: '/work/two',
+      }),
+      makeSession({
+        id: 'other-harness',
+        updated: 40,
+        harnessID: 'harness_b',
+        directory: '/work/two',
+      }),
+    ]
+
+    expect(latestSessionForHarness(sessions, 'harness_a')?.id).toBe('newer')
+  })
+
+  it('returns undefined for a missing harness', () => {
+    const sessions = [
+      makeSession({ id: 'a', updated: 10, harnessID: 'harness_a', directory: '/work/one' }),
+    ]
+
+    expect(latestSessionForHarness(sessions, 'harness_missing')).toBeUndefined()
+    expect(latestSessionForHarness(sessions, null)).toBeUndefined()
   })
 })
