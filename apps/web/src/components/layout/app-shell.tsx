@@ -8,6 +8,7 @@ import { HarnessBanner } from '@/components/layout/harness-banner'
 import { MobileActionsProvider } from '@/components/layout/mobile-actions'
 import { RouteProgress } from '@/components/layout/route-progress'
 import { Sidebar, SidebarContent } from '@/components/layout/sidebar'
+import { SidebarWidthProvider } from '@/components/layout/sidebar-width'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { UpdateBanner } from '@/components/pwa/update-banner'
 import { ConnectedProviders } from '@/providers/connected-providers'
@@ -34,45 +35,47 @@ export function AppShell() {
   return (
     <ConnectedProviders>
       <MobileActionsProvider>
-        <AppHeaderSlotProvider>
-          <div className="flex h-full flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] text-foreground">
-            <AppHeader onOpenNav={() => setMobileOpen(true)} />
+        <SidebarWidthProvider>
+          <AppHeaderSlotProvider>
+            <div className="flex h-full flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] text-foreground">
+              <AppHeader onOpenNav={() => setMobileOpen(true)} />
 
-            <div className="flex min-h-0 flex-1 overflow-hidden">
-              <Sidebar />
+              <div className="flex min-h-0 flex-1 overflow-hidden">
+                <Sidebar />
 
-              {/* Full-height sheet: the drawer covers the app header, as the
+                {/* Full-height sheet: the drawer covers the app header, as the
                   pinned sidebar starts below it. */}
-              <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-                <SheetContent
-                  side="left"
-                  className="gap-0 p-0"
-                  // Inline width beats the sheet's `data-[side=left]:w-3/4` and leaves a
-                  // 44px strip of scrim to tap out, while capping the list on wide phones.
-                  style={{ width: 'min(24rem, calc(100vw - 2.75rem))' }}
-                  showCloseButton={false}
-                >
-                  <SheetTitle className="sr-only">Navigation</SheetTitle>
-                  <SheetDescription className="sr-only">
-                    Projects and {lowerPlural}
-                  </SheetDescription>
-                  <SidebarContent onNavigate={() => setMobileOpen(false)} scope="drawer" />
-                </SheetContent>
-              </Sheet>
+                <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+                  <SheetContent
+                    side="left"
+                    className="gap-0 p-0"
+                    // Inline width beats the sheet's `data-[side=left]:w-3/4` and leaves a
+                    // 44px strip of scrim to tap out, while capping the list on wide phones.
+                    style={{ width: 'min(24rem, calc(100vw - 2.75rem))' }}
+                    showCloseButton={false}
+                  >
+                    <SheetTitle className="sr-only">Navigation</SheetTitle>
+                    <SheetDescription className="sr-only">
+                      Projects and {lowerPlural}
+                    </SheetDescription>
+                    <SidebarContent onNavigate={() => setMobileOpen(false)} scope="drawer" />
+                  </SheetContent>
+                </Sheet>
 
-              <div className="flex min-w-0 flex-1 flex-col">
-                <UpdateBanner />
-                <HarnessBanner />
-                <div className="min-h-0 flex-1">
-                  <div className="relative h-full">
-                    <RouteProgress />
-                    <Outlet />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <UpdateBanner />
+                  <HarnessBanner />
+                  <div className="min-h-0 flex-1">
+                    <div className="relative h-full">
+                      <RouteProgress />
+                      <Outlet />
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </AppHeaderSlotProvider>
+          </AppHeaderSlotProvider>
+        </SidebarWidthProvider>
       </MobileActionsProvider>
     </ConnectedProviders>
   )
