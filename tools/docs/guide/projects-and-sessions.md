@@ -38,16 +38,15 @@ settings button beside **New session** opens that project's settings.
 Open **Settings → Projects** to see every non-empty project. The filter icon at
 the right of the tab header reveals empty and archived projects. A project card
 shows its workspace summary, last activity, and active and archived session
-counts. Choose a card to open its detail with a back arrow to the list.
+counts. Choose a card to open its detail with a back arrow to the list. The detail
+covers the project's info and settings; its sessions stay in the sidebar.
 
 The harness can keep more than one project record for the same directory, for
 example before and after `git init`. Clara combines the sessions from every
 linked record, so the project shows all of its work. A project that spans
 harnesses keeps showing the sessions it can read: counts from an offline harness
 are left out and marked partial, and the card names the harness that is missing.
-**Counts unavailable** means no linked harness answered. If the session list
-cannot be loaded at all, Clara shows the error and a **Retry** action instead of
-an empty project.
+**Counts unavailable** means no linked harness answered.
 
 ## Archive, delete, or remove
 
