@@ -1,11 +1,7 @@
 import type { PanelHarness, PanelHarnessPairing } from '@clara/shared-types'
 
 /** The adapters this release can install, in the order the modal offers them. */
-export const HARNESS_KINDS = [
-  { kind: 'opencode', label: 'OpenCode' },
-  { kind: 'claude', label: 'Claude Code' },
-  { kind: 'pi', label: 'Pi' },
-] as const
+export { HARNESS_KINDS } from '@clara/shared-types'
 
 /** Where the harness runs, as the person installing the adapter sees it. */
 export type HarnessMachine = 'remote' | 'local'
