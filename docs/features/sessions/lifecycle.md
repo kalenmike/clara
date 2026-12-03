@@ -10,9 +10,9 @@ sidebar_position: 2
 
 A session moves through the browser from a new draft to running work and then to
 a closed state. This page covers the actions that move it: New session and its
-workspace choice, empty-draft cleanup, Done, snooze, archive, reopen, and delete,
-including shift-click range selection and bulk deletion. The mailbox sections
-themselves are defined in [index.md](index.md).
+workspace choice, empty-draft cleanup, Done, snooze, archive, reopen, delete, and
+bulk actions from the right-click menu. The mailbox sections are defined in
+[index.md](index.md).
 
 ## User flow
 
@@ -30,9 +30,11 @@ themselves are defined in [index.md](index.md).
    An archived or snoozed session offers **Reopen** in the send menu.
 6. A normal click selects and opens a session. Shift-click or Shift+Enter extends
    the selection from the anchor.
-7. Delete or Backspace opens a confirmation for the selected range; confirming
-   removes the sessions permanently.
-8. Leaving an untitled draft with nothing in it discards the empty session.
+7. In Clara Desktop, right-click a selected row to snooze, archive, or delete the
+   whole selection. The plural menu opens a confirmation; confirming applies the
+   action to every selected session.
+8. Delete or Backspace opens the same delete confirmation for the selected range.
+9. Leaving an untitled draft with nothing in it discards the empty session.
 
 ## Core business rules
 
@@ -66,15 +68,20 @@ themselves are defined in [index.md](index.md).
 7. A normal click opens a session and makes its row the anchor. Shift-click or
    Shift+Enter selects the inclusive rendered range from the anchor in section
    order (Inbox, Outbox, Drafts, Snoozed, Archived); collapsed sections contribute
-   no rows. Clear, a project change, and a search change clear the selection, and
-   a successful refresh prunes IDs that disappeared.
-8. Delete or Backspace on a non-empty selection opens a confirmation unless focus
-   is in a text-entry target or another Clara dialog, menu, popover, select, or
-   sheet is open. Confirming runs one `session.remove` per session, four at a
-   time. Partial failure keeps failed rows selected and names them; success
-   focuses a surviving row. Deleting the open session returns to its project page.
-9. The mobile drawer keeps its own selection and clears it when it closes. Clear
-   and Delete keep 44px touch targets there.
+   no rows. A project change, search change, or successful action clears the
+   selection, and a refresh prunes IDs that disappeared. No selection card shows.
+8. In Clara Desktop, right-clicking one row keeps the single-row menu. With more
+   than one row selected, the menu becomes plural: **Snooze N**, **Archive N**,
+   and **Delete N**. Right-clicking outside the selection resets it to that row.
+   Every bulk action opens a confirmation and applies to the snapshotted rows.
+9. Delete or Backspace on a non-empty selection opens a delete confirmation
+   unless focus is in a text-entry target or another Clara dialog, menu, popover,
+   select, or sheet is open. Confirming writes once per session, four at a time.
+   Partial failure keeps failed rows selected and names them; success focuses a
+   surviving row. Deleting the open session returns to its project page.
+10. The mobile drawer keeps and clears its own selection when closed. With no
+    Clear control, a normal row click, project or search change, or completed
+    action clears the selection.
 
 ## Edge cases
 
@@ -83,17 +90,15 @@ themselves are defined in [index.md](index.md).
   menu.
 - **Every workspace is offline** — New session is disabled and the view names the
   offline harness, pointing at the workspace menu.
-- **Two workspaces share a harness label** — the menu appends a short harness id
-  so the rows stay distinguishable.
-- **Session creation fails** — the button returns to normal and no navigation
-  happens.
-- **Done or composer Reopen while running** — both are hidden until the run
+- **Two workspaces share a harness label** — the menu appends a short harness id.
+- **Session creation fails** — the button returns to normal without navigating.
+- **Done or composer Reopen while running** — both stay hidden until the run
   finishes; the header's more menu still offers Reopen on an archived session.
-- **Snoozing while running** — the run continues but the session stays out of
-  Outbox and alerts; Reopen stays hidden until it finishes.
-- **Partial bulk delete failure** — successful sessions disappear, failed rows
-  stay selected with their titles in the toast, and retrying acts only on what
-  remains.
+- **Snoozing while running** — the run continues but the session leaves Outbox
+  and alerts; Reopen stays hidden until it finishes.
+- **Partial bulk action failure** — successful sessions move or disappear, failed
+  rows stay selected with their titles in the toast, and retrying acts only on
+  what remains.
 - **Open session deleted in a batch** — Clara shows the result and routes to the
   project page; if that session failed, the chat stays open.
 - **Shift-click with no anchor** — the clicked row becomes the anchor and the only
@@ -104,7 +109,6 @@ themselves are defined in [index.md](index.md).
 
 ## Out of scope
 
-- Bulk actions other than the sidebar's range deletion
 - Moving sessions between projects, or between harnesses
 - Creating, switching, or removing worktrees
 - Organizing sessions into folders or tags
@@ -136,9 +140,10 @@ themselves are defined in [index.md](index.md).
   through `src/features/sessions/unsnooze.ts`.
 - Selection: `selectRange` and `pruneSelection` in
   `src/features/sessions/session-selection.ts`.
-- Delete: `useDeleteSessions` runs four writes at a time through
-  `runWithConcurrencySettled`.
-- Composer tabs: `clara.composerTabs` in local storage.
+- Bulk actions: `runSessionAction` in
+  `src/features/sessions/session-action.ts` writes four at a time through
+  `runWithConcurrencySettled`; `session-action-dialog.tsx` confirms the batch.
+- Delete: `useDeleteSessions` keeps the chat header on the shared delete path.
 - Routes: see the [routing table](../../architecture/overview.md#routing) and
   [chat](../chat/index.md) for the view that opens a session.
 
