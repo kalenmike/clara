@@ -4,9 +4,10 @@ import { HarnessIcon } from '@/components/harness/harness-icon'
 
 describe('HarnessIcon', () => {
   it('renders the asset for each shipped harness', () => {
-    expect(renderToStaticMarkup(<HarnessIcon kind="opencode" />)).toContain(
-      'src="/assets/opencode.svg"'
-    )
+    const opencode = renderToStaticMarkup(<HarnessIcon kind="opencode" />)
+
+    expect(opencode).toContain('src="/assets/opencode-light.svg"')
+    expect(opencode).toContain('src="/assets/opencode-dark.svg"')
     expect(renderToStaticMarkup(<HarnessIcon kind="claude" />)).toContain(
       'src="/assets/claude-code.svg"'
     )
