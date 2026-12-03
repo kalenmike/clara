@@ -1,14 +1,17 @@
 import { useEffect, useMemo } from 'react'
-import { useParams } from 'react-router'
-import { Loader2, Plus } from 'lucide-react'
+import { Link, useParams } from 'react-router'
+import { Loader2, Plus, Settings } from 'lucide-react'
 import { harnessHostSummary } from '@clara/shared-types'
+import { Button } from '@clara/ui/components/button'
 import { EmptySessionView } from '@/components/chat/empty-session-view'
 import { InboxMonitorToggle } from '@/components/chat/inbox-monitor-toggle'
+import { projectLabel } from '@/features/projects/project-list'
 import { resolveProjectWorkspaceTarget } from '@/features/projects/project-workspaces'
 import { findProject, useProjects } from '@/features/projects/use-projects'
 import { useSessions } from '@/features/sessions/use-sessions'
 import { useStartSession } from '@/features/sessions/use-start-session'
 import { useSessionWording } from '@/features/sessions/use-wording'
+import { settingsProjectPath } from '@/lib/routes'
 import { readLastProject, readLastWorkspace, saveLastProject } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
 
@@ -102,6 +105,22 @@ export function HomePage() {
       actionIcon={<Plus className="size-4" />}
       onAction={() => startSession()}
       actionPending={pending}
+      secondaryAction={
+        <Button
+          asChild
+          variant="outline"
+          size="icon"
+          className="size-7 max-md:size-11"
+          title={`Settings for ${projectLabel(project)}`}
+        >
+          <Link
+            to={settingsProjectPath(project.id)}
+            aria-label={`Settings for ${projectLabel(project)}`}
+          >
+            <Settings className="size-4 max-md:size-5" />
+          </Link>
+        </Button>
+      }
       footer={<InboxMonitorToggle />}
     />
   )
