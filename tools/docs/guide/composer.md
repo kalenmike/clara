@@ -89,8 +89,10 @@ appear as removable chips.
 
 ## Choose the model and agent
 
-The **To** row sets the model and variant for the session. The footer sets the
-active agent. Both change the session immediately.
+The **To** row sets the model and variant for the session. Its harness selector
+shows which adapter owns the model, and a live session stays on that harness.
+New threads that several active harnesses can open choose the harness there.
+The footer sets the active agent. Both change the session immediately.
 
 The agent control always stays visible. While a harness loads its agents the
 menu shows a loading state; if the catalog cannot load or comes back empty, the
