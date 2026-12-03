@@ -6,6 +6,7 @@ import {
   saveDefaultAgentState,
   saveLastAgentState,
 } from '@/features/agents/default-agent'
+import { VERBOSITY_KEY, isVerbosityValue, saveVerbosity } from '@/features/chat/verbosity'
 import { ATTENTION_KINDS } from '@/features/notifications/attention'
 import {
   NOTIFICATION_SETTINGS_KEY,
@@ -202,6 +203,34 @@ function costDisplayField(): SyncField {
   }
 }
 
+function verbosityField(): SyncField {
+  return {
+    key: VERBOSITY_KEY,
+    read: () => {
+      const raw = readRaw(VERBOSITY_KEY)
+      if (!raw) return null
+      try {
+        const parsed: unknown = JSON.parse(raw)
+        if (!isVerbosityValue(parsed)) return null
+        return JSON.stringify(parsed)
+      } catch {
+        return null
+      }
+    },
+    apply: (value) => {
+      let parsed: unknown
+      try {
+        parsed = JSON.parse(value)
+      } catch {
+        return false
+      }
+      if (!isVerbosityValue(parsed)) return false
+      saveVerbosity(parsed)
+      return true
+    },
+  }
+}
+
 function hiddenModelsField(): SyncField {
   return {
     key: HIDDEN_MODELS_KEY,
@@ -372,7 +401,13 @@ function orchestratorModeField(): SyncField {
 export function buildSyncFields(overrides: SyncFieldOverrides = {}): SyncFieldGroups {
   return {
     theme: [themeModeField(overrides), customThemesField(), colorThemeField()],
-    preferences: [defaultAgentField(), lastAgentField(), wordingField(), costDisplayField()],
+    preferences: [
+      defaultAgentField(),
+      lastAgentField(),
+      wordingField(),
+      costDisplayField(),
+      verbosityField(),
+    ],
     models: [hiddenModelsField()],
     notifications: [notificationsField()],
     project: [lastProjectField(), showEmptyProjectsField(), showArchivedProjectsField()],
