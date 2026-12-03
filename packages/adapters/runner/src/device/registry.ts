@@ -61,13 +61,9 @@ export function writeConsumer(env: NodeJS.ProcessEnv, consumer: RunnerConsumer):
   writeJsonAtomic(consumerFilePath(env, consumer.id), consumer)
 }
 
-export const registerConsumer = writeConsumer
-
 export function removeConsumer(env: NodeJS.ProcessEnv, id: string): void {
   rmSync(consumerFilePath(env, id), { force: true })
 }
-
-export const releaseConsumer = removeConsumer
 
 /** A consumer is live while its pid exists and its heartbeat is fresh. */
 export function isConsumerLive(consumer: RunnerConsumer, now: number, staleMs: number): boolean {
