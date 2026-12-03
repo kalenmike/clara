@@ -72,7 +72,8 @@ themselves are defined in [index.md](index.md).
    is in a text-entry target or another Clara dialog, menu, popover, select, or
    sheet is open. Confirming runs one `session.remove` per session, four at a
    time. Partial failure keeps failed rows selected and names them; success
-   focuses a surviving row. Deleting the open session returns to its project page.
+   focuses a surviving row. Deleting the open session returns to the chat start
+   view.
 9. The mobile drawer keeps its own selection and clears it when it closes. Clear
    and Delete keep 44px touch targets there.
 
@@ -94,8 +95,8 @@ themselves are defined in [index.md](index.md).
 - **Partial bulk delete failure** — successful sessions disappear, failed rows
   stay selected with their titles in the toast, and retrying acts only on what
   remains.
-- **Open session deleted in a batch** — Clara shows the result and routes to the
-  project page; if that session failed, the chat stays open.
+- **Open session deleted in a batch** — Clara shows the result and returns to
+  the chat start view; if that session failed, the chat stays open.
 - **Shift-click with no anchor** — the clicked row becomes the anchor and the only
   selected row.
 - **Delete or Backspace in search, the composer, or contenteditable text** — the

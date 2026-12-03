@@ -81,8 +81,9 @@ pairing; ask for a fresh code.
 ## Manage this device
 
 - **Settings → Reconnect** proves the transport again without forgetting the
-  device. The health control at the left of the bottom status bar offers the same
-  action.
+  device. The stream-health control in the app header offers the same action: it
+  shows a green dot while connected and a **Retry** button when the connection
+  drops.
 - **Settings → Disconnect** removes the device from this browser and returns to
   the connect screen. The device stays listed on the hub until the host revokes
   it.

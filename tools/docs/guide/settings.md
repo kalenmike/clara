@@ -6,11 +6,11 @@ sidebar_position: 8
 
 # Settings
 
-Open **Settings** from the app header. Settings opens full-window, so the
-project sidebar is not shown; on phones the header's section links live in the
-top-right menu. The page has seven tabs:
-Appearance, Preferences, Models, Notifications, Sync, Shortcuts, and Advanced.
-On a narrow screen the tabs become a section menu.
+Open **Settings** from the icon links at the bottom of the project sidebar.
+Settings opens full-window, so the project sidebar is not shown; the header's
+close button returns to chat. The page has eight tabs: Appearance, Projects,
+Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On a narrow
+screen the tabs become a section menu.
 
 ## Simplify settings
 
@@ -72,6 +72,15 @@ follow, so it follows your system's light or dark setting.
 
 The panel and lab use the same controls as the main client, so buttons, fields,
 cards, and dialogs look and behave the same across surfaces.
+
+## Projects
+
+**Projects** lists every non-empty project, with its workspace summary, last
+activity, and active and archived session counts. The filter icon reveals empty
+and archived projects. Choose a card to open that project's detail in place;
+the back arrow returns to the list. Renaming, adding a workspace, archiving, and
+deleting all happen here. See
+[Projects and sessions](projects-and-sessions.md).
 
 ## Preferences
 
