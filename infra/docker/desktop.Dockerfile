@@ -88,6 +88,7 @@ COPY packages/sqlite packages/sqlite
 COPY tools/build tools/build
 COPY packages/adapters/install packages/adapters/install
 COPY packages/api/api-client packages/api/api-client
+COPY packages/client packages/client
 COPY packages/contracts/api-contract packages/contracts/api-contract
 COPY packages/contracts/shared-types packages/contracts/shared-types
 COPY packages/crypto packages/crypto
