@@ -281,7 +281,7 @@ export async function serveRunnerProcess(name: string, args: string[]): Promise<
   if (options.workspacesFile) {
     const file = resolve(options.workspacesFile)
     const read = (): RunnerWorkspace[] => readWorkspacesFile(file)
-    const runner = createMultiRunner({ ...base, workspaces: read() })
+    const runner = createMultiRunner({ ...base, idlePollMs: 5_000, workspaces: read() })
     await runner.start()
     const count = runner.status().workspaces.length
     console.log(`[clara-runner] ${runner.id} serving ${count} workspace(s)`)
