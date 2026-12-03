@@ -32,7 +32,8 @@
       "project": ["src/**/*.{ts,tsx}"]
     },
     "packages/client/sdk": {
-      "project": ["src/**/*.ts", "test/**/*.ts"]
+      "project": ["src/**/*.ts", "test/**/*.ts"],
+      "ignoreDependencies": ["zod"]
     },
     "packages/client/sdk-react": {
       "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"]
