@@ -23,7 +23,8 @@ actions; direct keys handle interruption and switching.
 6. Press `ctrl+t` to cycle the current model's variants.
 7. Press Escape to interrupt a running agent or close an open menu or dialog.
 8. In the sidebar, Shift+Enter on a focused session extends the selection from
-   the anchor; Delete or Backspace opens the multi-session delete dialog.
+   the anchor; Delete or Backspace opens the delete confirmation for the selected
+   range.
 
 ## Core business rules
 
