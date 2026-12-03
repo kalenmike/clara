@@ -7,7 +7,7 @@ import { version } from '../version.ts'
 import { bold, dim } from '../ui/color.ts'
 import { formatDuration, stateLabel } from '../ui/index.ts'
 import { renderTable, type Column } from '../ui/table.ts'
-import { runnerStateCell, type RunnerStateKind } from '../service/status-view.ts'
+import { formatVersion, runnerStateCell, type RunnerStateKind } from '../service/status-view.ts'
 
 type AdapterState = 'running' | 'stopped' | 'unknown'
 
@@ -96,7 +96,26 @@ export function adapterStatusRows(
     ).size
   }
 
+  const shared = runners.find((runner) => runner.key === 'shared')
+  if (shared) rows.push(sharedAdapterRow(shared))
+
   return rows.sort((a, b) => a.kind.localeCompare(b.kind) || a.runtime.localeCompare(b.runtime))
+}
+
+/** The packaged hub-host runner belongs in the adapter table, not a separate table. */
+function sharedAdapterRow(row: RunnerStatusRow): AdapterStatusRow {
+  return {
+    key: 'shared',
+    kind: 'shared',
+    version: row.version,
+    platform: row.platform,
+    runtime: 'host',
+    state: row.state === 'stopped' ? 'stopped' : 'running',
+    ...(row.pid !== undefined ? { pid: row.pid } : {}),
+    ...(row.uptimeMs !== undefined ? { uptimeMs: row.uptimeMs } : {}),
+    runner: row.state,
+    workspaces: row.workspaceCount,
+  }
 }
 
 /** One row per live or stale runner registration, plus the local shared runner. */
@@ -154,11 +173,10 @@ export function printStatusExtras(
   localAdapters: readonly AdapterListEntry[],
   pairedAdapters: readonly PairedAdapterStatus[],
   localRunner: RunnerProcess,
-  engine: EngineRunnerReport,
-  runnerRows?: readonly RunnerStatusRow[]
+  engine: EngineRunnerReport
 ): void {
   console.log('')
-  const runners = runnerRows ?? runnerStatusRows(engine, localRunner, pairedAdapters)
+  const runners = runnerStatusRows(engine, localRunner, pairedAdapters)
   const adapters = adapterStatusRows(
     localAdapters,
     pairedAdapters,
@@ -172,19 +190,10 @@ export function printStatusExtras(
     console.log(renderTable(adapters, adapterColumns()))
   }
 
-  console.log('')
-  if (runners.length === 0) {
-    const detail = engine.reachable
-      ? 'none registered'
-      : `engine registrations unavailable (${engine.error ?? 'engine unreachable'})`
-    console.log(`  ${'runner'.padEnd(9)} ${dim(detail)}`)
-  } else {
-    console.log(renderTable(runners, runnerColumns()))
-    if (!engine.reachable) {
-      console.log(
-        dim(`  runner registrations could not be read (${engine.error ?? 'engine unreachable'})`)
-      )
-    }
+  if (!engine.reachable) {
+    console.log(
+      dim(`  runner registrations could not be read (${engine.error ?? 'engine unreachable'})`)
+    )
   }
 }
 
@@ -196,7 +205,7 @@ function adapterColumns(): Column<AdapterStatusRow>[] {
       value: (row) => (row.state === 'unknown' ? dim('unknown') : stateLabel(row.state)),
     },
     { header: 'RUNTIME', value: (row) => row.runtime },
-    { header: 'VERSION', value: (row) => row.version },
+    { header: 'VERSION', value: (row) => formatVersion(row.version, version()) },
     { header: 'PLATFORM', value: (row) => row.platform },
     { header: 'PID', value: (row) => pidCell(row.pid), align: 'right' },
     {
@@ -210,23 +219,6 @@ function adapterColumns(): Column<AdapterStatusRow>[] {
       value: (row) => (row.workspaces === undefined ? '-' : String(row.workspaces)),
       align: 'right',
     },
-  ]
-}
-
-function runnerColumns(): Column<RunnerStatusRow>[] {
-  return [
-    { header: 'RUNNER', value: (row) => bold(row.kind) },
-    { header: 'STATE', value: (row) => runnerStateCell(row.state) },
-    { header: 'RUNTIME', value: (row) => row.runtime },
-    { header: 'VERSION', value: (row) => row.version },
-    { header: 'PLATFORM', value: (row) => row.platform },
-    { header: 'PID', value: (row) => pidCell(row.pid), align: 'right' },
-    {
-      header: 'UPTIME',
-      value: (row) => uptimeCell(row.uptimeMs),
-      align: 'right',
-    },
-    { header: 'WORKSPACES', value: (row) => String(row.workspaceCount), align: 'right' },
   ]
 }
 

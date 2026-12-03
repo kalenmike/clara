@@ -14,10 +14,7 @@ export type StatusExpectation = {
 export type RunnerStateKind = 'live' | 'stale' | 'running' | 'stopped'
 
 /** Columns for the status table; reported values are compared with this command. */
-export function statusColumns(
-  expected: StatusExpectation,
-  sharedRunner?: RunnerStateKind
-): Column<ServiceStatus>[] {
+export function statusColumns(expected: StatusExpectation): Column<ServiceStatus>[] {
   return [
     { header: 'SERVICE', value: (service) => bold(service.name) },
     { header: 'STATE', value: (service) => stateLabel(service.state) },
@@ -34,10 +31,6 @@ export function statusColumns(
       value: (service) => (service.uptimeMs ? formatDuration(service.uptimeMs) : '-'),
       align: 'right',
     },
-    {
-      header: 'RUNNER',
-      value: (service) => (service.name === 'hub' ? runnerStateCell(sharedRunner) : '-'),
-    },
   ]
 }
 
@@ -48,22 +41,6 @@ export function runnerStateCell(state: RunnerStateKind | undefined): string {
   if (state === 'stale') return `${yellow(symbols.dot)} ${yellow('stale')}`
   if (state === 'stopped') return stateLabel('stopped')
   return `${green(symbols.dot)} ${green('running')}`
-}
-
-/**
- * One line explaining a `*` marker. A running service reports the version and
- * protocol of the build it actually loaded, which can lag the installed
- * command until the stack restarts.
- */
-export function mismatchNote(
-  services: readonly ServiceStatus[],
-  expected: StatusExpectation
-): string | undefined {
-  const mismatched = services.some(
-    (service) => versionMismatch(service, expected) || protocolMismatch(service, expected)
-  )
-  if (!mismatched) return undefined
-  return `${yellow('*')} ${dim('a running service differs from this command; restart the stack to load the installed build.')}`
 }
 
 /**
@@ -80,22 +57,23 @@ function endpointCell(service: ServiceStatus): string {
   return `${cyan(service.url)}${service.wildcardBind ? yellow('*') : ''}`
 }
 
+/** Format a version, marking a value that differs from this command's build. */
+export function formatVersion(value: string | undefined, expected: string): string {
+  if (value === undefined || value === '' || value === '-') return '-'
+  // An unknown command version cannot judge a service; a source checkout
+  // without a manifest reports 0.0.0.
+  if (expected === '0.0.0') return value
+  return value === expected ? value : yellow(`${value}*`)
+}
+
 function versionCell(service: ServiceStatus, expected: StatusExpectation): string {
-  if (service.version === undefined) return '-'
-  return versionMismatch(service, expected) ? yellow(`${service.version}*`) : service.version
+  return formatVersion(service.version, expected.version)
 }
 
 function protocolCell(service: ServiceStatus, expected: StatusExpectation): string {
   if (service.protocol === undefined) return '-'
   const value = String(service.protocol)
   return protocolMismatch(service, expected) ? yellow(`${value}*`) : value
-}
-
-function versionMismatch(service: ServiceStatus, expected: StatusExpectation): boolean {
-  // An unknown command version cannot judge a service; a source checkout
-  // without a manifest reports 0.0.0.
-  if (expected.version === '0.0.0') return false
-  return service.version !== undefined && service.version !== expected.version
 }
 
 function protocolMismatch(service: ServiceStatus, expected: StatusExpectation): boolean {
