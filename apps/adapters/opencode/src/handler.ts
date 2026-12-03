@@ -27,6 +27,7 @@ import type {
 import { AdapterError } from './errors.ts'
 import { loadGitLog } from './git.ts'
 import { OpenCodeGateway, toAdapterError } from './opencode.ts'
+import { retractMessage } from './retract.ts'
 
 export type AdapterContext = {
   opencode: OpenCodeGateway
@@ -309,6 +310,35 @@ export function createAdapterApp(context: AdapterContext): Hono {
         )
       )
     )
+  })
+
+  app.post('/harness/v1/sessions/:sessionID/retract', async (c) => {
+    const body = await jsonBody<{ messageID: string; files?: boolean }>(c)
+    return c.json(
+      await run(c, () =>
+        retractMessage(client, { sessionID: c.req.param('sessionID'), ...body }, c.req.raw.signal)
+      )
+    )
+  })
+
+  app.delete('/harness/v1/sessions/:sessionID/retract', async (c) => {
+    await run(c, () =>
+      client.client.session.revert.clear(
+        { sessionID: c.req.param('sessionID') },
+        { signal: c.req.raw.signal }
+      )
+    )
+    return c.body(null, 204)
+  })
+
+  app.post('/harness/v1/sessions/:sessionID/retract/commit', async (c) => {
+    await run(c, () =>
+      client.client.session.revert.commit(
+        { sessionID: c.req.param('sessionID') },
+        { signal: c.req.raw.signal }
+      )
+    )
+    return c.body(null, 204)
   })
 
   app.post('/harness/v1/sessions/:sessionID/compact', async (c) => {

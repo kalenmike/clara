@@ -68,6 +68,121 @@ describe('adapter handler', () => {
     expect(requests).toHaveLength(0)
   })
 
+  it('cancels a queued prompt without stopping the active run', async () => {
+    const inbox = {
+      id: 'm1',
+      sessionID: 's1',
+      time: { created: 1 },
+      type: 'user',
+      delivery: 'steer',
+      payload: { text: 'oops' },
+    }
+    const { fetch, requests } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/session/s1/inbox') return jsonResponse({ data: [inbox] })
+      if (request.url.pathname === '/api/session/s1/message/m1') {
+        return jsonResponse({ _tag: 'MessageNotFoundError', message: 'Message not found' }, 404)
+      }
+      return emptyResponse(204)
+    })
+    const app = createApp(fetch)
+
+    const response = await app.request('/harness/v1/sessions/s1/retract', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ messageID: 'm1' }),
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ kind: 'cancelled' })
+    expect(requests.map((request) => `${request.method} ${request.url.pathname}`)).toEqual([
+      'GET /api/session/s1/inbox',
+      'DELETE /api/session/s1/inbox/m1',
+      'GET /api/session/s1/message/m1',
+    ])
+  })
+
+  it('interrupts and stages a rollback for a delivered prompt', async () => {
+    const message = { id: 'm1', time: { created: 1 }, type: 'user', text: 'oops' }
+    const revert = { messageID: 'm1', files: [] }
+    const { fetch, requests } = createFakeFetch((request) => {
+      switch (request.url.pathname) {
+        case '/api/session/s1/inbox':
+          return jsonResponse({ data: [] })
+        case '/api/session/s1/message/m1':
+          return jsonResponse({ data: message })
+        case '/api/session/active':
+          return jsonResponse({ data: { s1: { type: 'running' } } })
+        case '/api/session/s1/interrupt':
+          return jsonResponse({ interrupted: true })
+        case '/api/session/s1/revert/stage':
+          return jsonResponse({ data: revert })
+        default:
+          return emptyResponse(204)
+      }
+    })
+    const app = createApp(fetch)
+
+    const response = await app.request('/harness/v1/sessions/s1/retract', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ messageID: 'm1' }),
+    })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ kind: 'reverted', revert })
+    expect(requests.map((request) => `${request.method} ${request.url.pathname}`)).toEqual([
+      'GET /api/session/s1/inbox',
+      'GET /api/session/s1/message/m1',
+      'GET /api/session/active',
+      'POST /api/session/s1/interrupt',
+      'POST /api/experimental/session/s1/wait',
+      'POST /api/session/s1/revert/stage',
+    ])
+    const staging = requests.find((request) => request.url.pathname.endsWith('/revert/stage'))
+    expect(JSON.parse(staging?.body ?? '{}')).toEqual({ messageID: 'm1', files: false })
+  })
+
+  it('stages a rollback for an idle session without interrupting', async () => {
+    const message = { id: 'm1', time: { created: 1 }, type: 'user', text: 'oops' }
+    const revert = { messageID: 'm1' }
+    const { fetch, requests } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/session/s1/inbox') return jsonResponse({ data: [] })
+      if (request.url.pathname === '/api/session/s1/message/m1')
+        return jsonResponse({ data: message })
+      if (request.url.pathname === '/api/session/active') return jsonResponse({ data: {} })
+      return jsonResponse({ data: revert })
+    })
+    const app = createApp(fetch)
+
+    const response = await app.request('/harness/v1/sessions/s1/retract', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ messageID: 'm1', files: true }),
+    })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ kind: 'reverted', revert })
+    expect(requests.some((request) => request.url.pathname.endsWith('/interrupt'))).toBe(false)
+    const staging = requests.find((request) => request.url.pathname.endsWith('/revert/stage'))
+    expect(JSON.parse(staging?.body ?? '{}')).toEqual({ messageID: 'm1', files: true })
+  })
+
+  it('clears and commits a staged rollback', async () => {
+    const { fetch, requests } = createFakeFetch(() => emptyResponse(204))
+    const app = createApp(fetch)
+
+    const cleared = await app.request('/harness/v1/sessions/s1/retract', { method: 'DELETE' })
+    const committed = await app.request('/harness/v1/sessions/s1/retract/commit', {
+      method: 'POST',
+    })
+
+    expect(cleared.status).toBe(204)
+    expect(committed.status).toBe(204)
+    expect(requests.map((request) => `${request.method} ${request.url.pathname}`)).toEqual([
+      'DELETE /api/session/s1/revert',
+      'POST /api/session/s1/revert/commit',
+    ])
+  })
+
   it('returns the live health probe', async () => {
     const { fetch } = createFakeFetch(() =>
       jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
