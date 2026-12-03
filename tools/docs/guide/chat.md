@@ -84,10 +84,12 @@ dialogs, but it does not interrupt a run.
 
 ## Finish or continue
 
-- Type in the composer to continue the session.
+- Type in the composer to continue the session. Sending clears an archive
+  automatically, so the session leaves Archived without a separate reopen step.
 - The send menu's **Done** archives the session and returns to the start view.
-- **Reopen** in the send menu clears an archive or snooze. The header's more
-  menu also offers Reopen instead of Archive once the session is archived.
+- **Reopen** in the send menu clears an archive or snooze without sending a
+  message. The header's more menu also offers Reopen instead of Archive once the
+  session is archived.
 - **Snooze** moves the session to the Snoozed section.
 
 ## Plan handoff

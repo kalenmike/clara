@@ -148,9 +148,9 @@ the run.
   action. Right-clicking a row outside the selection selects only that row.
 - **Done** in the composer's send menu archives the session without renaming it.
 - **Reopen** appears in the send menu on an archived or snoozed session and
-  clears that state.
+  clears that state without sending a new message.
 - Replying, starting work, saving a draft, or answering a question clears a
-  snooze automatically.
+  snooze or archive automatically.
 
 ## Rename or delete
 

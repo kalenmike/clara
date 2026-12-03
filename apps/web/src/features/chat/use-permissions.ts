@@ -5,7 +5,7 @@ import type {
   ClaraPermissionRequestListOutput,
   ClaraProjectWorkspace,
 } from '@clara/api-contract'
-import { unsnoozeSessionOnEngage } from '@/features/sessions/unsnooze'
+import { clearSessionMailboxOnEngage } from '@/features/sessions/engage'
 import { harnessLocation, useHarnessScope } from '@/features/harness/harness-scope'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -76,7 +76,7 @@ export function useReplyPermission() {
       decision: 'once' | 'always' | 'reject'
       message?: string
     }) => {
-      await unsnoozeSessionOnEngage(client!, queryClient, input.sessionID)
+      await clearSessionMailboxOnEngage(client!, queryClient, input.sessionID)
       return client!.permission.reply(input)
     },
     onSuccess: () => {
