@@ -11,6 +11,7 @@ import { Sidebar, SidebarContent } from '@/components/layout/sidebar'
 import { SidebarWidthProvider } from '@/components/layout/sidebar-width'
 import { ComposerHeaderSlotProvider } from '@/features/chat/composer-header-slot'
 import { useSessionWording } from '@/features/sessions/use-wording'
+import { isSessionPath } from '@/lib/routes'
 import { UpdateBanner } from '@/components/pwa/update-banner'
 import { ConnectedProviders } from '@/providers/connected-providers'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -20,6 +21,7 @@ export function AppShell() {
   const location = useLocation()
   const { lowerPlural } = useSessionWording()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const composerOpen = isSessionPath(location.pathname)
 
   useEffect(() => {
     setMobileOpen(false)
@@ -39,7 +41,7 @@ export function AppShell() {
         <SidebarWidthProvider>
           <AppHeaderSlotProvider>
             <ComposerHeaderSlotProvider>
-              <div className="flex h-full flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] text-foreground">
+              <div className="relative flex h-full flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] text-foreground">
                 <AppHeader onOpenNav={() => setMobileOpen(true)} />
 
                 <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -75,6 +77,16 @@ export function AppShell() {
                     </div>
                   </div>
                 </div>
+
+                {/* The composer sits on the popover surface, so its safe-area
+                strip must match it instead of leaving the shell background
+                visible as a darker band under the dock. */}
+                {composerOpen && (
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[env(safe-area-inset-bottom)] bg-popover"
+                  />
+                )}
               </div>
             </ComposerHeaderSlotProvider>
           </AppHeaderSlotProvider>
