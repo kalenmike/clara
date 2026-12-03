@@ -39,7 +39,8 @@ walks a person through what needs them, and the interface calls a session a
 5. The search box filters by title and temporarily opens every section. A toggle
    beside it opens or closes all sections at once.
 6. **New session** creates a draft and opens its composer. With more than one
-   workspace the button first asks which one to use.
+   unique workspace directory the button first asks which one to use, and a
+   directory that several active harnesses share asks for a harness and model.
 7. Opening a session loads the chat, or the New message view when there is no
    message and no pending draft. The session's composer tab becomes active.
 8. **Monitor Inbox** on the start view jumps to the newest Inbox session and

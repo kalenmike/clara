@@ -17,35 +17,40 @@ themselves are defined in [index.md](index.md).
 ## User flow
 
 1. **New session** creates a session in the selected project. With several
-   workspaces the button opens a menu; otherwise it uses the workspace the
-   project last used.
-2. The new empty session appears in Drafts with its composer focused, ready for
+   unique workspace directories the button opens a menu; otherwise it uses the
+   directory the project last used.
+2. Directories that more than one active harness can open ask for a harness and
+   model before the session exists. A directory with one usable harness keeps
+   the one-click path and inherits its model.
+3. The new empty session appears in Drafts with its composer focused, ready for
    a first prompt.
-3. Sending the first prompt moves the session to Outbox as soon as the harness
+4. Sending the first prompt moves the session to Outbox as soon as the harness
    accepts it.
-4. **Done** in the composer's send menu archives the session without renaming it
+5. **Done** in the composer's send menu archives the session without renaming it
    and returns to the start view, or opens the next Inbox session while Monitor
    Inbox is active. An empty draft offers **Delete empty draft** instead.
-5. Snooze in the chat header postpones a session until it is reopened or engaged.
+6. Snooze in the chat header postpones a session until it is reopened or engaged.
    An archived or snoozed session offers **Reopen** in the send menu.
-6. A normal click selects and opens a session. Shift-click or Shift+Enter extends
+7. A normal click selects and opens a session. Shift-click or Shift+Enter extends
    the selection from the anchor.
-7. Delete or Backspace opens a confirmation for the selected range; confirming
+8. Delete or Backspace opens a confirmation for the selected range; confirming
    removes the sessions permanently.
-8. Leaving an untitled draft with nothing in it discards the empty session.
+9. Leaving an untitled draft with nothing in it discards the empty session.
 
 ## Core business rules
 
-1. New session picks a workspace in this order: the workspace last used for this
-   project, the project's default workspace when online, the first online
-   workspace, then the first linked workspace. The last-used workspace wins even
-   when its harness is offline, so work never silently moves to another machine.
-   A workspace can start work only when it is linked and its harness is online.
-2. A new session inherits the model of the most recent active session in the same
-   workspace and harness. A workspace without one starts on the harness default,
-   and a model hidden in Settings → Models is never inherited. Its agent follows
-   the **Default agent** setting; a specific agent also replaces the agent of an
-   empty draft the first time that draft is opened.
+1. New session menu rows are unique linked directories, not one row per
+   harness. A directory with one usable harness creates immediately; a directory
+   with more than one active harness opens the harness/model picker first. If
+   the directory's last-used harness is offline, Clara never silently starts on
+   another harness: it opens the picker instead. A directory row can start work
+   only when at least one of its linked workspaces is online.
+2. A new session inherits the model of the most recent active session in the
+   chosen workspace and harness. A workspace without one starts on the harness
+   default, and a model hidden in Settings → Models is never inherited. A model
+   chosen in the pre-creation picker wins over inheritance. Its agent follows
+   the **Default agent** setting for the chosen harness; a specific agent also
+   replaces the agent of an empty draft the first time that draft is opened.
 3. Leaving an untitled session with no user or assistant message, no composer
    text or attachments, no saved draft, and no waiting request removes it. Titled,
    running, worker, archived, and snoozed sessions are kept, and selection or an
@@ -78,13 +83,14 @@ themselves are defined in [index.md](index.md).
 
 ## Edge cases
 
-- **Last-used workspace is offline** — New session stays pointed at it and is
-  disabled until the harness reconnects; other workspaces appear disabled in the
-  menu.
-- **Every workspace is offline** — New session is disabled and the view names the
-  offline harness, pointing at the workspace menu.
-- **Two workspaces share a harness label** — the menu appends a short harness id
-  so the rows stay distinguishable.
+- **Last-used harness is offline** — the directory row opens the harness/model
+  picker for its other online harnesses instead of silently switching.
+- **Every workspace on a directory is offline** — that directory row is disabled
+  and names itself, while other directories in the menu stay usable.
+- **Several harnesses share one directory** — the menu shows the directory once
+  and the picker lists the active harnesses that can open it.
+- **Two adapters of one kind share a directory** — both stay selectable in the
+  picker and their model rows name the adapter host.
 - **Session creation fails** — the button returns to normal and no navigation
   happens.
 - **Done or composer Reopen while running** — both are hidden until the run

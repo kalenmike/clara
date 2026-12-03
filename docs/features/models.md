@@ -24,11 +24,20 @@ prices, and variants so people can decide what to keep.
    **Enable all** / **Show all** to restore that harness.
 9. Open the composer model picker. Hidden providers and models are absent, and
    the picker only lists models the server marks as enabled for the session's
-   harness.
-10. When the session already has a model, the picker opens with that model's
+   harness. The harness selector shows OpenCode, Claude Code, and Pi, and each
+   model row carries the icon of its owning harness.
+10. In a live session the owning harness is selected and other harnesses stay
+    disabled: a conversation keeps its harness until a later fork-and-handoff
+    flow lands. A new thread opened from a directory that several active
+    harnesses can own uses the same picker before the session exists, so every
+    active harness is selectable there.
+11. In the new-thread picker the list starts across every candidate active
+    adapter; selecting a harness filters it to that harness. Search matches
+    model, provider, harness, and adapter host.
+12. When the session already has a model, the picker opens with that model's
     provider group at the top and the model first inside it. The order is
     captured at opening, so choosing another model does not reshuffle the list.
-11. If the session has no model or its model is hidden, the composer shows
+13. If the session has no model or its model is hidden, the composer shows
     **Set Model** in red and Send stays disabled until a visible model is
     chosen.
 
@@ -58,12 +67,19 @@ prices, and variants so people can decide what to keep.
    visible model. The stored model is not changed until then. A new session
    asks the adapter for the harness default at creation, so it normally arrives
    with a model already attached.
-8. The picker pins the selected model when it opens: its provider group moves to
-   the top, and the model moves to the first row of that group. The rest of the
-   list keeps provider-ID order and the catalog's model order. Selecting another
-   model does not reorder the open picker.
-9. A harness with no saved entry starts fully visible. Pairing a new harness
-   never copies another harness's visibility.
+8. A harness button is enabled only when at least one adapter of that kind is
+   online. Multiple online adapters of one kind share the button; their model
+   rows stay distinct and name the adapter host.
+9. A live session keeps its exact owning harness. The selector shows all three
+   supported harnesses, but only the current one can be chosen until fork and
+   handoff support arrives. A new thread that several active harnesses can own
+   chooses both harness and model before creating the session.
+10. The picker pins the selected model when it opens: its provider group moves
+    to the top, and that adapter's model moves to the first row of the group.
+    The rest of the list keeps provider-ID order and the catalog's model order.
+    Selecting another model does not reorder the open picker.
+11. A harness with no saved entry starts fully visible. Pairing a new harness
+    never copies another harness's visibility.
 
 ## Edge cases
 
@@ -77,6 +93,11 @@ prices, and variants so people can decide what to keep.
   free or paid models are available for that filter.
 - **Every model hidden** — the section offers **Show all**, and the composer
   picker shows its empty state and points back to Settings → Models.
+- **No active adapter** — the harness buttons for kinds without an online
+  connection are disabled, and the picker explains that no active adapter is
+  available. A stored session model stays visible in the composer.
+- **Two adapters share a provider and model** — both rows remain, keyed by
+  harness, so choosing one cannot silently move the session to the other host.
 - **Model or provider removed from the server** — stale hidden IDs are harmless
   and disappear from the list naturally. **Enable all** clears them too.
 - **Provider list unavailable** — the card falls back to the provider ID as its
@@ -121,8 +142,13 @@ prices, and variants so people can decide what to keep.
 - Settings card: `src/components/settings/models-card.tsx`,
   `src/components/settings/model-provider-row.tsx`, and
   `src/components/settings/model-details.tsx`
-- Composer filtering: `src/components/chat/model-picker.tsx` and
+- Composer filtering: `src/components/chat/model-picker.tsx`,
+  `src/components/chat/harness-model-dialog.tsx`, and
   `src/components/chat/composer.tsx`
+- Harness catalogs and icons: `src/features/models/harness-models.ts`,
+  `src/features/models/use-harness-models.ts`, and
+  `src/components/harness/harness-icon.tsx`
+- New-thread picker: `src/components/chat/new-thread-model-dialog.tsx`
 - Model state and picker order: `src/features/models/session-model.ts` and
   `src/features/models/picker-order.ts`
 - Session inheritance: `src/features/sessions/use-start-session.ts` and
