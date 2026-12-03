@@ -36,7 +36,7 @@ Inbox walks a person through what needs them, and the interface calls a session 
    still owes, Drafts for sessions with nothing sent, Snoozed for postponed
    sessions, and Archived for closed ones.
 5. The search box filters by title and temporarily opens every collapsible
-   section; the toggle beside it opens or closes them, and settings opens details.
+   section; the toggle beside it opens or closes them, and New session has settings.
 6. The plus button beside the search box creates a new session and opens its
    composer. Multi-harness directories use their newest harness and last model.
 7. Opening a session loads the chat, or the New message view when there is no
