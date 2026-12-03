@@ -155,6 +155,7 @@ export async function runRunnerStop(args: readonly string[]): Promise<number> {
     return 0
   }
 
+  const before = readManagedRunner(env)
   writeHubRunnerControl(paths, { ...readHubRunnerControl(paths, env), enabled: false }, env)
   console.log(success('Disabled the hub runner consumer.'))
 
@@ -177,13 +178,14 @@ export async function runRunnerStop(args: readonly string[]): Promise<number> {
     HUB_RELEASE_MS,
     500
   )
-  const before = readManagedRunner(env)
   const stoppedPid = await stopIdleDeviceRunner(env)
   const remaining = readManagedRunner(env)
   if (remaining && isAlive(remaining.pid)) {
     console.log(`The device runner remains for other consumers (pid ${remaining.pid}).`)
-  } else if (stoppedPid !== undefined || (before && !remaining)) {
-    console.log(success(`Stopped the device runner (pid ${stoppedPid ?? before?.pid}).`))
+  } else if (stoppedPid !== undefined) {
+    console.log(success(`Stopped the device runner (pid ${stoppedPid}).`))
+  } else if (before && !isAlive(before.pid)) {
+    console.log(success(`Stopped the device runner (pid ${before.pid}).`))
   } else {
     console.log('The device runner is not running.')
   }
