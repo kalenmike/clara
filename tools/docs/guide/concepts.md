@@ -51,9 +51,9 @@ means the latest run failed. An orange dot marks a finished Plan waiting for
 
 ## The chat screen
 
-- The app header shows the session title, whether the run is busy or idle, the
-  active agent, the harness that owns the session, and the session controls. The
-  title starts at the chat column and follows the sidebar edge while it is
+- The app header shows the session title and session controls. The usage bar
+  below it shows the active agent and the session's token, cost, and age totals.
+  The title starts at the chat column and follows the sidebar edge while it is
   resized. On a phone, those controls move into their own row below the usage
   line.
 - A stream-health dot sits beside the Clara logo: green while connected, and a
