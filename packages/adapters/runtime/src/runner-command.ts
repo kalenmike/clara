@@ -1,36 +1,39 @@
-import { readFileSync } from 'node:fs'
-import { hostname } from 'node:os'
 import { resolve } from 'node:path'
 import {
   RunnerClient,
-  createMultiRunner,
-  createRunner,
+  deviceLogPath,
   engineToken,
   engineURL,
+  isAlive,
+  liveConsumers,
+  mergeRunnerDesired,
+  readConsumers,
+  readDeviceLock,
+  readDisabled,
+  readManagedRunner,
+  removeConsumer,
+  runMultiRunnerCommand,
   runnerSnapshots,
+  stopIdleDeviceRunner,
+  writeDisabled,
+  type DeviceLock,
+  type RunnerConsumer,
   type RunnerSnapshot,
-  type RunnerWorkspace,
 } from '@clara/runner'
 import {
-  readManagedRunner,
-  readRunnerControl,
-  readRunnerLock,
-  runnerManagedLogPath,
-  stopRunnerChild,
+  ensureRunnerControl,
   writeRunnerControl,
-  type RunnerControlState,
+  type AdapterRunnerControl,
   type RunnerDesired,
-  type RunnerLock,
-} from './runner-supervisor.ts'
+} from './runner-legacy.ts'
 import type { AdapterVerifyCheck } from './cli.ts'
 import type { AdapterPaths } from './types.ts'
 
 /**
- * `clara-adapter-<kind> runner <status|start|stop>` manages the script runners
- * on this machine without the packaged `clara` command. The adapter daemon
- * owns the runner processes: start and stop edit the desired state the daemon
- * reconciles, and status combines the engine's live registrations with the
- * children this adapter manages.
+ * `clara-adapter-<kind> runner <status|start|stop>` edits this adapter's runner
+ * consumer control. The daemon publishes the control as a device consumer; the
+ * shared device manager merges every consumer on the machine and owns the one
+ * runner child.
  */
 export async function runnerCommand(
   options: { name: string; paths: AdapterPaths },
@@ -38,7 +41,7 @@ export async function runnerCommand(
 ): Promise<void> {
   const [sub = 'status', ...rest] = args
   if (sub === 'status') {
-    await printRunnerStatus(rest)
+    await printRunnerStatus(options, rest)
     return
   }
   if (sub === 'start') {
@@ -46,7 +49,7 @@ export async function runnerCommand(
     return
   }
   if (sub === 'stop') {
-    await releaseRunner(rest)
+    await releaseRunner(options, rest)
     return
   }
   if (sub === 'help' || sub === '--help' || sub === '-h') {
@@ -66,23 +69,29 @@ Usage:
   clara-adapter-${name} runner start [--workspace <path>] [--concurrency <n>] [--label <label>]
   clara-adapter-${name} runner stop [--workspace <path>]
 
-The adapter daemon supervises one runner for the whole machine. By default it
-follows live harness registrations; start/stop without a workspace toggles
-that automatic behavior, and stop --workspace makes a workspace stay stopped.
-Status explains each workspace and groups registrations by runner process.`
+The adapter daemon publishes this adapter's workspace requests to the shared
+device runner. By default it follows live harness registrations; start/stop
+without a workspace toggles that automatic behavior, and stop --workspace makes
+a workspace stay stopped. Status combines the engine registrations with the
+device runner's child, consumers, lock, and disabled paths.`
 }
 
 type StatusReport = {
   engine: { url: string; reachable: boolean; error: string | null }
   workspace?: string
-  control: RunnerControlState
+  control: AdapterRunnerControl
   runners: RunnerSnapshot[]
   managed: { pid: number; running: boolean; workspaces: string[] } | null
-  lock: RunnerLock | null
+  lock: DeviceLock | null
+  consumers: RunnerConsumer[]
+  disabled: string[]
   log: string
 }
 
-async function collectRunnerStatus(options: { workspace?: string }): Promise<StatusReport> {
+async function collectRunnerStatus(options: {
+  paths: AdapterPaths
+  workspace?: string
+}): Promise<StatusReport> {
   const url = engineURL()
   const token = engineToken()
   let reachable = false
@@ -104,22 +113,15 @@ async function collectRunnerStatus(options: { workspace?: string }): Promise<Sta
   return {
     engine: { url, reachable, error },
     ...(options.workspace ? { workspace: options.workspace } : {}),
-    control: readRunnerControl(),
+    control: ensureRunnerControl(options.paths),
     runners,
     managed: managed
       ? { pid: managed.pid, running: isAlive(managed.pid), workspaces: managed.workspaces }
       : null,
-    lock: readRunnerLock() ?? null,
-    log: runnerManagedLogPath(),
-  }
-}
-
-function isAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM'
+    lock: readDeviceLock() ?? null,
+    consumers: liveConsumers(),
+    disabled: readDisabled(),
+    log: deviceLogPath(),
   }
 }
 
@@ -133,9 +135,12 @@ function groupRunners(runners: readonly RunnerSnapshot[]): Map<string, RunnerSna
   return groups
 }
 
-async function printRunnerStatus(args: string[]): Promise<void> {
+async function printRunnerStatus(options: { paths: AdapterPaths }, args: string[]): Promise<void> {
   const { workspace, json } = parseStatusArgs(args)
-  const report = await collectRunnerStatus(workspace ? { workspace } : {})
+  const report = await collectRunnerStatus({
+    paths: options.paths,
+    ...(workspace ? { workspace } : {}),
+  })
   if (json) {
     console.log(JSON.stringify(report, null, 2))
     return
@@ -163,9 +168,12 @@ async function printRunnerStatus(args: string[]): Promise<void> {
 
   console.log(`auto:     ${report.control.auto ? 'on' : 'off'}`)
   for (const entry of report.control.workspaces) console.log(`wanted:   ${entry.path}`)
-  for (const path of report.control.disabled) console.log(`disabled: ${path}`)
-  if (report.control.workspaces.length === 0 && report.control.disabled.length === 0) {
+  for (const path of report.disabled) console.log(`disabled: ${path}`)
+  if (report.control.workspaces.length === 0 && report.disabled.length === 0) {
     console.log('state:    following live harness registrations only')
+  }
+  for (const entry of mergeRunnerDesired(report.consumers, report.disabled)) {
+    console.log(`desired:  ${entry.path}`)
   }
   console.log(
     `managed:  ${
@@ -177,16 +185,29 @@ async function printRunnerStatus(args: string[]): Promise<void> {
   if (report.managed) {
     for (const path of report.managed.workspaces) console.log(`  ${path}`)
   }
+  if (report.consumers.length === 0) {
+    console.log('consumer: none registered')
+  } else {
+    for (const consumer of report.consumers) {
+      const label = consumer.kind === 'adapter' ? `adapter ${consumer.name ?? ''}` : consumer.kind
+      console.log(
+        `consumer: ${consumer.id}  ${label.trim()}  pid ${consumer.pid}  ${formatAge(
+          Date.now() - consumer.updatedAt
+        )}`
+      )
+      for (const workspace of consumer.workspaces) console.log(`  ${workspace.path}`)
+    }
+  }
   if (report.lock) {
-    console.log(`lock:     ${report.lock.adapter || 'adapter'} pid ${report.lock.pid}`)
+    console.log(`lock:     ${report.lock.adapter || 'device'} pid ${report.lock.pid}`)
   }
   console.log(`log:      ${report.log}`)
 }
 
 /**
- * `runner start` enables the machine runner or records one workspace. The
- * daemon's reconcile loop starts (or adopts) the supervised child; this
- * command never spawns a runner itself.
+ * `runner start` enables automatic discovery or records one workspace. The
+ * daemon publishes the change as a consumer on its next refresh; this command
+ * never spawns a runner child.
  */
 async function requestRunner(
   options: { name: string; paths: AdapterPaths },
@@ -198,11 +219,11 @@ async function requestRunner(
       `No engine endpoint is published. Start the adapter daemon with \`clara-adapter-${options.name} start\`.`
     )
   }
-  const control = readRunnerControl()
+  const control = ensureRunnerControl(options.paths)
   if (!workspace) {
-    writeRunnerControl(process.env, { ...control, auto: true })
-    console.log('The daemon now follows live harness registrations for the machine runner.')
-    console.log(`Logs: ${runnerManagedLogPath()}`)
+    writeRunnerControl(options.paths, { ...control, auto: true })
+    console.log('The adapter daemon now follows live harness registrations for the device runner.')
+    console.log(`Logs: ${deviceLogPath()}`)
     return
   }
 
@@ -214,220 +235,63 @@ async function requestRunner(
   }
   const desired = control.workspaces.filter((existing) => resolve(existing.path) !== target)
   desired.push(entry)
-  writeRunnerControl(process.env, {
-    ...control,
-    workspaces: desired,
-    disabled: control.disabled.filter((path) => resolve(path) !== target),
-  })
-  console.log(`The machine runner now serves ${target}.`)
-  console.log(`Logs: ${runnerManagedLogPath()}`)
+  writeRunnerControl(options.paths, { ...control, workspaces: desired })
+
+  const disabled = readDisabled().filter((path) => resolve(path) !== target)
+  writeDisabled(process.env, disabled)
+  console.log(`The device runner will serve ${target} after the daemon reconciles.`)
+  console.log(`Logs: ${deviceLogPath()}`)
 }
 
 /**
- * `runner stop --workspace` makes a workspace stay stopped. Without a
- * workspace it turns off automatic discovery and stops the child.
+ * `runner stop --workspace` makes a workspace stay stopped. Without a workspace
+ * it turns off automatic discovery, drops this adapter's consumers, and stops
+ * the child only when no other consumer still wants it.
  */
-async function releaseRunner(args: string[]): Promise<void> {
+async function releaseRunner(
+  options: { name: string; paths: AdapterPaths },
+  args: string[]
+): Promise<void> {
   const { workspace } = parseStopArgs(args)
-  const control = readRunnerControl()
+  const control = ensureRunnerControl(options.paths)
+  const env = process.env
   if (!workspace) {
-    writeRunnerControl(process.env, { ...control, auto: false, workspaces: [] })
-    const stopped = await stopRunnerChild()
+    writeRunnerControl(options.paths, { ...control, auto: false, workspaces: [] })
+    for (const consumer of readConsumers(env)) {
+      if (consumer.kind === 'adapter' && consumer.name === options.name) {
+        removeConsumer(env, consumer.id)
+      }
+    }
+    const stopped = await stopIdleDeviceRunner(env)
     console.log(
-      stopped.length
-        ? `Stopped the machine runner (pid ${stopped[0]}).`
-        : 'No machine runner child is running.'
+      stopped !== undefined
+        ? `Stopped the device runner (pid ${stopped}).`
+        : 'No device runner child stopped; another consumer may still need it.'
     )
     return
   }
 
   const target = resolve(workspace)
-  const disabled = control.disabled.filter((path) => resolve(path) !== target)
-  disabled.push(target)
-  writeRunnerControl(process.env, {
+  writeRunnerControl(options.paths, {
     ...control,
     workspaces: control.workspaces.filter((entry) => resolve(entry.path) !== target),
-    disabled,
   })
+  const disabled = readDisabled(env).filter((path) => resolve(path) !== target)
+  disabled.push(target)
+  writeDisabled(env, disabled)
   console.log(`${target} stays stopped until \`runner start --workspace ${target}\`.`)
 }
 
-const WORKSPACES_POLL_MS = 2_000
-
 /**
- * Hidden `__runner` command: the daemon-supervised runner child. It
- * re-resolves the engine endpoint per request so a daemon restart (new
- * gateway port and token) does not kill it.
+ * Hidden `__runner` command: the device-managed runner child. It re-resolves
+ * the engine endpoint per request so a daemon restart (new gateway port and
+ * token) does not kill it.
  *
  * With `--workspaces-file` one process serves every workspace in that file;
- * the daemon rewrites the file as harness registrations appear and disappear.
+ * the device manager rewrites the file as consumers appear and disappear.
  */
 export async function serveRunnerProcess(name: string, args: string[]): Promise<void> {
-  const options = parseServeArgs(args)
-  const version = process.env.CLARA_ADAPTER_VERSION?.trim() || process.env.CLARA_VERSION?.trim()
-  const base = {
-    url: engineURL(),
-    token: engineToken(),
-    resolve: () => ({ url: engineURL(), token: engineToken() }),
-    id: options.id ?? `clara-runner-${name}-${hostname()}-${process.pid}`,
-    harness: 'clara-runner',
-    machine: options.machine ?? hostname(),
-    platform: `${process.platform}-${process.arch}`,
-    ...(version ? { version } : {}),
-    ...(options.concurrency !== undefined ? { concurrency: options.concurrency } : {}),
-    ...(options.labels.length ? { labels: options.labels } : {}),
-  }
-
-  if (options.workspacesFile) {
-    const file = resolve(options.workspacesFile)
-    const read = (): RunnerWorkspace[] => readWorkspacesFile(file)
-    const runner = createMultiRunner({ ...base, idlePollMs: 5_000, workspaces: read() })
-    await runner.start()
-    const count = runner.status().workspaces.length
-    console.log(`[clara-runner] ${runner.id} serving ${count} workspace(s)`)
-    let applying: Promise<void> = Promise.resolve()
-    const timer = setInterval(() => {
-      applying = applying
-        .then(() => runner.setWorkspaces(read()))
-        .catch((error: unknown) => {
-          console.warn(
-            `[clara-runner] could not update workspaces: ${
-              error instanceof Error ? error.message : String(error)
-            }`
-          )
-        })
-    }, WORKSPACES_POLL_MS)
-    timer.unref?.()
-    const stop = () => {
-      clearInterval(timer)
-      void applying
-        .catch(() => {})
-        .then(() => runner.stop())
-        .then(() => process.exit(0))
-    }
-    process.once('SIGTERM', stop)
-    process.once('SIGINT', stop)
-    return
-  }
-
-  const target = resolve(options.workspace ?? process.cwd())
-  const runner = createRunner({ ...base, workspace: target })
-  await runner.start()
-  console.log(`[clara-runner] ${runner.id} serving ${target}`)
-  const stop = () => {
-    void runner.stop().then(() => process.exit(0))
-  }
-  process.once('SIGTERM', stop)
-  process.once('SIGINT', stop)
-}
-
-function readWorkspacesFile(path: string): RunnerWorkspace[] {
-  try {
-    const parsed = JSON.parse(readFileSync(path, 'utf8')) as unknown
-    const list = Array.isArray(parsed)
-      ? parsed
-      : ((parsed as { workspaces?: unknown } | null)?.workspaces ?? [])
-    if (!Array.isArray(list)) return []
-    return list.flatMap((item) => {
-      if (!item || typeof item !== 'object') return []
-      const entry = item as { path?: unknown; concurrency?: unknown; labels?: unknown }
-      if (typeof entry.path !== 'string' || !entry.path.trim()) return []
-      const concurrency =
-        typeof entry.concurrency === 'number' &&
-        Number.isInteger(entry.concurrency) &&
-        entry.concurrency > 0
-          ? entry.concurrency
-          : undefined
-      const labels = Array.isArray(entry.labels)
-        ? entry.labels.filter((label): label is string => typeof label === 'string' && !!label)
-        : []
-      return [
-        {
-          path: entry.path,
-          ...(concurrency !== undefined ? { concurrency } : {}),
-          ...(labels.length ? { labels } : {}),
-        },
-      ]
-    })
-  } catch {
-    return []
-  }
-}
-
-function parseServeArgs(args: string[]): {
-  workspace?: string
-  workspacesFile?: string
-  id?: string
-  machine?: string
-  concurrency?: number
-  labels: string[]
-} {
-  let workspace: string | undefined
-  let workspacesFile: string | undefined
-  let id: string | undefined
-  let machine: string | undefined
-  let concurrency: number | undefined
-  const labels: string[] = []
-  const value = (index: number, flag: string): string => {
-    const next = args[index + 1]
-    if (!next) throw new Error(`${flag} needs a value`)
-    return next
-  }
-  for (let index = 0; index < args.length; index++) {
-    const arg = args[index]
-    if (arg === '--workspace') {
-      workspace = value(index++, '--workspace')
-      continue
-    }
-    if (arg.startsWith('--workspace=')) {
-      workspace = arg.slice('--workspace='.length)
-      continue
-    }
-    if (arg === '--workspaces-file') {
-      workspacesFile = value(index++, '--workspaces-file')
-      continue
-    }
-    if (arg.startsWith('--workspaces-file=')) {
-      workspacesFile = arg.slice('--workspaces-file='.length)
-      continue
-    }
-    if (arg === '--id') {
-      id = value(index++, '--id')
-      continue
-    }
-    if (arg.startsWith('--id=')) {
-      id = arg.slice('--id='.length)
-      continue
-    }
-    if (arg === '--machine') {
-      machine = value(index++, '--machine')
-      continue
-    }
-    if (arg.startsWith('--machine=')) {
-      machine = arg.slice('--machine='.length)
-      continue
-    }
-    if (arg === '--concurrency') {
-      const parsed = Number.parseInt(value(index++, '--concurrency'), 10)
-      if (!Number.isInteger(parsed) || parsed <= 0) throw new Error('--concurrency needs a number')
-      concurrency = parsed
-      continue
-    }
-    if (arg === '--label') {
-      const label = value(index++, '--label')
-      labels.push(label)
-      continue
-    }
-    throw new Error(`unknown runner option: ${arg}`)
-  }
-  return {
-    ...(workspace ? { workspace } : {}),
-    ...(workspacesFile ? { workspacesFile } : {}),
-    ...(id ? { id } : {}),
-    ...(machine ? { machine } : {}),
-    ...(concurrency !== undefined ? { concurrency } : {}),
-    labels,
-  }
+  await runMultiRunnerCommand(args, { name })
 }
 
 function parseStatusArgs(args: string[]): { workspace?: string; json: boolean } {

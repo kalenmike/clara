@@ -37,7 +37,7 @@ packages/orchestration/control       Shared service paths, health, start, and st
 packages/orchestration/mcp           Orchestration MCP tools and stdio bridge
 packages/adapters/runtime            Harness-neutral adapter runtime and supervision
 packages/adapters/binding            Orchestration binding client, delivery, and usage
-packages/adapters/runner             Shared script runner for harness adapters
+packages/adapters/runner             Device script runner shared by the hub and adapters
 packages/adapters/install            Adapter install planning, target discovery, and jobs
 packages/panel                       Shared hub panel UI for the served and bundled routes
 packages/theme                       Shared palette and theme tokens for the web, panel, and lab
@@ -104,9 +104,9 @@ clara logs [default|hub|web|engine] # Follow service logs
 clara start hub --open # Start the hub and open the panel
 clara status hub --open # Open the running panel
 clara-dev mcp install [--api] # Checkout-only MCP bridge
-clara runner start [--workspace <path>] # Start the shared runner service
-clara runner stop # Stop the shared runner service
-clara runner status [--workspace <path>] [--json] # Inspect engine runner registrations
+clara runner start [--workspace <path>] # Enable the hub device runner
+clara runner stop # Disable the hub device runner
+clara runner status [--workspace <path>] [--json] # Inspect the device runner and consumers
 clara-dev start lab [--workspace <path>] # Start only Clara Lab from a checkout
 clara-dev status lab --check # Validate a package target for CI
 clara start docs [--build] # Start the documentation site on :5176

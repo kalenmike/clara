@@ -22,9 +22,9 @@ process. `CLARA_ORCHESTRATION_*` is a compatibility name for one release.
    `clara start engine`, or let the MCP bridge start it on first use.
 2. Install the adapter from the hub panel or with
    `clara adapter install opencode --pair <code>`; it resolves the engine
-   endpoint after authentication ([endpoints.md](endpoints.md)) and supervises
-   one script runner for the machine, serving every workspace it should run.
-   `--mcp` and `--no-service` select the other pieces.
+   endpoint after authentication ([endpoints.md](endpoints.md)) and publishes a
+   consumer to the one device script runner, which serves every workspace it
+   should run. `--mcp` and `--no-service` select the other pieces.
 3. Preview a package in Clara Lab: choose host files, read the workspace the
    engine reports, compile the target, inspect rendered prompts and policy, then
    drive the run by hand. See [lab.md](lab.md).
@@ -52,7 +52,8 @@ adapter probes direct URLs and otherwise uses the sealed hub proxy. See
    has no built-in software pipeline. A package is a directory with `index.yml`
    plus auto-discovered pipelines, routers, agents, scripts, and wrappers.
 2. **The engine owns state and workspace, not execution.** It never calls a
-   model, creates a session, or spawns a process. A completion, failure, route,
+   model, creates a session, or spawns a process. Scripts run on one device runner per machine (`hostname()`), shared by hub and adapter consumers and kept while any remains;
+   the hub consumer follows engine health and `hub.json`. A completion, failure, route,
    or spawn advances the pipeline in one transaction. `CLARA_ENGINE_WORKSPACE`
    sets where workers and scripts run, a wrapper may scope a selected route to a
    resolved worktree, and every run starts at the active config's `entry`;
@@ -131,8 +132,7 @@ adapter probes direct URLs and otherwise uses the sealed hub proxy. See
   `packages/adapters/binding` (adapter delivery and usage).
 - CLI: `clara start|stop|restart|status|logs engine`,
   `clara adapter install|upgrade|verify|remove <kind> [--mcp]`, `clara runner
-  start|stop|status|logs` on the hub host, `clara-adapter-<kind> runner
-  start|stop|status` elsewhere, and `clara start lab`.
+  start|stop|status|logs` for the hub device consumer, `clara-adapter-<kind> runner start|stop|status` elsewhere, and `clara start lab`.
 - Workspace: `GET /v1/config` reports the workspace from `CLARA_ENGINE_WORKSPACE`
   (the supervisor pins it to the user's home), `configSource`, and `configPath`.
 - MCP tools: `clara_start`, `clara_next`, `clara_complete`, `clara_fail`,

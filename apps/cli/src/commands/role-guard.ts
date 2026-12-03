@@ -56,7 +56,7 @@ export function serviceInstallGuard(role: ClaraRole): string | undefined {
 export function runnerStartGuard(role: ClaraRole): string | undefined {
   if (role !== 'adapter') return undefined
   return [
-    "The shared runner executes against the hub host's engine.",
+    "The device runner executes against the hub host's engine.",
     'Start it on the hub host. The adapter-installed runner is visible with `clara runner status`.',
   ].join('\n')
 }
