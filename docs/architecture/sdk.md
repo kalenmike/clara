@@ -48,8 +48,8 @@ importing `apps/web` code.
 ## Public API
 
 ```ts
-import { connectClara, createBrowserDeviceStore } from '@clara/sdk'
-import { capturePairingLink } from '@clara/sdk/browser'
+import { connectClara } from '@clara/sdk'
+import { capturePairingLink, createBrowserDeviceStore } from '@clara/sdk/browser'
 
 const clara = await connectClara({
   pairing: 'clara1_…',
@@ -140,7 +140,7 @@ scopes, and field readers/appliers; the SDK engine owns revisions, dirty keys,
 debounced pushes, pulls, and conflicts.
 
 ```ts
-new SettingsSyncEngine({
+new ClaraSettingsSyncEngine({
   categories: ['theme', 'preferences'],
   standalone: ['orchestratorMode'],
   fields: { theme: [/* read/apply */] },
