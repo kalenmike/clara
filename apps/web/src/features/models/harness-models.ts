@@ -11,12 +11,12 @@ export type HarnessModelOption = {
   model: ClaraModel
 }
 
-export type HarnessModelCatalogs = ReadonlyMap<
+type HarnessModelCatalogs = ReadonlyMap<
   string,
   { data?: readonly ClaraModel[]; isPending: boolean; isError: boolean }
 >
 
-export type HarnessKindOption = {
+type HarnessKindOption = {
   kind: HarnessKind
   label: string
   shortLabel: string

@@ -11,10 +11,6 @@ export function harnessKindLabel(kind: string | undefined): string {
   return HARNESS_KINDS.find((item) => item.kind === kind)?.label ?? kind ?? ''
 }
 
-export function harnessShortLabel(kind: string | undefined): string {
-  return HARNESS_KINDS.find((item) => item.kind === kind)?.shortLabel ?? kind ?? ''
-}
-
 export function isHarnessKind(kind: string | undefined): kind is HarnessKind {
   return HARNESS_KINDS.some((item) => item.kind === kind)
 }
