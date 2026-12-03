@@ -18,6 +18,51 @@ export function isWorkspaceStartable(workspace: ClaraProjectWorkspace): boolean 
   return workspace.linked && workspace.online
 }
 
+export type WorkspaceDirectory = {
+  /** One row per directory, even when several harnesses can open it. */
+  key: string
+  directory: string
+  /** The workspace this directory used last, when one was used before. */
+  lastUsed: ClaraProjectWorkspace | undefined
+  /** The row's display workspace: the last-used one, else the first. */
+  preferred: ClaraProjectWorkspace
+  workspaces: ClaraProjectWorkspace[]
+}
+
+/**
+ * Collapse a project's linked workspaces to one row per directory. The same
+ * path can exist on several harnesses; the New thread menu lists the directory
+ * once and lets the harness picker choose the adapter.
+ */
+export function uniqueWorkspaceDirectories(
+  workspaces: readonly ClaraProjectWorkspace[],
+  preferredWorkspaceID?: string | null
+): WorkspaceDirectory[] {
+  const groups = new Map<string, WorkspaceDirectory>()
+  for (const workspace of workspaces) {
+    if (!workspace.linked) continue
+    const directory = workspace.canonical ?? workspace.directory
+    const key = directory.trim() || workspace.id
+    const group = groups.get(key)
+    if (group) {
+      group.workspaces.push(workspace)
+      continue
+    }
+    groups.set(key, {
+      key,
+      directory,
+      lastUsed: undefined,
+      preferred: workspace,
+      workspaces: [workspace],
+    })
+  }
+
+  return [...groups.values()].map((group) => {
+    const lastUsed = group.workspaces.find((workspace) => workspace.id === preferredWorkspaceID)
+    return { ...group, lastUsed, preferred: lastUsed ?? group.workspaces[0] }
+  })
+}
+
 export type ProjectWorkspaceTarget = {
   /** The workspace to show, even when it is offline so the choice stays visible. */
   workspace: ClaraProjectWorkspace | null

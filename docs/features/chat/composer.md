@@ -67,8 +67,8 @@ agent selection, waiting question forms, and the plan-ready handoff.
    Reopen clears the archived or snoozed state, Save as draft appears before the
    first assistant reply, and Send as queued appears while a run is active.
 5. Unsent text is stored per session in local storage; attachments stay with the
-   open tab. Model and variant pickers sit on the composer's **To** row, the
-   agent picker in the footer, and Tab cycles agents. The agent picker stays
+   open tab. Model, harness, and variant pickers sit on the **To** row; the
+   agent picker sits in the footer and Tab cycles agents. The agent picker stays
    visible and retries from its menu when its catalog is empty. Send clears the
    editor; a failed send keeps the text, attachments, and delivery to retry. A
    missing or hidden model shows **Set Model** in red and blocks sending.

@@ -1,8 +1,11 @@
 import { useCallback } from 'react'
 import { useNavigate } from 'react-router'
 import type { ClaraProjectWorkspace } from '@clara/api-contract'
-import { resolveDefaultAgent } from '@/features/agents/default-agent'
-import { useDefaultAgent } from '@/features/agents/use-default-agent'
+import {
+  readDefaultAgent,
+  readLastAgent,
+  resolveDefaultAgent,
+} from '@/features/agents/default-agent'
 import { useAgents } from '@/features/catalog/use-catalog'
 import type { PromptFile } from '@/features/chat/use-chat'
 import {
@@ -25,6 +28,13 @@ export type ChatComposeState = {
   draftFiles?: PromptFile[]
 }
 
+type StartSessionOptions = {
+  /** A harness and model chosen in the New thread picker. */
+  model?: CreateSessionInput['model']
+  /** The agent resolved for the target harness. */
+  agent?: string
+}
+
 export function useStartSession({
   projectID,
   workspace,
@@ -37,16 +47,8 @@ export function useStartSession({
 }) {
   const navigate = useNavigate()
   const createSession = useCreateSession()
-  const { settings, lastAgent } = useDefaultAgent(workspace?.harnessID)
   const agentsQuery = useAgents(workspace?.harnessID)
   const sessionsQuery = useSessions(projectID ?? null, '', Boolean(projectID && workspace))
-
-  const resolvedAgent = resolveDefaultAgent({
-    settings,
-    lastAgent,
-    fallbackAgent: agent,
-    agents: agentsQuery.data,
-  })
 
   /**
    * A model belongs to the harness and workspace that saved it. A new brief in
@@ -65,17 +67,25 @@ export function useStartSession({
   )
 
   const startSession = useCallback(
-    (nextWorkspace?: ClaraProjectWorkspace) => {
+    (nextWorkspace?: ClaraProjectWorkspace, options?: StartSessionOptions) => {
       const target = nextWorkspace ?? workspace
       const directory = target?.canonical ?? target?.directory
       if (!projectID || !target || !directory) return
       if (!isWorkspaceStartable(target)) return
+      const targetAgent =
+        options?.agent ??
+        resolveDefaultAgent({
+          settings: readDefaultAgent(target.harnessID),
+          lastAgent: readLastAgent(target.harnessID),
+          fallbackAgent: target.harnessID === workspace?.harnessID ? agent : undefined,
+          agents: target.harnessID === workspace?.harnessID ? agentsQuery.data : undefined,
+        })
       createSession.mutate(
         {
           directory,
           harnessID: target.harnessID,
-          agent: resolvedAgent,
-          model: modelForWorkspace(target),
+          agent: targetAgent,
+          model: options?.model ?? modelForWorkspace(target),
         },
         {
           onSuccess: (session) => {
@@ -86,7 +96,7 @@ export function useStartSession({
         }
       )
     },
-    [createSession, modelForWorkspace, navigate, projectID, resolvedAgent, workspace]
+    [agent, agentsQuery.data, createSession, modelForWorkspace, navigate, projectID, workspace]
   )
 
   return { startSession, pending: createSession.isPending }
