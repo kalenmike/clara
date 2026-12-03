@@ -12,12 +12,15 @@ import {
   type RunnerWorkspace,
 } from '@clara/runner'
 import {
-  listRunnerChildren,
-  readRunnerDesired,
-  runnerLogPath,
-  stopRunnerChildren,
-  writeRunnerDesired,
+  readManagedRunner,
+  readRunnerControl,
+  readRunnerLock,
+  runnerManagedLogPath,
+  stopRunnerChild,
+  writeRunnerControl,
+  type RunnerControlState,
   type RunnerDesired,
+  type RunnerLock,
 } from './runner-supervisor.ts'
 import type { AdapterVerifyCheck } from './cli.ts'
 import type { AdapterPaths } from './types.ts'
@@ -35,7 +38,7 @@ export async function runnerCommand(
 ): Promise<void> {
   const [sub = 'status', ...rest] = args
   if (sub === 'status') {
-    await printRunnerStatus(options, rest)
+    await printRunnerStatus(rest)
     return
   }
   if (sub === 'start') {
@@ -43,7 +46,7 @@ export async function runnerCommand(
     return
   }
   if (sub === 'stop') {
-    await releaseRunner(options, rest)
+    await releaseRunner(rest)
     return
   }
   if (sub === 'help' || sub === '--help' || sub === '-h') {
@@ -63,26 +66,23 @@ Usage:
   clara-adapter-${name} runner start [--workspace <path>] [--concurrency <n>] [--label <label>]
   clara-adapter-${name} runner stop [--workspace <path>]
 
-The adapter daemon supervises exactly one runner per workspace on this
-machine. Start records the workspace in the daemon's desired state and the
-daemon starts the child within seconds; stop removes it and terminates the
-child. Status lists the engine's runner registrations with age against the
-engine's stale window.`
+The adapter daemon supervises one runner for the whole machine. By default it
+follows live harness registrations; start/stop without a workspace toggles
+that automatic behavior, and stop --workspace makes a workspace stay stopped.
+Status explains each workspace and groups registrations by runner process.`
 }
 
 type StatusReport = {
   engine: { url: string; reachable: boolean; error: string | null }
   workspace?: string
+  control: RunnerControlState
   runners: RunnerSnapshot[]
-  managed: { workspace: string; pid: number; running: boolean }[]
-  desired: string[]
+  managed: { pid: number; running: boolean; workspaces: string[] } | null
+  lock: RunnerLock | null
   log: string
 }
 
-async function collectRunnerStatus(
-  paths: AdapterPaths,
-  options: { workspace?: string }
-): Promise<StatusReport> {
+async function collectRunnerStatus(options: { workspace?: string }): Promise<StatusReport> {
   const url = engineURL()
   const token = engineToken()
   let reachable = false
@@ -100,18 +100,17 @@ async function collectRunnerStatus(
       error = cause instanceof Error ? cause.message : String(cause)
     }
   }
-  const managed = listRunnerChildren(paths).map((child) => ({
-    workspace: child.workspace,
-    pid: child.pid,
-    running: isAlive(child.pid),
-  }))
+  const managed = readManagedRunner()
   return {
     engine: { url, reachable, error },
     ...(options.workspace ? { workspace: options.workspace } : {}),
+    control: readRunnerControl(),
     runners,
-    managed,
-    desired: readRunnerDesired(paths).map((entry) => entry.path),
-    log: runnerLogPath(paths),
+    managed: managed
+      ? { pid: managed.pid, running: isAlive(managed.pid), workspaces: managed.workspaces }
+      : null,
+    lock: readRunnerLock() ?? null,
+    log: runnerManagedLogPath(),
   }
 }
 
@@ -124,12 +123,19 @@ function isAlive(pid: number): boolean {
   }
 }
 
-async function printRunnerStatus(
-  options: { name: string; paths: AdapterPaths },
-  args: string[]
-): Promise<void> {
+function groupRunners(runners: readonly RunnerSnapshot[]): Map<string, RunnerSnapshot[]> {
+  const groups = new Map<string, RunnerSnapshot[]>()
+  for (const runner of runners) {
+    const list = groups.get(runner.runnerId) ?? []
+    list.push(runner)
+    groups.set(runner.runnerId, list)
+  }
+  return groups
+}
+
+async function printRunnerStatus(args: string[]): Promise<void> {
   const { workspace, json } = parseStatusArgs(args)
-  const report = await collectRunnerStatus(options.paths, workspace ? { workspace } : {})
+  const report = await collectRunnerStatus(workspace ? { workspace } : {})
   if (json) {
     console.log(JSON.stringify(report, null, 2))
     return
@@ -137,39 +143,46 @@ async function printRunnerStatus(
   console.log(`engine:   ${report.engine.url}${report.engine.reachable ? '' : ' (unreachable)'}`)
   if (report.engine.error) console.log(`          ${report.engine.error}`)
   if (workspace) console.log(`workspace: ${workspace}`)
-  if (report.runners.length === 0) {
-    console.log('runners:  none registered')
+
+  const groups = groupRunners(report.runners)
+  if (groups.size === 0) {
+    console.log('runner:   none registered')
   } else {
-    console.log('runners:')
-    for (const runner of report.runners) {
-      const age = formatAge(runner.ageMs)
-      const state = runner.live ? `live  ${age}` : `stale ${age}`
-      const platform = runner.platform ? `  ${runner.platform}` : ''
-      const machine = runner.machine ? ` @${runner.machine}` : ''
-      const version = runner.version ? `  ${runner.version}` : ''
-      console.log(`  ${state}  ${runner.workspace}${platform}${machine}${version}  ${runner.id}`)
-    }
-  }
-  if (report.managed.length === 0 && report.desired.length === 0) {
-    console.log('managed:  this adapter supervises no runners')
-  } else {
-    console.log('managed:')
-    for (const child of report.managed) {
-      console.log(
-        `  ${child.running ? `running (pid ${child.pid})` : 'exited  '}  ${child.workspace}`
-      )
-    }
-    for (const workspace of report.desired) {
-      if (!report.managed.some((child) => child.workspace === workspace)) {
-        console.log(`  wanted      ${workspace}`)
+    for (const [runnerId, runners] of groups) {
+      const live = runners.filter((runner) => runner.live).length
+      const oldest = Math.max(...runners.map((runner) => runner.ageMs))
+      console.log(`runner:   ${runnerId}  ${live}/${runners.length} live  ${formatAge(oldest)}`)
+      for (const runner of runners) {
+        const state = runner.live ? `live  ${formatAge(runner.ageMs)}` : `stale ${formatAge(runner.ageMs)}`
+        console.log(`  ${state}  ${runner.workspace}`)
       }
     }
+  }
+
+  console.log(`auto:     ${report.control.auto ? 'on' : 'off'}`)
+  for (const entry of report.control.workspaces) console.log(`wanted:   ${entry.path}`)
+  for (const path of report.control.disabled) console.log(`disabled: ${path}`)
+  if (report.control.workspaces.length === 0 && report.control.disabled.length === 0) {
+    console.log('state:    following live harness registrations only')
+  }
+  console.log(
+    `managed:  ${
+      report.managed
+        ? `${report.managed.running ? 'running' : 'exited'} (pid ${report.managed.pid})`
+        : 'no runner child'
+    }`
+  )
+  if (report.managed) {
+    for (const path of report.managed.workspaces) console.log(`  ${path}`)
+  }
+  if (report.lock) {
+    console.log(`lock:     ${report.lock.adapter || 'adapter'} pid ${report.lock.pid}`)
   }
   console.log(`log:      ${report.log}`)
 }
 
 /**
- * `runner start` records the workspace in the daemon's desired state. The
+ * `runner start` enables the machine runner or records one workspace. The
  * daemon's reconcile loop starts (or adopts) the supervised child; this
  * command never spawns a runner itself.
  */
@@ -178,48 +191,63 @@ async function requestRunner(
   args: string[]
 ): Promise<void> {
   const { workspace, concurrency, labels } = parseStartArgs(args)
-  const target = resolve(workspace ?? process.cwd())
   if (!engineToken()) {
     throw new Error(
       `No engine endpoint is published. Start the adapter daemon with \`clara-adapter-${options.name} start\`.`
     )
   }
-  const desired = readRunnerDesired(options.paths)
+  const control = readRunnerControl()
+  if (!workspace) {
+    writeRunnerControl(process.env, { ...control, auto: true })
+    console.log('The daemon now follows live harness registrations for the machine runner.')
+    console.log(`Logs: ${runnerManagedLogPath()}`)
+    return
+  }
+
+  const target = resolve(workspace)
   const entry: RunnerDesired = {
     path: target,
     ...(concurrency !== undefined ? { concurrency } : {}),
     ...(labels.length ? { labels } : {}),
   }
-  const index = desired.findIndex((existing) => existing.path === target)
-  if (index >= 0) desired[index] = entry
-  else desired.push(entry)
-  writeRunnerDesired(options.paths, desired)
-  console.log(`The adapter daemon now supervises the runner for ${target}.`)
-  console.log(`Logs: ${runnerLogPath(options.paths)}`)
+  const desired = control.workspaces.filter((existing) => resolve(existing.path) !== target)
+  desired.push(entry)
+  writeRunnerControl(process.env, {
+    ...control,
+    workspaces: desired,
+    disabled: control.disabled.filter((path) => resolve(path) !== target),
+  })
+  console.log(`The machine runner now serves ${target}.`)
+  console.log(`Logs: ${runnerManagedLogPath()}`)
 }
 
-/** `runner stop` removes the workspace from desired state and ends its child. */
-async function releaseRunner(
-  options: { name: string; paths: AdapterPaths },
-  args: string[]
-): Promise<void> {
+/**
+ * `runner stop --workspace` makes a workspace stay stopped. Without a
+ * workspace it turns off automatic discovery and stops the child.
+ */
+async function releaseRunner(args: string[]): Promise<void> {
   const { workspace } = parseStopArgs(args)
-  const target = workspace ? resolve(workspace) : undefined
-  const desired = readRunnerDesired(options.paths).filter(
-    (entry) => target === undefined || entry.path !== target
-  )
-  writeRunnerDesired(options.paths, desired)
-  const stopped = await stopRunnerChildren(options.paths, target ? { workspace: target } : {})
-  if (stopped.length === 0 && target) {
-    console.log(`No runner child is running for ${target}.`)
+  const control = readRunnerControl()
+  if (!workspace) {
+    writeRunnerControl(process.env, { ...control, auto: false, workspaces: [] })
+    const stopped = await stopRunnerChild()
+    console.log(
+      stopped.length
+        ? `Stopped the machine runner (pid ${stopped[0]}).`
+        : 'No machine runner child is running.'
+    )
     return
   }
-  const where = target ? ` for ${target}` : ''
-  console.log(
-    stopped.length
-      ? `Stopped ${stopped.length} runner child(ren)${where}.`
-      : `Removed the runner${where} from the daemon's desired state.`
-  )
+
+  const target = resolve(workspace)
+  const disabled = control.disabled.filter((path) => resolve(path) !== target)
+  disabled.push(target)
+  writeRunnerControl(process.env, {
+    ...control,
+    workspaces: control.workspaces.filter((entry) => resolve(entry.path) !== target),
+    disabled,
+  })
+  console.log(`${target} stays stopped until \`runner start --workspace ${target}\`.`)
 }
 
 const WORKSPACES_POLL_MS = 2_000
