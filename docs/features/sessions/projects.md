@@ -32,20 +32,22 @@ scoping rules.
    selector, and the settings button beside **New session** on the start view
    opens the open project's detail in Settings → Projects.
 2. **New project** creates an empty container that can exist before any
-   workspace. **Settings → Projects** shows one card per non-empty project with
-   its workspace summary, last activity, and active and archived session counts.
-3. A filter icon at the far right of the Projects tab header reveals **Show empty
-   projects** and **Show archived projects**, both off by default.
-4. The card menu renames the project, adds a workspace, or archives, restores,
-   deletes, or removes it.
-5. Choosing a card opens its detail inside the Projects tab with a back arrow to
-   the list. The detail shows an info card with the container ID, workspaces,
-   default workspace, timestamps, and session counts.
-6. Each workspace row has actions to set the default, sync, or remove it from
-   Clara.
-7. A settings card below edits the project icon, avatar color, and workspace
-   startup script. The detail shows no session list or new-session button; the
-   sidebar already carries both.
+   workspace. **Settings → Projects** shows one Projects card; inside it, each
+   non-empty project is a card with its workspace summary, last activity, and
+   active and archived session counts.
+3. A filter icon in the Projects card header reveals **Show empty projects** and
+   **Show archived projects**, both off by default.
+4. The project card menu renames the project, adds a workspace, or archives,
+   restores, deletes, or removes it.
+5. Choosing a card opens its detail inside the Projects tab. The first card
+   carries an **All Projects** breadcrumb, the avatar and name, session badges,
+   the grouped workspace rows, and the project settings fields. A details card
+   below lists the ID, timestamps, archive state, and session total.
+6. Workspace rows group one directory across harnesses with the label or folder
+   name, a VCS chip, the full path, the machine host, and a harness mark for each
+   adapter. The section syncs every workspace; a row removes one harness link.
+7. Project settings (icon, avatar color, startup script) sit in the first card.
+   The detail has no session list or new-session button; the sidebar has both.
 
 ## Core business rules
 
@@ -65,9 +67,9 @@ scoping rules.
    directory, shows it as unresolved, and links it through the harness location
    on the next sync. Sync also stores the harness snapshot used for VCS, favicon,
    and sandbox display.
-5. Workspace rows show the harness, directory, online state, and link state. A
-   workspace can start a session only when it is linked and its harness is
-   online; removing a workspace deletes only its Clara link.
+5. Workspace rows group each directory across harnesses with the label or folder
+   name, VCS chip, full path, machine host, and harness marks. A workspace starts
+   a session only when linked and online; removing a row entry drops one link.
 6. Archive, restore, delete, and remove are container actions. Archive and delete
    signal every linked harness and report the result per harness; an offline or
    unsupported harness never blocks the Clara-side change. **Remove from Clara**
@@ -86,8 +88,7 @@ scoping rules.
 
 ## Edge cases
 
-- **No workspaces** — New session is disabled and the project detail invites the
-  person to add a directory on a paired harness.
+- **No workspaces** — New session is disabled and the detail invites a directory.
 - **Workspace harness is offline** — adding still succeeds with an unresolved
   link; a later sync fills in the canonical path and harness records.
 - **Harness archives its own project** — Clara ignores it; only **Archive
@@ -103,8 +104,7 @@ scoping rules.
   refreshes the page and every avatar.
 - **Every project is empty** — the Projects tab shows a filter-aware empty state
   with a **Show empty projects** action.
-- **Project removed from the server** — the project detail shows "Project not
-  found" with a back arrow to the Projects list.
+- **Project removed from the server** — the detail links back to Projects.
 
 ## Out of scope
 
@@ -135,13 +135,14 @@ scoping rules.
 - Project actions: `client.project.archive`, `unarchive`, and
   `remove({ mode })` return per-harness results; `mode: 'disconnect'` removes
   only Clara state.
-- Update: `client.project.update({ projectID, name?, icon?, commands?, startupScript?, defaultWorkspaceID? })`.
+- Update: `client.project.update({ projectID, name?, icon?, commands?, startupScript? })`.
 - Icon: 128×128 PNG data URL, inputs over 5 MB or results over 256 KB rejected,
   colors `pink`, `mint`, `orange`, `purple`, `cyan`, and `lime`; startup command
   capped at 4,096 characters.
 - Statistics: `client.session.list({ project, limit: 1000 })` counted by
   `time.archived`; `harnesses[]` marks partial counts.
-- Page: `PageShell` with `ProjectInfoCard` and `ProjectSettingsCard`.
+- Page: `PageShell` with `ProjectOverviewCard`, `WorkspaceRow`,
+  `ProjectSettingsFields`, and `ProjectMetaCard`.
 - Empty project filter: `clara.showEmptyProjects` in local storage.
 - Related: [sessions](index.md), [activity](activity.md),
   [connection](../connection.md).

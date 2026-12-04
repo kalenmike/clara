@@ -52,7 +52,7 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    moving the chat; a send from another tab targets and removes that tab.
 3. Every tab carries its sidebar status mark — snoozed, waiting, running, failed,
    plan ready, finished, or idle — so another session's state is visible without
-   opening it. See [sessions](../sessions/index.md) for the shared precedence.
+   opening it. A form's request badge is violet, a ready plan's is blue. See [sessions](../sessions/index.md) for the shared precedence.
 4. The send chevron holds every action that is not the primary Send. Start work
    appears while a plan waits and no question form is pending; it switches to the
    working agent, and a typed message becomes the first Build prompt. Done archives

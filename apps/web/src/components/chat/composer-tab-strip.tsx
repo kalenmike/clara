@@ -17,6 +17,8 @@ import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
 import type { ComposerMode } from '@/features/chat/composer-session'
 import { composerReturnPath, composerSessionTitle } from '@/features/chat/composer-session'
 import type { ComposerTab } from '@/features/chat/composer-tabs'
+import type { AttentionKind } from '@/features/notifications/attention'
+import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
 import { isSessionUnread } from '@/features/sessions/session-unread'
 import { ChatToolsSlot, MessageNavSlot } from '@/features/chat/composer-header-slot'
 import { useSessionForms } from '@/features/chat/use-forms'
@@ -176,16 +178,22 @@ function useComposerTabMeta(tab: ComposerTab, planReady: boolean) {
   const formsQuery = useSessionForms(tab.sessionID)
   const forms = formsQuery.data ?? []
   const requestCount = forms.length + (planReady ? 1 : 0)
+  // A waiting form wins over a ready plan, matching the sidebar's priority.
+  const requestKind: AttentionKind | null =
+    forms.length > 0 ? 'question' : planReady ? 'plan' : null
   const title = composerSessionTitle(session?.title, lowerSingular)
-  return { title, status, unread, requestCount }
+  return { title, status, unread, requestCount, requestKind }
 }
 
-function ComposerTabRequestBadge({ count }: { count: number }) {
-  if (count === 0) return null
+function ComposerTabRequestBadge({ count, kind }: { count: number; kind: AttentionKind | null }) {
+  if (count === 0 || !kind) return null
 
   return (
     <span
-      className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-sky-500 px-1 text-[10px] font-semibold text-white"
+      className={cn(
+        'flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-semibold text-white',
+        ATTENTION_TONE[kind].bg
+      )}
       title={count === 1 ? '1 request waiting' : `${count} requests waiting`}
     >
       {count > 9 ? '9+' : count}
@@ -204,7 +212,7 @@ function ComposerTabLabel({
     <span className={cn('flex min-w-0 items-center gap-1.5', className)}>
       <SessionStatusIcon status={meta.status} unread={meta.unread} />
       <span className="min-w-0 truncate text-xs font-medium">{meta.title}</span>
-      <ComposerTabRequestBadge count={meta.requestCount} />
+      <ComposerTabRequestBadge count={meta.requestCount} kind={meta.requestKind} />
     </span>
   )
 }
@@ -308,7 +316,7 @@ function ComposerTabButton({
   onClose: (sessionID: string) => void
 }) {
   const navigate = useNavigate()
-  const { title, status, unread, requestCount } = useComposerTabMeta(tab, planReady)
+  const { title, status, unread, requestCount, requestKind } = useComposerTabMeta(tab, planReady)
   const returnPath = composerReturnPath(tab)
 
   return (
@@ -332,7 +340,7 @@ function ComposerTabButton({
       >
         <SessionStatusIcon status={status} unread={unread} />
         <span className="min-w-0 truncate text-xs font-medium">{title}</span>
-        <ComposerTabRequestBadge count={requestCount} />
+        <ComposerTabRequestBadge count={requestCount} kind={requestKind} />
       </button>
 
       {!current && (
