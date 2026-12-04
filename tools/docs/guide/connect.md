@@ -82,8 +82,9 @@ pairing; ask for a fresh code.
 
 - **Settings → Reconnect** proves the transport again without forgetting the
   device. The stream-health control in the app header offers the same action: it
-  shows a green dot while connected and a **Retry** button when the connection
-  drops. On a phone it sits in the navigation drawer beside the Clara logo.
+  stays hidden while the stream is live and shows a **Retry** control when the
+  connection is opening, reconnecting, or offline. On a phone it sits in the
+  navigation drawer beside the Clara logo.
 - **Settings → Disconnect** removes the device from this browser and returns to
   the connect screen. The device stays listed on the hub until the host revokes
   it.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildReviewLayout, classifyNode } from '../src/lib/graph'
 import { buildPipelineTree } from '../src/lib/pipelines'
+import { findCompiledNode } from '../src/lib/tree'
 import type { CompiledNode, PackageEntryInfo, TargetInfo } from '../src/types'
 
 function compiled(
@@ -153,6 +154,32 @@ describe('review graph layout', () => {
     const missingLayout = buildReviewLayout(missingRoot, [])
     expect(missingLayout.nodeByPath.get(missing.path)?.model.missing).toBe('both')
     expect(missingLayout.nodeByPath.get(missing.path)?.model.required).toBe(true)
+  })
+})
+
+describe('compiled tree lookup', () => {
+  it('finds nodes in the recovery branch', () => {
+    const recovery = compiled({
+      path: 'feature/1-run/on_failure/1-fix',
+      kind: 'agent',
+      name: 'fix',
+      recoveryFor: 'feature/1-run',
+    })
+    const leaf = compiled({
+      path: 'feature/1-run',
+      kind: 'agent',
+      name: 'run',
+      onFailure: { maxCycles: 1, retry: false, children: [recovery] },
+    })
+    const root = compiled({
+      path: 'feature',
+      kind: 'pipeline',
+      name: 'feature',
+      children: [leaf],
+    })
+
+    expect(findCompiledNode(root, recovery.path)).toBe(recovery)
+    expect(findCompiledNode(root, 'feature/missing')).toBeUndefined()
   })
 })
 

@@ -66,12 +66,12 @@ only how long ago the session changed.
   below it names the active agent and whether it is thinking, idle, or waiting
   on you, with a stop button while it is working. The title starts at the chat
   column and follows the sidebar edge while it is resized. On a phone, the
-  session header drops the Clara logo and stream-health dot, the health dot moves
-  into the navigation drawer, and the session controls stay at the right of the
-  header.
-- A stream-health dot sits beside the Clara logo: green while connected, and a
-  **Retry** button when the connection drops. On a phone it sits beside the logo
-  in the navigation drawer.
+  session header drops the Clara logo and stream-health control, the control
+  moves into the navigation drawer, and the session controls stay at the right
+  of the header.
+- A stream-health control sits beside the Clara logo only when the stream is not
+  live: **Retry** appears when the connection is opening, reconnecting, or
+  offline. On a phone it sits beside the logo in the navigation drawer.
 - **Activity**, **Panel**, **Lab** (desktop only), and **Settings** are icon
   links at the bottom of the sidebar. They open full-window without the Space
   sidebar, and the header's close button returns to chat.
