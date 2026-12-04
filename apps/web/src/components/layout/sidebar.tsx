@@ -1,18 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import {
-  ChevronDown,
-  ChevronRight,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  FolderGit2,
-  FolderPlus,
-  Inbox,
-  Loader2,
-  Plus,
-  Search,
-  X,
-} from 'lucide-react'
+import { ChevronRight, FolderGit2, Inbox, LayoutGrid, Loader2, Plus, Search, X } from 'lucide-react'
 import type { ClaraProjectWorkspace, ClaraSession } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
@@ -33,8 +21,9 @@ import { Input } from '@clara/ui/components/input'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { AddProjectDialog } from '@/components/projects/add-project-dialog'
+import { ActiveProjectsSection } from '@/components/projects/active-projects-section'
 import { NewThreadModelDialog } from '@/components/chat/new-thread-model-dialog'
-import { ProjectAvatar } from '@/components/projects/project-avatar'
+import { ProjectSelectorDialog } from '@/components/projects/project-selector-dialog'
 import { isSidebarNavItemActive, visibleSidebarNavItems } from '@/components/layout/sidebar-nav'
 import {
   isSidebarSectionAlwaysExpanded,
@@ -46,12 +35,9 @@ import { SessionActionDialog } from '@/components/sessions/session-action-dialog
 import { useWorkspacePendingPermissions } from '@/features/chat/use-permissions'
 import { usePruneEmptyDrafts } from '@/features/chat/use-prune-empty-drafts'
 import { resolveAttentionKind } from '@/features/notifications/attention'
-import {
-  filterVisibleProjects,
-  projectLabel,
-  projectSwitcherWorkspaceLabel,
-  recentProjects,
-} from '@/features/projects/project-list'
+import { addActiveProject } from '@/features/projects/active-projects'
+import { filterVisibleProjects, sortProjectsByRecency } from '@/features/projects/project-list'
+import { useActiveProjects } from '@/features/projects/use-active-projects'
 import { useProjectSessionPresence } from '@/features/projects/use-project-presence'
 import { useShowEmptyProjects } from '@/features/projects/use-show-empty-projects'
 import {
@@ -182,6 +168,7 @@ export function SidebarContent({
   const [dialogOpen, setDialogOpen] = useState(false)
   const [action, setAction] = useState<SessionAction>('delete')
   const [addProjectOpen, setAddProjectOpen] = useState(false)
+  const [projectSelectorOpen, setProjectSelectorOpen] = useState(false)
   const [newThread, setNewThread] = useState<{
     directory: string
     workspaces: ClaraProjectWorkspace[]
@@ -211,11 +198,10 @@ export function SidebarContent({
         .map((project) => project.id),
     [projectOptions]
   )
-  const {
-    hasSessions,
-    incomplete: presenceIncomplete,
-    pending: presencePending,
-  } = useProjectSessionPresence(projectIDs, !showEmpty)
+  const { hasSessions, incomplete: presenceIncomplete } = useProjectSessionPresence(
+    projectIDs,
+    !showEmpty
+  )
   const visibleProjectOptions = useMemo(
     () => filterVisibleProjects(projectOptions, hasSessions, showEmpty, presenceIncomplete),
     [hasSessions, presenceIncomplete, projectOptions, showEmpty]
@@ -247,17 +233,33 @@ export function SidebarContent({
   )
   const sessionWorkspace = workspaceTarget.workspace
 
-  const recentProjectOptions = useMemo(() => {
-    const options =
-      !showEmpty &&
-      selectedProject &&
-      !visibleProjectOptions.some((project) => project.id === selectedProject.id)
-        ? [...visibleProjectOptions, selectedProject]
-        : visibleProjectOptions
-    return recentProjects(options, selectedProject?.id)
-  }, [selectedProject, showEmpty, visibleProjectOptions])
-
-  const projectsPending = projectsQuery.isLoading || (!showEmpty && presencePending)
+  const { projectIDs: activeProjectIDs, toggle: toggleActiveProject } = useActiveProjects(
+    projectOptions,
+    selectedProject?.id ?? null,
+    projectsQuery.isSuccess
+  )
+  const displayedProjectIDs = useMemo(
+    () =>
+      selectedProject ? addActiveProject(activeProjectIDs, selectedProject.id) : activeProjectIDs,
+    [activeProjectIDs, selectedProject]
+  )
+  const activeProjects = useMemo(
+    () =>
+      displayedProjectIDs.flatMap((projectID) => {
+        const project = findProject(projectOptions, projectID)
+        return project ? [project] : []
+      }),
+    [displayedProjectIDs, projectOptions]
+  )
+  const selectorProjects = useMemo(() => {
+    const byID = new Map(visibleProjectOptions.map((project) => [project.id, project] as const))
+    if (selectedProject) byID.set(selectedProject.id, selectedProject)
+    for (const projectID of activeProjectIDs) {
+      const project = findProject(projectOptions, projectID)
+      if (project) byID.set(project.id, project)
+    }
+    return sortProjectsByRecency([...byID.values()])
+  }, [activeProjectIDs, projectOptions, selectedProject, visibleProjectOptions])
 
   const projectHasWorkspaces = Boolean(selectedProject?.workspaces.length)
   const sessionsQuery = useSessions(selectedProject?.id ?? null, search, projectHasWorkspaces)
@@ -696,18 +698,6 @@ export function SidebarContent({
     })
   }
 
-  const collapsibleSections = visibleSections.filter(
-    (section) => !isSidebarSectionAlwaysExpanded(section.id)
-  )
-  const allSectionsOpen = collapsibleSections.every((section) => openSections[section.id])
-  const toggleAllSections = () => {
-    const open = !allSectionsOpen
-    const next = { ...openSections }
-    for (const section of collapsibleSections) next[section.id] = open
-    saveSidebarSections(next)
-    setOpenSections(next)
-  }
-
   const renderSessionRows = (section: SidebarSectionView) => {
     if (section.sessions.length === 0) {
       return (
@@ -840,70 +830,6 @@ export function SidebarContent({
         </div>
       )}
 
-      <div className="px-3 pb-2 pt-2 md:pt-3">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              className="h-auto w-full justify-between gap-2 px-3 py-2.5 text-left md:px-2.5 md:py-2"
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                {selectedProject ? (
-                  <ProjectAvatar project={selectedProject} size="xs" />
-                ) : (
-                  <FolderGit2 className="size-4 shrink-0 text-muted-foreground" />
-                )}
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium md:text-xs">
-                    {selectedProject ? projectLabel(selectedProject) : 'Select project'}
-                  </span>
-                  <span className="block truncate text-[11px] text-muted-foreground md:text-[10px]">
-                    {selectedProject
-                      ? projectSwitcherWorkspaceLabel(selectedProject)
-                      : 'No project selected'}
-                  </span>
-                </span>
-              </span>
-              <ChevronDown className="size-4 shrink-0 text-muted-foreground md:size-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-72">
-            <DropdownMenuLabel>Recent projects</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {projectsPending && (
-              <div className="px-2 py-1.5 text-xs text-muted-foreground">Loading…</div>
-            )}
-            {!projectsPending &&
-              recentProjectOptions.map((project) => (
-                <DropdownMenuItem
-                  key={project.id}
-                  onSelect={() => selectProject(project.id)}
-                  className="gap-2"
-                >
-                  <ProjectAvatar project={project} size="xs" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs">{projectLabel(project)}</span>
-                    <span className="block truncate text-[10px] text-muted-foreground">
-                      {projectSwitcherWorkspaceLabel(project)}
-                    </span>
-                  </span>
-                </DropdownMenuItem>
-              ))}
-            {!projectsPending && recentProjectOptions.length === 0 && (
-              <div className="px-2 py-1.5 text-xs text-muted-foreground">
-                {showEmpty ? 'No projects found' : 'No projects with sessions'}
-              </div>
-            )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => setAddProjectOpen(true)} className="gap-2">
-              <FolderPlus className="size-3.5 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate text-xs">New project</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <AddProjectDialog open={addProjectOpen} onOpenChange={setAddProjectOpen} />
-      </div>
-
       <NewThreadModelDialog
         open={newThreadOpen && newThread != null}
         onOpenChange={(open) => {
@@ -916,7 +842,7 @@ export function SidebarContent({
         onStart={startChosenThread}
       />
 
-      <div className="flex items-center gap-1.5 px-3 pb-2">
+      <div className="flex items-center gap-1.5 px-3 pb-2 pt-2 md:pt-3">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground md:left-2.5 md:size-3.5" />
           <Input
@@ -940,20 +866,12 @@ export function SidebarContent({
         <Button
           variant="ghost"
           size="icon"
-          onClick={toggleAllSections}
-          disabled={searching}
-          aria-pressed={allSectionsOpen}
-          title={allSectionsOpen ? 'Collapse all groups' : 'Expand all groups'}
+          onClick={() => setProjectSelectorOpen(true)}
+          title="Projects"
           className="size-11 shrink-0 md:size-8"
         >
-          {allSectionsOpen ? (
-            <ChevronsDownUp className="size-5 md:size-4" />
-          ) : (
-            <ChevronsUpDown className="size-5 md:size-4" />
-          )}
-          <span className="sr-only">
-            {allSectionsOpen ? 'Collapse all groups' : 'Expand all groups'}
-          </span>
+          <LayoutGrid className="size-5 md:size-4" />
+          <span className="sr-only">Projects</span>
         </Button>
         {directoryRows.length > 1 ? (
           <DropdownMenu>
@@ -1027,6 +945,12 @@ export function SidebarContent({
           </Button>
         )}
       </div>
+
+      <ActiveProjectsSection
+        projects={activeProjects}
+        activeProjectID={selectedProject?.id ?? null}
+        onActivate={selectProject}
+      />
 
       {selection.selectedIDs.size > 0 && (
         <span role="status" aria-live="polite" className="sr-only">
@@ -1143,6 +1067,22 @@ export function SidebarContent({
           )
         })}
       </nav>
+
+      <ProjectSelectorDialog
+        open={projectSelectorOpen}
+        onOpenChange={setProjectSelectorOpen}
+        projects={selectorProjects}
+        selectedIDs={displayedProjectIDs}
+        activeProjectID={selectedProject?.id ?? null}
+        loading={projectsQuery.isLoading}
+        onToggle={toggleActiveProject}
+        onNewProject={() => {
+          setProjectSelectorOpen(false)
+          setAddProjectOpen(true)
+        }}
+      />
+
+      <AddProjectDialog open={addProjectOpen} onOpenChange={setAddProjectOpen} />
 
       <SessionActionDialog
         action={action}

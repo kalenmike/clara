@@ -10,9 +10,9 @@ sidebar_position: 3
 
 A Clara project is the container the sidebar and session list work in. People
 create projects, link one or more workspaces on paired harnesses, and manage the
-project's name, icon, color, and startup script from Clara. The switcher keeps
-recent projects close, and the All projects list and project detail in
-Settings → Projects carry the management actions.
+project's name, icon, color, and startup script from Clara. The project selector
+keeps up to five projects in the sidebar, and the All projects list and project
+detail in Settings → Projects carry the management actions.
 
 Clara projects are containers, not directories: each workspace links one
 `(harness, directory)` pair, and a project can span any number of paired
@@ -22,12 +22,15 @@ scoping rules.
 
 ## User flow
 
-1. The sidebar switcher lists the seven most recently active projects and ends
-   with **New project**. Each row, and the current project's button, shows the
-   workspace directory for a single-workspace project and a workspace count once
-   the project holds several. Choosing a project opens its start view; the
-   settings button beside **New session** on the start view opens its detail in
-   Settings → Projects.
+1. The project icon beside the sidebar search opens the project selector, a
+   searchable multi-select capped at five projects. The sidebar's Projects
+   section lists the chosen projects in the order they were added; the open one
+   is highlighted and the others show an attention or running mark. Choosing a
+   project opens its start view. The current project cannot be removed from the
+   selector; choosing a project that is not yet selected adds it, and a full
+   selection drops the oldest other choice. **New project** sits in the
+   selector, and the settings button beside **New session** on the start view
+   opens the open project's detail in Settings → Projects.
 2. **New project** creates an empty container that can exist before any
    workspace. **Settings → Projects** shows one card per non-empty project with
    its workspace summary, last activity, and active and archived session counts.
@@ -47,13 +50,14 @@ scoping rules.
 ## Core business rules
 
 1. Project recency comes from Clara's `last_active_at`, which follows the newest
-   session update seen for the project on any harness. The switcher takes the
-   newest seven and pins the current project when it falls outside them, even
-   when it is empty.
-2. Projects with zero total sessions are hidden from the switcher and the
-   Projects tab by default. The header filter reveals empty and archived projects
-   and saves the choice on the device. The Projects tab lists every non-archived
-   project unless the archive filter asks for more.
+   session update seen for the project on any harness. The selector lists visible
+   projects newest first, and the sidebar keeps up to five chosen projects in the
+   order they were added.
+2. Projects with zero total sessions are hidden from the selector and the
+   Projects tab by default; a project that is already selected stays in the
+   sidebar when it becomes empty. The header filter reveals empty and archived
+   projects and saves the choice on the device. The Projects tab lists every
+   non-archived project unless the archive filter asks for more.
 3. Project names, icons, and startup scripts are stored in Clara and shared by
    every connected client. A project created in Clara can exist before any
    workspace, and harness project lists never create Clara projects.
