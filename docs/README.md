@@ -62,6 +62,7 @@ Clara works; the guide describes how to use it.
 
 | Document                               | Read when…                                        |
 | -------------------------------------- | ------------------------------------------------- |
+| [glossary.md](glossary.md)             | You need the canonical meaning of a Clara term    |
 | [development.md](development.md)       | You are developing Clara or running its dev tools |
 | [ui.md](ui.md)                         | You are adding or changing a shared component     |
 | [features/GUIDE.md](features/GUIDE.md) | You are writing or updating a feature spec        |
