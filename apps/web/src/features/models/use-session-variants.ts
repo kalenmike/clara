@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import type { ClaraSession } from '@clara/api-contract'
 import { useModels } from '@/features/catalog/use-catalog'
-import { useSwitchModel } from '@/features/chat/use-chat'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import { isModelVisible } from '@/features/models/visibility'
 
@@ -15,7 +14,6 @@ export function useSessionVariants(
 ) {
   const modelsQuery = useModels(harnessID)
   const { visibility } = useModelVisibility(harnessID)
-  const switchModel = useSwitchModel(session?.id ?? '')
   const currentModel = useMemo(
     () =>
       (modelsQuery.data ?? [])
@@ -27,18 +25,7 @@ export function useSessionVariants(
     [modelsQuery.data, session?.model?.id, session?.model?.providerID, visibility]
   )
 
-  const selectVariant = (variantID: string) => {
-    if (!currentModel) return
-    switchModel.mutate({
-      id: currentModel.modelID,
-      providerID: currentModel.providerID,
-      variant: variantID === 'default' ? undefined : variantID,
-    })
-  }
-
   return {
     variants: currentModel?.variants ?? [],
-    currentVariant: session?.model?.variant ?? 'default',
-    selectVariant,
   }
 }

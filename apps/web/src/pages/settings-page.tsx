@@ -76,9 +76,9 @@ function shortcutList(wording: SessionWording): Array<[string, string]> {
     ['ctrl+x then h', 'Collapse messages'],
     ['ctrl+x then t', 'Toggle light/dark mode'],
     ['ctrl+x then y', 'Copy last reply'],
-    ['tab / shift+tab', 'Cycle agent in the message box'],
-    ['ctrl+. / ctrl+shift+.', 'Cycle agent from anywhere'],
-    ['ctrl+t', 'Cycle model variant'],
+    ['tab / shift+tab', 'Stage next agent in the message box'],
+    ['ctrl+. / ctrl+shift+.', 'Stage next agent from anywhere'],
+    ['ctrl+t', 'Stage next model variant'],
     ['shift+enter', 'New line'],
   ]
 }
