@@ -27,3 +27,24 @@ export function resolveSessionStatus(input: {
   if (input.attention) return input.attention
   return 'idle'
 }
+
+type SessionStatusMark = {
+  /** Unread marks are filled; seen marks are a hollow ring. */
+  filled: boolean
+  /** Blocked and running sessions pulse. */
+  live: boolean
+}
+
+/**
+ * Resolve the visual form of a mark. Unread is the only thing that fills it,
+ * for every state, so a filled dot always means the newest turn is unseen.
+ */
+export function sessionStatusMark(input: {
+  status: SessionStatusKind
+  unread?: boolean
+}): SessionStatusMark {
+  return {
+    filled: input.unread === true,
+    live: input.status === 'question' || input.status === 'active',
+  }
+}
