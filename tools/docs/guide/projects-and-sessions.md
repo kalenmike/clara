@@ -34,8 +34,10 @@ The project icon beside the sidebar search opens a searchable list where you
 choose up to five projects to keep close. They appear in the sidebar's
 **Projects** section: the project you are viewing is highlighted, and the others
 show a small mark when they need you, such as a question, a failed run, a ready
-plan, or an unread reply, or while one of their agents is still running. Choose a
-project in that section to switch to it. The project you are viewing always stays
+plan, or an unread reply, or while one of their agents is still running. These
+marks use the same colors as session status: violet for a question, red for a
+failed run, blue for a ready plan, amber for an unread reply, and a muted spinner
+while an agent runs. Choose a project in that section to switch to it. The project you are viewing always stays
 in the list; choosing a sixth project replaces the one you added longest ago.
 **Projects** sits above the session groups, separated from them. With more than
 one project its chevron collapses the list; a single project shows on its own
