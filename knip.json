@@ -47,7 +47,8 @@
       "project": ["*.ts", "src/**/*.{ts,tsx}"],
       "ignoreDependencies": [
         "@easyops-cn/docusaurus-search-local",
-        "@easyops-cn/docusaurus-theme-docusaurus-search-local"
+        "@easyops-cn/docusaurus-theme-docusaurus-search-local",
+        "@fontsource-variable/fraunces"
       ]
     },
     "tools/lab": {

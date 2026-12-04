@@ -6,7 +6,7 @@ const baseUrl = process.env.DOCS_BASE_URL ?? '/'
 
 const config: Config = {
   title: 'Clara',
-  tagline: 'A secure web client for OpenCode sessions',
+  tagline: 'Clarity and order, wherever you work.',
   favicon: 'img/favicon.png',
   url,
   baseUrl,
@@ -81,7 +81,8 @@ const config: Config = {
       title: 'Clara',
       logo: {
         alt: 'Clara',
-        src: 'img/clara-mark.png',
+        src: 'img/clara-mark.svg',
+        srcDark: 'img/clara-mark-dark.svg',
       },
       items: [
         { to: '/guide/', label: 'User guide', position: 'left' },

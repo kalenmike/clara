@@ -1,17 +1,17 @@
 import { Navigate, useLocation } from 'react-router'
+import { ClaraMark } from '@/components/brand/clara-mark'
+import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { ConnectionSplash } from '@/components/connect/connection-splash'
 import { PairForm } from '@/components/connect/pair-form'
 import { QrScanDialog } from '@/components/connect/qr-scan-dialog'
 import { AppFooter } from '@/components/pwa/app-footer'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { usePairingForm } from '@/features/pairing/use-pairing-form'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { isCameraScanningAvailable } from '@/lib/qr-scan'
 import { useClaraConnection } from '@clara/sdk-react'
 
 export function ConnectPage() {
   const location = useLocation()
-  const { lowerPlural } = useSessionWording()
   const { status, error, attempt, booting, bootSource, relayStatus } = useClaraConnection()
   const form = usePairingForm()
 
@@ -32,10 +32,12 @@ export function ConnectPage() {
         <div className="flex flex-1 items-center justify-center px-4 py-10">
           <div className="w-full max-w-lg space-y-6">
             <div className="flex items-center gap-3">
-              <img src="/clara-mark.png" alt="" className="size-10 shrink-0" />
+              <ClaraMark className="size-10" />
               <div>
-                <img src="/clara-type.png" alt="Clara" className="h-5 w-auto" />
-                <p className="text-xs text-muted-foreground">A web client for your {lowerPlural}</p>
+                <ClaraWordmark className="text-[1.375rem]" />
+                <p className="text-xs text-muted-foreground">
+                  Clarity and order, wherever you work.
+                </p>
               </div>
             </div>
 

@@ -2,6 +2,8 @@ import type { CSSProperties } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Menu, X } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
+import { ClaraMark } from '@/components/brand/clara-mark'
+import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { AppHeaderSlot } from '@/components/layout/app-header-slot'
 import { ConnectionHealth } from '@/components/layout/connection-health'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
@@ -57,8 +59,8 @@ export function AppHeader({
             aria-label="Clara home"
             className="flex min-w-0 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <img src="/clara-mark.png" alt="" className="size-7 shrink-0" />
-            <img src="/clara-type.png" alt="Clara" className="hidden h-4 w-auto sm:block" />
+            <ClaraMark className="size-7" />
+            <ClaraWordmark className="hidden text-[1.125rem] sm:block" />
           </Link>
 
           <ConnectionHealth />
