@@ -148,4 +148,3 @@ claim.
 - [chat/composer.md](chat/composer.md)
 - [session-panel.md](session-panel.md)
 - [notifications.md](notifications.md)
-- [shortcuts.md](shortcuts.md)
