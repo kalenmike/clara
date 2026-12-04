@@ -18,7 +18,7 @@ walks a person through what needs them. A session is a **Brief** by default.
 | Page                         | Read when…                                                           |
 | ---------------------------- | -------------------------------------------------------------------- |
 | [lifecycle.md](lifecycle.md) | You are creating, closing, snoozing, reopening, or deleting sessions |
-| [spaces.md](spaces.md)       | You are working on Spaces, Projects, Locations, or Project settings  |
+| [spaces.md](spaces.md)       | You are working on Spaces, Projects, Locations, or Space settings    |
 | [activity.md](activity.md)   | You are working on the cross-Project Inbox and Outbox view           |
 
 ## User flow

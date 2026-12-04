@@ -79,7 +79,10 @@ clara.control.fetch('/v1/hub-panel/…')
 The resource namespaces are typed aliases over `@clara/api-client`
 (`spaces = client.space`, `sessions = client.session`, and so on). A Space owns
 its Projects, so a Project and its Locations are reached through
-`client.space.project` (`add`, `removeLocation`, `update`). The full low-level
+`client.space.project` (`add`, `update`, `removeLocation`, `location.update`).
+`client.space.update` sets the container metadata such as name, icon, and startup
+script; `client.space.project.update` sets a Project label or default Location,
+and the web UI does not expose an inline Project rename. The full low-level
 client stays available as `clara.client` and through `@clara/api-client` types
 re-exported by `@clara/sdk`.
 
