@@ -57,18 +57,20 @@ export function SessionStatusBar({
       </span>
       <span className="font-mono">{state}</span>
       {active && !waiting ? (
-        <Button
-          type="button"
-          variant="destructive"
-          size="icon-sm"
-          onClick={() => interrupt.mutate(undefined, { onSuccess: () => onStopped?.() })}
-          disabled={interrupt.isPending}
-          title="Stop run"
-          className="ml-1 size-5 shrink-0 max-md:size-11"
-        >
-          <Square className="size-3 max-md:size-5" />
-          <span className="sr-only">Stop run</span>
-        </Button>
+        <span className="ml-1 flex shrink-0 max-md:sticky max-md:right-0 max-md:z-10 max-md:bg-background max-md:pl-1.5">
+          <Button
+            type="button"
+            variant="destructive"
+            size="icon-sm"
+            onClick={() => interrupt.mutate(undefined, { onSuccess: () => onStopped?.() })}
+            disabled={interrupt.isPending}
+            title="Stop run"
+            className="size-5 shrink-0 max-md:size-11"
+          >
+            <Square className="size-3 max-md:size-5" />
+            <span className="sr-only">Stop run</span>
+          </Button>
+        </span>
       ) : null}
     </footer>
   )
