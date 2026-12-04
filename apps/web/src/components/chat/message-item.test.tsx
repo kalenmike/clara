@@ -61,6 +61,39 @@ function renderUser(text: string, pending = false) {
   )
 }
 
+function renderUserUndo(created: number, metadata?: ClaraSessionMessageUser['metadata']) {
+  return renderToStaticMarkup(
+    <MessageItem
+      message={{ ...userMessage('take me back'), time: { created }, metadata }}
+      streaming={false}
+      verbosity={FOCUS_ONLY}
+      onUndo={() => {}}
+    />
+  )
+}
+
+describe('user message undo', () => {
+  it('offers Undo beside You for a just-sent prompt', () => {
+    const html = renderUserUndo(Date.now())
+
+    expect(html).toContain('>You<')
+    expect(html).toContain('title="Undo sending this message"')
+  })
+
+  it('hides Undo once the 30 second window has passed', () => {
+    const html = renderUserUndo(Date.now() - 30_001)
+
+    expect(html).not.toContain('Undo sending this message')
+  })
+
+  it('never offers Undo for an automation prompt', () => {
+    const html = renderUserUndo(Date.now(), { synthetic: true })
+
+    expect(html).toContain('>Automation<')
+    expect(html).not.toContain('Undo sending this message')
+  })
+})
+
 describe('user message markdown', () => {
   it('labels the person as You', () => {
     const html = renderUser('hello')

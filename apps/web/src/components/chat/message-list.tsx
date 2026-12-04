@@ -45,6 +45,9 @@ export function MessageList({
   onForkMessage,
   onForwardMessage,
   onEditMessage,
+  onUndoMessage,
+  undoMessageID,
+  undoPending,
   canActOnMessage,
   canEditMessage,
   canFork,
@@ -68,6 +71,10 @@ export function MessageList({
   onForkMessage: (message: ClaraSessionMessage) => void
   onForwardMessage: (message: ClaraSessionMessage, text?: string) => void
   onEditMessage: (message: ClaraSessionMessage) => void
+  onUndoMessage: (message: ClaraSessionMessage) => void
+  /** The newest prompt, when the harness can take a send back. */
+  undoMessageID?: string
+  undoPending: boolean
   canActOnMessage: (message: ClaraSessionMessage) => boolean
   canEditMessage: (message: ClaraSessionMessage) => boolean
   canFork: boolean
@@ -359,6 +366,12 @@ export function MessageList({
                     displayCost={entry.displayCost}
                     pending={pendingMessageIDs.has(entry.message.id)}
                     collapsed={collapsedIDs.has(entry.message.id)}
+                    onUndo={
+                      entry.message.id === undoMessageID
+                        ? () => onUndoMessage(entry.message)
+                        : undefined
+                    }
+                    undoPending={undoPending}
                     modelName={modelName}
                     actions={
                       canActOnMessage(entry.message)
