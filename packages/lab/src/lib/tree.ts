@@ -11,5 +11,9 @@ export function findCompiledNode(root: CompiledNode, path: string): CompiledNode
     const found = findCompiledNode(route.target, path)
     if (found) return found
   }
+  for (const child of root.onFailure?.children ?? []) {
+    const found = findCompiledNode(child, path)
+    if (found) return found
+  }
   return undefined
 }
