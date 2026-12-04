@@ -56,7 +56,7 @@ export function useProject(projectID: string | null | undefined) {
 }
 
 export function findProject(
-  projects: ClaraProject[] | undefined,
+  projects: readonly ClaraProject[] | undefined,
   projectID: string | null | undefined
 ): ClaraProject | null {
   if (!projectID) return null
