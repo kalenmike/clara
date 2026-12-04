@@ -24,8 +24,8 @@ owns the scoping rules.
 1. The Space icon beside the sidebar search opens a searchable multi-select
    capped at five Spaces. The sidebar's Spaces section lists them in the order
    added; the open one is highlighted and the others show a primary-session
-   attention or running mark. Delegated sub-agent runs never mark the Space.
-   Choosing a Space opens its start view. The current Space cannot be removed;
+   attention or running mark. A running delegated sub-agent only adds the
+   spinner. Choosing a Space opens its start view. The current Space cannot be removed;
    choosing an unselected Space adds it, and a full selection drops the oldest
    other choice. **New space** sits in the selector, and the settings button
    beside **New session** opens the open Space's detail in Settings → Spaces.

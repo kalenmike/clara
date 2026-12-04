@@ -29,8 +29,8 @@ than fake prompts.
 6. Submitted answers land in the thread as a **You** row with a **Questions**
    chip and an **Answered N questions.** preview, derived from the completed
    question tool, so the summary survives a reload.
-7. When a Plan run ends with a final reply, the composer tab carries a request
-   badge and the send menu offers **Start work**. With an empty editor, Start
+7. When a Plan run ends with a final reply, the composer tab's status mark turns
+   blue and the send menu offers **Start work**. With an empty editor, Start
    work switches to the working agent and sends a short synthetic handoff; the
    thread shows a **You** row with a **Confirmation** chip and **Confirmed. Start
    Work**. With text in the editor, Start work sends that text as the first Build

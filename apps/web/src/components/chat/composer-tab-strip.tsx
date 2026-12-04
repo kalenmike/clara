@@ -34,7 +34,6 @@ export function ComposerTabStrip({
   pinned,
   currentSessionID,
   selectedSessionID,
-  selectedPlanReady,
   onSelect,
   onClose,
   onToggleExpand,
@@ -48,8 +47,6 @@ export function ComposerTabStrip({
   pinned: boolean
   currentSessionID: string | undefined
   selectedSessionID: string | null
-  /** The selected tab's live plan-ready state, counted beside its forms. */
-  selectedPlanReady: boolean
   onSelect: (sessionID: string) => void
   onClose: (sessionID: string) => void
   onToggleExpand: () => void
@@ -79,7 +76,6 @@ export function ComposerTabStrip({
               tab={tab}
               current={tab.sessionID === currentSessionID}
               selected={tab.sessionID === selectedSessionID}
-              planReady={tab.sessionID === selectedSessionID && selectedPlanReady}
               onSelect={onSelect}
               onClose={onClose}
             />
@@ -90,7 +86,6 @@ export function ComposerTabStrip({
           tabs={tabs}
           currentSessionID={currentSessionID}
           selectedSessionID={selectedSessionID}
-          selectedPlanReady={selectedPlanReady}
           onSelect={onSelect}
           onClose={onClose}
         />
@@ -170,17 +165,17 @@ export function ComposerTabStrip({
   )
 }
 
-function useComposerTabMeta(tab: ComposerTab, planReady: boolean) {
+function useComposerTabMeta(tab: ComposerTab) {
   const { lowerSingular } = useSessionWording()
   const session = useSession(tab.sessionID).data
   const status = useComposerTabStatus(session)
   const unread = session ? isSessionUnread(session) : false
   const formsQuery = useSessionForms(tab.sessionID)
   const forms = formsQuery.data ?? []
-  const requestCount = forms.length + (planReady ? 1 : 0)
-  // A waiting form wins over a ready plan, matching the sidebar's priority.
-  const requestKind: AttentionKind | null =
-    forms.length > 0 ? 'question' : planReady ? 'plan' : null
+  // The badge counts waiting question forms only. A ready plan already has its
+  // own status mark, so it adds no number.
+  const requestCount = forms.length
+  const requestKind: AttentionKind | null = forms.length > 0 ? 'question' : null
   const title = composerSessionTitle(session?.title, lowerSingular)
   return { title, status, unread, requestCount, requestKind }
 }
@@ -221,23 +216,18 @@ function ComposerTabSelector({
   tabs,
   currentSessionID,
   selectedSessionID,
-  selectedPlanReady,
   onSelect,
   onClose,
 }: {
   tabs: readonly ComposerTab[]
   currentSessionID: string | undefined
   selectedSessionID: string | null
-  selectedPlanReady: boolean
   onSelect: (sessionID: string) => void
   onClose: (sessionID: string) => void
 }) {
   const navigate = useNavigate()
   const selectedTab = tabs.find((tab) => tab.sessionID === selectedSessionID) ?? tabs[0]
-  const meta = useComposerTabMeta(
-    selectedTab ?? { sessionID: '' },
-    selectedTab?.sessionID === selectedSessionID && selectedPlanReady
-  )
+  const meta = useComposerTabMeta(selectedTab ?? { sessionID: '' })
   const current = selectedTab?.sessionID === currentSessionID
   const returnPath = selectedTab ? composerReturnPath(selectedTab) : null
 
@@ -255,11 +245,7 @@ function ComposerTabSelector({
         </SelectTrigger>
         <SelectContent position="popper" align="start" className="w-72 max-w-[calc(100vw-2rem)]">
           {tabs.map((tab) => (
-            <ComposerTabOption
-              key={tab.sessionID}
-              tab={tab}
-              planReady={tab.sessionID === selectedSessionID && selectedPlanReady}
-            />
+            <ComposerTabOption key={tab.sessionID} tab={tab} />
           ))}
         </SelectContent>
       </Select>
@@ -290,8 +276,8 @@ function ComposerTabSelector({
   )
 }
 
-function ComposerTabOption({ tab, planReady }: { tab: ComposerTab; planReady: boolean }) {
-  const meta = useComposerTabMeta(tab, planReady)
+function ComposerTabOption({ tab }: { tab: ComposerTab }) {
+  const meta = useComposerTabMeta(tab)
 
   return (
     <SelectItem value={tab.sessionID} className="py-2">
@@ -304,19 +290,17 @@ function ComposerTabButton({
   tab,
   current,
   selected,
-  planReady,
   onSelect,
   onClose,
 }: {
   tab: ComposerTab
   current: boolean
   selected: boolean
-  planReady: boolean
   onSelect: (sessionID: string) => void
   onClose: (sessionID: string) => void
 }) {
   const navigate = useNavigate()
-  const { title, status, unread, requestCount, requestKind } = useComposerTabMeta(tab, planReady)
+  const { title, status, unread, requestCount, requestKind } = useComposerTabMeta(tab)
   const returnPath = composerReturnPath(tab)
 
   return (
