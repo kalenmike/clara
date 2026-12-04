@@ -4,10 +4,10 @@ import { Menu, X } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
-import { AppHeaderSlot } from '@/components/layout/app-header-slot'
+import { AppHeaderActionsSlot, AppHeaderSlot } from '@/components/layout/app-header-slot'
 import { ConnectionHealth } from '@/components/layout/connection-health'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
-import { isChatPath } from '@/lib/routes'
+import { isChatPath, isSessionPath } from '@/lib/routes'
 import { cn } from '@clara/ui/lib/utils'
 
 /**
@@ -28,6 +28,8 @@ export function AppHeader({
   const headerStyle = hasSidebar
     ? ({ '--sidebar-width': `${sidebarWidth}px` } as CSSProperties)
     : undefined
+  const hideMobileBrand = isSessionPath(pathname)
+  const hideMobileHealth = isChatPath(pathname)
 
   return (
     <header
@@ -57,19 +59,23 @@ export function AppHeader({
           <Link
             to="/"
             aria-label="Clara home"
-            className="flex min-w-0 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(
+              'flex min-w-0 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              hideMobileBrand && 'max-md:hidden'
+            )}
           >
             <ClaraMark className="size-7" />
             <ClaraWordmark className="hidden text-[1.125rem] sm:block" />
           </Link>
 
-          <ConnectionHealth />
+          <ConnectionHealth className={cn(hideMobileHealth && 'max-md:hidden')} />
         </div>
 
         <div
           className={cn('flex min-w-0 flex-1 items-center gap-2', hasSidebar && 'md:pl-3 md:pr-4')}
         >
           <AppHeaderSlot />
+          <AppHeaderActionsSlot className="shrink-0 md:hidden" />
 
           {!isChatPath(pathname) && (
             <Button

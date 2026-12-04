@@ -33,7 +33,6 @@ import { PermissionPanel } from '@/components/chat/permission-panel'
 import { ComposerPanel } from '@/components/chat/composer-panel'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
 import { SessionStatusBar } from '@/components/chat/session-status-bar'
-import { MobileActionsRow } from '@/components/layout/mobile-actions'
 import { SidePanel } from '@/components/layout/side-panel'
 import { useDefaultAgent } from '@/features/agents/use-default-agent'
 import { primaryAgents } from '@/features/agents/default-agent'
@@ -663,7 +662,6 @@ function ChatPageContent() {
                   summary={activeSummary}
                   onStopped={handleStopped}
                 />
-                <MobileActionsRow />
 
                 {draftCount > 0 && !busy && !isArchivedSession(session) && (
                   <DraftStartPanel key={sessionId} sessionID={sessionId} count={draftCount} />

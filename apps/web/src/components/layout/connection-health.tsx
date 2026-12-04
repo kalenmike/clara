@@ -6,7 +6,7 @@ import { useClaraConnection, useClaraEvents } from '@clara/sdk-react'
  * emerald dot; a dropped one becomes a Retry button so recovery is one tap away
  * from any surface.
  */
-export function ConnectionHealth() {
+export function ConnectionHealth({ className }: { className?: string }) {
   const { reconnect, reconnecting } = useClaraConnection()
   const { state } = useClaraEvents()
 
@@ -16,7 +16,7 @@ export function ConnectionHealth() {
         role="status"
         title="Connected"
         aria-label="Connected"
-        className="flex size-6 shrink-0 items-center justify-center"
+        className={cn('flex size-6 shrink-0 items-center justify-center', className)}
       >
         <span aria-hidden="true" className="size-2 rounded-full bg-emerald-500" />
       </span>
@@ -38,7 +38,8 @@ export function ConnectionHealth() {
         'md:h-7 md:min-w-0 md:px-1.5',
         pending
           ? 'text-muted-foreground'
-          : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+          : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+        className
       )}
     >
       <span

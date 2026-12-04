@@ -18,7 +18,6 @@ import {
 import { toast } from 'sonner'
 import type { ClaraSession } from '@clara/api-contract'
 import { useAppHeaderSlot } from '@/components/layout/app-header-slot'
-import { useMobileActions } from '@/components/layout/mobile-actions'
 import { Button } from '@clara/ui/components/button'
 import {
   Dialog,
@@ -94,7 +93,6 @@ export function ChatHeader({
   const remove = useDeleteSession()
   const { singular, lowerSingular } = useSessionWording()
   const isDesktop = useMediaQuery('(min-width: 768px)')
-  const mobileActions = useMobileActions()
   const headerSlot = useAppHeaderSlot()
   const chatToolsSlot = useChatToolsSlot()
 
@@ -300,7 +298,9 @@ export function ChatHeader({
           </div>
 
           {isDesktop && actions}
-          {!isDesktop && mobileActions.node != null && createPortal(actions, mobileActions.node)}
+          {!isDesktop &&
+            headerSlot.actionsNode != null &&
+            createPortal(actions, headerSlot.actionsNode)}
 
           <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
             <DialogContent>
