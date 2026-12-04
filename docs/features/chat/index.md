@@ -34,8 +34,8 @@ name, and timestamp above the content.
    notices. The **Terminal** tab in the right panel watches commands separately.
 5. Tool calls appear as cards that expand to show input, output, duration, and
    status when **Activity** is on.
-6. Use the stop button after the status line to interrupt a run. Sending while
-   the agent works steers it, or the send menu queues the prompt for the next turn.
+6. Use the stop button to interrupt a run, or to confirm a recursive stop while
+   waiting on sub-agents. Sending steers the agent; the send menu queues the prompt.
 7. Click a message header to fold it; the composer header button folds or opens
    every message. The Verbosity menu beside it chooses detail levels.
 8. When the run is idle, the status bar reads **Idle**, **Waiting on you**, or

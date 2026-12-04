@@ -1,12 +1,24 @@
+import { useState } from 'react'
 import { Square } from 'lucide-react'
 import type { ClaraSession } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@clara/ui/components/dialog'
 import { AgentQuickSwitch } from '@/components/chat/agent-quick-switch'
 import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
 import { useInterruptSession } from '@/features/chat/use-chat'
 import { formatThinkingSummary, type UsageSummary } from '@/features/chat/usage-summary'
 import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
-import { useRunningSubagents } from '@/features/sessions/use-subagent-sessions'
+import {
+  useInterruptSessionTree,
+  useRunningSubagentSessions,
+} from '@/features/sessions/use-subagent-sessions'
 import { cn } from '@clara/ui/lib/utils'
 
 /**
@@ -35,9 +47,12 @@ export function SessionStatusBar({
 }) {
   const status = useComposerTabStatus(session)
   const interrupt = useInterruptSession(session.id)
-  const subagentsRunning = useRunningSubagents(session)
+  const stopTree = useInterruptSessionTree(session.id)
+  const runningSubagents = useRunningSubagentSessions(session)
+  const [confirmStop, setConfirmStop] = useState(false)
   const agent = session.agent?.trim() || 'build'
   const waiting = status === 'question'
+  const subagentsRunning = runningSubagents.length > 0
   const state = waiting
     ? 'Waiting on you'
     : active
@@ -49,34 +64,67 @@ export function SessionStatusBar({
         : 'Idle'
 
   return (
-    <footer
-      aria-label={`Agent ${agent}: ${state}`}
-      className={cn(
-        'flex shrink-0 items-center gap-1.5 overflow-x-auto border-b bg-background px-3 pt-1.5 pb-1.5 text-[10px] whitespace-nowrap text-muted-foreground [scrollbar-width:none] md:text-xs [&::-webkit-scrollbar]:hidden',
-        waiting && ATTENTION_TONE.question.label
-      )}
-    >
-      <AgentQuickSwitch session={session} harnessID={harnessID} onSwitched={onAgentSwitched} />
-      <span aria-hidden="true" className="text-muted-foreground/60">
-        ·
-      </span>
-      <span className="font-mono">{state}</span>
-      {active && !waiting ? (
-        <span className="ml-1 flex shrink-0 max-md:sticky max-md:right-0 max-md:z-10 max-md:bg-background max-md:pl-1.5">
-          <Button
-            type="button"
-            variant="destructive"
-            size="icon-sm"
-            onClick={() => interrupt.mutate(undefined, { onSuccess: () => onStopped?.() })}
-            disabled={interrupt.isPending}
-            title="Stop run"
-            className="size-5 shrink-0 max-md:size-11"
-          >
-            <Square className="size-3 max-md:size-5" />
-            <span className="sr-only">Stop run</span>
-          </Button>
+    <>
+      <footer
+        aria-label={`Agent ${agent}: ${state}`}
+        className={cn(
+          'flex shrink-0 items-center gap-1.5 overflow-x-auto border-b bg-background px-3 pt-1.5 pb-1.5 text-[10px] whitespace-nowrap text-muted-foreground [scrollbar-width:none] md:text-xs [&::-webkit-scrollbar]:hidden',
+          waiting && ATTENTION_TONE.question.label
+        )}
+      >
+        <AgentQuickSwitch session={session} harnessID={harnessID} onSwitched={onAgentSwitched} />
+        <span aria-hidden="true" className="text-muted-foreground/60">
+          ·
         </span>
-      ) : null}
-    </footer>
+        <span className="font-mono">{state}</span>
+        {!waiting && (active || subagentsRunning) ? (
+          <span className="ml-1 flex shrink-0 max-md:sticky max-md:right-0 max-md:z-10 max-md:bg-background max-md:pl-1.5">
+            <Button
+              type="button"
+              variant="destructive"
+              size="icon-sm"
+              onClick={() => {
+                if (active) {
+                  interrupt.mutate(undefined, { onSuccess: () => onStopped?.() })
+                  return
+                }
+                setConfirmStop(true)
+              }}
+              disabled={active ? interrupt.isPending : stopTree.isPending}
+              title={active ? 'Stop run' : 'Stop all sub-agents'}
+              className="size-5 shrink-0 max-md:size-11"
+            >
+              <Square className="size-3 max-md:size-5" />
+              <span className="sr-only">{active ? 'Stop run' : 'Stop all sub-agents'}</span>
+            </Button>
+          </span>
+        ) : null}
+      </footer>
+      <Dialog open={confirmStop} onOpenChange={setConfirmStop}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Stop all sub-agents?</DialogTitle>
+            <DialogDescription>
+              This will stop every running sub-agent in this session, including nested sub-agents.
+              This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmStop(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setConfirmStop(false)
+                stopTree.mutate(runningSubagents.map((child) => child.id))
+              }}
+            >
+              Stop all sub-agents
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
