@@ -55,11 +55,11 @@ session.
 
 ## The chat screen
 
-- The app header shows the session title and session controls. The usage bar
-  below it shows the active agent and the session's token, cost, and age totals.
-  The title starts at the chat column and follows the sidebar edge while it is
-  resized. On a phone, those controls move into their own row below the usage
-  line.
+- The app header shows the session title and session controls. The status bar
+  below it names the active agent and whether it is thinking, idle, or waiting
+  on you, with a stop button while it is working. The title starts at the chat
+  column and follows the sidebar edge while it is resized. On a phone, those
+  controls move into their own row below the status line.
 - A stream-health dot sits beside the Clara logo: green while connected, and a
   **Retry** button when the connection drops.
 - **Activity**, **Panel**, **Lab** (desktop only), and **Settings** are icon

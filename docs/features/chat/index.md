@@ -22,27 +22,25 @@ sender name, and a timestamp above the content.
 ## User flow
 
 1. Open a session from the sidebar or Settings → Projects. The app header hosts
-   the title with a subtle-red stop button beside it during a run, more menu, and
-   side-panel toggle. The usage bar below it shows the active agent and the
-   session's whole-session totals. An empty draft shows the New message view.
-2. Clara opens the thread at its newest output, directly below the app header,
-   usage bar, and any request panel, without visible scroll. While the session
-   is open new output never moves it; sending a prompt or the step arrows move it.
-3. Type in the composer below the thread and press Enter. The prompt appears
-   immediately, the header gains the stop button, and the usage bar updates.
+   the title, menus, and side-panel toggle; the status bar below it names the
+   active agent and whether it is thinking, idle, or waiting on the user.
+2. Clara opens the thread at its newest output, below the header, status bar, and
+   request panel. New output never moves it; sending or the step arrows move it.
+3. Type in the composer and press Enter. The prompt appears immediately and the
+   status bar switches to the live thinking summary with a stop button after it.
+   A prompt sent while the agent works stays pending until the agent receives it.
 4. Assistant text streams in. Choose **Activity** or **Debug** in the composer
    header's Verbosity menu to see reasoning, tool calls, shell commands, and
    notices. The **Terminal** tab in the right panel watches commands separately.
 5. Tool calls appear as cards that expand to show input, output, duration, and
    status when **Activity** is on.
-6. Use the red stop button beside the session title to interrupt a run. Sending
-   another message while the agent works steers the active run, or the
-   composer's chevron menu sends it as queued for the next turn.
+6. Use the stop button after the status line to interrupt a run. Sending while
+   the agent works steers it, or the send menu queues the prompt for the next turn.
 7. Click a message header to fold it; the composer header button folds or opens
    every message. The Verbosity menu beside it chooses detail levels.
-8. When the run is idle, read the usage bar below the header and choose **Done**
-   or **Reopen** from the send menu. Prompts and questions pause the thread until
-   answered; see [approvals.md](approvals.md).
+8. When the run is idle, the status bar reads **Idle** or **Waiting on User**.
+   Choose **Done** or **Reopen**; prompts and questions pause the thread; see
+   [approvals.md](approvals.md).
 9. Choose **Undo** on the send toast, or **Edit and resend** on a user message,
    to stop the run and replace a prompt; see [edit.md](edit.md).
 
@@ -84,10 +82,11 @@ sender name, and a timestamp above the content.
    Failed turns stay visible under **Focus**.
 6. Token and cost details sit in a muted footer under the content, following the
    **Cost display** setting. While **Focus** is on and **Activity** is off, the
-   next visible reply absorbs hidden steps and shows one combined footer; a turn
-   that ends on hidden work keeps one compact **Thinking** footer, even when
-   system rows split the steps. The usage bar below the header shows the agent and
-   whole-session totals from the server. See [session panel](../session-panel.md).
+   next visible reply absorbs hidden steps and shows one combined footer. A live
+   turn that ends on hidden work keeps only three typing dots, even when system
+   rows split the steps. The status bar shows the active run's thinking, tokens,
+   cost, tools, and turns, then **Idle** or **Waiting on User**. Whole-session
+   totals stay in the session panel; see [session panel](../session-panel.md).
 
 ## Edge cases
 
@@ -141,7 +140,8 @@ sender name, and a timestamp above the content.
   `chat-header.tsx` and portals into `composer-header-slot.tsx`
 - Verbosity: `src/features/chat/verbosity.ts`, `use-verbosity.ts`,
   `message-visibility.ts`, `usage-summary.ts`, and `hidden-activity-row.tsx`
-- Usage bar: `session-stats-bar.tsx`; agent and totals from session/snapshot
+- Status bar: `session-status-bar.tsx`; agent, live turn summary, waiting state,
+  and the run stop control
 - System events: `src/features/chat/system-events.ts`,
   `src/features/chat/questions.ts`, and `system-event-row.tsx`
 - Run state: `src/features/chat/use-session-status.ts`
