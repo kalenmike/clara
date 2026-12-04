@@ -19,7 +19,7 @@ source session keeps running in its current direction in every case.
    everything above it. On a phone, the same two actions live in the message's
    overflow menu.
 3. To start a new conversation from one message, choose **Forward to new brief**.
-   Clara creates an empty draft in the same project, switches to it, and selects
+   Clara creates an empty draft in the same Space, switches to it, and selects
    its composer tab with the message text and attachments already filled in.
 4. To carry only part of a long reply, choose **Select part** on that message.
    Hovering a block outlines the paragraph, list, code fence, table, quote, or
@@ -96,7 +96,7 @@ source session keeps running in its current direction in every case.
 - Session export and import
 - A fork tree or visual branch history
 - Forking from shell, tool, synthetic, or system rows
-- Forwarding to a different project
+- Forwarding to a different Space or Project
 
 ## Known gaps
 

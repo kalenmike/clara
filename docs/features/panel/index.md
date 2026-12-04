@@ -12,7 +12,7 @@ The hub panel is the authenticated control surface served by the hub service. It
 uses the Clara Lab workbench layout: title bar, activity rail, and status bar. It
 shows live state, transports, clients, adapters, sessions, push, configuration,
 storage, and traffic without exposing secrets. Every paired harness is a peer;
-a request naming neither a session nor a workspace must name its harness.
+a request naming neither a session nor a Project must name its harness.
 
 It is also the setup surface for the owner account, browser pairing, and
 adapters. On first run it serves only a local setup screen until the owner

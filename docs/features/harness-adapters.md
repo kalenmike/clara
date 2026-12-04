@@ -30,7 +30,8 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 6. The adapter enrolls, stores its credential, and starts a service or background
    process. The panel shows **Connected** only after an authenticated link; a
    failed start prints the adapter state and log in the install card.
-7. Open the web client; sessions and Clara projects arrive through the adapter.
+7. Open the web client; sessions and harness projects arrive through the
+   adapter, and Clara groups them into its Spaces and Projects.
 8. A newer release shows **Update** on the paired harness row. The adapter
    pulls, verifies, restarts, and reconnects; older installs get a repair command.
 
@@ -55,7 +56,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    sessions and Clara metadata. **Forget** revokes the credential and ends its
    live session; **Delete** removes it all. The hub rechecks before every action.
 6. The hub owns Clara metadata: adapters return harness-native data and never
-   store snooze, archive, view, or project settings. Archive, unarchive, and
+   store snooze, archive, view, or Space and Project settings. Archive, unarchive, and
    delete are capability-gated per harness; OpenCode maps them to bulk session
    actions, while Claude Code and Pi report unsupported and Clara applies its
    own state. A harness bump changes only that adapter.
@@ -66,7 +67,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    release from its own recorded registry.
 8. Pi runs the user's own `pi` binary over `pi --mode rpc`, never the SDK, so
    Clara follows its version, auth, `models.json`, extensions, skills, packages,
-   MCP servers, and project trust. It has one built-in agent, no session move,
+   MCP servers, and project-level trust. It has one built-in agent, no session move,
    and no session lock; extension dialogs become Clara forms.
 9. A container-backed record describes an adapter already running in Docker. The
    install reads its version and pairing inside the container and writes an

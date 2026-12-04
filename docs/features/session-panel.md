@@ -4,8 +4,8 @@
 
 The session panel is the right-hand column of a session: **Info**, **Files**, and
 **Terminal** tabs, a **Sub-agents** dock, and a **Plan** dock pinned below them.
-It answers how big the conversation is, what the workspace holds, what changed,
-which delegated runs are active, and what the agent plans. **Files** is one dock
+It answers how big the conversation is, what the Project's directory holds, what
+changed, which delegated runs are active, and what the agent plans. **Files** is one dock
 for a lazy file tree and the Git views. Opening a file replaces the transcript
 and composer; closing it returns to the live session.
 
@@ -21,7 +21,7 @@ and composer; closing it returns to the live session.
 5. The **Plan** dock shows the agent's todo list, or **Request Plan** when there
    is none. Requests steer the agent to write or refresh it and stay pending
    until answered.
-6. **Files → Tree** expands directories on demand and searches the workspace.
+6. **Files → Tree** expands directories on demand and searches the directory.
    Selecting a file opens a read-only view with **Back to conversation**; the
    dock keeps its place.
 7. **Files → Git → Changes** shows branch, totals, and per-file rows for the
@@ -51,20 +51,20 @@ and composer; closing it returns to the live session.
    switching agent or starting work, and reach a busy session at the next safe
    step. The button is disabled until a later `todowrite`, five messages without
    one, or the run stops. Pending state survives a reload.
-6. **Files is read-only and workspace-scoped.** The tree lists one directory per
+6. **Files is read-only and directory-scoped.** The tree lists one directory per
    request, lazily, keeps hidden files, skips heavy build/cache directories,
    caps a directory at 500 entries, and reuses the composer's file find for
-   search. Paths are workspace-relative and symlinks that escape it are hidden.
+   search. Paths are directory-relative and symlinks that escape it are hidden.
    The viewer opens text only, reads at most 512 KiB with a truncation note,
    refuses binary files, and never watches or writes. Reload re-reads a file.
 7. **Git is scoped to the session directory and read-only.** **Working tree**,
    **Last 3 commits** (`HEAD~3..HEAD`), and **Base branch** compare at
-   `location.directory`, not the project, sorted by churn. Git runs on the
+   `location.directory`, not the Project, sorted by churn. Git runs on the
    harness host only, per
    [Host command policy](../architecture/overview.md#host-command-policy).
 8. **Commits use one fixed command.** The hub builds
    `git log --since=<start> --until=<latest> -n 10` from validated timestamps and
-   forwards it to the owning harness. Worktrees are project-wide, canonical as
+   forwards it to the owning harness. Worktrees are Project-wide, canonical as
    `default`.
 9. **The terminal is read-only.** Commands show line, status, and duration with
    output folded closed; other tools are one line. The event stream backfills
@@ -72,7 +72,7 @@ and composer; closing it returns to the live session.
    following on scroll.
 10. **Sub-agents are delegated child sessions.** The dock lists direct children
     run by a subagent-mode agent, newest first, excluding forks, with the sidebar
-    status marks; a row opens the child by its owning project.
+    status marks; a row opens the child by its owning Space and Project.
 
 ## Edge cases
 
@@ -84,7 +84,7 @@ and composer; closing it returns to the live session.
 - **No todo tool, or an unanswered request** — the list stays empty without
   `experimental.todo`, and a request stays pending until the session stops or
   five messages arrive.
-- **Draft, no workspace, or no repository** — Plan asks for the brief, Files says
+- **Draft, no Location, or no repository** — Plan asks for the brief, Files says
   the session has no directory, and Git says the directory has no repository.
 - **Large, binary, or changed file** — the viewer truncates at 512 KiB, explains
   a binary file, and offers a reload instead of watching.

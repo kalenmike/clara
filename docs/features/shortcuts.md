@@ -10,7 +10,7 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 
 1. Press `ctrl+x` (the leader) with focus outside a text field. Clara waits two
    seconds for the next key.
-2. Press `n` to create a session and focus its composer tab, `l` for the project
+2. Press `n` to create a session and focus its composer tab, `l` for the Space
    session list, `s` to toggle the panel on its Info tab, `g` to open the Git
    tab, or `` ` `` to open the pair terminal.
 3. Press `m` for the model picker or `a` for the agent picker. Both restore the
@@ -41,7 +41,7 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 4. Escape is handled by the surface in focus: it closes an open menu or dialog,
    or cancels an active part selection, and it never interrupts a run. Use the
    session header's stop button to interrupt.
-5. Shortcuts act on the selected session and project; they do nothing when the
+5. Shortcuts act on the selected session and Space; they do nothing when the
    action has no target.
 6. In the sidebar, Shift+Enter extends a session selection from the anchor, and
    Delete or Backspace opens the delete confirmation only when the selection is
@@ -60,7 +60,7 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
   there is no selection, and never starts the leader. A leader armed before
   focus moved into the field is dropped on the next key press.
 - **Leader then unknown key** — nothing happens; the leader resets.
-- **No project selected** — `n` and `l` are no-ops.
+- **No Space selected** — `n` and `l` are no-ops.
 - **No model variants** — `ctrl+t` is a no-op.
 - **Running agent** — Escape does not interrupt; use the stop button after the
   status line.
@@ -110,7 +110,7 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 | Keys                      | Action                                                     |
 | ------------------------- | ---------------------------------------------------------- |
 | `ctrl+x` `n`              | New session                                                |
-| `ctrl+x` `l`              | Project session list                                       |
+| `ctrl+x` `l`              | Space session list                                         |
 | `ctrl+x` `m`              | Model picker                                               |
 | `ctrl+x` `a`              | Agent picker                                               |
 | `ctrl+x` `c`              | Compact context                                            |
