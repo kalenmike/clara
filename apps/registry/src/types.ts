@@ -1,0 +1,95 @@
+import type { KeyObject } from 'node:crypto'
+import type { RegistryArtifact, RegistrySection } from '@clara/registry'
+
+/** One GitHub release asset, as much as the registry needs. */
+export type ReleaseAsset = {
+  name: string
+  size?: number
+  digest?: string
+  browser_download_url?: string
+}
+
+/** One GitHub release with its assets. */
+export type Release = {
+  tag: string
+  publishedAt?: string
+  assets: ReleaseAsset[]
+}
+
+export type AdapterKind = 'opencode' | 'claude' | 'pi'
+
+export type ArtifactMap = Record<string, RegistryArtifact>
+
+export type CoreRelease = {
+  version: string
+  tag: string
+  publishedAt?: string
+  artifacts: ArtifactMap
+}
+
+export type DesktopRelease = CoreRelease
+
+export type AdapterRelease = {
+  version: string
+  tag: string
+  publishedAt?: string
+  adapters: Partial<Record<AdapterKind, ArtifactMap>>
+}
+
+/** A validated theme file from `themes/clara`. */
+export type ThemeSource = {
+  id: string
+  version: string
+  name: string
+  file: string
+  bytes: Buffer
+}
+
+/**
+ * The installer convenience document. It is a projection of the core section,
+ * not a second source of truth: `check` compares it with the core version
+ * manifest.
+ */
+export type InstallerProjection = {
+  schemaVersion: 1
+  generatedAt?: string
+  version: string
+  tag?: string
+  publishedAt?: string
+  artifacts: ArtifactMap
+}
+
+/** One package row rendered into the static package index. */
+export type SitePackage = {
+  section: RegistrySection
+  provider?: string
+  product: string
+  name: string
+  version: string
+  manifestPath: string
+  versionPath: string
+  artifacts: RegistryArtifact[]
+  installPath?: string
+}
+
+export type BuildRegistryOptions = {
+  outDir: string
+  /** Canonical base ending in `/v1`; embedded in installers and the site. */
+  baseUrl: string
+  core?: CoreRelease
+  desktop?: DesktopRelease
+  adapters?: AdapterRelease
+  themes?: ThemeSource[]
+  signingKey?: KeyObject
+  /** Local development registries are partial and unsigned. */
+  allowUnsigned?: boolean
+  /** Full deployments include every required section. */
+  full?: boolean
+  now?: Date
+  templatesDir: string
+}
+
+export type BuildRegistryResult = {
+  packages: SitePackage[]
+  coreVersion?: string
+}
