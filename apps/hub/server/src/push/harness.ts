@@ -1,4 +1,4 @@
-import type { ClaraAgent, ClaraForm, ClaraSession, ClaraSessionMessage } from '@clara/api-contract'
+import type { ClaraForm, ClaraSession, ClaraSessionMessage } from '@clara/api-contract'
 import type { HarnessRequest } from '../harness/types.ts'
 
 const REQUEST_TIMEOUT_MS = 5_000
@@ -32,15 +32,6 @@ export async function listForms(client: HarnessRequest, sessionID: string): Prom
     return await getData<ClaraForm[]>(client, `/sessions/${encodeURIComponent(sessionID)}/forms`)
   } catch {
     return []
-  }
-}
-
-/** The agent catalog decides whether a child session is a delegated sub-agent. */
-export async function listAgents(client: HarnessRequest): Promise<ClaraAgent[] | null> {
-  try {
-    return await getData<ClaraAgent[]>(client, '/agents')
-  } catch {
-    return null
   }
 }
 
