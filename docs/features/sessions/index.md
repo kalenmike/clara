@@ -61,7 +61,7 @@ walks a person through what needs them. A session is a **Brief** by default.
    apply. Title text, including a legacy `[DONE]` suffix, never moves a session
    between sections on its own.
 5. Search matches titles and opens every collapsible section without overwriting
-   saved collapse state, while Inbox stays expanded. Counts stay visible.
+   saved collapse state, while Inbox stays expanded. Counts stay visible, except an empty Inbox hides its count.
 6. Monitor Inbox targets the newest Inbox session by update time, independent of
    the sidebar search. It jumps when turned on, after Done, Send, Build, or
    saving a draft, and when a session newly enters the Inbox while the start view
