@@ -3,6 +3,8 @@ import type {
   ClaraAgentListOutput,
   ClaraCommandListOutput,
   ClaraFileFindOutput,
+  ClaraFileListOutput,
+  ClaraFileReadOutput,
   ClaraForm,
   ClaraAdapterInstallManifestResponse,
   ClaraHarnessConnection,
@@ -458,6 +460,24 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
             query: input.query,
             type: input.type,
             limit: input.limit,
+          },
+          options: requestOptions,
+        }),
+      list: (input, requestOptions) =>
+        request<ClaraFileListOutput>('GET', '/v1/files/list', {
+          query: {
+            directory: input?.location?.directory,
+            harnessID: input?.harnessID,
+            path: input?.path,
+          },
+          options: requestOptions,
+        }),
+      read: (input, requestOptions) =>
+        request<ClaraFileReadOutput>('GET', '/v1/files/read', {
+          query: {
+            directory: input.location?.directory,
+            harnessID: input.harnessID,
+            path: input.path,
           },
           options: requestOptions,
         }),

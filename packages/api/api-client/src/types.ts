@@ -4,6 +4,8 @@ import type {
   ClaraCommandListOutput,
   ClaraEvent,
   ClaraFileFindOutput,
+  ClaraFileListOutput,
+  ClaraFileReadOutput,
   ClaraForm,
   ClaraAdapterInstallManifestResponse,
   ClaraHarnessConnection,
@@ -322,6 +324,22 @@ export type ClaraFileFindInput = {
   readonly limit?: number
 }
 
+export type ClaraFileListInput = {
+  readonly location?: {
+    readonly directory?: string
+  }
+  readonly harnessID?: string
+  readonly path?: string
+}
+
+export type ClaraFileReadInput = {
+  readonly location?: {
+    readonly directory?: string
+  }
+  readonly harnessID?: string
+  readonly path: string
+}
+
 export type ClaraVcsDiffInput = {
   readonly location?: {
     readonly directory?: string
@@ -504,6 +522,8 @@ export type ClaraClient = {
   }
   file: {
     find: (input: ClaraFileFindInput, options?: RequestOptions) => Promise<ClaraFileFindOutput>
+    list: (input?: ClaraFileListInput, options?: RequestOptions) => Promise<ClaraFileListOutput>
+    read: (input: ClaraFileReadInput, options?: RequestOptions) => Promise<ClaraFileReadOutput>
   }
   vcs: {
     get: (input?: ClaraLocationInput, options?: RequestOptions) => Promise<ClaraVcsGetOutput>
