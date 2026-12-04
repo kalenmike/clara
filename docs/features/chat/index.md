@@ -29,8 +29,7 @@ sender name, and a timestamp above the content.
    usage bar, and any request panel, without visible scroll. The view then stays
    where the person leaves it.
 3. Type in the composer below the thread and press Enter. The prompt appears
-   immediately, the header gains the stop button, and the usage bar keeps
-   updating.
+   immediately, the header gains the stop button, and the usage bar updates.
 4. Assistant text streams in. Choose **Activity** or **Debug** in the composer
    header's Verbosity menu to see reasoning, tool calls, shell commands, and
    notices. The **Terminal** tab in the right panel watches commands separately.
@@ -87,9 +86,8 @@ sender name, and a timestamp above the content.
    **Cost display** setting. While **Focus** is on and **Activity** is off, the
    next visible reply absorbs hidden steps and shows one combined footer; a turn
    that ends on hidden work keeps one compact **Thinking** footer, even when
-   system rows split the steps. The usage bar below the header shows the active
-   agent and whole-session totals from the server rather than loaded pages. See
-   [session panel](../session-panel.md).
+   system rows split the steps. The usage bar below the header shows the agent and
+   whole-session totals from the server. See [session panel](../session-panel.md).
 
 ## Edge cases
 
@@ -143,8 +141,7 @@ sender name, and a timestamp above the content.
   `chat-header.tsx` and portals into `composer-header-slot.tsx`
 - Verbosity: `src/features/chat/verbosity.ts`, `use-verbosity.ts`,
   `message-visibility.ts`, `usage-summary.ts`, and `hidden-activity-row.tsx`
-- Usage bar: `session-stats-bar.tsx`; the agent comes from the session and totals
-  come from the session or snapshot
+- Usage bar: `session-stats-bar.tsx`; agent and totals from session/snapshot
 - System events: `src/features/chat/system-events.ts`,
   `src/features/chat/questions.ts`, and `system-event-row.tsx`
 - Run state: `src/features/chat/use-session-status.ts`
