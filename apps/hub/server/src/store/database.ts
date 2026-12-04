@@ -699,7 +699,6 @@ const MIGRATIONS: Migration[] = [
       id: string
       name: string | null
       icon_json: string | null
-      commands_json: string | null
       startup_script: string | null
       archived_at: number | null
       last_active_at: number | null
@@ -735,7 +734,7 @@ const MIGRATIONS: Migration[] = [
 
     const spaces = db
       .prepare(
-        `SELECT id, name, icon_json, commands_json, startup_script, archived_at,
+        `SELECT id, name, icon_json, startup_script, archived_at,
                 last_active_at, default_workspace_id, created_at, updated_at
            FROM clara_projects`
       )
@@ -770,7 +769,6 @@ const MIGRATIONS: Migration[] = [
         id TEXT PRIMARY KEY,
         name TEXT,
         icon_json TEXT,
-        commands_json TEXT,
         startup_script TEXT,
         archived_at INTEGER,
         last_active_at INTEGER,
@@ -835,9 +833,9 @@ const MIGRATIONS: Migration[] = [
     const spaceIDs = new Map<string, string>()
     const insertSpace = db.prepare(
       `INSERT INTO clara_spaces
-         (id, name, icon_json, commands_json, startup_script, archived_at,
+         (id, name, icon_json, startup_script, archived_at,
           last_active_at, default_project_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`
+       VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)`
     )
     for (const space of spaces) {
       const id = `s_${randomUUID()}`
@@ -846,7 +844,6 @@ const MIGRATIONS: Migration[] = [
         id,
         space.name,
         space.icon_json,
-        space.commands_json,
         space.startup_script,
         space.archived_at,
         space.last_active_at,

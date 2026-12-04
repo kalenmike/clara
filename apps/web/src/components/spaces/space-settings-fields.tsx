@@ -34,9 +34,9 @@ export function SpaceSettingsFields({ space }: { space: ClaraSpace }) {
   const [busy, setBusy] = useState<BusyAction>(null)
   const [preview, setPreview] = useState<string | undefined>(space.icon?.override)
   const [colorPreview, setColorPreview] = useState<SpaceAvatarColor | null | undefined>(undefined)
-  const [command, setCommand] = useState(space.commands?.start ?? '')
+  const [command, setCommand] = useState(space.startupScript ?? '')
 
-  const savedCommand = space.commands?.start ?? ''
+  const savedCommand = space.startupScript ?? ''
   const color = colorPreview === undefined ? space.icon?.color : (colorPreview ?? '')
   const override = preview ?? ''
   const activeColor = isSpaceAvatarColor(color) ? color : null
@@ -118,7 +118,7 @@ export function SpaceSettingsFields({ space }: { space: ClaraSpace }) {
     if (!commandDirty || busy) return
     setBusy('command')
     update.mutate(
-      { commands: { start } },
+      { startupScript: start },
       {
         onSuccess: () => toast.success(start ? 'Startup script saved' : 'Startup script cleared'),
         onError: () => toast.error('Could not save the startup script'),

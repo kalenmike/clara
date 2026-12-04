@@ -92,9 +92,6 @@ export const claraSpaceSchema = passthroughObject({
     override: z.string().optional(),
     color: z.string().optional(),
   }).optional(),
-  commands: passthroughObject({
-    start: z.string().optional(),
-  }).optional(),
   startupScript: z.string().optional(),
   time: passthroughObject({
     created: z.number(),

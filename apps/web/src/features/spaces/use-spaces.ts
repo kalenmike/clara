@@ -83,7 +83,6 @@ export function useCreateSpace() {
     mutationFn: (input: {
       name?: string
       icon?: Record<string, unknown>
-      commands?: Record<string, unknown>
       startupScript?: string
     }) => client!.space.create(input),
     onSuccess: invalidate,

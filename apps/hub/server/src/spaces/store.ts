@@ -16,7 +16,6 @@ export type SpaceState = {
   id: string
   name?: string
   icon?: ClaraSpace['icon']
-  commands?: ClaraSpace['commands']
   startupScript?: string
   archivedAt?: number
   lastActiveAt?: number
@@ -54,7 +53,6 @@ type SpaceRow = {
   id: string
   name: string | null
   icon_json: string | null
-  commands_json: string | null
   startup_script: string | null
   archived_at: number | null
   last_active_at: number | null
@@ -130,7 +128,7 @@ export type ReconcileLocationLinksResult = {
 }
 
 const SPACE_COLUMNS = `
-  id, name, icon_json, commands_json, startup_script, archived_at,
+  id, name, icon_json, startup_script, archived_at,
   last_active_at, default_project_id, created_at, updated_at
 `
 
@@ -185,26 +183,20 @@ export class SpaceStore {
     return row ? toSpaceState(row) : undefined
   }
 
-  create(input: {
-    name?: string
-    icon?: ClaraSpace['icon']
-    commands?: ClaraSpace['commands']
-    startupScript?: string
-  }): SpaceState {
+  create(input: { name?: string; icon?: ClaraSpace['icon']; startupScript?: string }): SpaceState {
     const id = `s_${randomUUID()}`
     const now = Date.now()
     this.db
       .prepare(
         `INSERT INTO clara_spaces
-           (id, name, icon_json, commands_json, startup_script, archived_at,
+           (id, name, icon_json, startup_script, archived_at,
             last_active_at, default_project_id, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, NULL, ?, NULL, ?, ?)`
+         VALUES (?, ?, ?, ?, NULL, ?, NULL, ?, ?)`
       )
       .run(
         id,
         input.name?.trim() || null,
         input.icon === undefined ? null : JSON.stringify(input.icon),
-        input.commands === undefined ? null : JSON.stringify(input.commands),
         input.startupScript ?? null,
         now,
         now,
@@ -218,7 +210,6 @@ export class SpaceStore {
     patch: {
       name?: string
       icon?: ClaraSpace['icon']
-      commands?: ClaraSpace['commands']
       startupScript?: string
       defaultProjectID?: string | null
     }
@@ -229,7 +220,7 @@ export class SpaceStore {
     this.db
       .prepare(
         `UPDATE clara_spaces
-            SET name = ?, icon_json = ?, commands_json = ?, startup_script = ?,
+            SET name = ?, icon_json = ?, startup_script = ?,
                 default_project_id = ?, updated_at = ?
           WHERE id = ?`
       )
@@ -240,11 +231,6 @@ export class SpaceStore {
             ? JSON.stringify(space.icon)
             : null
           : JSON.stringify(patch.icon),
-        patch.commands === undefined
-          ? space.commands
-            ? JSON.stringify(space.commands)
-            : null
-          : JSON.stringify(patch.commands),
         patch.startupScript === undefined
           ? (space.startupScript ?? null)
           : patch.startupScript.trim() || null,
@@ -843,9 +829,6 @@ function toSpaceState(row: SpaceRow): SpaceState {
     id: row.id,
     ...(row.name ? { name: row.name } : {}),
     ...(row.icon_json ? { icon: parseObject(row.icon_json) as ClaraSpace['icon'] } : {}),
-    ...(row.commands_json
-      ? { commands: parseObject(row.commands_json) as ClaraSpace['commands'] }
-      : {}),
     ...(row.startup_script ? { startupScript: row.startup_script } : {}),
     ...(row.archived_at !== null ? { archivedAt: row.archived_at } : {}),
     ...(row.last_active_at !== null ? { lastActiveAt: row.last_active_at } : {}),
