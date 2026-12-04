@@ -80,6 +80,7 @@ import { isSnoozedSession } from '@/features/sessions/session-snooze'
 import {
   runningSubagentParentIDs,
   sessionAgents,
+  sessionListPending,
   sessionRows,
 } from '@/features/sessions/session-subagents'
 import { isSessionUnread } from '@/features/sessions/session-unread'
@@ -385,8 +386,20 @@ export function SidebarContent({
       ),
     [topLevelSessions]
   )
-  const { signals: mailboxSignals, pending: mailboxesPending } =
-    useSessionMailboxSignals(mailboxSessions)
+  const {
+    signals: mailboxSignals,
+    pending: mailboxesPending,
+    pendingIDs: mailboxPendingIDs,
+  } = useSessionMailboxSignals(mailboxSessions)
+
+  /**
+   * A new session stays out of the mailbox until its own signals settle. Known
+   * rows keep rendering, so one cold lookup never blanks the list.
+   */
+  const renderableSessions = useMemo(
+    () => topLevelSessions.filter((session) => !mailboxPendingIDs.has(session.id)),
+    [mailboxPendingIDs, topLevelSessions]
+  )
 
   usePruneEmptyDrafts({
     sessions: mailboxSessions,
@@ -404,8 +417,9 @@ export function SidebarContent({
   const grouped = useMemo(
     // Group the full list: archived and snoozed sessions are filtered out of the
     // mailbox pool above, but they still need their own sections.
-    () => groupSessionsByMailbox(topLevelSessions, mailboxSignals, activeQuery.data, awaitingInput),
-    [topLevelSessions, mailboxSignals, activeQuery.data, awaitingInput]
+    () =>
+      groupSessionsByMailbox(renderableSessions, mailboxSignals, activeQuery.data, awaitingInput),
+    [renderableSessions, mailboxSignals, activeQuery.data, awaitingInput]
   )
 
   const sections = useMemo<SidebarSectionView[]>(
@@ -462,7 +476,7 @@ export function SidebarContent({
   const selectionRef = useRef(selection)
   selectionRef.current = selection
 
-  const latest = topLevelSessions[0]
+  const latest = renderableSessions[0]
   const { startSession: newSession, pending: createPending } = useStartSession({
     spaceID: selectedSpace?.id,
     space: selectedSpace ?? undefined,
@@ -504,8 +518,12 @@ export function SidebarContent({
   const sessionsErrorDetail = sessionsError
     ? errorMessage(sessionsQuery.error ?? archivedQuery.error)
     : null
-  const listPending =
-    sessionsLoading || delegationPending || (mailboxSessions.length > 0 && mailboxesPending)
+  const listPending = sessionListPending({
+    sessionsLoading,
+    rowCount: renderableSessions.length,
+    delegationPending,
+    mailboxPending: mailboxPendingIDs.size > 0,
+  })
 
   const projectOrderedIDsRef = useRef(projectOrderedIDs)
   projectOrderedIDsRef.current = projectOrderedIDs
@@ -1099,7 +1117,7 @@ export function SidebarContent({
             </div>
           )}
 
-          {!listPending && !sessionsError && topLevelSessions.length === 0 && (
+          {!listPending && !sessionsError && renderableSessions.length === 0 && (
             <div className="p-3 text-sm text-muted-foreground md:text-xs">
               {search ? (
                 `No ${lowerPlural} match your search.`
