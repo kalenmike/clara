@@ -14,9 +14,10 @@ decision. You can read at your own pace; a running session keeps filling in.
 Each message is full width with a sender, timestamp, and fold control. Prompts
 and replies render as Markdown, and single line breaks in prompts are preserved.
 Older messages start collapsed so the newest reply is visible. A chat opens at
-its newest output, and stays where you leave it while you read. The fold control
-in the composer header collapses every message; once they are all collapsed it
-expands them again, and its icon shows which action comes next.
+its newest output and stays where you leave it while you read. New output does
+not move the view; sending a prompt or using the message arrows brings you back.
+The fold control in the composer header collapses every message; once they are
+all collapsed it expands them again, and its icon shows which action comes next.
 
 The header shows the session title and session controls. The agent's avatar is
 that harness's own mark, and the usage bar below the header shows the active
