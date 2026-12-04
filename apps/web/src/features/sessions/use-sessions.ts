@@ -11,13 +11,13 @@ import { useClaraConnection } from '@clara/sdk-react'
 /** Archived rows are older and read on demand instead of with the active list. */
 const ARCHIVED_SESSIONS_PAGE_SIZE = 20
 
-export function useSessions(projectID: string | null, search: string, enabled = true) {
+export function useSessions(spaceID: string | null, search: string, enabled = true) {
   const { client } = useClaraConnection()
   return useQuery({
-    queryKey: [...queryKeys.sessions(projectID), search],
+    queryKey: [...queryKeys.sessions(spaceID), search],
     queryFn: () =>
       client!.session.list({
-        project: projectID ?? undefined,
+        space: spaceID ?? undefined,
         search: search.trim() || undefined,
         archived: false,
         limit: 50,
@@ -26,13 +26,13 @@ export function useSessions(projectID: string | null, search: string, enabled = 
   })
 }
 
-export function useArchivedSessions(projectID: string | null, search: string, enabled = true) {
+export function useArchivedSessions(spaceID: string | null, search: string, enabled = true) {
   const { client } = useClaraConnection()
   return useInfiniteQuery({
-    queryKey: [...queryKeys.archivedSessions(projectID), search],
+    queryKey: [...queryKeys.archivedSessions(spaceID), search],
     queryFn: ({ pageParam }) =>
       client!.session.list({
-        project: projectID ?? undefined,
+        space: spaceID ?? undefined,
         search: search.trim() || undefined,
         archived: true,
         limit: ARCHIVED_SESSIONS_PAGE_SIZE,

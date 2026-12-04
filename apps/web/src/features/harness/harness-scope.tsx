@@ -16,7 +16,7 @@ const HarnessScopeContext = createContext<HarnessScopeValue>({
 
 /**
  * Pin catalog and data hooks in a subtree to the harness that owns the current
- * session or workspace. Hooks stay disabled when there is no known harness.
+ * session or location. Hooks stay disabled when there is no known harness.
  */
 export function HarnessScopeProvider({
   harnessID,

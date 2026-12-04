@@ -33,24 +33,29 @@ async function run(pairing: string): Promise<void> {
   })
 
   status.textContent = 'Connected.'
-  const projects = await clara.projects.list()
-  append(`Projects: ${projects.length}`)
-  for (const project of projects) append(`  ${project.name ?? project.id}`)
+  const spaces = await clara.spaces.list()
+  append(`Spaces: ${spaces.length}`)
+  for (const space of spaces) append(`  ${space.name ?? space.id}`)
 
-  const project = projects.find((candidate) => candidate.workspaces.length > 0)
-  if (!project) throw new Error('No project with a workspace is available.')
+  const space = spaces.find((candidate) =>
+    candidate.projects.some((project) => project.locations.length > 0)
+  )
+  if (!space) throw new Error('No space with a project location is available.')
 
-  const workspace = project.workspaces[0]
-  const sessions = await clara.sessions.list({ project: project.id })
-  append(`Sessions in ${project.name ?? project.id}: ${sessions.data.length}`)
+  const project = space.projects.find((candidate) => candidate.locations.length > 0)
+  if (!project) throw new Error('No project with a location is available.')
+  const location = project.locations[0]!
+
+  const sessions = await clara.sessions.list({ space: space.id })
+  append(`Sessions in ${space.name ?? space.id}: ${sessions.data.length}`)
 
   const session = await clara.sessions.create({
-    location: { directory: workspace.directory },
-    harnessID: workspace.harnessID,
+    location: { directory: location.directory },
+    harnessID: location.harnessID,
   })
   append(`Created session ${session.id}`)
 
-  const harnessID = session.harnessID ?? workspace.harnessID
+  const harnessID = session.harnessID ?? location.harnessID
   const controller = new AbortController()
   void consume(clara.events.subscribe({ harnessID, signal: controller.signal }))
 

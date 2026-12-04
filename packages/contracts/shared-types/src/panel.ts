@@ -751,6 +751,9 @@ export type PanelSession = {
   agent?: string
   model?: string
   directory: string
+  /** The Clara space that resolved this session, when known. */
+  spaceID?: string
+  /** The Clara project that resolved this session, when known. */
   projectID?: string
   parentID?: string
   state: PanelSessionState

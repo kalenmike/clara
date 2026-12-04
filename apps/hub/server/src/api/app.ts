@@ -14,7 +14,7 @@ import { registerHarnessRoutes } from './routes/harness.ts'
 import { registerLabBridge } from './routes/lab.ts'
 import { registerMetaRoutes } from './routes/meta.ts'
 import { registerPanelBridge } from './routes/panel.ts'
-import { registerProjectRoutes } from './routes/projects.ts'
+import { registerSpaceRoutes } from './routes/spaces.ts'
 import { registerSessionRoutes } from './routes/sessions.ts'
 import { errorResponse } from './schemas.ts'
 
@@ -58,7 +58,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerHarnessRoutes(app, deps)
   const sessionSignals = new SessionSignalsService(deps)
   registerActivityRoutes(app, deps, sessionSignals)
-  registerProjectRoutes(app, deps)
+  registerSpaceRoutes(app, deps)
   registerSessionRoutes(app, deps, sessionSignals)
   registerCatalogRoutes(app, deps)
   registerFileRoutes(app, deps)
@@ -85,7 +85,10 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
             { name: 'meta', description: 'Hub and harness status' },
             { name: 'harness', description: 'Paired harnesses and one-time adapter pairings' },
             { name: 'activity', description: 'Running sessions across paired harnesses' },
-            { name: 'projects', description: 'Projects, locations, files, VCS, and worktrees' },
+            {
+              name: 'spaces',
+              description: 'Spaces, projects, locations, files, VCS, and worktrees',
+            },
             { name: 'sessions', description: 'Session lifecycle and prompts' },
             { name: 'messages', description: 'Session messages' },
             { name: 'forms', description: 'Agent question forms' },
@@ -96,7 +99,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
               description: 'Agents, models, providers, commands, skills, and references',
             },
             { name: 'git', description: 'Git history' },
-            { name: 'files', description: 'Workspace file browsing and reads' },
+            { name: 'files', description: 'Location file browsing and reads' },
             { name: 'events', description: 'Live harness events' },
           ],
           components: {

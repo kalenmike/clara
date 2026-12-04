@@ -1,14 +1,18 @@
 import { z } from 'zod'
 import { passthroughObject } from './schema.ts'
 
+/** A directory a session or adapter request is scoped to. */
 export const claraLocationRefSchema = passthroughObject({
   directory: z.string(),
-  workspaceID: z.string().optional(),
 }).meta({ id: 'ClaraLocationRef' })
 
+/**
+ * The harness's own answer for a directory. `harnessProject` is the harness
+ * project record that owns the path, not a Clara project.
+ */
 export const claraLocationSchema = passthroughObject({
   directory: z.string(),
-  project: passthroughObject({
+  harnessProject: passthroughObject({
     id: z.string(),
     directory: z.string(),
     canonical: z.string(),

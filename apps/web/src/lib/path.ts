@@ -1,4 +1,4 @@
-/** Normalize separators for comparing workspace paths across platforms. */
+/** Normalize separators for comparing directory paths across platforms. */
 export function normalizePath(value: string): string {
   return value.replace(/\\/g, '/').replace(/\/+$/, '')
 }

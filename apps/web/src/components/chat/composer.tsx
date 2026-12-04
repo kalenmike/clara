@@ -29,7 +29,7 @@ import {
   X,
 } from 'lucide-react'
 import type {
-  ClaraProjectWorkspace,
+  ClaraProjectLocation,
   ClaraSessionInboxUser,
   ClaraSession,
   ClaraSessionRevert,
@@ -153,7 +153,7 @@ export function Composer({
   stagedVariant,
   onStageAgent,
   onStageVariant,
-  onSwitchDraftWorkspace,
+  onSwitchDraftLocation,
 }: {
   session: ClaraSession | undefined
   sessionID: string
@@ -196,10 +196,7 @@ export function Composer({
   onStageAgent: (agent: string | undefined) => void
   onStageVariant: (variant: StagedVariant | undefined) => void
   /** Recreates an unsent draft on another harness in the same directory. */
-  onSwitchDraftWorkspace?: (
-    workspace: ClaraProjectWorkspace,
-    selection: HarnessModelSelection
-  ) => void
+  onSwitchDraftLocation?: (location: ClaraProjectLocation, selection: HarnessModelSelection) => void
 }) {
   const { client } = useClaraConnection()
   const [text, setText] = useState(() => startText ?? initialDraft.text)
@@ -1251,7 +1248,7 @@ export function Composer({
             session={session}
             harnessID={harnessID}
             allowHarnessChange={allowHarnessChange}
-            onSwitchDraftWorkspace={onSwitchDraftWorkspace}
+            onSwitchDraftLocation={onSwitchDraftLocation}
             open={modelOpen}
             onOpenChange={setModelOpen}
           />

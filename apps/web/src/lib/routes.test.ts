@@ -1,21 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { projectHomeOrChatPath, projectHomePath } from './routes'
+import { spaceHomeOrChatPath, spaceHomePath } from './routes'
 
-describe('projectHomePath', () => {
+describe('spaceHomePath', () => {
   it('encodes the project ID', () => {
-    expect(projectHomePath('p/a b')).toBe('/p/p%2Fa%20b')
+    expect(spaceHomePath('s/a b')).toBe('/s/s%2Fa%20b')
   })
 })
 
-describe('projectHomeOrChatPath', () => {
-  it('returns the project start view when the project is known', () => {
-    expect(projectHomeOrChatPath('p_123')).toBe('/p/p_123')
+describe('spaceHomeOrChatPath', () => {
+  it('returns the space start view when the space is known', () => {
+    expect(spaceHomeOrChatPath('s_123')).toBe('/s/s_123')
   })
 
-  it('returns the chat start view without a project', () => {
-    expect(projectHomeOrChatPath(null)).toBe('/')
-    expect(projectHomeOrChatPath(undefined)).toBe('/')
-    expect(projectHomeOrChatPath('')).toBe('/')
-    expect(projectHomeOrChatPath('global')).toBe('/')
+  it('returns the chat start view without a space', () => {
+    expect(spaceHomeOrChatPath(null)).toBe('/')
+    expect(spaceHomeOrChatPath(undefined)).toBe('/')
+    expect(spaceHomeOrChatPath('')).toBe('/')
   })
 })

@@ -114,7 +114,8 @@ export class SessionService {
     if (directory) {
       sessions = sessions.filter(
         (session) =>
-          canonical(session.location.directory) === directory || session.projectID === directory
+          canonical(session.location.directory) === directory ||
+          session.harnessProjectID === directory
       )
     }
     if (input.search?.trim()) {
@@ -168,7 +169,7 @@ export class SessionService {
       created: now,
       data: {
         sessionID: id,
-        projectID: canonicalDirectory,
+        harnessProjectID: canonicalDirectory,
         location: { directory: canonicalDirectory },
         slug: id,
         version: this.version,
@@ -297,7 +298,7 @@ export class SessionService {
       data: {
         sessionID: sessionId,
         location: { directory: canonicalDirectory },
-        projectID: canonicalDirectory,
+        harnessProjectID: canonicalDirectory,
       },
     })
   }
@@ -528,7 +529,7 @@ function toClaraSession(
 
   return {
     id: stored?.id ?? info?.sessionId ?? '',
-    projectID: canonicalDirectory,
+    harnessProjectID: canonicalDirectory,
     cost: usage?.cost ?? stored?.cost ?? 0,
     tokens: usage?.tokens ?? stored?.tokens ?? emptyTokens(),
     ...(stored?.outcome ? { outcome: stored.outcome } : {}),

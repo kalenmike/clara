@@ -234,7 +234,7 @@ export class SessionService {
       created: now.getTime(),
       data: {
         sessionID: id,
-        projectID: directory,
+        harnessProjectID: directory,
         location: { directory },
         slug: id,
         version: this.version,
@@ -371,7 +371,7 @@ export class SessionService {
     const title = summary.name ?? summary.firstMessage
     return {
       id: summary.id,
-      projectID: canonical(directory),
+      harnessProjectID: canonical(directory),
       cost: summary.cost,
       tokens: summary.tokens as ClaraTokenUsage,
       time: { created: summary.created, updated: summary.updated },

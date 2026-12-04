@@ -21,12 +21,12 @@ const connection = (harnessID: string, online: boolean, active: boolean) => ({
 
 const remoteSession: ClaraSession = {
   id: 's-b',
-  projectID: 'hp-b',
+  harnessProjectID: 'hp-b',
   cost: 0,
   tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
   time: { created: 1, updated: 2 },
   title: 'Remote session',
-  location: { directory: '/workspace/remote' },
+  location: { directory: '/repo/remote' },
 }
 
 type HarnessStreams = Map<string, ReadableStreamDefaultController<Uint8Array>>
@@ -110,11 +110,10 @@ function fakeHarness(
       [...online()].map((harnessID) => connection(harnessID, true, harnessID === 'harness-a')),
     requestFor,
     overlaySession: (_harnessID: string, session: ClaraSession) => session,
-    projects: {
-      projectForHarnessProject: (harnessID: string, projectID: string) =>
-        harnessID === 'harness-b' && projectID === 'hp-b' ? { id: 'p_remote' } : undefined,
-      get: (projectID: string) => (projectID === 'p_remote' ? { id: 'p_remote' } : undefined),
-      workspacesForDirectory: () => [],
+    spaces: {
+      spaceForHarnessProject: (harnessID: string, projectID: string) =>
+        harnessID === 'harness-b' && projectID === 'hp-b' ? { id: 's_remote' } : undefined,
+      locationsForDirectory: () => [],
     },
   } as unknown as HarnessManager
 
@@ -156,7 +155,7 @@ describe('PushMonitor across harnesses', () => {
       expect(notifications[0]).toMatchObject({
         kind: 'review',
         sessionID: 's-b',
-        url: '/p/p_remote/s/s-b',
+        url: '/s/s_remote/s/s-b',
       })
       expect(fake.calls).toContain('harness-b:/sessions/s-b')
       expect(fake.calls).not.toContain('harness-a:/sessions/s-b')

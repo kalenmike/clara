@@ -15,13 +15,14 @@ import {
   type ActivityTotals,
 } from '@/features/activity/activity-sessions'
 import { useActivitySessions } from '@/features/activity/use-activity-sessions'
-import { projectLabel } from '@/features/projects/project-list'
-import { resolveActiveProject } from '@/features/projects/active-project'
-import { useArchivedProjects, useProjects } from '@/features/projects/use-projects'
+
+import { resolveActiveSpace } from '@/features/spaces/active-space'
+import { spaceLabel } from '@/features/spaces/space-list'
+import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
 import { errorMessage } from '@/lib/errors'
 import { formatCost, formatCount, formatRelativeTime, formatTokens } from '@/lib/format'
-import { SETTINGS_PROJECTS_PATH, settingsProjectPath } from '@/lib/routes'
-import { readLastProject } from '@/lib/storage'
+import { SETTINGS_SPACES_PATH, settingsSpacePath } from '@/lib/routes'
+import { readLastSpace } from '@/lib/storage'
 import { ConnectedProviders } from '@/providers/connected-providers'
 
 export function ActivityPage() {
@@ -37,34 +38,31 @@ export function ActivityPage() {
 }
 
 function ActivityScreen() {
-  const projectsQuery = useProjects()
-  const archivedQuery = useArchivedProjects()
-  const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data])
-  const resolutionProjects = useMemo(
-    () => [...projects, ...(archivedQuery.data ?? [])],
-    [archivedQuery.data, projects]
+  const spacesQuery = useSpaces()
+  const archivedQuery = useArchivedSpaces()
+  const spaces = useMemo(() => spacesQuery.data ?? [], [spacesQuery.data])
+  const resolutionSpaces = useMemo(
+    () => [...spaces, ...(archivedQuery.data ?? [])],
+    [archivedQuery.data, spaces]
   )
-  const project = useMemo(
-    () => resolveActiveProject(resolutionProjects, undefined, readLastProject()),
-    [resolutionProjects]
+  const space = useMemo(
+    () => resolveActiveSpace(resolutionSpaces, undefined, readLastSpace()),
+    [resolutionSpaces]
   )
-  const activityQuery = useActivitySessions(project?.id ?? null)
+  const activityQuery = useActivitySessions(space?.id ?? null)
 
   const projectByID = useMemo(() => {
     const map = new Map<string, ClaraProject>()
-    for (const item of [...(projectsQuery.data ?? []), ...(archivedQuery.data ?? [])]) {
-      map.set(item.id, item)
-    }
+    for (const item of space?.projects ?? []) map.set(item.id, item)
     return map
-  }, [archivedQuery.data, projectsQuery.data])
-  const projectIDs = useMemo(() => new Set(projectByID.keys()), [projectByID])
+  }, [space])
 
   const response = activityQuery.data
   const data = useMemo(() => response?.data ?? [], [response])
   const harnesses = useMemo(() => response?.harnesses ?? [], [response])
   const { groups, idle } = useMemo(() => groupActivitySessions(data, harnesses), [data, harnesses])
   const totals = useMemo(() => sumActivityUsage(data), [data])
-  const pending = projectsQuery.isLoading || activityQuery.isLoading
+  const pending = spacesQuery.isLoading || activityQuery.isLoading
   const initialError = activityQuery.isError && data.length === 0
 
   return (
@@ -73,20 +71,20 @@ function ActivityScreen() {
       eyebrow={
         <>
           <Activity className="size-3.5" />
-          <span>Project</span>
+          <span>Space</span>
         </>
       }
       description={
-        project
-          ? `Inbox and Outbox sessions across every workspace and harness in ${projectLabel(project)}. Snoozed and archived sessions stay hidden.`
-          : 'Inbox and Outbox sessions for the active project.'
+        space
+          ? `Inbox and Outbox sessions across every project, location, and harness in ${spaceLabel(space)}. Snoozed and archived sessions stay hidden.`
+          : 'Inbox and Outbox sessions for the active space.'
       }
       actions={
         <Button
           variant="outline"
           size="sm"
           onClick={() => activityQuery.refresh.mutate()}
-          disabled={!project || activityQuery.isFetching || activityQuery.refresh.isPending}
+          disabled={!space || activityQuery.isFetching || activityQuery.refresh.isPending}
         >
           {activityQuery.isFetching || activityQuery.refresh.isPending ? (
             <Loader2 className="size-3.5 animate-spin" />
@@ -99,8 +97,8 @@ function ActivityScreen() {
     >
       {pending ? (
         <ActivitySkeleton />
-      ) : !project ? (
-        <ActivityNoProject />
+      ) : !space ? (
+        <ActivityNoSpace />
       ) : initialError ? (
         <ActivityError
           message={errorMessage(activityQuery.error)}
@@ -122,8 +120,8 @@ function ActivityScreen() {
           {data.length === 0 ? (
             <ActivityEmpty
               paired={harnesses.length > 0}
-              hasWorkspaces={project.workspaces.length > 0}
-              projectID={project.id}
+              hasLocations={space.projects.some((project) => project.locations.length > 0)}
+              spaceID={space.id}
             />
           ) : (
             <div className="space-y-7">
@@ -133,7 +131,6 @@ function ActivityScreen() {
                   harness={group.harness}
                   sessions={group.sessions}
                   projectByID={projectByID}
-                  projectIDs={projectIDs}
                 />
               ))}
             </div>
@@ -231,16 +228,16 @@ function ActivityError({ message, onRetry }: { message: string; onRetry: () => v
   )
 }
 
-function ActivityNoProject() {
+function ActivityNoSpace() {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
       <FolderGit2 className="size-8 text-muted-foreground" />
-      <p className="mt-3 text-sm font-medium">No project selected</p>
+      <p className="mt-3 text-sm font-medium">No space selected</p>
       <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-        Open a project from Chat before checking its activity.
+        Open a space from Chat before checking its activity.
       </p>
       <Button asChild className="mt-4" size="sm" variant="outline">
-        <Link to={SETTINGS_PROJECTS_PATH}>Browse projects</Link>
+        <Link to={SETTINGS_SPACES_PATH}>Browse spaces</Link>
       </Button>
     </div>
   )
@@ -248,23 +245,23 @@ function ActivityNoProject() {
 
 function ActivityEmpty({
   paired,
-  hasWorkspaces,
-  projectID,
+  hasLocations,
+  spaceID,
 }: {
   paired: boolean
-  hasWorkspaces: boolean
-  projectID: string
+  hasLocations: boolean
+  spaceID: string
 }) {
-  const title = !hasWorkspaces
-    ? 'No workspaces in this project'
+  const title = !hasLocations
+    ? 'No project locations in this space'
     : !paired
       ? 'No harnesses available'
       : 'No sessions in the Inbox or Outbox'
-  const description = !hasWorkspaces
-    ? 'Add a workspace on a paired harness before activity can appear here.'
+  const description = !hasLocations
+    ? 'Add a project location on a paired harness before activity can appear here.'
     : !paired
-      ? 'Pair a harness in the hub panel, or add this project on a harness that is connected.'
-      : 'Sessions appear here while an agent in this project is working or waiting for your reply. Snoozed and archived sessions stay hidden.'
+      ? 'Pair a harness in the hub panel, or add a project on a harness that is connected.'
+      : 'Sessions appear here while an agent in this space is working or waiting for your reply. Snoozed and archived sessions stay hidden.'
 
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
@@ -272,7 +269,7 @@ function ActivityEmpty({
       <p className="mt-3 text-sm font-medium">{title}</p>
       <p className="mt-1 max-w-sm text-xs text-muted-foreground">{description}</p>
       <Button asChild className="mt-4" size="sm" variant="outline">
-        <Link to={settingsProjectPath(projectID)}>Open project</Link>
+        <Link to={settingsSpacePath(spaceID)}>Open space</Link>
       </Button>
     </div>
   )

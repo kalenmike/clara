@@ -8,7 +8,7 @@ import { useSessionWording } from '@/features/sessions/use-wording'
 export function InboxMonitorToggle() {
   const id = useId()
   const descriptionID = `${id}-description`
-  const { active, toggle, projectID, outboxCount } = useInboxMonitor()
+  const { active, toggle, spaceID, outboxCount } = useInboxMonitor()
   const { lowerSingular, lowerPlural } = useSessionWording()
   const working = outboxCount > 0
 
@@ -40,7 +40,7 @@ export function InboxMonitorToggle() {
           id={id}
           checked={active}
           onCheckedChange={toggle}
-          disabled={!projectID}
+          disabled={!spaceID}
           aria-describedby={descriptionID}
         />
       </div>

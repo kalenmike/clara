@@ -15,7 +15,8 @@ vi.mock('@/features/sessions/use-wording', () => ({
 
 const SESSION = {
   id: 'session-1',
-  projectID: 'project-1',
+  harnessProjectID: 'harness-project-1',
+  spaceID: 'space-1',
   cost: 0,
   tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
   time: { created: Date.now(), updated: Date.now() },
@@ -27,7 +28,7 @@ function render(directoryLabel?: string) {
     <MemoryRouter>
       <SidebarSessionRow
         session={SESSION}
-        projectID="project-1"
+        spaceID="space-1"
         selected={false}
         bulkSelected={false}
         status="idle"

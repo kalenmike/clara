@@ -2,16 +2,16 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { ClaraProject } from '@clara/api-contract'
+import type { ClaraSpace } from '@clara/api-contract'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
-import { ProjectStore } from '../src/projects/store.ts'
+import { SpaceStore } from '../src/spaces/store.ts'
 import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
 
 let dir: string
 let db: ClaraDatabase
-let projects: ProjectStore
+let spaces: SpaceStore
 let calls: Array<{ harnessID: string; path: string; search?: string }>
 
 const connection = {
@@ -43,10 +43,9 @@ function fakeHarness(): HarnessManager {
     active: connection,
     lastError: undefined,
     harnessId: 'harness-a',
-    projects,
+    spaces,
     list: () => [connection],
     connection: (harnessID: string) => (harnessID === 'harness-a' ? connection : undefined),
-    harnessProjectIds: (projectID: string) => projects.harnessProjectIds('harness-a', projectID),
     overlaySessionList: (value: { data: unknown[]; cursor: unknown }) => value,
     requestFor: async (
       harnessID: string,
@@ -57,14 +56,14 @@ function fakeHarness(): HarnessManager {
         const directory = new URLSearchParams(input.search ?? '').get('directory') ?? ''
         return json({
           directory,
-          project: { id: 'hp1', directory, canonical: directory },
+          harnessProject: { id: 'hp1', directory, canonical: '/repo/demo' },
         })
       }
       if (input.path === '/projects') {
         return json([
           {
             id: 'hp1',
-            canonical: '/workspace/demo',
+            canonical: '/repo/demo',
             name: 'Demo',
             time: { created: 1, updated: 2, active: 3 },
             sandboxes: [],
@@ -99,41 +98,42 @@ function request(path: string, init: RequestInit = {}): Request {
   })
 }
 
-async function createProject(
+async function createSpace(
   api: ReturnType<typeof createTestApi>,
   name = 'Demo'
-): Promise<ClaraProject> {
+): Promise<ClaraSpace> {
   const response = await api.fetch(
-    request('/v1/projects', {
+    request('/v1/spaces', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ name }),
     })
   )
   expect(response.status).toBe(200)
-  return (await response.json()) as ClaraProject
+  return (await response.json()) as ClaraSpace
 }
 
-async function addWorkspace(
+async function addProject(
   api: ReturnType<typeof createTestApi>,
-  project: ClaraProject
-): Promise<ClaraProject> {
+  space: ClaraSpace,
+  directory = '/repo/demo'
+): Promise<ClaraSpace> {
   const response = await api.fetch(
-    request(`/v1/projects/${project.id}/workspaces`, {
+    request(`/v1/spaces/${space.id}/projects`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ harnessID: 'harness-a', directory: '/workspace/demo' }),
+      body: JSON.stringify({ harnessID: 'harness-a', directory }),
     })
   )
   const text = await response.text()
   expect(response.status, text).toBe(200)
-  return JSON.parse(text) as ClaraProject
+  return JSON.parse(text) as ClaraSpace
 }
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'clara-projects-'))
+  dir = mkdtempSync(join(tmpdir(), 'clara-spaces-'))
   db = openDatabase(join(dir, 'clara.db'))
-  projects = new ProjectStore(db)
+  spaces = new SpaceStore(db)
   calls = []
   db.prepare(
     `INSERT INTO harness_identities (harness_id, kind, first_seen_at, last_seen_at)
@@ -146,75 +146,81 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-describe('project store', () => {
-  it('creates a container with no directory and tracks a default workspace', () => {
-    const project = projects.create({ name: 'Demo' })
-    expect(projects.get(project.id)?.workspaces).toEqual([])
-    const workspace = projects.addWorkspace(project.id, {
+describe('space store', () => {
+  it('creates a container with no projects and tracks a default project and location', () => {
+    const space = spaces.create({ name: 'Demo' })
+    expect(spaces.get(space.id)?.projects).toEqual([])
+    const location = spaces.addProject(space.id, {
       harnessID: 'harness-a',
-      directory: '/workspace/demo',
+      directory: '/repo/demo',
     })
-    expect(projects.get(project.id)?.project.defaultWorkspaceID).toBe(workspace.id)
-    expect(projects.findWorkspaceByCanonical('harness-a', '/workspace/demo')?.id).toBe(workspace.id)
-    projects.linkHarnessProject({
+    const project = spaces.project(location.projectID)
+    expect(project?.locations.map((item) => item.id)).toEqual([location.id])
+    expect(spaces.space(space.id)?.defaultProjectID).toBe(location.projectID)
+    expect(project?.project.defaultLocationID).toBe(location.id)
+    expect(spaces.findLocationByCanonical('harness-a', '/repo/demo')?.id).toBe(location.id)
+    spaces.linkHarnessProject({
       harnessID: 'harness-a',
       harnessProjectID: 'hp1',
-      projectID: project.id,
-      workspaceID: workspace.id,
+      spaceID: space.id,
+      projectID: location.projectID,
+      locationID: location.id,
     })
-    expect(projects.projectForHarnessProject('harness-a', 'hp1')?.id).toBe(project.id)
-    expect(projects.workspaceForHarnessProject('harness-a', 'hp1')?.id).toBe(workspace.id)
+    expect(spaces.projectForHarnessProject('harness-a', 'hp1')?.id).toBe(location.projectID)
+    expect(spaces.locationForHarnessProject('harness-a', 'hp1')?.id).toBe(location.id)
   })
 
-  it('detaches session metadata when a project is removed', () => {
-    const project = projects.create({ name: 'Demo' })
+  it('detaches session metadata when a space is removed', () => {
+    const space = spaces.create({ name: 'Demo' })
     db.prepare(
       `INSERT INTO clara_sessions
-         (harness_id, session_id, project_id, first_seen_at, last_seen_at)
+         (harness_id, session_id, space_id, first_seen_at, last_seen_at)
        VALUES ('harness-a', 's1', ?, 1, 1)`
-    ).run(project.id)
-    expect(projects.delete(project.id)).toBe(true)
-    const row = db
-      .prepare("SELECT project_id FROM clara_sessions WHERE session_id = 's1'")
-      .get() as { project_id: string }
-    expect(row.project_id).toBe('unknown')
+    ).run(space.id)
+    expect(spaces.delete(space.id)).toBe(true)
+    const row = db.prepare("SELECT space_id FROM clara_sessions WHERE session_id = 's1'").get() as {
+      space_id: string | null
+    }
+    expect(row.space_id).toBeNull()
   })
 
   it('never reassigns a harness record to another Clara project', () => {
-    const first = projects.create({ name: 'First' })
-    const second = projects.create({ name: 'Second' })
-    const firstWorkspace = projects.addWorkspace(first.id, {
+    const first = spaces.create({ name: 'First' })
+    const second = spaces.create({ name: 'Second' })
+    const firstLocation = spaces.addProject(first.id, {
       harnessID: 'harness-a',
-      directory: '/workspace/first',
+      directory: '/repo/first',
     })
-    const secondWorkspace = projects.addWorkspace(second.id, {
+    const secondLocation = spaces.addProject(second.id, {
       harnessID: 'harness-a',
-      directory: '/workspace/second',
+      directory: '/repo/second',
     })
 
     expect(
-      projects.claimHarnessProject({
+      spaces.claimHarnessProject({
         harnessID: 'harness-a',
         harnessProjectID: 'hp1',
-        projectID: first.id,
-        workspaceID: firstWorkspace.id,
+        spaceID: first.id,
+        projectID: firstLocation.projectID,
+        locationID: firstLocation.id,
       })
     ).toBe(true)
     expect(
-      projects.claimHarnessProject({
+      spaces.claimHarnessProject({
         harnessID: 'harness-a',
         harnessProjectID: 'hp1',
-        projectID: second.id,
-        workspaceID: secondWorkspace.id,
+        spaceID: second.id,
+        projectID: secondLocation.projectID,
+        locationID: secondLocation.id,
       })
     ).toBe(false)
 
-    expect(projects.projectForHarnessProject('harness-a', 'hp1')?.id).toBe(first.id)
-    expect(projects.workspaceForHarnessProject('harness-a', 'hp1')?.id).toBe(firstWorkspace.id)
+    expect(spaces.projectForHarnessProject('harness-a', 'hp1')?.id).toBe(firstLocation.projectID)
+    expect(spaces.locationForHarnessProject('harness-a', 'hp1')?.id).toBe(firstLocation.id)
   })
 })
 
-describe('project routes', () => {
+describe('space routes', () => {
   it('lists paired harnesses with the host they report', async () => {
     const api = createTestApi()
     const response = await api.fetch(request('/v1/harnesses'))
@@ -233,26 +239,26 @@ describe('project routes', () => {
     ])
   })
 
-  it('lists Clara projects without asking the harness', async () => {
+  it('lists Clara spaces without asking the harness', async () => {
     const api = createTestApi()
-    const project = await createProject(api)
+    const space = await createSpace(api)
     calls = []
-    const response = await api.fetch(request('/v1/projects'))
+    const response = await api.fetch(request('/v1/spaces'))
     expect(response.status).toBe(200)
-    const body = (await response.json()) as ClaraProject[]
-    expect(body.map((item) => item.id)).toEqual([project.id])
+    const body = (await response.json()) as ClaraSpace[]
+    expect(body.map((item) => item.id)).toEqual([space.id])
     expect(calls).toEqual([])
   })
 
-  it('adds a workspace, links every matching harness record, and archives both sides', async () => {
+  it('adds a project, links every matching harness record, and archives both sides', async () => {
     const api = createTestApi()
-    const project = await addWorkspace(api, await createProject(api))
+    const space = await addProject(api, await createSpace(api))
     const locationCall = calls.find((call) => call.path === '/locations')
     const locationSearch = new URLSearchParams(locationCall?.search ?? '')
-    expect(locationSearch.get('directory')).toBe('/workspace/demo')
+    expect(locationSearch.get('directory')).toBe('/repo/demo')
     expect(locationSearch.get('location[directory]')).toBeNull()
-    expect(project.workspaces).toHaveLength(1)
-    expect(project.workspaces[0]).toMatchObject({
+    expect(space.projects).toHaveLength(1)
+    expect(space.projects[0]?.locations[0]).toMatchObject({
       harnessLabel: 'Test harness',
       harnessHost: {
         hostname: 'build-box',
@@ -261,29 +267,27 @@ describe('project routes', () => {
         installMethod: 'ssh',
       },
       linked: true,
-      projectIDs: ['hp1'],
-      directory: '/workspace/demo',
+      harnessProjectIDs: ['hp1'],
+      directory: '/repo/demo',
     })
-    expect(project.defaultWorkspaceID).toBe(project.workspaces[0]?.id)
+    expect(space.projects[0]?.defaultLocationID).toBe(space.projects[0]?.locations[0]?.id)
 
-    const archived = await api.fetch(
-      request(`/v1/projects/${project.id}/archive`, { method: 'POST' })
-    )
+    const archived = await api.fetch(request(`/v1/spaces/${space.id}/archive`, { method: 'POST' }))
     expect(archived.status).toBe(200)
     const body = (await archived.json()) as {
-      project: ClaraProject
+      space: ClaraSpace
       harnesses: Array<{ ok: boolean; affected?: number }>
     }
-    expect(body.project.time.archived).toBeDefined()
+    expect(body.space.time.archived).toBeDefined()
     expect(body.harnesses).toEqual([expect.objectContaining({ ok: true, affected: 2 })])
   })
 
-  it('removes a project from Clara without signalling the harness', async () => {
+  it('removes a space from Clara without signalling the harness', async () => {
     const api = createTestApi()
-    const project = await addWorkspace(api, await createProject(api))
+    const space = await addProject(api, await createSpace(api))
     calls = []
     const response = await api.fetch(
-      request(`/v1/projects/${project.id}?mode=disconnect`, { method: 'DELETE' })
+      request(`/v1/spaces/${space.id}?mode=disconnect`, { method: 'DELETE' })
     )
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ removed: true, harnesses: [] })
@@ -292,56 +296,57 @@ describe('project routes', () => {
 
   it('propagates deletion to every linked harness record', async () => {
     const api = createTestApi()
-    const project = await addWorkspace(api, await createProject(api))
+    const space = await addProject(api, await createSpace(api))
     calls = []
-    const response = await api.fetch(request(`/v1/projects/${project.id}`, { method: 'DELETE' }))
+    const response = await api.fetch(request(`/v1/spaces/${space.id}`, { method: 'DELETE' }))
     expect(response.status).toBe(200)
     const body = (await response.json()) as {
       harnesses: Array<{ ok: boolean; affected?: number }>
     }
     expect(body.harnesses).toEqual([expect.objectContaining({ ok: true, affected: 5 })])
     expect(calls).toEqual([{ harnessID: 'harness-a', path: '/projects/hp1' }])
-    const missing = await api.fetch(request(`/v1/projects/${project.id}`))
+    const missing = await api.fetch(request(`/v1/spaces/${space.id}`))
     expect(missing.status).toBe(404)
   })
 
-  it('does not move a linked harness record to another Clara project', async () => {
+  it('does not move a linked harness record to another Clara space', async () => {
     const api = createTestApi()
-    const first = await addWorkspace(api, await createProject(api, 'First'))
-    const second = await createProject(api, 'Second')
+    const first = await addProject(api, await createSpace(api, 'First'))
+    const second = await createSpace(api, 'Second')
 
     const response = await api.fetch(
-      request(`/v1/projects/${second.id}/workspaces`, {
+      request(`/v1/spaces/${second.id}/projects`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ harnessID: 'harness-a', directory: '/workspace/demo/sub' }),
+        body: JSON.stringify({ harnessID: 'harness-a', directory: '/repo/demo/sub' }),
       })
     )
 
     expect(response.status).toBe(409)
     const body = (await response.json()) as { error: { code: string } }
-    expect(body.error.code).toBe('workspace_conflict')
-    expect(projects.get(second.id)?.workspaces).toEqual([])
-    expect(projects.projectForHarnessProject('harness-a', 'hp1')?.id).toBe(first.id)
+    expect(body.error.code).toBe('project_conflict')
+    expect(spaces.get(second.id)?.projects).toEqual([])
+    expect(spaces.projectForHarnessProject('harness-a', 'hp1')?.id).toBe(first.projects[0]?.id)
   })
 
-  it('drops stale linked records when a workspace is resolved again', async () => {
+  it('drops stale linked records when a location is resolved again', async () => {
     const api = createTestApi()
-    const project = await addWorkspace(api, await createProject(api))
-    const workspace = project.workspaces[0]
-    expect(workspace).toBeDefined()
-    projects.linkHarnessProject({
+    const space = await addProject(api, await createSpace(api))
+    const location = space.projects[0]?.locations[0]
+    expect(location).toBeDefined()
+    spaces.linkHarnessProject({
       harnessID: 'harness-a',
       harnessProjectID: 'hp-stale',
-      projectID: project.id,
-      workspaceID: workspace!.id,
+      spaceID: space.id,
+      projectID: location!.projectID,
+      locationID: location!.id,
     })
 
-    const response = await api.fetch(request(`/v1/projects/${project.id}/sync`, { method: 'POST' }))
+    const response = await api.fetch(request(`/v1/spaces/${space.id}/sync`, { method: 'POST' }))
 
     expect(response.status).toBe(200)
-    const synced = (await response.json()) as ClaraProject
-    expect(projects.linkForHarnessProject('harness-a', 'hp-stale')).toBeUndefined()
-    expect(synced.workspaces[0]?.projectIDs).toEqual(['hp1'])
+    const synced = (await response.json()) as ClaraSpace
+    expect(spaces.linkForHarnessProject('harness-a', 'hp-stale')).toBeUndefined()
+    expect(synced.projects[0]?.locations[0]?.harnessProjectIDs).toEqual(['hp1'])
   })
 })

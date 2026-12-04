@@ -72,7 +72,7 @@ function isComposerTab(value: unknown): value is ComposerTab {
   if (typeof value !== 'object' || value === null) return false
   const tab = value as Record<string, unknown>
   if (typeof tab.sessionID !== 'string' || tab.sessionID.trim().length === 0) return false
-  if (tab.projectID !== undefined && typeof tab.projectID !== 'string') return false
+  if (tab.spaceID !== undefined && typeof tab.spaceID !== 'string') return false
   return true
 }
 
@@ -86,7 +86,7 @@ export function parseComposerTabs(raw: string | null): ComposerTab[] {
     for (const entry of value) {
       if (!isComposerTab(entry) || seen.has(entry.sessionID)) continue
       seen.add(entry.sessionID)
-      tabs.push({ sessionID: entry.sessionID, projectID: entry.projectID })
+      tabs.push({ sessionID: entry.sessionID, spaceID: entry.spaceID })
     }
     return tabs
   } catch {
@@ -95,5 +95,5 @@ export function parseComposerTabs(raw: string | null): ComposerTab[] {
 }
 
 export function serializeComposerTabs(tabs: readonly ComposerTab[]): string {
-  return JSON.stringify(tabs.map(({ sessionID, projectID }) => ({ sessionID, projectID })))
+  return JSON.stringify(tabs.map(({ sessionID, spaceID }) => ({ sessionID, spaceID })))
 }

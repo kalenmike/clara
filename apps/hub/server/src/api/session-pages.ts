@@ -3,7 +3,8 @@ import type { ClaraSession, ClaraSessionsResponse } from '@clara/api-contract'
 /** One linked harness project's page, tagged with its harness and record. */
 export type SessionPage = ClaraSessionsResponse & {
   harnessID: string
-  projectID: string
+  /** The harness's own project record id. */
+  harnessProjectID: string
 }
 
 /**
@@ -44,12 +45,12 @@ export function decodeMergedSessionCursor(
 export function cursorForRecord(
   cursor: MergedSessionCursor | undefined,
   harnessID: string,
-  projectID: string
+  harnessProjectID: string
 ): string | null | undefined {
   if (!cursor) return undefined
-  const key = `${harnessID}:${projectID}`
+  const key = `${harnessID}:${harnessProjectID}`
   if (key in cursor.projects) return cursor.projects[key]
-  return cursor.projects[projectID]
+  return cursor.projects[harnessProjectID]
 }
 
 /**
@@ -91,7 +92,7 @@ function cursorEnvelope(pages: SessionPage[], direction: 'previous' | 'next'): s
   let hasCursor = false
   for (const page of pages) {
     const cursor = page.cursor?.[direction] ?? null
-    cursors[`${page.harnessID}:${page.projectID}`] = cursor
+    cursors[`${page.harnessID}:${page.harnessProjectID}`] = cursor
     if (cursor !== null) hasCursor = true
   }
   if (!hasCursor) return null

@@ -316,6 +316,7 @@ function toRow(
     ...(session.agent ? { agent: session.agent } : {}),
     ...(session.model ? { model: modelLabel(session) } : {}),
     directory: session.location.directory,
+    ...(session.spaceID ? { spaceID: session.spaceID } : {}),
     ...(session.projectID ? { projectID: session.projectID } : {}),
     ...(session.parentID ? { parentID: session.parentID } : {}),
     state,

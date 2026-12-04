@@ -1,6 +1,6 @@
 import type { ApiDependencies } from './context.ts'
 import { ApiRequestError } from './context.ts'
-import { syncProject } from './project-service.ts'
+import { syncSpace } from './space-service.ts'
 
 export type HarnessProjectGroup = {
   harnessID: string
@@ -61,7 +61,7 @@ export function resolveHarnessForSession(
 
 /**
  * Resolve a directory-scoped request. An explicit harness wins, otherwise the
- * directory must match exactly one workspace. Ambiguity is an error instead of
+ * directory must match exactly one location. Ambiguity is an error instead of
  * a guess: the same path can exist on two machines.
  */
 export function resolveHarnessForDirectory(
@@ -81,9 +81,7 @@ export function resolveHarnessForDirectory(
 
   const harnessIDs = [
     ...new Set(
-      deps.harness.projects
-        .workspacesForDirectory(directory)
-        .map((workspace) => workspace.harnessID)
+      deps.harness.spaces.locationsForDirectory(directory).map((location) => location.harnessID)
     ),
   ]
   if (harnessIDs.length === 1) return requireHarness(deps, harnessIDs[0])
@@ -104,26 +102,40 @@ export function resolveHarnessForDirectory(
   )
 }
 
+export type SpaceProjectScope = {
+  spaceID?: string
+  projectID?: string
+}
+
 /**
- * Every harness project record linked to a Clara project, grouped by harness.
- * If nothing is linked yet, resolve the project's workspaces once and retry so
- * a newly paired harness does not look empty.
+ * Every harness project record linked to a scope, grouped by harness. Passing a
+ * space fans out across all of its projects; passing a project narrows to that
+ * project. If nothing is linked yet, resolve the space once and retry so a newly
+ * paired harness does not look empty.
  */
 export async function resolveHarnessProjectGroups(
   deps: ApiDependencies,
-  projectID: string,
+  scope: SpaceProjectScope,
   signal: AbortSignal
 ): Promise<HarnessProjectGroup[]> {
-  const direct = projectGroups(deps, projectID)
+  const direct = projectGroups(deps, scope)
   if (direct.length > 0) return direct
-  if (!deps.harness.projects.get(projectID)) return []
-  await syncProject(deps, projectID, signal).catch(() => undefined)
-  return projectGroups(deps, projectID)
+  const spaceID =
+    scope.spaceID ??
+    (scope.projectID ? deps.harness.spaces.projectState(scope.projectID)?.spaceID : undefined)
+  if (!spaceID || !deps.harness.spaces.get(spaceID)) return []
+  await syncSpace(deps, spaceID, signal).catch(() => undefined)
+  return projectGroups(deps, scope)
 }
 
-function projectGroups(deps: ApiDependencies, projectID: string): HarnessProjectGroup[] {
+function projectGroups(deps: ApiDependencies, scope: SpaceProjectScope): HarnessProjectGroup[] {
   const groups = new Map<string, string[]>()
-  for (const link of deps.harness.projects.linksForProject(projectID)) {
+  const links = scope.projectID
+    ? deps.harness.spaces.linksForProject(scope.projectID)
+    : scope.spaceID
+      ? deps.harness.spaces.linksForSpace(scope.spaceID)
+      : []
+  for (const link of links) {
     const current = groups.get(link.harness_id) ?? []
     if (!current.includes(link.harness_project_id)) current.push(link.harness_project_id)
     groups.set(link.harness_id, current)

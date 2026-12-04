@@ -20,7 +20,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { relativeFilePath, useFileFind, useFileList } from '@/features/files/use-files'
 
 /**
- * Lazy workspace tree. Every expanded directory is its own query, so a large
+ * Lazy project location tree. Every expanded directory is its own query, so a large
  * repository never loads more than the branches the person opened.
  */
 export function FileTree({
@@ -274,7 +274,7 @@ function SearchResults({
   if (error) {
     return (
       <div className="space-y-1 py-1 text-[10px] text-muted-foreground">
-        <p>Could not search this workspace.</p>
+        <p>Could not search this location.</p>
         <button className="underline" onClick={onRetry}>
           Retry
         </button>

@@ -3,7 +3,7 @@ import { ConnectionSplash } from '@/components/connect/connection-splash'
 import { RouteError } from '@/components/errors/route-error'
 import { AppShell } from '@/components/layout/app-shell'
 import { isDesktop } from '@/lib/runtime'
-import { SETTINGS_PROJECTS_PATH } from '@/lib/routes'
+import { SETTINGS_SPACES_PATH } from '@/lib/routes'
 import { ConnectPage } from '@/pages/connect-page'
 import { HomePage } from '@/pages/home-page'
 
@@ -50,15 +50,15 @@ export const router = createBrowserRouter([
     HydrateFallback: () => <ConnectionSplash label="Loading activity…" />,
   },
   {
-    // A splat keeps `/settings`, `/settings/projects`, and a project detail on
-    // one route, so switching tabs or opening a project does not remount the
+    // A splat keeps `/settings`, `/settings/spaces`, and a space detail on
+    // one route, so switching tabs or opening a space does not remount the
     // screen and the local tab state survives browser Back.
     path: '/settings/*',
     lazy: () => import('@/pages/settings-page').then((m) => ({ Component: m.SettingsPage })),
     errorElement: <RouteError />,
     HydrateFallback: () => <ConnectionSplash label="Loading settings…" />,
   },
-  { path: '/projects', element: <Navigate to={SETTINGS_PROJECTS_PATH} replace /> },
+  { path: '/spaces', element: <Navigate to={SETTINGS_SPACES_PATH} replace /> },
   {
     element: <AppShell />,
     errorElement: <RouteError />,
@@ -67,9 +67,9 @@ export const router = createBrowserRouter([
     HydrateFallback: () => <ConnectionSplash label="Loading Clara…" />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'p/:projectId', element: <HomePage /> },
+      { path: 's/:spaceId', element: <HomePage /> },
       {
-        path: 'p/:projectId/s/:sessionId',
+        path: 's/:spaceId/s/:sessionId',
         lazy: () => import('@/pages/chat-page').then((m) => ({ Component: m.ChatPage })),
       },
     ],

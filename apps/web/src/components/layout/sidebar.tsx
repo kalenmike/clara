@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { ChevronRight, Inbox, LayoutGrid, Loader2, Search, X } from 'lucide-react'
-import type { ClaraProjectWorkspace, ClaraSession } from '@clara/api-contract'
+import type { ClaraProjectLocation, ClaraSession } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -16,10 +16,10 @@ import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { ConnectionHealth } from '@/components/layout/connection-health'
 import { NewThreadMenu } from '@/components/layout/new-thread-menu'
-import { AddProjectDialog } from '@/components/projects/add-project-dialog'
-import { ActiveProjectsSection } from '@/components/projects/active-projects-section'
+import { AddSpaceDialog } from '@/components/spaces/add-space-dialog'
+import { ActiveSpacesSection } from '@/components/spaces/active-spaces-section'
 import { NewThreadModelDialog } from '@/components/chat/new-thread-model-dialog'
-import { ProjectSelectorDialog } from '@/components/projects/project-selector-dialog'
+import { SpaceSelectorDialog } from '@/components/spaces/space-selector-dialog'
 import { isSidebarNavItemActive, visibleSidebarNavItems } from '@/components/layout/sidebar-nav'
 import {
   isSidebarSectionAlwaysExpanded,
@@ -30,32 +30,27 @@ import {
 import { SidebarSessionRow } from '@/components/layout/sidebar-session-row'
 import { SessionActionDialog } from '@/components/sessions/session-action-dialog'
 import { useAgentsForHarnessDetails } from '@/features/catalog/use-catalog'
-import { useWorkspacePendingPermissions } from '@/features/chat/use-permissions'
+import { useLocationPendingPermissions } from '@/features/chat/use-permissions'
 import { usePruneEmptyDrafts } from '@/features/chat/use-prune-empty-drafts'
 import { resolveAttentionKind } from '@/features/notifications/attention'
-import { addActiveProject } from '@/features/projects/active-projects'
-import { resolveActiveProject, resolveRouteProject } from '@/features/projects/active-project'
-import { filterVisibleProjects, sortProjectsByRecency } from '@/features/projects/project-list'
-import { useActiveProjects } from '@/features/projects/use-active-projects'
-import { useProjectSessionPresence } from '@/features/projects/use-project-presence'
-import { useShowEmptyProjects } from '@/features/projects/use-show-empty-projects'
+import { addActiveSpace } from '@/features/spaces/active-spaces'
+import { resolveActiveSpace, resolveRouteSpace } from '@/features/spaces/active-space'
+import { filterVisibleSpaces, sortSpacesByRecency } from '@/features/spaces/space-list'
+import { useActiveSpaces } from '@/features/spaces/use-active-spaces'
+import { useSpaceSessionPresence } from '@/features/spaces/use-space-presence'
+import { useShowEmptySpaces } from '@/features/spaces/use-show-empty-spaces'
 import {
-  isWorkspaceStartable,
-  preferredDirectoryWorkspace,
-  projectSessionWorkspaces,
-  resolveProjectWorkspaceTarget,
+  isLocationStartable,
+  locationHarnessLabels,
+  preferredDirectoryLocation,
+  resolveSpaceLocationTarget,
   sessionDirectoryLabel,
-  sessionWorkspace as findSessionWorkspace,
-  uniqueWorkspaceDirectories,
-  workspaceHarnessLabels,
-  type WorkspaceDirectory,
-} from '@/features/projects/project-workspaces'
-import {
-  findProject,
-  useArchivedProjects,
-  useHarnesses,
-  useProjects,
-} from '@/features/projects/use-projects'
+  sessionLocation as findSessionLocation,
+  spaceLocations,
+  uniqueLocationDirectories,
+  type LocationDirectory,
+} from '@/features/projects/project-locations'
+import { findSpace, useArchivedSpaces, useHarnesses, useSpaces } from '@/features/spaces/use-spaces'
 import { resolveDeleteFocusTarget } from '@/features/sessions/delete-focus'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import {
@@ -95,14 +90,15 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 import { errorMessage } from '@/lib/errors'
 import { isTextEntryTarget } from '@/lib/keyboard'
 import { isDesktop } from '@/lib/runtime'
-import { projectHomeOrChatPath, projectHomePath } from '@/lib/routes'
+import { spaceHomeOrChatPath, spaceHomePath } from '@/lib/routes'
 import {
   SIDEBAR_WIDTH_MAX,
   SIDEBAR_WIDTH_MIN,
+  readLastLocation,
   readLastProject,
-  readLastWorkspace,
+  readLastSpace,
   readSidebarSections,
-  saveLastProject,
+  saveLastSpace,
   saveSidebarSections,
   type SidebarSection,
 } from '@/lib/storage'
@@ -180,16 +176,16 @@ export function SidebarContent({
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const navItems = visibleSidebarNavItems(isDesktop)
-  const params = useParams<{ projectId: string; sessionId?: string }>()
+  const params = useParams<{ spaceId: string; sessionId?: string }>()
   const { lowerSingular, lowerPlural } = useSessionWording()
-  const projectsQuery = useProjects()
-  const archivedProjectsQuery = useArchivedProjects()
-  const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data])
-  const resolutionProjects = useMemo(
-    () => [...projects, ...(archivedProjectsQuery.data ?? [])],
-    [archivedProjectsQuery.data, projects]
+  const spacesQuery = useSpaces()
+  const archivedSpacesQuery = useArchivedSpaces()
+  const spaces = useMemo(() => spacesQuery.data ?? [], [spacesQuery.data])
+  const resolutionSpaces = useMemo(
+    () => [...spaces, ...(archivedSpacesQuery.data ?? [])],
+    [archivedSpacesQuery.data, spaces]
   )
-  const { showEmpty } = useShowEmptyProjects()
+  const { showEmpty } = useShowEmptySpaces()
   const [search, setSearch] = useState('')
   const [openSections, setOpenSections] = useState(readSidebarSections)
   const [selection, setSelection] = useState<SelectionState>({
@@ -198,11 +194,11 @@ export function SidebarContent({
   })
   const [dialogOpen, setDialogOpen] = useState(false)
   const [action, setAction] = useState<SessionAction>('delete')
-  const [addProjectOpen, setAddProjectOpen] = useState(false)
-  const [projectSelectorOpen, setProjectSelectorOpen] = useState(false)
+  const [addSpaceOpen, setAddSpaceOpen] = useState(false)
+  const [spaceSelectorOpen, setSpaceSelectorOpen] = useState(false)
   const [newThread, setNewThread] = useState<{
     directory: string
-    workspaces: ClaraProjectWorkspace[]
+    locations: ClaraProjectLocation[]
   } | null>(null)
   const [newThreadOpen, setNewThreadOpen] = useState(false)
   const [snapshot, setSnapshot] = useState<ClaraSession[]>([])
@@ -216,99 +212,89 @@ export function SidebarContent({
   const deleteBatch = useDeleteSessions()
   const searching = search.trim().length > 0
 
-  const projectOptions = projects
-  const projectIDs = useMemo(
-    () =>
-      projectOptions
-        .filter((project) => project.workspaces.length > 0)
-        .map((project) => project.id),
-    [projectOptions]
+  const spaceOptions = spaces
+  const spaceIDs = useMemo(
+    () => spaceOptions.filter((space) => space.projects.length > 0).map((space) => space.id),
+    [spaceOptions]
   )
-  const { hasSessions, incomplete: presenceIncomplete } = useProjectSessionPresence(
-    projectIDs,
+  const { hasSessions, incomplete: presenceIncomplete } = useSpaceSessionPresence(
+    spaceIDs,
     !showEmpty
   )
-  const visibleProjectOptions = useMemo(
-    () => filterVisibleProjects(projectOptions, hasSessions, showEmpty, presenceIncomplete),
-    [hasSessions, presenceIncomplete, projectOptions, showEmpty]
+  const visibleSpaceOptions = useMemo(
+    () => filterVisibleSpaces(spaceOptions, hasSessions, showEmpty, presenceIncomplete),
+    [hasSessions, presenceIncomplete, spaceOptions, showEmpty]
   )
 
-  const selectedProject = useMemo(
-    () => resolveActiveProject(resolutionProjects, params.projectId, readLastProject()),
-    [params.projectId, resolutionProjects]
+  const selectedSpace = useMemo(
+    () => resolveActiveSpace(resolutionSpaces, params.spaceId, readLastSpace()),
+    [params.spaceId, resolutionSpaces]
   )
-  /** The project the route names, or null on the root start view. */
-  const routeProjectID = useMemo(
-    () => resolveRouteProject(resolutionProjects, params.projectId)?.id ?? null,
-    [params.projectId, resolutionProjects]
+  /** The space the route names, or null on the root start view. */
+  const routeSpaceID = useMemo(
+    () => resolveRouteSpace(resolutionSpaces, params.spaceId)?.id ?? null,
+    [params.spaceId, resolutionSpaces]
   )
-  const sessionWorkspaces = useMemo(
-    () => projectSessionWorkspaces(selectedProject),
-    [selectedProject]
+  const spaceLocationList = useMemo(() => spaceLocations(selectedSpace), [selectedSpace])
+  const locationLabels = useMemo(
+    () => locationHarnessLabels(spaceLocationList),
+    [spaceLocationList]
   )
-  const harnessLabels = useMemo(
-    () => workspaceHarnessLabels(sessionWorkspaces),
-    [sessionWorkspaces]
-  )
-  const lastWorkspaceID = selectedProject ? readLastWorkspace(selectedProject.id) : null
+  const lastProjectID = selectedSpace ? readLastProject(selectedSpace.id) : null
   const harnessesQuery = useHarnesses()
   const harnesses = useMemo(() => harnessesQuery.data ?? [], [harnessesQuery.data])
   const supportsHover = useMediaQuery('(hover: hover) and (pointer: fine)')
+  const lastLocationID = lastProjectID ? readLastLocation(lastProjectID) : null
   const directoryRows = useMemo(
-    () => uniqueWorkspaceDirectories(sessionWorkspaces, lastWorkspaceID),
-    [lastWorkspaceID, sessionWorkspaces]
+    () => uniqueLocationDirectories(spaceLocationList, lastLocationID),
+    [lastLocationID, spaceLocationList]
   )
   const showDirectoryLabels = directoryRows.length > 1
-  const workspaceTarget = useMemo(
-    () => resolveProjectWorkspaceTarget(selectedProject, lastWorkspaceID),
-    [lastWorkspaceID, selectedProject]
+  const locationTarget = useMemo(
+    () => resolveSpaceLocationTarget(selectedSpace, lastProjectID, lastLocationID),
+    [lastLocationID, lastProjectID, selectedSpace]
   )
-  const sessionWorkspace = workspaceTarget.workspace
+  const sessionLocationTarget = locationTarget.location
 
-  const { projectIDs: activeProjectIDs, toggle: toggleActiveProject } = useActiveProjects(
-    projectOptions,
-    selectedProject?.id ?? null,
-    projectsQuery.isSuccess
+  const { spaceIDs: activeSpaceIDs, toggle: toggleActiveSpace } = useActiveSpaces(
+    spaceOptions,
+    selectedSpace?.id ?? null,
+    spacesQuery.isSuccess
   )
-  const displayedProjectIDs = useMemo(
-    () =>
-      selectedProject ? addActiveProject(activeProjectIDs, selectedProject.id) : activeProjectIDs,
-    [activeProjectIDs, selectedProject]
+  const displayedSpaceIDs = useMemo(
+    () => (selectedSpace ? addActiveSpace(activeSpaceIDs, selectedSpace.id) : activeSpaceIDs),
+    [activeSpaceIDs, selectedSpace]
   )
-  const activeProjects = useMemo(() => {
-    const byID = new Map(projectOptions.map((project) => [project.id, project] as const))
-    // The open project stays visible even when it is archived or newly empty.
-    if (selectedProject) byID.set(selectedProject.id, selectedProject)
-    return displayedProjectIDs.flatMap((projectID) => {
-      const project = byID.get(projectID)
-      return project ? [project] : []
+  const activeSpaces = useMemo(() => {
+    const byID = new Map(spaceOptions.map((space) => [space.id, space] as const))
+    // The open space stays visible even when it is archived or newly empty.
+    if (selectedSpace) byID.set(selectedSpace.id, selectedSpace)
+    return displayedSpaceIDs.flatMap((spaceID) => {
+      const space = byID.get(spaceID)
+      return space ? [space] : []
     })
-  }, [displayedProjectIDs, projectOptions, selectedProject])
-  const selectorProjects = useMemo(() => {
-    const byID = new Map(visibleProjectOptions.map((project) => [project.id, project] as const))
-    if (selectedProject) byID.set(selectedProject.id, selectedProject)
-    for (const projectID of activeProjectIDs) {
-      const project = findProject(projectOptions, projectID)
-      if (project) byID.set(project.id, project)
+  }, [displayedSpaceIDs, spaceOptions, selectedSpace])
+  const selectorSpaces = useMemo(() => {
+    const byID = new Map(visibleSpaceOptions.map((space) => [space.id, space] as const))
+    if (selectedSpace) byID.set(selectedSpace.id, selectedSpace)
+    for (const spaceID of activeSpaceIDs) {
+      const space = findSpace(spaceOptions, spaceID)
+      if (space) byID.set(space.id, space)
     }
-    return sortProjectsByRecency([...byID.values()])
-  }, [activeProjectIDs, projectOptions, selectedProject, visibleProjectOptions])
+    return sortSpacesByRecency([...byID.values()])
+  }, [activeSpaceIDs, spaceOptions, selectedSpace, visibleSpaceOptions])
 
-  const projectHasWorkspaces = Boolean(selectedProject?.workspaces.length)
-  const sessionsQuery = useSessions(selectedProject?.id ?? null, search, projectHasWorkspaces)
+  const spaceHasLocations = Boolean(spaceLocationList.length)
+  const sessionsQuery = useSessions(selectedSpace?.id ?? null, search, spaceHasLocations)
   /** New-thread defaults must not follow the search filter. */
-  const recentSessionsQuery = useSessions(selectedProject?.id ?? null, '', projectHasWorkspaces)
-  const archivedQuery = useArchivedSessions(
-    selectedProject?.id ?? null,
-    search,
-    projectHasWorkspaces
-  )
+  const recentSessionsQuery = useSessions(selectedSpace?.id ?? null, '', spaceHasLocations)
+  const archivedQuery = useArchivedSessions(selectedSpace?.id ?? null, search, spaceHasLocations)
 
-  // Only a project named by the route or chosen in the sidebar is remembered.
-  // A derived fallback must never overwrite the person's last project.
+  // Only a space named by the route or chosen in the sidebar is remembered.
+  // A derived fallback must never overwrite the person's last space.
   useEffect(() => {
-    if (routeProjectID) saveLastProject(routeProjectID)
-  }, [routeProjectID])
+    if (routeSpaceID) saveLastSpace(routeSpaceID)
+  }, [routeSpaceID])
 
   const sessions = useMemo(() => sessionsQuery.data?.data ?? [], [sessionsQuery.data])
   const recentSessions = useMemo(
@@ -367,7 +353,7 @@ export function SidebarContent({
     enabled: !mailboxesPending && !params.sessionId,
   })
 
-  const { requests: permissions } = useWorkspacePendingPermissions(selectedProject?.workspaces)
+  const { requests: permissions } = useLocationPendingPermissions(spaceLocationList)
   const awaitingInput = useMemo(
     () => new Set(permissions.map((request) => request.sessionID)),
     [permissions]
@@ -436,35 +422,36 @@ export function SidebarContent({
 
   const latest = topLevelSessions[0]
   const { startSession: newSession, pending: createPending } = useStartSession({
-    projectID: selectedProject?.id,
-    workspace: sessionWorkspace,
+    spaceID: selectedSpace?.id,
+    space: selectedSpace ?? undefined,
+    location: sessionLocationTarget,
     agent: latest?.agent,
   })
 
-  const startableWorkspaces = (directory: WorkspaceDirectory) =>
-    directory.workspaces.filter((workspace) => isWorkspaceStartable(workspace))
+  const startableLocations = (directory: LocationDirectory) =>
+    directory.locations.filter((location) => isLocationStartable(location))
 
-  const chooseDirectory = (directory: WorkspaceDirectory) => {
-    const candidates = startableWorkspaces(directory)
+  const chooseDirectory = (directory: LocationDirectory) => {
+    const candidates = startableLocations(directory)
     if (candidates.length === 0) return
     if (candidates.length === 1) {
       newSession(candidates[0])
       return
     }
-    const preferred = preferredDirectoryWorkspace(directory, recentSessions)
+    const preferred = preferredDirectoryLocation(directory, recentSessions)
     if (preferred) {
       newSession(preferred)
       return
     }
-    setNewThread({ directory: directory.directory, workspaces: [...directory.workspaces] })
+    setNewThread({ directory: directory.directory, locations: [...directory.locations] })
     setNewThreadOpen(true)
   }
 
   const startChosenThread = (
-    workspace: ClaraProjectWorkspace,
+    location: ClaraProjectLocation,
     selection: { providerID: string; modelID: string }
   ) => {
-    newSession(workspace, {
+    newSession(location, {
       model: { id: selection.modelID, providerID: selection.providerID },
     })
   }
@@ -632,9 +619,9 @@ export function SidebarContent({
             mergeSelectionAfterDelete(current, completedIDs, failedIDs, firstFailed)
           )
 
-          const projectID = params.projectId ?? selectedProject?.id ?? targets[0]?.projectID
+          const spaceID = params.spaceId ?? selectedSpace?.id ?? targets[0]?.spaceID
           if (params.sessionId && completedIDs.has(params.sessionId)) {
-            navigate(projectHomeOrChatPath(projectID))
+            navigate(spaceHomeOrChatPath(spaceID))
           }
 
           const intent: FocusIntent =
@@ -706,11 +693,11 @@ export function SidebarContent({
     lowerPlural,
     lowerSingular,
     navigate,
-    params.projectId,
+    params.spaceId,
     params.sessionId,
     projectOrderedIDs,
     restoreFocus,
-    selectedProject?.id,
+    selectedSpace?.id,
     snapshot,
   ])
 
@@ -732,7 +719,7 @@ export function SidebarContent({
   useEffect(() => {
     setSelection({ anchorID: null, selectedIDs: new Set() })
     setDialogOpen(false)
-  }, [params.projectId])
+  }, [params.spaceId])
 
   useEffect(() => {
     setSelection({ anchorID: null, selectedIDs: new Set() })
@@ -782,9 +769,9 @@ export function SidebarContent({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [dialogOpen, openDeleteConfirm, scope, selection.selectedIDs.size])
 
-  const selectProject = (projectID: string) => {
-    saveLastProject(projectID)
-    navigate(projectHomePath(projectID))
+  const selectSpace = (spaceID: string) => {
+    saveLastSpace(spaceID)
+    navigate(spaceHomePath(spaceID))
     onNavigate?.()
   }
 
@@ -814,19 +801,19 @@ export function SidebarContent({
       })
       const watchUnread = section.id === 'inbox' || section.id === 'outbox'
       const unread = watchUnread && isSessionUnread(session)
-      const workspace = findSessionWorkspace(session, sessionWorkspaces)
-      const harnessLabel = workspace
-        ? harnessLabels.get(workspace.id)
+      const location = findSessionLocation(session, spaceLocationList)
+      const harnessLabel = location
+        ? locationLabels.get(location.id)
         : harnesses.find((harness) => harness.harnessID === session.harnessID)?.label
       const directoryLabel =
         showDirectoryLabels && section.id !== 'drafts'
-          ? sessionDirectoryLabel(session, sessionWorkspaces)
+          ? sessionDirectoryLabel(session, spaceLocationList)
           : undefined
       return (
         <SidebarSessionRow
           key={session.id}
           session={session}
-          projectID={selectedProject?.id ?? session.projectID}
+          spaceID={selectedSpace?.id ?? session.spaceID ?? ''}
           selected={session.id === params.sessionId}
           bulkSelected={selection.selectedIDs.has(session.id)}
           status={status}
@@ -845,7 +832,7 @@ export function SidebarContent({
           onRequestAction={requestAction}
           onRequestDelete={requestDelete}
           harnessLabel={harnessLabel}
-          canonicalDirectory={workspace?.canonical ?? workspace?.directory}
+          canonicalDirectory={location?.canonical ?? location?.directory}
           directoryLabel={directoryLabel}
           supportsHover={supportsHover}
           linkRef={(element) => {
@@ -953,7 +940,7 @@ export function SidebarContent({
           if (!open) setNewThread(null)
         }}
         directory={newThread?.directory ?? ''}
-        workspaces={newThread?.workspaces ?? []}
+        locations={newThread?.locations ?? []}
         harnesses={harnesses}
         onStart={startChosenThread}
       />
@@ -982,31 +969,31 @@ export function SidebarContent({
         <Button
           variant="ghost"
           size="icon"
-          onClick={() => setProjectSelectorOpen(true)}
-          title="Projects"
+          onClick={() => setSpaceSelectorOpen(true)}
+          title="Spaces"
           className="size-11 shrink-0 md:size-8"
         >
           <LayoutGrid className="size-5 md:size-4" />
-          <span className="sr-only">Projects</span>
+          <span className="sr-only">Spaces</span>
         </Button>
         <NewThreadMenu
           directories={directoryRows}
           noun={lowerSingular}
-          disabled={!selectedProject}
+          disabled={!selectedSpace}
           pending={createPending}
           onChoose={chooseDirectory}
         />
       </div>
 
-      <ActiveProjectsSection
-        projects={activeProjects}
-        activeProjectID={selectedProject?.id ?? null}
-        onActivate={selectProject}
-        open={openSections.projects}
-        onOpenChange={(open) => setSectionOpen('projects', open)}
+      <ActiveSpacesSection
+        spaces={activeSpaces}
+        activeSpaceID={selectedSpace?.id ?? null}
+        onActivate={selectSpace}
+        open={openSections.spaces}
+        onOpenChange={(open) => setSectionOpen('spaces', open)}
       />
 
-      {activeProjects.length > 0 && (
+      {activeSpaces.length > 0 && (
         <div className="mx-2.5 shrink-0 border-t md:mx-2" aria-hidden="true" />
       )}
 
@@ -1126,21 +1113,21 @@ export function SidebarContent({
         })}
       </nav>
 
-      <ProjectSelectorDialog
-        open={projectSelectorOpen}
-        onOpenChange={setProjectSelectorOpen}
-        projects={selectorProjects}
-        selectedIDs={displayedProjectIDs}
-        activeProjectID={selectedProject?.id ?? null}
-        loading={projectsQuery.isLoading}
-        onToggle={toggleActiveProject}
-        onNewProject={() => {
-          setProjectSelectorOpen(false)
-          setAddProjectOpen(true)
+      <SpaceSelectorDialog
+        open={spaceSelectorOpen}
+        onOpenChange={setSpaceSelectorOpen}
+        spaces={selectorSpaces}
+        selectedIDs={displayedSpaceIDs}
+        activeSpaceID={selectedSpace?.id ?? null}
+        loading={spacesQuery.isLoading}
+        onToggle={toggleActiveSpace}
+        onNewSpace={() => {
+          setSpaceSelectorOpen(false)
+          setAddSpaceOpen(true)
         }}
       />
 
-      <AddProjectDialog open={addProjectOpen} onOpenChange={setAddProjectOpen} />
+      <AddSpaceDialog open={addSpaceOpen} onOpenChange={setAddSpaceOpen} />
 
       <SessionActionDialog
         action={action}

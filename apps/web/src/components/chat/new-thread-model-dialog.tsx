@@ -1,45 +1,45 @@
 import { useMemo } from 'react'
-import type { ClaraHarnessConnection, ClaraProjectWorkspace } from '@clara/api-contract'
+import type { ClaraHarnessConnection, ClaraProjectLocation } from '@clara/api-contract'
 import {
   HarnessModelDialog,
   type HarnessModelSelection,
 } from '@/components/chat/harness-model-dialog'
-import { isWorkspaceStartable } from '@/features/projects/project-workspaces'
+import { isLocationStartable } from '@/features/projects/project-locations'
 
 export function NewThreadModelDialog({
   open,
   onOpenChange,
   directory,
-  workspaces,
+  locations,
   harnesses,
   onStart,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   directory: string
-  workspaces: readonly ClaraProjectWorkspace[]
+  locations: readonly ClaraProjectLocation[]
   harnesses: readonly ClaraHarnessConnection[]
-  onStart: (workspace: ClaraProjectWorkspace, selection: HarnessModelSelection) => void
+  onStart: (location: ClaraProjectLocation, selection: HarnessModelSelection) => void
 }) {
   const candidates = useMemo(
-    () => workspaces.filter((workspace) => isWorkspaceStartable(workspace)),
-    [workspaces]
+    () => locations.filter((location) => isLocationStartable(location)),
+    [locations]
   )
   const allowedHarnessIDs = useMemo(
-    () => new Set(candidates.map((workspace) => workspace.harnessID)),
+    () => new Set(candidates.map((location) => location.harnessID)),
     [candidates]
   )
   const connections = useMemo(() => {
     const known = new Map(harnesses.map((harness) => [harness.harnessID, harness]))
-    for (const workspace of candidates) {
-      if (known.has(workspace.harnessID)) continue
-      known.set(workspace.harnessID, {
-        harnessID: workspace.harnessID,
-        kind: workspace.harnessKind,
-        label: workspace.harnessLabel,
-        online: workspace.online,
+    for (const location of candidates) {
+      if (known.has(location.harnessID)) continue
+      known.set(location.harnessID, {
+        harnessID: location.harnessID,
+        kind: location.harnessKind,
+        label: location.harnessLabel,
+        online: location.online,
         capabilities: {},
-        ...(workspace.harnessHost ? { host: workspace.harnessHost } : {}),
+        ...(location.harnessHost ? { host: location.harnessHost } : {}),
       })
     }
     return [...known.values()]
@@ -65,11 +65,9 @@ export function NewThreadModelDialog({
           : 'No models found.'
       }
       onSelect={(selection) => {
-        const workspace = candidates.find(
-          (candidate) => candidate.harnessID === selection.harnessID
-        )
-        if (!workspace) return
-        onStart(workspace, selection)
+        const location = candidates.find((candidate) => candidate.harnessID === selection.harnessID)
+        if (!location) return
+        onStart(location, selection)
         onOpenChange(false)
       }}
     />

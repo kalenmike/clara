@@ -37,8 +37,8 @@ export class HttpBackend implements ClaraApiReadBackend {
     return this.client.server.info({ harnessID })
   }
 
-  projects(input?: { archived?: boolean }) {
-    return this.client.project.list(input)
+  spaces(input?: { archived?: boolean }) {
+    return this.client.space.list(input)
   }
 
   sessions(input?: SessionListQuery) {
@@ -149,8 +149,8 @@ export class HttpBackend implements ClaraApiReadBackend {
     })
   }
 
-  worktrees(input?: { project?: string }) {
-    return this.client.worktree.list({ projectID: input?.project })
+  worktrees(input?: { space?: string; project?: string }) {
+    return this.client.worktree.list({ spaceID: input?.space, projectID: input?.project })
   }
 
   gitLog(input: GitLogQuery) {

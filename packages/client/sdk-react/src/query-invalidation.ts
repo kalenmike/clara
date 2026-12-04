@@ -29,9 +29,9 @@ export function invalidateForEvent(
   const sessionID = data?.sessionID
 
   switch (event.type) {
-    case 'project.updated':
-      void queryClient.invalidateQueries({ queryKey: queryKeys.projects })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.archivedProjects })
+    case 'space.updated':
+      void queryClient.invalidateQueries({ queryKey: queryKeys.spaces })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.archivedSpaces })
       void queryClient.invalidateQueries({ queryKey: queryKeys.archivedSessionsRoot })
       return
 
@@ -46,15 +46,15 @@ export function invalidateForEvent(
       void queryClient.invalidateQueries({ queryKey: ['sessions'] })
       void queryClient.invalidateQueries({ queryKey: queryKeys.archivedSessionsRoot })
       if (event.type === 'session.created' || event.type === 'session.deleted') {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.projects })
-        void queryClient.invalidateQueries({ queryKey: ['project-presence'] })
-        void queryClient.invalidateQueries({ queryKey: ['project-stats'] })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.spaces })
+        void queryClient.invalidateQueries({ queryKey: ['space-presence'] })
+        void queryClient.invalidateQueries({ queryKey: ['space-stats'] })
       } else if (
         event.type === 'session.archived' ||
         event.type === 'session.unarchived' ||
         event.type === 'session.forked'
       ) {
-        void queryClient.invalidateQueries({ queryKey: ['project-stats'] })
+        void queryClient.invalidateQueries({ queryKey: ['space-stats'] })
       }
       if (sessionID) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })

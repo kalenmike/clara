@@ -1,0 +1,944 @@
+import { randomUUID } from 'node:crypto'
+import type { ClaraSpace } from '@clara/api-contract'
+import type { ClaraDatabase } from '../store/database.ts'
+
+export type HarnessProjectSnapshot = {
+  id?: string
+  canonical?: string
+  name?: string
+  vcs?: string
+  icon?: ClaraSpace['icon']
+  sandboxes?: string[]
+}
+
+/** The user-owned container. */
+export type SpaceState = {
+  id: string
+  name?: string
+  icon?: ClaraSpace['icon']
+  commands?: ClaraSpace['commands']
+  startupScript?: string
+  archivedAt?: number
+  lastActiveAt?: number
+  defaultProjectID?: string
+  createdAt: number
+  updatedAt: number
+}
+
+/** One directory or repository, grouped across harnesses. */
+export type ProjectState = {
+  id: string
+  spaceID: string
+  canonical: string
+  name?: string
+  icon?: ClaraSpace['icon']
+  commands?: ClaraSpace['commands']
+  startupScript?: string
+  archivedAt?: number
+  lastActiveAt?: number
+  defaultLocationID?: string
+  createdAt: number
+  updatedAt: number
+}
+
+/** One harness binding under a project. */
+export type ProjectLocationState = {
+  id: string
+  projectID: string
+  harnessID: string
+  directory: string
+  canonical?: string
+  label?: string
+  snapshot?: HarnessProjectSnapshot
+  createdAt: number
+  updatedAt: number
+  lastSeenAt?: number
+}
+
+type SpaceRow = {
+  id: string
+  name: string | null
+  icon_json: string | null
+  commands_json: string | null
+  startup_script: string | null
+  archived_at: number | null
+  last_active_at: number | null
+  default_project_id: string | null
+  created_at: number
+  updated_at: number
+}
+
+type ProjectRow = {
+  id: string
+  space_id: string
+  canonical: string
+  name: string | null
+  icon_json: string | null
+  commands_json: string | null
+  startup_script: string | null
+  archived_at: number | null
+  last_active_at: number | null
+  default_location_id: string | null
+  created_at: number
+  updated_at: number
+}
+
+type LocationRow = {
+  id: string
+  project_id: string
+  harness_id: string
+  directory: string
+  canonical: string | null
+  label: string | null
+  snapshot_json: string | null
+  created_at: number
+  updated_at: number
+  last_seen_at: number | null
+}
+
+export type LinkRow = {
+  harness_id: string
+  harness_project_id: string
+  space_id: string
+  project_id: string | null
+  location_id: string | null
+  last_seen_at: number
+}
+
+export type SpaceRecord = {
+  space: SpaceState
+  projects: ProjectRecord[]
+}
+
+export type ProjectRecord = {
+  project: ProjectState
+  locations: ProjectLocationState[]
+}
+
+export type AddProjectInput = {
+  harnessID: string
+  directory: string
+  canonical?: string
+  label?: string
+  snapshot?: HarnessProjectSnapshot
+  /** Attach the location to an existing project even when its path differs. */
+  projectID?: string
+}
+
+export type ReconcileLocationLinksInput = {
+  locationID: string
+  harnessID: string
+  harnessProjectIDs: string[]
+  canonical?: string
+  snapshot?: HarnessProjectSnapshot
+}
+
+export type ReconcileLocationLinksResult = {
+  linked: number
+  /** Harness records already owned by a different Clara project. */
+  conflicts: string[]
+}
+
+const SPACE_COLUMNS = `
+  id, name, icon_json, commands_json, startup_script, archived_at,
+  last_active_at, default_project_id, created_at, updated_at
+`
+
+const PROJECT_COLUMNS = `
+  id, space_id, canonical, name, icon_json, commands_json, startup_script,
+  archived_at, last_active_at, default_location_id, created_at, updated_at
+`
+
+const LOCATION_COLUMNS = `
+  id, project_id, harness_id, directory, canonical, label, snapshot_json,
+  created_at, updated_at, last_seen_at
+`
+
+/**
+ * Clara-owned spaces, their directory projects, and each project's per-harness
+ * locations. The harness owns its own project records; Clara owns the grouping.
+ */
+export class SpaceStore {
+  private readonly db: ClaraDatabase
+
+  constructor(db: ClaraDatabase) {
+    this.db = db
+  }
+
+  list(options: { archived?: boolean } = {}): SpaceRecord[] {
+    const archived = options.archived === true
+    const rows = this.db
+      .prepare(
+        `SELECT ${SPACE_COLUMNS}
+           FROM clara_spaces
+          WHERE (archived_at IS NOT NULL) = ?
+          ORDER BY COALESCE(last_active_at, updated_at) DESC, created_at DESC`
+      )
+      .all(archived ? 1 : 0) as SpaceRow[]
+    return rows.map((row) => this.recordFromRow(row))
+  }
+
+  get(spaceID: string): SpaceRecord | undefined {
+    const row = this.db
+      .prepare(`SELECT ${SPACE_COLUMNS} FROM clara_spaces WHERE id = ?`)
+      .get(spaceID) as SpaceRow | undefined
+    return row ? this.recordFromRow(row) : undefined
+  }
+
+  space(spaceID: string): SpaceState | undefined {
+    return this.get(spaceID)?.space
+  }
+
+  findByName(name: string): SpaceState | undefined {
+    const row = this.db
+      .prepare(`SELECT ${SPACE_COLUMNS} FROM clara_spaces WHERE name = ? COLLATE NOCASE`)
+      .get(name.trim()) as SpaceRow | undefined
+    return row ? toSpaceState(row) : undefined
+  }
+
+  create(input: {
+    name?: string
+    icon?: ClaraSpace['icon']
+    commands?: ClaraSpace['commands']
+    startupScript?: string
+  }): SpaceState {
+    const id = `s_${randomUUID()}`
+    const now = Date.now()
+    this.db
+      .prepare(
+        `INSERT INTO clara_spaces
+           (id, name, icon_json, commands_json, startup_script, archived_at,
+            last_active_at, default_project_id, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, NULL, ?, NULL, ?, ?)`
+      )
+      .run(
+        id,
+        input.name?.trim() || null,
+        input.icon === undefined ? null : JSON.stringify(input.icon),
+        input.commands === undefined ? null : JSON.stringify(input.commands),
+        input.startupScript ?? null,
+        now,
+        now,
+        now
+      )
+    return this.space(id) as SpaceState
+  }
+
+  update(
+    spaceID: string,
+    patch: {
+      name?: string
+      icon?: ClaraSpace['icon']
+      commands?: ClaraSpace['commands']
+      startupScript?: string
+      defaultProjectID?: string | null
+    }
+  ): SpaceState | undefined {
+    const record = this.get(spaceID)
+    if (!record) return undefined
+    const space = record.space
+    this.db
+      .prepare(
+        `UPDATE clara_spaces
+            SET name = ?, icon_json = ?, commands_json = ?, startup_script = ?,
+                default_project_id = ?, updated_at = ?
+          WHERE id = ?`
+      )
+      .run(
+        patch.name === undefined ? (space.name ?? null) : patch.name.trim() || null,
+        patch.icon === undefined
+          ? space.icon
+            ? JSON.stringify(space.icon)
+            : null
+          : JSON.stringify(patch.icon),
+        patch.commands === undefined
+          ? space.commands
+            ? JSON.stringify(space.commands)
+            : null
+          : JSON.stringify(patch.commands),
+        patch.startupScript === undefined
+          ? (space.startupScript ?? null)
+          : patch.startupScript.trim() || null,
+        patch.defaultProjectID === undefined
+          ? (space.defaultProjectID ?? null)
+          : patch.defaultProjectID,
+        Date.now(),
+        spaceID
+      )
+    return this.space(spaceID)
+  }
+
+  setArchived(spaceID: string, archived: boolean): SpaceState | undefined {
+    const result = this.db
+      .prepare(
+        `UPDATE clara_spaces
+            SET archived_at = ?, updated_at = ?
+          WHERE id = ?`
+      )
+      .run(archived ? Date.now() : null, Date.now(), spaceID)
+    if (result.changes === 0) return undefined
+    return this.space(spaceID)
+  }
+
+  /** Remove the space, its projects, and every local reference to them. */
+  delete(spaceID: string): boolean {
+    const write = this.db.transaction(() => {
+      this.db
+        .prepare(
+          `UPDATE clara_sessions
+              SET space_id = NULL, project_id = NULL, location_id = NULL
+            WHERE space_id = ?`
+        )
+        .run(spaceID)
+      return this.db.prepare('DELETE FROM clara_spaces WHERE id = ?').run(spaceID).changes > 0
+    })
+    return write()
+  }
+
+  projects(spaceID: string): ProjectRecord[] {
+    const rows = this.db
+      .prepare(
+        `SELECT ${PROJECT_COLUMNS}
+           FROM clara_projects
+          WHERE space_id = ?
+          ORDER BY created_at ASC`
+      )
+      .all(spaceID) as ProjectRow[]
+    return rows.map((row) => this.recordFromProjectRow(row))
+  }
+
+  project(projectID: string): ProjectRecord | undefined {
+    const row = this.db
+      .prepare(`SELECT ${PROJECT_COLUMNS} FROM clara_projects WHERE id = ?`)
+      .get(projectID) as ProjectRow | undefined
+    return row ? this.recordFromProjectRow(row) : undefined
+  }
+
+  projectState(projectID: string): ProjectState | undefined {
+    const row = this.db
+      .prepare(`SELECT ${PROJECT_COLUMNS} FROM clara_projects WHERE id = ?`)
+      .get(projectID) as ProjectRow | undefined
+    return row ? toProjectState(row) : undefined
+  }
+
+  locations(projectID: string): ProjectLocationState[] {
+    const rows = this.db
+      .prepare(
+        `SELECT ${LOCATION_COLUMNS}
+           FROM clara_project_locations
+          WHERE project_id = ?
+          ORDER BY created_at ASC`
+      )
+      .all(projectID) as LocationRow[]
+    return rows.map(toLocationState)
+  }
+
+  location(locationID: string): ProjectLocationState | undefined {
+    const row = this.db
+      .prepare(`SELECT ${LOCATION_COLUMNS} FROM clara_project_locations WHERE id = ?`)
+      .get(locationID) as LocationRow | undefined
+    return row ? toLocationState(row) : undefined
+  }
+
+  /** Every location that resolves to a directory on any harness. */
+  locationsForDirectory(directory: string): ProjectLocationState[] {
+    const rows = this.db
+      .prepare(
+        `SELECT ${LOCATION_COLUMNS}
+           FROM clara_project_locations
+          WHERE canonical = ? OR directory = ?
+          ORDER BY created_at ASC`
+      )
+      .all(directory, directory) as LocationRow[]
+    return rows.map(toLocationState)
+  }
+
+  findLocationByCanonical(harnessID: string, canonical: string): ProjectLocationState | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT ${LOCATION_COLUMNS}
+           FROM clara_project_locations
+          WHERE harness_id = ? AND (canonical = ? OR directory = ?)
+          ORDER BY created_at ASC
+          LIMIT 1`
+      )
+      .get(harnessID, canonical, canonical) as LocationRow | undefined
+    return row ? toLocationState(row) : undefined
+  }
+
+  /**
+   * Add one harness binding to a space. Locations with the same canonical path
+   * collapse into one project; passing `projectID` attaches a different path to
+   * an existing project instead.
+   */
+  addProject(spaceID: string, input: AddProjectInput): ProjectLocationState {
+    const directory = input.directory.trim()
+    if (!directory) throw new Error('A project directory is required')
+    const now = Date.now()
+    const existing = this.db
+      .prepare(
+        `SELECT ${LOCATION_COLUMNS}
+           FROM clara_project_locations
+          WHERE harness_id = ? AND directory = ?`
+      )
+      .get(input.harnessID, directory) as LocationRow | undefined
+    if (existing) {
+      const current = toLocationState(existing)
+      const project = this.projectState(current.projectID)
+      if (!project || project.spaceID !== spaceID) {
+        throw new Error('That directory is already linked to another Clara space')
+      }
+      if (input.projectID && input.projectID !== current.projectID) {
+        throw new Error('That directory is already linked to another Clara project')
+      }
+      if (input.canonical || input.label || input.snapshot) {
+        this.updateLocation(current.id, {
+          ...(input.canonical !== undefined ? { canonical: input.canonical } : {}),
+          ...(input.label !== undefined ? { label: input.label } : {}),
+          ...(input.snapshot !== undefined ? { snapshot: input.snapshot } : {}),
+        })
+      }
+      return this.location(current.id) as ProjectLocationState
+    }
+
+    const canonical = (input.canonical ?? directory).trim() || directory
+    let project = input.projectID
+      ? this.projectState(input.projectID)
+      : (this.db
+          .prepare(
+            `SELECT ${PROJECT_COLUMNS}
+               FROM clara_projects
+              WHERE space_id = ? AND canonical = ?
+              LIMIT 1`
+          )
+          .get(spaceID, canonical) as ProjectState | undefined)
+    if (input.projectID && (!project || project.spaceID !== spaceID)) {
+      throw new Error('That project is not in this Clara space')
+    }
+    if (!project) {
+      const projectID = `p_${randomUUID()}`
+      this.db
+        .prepare(
+          `INSERT INTO clara_projects
+             (id, space_id, canonical, name, icon_json, commands_json, startup_script,
+              archived_at, last_active_at, default_location_id, created_at, updated_at)
+           VALUES (?, ?, ?, NULL, NULL, NULL, NULL, NULL, ?, NULL, ?, ?)`
+        )
+        .run(projectID, spaceID, canonical, now, now, now)
+      project = this.projectState(projectID) as ProjectState
+      const space = this.space(spaceID)
+      if (space && !space.defaultProjectID) {
+        this.db
+          .prepare('UPDATE clara_spaces SET default_project_id = ?, updated_at = ? WHERE id = ?')
+          .run(projectID, now, spaceID)
+      }
+    }
+
+    const locationID = `l_${randomUUID()}`
+    this.db
+      .prepare(
+        `INSERT INTO clara_project_locations
+           (id, project_id, harness_id, directory, canonical, label, snapshot_json,
+            created_at, updated_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        locationID,
+        project.id,
+        input.harnessID,
+        directory,
+        input.canonical ?? null,
+        input.label ?? null,
+        input.snapshot ? JSON.stringify(input.snapshot) : null,
+        now,
+        now,
+        now
+      )
+    if (!project.defaultLocationID) {
+      this.db
+        .prepare('UPDATE clara_projects SET default_location_id = ?, updated_at = ? WHERE id = ?')
+        .run(locationID, now, project.id)
+    }
+    return this.location(locationID) as ProjectLocationState
+  }
+
+  removeLocation(spaceID: string, projectID: string, locationID: string): boolean {
+    const location = this.location(locationID)
+    if (!location || location.projectID !== projectID) return false
+    const project = this.projectState(projectID)
+    if (!project || project.spaceID !== spaceID) return false
+    const write = this.db.transaction(() => {
+      this.db
+        .prepare(
+          'UPDATE clara_sessions SET project_id = NULL, location_id = NULL WHERE location_id = ?'
+        )
+        .run(locationID)
+      this.db.prepare('DELETE FROM clara_project_locations WHERE id = ?').run(locationID)
+      const remaining = this.locations(projectID)
+      if (remaining.length === 0) {
+        this.db.prepare('DELETE FROM clara_projects WHERE id = ?').run(projectID)
+        const space = this.space(spaceID)
+        if (space?.defaultProjectID === projectID) {
+          const next = this.projects(spaceID)[0]?.project.id ?? null
+          this.db
+            .prepare('UPDATE clara_spaces SET default_project_id = ?, updated_at = ? WHERE id = ?')
+            .run(next, Date.now(), spaceID)
+        }
+      } else if (project.defaultLocationID === locationID) {
+        this.db
+          .prepare('UPDATE clara_projects SET default_location_id = ?, updated_at = ? WHERE id = ?')
+          .run(remaining[0]?.id ?? null, Date.now(), projectID)
+      }
+      return true
+    })
+    return write()
+  }
+
+  updateProject(
+    projectID: string,
+    patch: {
+      name?: string
+      icon?: ClaraSpace['icon']
+      commands?: ClaraSpace['commands']
+      startupScript?: string
+      defaultLocationID?: string | null
+    }
+  ): ProjectState | undefined {
+    const current = this.projectState(projectID)
+    if (!current) return undefined
+    this.db
+      .prepare(
+        `UPDATE clara_projects
+            SET name = ?, icon_json = ?, commands_json = ?, startup_script = ?,
+                default_location_id = ?, updated_at = ?
+          WHERE id = ?`
+      )
+      .run(
+        patch.name === undefined ? (current.name ?? null) : patch.name.trim() || null,
+        patch.icon === undefined
+          ? current.icon
+            ? JSON.stringify(current.icon)
+            : null
+          : JSON.stringify(patch.icon),
+        patch.commands === undefined
+          ? current.commands
+            ? JSON.stringify(current.commands)
+            : null
+          : JSON.stringify(patch.commands),
+        patch.startupScript === undefined
+          ? (current.startupScript ?? null)
+          : patch.startupScript.trim() || null,
+        patch.defaultLocationID === undefined
+          ? (current.defaultLocationID ?? null)
+          : patch.defaultLocationID,
+        Date.now(),
+        projectID
+      )
+    return this.projectState(projectID)
+  }
+
+  updateLocation(
+    locationID: string,
+    patch: {
+      directory?: string
+      canonical?: string | null
+      label?: string | null
+      snapshot?: HarnessProjectSnapshot | null
+    }
+  ): ProjectLocationState | undefined {
+    const current = this.location(locationID)
+    if (!current) return undefined
+    this.db
+      .prepare(
+        `UPDATE clara_project_locations
+            SET directory = ?, canonical = ?, label = ?, snapshot_json = ?,
+                last_seen_at = ?, updated_at = ?
+          WHERE id = ?`
+      )
+      .run(
+        patch.directory?.trim() || current.directory,
+        patch.canonical === undefined ? (current.canonical ?? null) : patch.canonical,
+        patch.label === undefined ? (current.label ?? null) : patch.label,
+        patch.snapshot === undefined
+          ? current.snapshot
+            ? JSON.stringify(current.snapshot)
+            : null
+          : patch.snapshot
+            ? JSON.stringify(patch.snapshot)
+            : null,
+        Date.now(),
+        Date.now(),
+        locationID
+      )
+    return this.location(locationID)
+  }
+
+  /** Drop links owned by this location that the harness no longer reports. */
+  removeLocationLinksExcept(locationID: string, keepHarnessProjectIDs: string[]): number {
+    if (keepHarnessProjectIDs.length === 0) {
+      return this.db
+        .prepare('DELETE FROM harness_project_links WHERE location_id = ?')
+        .run(locationID).changes
+    }
+    const placeholders = keepHarnessProjectIDs.map(() => '?').join(', ')
+    return this.db
+      .prepare(
+        `DELETE FROM harness_project_links
+          WHERE location_id = ?
+            AND harness_project_id NOT IN (${placeholders})`
+      )
+      .run(locationID, ...keepHarnessProjectIDs).changes
+  }
+
+  /**
+   * Apply one resolved location atomically: move it to the project that owns its
+   * canonical path, remove stale links, attach every matching harness record,
+   * and store the harness snapshot. A record already owned by another Clara
+   * project is a conflict and is never reassigned.
+   */
+  reconcileLocationLinks(input: ReconcileLocationLinksInput): ReconcileLocationLinksResult {
+    const conflicts = input.harnessProjectIDs.filter((harnessProjectID) => {
+      const existing = this.linkForHarnessProject(input.harnessID, harnessProjectID)
+      return existing !== undefined && existing.location_id !== input.locationID
+    })
+    if (conflicts.length > 0) return { linked: 0, conflicts }
+
+    const write = this.db.transaction(() => {
+      const location = this.location(input.locationID)
+      if (!location) throw new Error('That location no longer exists')
+      const canonical = input.canonical?.trim()
+      const projectID = this.regroupLocation(location, canonical)
+      this.removeLocationLinksExcept(input.locationID, input.harnessProjectIDs)
+      for (const harnessProjectID of input.harnessProjectIDs) {
+        this.linkHarnessProject({
+          harnessID: input.harnessID,
+          harnessProjectID,
+          spaceID: this.projectState(projectID)?.spaceID ?? '',
+          projectID,
+          locationID: input.locationID,
+        })
+      }
+      this.updateLocation(input.locationID, {
+        ...(canonical ? { canonical } : {}),
+        ...(input.snapshot === undefined ? {} : { snapshot: input.snapshot }),
+      })
+    })
+    write()
+    return { linked: input.harnessProjectIDs.length, conflicts: [] }
+  }
+
+  /**
+   * Move a location into the project with the same canonical path inside its
+   * space, or update its project's canonical when the project is otherwise
+   * empty. Returns the project id the location belongs to.
+   */
+  private regroupLocation(location: ProjectLocationState, canonical: string | undefined): string {
+    if (!canonical) return location.projectID
+    const project = this.projectState(location.projectID)
+    if (!project || project.canonical === canonical) return location.projectID
+    const match = this.db
+      .prepare(
+        `SELECT ${PROJECT_COLUMNS}
+           FROM clara_projects
+          WHERE space_id = ? AND canonical = ? AND id <> ?
+          LIMIT 1`
+      )
+      .get(project.spaceID, canonical, project.id) as ProjectRow | undefined
+    if (match) {
+      const targetID = match.id
+      this.db
+        .prepare(`UPDATE clara_project_locations SET project_id = ?, updated_at = ? WHERE id = ?`)
+        .run(targetID, Date.now(), location.id)
+      this.db
+        .prepare('UPDATE harness_project_links SET project_id = ? WHERE location_id = ?')
+        .run(targetID, location.id)
+      this.db
+        .prepare('UPDATE clara_sessions SET project_id = ? WHERE location_id = ?')
+        .run(targetID, location.id)
+      const remaining = this.locations(project.id)
+      if (remaining.length === 0) {
+        this.db.prepare('DELETE FROM clara_projects WHERE id = ?').run(project.id)
+      } else if (project.defaultLocationID === location.id) {
+        this.db
+          .prepare('UPDATE clara_projects SET default_location_id = ?, updated_at = ? WHERE id = ?')
+          .run(remaining[0]?.id ?? null, Date.now(), project.id)
+      }
+      return targetID
+    }
+    if (this.locations(project.id).length <= 1) {
+      this.db
+        .prepare('UPDATE clara_projects SET canonical = ?, updated_at = ? WHERE id = ?')
+        .run(canonical, Date.now(), project.id)
+    }
+    return project.id
+  }
+
+  /** Attach a harness record unless another Clara project already owns it. */
+  claimHarnessProject(input: {
+    harnessID: string
+    harnessProjectID: string
+    spaceID: string
+    projectID: string
+    locationID: string
+    lastSeenAt?: number
+  }): boolean {
+    const existing = this.linkForHarnessProject(input.harnessID, input.harnessProjectID)
+    if (existing) return existing.project_id === input.projectID
+    this.linkHarnessProject(input)
+    return true
+  }
+
+  /**
+   * Low-level upsert that can reassign a harness record. Prefer
+   * claimHarnessProject or reconcileLocationLinks so sessions never move
+   * between Clara projects by accident.
+   */
+  linkHarnessProject(input: {
+    harnessID: string
+    harnessProjectID: string
+    spaceID: string
+    projectID: string
+    locationID: string
+    lastSeenAt?: number
+  }): void {
+    this.db
+      .prepare(
+        `INSERT INTO harness_project_links
+           (harness_id, harness_project_id, space_id, project_id, location_id, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(harness_id, harness_project_id) DO UPDATE SET
+           space_id = excluded.space_id,
+           project_id = excluded.project_id,
+           location_id = excluded.location_id,
+           last_seen_at = excluded.last_seen_at`
+      )
+      .run(
+        input.harnessID,
+        input.harnessProjectID,
+        input.spaceID,
+        input.projectID,
+        input.locationID,
+        input.lastSeenAt ?? Date.now()
+      )
+  }
+
+  harnessProjectIds(harnessID: string, projectID: string): string[] {
+    const rows = this.db
+      .prepare(
+        `SELECT harness_project_id
+           FROM harness_project_links
+          WHERE harness_id = ? AND project_id = ?
+          ORDER BY harness_project_id`
+      )
+      .all(harnessID, projectID) as Array<{ harness_project_id: string }>
+    return rows.map((row) => row.harness_project_id)
+  }
+
+  linksForSpace(spaceID: string): LinkRow[] {
+    return this.db
+      .prepare(
+        `SELECT harness_id, harness_project_id, space_id, project_id, location_id, last_seen_at
+           FROM harness_project_links
+          WHERE space_id = ?
+          ORDER BY harness_id, harness_project_id`
+      )
+      .all(spaceID) as LinkRow[]
+  }
+
+  linksForProject(projectID: string): LinkRow[] {
+    return this.db
+      .prepare(
+        `SELECT harness_id, harness_project_id, space_id, project_id, location_id, last_seen_at
+           FROM harness_project_links
+          WHERE project_id = ?
+          ORDER BY harness_id, harness_project_id`
+      )
+      .all(projectID) as LinkRow[]
+  }
+
+  linkForHarnessProject(harnessID: string, harnessProjectID: string): LinkRow | undefined {
+    return this.db
+      .prepare(
+        `SELECT harness_id, harness_project_id, space_id, project_id, location_id, last_seen_at
+           FROM harness_project_links
+          WHERE harness_id = ? AND harness_project_id = ?`
+      )
+      .get(harnessID, harnessProjectID) as LinkRow | undefined
+  }
+
+  projectForHarnessProject(harnessID: string, harnessProjectID: string): ProjectState | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT ${PROJECT_COLUMNS.split(',')
+          .map((column) => `p.${column.trim()}`)
+          .join(', ')}
+           FROM harness_project_links l
+           JOIN clara_projects p ON p.id = l.project_id
+          WHERE l.harness_id = ? AND l.harness_project_id = ?`
+      )
+      .get(harnessID, harnessProjectID) as ProjectRow | undefined
+    return row ? toProjectState(row) : undefined
+  }
+
+  spaceForHarnessProject(harnessID: string, harnessProjectID: string): SpaceState | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT ${SPACE_COLUMNS.split(',')
+          .map((column) => `s.${column.trim()}`)
+          .join(', ')}
+           FROM harness_project_links l
+           JOIN clara_spaces s ON s.id = l.space_id
+          WHERE l.harness_id = ? AND l.harness_project_id = ?`
+      )
+      .get(harnessID, harnessProjectID) as SpaceRow | undefined
+    return row ? toSpaceState(row) : undefined
+  }
+
+  locationForHarnessProject(
+    harnessID: string,
+    harnessProjectID: string
+  ): ProjectLocationState | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT ${LOCATION_COLUMNS.split(',')
+          .map((column) => `loc.${column.trim()}`)
+          .join(', ')}
+           FROM harness_project_links l
+           JOIN clara_project_locations loc ON loc.id = l.location_id
+          WHERE l.harness_id = ? AND l.harness_project_id = ?`
+      )
+      .get(harnessID, harnessProjectID) as LocationRow | undefined
+    return row ? toLocationState(row) : undefined
+  }
+
+  /** Attach an unlinked harness record to a location with the same directory. */
+  linkMatchingLocation(
+    harnessID: string,
+    harnessProjectID: string,
+    canonical: string
+  ): ProjectLocationState | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT ${LOCATION_COLUMNS}
+           FROM clara_project_locations
+          WHERE harness_id = ? AND (canonical = ? OR directory = ?)
+          ORDER BY created_at ASC
+          LIMIT 1`
+      )
+      .get(harnessID, canonical, canonical) as LocationRow | undefined
+    if (!row) return undefined
+    const location = toLocationState(row)
+    const project = this.projectState(location.projectID)
+    if (!project) return undefined
+    const claimed = this.claimHarnessProject({
+      harnessID,
+      harnessProjectID,
+      spaceID: project.spaceID,
+      projectID: location.projectID,
+      locationID: location.id,
+    })
+    return claimed ? location : undefined
+  }
+
+  touchSpaceActivity(spaceID: string, at: number): void {
+    if (!Number.isFinite(at)) return
+    this.db
+      .prepare(
+        `UPDATE clara_spaces
+            SET last_active_at = MAX(COALESCE(last_active_at, 0), ?)
+          WHERE id = ?`
+      )
+      .run(at, spaceID)
+  }
+
+  touchProjectActivity(projectID: string, at: number): void {
+    if (!Number.isFinite(at)) return
+    this.db
+      .prepare(
+        `UPDATE clara_projects
+            SET last_active_at = MAX(COALESCE(last_active_at, 0), ?)
+          WHERE id = ?`
+      )
+      .run(at, projectID)
+  }
+
+  /** Forget Clara-side archive markers so harness state becomes authoritative again. */
+  clearSessionArchive(spaceID: string): void {
+    this.db.prepare('UPDATE clara_sessions SET archived_at = NULL WHERE space_id = ?').run(spaceID)
+  }
+
+  private recordFromRow(row: SpaceRow): SpaceRecord {
+    const space = toSpaceState(row)
+    return { space, projects: this.projects(space.id) }
+  }
+
+  private recordFromProjectRow(row: ProjectRow): ProjectRecord {
+    const project = toProjectState(row)
+    return { project, locations: this.locations(project.id) }
+  }
+}
+
+function toSpaceState(row: SpaceRow): SpaceState {
+  return {
+    id: row.id,
+    ...(row.name ? { name: row.name } : {}),
+    ...(row.icon_json ? { icon: parseObject(row.icon_json) as ClaraSpace['icon'] } : {}),
+    ...(row.commands_json
+      ? { commands: parseObject(row.commands_json) as ClaraSpace['commands'] }
+      : {}),
+    ...(row.startup_script ? { startupScript: row.startup_script } : {}),
+    ...(row.archived_at !== null ? { archivedAt: row.archived_at } : {}),
+    ...(row.last_active_at !== null ? { lastActiveAt: row.last_active_at } : {}),
+    ...(row.default_project_id ? { defaultProjectID: row.default_project_id } : {}),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+function toProjectState(row: ProjectRow | ProjectState): ProjectState {
+  if ('spaceID' in row) return row
+  return {
+    id: row.id,
+    spaceID: row.space_id,
+    canonical: row.canonical,
+    ...(row.name ? { name: row.name } : {}),
+    ...(row.icon_json ? { icon: parseObject(row.icon_json) as ClaraSpace['icon'] } : {}),
+    ...(row.commands_json
+      ? { commands: parseObject(row.commands_json) as ClaraSpace['commands'] }
+      : {}),
+    ...(row.startup_script ? { startupScript: row.startup_script } : {}),
+    ...(row.archived_at !== null ? { archivedAt: row.archived_at } : {}),
+    ...(row.last_active_at !== null ? { lastActiveAt: row.last_active_at } : {}),
+    ...(row.default_location_id ? { defaultLocationID: row.default_location_id } : {}),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+function toLocationState(row: LocationRow): ProjectLocationState {
+  return {
+    id: row.id,
+    projectID: row.project_id,
+    harnessID: row.harness_id,
+    directory: row.directory,
+    ...(row.canonical ? { canonical: row.canonical } : {}),
+    ...(row.label ? { label: row.label } : {}),
+    ...(row.snapshot_json
+      ? { snapshot: parseObject(row.snapshot_json) as HarnessProjectSnapshot }
+      : {}),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    ...(row.last_seen_at !== null ? { lastSeenAt: row.last_seen_at } : {}),
+  }
+}
+
+function parseObject(value: string): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(value) as unknown
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {}
+  } catch {
+    return {}
+  }
+}

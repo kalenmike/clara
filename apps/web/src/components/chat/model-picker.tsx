@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type {
   ClaraHarnessConnection,
-  ClaraProjectWorkspace,
+  ClaraProjectLocation,
   ClaraSession,
 } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
@@ -10,11 +10,11 @@ import {
   HarnessModelDialog,
   type HarnessModelSelection,
 } from '@/components/chat/harness-model-dialog'
-import { useHarnesses, useProject } from '@/features/projects/use-projects'
-import { directoryStartableWorkspaces } from '@/features/projects/project-workspaces'
+import { useHarnesses, useSpace } from '@/features/spaces/use-spaces'
+import { directoryStartableLocations } from '@/features/projects/project-locations'
 import { useModels } from '@/features/catalog/use-catalog'
 import { useSwitchModel } from '@/features/chat/use-chat'
-import { harnessConnectionsForWorkspaces } from '@/features/models/harness-models'
+import { harnessConnectionsForLocations } from '@/features/models/harness-models'
 import { sessionModelState } from '@/features/models/session-model'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import { isModelVisible } from '@/features/models/visibility'
@@ -40,7 +40,7 @@ export function ModelPicker({
   session,
   harnessID,
   allowHarnessChange = false,
-  onSwitchDraftWorkspace,
+  onSwitchDraftLocation,
   open,
   onOpenChange,
 }: {
@@ -49,16 +49,13 @@ export function ModelPicker({
   harnessID?: string
   /** An unsent, unsaved draft may move to another harness in its directory. */
   allowHarnessChange?: boolean
-  onSwitchDraftWorkspace?: (
-    workspace: ClaraProjectWorkspace,
-    selection: HarnessModelSelection
-  ) => void
+  onSwitchDraftLocation?: (location: ClaraProjectLocation, selection: HarnessModelSelection) => void
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
   const modelsQuery = useModels(harnessID)
   const harnessesQuery = useHarnesses()
-  const { project } = useProject(allowHarnessChange ? session?.projectID : undefined)
+  const { space } = useSpace(allowHarnessChange ? session?.spaceID : undefined)
   const switchModel = useSwitchModel(session?.id ?? '')
   const { visibility, isModelHidden } = useModelVisibility(harnessID)
   const models = useMemo(
@@ -77,26 +74,26 @@ export function ModelPicker({
   const harness = sessionHarness(harnessesQuery.data ?? [], harnessID)
   const sessionHarnesses = harness ? [harness] : []
   const sessionDirectory = session?.location.directory
-  const draftWorkspaces = useMemo(
-    () => (allowHarnessChange ? directoryStartableWorkspaces(project, sessionDirectory) : []),
-    [allowHarnessChange, project, sessionDirectory]
+  const draftLocations = useMemo(
+    () => (allowHarnessChange ? directoryStartableLocations(space, sessionDirectory) : []),
+    [allowHarnessChange, space, sessionDirectory]
   )
   const draftConnections = useMemo(
-    () => harnessConnectionsForWorkspaces(draftWorkspaces, harnessesQuery.data ?? []),
-    [draftWorkspaces, harnessesQuery.data]
+    () => harnessConnectionsForLocations(draftLocations, harnessesQuery.data ?? []),
+    [draftLocations, harnessesQuery.data]
   )
   const canChangeHarness =
-    allowHarnessChange && draftWorkspaces.length > 0 && onSwitchDraftWorkspace != null
+    allowHarnessChange && draftLocations.length > 0 && onSwitchDraftLocation != null
   const allowedHarnessIDs = useMemo(
     () =>
       new Set(
         canChangeHarness
-          ? draftWorkspaces.map((workspace) => workspace.harnessID)
+          ? draftLocations.map((location) => location.harnessID)
           : harnessID
             ? [harnessID]
             : []
       ),
-    [canChangeHarness, draftWorkspaces, harnessID]
+    [canChangeHarness, draftLocations, harnessID]
   )
   const dialogHarnesses = useMemo(() => {
     const known = new Map(
@@ -171,11 +168,11 @@ export function ModelPicker({
         }
         onSelect={(selection) => {
           if (selection.harnessID !== harnessID) {
-            const workspace = draftWorkspaces.find(
+            const location = draftLocations.find(
               (candidate) => candidate.harnessID === selection.harnessID
             )
-            if (workspace && onSwitchDraftWorkspace) {
-              onSwitchDraftWorkspace(workspace, selection)
+            if (location && onSwitchDraftLocation) {
+              onSwitchDraftLocation(location, selection)
               onOpenChange(false)
             }
             return

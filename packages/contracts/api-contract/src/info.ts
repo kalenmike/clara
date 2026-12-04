@@ -50,7 +50,7 @@ export const claraHarnessHostSchema = z.object({
 
 export type ClaraHarnessHost = z.infer<typeof claraHarnessHostSchema>
 
-/** A paired harness connection exposed to the browser for workspace setup. */
+/** A paired harness connection exposed to the browser for project setup. */
 export const claraHarnessConnectionSchema = z.object({
   harnessID: z.string(),
   kind: z.string(),

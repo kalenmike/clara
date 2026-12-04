@@ -17,16 +17,16 @@ import {
   directoryDisplayName,
   directoryMachineLabels,
   directoryVcsLabel,
-  isWorkspaceStartable,
-  type WorkspaceDirectory,
-} from '@/features/projects/project-workspaces'
+  isLocationStartable,
+  type LocationDirectory,
+} from '@/features/projects/project-locations'
 
 type NewThreadMenuProps = {
-  directories: WorkspaceDirectory[]
+  directories: LocationDirectory[]
   noun: string
   disabled: boolean
   pending: boolean
-  onChoose: (directory: WorkspaceDirectory) => void
+  onChoose: (directory: LocationDirectory) => void
 }
 
 /**
@@ -42,7 +42,7 @@ export function NewThreadMenu({
   onChoose,
 }: NewThreadMenuProps) {
   const noStartableDirectory = directories.every(
-    (directory) => !directory.workspaces.some(isWorkspaceStartable)
+    (directory) => !directory.locations.some(isLocationStartable)
   )
   const blocked = disabled || noStartableDirectory || pending
   const icon = pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />
@@ -90,10 +90,10 @@ function NewThreadDirectoryItem({
   directory,
   onChoose,
 }: {
-  directory: WorkspaceDirectory
-  onChoose: (directory: WorkspaceDirectory) => void
+  directory: LocationDirectory
+  onChoose: (directory: LocationDirectory) => void
 }) {
-  const startable = directory.workspaces.some(isWorkspaceStartable)
+  const startable = directory.locations.some(isLocationStartable)
   const name = directoryDisplayName(directory)
   const vcs = directoryVcsLabel(directory)
   const machines = directoryMachineLabels(directory).join(' · ')
@@ -130,18 +130,18 @@ function NewThreadDirectoryItem({
       <TooltipContent side="left" className="w-64 items-start">
         <div className="w-full space-y-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            {directory.workspaces.map((workspace) => {
-              const host = harnessHostSummary(workspace.harnessHost)
-              const state = workspace.online ? 'Online' : 'Offline'
-              const label = [workspace.harnessLabel, host, state].filter(Boolean).join(' · ')
+            {directory.locations.map((location) => {
+              const host = harnessHostSummary(location.harnessHost)
+              const state = location.online ? 'Online' : 'Offline'
+              const label = [location.harnessLabel, host, state].filter(Boolean).join(' · ')
               return (
                 <span
-                  key={workspace.id}
+                  key={location.id}
                   role="img"
                   aria-label={label}
-                  className={cn('inline-flex', !workspace.online && 'opacity-40 grayscale')}
+                  className={cn('inline-flex', !location.online && 'opacity-40 grayscale')}
                 >
-                  <HarnessIcon kind={workspace.harnessKind} className="size-4" />
+                  <HarnessIcon kind={location.harnessKind} className="size-4" />
                 </span>
               )
             })}

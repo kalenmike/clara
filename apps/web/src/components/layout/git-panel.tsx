@@ -46,12 +46,12 @@ type GitView = 'changes' | 'commits' | 'worktrees'
 
 export function GitPanel({
   directory,
-  projectID,
+  spaceID,
   canonical,
   commitWindow,
 }: {
   directory: string | undefined
-  projectID: string | undefined
+  spaceID: string | undefined
   /** The project's canonical directory, used to mark the default worktree. */
   canonical: string | undefined
   /** The session window, used to scope commit history. */
@@ -334,7 +334,7 @@ export function GitPanel({
         </TabsContent>
 
         <TabsContent value="worktrees">
-          <GitWorktreeList projectID={projectID} directory={directory} canonical={canonical} />
+          <GitWorktreeList spaceID={spaceID} directory={directory} canonical={canonical} />
         </TabsContent>
       </Tabs>
     </div>
