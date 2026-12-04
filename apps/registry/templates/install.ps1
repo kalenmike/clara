@@ -13,7 +13,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$BaseUrl = if ($env:CLARA_REGISTRY_BASE_URL) { $env:CLARA_REGISTRY_BASE_URL } else { '__CLARA_REGISTRY_BASE_URL__' }
+$BaseUrl = if ($env:CLARA_RELEASE_BASE_URL) { $env:CLARA_RELEASE_BASE_URL } elseif ($env:CLARA_REGISTRY_BASE_URL) { $env:CLARA_REGISTRY_BASE_URL } else { '__CLARA_REGISTRY_BASE_URL__' }
 $BaseUrl = $BaseUrl.TrimEnd('/')
 $PublicKey = '__CLARA_RELEASE_PUBLIC_KEY__'
 $BinDir = if ($env:CLARA_BIN_DIR) { $env:CLARA_BIN_DIR } else { Join-Path $env:LOCALAPPDATA 'Clara\bin' }
@@ -31,7 +31,9 @@ $tmp = Join-Path $env:TEMP ("clara-install-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
 function Assert-Signature([string]$projectionPath, [string]$signaturePath) {
-  if (-not $PublicKey -or $PublicKey -eq '__CLARA_RELEASE_PUBLIC_KEY__') {
+  # The compiled key is base64; the template placeholder contains underscores.
+  # Do not compare against the placeholder literal: rendering replaces it too.
+  if (-not $PublicKey -or $PublicKey -match '_') {
     if ($env:CLARA_REQUIRE_SIGNATURE -eq '1') { throw 'This installer was not built with a release public key.' }
     Write-Warning 'This installer was not built with a release public key; verifying the checksum only.'
     return

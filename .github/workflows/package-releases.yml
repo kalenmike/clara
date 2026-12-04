@@ -1,7 +1,8 @@
 name: package-releases
 
-# Build the packaged `clara` command for every supported platform, sign the
-# release manifest, and publish one release with archives and installers.
+# Build the packaged `clara` command for every supported platform and publish
+# one release with the command archives. The signed registry is rebuilt by
+# `.github/workflows/registry-releases.yml` after the release is published.
 
 on:
   push:
@@ -161,27 +162,6 @@ jobs:
           path: dist/release/archives
           merge-multiple: true
 
-      - name: Build the manifest
-        run: |
-          node apps/cli/scripts/release-manifest.mjs \
-            --dir dist/release/archives \
-            --out dist/release \
-            --version "${{ needs.prepare.outputs.version }}" \
-            --tag "${{ needs.prepare.outputs.tag }}" \
-            --channel stable \
-            --base-url "https://github.com/${{ github.repository }}/releases/download/${{ needs.prepare.outputs.tag }}" \
-            --require-platforms
-
-      - name: Sign the manifest
-        env:
-          CLARA_RELEASE_SIGNING_KEY: ${{ secrets.CLARA_RELEASE_SIGNING_KEY }}
-        run: |
-          node apps/cli/scripts/sign-manifest.mjs \
-            --manifest dist/release/manifest.json \
-            --install-script apps/cli/scripts/install.sh \
-            --base-url "https://github.com/${{ github.repository }}/releases/download/${{ needs.prepare.outputs.tag }}" \
-            --out dist/release
-
       - name: Publish the release
         if: ${{ !inputs.dry_run }}
         env:
@@ -190,19 +170,15 @@ jobs:
           gh release view "${{ needs.prepare.outputs.tag }}" >/dev/null 2>&1 || \
             gh release create "${{ needs.prepare.outputs.tag }}" --title "Clara ${{ needs.prepare.outputs.version }}" --generate-notes
           gh release upload "${{ needs.prepare.outputs.tag }}" \
-            dist/release/manifest.json \
-            dist/release/manifest.json.sig \
-            dist/release/install.sh \
-            dist/release/install.ps1 \
-            dist/release/public-key.txt \
             dist/release/archives/* \
             --clobber
 
   registry:
     needs: [prepare, publish]
     if: ${{ !inputs.dry_run }}
-    uses: ./.github/workflows/release-registry.yml
+    uses: ./.github/workflows/registry-releases.yml
     with:
       cli_tag: ${{ needs.prepare.outputs.tag }}
       desktop_tag: latest
+      adapter_tag: latest
     secrets: inherit
