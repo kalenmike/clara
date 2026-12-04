@@ -44,6 +44,7 @@ import {
   preferredDirectoryWorkspace,
   projectSessionWorkspaces,
   resolveProjectWorkspaceTarget,
+  sessionDirectoryLabel,
   sessionWorkspace as findSessionWorkspace,
   uniqueWorkspaceDirectories,
   workspaceHarnessLabels,
@@ -257,6 +258,7 @@ export function SidebarContent({
     () => uniqueWorkspaceDirectories(sessionWorkspaces, lastWorkspaceID),
     [lastWorkspaceID, sessionWorkspaces]
   )
+  const showDirectoryLabels = directoryRows.length > 1
   const workspaceTarget = useMemo(
     () => resolveProjectWorkspaceTarget(selectedProject, lastWorkspaceID),
     [lastWorkspaceID, selectedProject]
@@ -816,6 +818,10 @@ export function SidebarContent({
       const harnessLabel = workspace
         ? harnessLabels.get(workspace.id)
         : harnesses.find((harness) => harness.harnessID === session.harnessID)?.label
+      const directoryLabel =
+        showDirectoryLabels && section.id !== 'drafts'
+          ? sessionDirectoryLabel(session, sessionWorkspaces)
+          : undefined
       return (
         <SidebarSessionRow
           key={session.id}
@@ -840,6 +846,7 @@ export function SidebarContent({
           onRequestDelete={requestDelete}
           harnessLabel={harnessLabel}
           canonicalDirectory={workspace?.canonical ?? workspace?.directory}
+          directoryLabel={directoryLabel}
           supportsHover={supportsHover}
           linkRef={(element) => {
             if (element) rowRefs.current.set(session.id, element)
