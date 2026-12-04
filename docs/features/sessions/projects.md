@@ -25,8 +25,8 @@ scoping rules.
 1. The project icon beside the sidebar search opens a searchable multi-select
    capped at five projects. The sidebar's Projects section lists the chosen
    projects in the order they were added; the open one is highlighted and the
-   others show a primary-session attention or running mark. Delegated sub-agent
-   runs never mark the project. Choosing a project opens its start view. The
+   others show a primary-session attention or running mark. A running delegated
+   sub-agent only adds the spinner. Choosing a project opens its start view. The
    current project cannot be removed from the selector; choosing a project that
    is not yet selected adds it, and a full selection drops the oldest other
    choice. **New project** sits in the selector, and the settings button beside

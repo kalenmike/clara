@@ -9,6 +9,7 @@ import { isSnoozedSession } from '@/features/sessions/session-snooze'
 import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
 import { useActiveSessions } from '@/features/sessions/use-sessions'
 import {
+  countRunningSubagentSessions,
   filterProjectAttentionSessions,
   PROJECT_ATTENTION_FETCH_LIMIT,
   PROJECT_ATTENTION_PROBE_LIMIT,
@@ -51,13 +52,17 @@ export function useProjectAttention(project: ClaraProject, enabled: boolean) {
     }
     return catalogs
   }, [agentsByHarness])
+  const liveSessions = useMemo(
+    () => fetchedSessions.filter((session) => !isSnoozedSession(session)),
+    [fetchedSessions]
+  )
   const sessions = useMemo(
     () =>
-      filterProjectAttentionSessions(
-        fetchedSessions.filter((session) => !isSnoozedSession(session)),
-        agentCatalogs
-      ).slice(0, PROJECT_ATTENTION_PROBE_LIMIT),
-    [agentCatalogs, fetchedSessions]
+      filterProjectAttentionSessions(liveSessions, agentCatalogs).slice(
+        0,
+        PROJECT_ATTENTION_PROBE_LIMIT
+      ),
+    [agentCatalogs, liveSessions]
   )
   const activeQuery = useActiveSessions()
   const permissions = useWorkspacePendingPermissions(project.workspaces, {
@@ -75,8 +80,13 @@ export function useProjectAttention(project: ClaraProject, enabled: boolean) {
         signals,
         running: activeQuery.data,
         awaitingInput,
+        runningSubagents: countRunningSubagentSessions(
+          liveSessions,
+          agentCatalogs,
+          activeQuery.data
+        ),
       }),
-    [activeQuery.data, awaitingInput, sessions, signals]
+    [activeQuery.data, agentCatalogs, awaitingInput, liveSessions, sessions, signals]
   )
 
   return {
