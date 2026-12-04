@@ -55,7 +55,8 @@ dismissed and resumed from **Settings → Setup**.
 Pairing a harness creates a one-time code and command. The hub never runs the
 installer; run the command on the harness machine, or use Clara Desktop for a
 one-click install. Turn on adapter setup under **Network → Adapter setup**
-first.
+first. The adapter and theme packages come from registry sources; manage them in
+the panel's **Registry sources** card or with `clara registry`.
 
 For an unattended install, set `CLARA_ADMIN_USERNAME` and
 `CLARA_ADMIN_PASSWORD` or `CLARA_ADMIN_PASSWORD_FILE` before starting the hub.

@@ -11,6 +11,7 @@ for every AI agent working in this repo.
 ```text
 apps/cli                             Packaged `clara` command, supervisor, releases, and adapters
 apps/web                             React/Vite SPA (Cloudflare Pages or the local stack)
+apps/registry                        Static Cloudflare Pages registry that emits the signed `v1` tree
 apps/desktop                         Tauri shell that packages the web client for desktop
 apps/desktop/host                    Loopback adapter-host sidecar for local, SSH, and Docker installs
 apps/hub/panel                       Hub panel entry that serves the shared panel package
@@ -27,6 +28,7 @@ packages/client/sdk                 Framework-agnostic client runtime
 packages/client/sdk-react           React providers, hooks, and query wiring
 packages/contracts/api-contract      Hub API DTOs, zod schemas, and OpenAPI components
 packages/contracts/harness-protocol  Clara Harness Protocol frames and client
+packages/registry                    Registry config, wire schemas, verified client, and resolver
 packages/api/api-client              Fetch-based hub API SDK
 packages/api/mcp                     Read-only hub API MCP tools and stdio bridge
 packages/orchestration/engine        Package loader, runtime, leases, and watchdog
@@ -92,6 +94,8 @@ clara setup         # Create the owner account, start, and optionally add a logi
 clara update        # Verify and install a signed release (--check, --rollback)
 clara adapter search|install|list|upgrade|verify|remove # Pull and manage harness adapters
 clara adapter install <kind> --from <path> # Install a checkout adapter build
+clara registry add|list|remove|check|enable|disable|set-priority # Manage registry sources
+clara install [<registry>/]<provider>/<section>/<product>[@<version>] # Install from the registry
 clara pair hub      # Print a browser pairing code
 clara service       # install|uninstall|status|print the per-user login service
 clara doctor|uninstall|version
@@ -116,9 +120,12 @@ clara pair [hub] # Print a browser pairing code
 clara pair adapter --harness <name> # Print an adapter pairing code
 clara rebuild       # Snapshot, rebuild, recover services, inspect, and verify health
 pnpm check:boundaries # Fail if a harness SDK escapes its adapter package
-pnpm adapters:build # Build host adapter artifacts and a local registry under dist/adapters
+pnpm adapters:build # Build host adapter artifacts under dist/adapters for a local dev registry
 pnpm adapters:release # Dispatch the release workflow for the latest commit and fetch the registry
-pnpm adapters:serve # Serve that registry on 127.0.0.1:8799 for the packaged command
+pnpm registry:build # Build the signed official registry tree from the latest releases
+pnpm registry:check # Verify the registry tree: hash chain, signatures, headers, legacy paths
+pnpm registry:dev   # Build and serve a local dev registry on 127.0.0.1:8799
+pnpm registry:deploy # Deploy the registry tree to Cloudflare Pages
 clara-adapter-claude install --pair <code> # Standalone Claude Code adapter install
 clara-adapter-pi install --pair <code> # Standalone Pi adapter install
 clara-adapter-opencode install --pair <code> [--mcp] # Standalone OpenCode adapter install
@@ -131,9 +138,6 @@ pnpm knip           # Unused files, exports, and dependencies
 pnpm check          # typecheck + lint + format:check + knip + test
 pnpm commitlint     # Lint the last commit message (also enforced on commit)
 pnpm deploy:web     # Pages deploy
-pnpm deploy:web:release # Generate or copy the release registry, then deploy
-pnpm release:registry # Rebuild the signed CLI and desktop registry
-pnpm release:check  # Check the registry against the latest releases
 pnpm deploy:relay   # Worker deploy
 pnpm desktop:dev    # Desktop window with the Vite desktop mode
 pnpm desktop:build  # Native installer for the host OS (needs Rust + WebView dev packages)
@@ -189,6 +193,13 @@ create a task worktree outside `../clara-worktrees` (override with
   machine; the hub never reads OpenCode's `service.json`, contacts the harness,
   or stores the harness password. It stores only the adapter identity,
   capability set, versions, and encrypted adapter credential.
+- Registry packages come from **sources**, not one adapter URL. `official` is
+  the hosted source; `dev` is a local development source. Every package is owned
+  by the `clara` provider except the provider-less core command. The CLI, hub,
+  and panel share `~/.config/clara/config.json`; the browser reads verified
+  adapter manifests and theme files through the hub and never contacts a source
+  directly. Do not add a legacy `/release`, `/adapters`, or web-app `/install`
+  path.
 - Session lists are scoped by Space and Project. A session record names
   `spaceID`, `projectID`, and `harnessProjectID`; `workspaceID` is gone. A
   harness can report `harnessProjectID: "global"`; always build links from the
@@ -335,31 +346,33 @@ is never published.
 
 ### Internal documentation
 
-| Before you touch…                     | Read                                                                           |
-| ------------------------------------- | ------------------------------------------------------------------------------ |
-| Writing or updating a feature spec    | [docs/features/GUIDE.md](docs/features/GUIDE.md)                               |
-| Clara vocabulary and naming rules     | [docs/glossary.md](docs/glossary.md)                                           |
-| Developer commands and worktrees      | [docs/development.md](docs/development.md)                                     |
-| Repository layout, modes, auth        | [docs/architecture/overview.md](docs/architecture/overview.md)                 |
-| Hub API, OpenAPI, read-only MCP       | [docs/architecture/api.md](docs/architecture/api.md)                           |
-| Relay Worker, DO, remote access       | [docs/architecture/relay.md](docs/architecture/relay.md)                       |
-| E2EE, device keys, envelopes          | [docs/architecture/e2ee.md](docs/architecture/e2ee.md)                         |
-| Harness protocol frames and transport | [docs/architecture/harness-protocol.md](docs/architecture/harness-protocol.md) |
-| What ships and what does not          | [docs/features/capabilities.md](docs/features/capabilities.md)                 |
-| Shared components and patterns        | [docs/ui.md](docs/ui.md)                                                       |
-| Connection, pairing, credentials      | [docs/features/connection.md](docs/features/connection.md)                     |
-| Hub executable, ports, lifecycle      | [docs/features/hub-service.md](docs/features/hub-service.md)                   |
-| Harness adapters and adapter install  | [docs/features/harness-adapters.md](docs/features/harness-adapters.md)         |
-| Hub panel, controls, network          | [docs/features/panel/index.md](docs/features/panel/index.md)                   |
-| Session panel, Git, terminal, plan    | [docs/features/session-panel.md](docs/features/session-panel.md)               |
-| Spaces, Projects, sessions, lifecycle | [docs/features/sessions/index.md](docs/features/sessions/index.md)             |
-| Messages, tools, approvals, composer  | [docs/features/chat/index.md](docs/features/chat/index.md)                     |
-| Engine, packages, runs, Lab           | [docs/features/orchestration/index.md](docs/features/orchestration/index.md)   |
-| Install, updates, offline caching     | [docs/features/install.md](docs/features/install.md)                           |
-| Desktop shell and native build        | [docs/features/desktop.md](docs/features/desktop.md)                           |
-| Inbox notifications and sounds        | [docs/features/notifications.md](docs/features/notifications.md)               |
-| Keyboard behavior                     | [docs/features/shortcuts.md](docs/features/shortcuts.md)                       |
-| Everything else                       | [docs/README.md](docs/README.md)                                               |
+| Before you touch…                      | Read                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------ |
+| Writing or updating a feature spec     | [docs/features/GUIDE.md](docs/features/GUIDE.md)                               |
+| Clara vocabulary and naming rules      | [docs/glossary.md](docs/glossary.md)                                           |
+| Developer commands and worktrees       | [docs/development.md](docs/development.md)                                     |
+| Repository layout, modes, auth         | [docs/architecture/overview.md](docs/architecture/overview.md)                 |
+| Hub API, OpenAPI, read-only MCP        | [docs/architecture/api.md](docs/architecture/api.md)                           |
+| Relay Worker, DO, remote access        | [docs/architecture/relay.md](docs/architecture/relay.md)                       |
+| Registry sources, packages, signatures | [docs/architecture/registry.md](docs/architecture/registry.md)                 |
+| E2EE, device keys, envelopes           | [docs/architecture/e2ee.md](docs/architecture/e2ee.md)                         |
+| Harness protocol frames and transport  | [docs/architecture/harness-protocol.md](docs/architecture/harness-protocol.md) |
+| What ships and what does not           | [docs/features/capabilities.md](docs/features/capabilities.md)                 |
+| Shared components and patterns         | [docs/ui.md](docs/ui.md)                                                       |
+| Connection, pairing, credentials       | [docs/features/connection.md](docs/features/connection.md)                     |
+| Hub executable, ports, lifecycle       | [docs/features/hub-service.md](docs/features/hub-service.md)                   |
+| Harness adapters and adapter install   | [docs/features/harness-adapters.md](docs/features/harness-adapters.md)         |
+| Registry sources, installs, themes     | [docs/features/registry.md](docs/features/registry.md)                         |
+| Hub panel, controls, network           | [docs/features/panel/index.md](docs/features/panel/index.md)                   |
+| Session panel, Git, terminal, plan     | [docs/features/session-panel.md](docs/features/session-panel.md)               |
+| Spaces, Projects, sessions, lifecycle  | [docs/features/sessions/index.md](docs/features/sessions/index.md)             |
+| Messages, tools, approvals, composer   | [docs/features/chat/index.md](docs/features/chat/index.md)                     |
+| Engine, packages, runs, Lab            | [docs/features/orchestration/index.md](docs/features/orchestration/index.md)   |
+| Install, updates, offline caching      | [docs/features/install.md](docs/features/install.md)                           |
+| Desktop shell and native build         | [docs/features/desktop.md](docs/features/desktop.md)                           |
+| Inbox notifications and sounds         | [docs/features/notifications.md](docs/features/notifications.md)               |
+| Keyboard behavior                      | [docs/features/shortcuts.md](docs/features/shortcuts.md)                       |
+| Everything else                        | [docs/README.md](docs/README.md)                                               |
 
 ## Definition of done
 

@@ -13,8 +13,8 @@ common controls in view and hides the detail rows that most people leave alone.
 1. Open **Settings** from the icon links at the bottom of the Space sidebar. It
    opens as a full-window surface: the Space sidebar and its banners are not
    shown, and the header's close button returns to chat.
-2. The page opens on **Appearance**, where your chat profile color and
-   character avatar sit above the light/dark/system mode and color theme.
+2. The page opens on **Appearance** with your profile, mode, and color theme.
+   **Browse themes** opens the registry gallery; **Import theme** adds a file.
 3. Use the sections to reach **Spaces** for the All Spaces list and a selected
    Space's detail, **Preferences** for session wording, the
    per-harness default agent, the auto-hide composer choice, and cost display,
@@ -72,6 +72,8 @@ common controls in view and hides the detail rows that most people leave alone.
     arrow to the list; `/spaces` redirects here, and `/s/:spaceId` opens the
     Space's start view. The settings button beside New session on the start view
     opens the selected Space's detail directly. See [spaces](sessions/spaces.md).
+11. **Appearance** hosts the registry theme gallery; it filters by source and
+    provider and imports a custom theme, including shadowed-aware rules. See [theme](theme.md).
 
 ## Edge cases
 
@@ -141,9 +143,8 @@ common controls in view and hides the detail rows that most people leave alone.
 - Sync categories and per-client preferences: `src/features/sync/`
 - Simplified sound patch: `simplifiedInboxSoundPatch` and
   `DEFAULT_SOUND_VOLUME` in `src/features/notifications/settings.ts`
-- Related: [theme](theme.md), [models](models.md),
-  [notifications](notifications.md), [sync](sync.md), [shortcuts](shortcuts.md),
-  [connection](connection.md), [install](install.md),
-  [capabilities](capabilities.md)
+- Theme card and gallery: `theme-card.tsx`, `theme-gallery-dialog.tsx`, `theme-gallery-card.tsx`, `src/features/theme/theme-gallery.ts`
+- Related: [theme](theme.md), [registry](registry.md), [models](models.md), [notifications](notifications.md),
+  [sync](sync.md), [shortcuts](shortcuts.md), [connection](connection.md), [install](install.md), [capabilities](capabilities.md)
 
 </details>

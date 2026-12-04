@@ -4,23 +4,28 @@
 
 Clara chooses a color theme independently from light, dark, or system mode. It
 ships Default, Solarized, Tokyo Night, Gruvbox, Nord, Rose Pine, Catppuccin, and
-Clara, and people can add a theme from a JSON file or pasted document. Imported
-themes are data, not CSS: only allowlisted color tokens are accepted, so a theme
-can recolor the app but cannot inject a stylesheet.
+Clara, and people can add a theme from a JSON file, a pasted document, or the
+registry gallery. Imported themes are data, not CSS: only allowlisted color
+tokens are accepted, so a theme can recolor the app but cannot inject a
+stylesheet.
 
 ## User flow
 
 1. Open **Settings → Appearance** and choose **Light**, **Dark**, or **System**.
 2. Pick a palette from the swatch grid.
-3. Choose **Import theme**, then upload a `.json` file or paste the JSON. The
+3. Choose **Browse themes** to open the registry gallery. Filter by source or
+   provider, preview a theme's light and dark variants, and choose **Import
+   theme**. The file is fetched through the hub, checked against the registry
+   hash chain, validated as theme data, and stored as a custom theme.
+4. Choose **Import theme**, then upload a `.json` file or paste the JSON. The
    dialog reports problems while typing and previews the light and dark result
    once the document is valid.
-4. Press **Add theme**; Clara stores it, selects it, and applies it immediately.
-5. Remove a custom theme with its bin button. Removing the active theme falls
+5. Press **Add theme**; Clara stores it, selects it, and applies it immediately.
+6. Remove a custom theme with its bin button. Removing the active theme falls
    back to Default.
-6. Reload Clara or return later; the selected palette and custom list are
+7. Reload Clara or return later; the selected palette and custom list are
    restored. `ctrl+x` then `t` toggles light and dark without changing palette.
-7. With **Theme** sync on, the custom list, selection, and your chat profile
+8. With **Theme** sync on, the custom list, selection, and your chat profile
    color and avatar appear on the other paired devices; see [sync](sync.md).
 
 ## Core business rules
@@ -49,11 +54,24 @@ can recolor the app but cannot inject a stylesheet.
    stored in `clara.userProfile` and ride the same category. Applying sets
    allowlisted custom properties inline on the document root; a mode observer
    swaps variants when `.dark` changes.
+6. **Registry themes are data too.** The gallery reads the verified catalog from
+   the hub, never from a registry source directly. A shadowed theme is shown but
+   cannot be imported. An unsigned theme can be imported, but the card warns that
+   the hub verified the hash chain and not a signature. Importing reuses the
+   custom-theme schema, id allocation, and limits.
 
 ## Edge cases
 
 - **Invalid JSON or unknown token** — the dialog lists the failing paths and
   nothing is stored.
+- **Registry theme shadowed** — a higher-priority source wins that coordinate;
+  the gallery says so and disables **Import theme**. Raise the source's priority
+  or remove the other source to import it.
+- **Registry theme invalid** — the card shows the failing paths and nothing is
+  stored.
+- **Registry gallery empty or unreachable** — the gallery says no verified theme
+  is available and points at the hub panel's **Registry sources**. Import a file
+  instead when the hub cannot be reached.
 - **CSS injection or unsupported color** — values with declaration syntax,
   remote resources, unsupported references, or a color the browser rejects are
   refused before storage.
@@ -97,30 +115,18 @@ can recolor the app but cannot inject a stylesheet.
 
 - Route: `/settings`; card: `src/components/settings/theme-card.tsx`; import
   dialog and preview: `custom-theme-dialog.tsx`, `use-theme-import.ts`,
-  `theme-preview.tsx`
+  `theme-preview.tsx`; gallery: `theme-gallery-dialog.tsx`,
+  `theme-gallery-card.tsx`, and `src/features/theme/theme-gallery.ts`
+- Registry gallery data: the hub serves `GET /v1/themes` and
+  `GET /v1/themes/:registryId/:provider/:product/:version/:file`; the browser
+  reads them through `@clara/api-client`, never from a source URL. See
+  [registry](../architecture/registry.md).
 - Store and selection: `src/features/theme/color-theme.ts`; schema and tokens:
   `packages/theme/src/schema.ts`, `packages/theme/src/tokens.ts`; catalog:
   `packages/theme/src/themes.json` and `catalog.ts`
-- Import document:
-
-  ```json
-  {
-    "schemaVersion": 1,
-    "name": "My theme",
-    "light": {
-      "background": "#fff",
-      "foreground": "#111",
-      "primary": "#05f",
-      "primary-foreground": "#fff"
-    },
-    "dark": {
-      "background": "#000",
-      "foreground": "#eee",
-      "primary": "#3af",
-      "primary-foreground": "#000"
-    }
-  }
-  ```
+- Import document: `{ schemaVersion: 1, name, light, dark }`; both maps require
+  `background`, `foreground`, `primary`, and `primary-foreground`. The guide's
+  Settings page has a full example.
 
 - Stored catalog: `{ "version": 1, "themes": [{ "id": "custom-…", "name", "light", "dark" }] }`
 - Storage keys: `clara.theme` (mode), `clara.colorTheme` (palette id),
@@ -138,6 +144,6 @@ can recolor the app but cannot inject a stylesheet.
 - Clara is the house palette from orchid `#e066ff`, turquoise `#00ced1`, aqua
   `#7ffffd`, and medium purple `#9370db`, over logo navy `#101f3b`
 - Related: [sync](sync.md), [settings](settings.md), [shortcuts](shortcuts.md),
-  [capabilities](capabilities.md)
+  [registry](../features/registry.md), [capabilities](capabilities.md)
 
 </details>
