@@ -26,19 +26,19 @@ than fake prompts.
    a message and no answers, Send skips the form and then sends the message; with
    both, the message is admitted first and the form is answered after it. The
    secondary **Skip** button cancels the selected form without sending.
-6. Submitted answers land in the thread as a **User** row with a **Questions**
+6. Submitted answers land in the thread as a **You** row with a **Questions**
    chip and an **Answered N questions.** preview, derived from the completed
    question tool, so the summary survives a reload.
 7. When a Plan run ends with a final reply, the composer tab carries a request
    badge and the send menu offers **Start work**. With an empty editor, Start
    work switches to the working agent and sends a short synthetic handoff; the
-   thread shows a **User** row with a **Confirmation** chip and **Confirmed. Start
+   thread shows a **You** row with a **Confirmation** chip and **Confirmed. Start
    Work**. With text in the editor, Start work sends that text as the first Build
    prompt instead. Send leaves the agent on Plan and delivers the text as an
    adjustment.
 8. On a session with a saved draft, the queued message appears in the thread with
    a Start card above it. **Start** sends a short synthetic approval, delivers
-   the draft, and begins the run; the handoff appears as a **User** row with a
+   the draft, and begins the run; the handoff appears as a **You** row with a
    **Confirmation** chip and **Confirmed. Start saved draft.**
 
 ## Core business rules

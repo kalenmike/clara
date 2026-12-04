@@ -74,6 +74,11 @@ follow, so it follows your system's light or dark setting.
 The panel and lab use the same controls as the main client, so buttons, fields,
 cards, and dialogs look and behave the same across surfaces.
 
+Your chat profile sits at the top of Appearance. Pick a color and one of five
+character avatars: Astronaut, Robot, Fox, Cat, or Owl. **Theme color** follows
+the selected palette; a custom color applies to your avatar only. The choice is
+stored on this device and travels with **Theme** in **Settings → Sync**.
+
 ## Projects
 
 **Projects** lists every non-empty project, with its workspace summary, last
@@ -110,10 +115,10 @@ test alerts. See [Notifications](notifications.md).
 
 ## Sync
 
-When the hub allows it, Sync shows per-category switches for Theme, Preferences,
-Models, Notifications, Project, and Inbox monitor. Each device stores its own
-choices. Enabling a category can pull the hub's value and fill missing keys from
-this device.
+When the hub allows it, Sync shows per-category switches for Theme (including
+your chat profile color and avatar), Preferences, Models, Notifications,
+Project, and Inbox monitor. Each device stores its own choices. Enabling a
+category can pull the hub's value and fill missing keys from this device.
 
 A separate **Single setting** section shares **Orchestrator mode** on its own. It
 is not part of any category: enabling it shares only the choice to use the
