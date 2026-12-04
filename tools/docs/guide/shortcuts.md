@@ -17,7 +17,7 @@ next key.
 | Key     | Action                                          |
 | ------- | ----------------------------------------------- |
 | `n`     | New session and focus its composer tab          |
-| `l`     | Project session list                            |
+| `l`     | Space session list                              |
 | `s`     | Toggle the right panel on the tab you used last |
 | `f`     | Open the Files dock on its tree                 |
 | `g`     | Open the Files dock on its Git view             |

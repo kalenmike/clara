@@ -1,6 +1,6 @@
 ---
 title: Understand the screen
-description: The vocabulary Clara uses for hubs, projects, sessions, and agents.
+description: The vocabulary Clara uses for hubs, Spaces, Projects, sessions, and agents.
 sidebar_position: 2
 ---
 
@@ -18,20 +18,21 @@ own. These are the ones you will see most often.
 | **Hub panel**   | The authenticated dashboard on the hub machine. The host uses it to add a harness and manage devices. You normally never open it.            |
 | **Harness**     | The agent runtime Clara connects to. Several can be paired; the active one is the default when a screen does not name a harness.             |
 | **Adapter**     | The small process on the harness machine that connects it to the hub. It holds the harness credentials.                                      |
-| **Project**     | A container for your work. It holds workspaces, so one project can span harnesses and machines.                                              |
-| **Workspace**   | A directory on one harness that a project can run work in. A project can have several workspaces.                                            |
+| **Space**       | A container for your work. It holds Projects, so one Space can span harnesses and machines.                                                  |
+| **Project**     | One directory or repository. A Project groups the Locations that reach it, so the same directory can run on several harnesses.               |
+| **Location**    | One harness binding under a Project: a harness plus the directory it runs in. A Project can have several Locations.                          |
 | **Session**     | One conversation with an agent. The interface calls it a **Brief** by default.                                                               |
 | **Agent**       | The LLM worker or agent definition that produces a reply. This never means the hub.                                                          |
 | **Model**       | The LLM a session uses, with an optional variant.                                                                                            |
 | **Relay**       | The Cloudflare service that lets a browser or adapter reach a hub that is not publicly reachable. It only forwards encrypted frames.         |
 | **Device**      | A browser or installed app that has paired with the hub. Each device has its own revocable key.                                              |
 
-A **project** is yours; a **workspace** is a directory on one harness. Add a
-workspace for each folder a project should reach, and Clara keeps the work
-together even when the folders live on different machines. There is no global
-default harness: every session runs on the harness that owns its workspace.
-Settings shows every paired harness so you can configure their models and agents
-independently.
+A **Space** is yours. Add a **Project** for each directory Clara should reach,
+and Clara keeps the work together even when the folders live on different
+machines. A Project's **Location** records which harness runs that directory. There
+is no global default harness: every session runs on the harness that owns its
+Location. Settings shows every paired harness so you can configure their models
+and agents independently.
 
 ## The mailbox
 
@@ -71,7 +72,7 @@ only how long ago the session changed.
   **Retry** button when the connection drops. On a phone it sits beside the logo
   in the navigation drawer.
 - **Activity**, **Panel**, **Lab** (desktop only), and **Settings** are icon
-  links at the bottom of the sidebar. They open full-window without the project
+  links at the bottom of the sidebar. They open full-window without the Space
   sidebar, and the header's close button returns to chat.
 - The thread renders prompts and replies as Markdown. Each message has a sender,
   a timestamp, and a fold control.
@@ -99,6 +100,6 @@ person.
 
 ## Next steps
 
-- [Projects and sessions](projects-and-sessions.md)
+- [Spaces and sessions](spaces-and-sessions.md)
 - [Chat and approvals](chat.md)
 - [Security and privacy](security.md)

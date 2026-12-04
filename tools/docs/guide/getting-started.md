@@ -33,14 +33,14 @@ If you are hosting Clara yourself, start with
 3. Scan the QR code, open the link, or paste the code.
 4. Clara checks the code, enrolls this browser, and stores a device key in the
    browser. The key never leaves the device.
-5. Clara opens your last project, or the first project the server returns.
+5. Clara opens your last Space, or the first Space the server returns.
 
 The full flow, including local and relay pairings, is in
 [Connect a device](connect.md).
 
 ## Start a session
 
-1. Pick a project in the sidebar. Clara remembers the last one.
+1. Pick a Space in the sidebar. Clara remembers the last one.
 2. Choose **New session** and type a prompt.
 3. Press Enter to send. The reply streams into the thread.
 4. When the agent stops, type in the composer to continue, or choose **Done**
@@ -65,7 +65,7 @@ service you run separately.
 
 ## Next steps
 
-- [Understand the screen](concepts.md) — projects, sessions, and the mailbox.
+- [Understand the screen](concepts.md) — Spaces, Projects, sessions, and the mailbox.
 - [Connect a device](connect.md) — pairing, relay, and device management.
 - [Chat and approvals](chat.md) — steer a run and answer permission prompts.
 - [Troubleshooting](troubleshooting.md) — if a code or connection fails.
