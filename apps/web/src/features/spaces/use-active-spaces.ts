@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import type { ClaraSpace } from '@clara/api-contract'
-import { pruneActiveSpaces, toggleActiveSpace } from '@/features/spaces/active-spaces'
+import {
+  moveActiveSpace,
+  pruneActiveSpaces,
+  toggleActiveSpace,
+} from '@/features/spaces/active-spaces'
 import {
   getActiveSpaces,
   setActiveSpaces,
@@ -31,5 +35,9 @@ export function useActiveSpaces(
     [activeSpaceID]
   )
 
-  return { spaceIDs, toggle }
+  const move = useCallback((spaceID: string, targetIndex: number) => {
+    setActiveSpaces(moveActiveSpace(getActiveSpaces(), spaceID, targetIndex))
+  }, [])
+
+  return { spaceIDs, toggle, move }
 }

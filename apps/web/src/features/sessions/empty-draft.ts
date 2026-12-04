@@ -1,4 +1,9 @@
-import type { ClaraSession, ClaraSessionActiveOutput } from '@clara/api-contract'
+import type {
+  ClaraProjectLocation,
+  ClaraSession,
+  ClaraSessionActiveOutput,
+} from '@clara/api-contract'
+import { sessionLocation } from '@/features/projects/project-locations'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
 import type { ClaraClient } from '@clara/sdk'
@@ -73,6 +78,19 @@ export async function discardEmptyDraft(
   } catch {
     return 'failed'
   }
+}
+
+/**
+ * Sessions whose empty draft may be reused for a New action in the target
+ * location. The recorded Clara project decides membership; when an older
+ * session has none, its harness and directory must still resolve to the target.
+ * Filtering before the reuse check keeps New inside the selected project.
+ */
+export function selectDraftScopeSessions(
+  sessions: readonly ClaraSession[],
+  target: ClaraProjectLocation
+): ClaraSession[] {
+  return sessions.filter((session) => sessionLocation(session, [target]) !== undefined)
 }
 
 /**
