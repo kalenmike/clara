@@ -33,12 +33,17 @@ import {
   claraVcsStatusOutputSchema,
   claraWorktreeSchema,
 } from '@clara/api-contract'
+import {
+  normalizeHarnessLocation,
+  normalizeHarnessSession,
+  normalizeHarnessSessionsResponse,
+} from '../harness/payload-compat.ts'
 import { ApiRequestError, type ApiDependencies } from './context.ts'
 import { forwardResultTo, type ForwardRequest } from './harness.ts'
 
-function parser<T>(schema: z.ZodType<T>, label: string) {
+function parser<T>(schema: z.ZodType<T>, label: string, normalize?: (value: unknown) => unknown) {
   return (value: unknown): T => {
-    const result = schema.safeParse(value)
+    const result = schema.safeParse(normalize ? normalize(value) : value)
     if (!result.success) {
       throw new ApiRequestError(
         502,
@@ -57,8 +62,12 @@ export const parseHarnessProjects = parser(
   z.array(claraHarnessProjectSchema),
   'harness project list'
 )
-export const parseClaraSession = parser(claraSessionSchema, 'session')
-export const parseClaraSessions = parser(claraSessionsResponseSchema, 'session list')
+export const parseClaraSession = parser(claraSessionSchema, 'session', normalizeHarnessSession)
+export const parseClaraSessions = parser(
+  claraSessionsResponseSchema,
+  'session list',
+  normalizeHarnessSessionsResponse
+)
 export const parseClaraSessionMessage = parser(claraSessionMessageSchema, 'message')
 export const parseClaraSessionMessages = parser(z.array(claraSessionMessageSchema), 'message list')
 export const parseClaraSessionMessagesResponse = parser(
@@ -96,7 +105,7 @@ export const parseClaraReferenceList = parser(claraReferenceListOutputSchema, 'r
 export const parseClaraFiles = parser(claraFileFindOutputSchema, 'file matches')
 export const parseClaraFileList = parser(claraFileListOutputSchema, 'file list')
 export const parseClaraFileRead = parser(claraFileReadOutputSchema, 'file contents')
-export const parseClaraLocation = parser(claraLocationSchema, 'location')
+export const parseClaraLocation = parser(claraLocationSchema, 'location', normalizeHarnessLocation)
 export const parseClaraServerInfo = parser(claraServerInfoSchema, 'server information')
 export const parseClaraVcs = parser(claraVcsGetOutputSchema, 'VCS information')
 export const parseClaraVcsBase = parser(claraVcsBaseOutputSchema, 'VCS base')
