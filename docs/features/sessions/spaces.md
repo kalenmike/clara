@@ -1,6 +1,6 @@
 ---
 title: Spaces and projects
-description: Manage Clara Spaces, their Projects and Locations, and Project settings.
+description: Manage Clara Spaces, their Projects and Locations, and Space settings.
 sidebar_position: 3
 ---
 
@@ -9,9 +9,10 @@ sidebar_position: 3
 ## Summary
 
 A Clara Space is the container the sidebar and session list work in. People
-create Spaces, add Projects, and manage the Space's name and icon plus each
-Project's name, icon, color, and startup script. The Space selector keeps up to
-five Spaces, and Settings → Spaces carries the All Spaces list and detail.
+create Spaces, add Projects, and manage the Space's name, icon, avatar color, and
+startup script; a Project carries its directory, label, and Locations. The Space
+selector keeps up to five Spaces, and Settings → Spaces carries the All Spaces
+list and detail.
 
 Spaces are containers, not directories: a Space groups Projects, each Project is
 one directory or repository, and each Location is one `(harness, directory)`
@@ -45,9 +46,9 @@ owns the scoping rules.
    folder name, a VCS chip, the full path, the machine host, and a harness mark
    for each Location. The section syncs every Project and Location; a row removes
    one Location, and removing the last Location removes the Project.
-7. Space settings (icon, avatar color) sit in the first card; each Project
-   carries its own name, icon, avatar color, and startup script. The detail has
-   no session list or new-session button; the sidebar has both.
+7. Space settings (icon, avatar color, startup script) sit in the first card;
+   each Project row shows its label, directory, and Locations. The detail has no
+   session list or new-session button; the sidebar has both.
 
 ## Core business rules
 
@@ -58,9 +59,10 @@ owns the scoping rules.
 2. Spaces with zero total sessions are hidden from the selector and the Spaces
    tab by default; a selected Space stays when it becomes empty. The header
    filter reveals empty and archived Spaces and saves the choice on the device.
-3. Space and Project names, icons, and startup scripts are stored in Clara and
-   shared by every connected client. A Space created in Clara can exist before
-   any Project, and harness project lists never create Clara Spaces or Projects.
+3. Space names, icons, avatar colors, and startup scripts are stored in Clara and
+   shared by every connected client. A Project's label and directory are stored
+   with the Project. A Space created in Clara can exist before any Project, and
+   harness project lists never create Clara Spaces or Projects.
 4. A Project can be added while its harness is offline. Clara stores the
    directory as an unresolved Location, shows it, and links it through the
    harness location on the next sync. Sync also stores the harness snapshot used
@@ -74,16 +76,19 @@ owns the scoping rules.
    unsupported harness never blocks the Clara-side change. **Remove from Clara**
    deletes only the Space, its Projects, and their Locations, leaving harness
    data untouched.
-7. Project settings are Clara metadata. The custom icon is a 128×128 PNG data
-   URL, the avatar uses one of six colors, and the startup command is stored in
-   Clara. Clara merges the harness-discovered favicon from the Location
-   snapshot: a custom image wins, then the selected color, then the favicon.
+7. Space settings are Clara metadata. The custom icon is a 128×128 PNG data URL,
+   the avatar uses one of six colors, and the startup command is stored on the
+   Space. Clara merges the harness-discovered favicon from the Location snapshot:
+   a custom image wins, then the selected color, then the favicon. A Project's
+   label is set when adding the Project or Location; the API supports updating it
+   but the web UI does not expose an inline Project rename.
 8. Session counts combine every harness and split on the archived timestamp. The
    statistics request is capped and shows `+` at the cap. A Space with an offline
    harness keeps partial counts and stays visible with a partial marker;
    **Counts unavailable** appears only when the whole lookup fails.
-9. The harness runs the Location startup script after it creates a new worktree.
-   Clara does not create worktrees, so New session does not run it.
+9. The Location's harness runs the Space startup script after it creates a new
+   worktree for that Location. Clara does not create worktrees, so New session
+   does not run it.
 
 ## Edge cases
 
@@ -107,15 +112,9 @@ owns the scoping rules.
 
 ## Out of scope
 
-- Clara-hosted Project images beyond the icon override, or arbitrary avatar colors
-- Running the Location startup script from Clara
-- Creating, switching, or removing worktrees
+- Clara-hosted Space images beyond the icon override, or arbitrary avatar colors
+- Running the Space startup script from Clara, or creating, switching, or removing worktrees
 - Moving sessions between Projects or Spaces
-
-## Known gaps
-
-- The Location startup script is not run by New session because Clara does not
-  create worktrees.
 
 ## Technical appendix
 
@@ -123,8 +122,8 @@ owns the scoping rules.
 <summary>Routes, data, and references</summary>
 
 - Routes: see the [routing table](../../architecture/overview.md#routing);
-  `/spaces` redirects into Settings → Spaces, `/s/:spaceId` opens the Space
-  start view, and `/settings/spaces/:spaceId` opens its detail.
+  `/spaces` redirects to Settings → Spaces, `/s/:spaceId` is the start view, and
+  `/settings/spaces/:spaceId` is the detail.
 - Spaces: `client.space.list()` returns Clara containers sorted by
   `last_active_at`; `client.space.create({ name })` creates one without a
   Project, and `client.space.available` lists importable harness projects.
@@ -136,15 +135,16 @@ owns the scoping rules.
   `client.space.sync({ spaceID })` resolves unresolved Locations.
 - Space actions: `client.space.archive`, `unarchive`, and `remove({ mode })`
   return per-harness results; `mode: 'disconnect'` removes only Clara state.
-- Update: `client.space.update({ spaceID, name?, icon?, commands?, startupScript? })`
-  and `client.space.project.update` with the same fields for one Project.
+- Update: `client.space.update({ spaceID, name?, icon?, commands?, startupScript?, defaultProjectID? })`
+  sets container metadata; `client.space.project.update({ spaceID, projectID, name?, defaultLocationID? })`
+  sets a Project label or default Location, and `client.space.project.location.update(...)`
+  updates one Location. The web UI exposes Space settings, not an inline Project rename.
 - Icon: 128×128 PNG data URL, inputs over 5 MB or results over 256 KB rejected,
   colors `pink`, `mint`, `orange`, `purple`, `cyan`, and `lime`; startup command
   capped at 4,096 characters.
 - Statistics: `client.session.list({ space, limit: 1000 })` counted by
   `time.archived`; `harnesses[]` marks partial counts. Empty Space filter:
   `clara.showEmptySpaces` in local storage.
-- Page: `PageShell` with the Space overview, Project rows, Project settings, and Space metadata cards.
-- Related: [sessions](index.md), [activity](activity.md), [connection](../connection.md).
+- Page: `PageShell` with the Space overview, Project rows, Space settings, and metadata; related: [sessions](index.md), [activity](activity.md), [connection](../connection.md).
 
 </details>
