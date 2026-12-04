@@ -1,4 +1,4 @@
-/** The harness recommends 128×128 for project icons. */
+/** The harness recommends 128×128 for space icons. */
 export const SPACE_ICON_SIZE = 128
 export const SPACE_ICON_MAX_INPUT_BYTES = 5 * 1024 * 1024
 export const SPACE_ICON_MAX_DATA_URL_LENGTH = 256 * 1024
@@ -36,7 +36,7 @@ export function isSpaceIconFile(file: File): boolean {
 /**
  * Resize a chosen image to the harness's recommended 128×128 PNG and return it as
  * a data URL. The result is stored in `icon.override`, which is exactly where
- * the harness stores a custom project icon.
+ * the harness stores a custom space icon.
  */
 export async function spaceIconDataURL(file: File): Promise<string> {
   if (!isSpaceIconFile(file)) {

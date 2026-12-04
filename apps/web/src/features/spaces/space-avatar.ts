@@ -1,7 +1,7 @@
 import type { ClaraSpace } from '@clara/api-contract'
 import { spaceLabel } from '@/features/spaces/space-list'
 
-/** The palette keys the harness accepts for a generated project avatar. */
+/** The palette keys the harness accepts for a generated space avatar. */
 export const SPACE_AVATAR_COLORS = ['pink', 'mint', 'orange', 'purple', 'cyan', 'lime'] as const
 
 export type SpaceAvatarColor = (typeof SPACE_AVATAR_COLORS)[number]
@@ -33,8 +33,8 @@ function imageSource(value: string | undefined): string | null {
 
 /**
  * Mirror the harness's precedence: a custom image wins, then an explicit palette
- * color, then the favicon the server discovered in the project. A color
- * intentionally hides the discovered favicon until the color is cleared.
+ * color, then the favicon the server discovered in the Space's Locations. A
+ * color intentionally hides the discovered favicon until the color is cleared.
  */
 export function spaceAvatarSource(project: ClaraSpace): SpaceAvatarSource {
   const override = imageSource(project.icon?.override)
@@ -50,7 +50,7 @@ export function spaceAvatarSource(project: ClaraSpace): SpaceAvatarSource {
   return { kind: 'default' }
 }
 
-/** The first character of the project label, used by color avatars. */
+/** The first character of the Space label, used by color avatars. */
 export function spaceInitial(project: ClaraSpace): string {
   const label = spaceLabel(project)
   return Array.from(label)[0]?.toUpperCase() ?? '?'
