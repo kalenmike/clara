@@ -33,6 +33,14 @@ describe('Markdown code blocks', () => {
   })
 })
 
+describe('Markdown tables', () => {
+  it('wraps a table in a scroll container and keeps selection metadata', () => {
+    const html = render('| a | b |\n| - | - |\n| 1 | 2 |')
+    expect(html).toMatch(/<div class="markdown-table"[^>]*><table/)
+    expect(html).toContain('data-md-tag="table"')
+  })
+})
+
 describe('Markdown line breaks', () => {
   it('keeps single newlines soft by default', () => {
     const html = render('first line\nsecond line')
