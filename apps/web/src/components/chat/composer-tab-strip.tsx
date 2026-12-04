@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { SessionStatusIcon } from '@/components/sessions/session-status-icon'
 import { Button } from '@clara/ui/components/button'
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@clara/ui/components/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
 import type { ComposerMode } from '@/features/chat/composer-session'
@@ -21,6 +22,7 @@ import { ChatToolsSlot, MessageNavSlot } from '@/features/chat/composer-header-s
 import { useSessionForms } from '@/features/chat/use-forms'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { useSession } from '@/features/sessions/use-sessions'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@clara/ui/lib/utils'
 
 export function ComposerTabStrip({
@@ -54,6 +56,7 @@ export function ComposerTabStrip({
 }) {
   const fullscreen = mode === 'maximized'
   const minimized = mode === 'minimized'
+  const isDesktop = useMediaQuery('(min-width: 768px)')
 
   return (
     <div
@@ -62,23 +65,34 @@ export function ComposerTabStrip({
         mode !== 'maximized' && 'border-t'
       )}
     >
-      <div
-        role="tablist"
-        aria-label="Open composer sessions"
-        className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {tabs.map((tab) => (
-          <ComposerTabButton
-            key={tab.sessionID}
-            tab={tab}
-            current={tab.sessionID === currentSessionID}
-            selected={tab.sessionID === selectedSessionID}
-            planReady={tab.sessionID === selectedSessionID && selectedPlanReady}
-            onSelect={onSelect}
-            onClose={onClose}
-          />
-        ))}
-      </div>
+      {isDesktop ? (
+        <div
+          role="tablist"
+          aria-label="Open composer sessions"
+          className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {tabs.map((tab) => (
+            <ComposerTabButton
+              key={tab.sessionID}
+              tab={tab}
+              current={tab.sessionID === currentSessionID}
+              selected={tab.sessionID === selectedSessionID}
+              planReady={tab.sessionID === selectedSessionID && selectedPlanReady}
+              onSelect={onSelect}
+              onClose={onClose}
+            />
+          ))}
+        </div>
+      ) : (
+        <ComposerTabSelector
+          tabs={tabs}
+          currentSessionID={currentSessionID}
+          selectedSessionID={selectedSessionID}
+          selectedPlanReady={selectedPlanReady}
+          onSelect={onSelect}
+          onClose={onClose}
+        />
+      )}
 
       <div className="flex shrink-0 items-center gap-0.5 border-l px-1.5 py-1">
         {!fullscreen && (
@@ -154,6 +168,130 @@ export function ComposerTabStrip({
   )
 }
 
+function useComposerTabMeta(tab: ComposerTab, planReady: boolean) {
+  const { lowerSingular } = useSessionWording()
+  const session = useSession(tab.sessionID).data
+  const status = useComposerTabStatus(session)
+  const unread = session ? isSessionUnread(session) : false
+  const formsQuery = useSessionForms(tab.sessionID)
+  const forms = formsQuery.data ?? []
+  const requestCount = forms.length + (planReady ? 1 : 0)
+  const title = composerSessionTitle(session?.title, lowerSingular)
+  return { title, status, unread, requestCount }
+}
+
+function ComposerTabRequestBadge({ count }: { count: number }) {
+  if (count === 0) return null
+
+  return (
+    <span
+      className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-sky-500 px-1 text-[10px] font-semibold text-white"
+      title={count === 1 ? '1 request waiting' : `${count} requests waiting`}
+    >
+      {count > 9 ? '9+' : count}
+    </span>
+  )
+}
+
+function ComposerTabLabel({
+  meta,
+  className,
+}: {
+  meta: ReturnType<typeof useComposerTabMeta>
+  className?: string
+}) {
+  return (
+    <span className={cn('flex min-w-0 items-center gap-1.5', className)}>
+      <SessionStatusIcon status={meta.status} unread={meta.unread} />
+      <span className="min-w-0 truncate text-xs font-medium">{meta.title}</span>
+      <ComposerTabRequestBadge count={meta.requestCount} />
+    </span>
+  )
+}
+
+function ComposerTabSelector({
+  tabs,
+  currentSessionID,
+  selectedSessionID,
+  selectedPlanReady,
+  onSelect,
+  onClose,
+}: {
+  tabs: readonly ComposerTab[]
+  currentSessionID: string | undefined
+  selectedSessionID: string | null
+  selectedPlanReady: boolean
+  onSelect: (sessionID: string) => void
+  onClose: (sessionID: string) => void
+}) {
+  const navigate = useNavigate()
+  const selectedTab = tabs.find((tab) => tab.sessionID === selectedSessionID) ?? tabs[0]
+  const meta = useComposerTabMeta(
+    selectedTab ?? { sessionID: '' },
+    selectedTab?.sessionID === selectedSessionID && selectedPlanReady
+  )
+  const current = selectedTab?.sessionID === currentSessionID
+  const returnPath = selectedTab ? composerReturnPath(selectedTab) : null
+
+  if (!selectedTab) return <div className="min-w-0 flex-1" />
+
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-0.5 px-1 py-1">
+      <Select value={selectedTab.sessionID} onValueChange={(sessionID) => onSelect(sessionID)}>
+        <SelectTrigger
+          size="sm"
+          aria-label="Open composer sessions"
+          className="h-10 min-w-0 flex-1 justify-between border-border bg-background px-2 text-xs"
+        >
+          <ComposerTabLabel meta={meta} className="min-w-0 flex-1" />
+        </SelectTrigger>
+        <SelectContent position="popper" align="start" className="w-72 max-w-[calc(100vw-2rem)]">
+          {tabs.map((tab) => (
+            <ComposerTabOption
+              key={tab.sessionID}
+              tab={tab}
+              planReady={tab.sessionID === selectedSessionID && selectedPlanReady}
+            />
+          ))}
+        </SelectContent>
+      </Select>
+
+      {!current && (
+        <>
+          {returnPath && (
+            <button
+              type="button"
+              onClick={() => navigate(returnPath)}
+              className="shrink-0 rounded-md p-2 text-muted-foreground outline-none hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={`Go to ${meta.title}`}
+            >
+              <CornerUpLeft className="size-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onClose(selectedTab.sessionID)}
+            className="shrink-0 rounded-md p-2 text-muted-foreground outline-none hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={`Close ${meta.title}`}
+          >
+            <X className="size-4" />
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
+function ComposerTabOption({ tab, planReady }: { tab: ComposerTab; planReady: boolean }) {
+  const meta = useComposerTabMeta(tab, planReady)
+
+  return (
+    <SelectItem value={tab.sessionID} className="py-2">
+      <ComposerTabLabel meta={meta} />
+    </SelectItem>
+  )
+}
+
 function ComposerTabButton({
   tab,
   current,
@@ -170,14 +308,7 @@ function ComposerTabButton({
   onClose: (sessionID: string) => void
 }) {
   const navigate = useNavigate()
-  const { lowerSingular } = useSessionWording()
-  const session = useSession(tab.sessionID).data
-  const status = useComposerTabStatus(session)
-  const unread = session ? isSessionUnread(session) : false
-  const formsQuery = useSessionForms(tab.sessionID)
-  const forms = formsQuery.data ?? []
-  const requestCount = forms.length + (planReady ? 1 : 0)
-  const title = composerSessionTitle(session?.title, lowerSingular)
+  const { title, status, unread, requestCount } = useComposerTabMeta(tab, planReady)
   const returnPath = composerReturnPath(tab)
 
   return (
@@ -201,14 +332,7 @@ function ComposerTabButton({
       >
         <SessionStatusIcon status={status} unread={unread} />
         <span className="min-w-0 truncate text-xs font-medium">{title}</span>
-        {requestCount > 0 && (
-          <span
-            className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-sky-500 px-1 text-[10px] font-semibold text-white"
-            title={requestCount === 1 ? '1 request waiting' : `${requestCount} requests waiting`}
-          >
-            {requestCount > 9 ? '9+' : requestCount}
-          </span>
-        )}
+        <ComposerTabRequestBadge count={requestCount} />
       </button>
 
       {!current && (
