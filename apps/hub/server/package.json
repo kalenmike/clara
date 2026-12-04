@@ -28,6 +28,7 @@
     "@clara/adapter-install": "workspace:*",
     "@clara/api-contract": "workspace:*",
     "@clara/crypto": "workspace:*",
+    "@clara/registry": "workspace:*",
     "@clara/runtime-state": "workspace:*",
     "@clara/service-control": "workspace:*",
     "@clara/shared-types": "workspace:*",
