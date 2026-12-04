@@ -4,13 +4,18 @@ import {
   filterVisibleProjects,
   projectLabel,
   projectRecency,
+  projectWorkspaceSummary,
   sortProjectsByRecency,
 } from './project-list'
 
-function makeWorkspace(id: string, directory: string): ClaraProject['workspaces'][number] {
+function makeWorkspace(
+  id: string,
+  directory: string,
+  harnessID = 'harness-1'
+): ClaraProject['workspaces'][number] {
   return {
     id,
-    harnessID: 'harness-1',
+    harnessID,
     harnessKind: 'test',
     harnessLabel: 'Test harness',
     online: true,
@@ -63,6 +68,34 @@ describe('projectLabel', () => {
     project.defaultWorkspaceID = 'workspace-2'
 
     expect(projectLabel(project)).toBe('clara')
+  })
+})
+
+describe('projectWorkspaceSummary', () => {
+  it('counts unique directories and harnesses', () => {
+    const single = makeProject({ id: 'single', canonical: '/work/app', active: 1 })
+    expect(projectWorkspaceSummary(single)).toBe('Test harness · /work/app')
+
+    const shared = makeProject({ id: 'shared', canonical: '/work/app', active: 1 })
+    shared.workspaces = [
+      makeWorkspace('app-1', '/work/app', 'harness-a'),
+      makeWorkspace('app-2', '/work/app', 'harness-b'),
+    ]
+    expect(projectWorkspaceSummary(shared)).toBe('1 workspace · 2 harnesses')
+
+    const mixed = makeProject({ id: 'mixed', canonical: '/work/app', active: 1 })
+    mixed.workspaces = [
+      makeWorkspace('app-1', '/work/app', 'harness-a'),
+      makeWorkspace('app-2', '/work/app', 'harness-b'),
+      makeWorkspace('docs', '/work/docs', 'harness-a'),
+    ]
+    expect(projectWorkspaceSummary(mixed)).toBe('2 workspaces · 2 harnesses')
+  })
+
+  it('reports no workspaces for an empty project', () => {
+    const project = makeProject({ id: 'empty', canonical: '/work/empty', active: 1 })
+    project.workspaces = []
+    expect(projectWorkspaceSummary(project)).toBe('No workspaces')
   })
 })
 
