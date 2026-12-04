@@ -16,6 +16,36 @@ export function removeActiveSpace(spaceIDs: readonly string[], spaceID: string):
   return spaceIDs.filter((id) => id !== spaceID)
 }
 
+/** Move a space to a new position, keeping the rest of the order intact. */
+export function moveActiveSpace(
+  spaceIDs: readonly string[],
+  spaceID: string,
+  targetIndex: number
+): string[] {
+  const from = spaceIDs.indexOf(spaceID)
+  if (from === -1) return [...spaceIDs]
+  const target = Math.min(Math.max(Math.trunc(targetIndex), 0), spaceIDs.length - 1)
+  if (target === from) return [...spaceIDs]
+  const next = [...spaceIDs]
+  next.splice(from, 1)
+  next.splice(target, 0, spaceID)
+  return next
+}
+
+/**
+ * Convert a drop position between rows into the index the dragged space should
+ * occupy after it is removed from its current slot.
+ */
+export function resolveSpaceDropIndex(
+  startIndex: number,
+  insertionIndex: number,
+  length: number
+): number {
+  if (length <= 0) return 0
+  const target = insertionIndex > startIndex ? insertionIndex - 1 : insertionIndex
+  return Math.min(Math.max(target, 0), length - 1)
+}
+
 /**
  * Toggle a choice in the space selector. The space currently open in the view
  * always stays selected, and the list never grows past the limit.

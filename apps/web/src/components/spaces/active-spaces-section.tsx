@@ -1,12 +1,17 @@
+import { useRef, useState } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import {
   ChevronRight,
   CircleAlert,
   ClipboardCheck,
   Eye,
+  GripVertical,
+  LayoutGrid,
   Loader2,
   MessageCircleQuestion,
 } from 'lucide-react'
 import type { ClaraSpace } from '@clara/api-contract'
+import { Button } from '@clara/ui/components/button'
 import {
   Collapsible,
   CollapsibleContent,
@@ -17,15 +22,22 @@ import { cn } from '@clara/ui/lib/utils'
 import { SpaceAvatar } from '@/components/spaces/space-avatar'
 import { ATTENTION_LABELS, type AttentionKind } from '@/features/notifications/attention'
 import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
+import { resolveSpaceDropIndex } from '@/features/spaces/active-spaces'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { useSpaceAttention } from '@/features/spaces/use-space-attention'
-import { ACTIVE_SPACE_LIMIT } from '@/lib/storage'
 
 const KIND_ICONS: Record<AttentionKind, typeof Eye> = {
   error: CircleAlert,
   question: MessageCircleQuestion,
   plan: ClipboardCheck,
   review: Eye,
+}
+
+type DragState = {
+  spaceID: string
+  pointerID: number
+  startIndex: number
+  insertionIndex: number
 }
 
 /**
@@ -36,37 +48,105 @@ export function ActiveSpacesSection({
   spaces,
   activeSpaceID,
   onActivate,
+  onOpenSelector,
+  onMove,
   open,
   onOpenChange,
 }: {
   spaces: readonly ClaraSpace[]
   activeSpaceID: string | null
   onActivate: (spaceID: string) => void
+  onOpenSelector: () => void
+  onMove: (spaceID: string, targetIndex: number) => void
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  if (spaces.length === 0) return null
+  const rowElements = useRef(new Map<string, HTMLDivElement>())
+  const dragRef = useRef<DragState | null>(null)
+  const [drag, setDrag] = useState<{
+    spaceID: string
+    startIndex: number
+    insertionIndex: number
+  } | null>(null)
 
-  const rows = (
-    <div className="space-y-0.5">
-      {spaces.map((space) => (
-        <ActiveSpaceRow
-          key={space.id}
-          space={space}
-          active={space.id === activeSpaceID}
-          onActivate={() => onActivate(space.id)}
-        />
-      ))}
-    </div>
-  )
+  function insertionIndexAt(clientY: number) {
+    for (const [index, space] of spaces.entries()) {
+      const row = rowElements.current.get(space.id)
+      if (!row) continue
+      const rect = row.getBoundingClientRect()
+      if (clientY < rect.top + rect.height / 2) return index
+    }
+    return spaces.length
+  }
+
+  function handlePointerDown(
+    spaceID: string,
+    index: number,
+    event: ReactPointerEvent<HTMLButtonElement>
+  ) {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    dragRef.current = {
+      spaceID,
+      pointerID: event.pointerId,
+      startIndex: index,
+      insertionIndex: index,
+    }
+    setDrag({ spaceID, startIndex: index, insertionIndex: index })
+  }
+
+  function handlePointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
+    const current = dragRef.current
+    if (!current || current.pointerID !== event.pointerId) return
+    const insertionIndex = insertionIndexAt(event.clientY)
+    if (insertionIndex === current.insertionIndex) return
+    dragRef.current = { ...current, insertionIndex }
+    setDrag({
+      spaceID: current.spaceID,
+      startIndex: current.startIndex,
+      insertionIndex,
+    })
+  }
+
+  function finishDrag(event: ReactPointerEvent<HTMLButtonElement>, commit: boolean) {
+    const current = dragRef.current
+    if (!current || current.pointerID !== event.pointerId) return
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    dragRef.current = null
+    setDrag(null)
+    if (!commit) return
+    const targetIndex = resolveSpaceDropIndex(
+      current.startIndex,
+      current.insertionIndex,
+      spaces.length
+    )
+    if (targetIndex !== current.startIndex) onMove(current.spaceID, targetIndex)
+  }
+
+  function handleKeyDown(
+    spaceID: string,
+    index: number,
+    event: ReactKeyboardEvent<HTMLButtonElement>
+  ) {
+    if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
+    const targetIndex = event.key === 'ArrowUp' ? index - 1 : index + 1
+    if (targetIndex < 0 || targetIndex >= spaces.length) return
+    event.preventDefault()
+    onMove(spaceID, targetIndex)
+  }
+
+  const dropTargetIndex =
+    drag === null
+      ? null
+      : resolveSpaceDropIndex(drag.startIndex, drag.insertionIndex, spaces.length)
 
   return (
     <div className="shrink-0 px-2.5 pb-1 md:px-2">
-      {spaces.length === 1 ? (
-        rows
-      ) : (
-        <Collapsible open={open} onOpenChange={onOpenChange}>
-          <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
+      <Collapsible open={open} onOpenChange={onOpenChange}>
+        <div className="flex items-center gap-0.5">
+          <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
             <ChevronRight
               className={cn(
                 'size-3.5 shrink-0 transition-transform md:size-3',
@@ -74,13 +154,50 @@ export function ActiveSpacesSection({
               )}
             />
             <span>Spaces</span>
-            <span className="ml-auto min-w-4 pr-1 text-right tabular-nums">
-              {spaces.length}/{ACTIVE_SPACE_LIMIT}
-            </span>
           </CollapsibleTrigger>
-          <CollapsibleContent>{rows}</CollapsibleContent>
-        </Collapsible>
-      )}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onOpenSelector}
+            title="Choose spaces"
+            className="size-11 shrink-0 text-muted-foreground hover:text-foreground md:size-8"
+          >
+            <LayoutGrid className="size-5 md:size-4" />
+            <span className="sr-only">Choose spaces</span>
+          </Button>
+        </div>
+        <CollapsibleContent>
+          {spaces.length === 0 ? (
+            <p className="px-2.5 pb-2 pt-1 text-xs text-muted-foreground md:px-2 md:text-[11px]">
+              No spaces selected
+            </p>
+          ) : (
+            <div className="space-y-0.5">
+              {spaces.map((space, index) => (
+                <ActiveSpaceRow
+                  key={space.id}
+                  space={space}
+                  active={space.id === activeSpaceID}
+                  dragging={drag?.spaceID === space.id}
+                  dropTarget={
+                    drag !== null && drag.spaceID !== space.id && dropTargetIndex === index
+                  }
+                  onActivate={() => onActivate(space.id)}
+                  rowRef={(element) => {
+                    if (element) rowElements.current.set(space.id, element)
+                    else rowElements.current.delete(space.id)
+                  }}
+                  onGripPointerDown={(event) => handlePointerDown(space.id, index, event)}
+                  onGripPointerMove={handlePointerMove}
+                  onGripPointerUp={(event) => finishDrag(event, true)}
+                  onGripPointerCancel={(event) => finishDrag(event, false)}
+                  onGripKeyDown={(event) => handleKeyDown(space.id, index, event)}
+                />
+              ))}
+            </div>
+          )}
+        </CollapsibleContent>
+      </Collapsible>
     </div>
   )
 }
@@ -88,57 +205,97 @@ export function ActiveSpacesSection({
 function ActiveSpaceRow({
   space,
   active,
+  dragging,
+  dropTarget,
   onActivate,
+  rowRef,
+  onGripPointerDown,
+  onGripPointerMove,
+  onGripPointerUp,
+  onGripPointerCancel,
+  onGripKeyDown,
 }: {
   space: ClaraSpace
   active: boolean
+  dragging: boolean
+  dropTarget: boolean
   onActivate: () => void
+  rowRef: (element: HTMLDivElement | null) => void
+  onGripPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void
+  onGripPointerMove: (event: ReactPointerEvent<HTMLButtonElement>) => void
+  onGripPointerUp: (event: ReactPointerEvent<HTMLButtonElement>) => void
+  onGripPointerCancel: (event: ReactPointerEvent<HTMLButtonElement>) => void
+  onGripKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => void
 }) {
   const attention = useSpaceAttention(space, !active)
   const kind = active ? null : attention.kind
   const Icon = kind ? KIND_ICONS[kind] : null
   const count = kind ? attention.counts[kind] : 0
+  const label = spaceLabel(space)
 
   return (
-    <button
-      type="button"
-      onClick={onActivate}
-      aria-current={active ? 'page' : undefined}
+    <div
+      ref={rowRef}
+      data-space-row
       className={cn(
-        'group flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors',
-        'outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'group flex select-none items-center gap-0.5 rounded-md transition-colors',
         active
           ? 'bg-sidebar-accent text-foreground'
-          : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground'
+          : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground',
+        dragging && 'opacity-50',
+        dropTarget && 'ring-1 ring-inset ring-ring'
       )}
     >
-      <SpaceAvatar space={space} size="xs" />
-      <span className="min-w-0 flex-1 truncate text-xs font-medium">{spaceLabel(space)}</span>
-      {kind && Icon ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="flex shrink-0 items-center gap-1">
-              <Icon className={cn('size-3.5', ATTENTION_TONE[kind].text)} aria-hidden="true" />
-              {count > 1 && <span className="text-[10px] tabular-nums">{count}</span>}
-              <span className="sr-only">{ATTENTION_LABELS[kind]}</span>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent side="right">
-            {ATTENTION_LABELS[kind]}
-            {count > 1 ? ` · ${count}` : ''}
-          </TooltipContent>
-        </Tooltip>
-      ) : !active && attention.running > 0 ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="flex shrink-0 items-center">
-              <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-hidden="true" />
-              <span className="sr-only">Running</span>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent side="right">Running</TooltipContent>
-        </Tooltip>
-      ) : null}
-    </button>
+      <button
+        type="button"
+        onClick={onActivate}
+        aria-current={active ? 'page' : undefined}
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <SpaceAvatar space={space} size="xs" />
+        <span className="min-w-0 flex-1 truncate text-xs font-medium">{label}</span>
+        {kind && Icon ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="flex shrink-0 items-center gap-1">
+                <Icon className={cn('size-3.5', ATTENTION_TONE[kind].text)} aria-hidden="true" />
+                {count > 1 && <span className="text-[10px] tabular-nums">{count}</span>}
+                <span className="sr-only">{ATTENTION_LABELS[kind]}</span>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              {ATTENTION_LABELS[kind]}
+              {count > 1 ? ` · ${count}` : ''}
+            </TooltipContent>
+          </Tooltip>
+        ) : !active && attention.running > 0 ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="flex shrink-0 items-center">
+                <Loader2
+                  className="size-3.5 animate-spin text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <span className="sr-only">Running</span>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="right">Running</TooltipContent>
+          </Tooltip>
+        ) : null}
+      </button>
+      <button
+        type="button"
+        aria-label={`Reorder ${label}`}
+        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+        onPointerDown={onGripPointerDown}
+        onPointerMove={onGripPointerMove}
+        onPointerUp={onGripPointerUp}
+        onPointerCancel={onGripPointerCancel}
+        onKeyDown={onGripKeyDown}
+        className="mr-0.5 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing md:size-6"
+      >
+        <GripVertical className="size-3.5" aria-hidden="true" />
+      </button>
+    </div>
   )
 }
