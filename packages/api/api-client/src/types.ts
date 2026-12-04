@@ -86,7 +86,6 @@ export type ClaraSpaceListInput = {
 export type ClaraSpaceCreateInput = {
   readonly name?: string
   readonly icon?: Record<string, unknown>
-  readonly commands?: Record<string, unknown>
   readonly startupScript?: string
 }
 
@@ -94,7 +93,6 @@ export type ClaraSpaceUpdateInput = {
   readonly spaceID: string
   readonly name?: string
   readonly icon?: Record<string, unknown>
-  readonly commands?: Record<string, unknown>
   readonly startupScript?: string
   readonly defaultProjectID?: string | null
 }

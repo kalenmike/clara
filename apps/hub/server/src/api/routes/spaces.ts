@@ -56,14 +56,12 @@ const directoryQuery = z.object({
 const spaceCreateBody = z.object({
   name: z.string().optional(),
   icon: z.unknown().optional(),
-  commands: z.unknown().optional(),
   startupScript: z.string().optional(),
 })
 
 const spaceUpdateBody = z.object({
   name: z.string().optional(),
   icon: z.unknown().optional(),
-  commands: z.unknown().optional(),
   startupScript: z.string().optional(),
   defaultProjectID: z.string().nullable().optional(),
 })
@@ -205,9 +203,6 @@ export function registerSpaceRoutes(
       const space = spaces.create({
         ...(body.name !== undefined ? { name: body.name } : {}),
         ...(body.icon !== undefined ? { icon: body.icon as ClaraSpace['icon'] } : {}),
-        ...(body.commands !== undefined
-          ? { commands: body.commands as ClaraSpace['commands'] }
-          : {}),
         ...(body.startupScript !== undefined ? { startupScript: body.startupScript } : {}),
       })
       return c.json(present(space.id))
@@ -236,9 +231,6 @@ export function registerSpaceRoutes(
       spaces.update(spaceID, {
         ...(body.name !== undefined ? { name: body.name } : {}),
         ...(body.icon !== undefined ? { icon: body.icon as ClaraSpace['icon'] } : {}),
-        ...(body.commands !== undefined
-          ? { commands: body.commands as ClaraSpace['commands'] }
-          : {}),
         ...(body.startupScript !== undefined ? { startupScript: body.startupScript } : {}),
         ...(body.defaultProjectID !== undefined ? { defaultProjectID: body.defaultProjectID } : {}),
       })

@@ -136,7 +136,7 @@ owns the scoping rules.
   `location.update` edit it, and `client.space.sync({ spaceID })` resolves Locations.
 - Space actions: `client.space.archive`, `unarchive`, and `remove({ mode })`
   return per-harness results; `mode: 'disconnect'` removes only Clara state.
-- Update: `client.space.update({ spaceID, name?, icon?, commands?, startupScript?, defaultProjectID? })`
+- Update: `client.space.update({ spaceID, name?, icon?, startupScript?, defaultProjectID? })`
   sets container metadata; `client.space.project.update({ spaceID, projectID, name?, defaultLocationID? })`
   sets a Project label or default Location. The web UI has no inline Project rename.
 - Icon: 128×128 PNG data URL, inputs over 5 MB or results over 256 KB rejected,

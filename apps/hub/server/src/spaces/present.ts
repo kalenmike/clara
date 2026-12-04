@@ -39,7 +39,6 @@ export function toClaraSpace(
     id: record.space.id,
     ...(record.space.name ? { name: record.space.name } : {}),
     ...(icon ? { icon } : {}),
-    ...(record.space.commands ? { commands: record.space.commands } : {}),
     ...(record.space.startupScript ? { startupScript: record.space.startupScript } : {}),
     time: {
       created: record.space.createdAt,
