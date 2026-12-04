@@ -45,7 +45,8 @@ describe('ActiveSpacesSection', () => {
 
     expect(html).toContain('Choose spaces')
     expect(html).toContain('Clara')
-    expect(html).toContain('Reorder Clara')
+    expect(html).toContain('cursor-grab')
+    expect(html).toContain('aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"')
     expect(html).not.toContain('No spaces selected')
   })
 })
