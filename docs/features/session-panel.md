@@ -14,8 +14,8 @@ what is it planning?" on every session, including a draft.
    you used last.
 2. On wide screens the panel docks on the right; drag its left edge to resize, or
    double-click the handle to reset. On narrow screens it opens as a sheet.
-3. **Info** shows context usage, cost, token totals, message counts, timing, and
-   the model's limits, and keeps updating as usage events arrive.
+3. **Info** shows context usage, cost, token totals, message counts, timing, model
+   limits, harness label, kind, and host details, and live usage updates.
 4. Read the **Plan** dock on every tab: the agent's checklist and progress, or a
    **Request Plan** button when no list exists. A long list scrolls inside it.
 5. Press **Request Plan**, or **Request Update** when a list exists, to steer the
@@ -137,7 +137,7 @@ what is it planning?" on every session, including a draft.
   `src/features/chat/plan-request.ts`
 - Info: `src/components/layout/session-info-panel.tsx`, `client.session.get`,
   `client.session.context`, `client.model.list({ harnessID })`,
-  `src/features/cost/*` (`clara.costDisplay`), `session.usage.updated`
+  `client.harness.list`, `src/features/cost/*`, `session.usage.updated`
 - Git: `src/components/layout/git-panel.tsx`; `src/features/git/use-git.ts`;
   `client.vcs.get/base/status/diff`, `client.worktree.list/refresh`,
   `client.git.log` over `GET /v1/git/log` (`apps/hub/server/src/api/git.ts`)
