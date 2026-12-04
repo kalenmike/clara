@@ -21,7 +21,10 @@ Open the project and choose **Add workspace**. Pick a paired harness, then enter
 a directory and an optional label, or import an existing harness project. The
 same project can hold workspaces on several harnesses, of any kind, on different
 machines. Labels are what menus and project rows show, so name a workspace when
-its folder name would not say which machine it is on. If a harness is offline,
+its folder name would not say which machine it is on. When a project has several
+directories, **New session** lists each by label or folder name, adds a VCS chip
+when one is detected, and shows the machine below it; hover a row to see its
+harness marks, their online state, and the full path. If a harness is offline,
 Clara still saves the workspace and links it when the harness reconnects. Use
 **Sync** after a directory moves or a harness comes online again.
 
