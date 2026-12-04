@@ -11,6 +11,7 @@ import {
   readOrchestratorMode,
   saveOrchestratorMode,
 } from '@/features/orchestration/client-mode'
+import { USER_PROFILE_KEY, readUserProfile, saveUserProfile } from '@/features/profile/user-profile'
 import { buildStandaloneSyncFields, buildSyncFields } from './fields'
 
 const storage = new Map<string, string>()
@@ -177,6 +178,38 @@ describe('theme sync fields', () => {
   it('applies the custom catalog before the selected theme', () => {
     const keys = buildSyncFields().theme.map((field) => field.key)
 
-    expect(keys).toEqual(['clara.theme', 'clara.customThemes', 'clara.colorTheme'])
+    expect(keys).toEqual([
+      'clara.theme',
+      'clara.customThemes',
+      'clara.colorTheme',
+      'clara.userProfile',
+    ])
+  })
+})
+
+describe('user profile sync field', () => {
+  it('round-trips the color and avatar with the Theme category', () => {
+    storage.clear()
+    saveUserProfile({ color: '#7c3aed', avatar: 'fox' })
+
+    const field = buildSyncFields().theme.find((item) => item.key === USER_PROFILE_KEY)
+    expect(field).toBeDefined()
+    expect(JSON.parse(field!.read() as string)).toEqual({
+      version: 1,
+      color: '#7c3aed',
+      avatar: 'fox',
+    })
+
+    expect(field!.apply('{"version":1,"color":"#0891b2","avatar":"owl"}')).toBe(true)
+    expect(readUserProfile()).toEqual({ color: '#0891b2', avatar: 'owl' })
+  })
+
+  it('rejects malformed profile values', () => {
+    storage.clear()
+    const field = buildSyncFields().theme.find((item) => item.key === USER_PROFILE_KEY)
+
+    expect(field!.apply('{"version":1,"color":"red","avatar":"owl"}')).toBe(false)
+    expect(field!.apply('{"version":1,"color":"#000000","avatar":"dragon"}')).toBe(false)
+    expect(field!.apply('not-json')).toBe(false)
   })
 })
