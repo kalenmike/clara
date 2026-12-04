@@ -2,14 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bot,
   Boxes,
+  CheckCircle2,
   CircleDashed,
+  Clock,
   Layers,
+  LoaderCircle,
   Maximize2,
+  MinusCircle,
   RotateCcw,
   SquareTerminal,
   Waypoints,
   Workflow,
   Wrench,
+  XCircle,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
@@ -22,6 +27,7 @@ import {
   type ReviewNode,
   type ReviewNodeKind,
 } from '../lib/graph'
+import { nodeStatusTone, type RunNodeTone } from '../lib/run-graph'
 import type { CompiledNode, PackageEntryInfo } from '../types'
 
 const KIND_STYLE: Record<
@@ -92,18 +98,29 @@ interface HoveredInput {
   label: string
 }
 
+const STATUS_STYLE: Record<RunNodeTone, { icon: typeof Bot; className: string } | undefined> = {
+  running: { icon: LoaderCircle, className: 'animate-spin text-status-info' },
+  failed: { icon: XCircle, className: 'text-status-danger' },
+  done: { icon: CheckCircle2, className: 'text-status-success' },
+  skipped: { icon: MinusCircle, className: 'text-muted-foreground' },
+  waiting: { icon: Clock, className: 'text-muted-foreground' },
+  idle: undefined,
+}
+
 export function PipelineGraph({
   root,
   packages,
   selected,
   onSelect,
   rootBadge = 'Entry',
+  statusByPath,
 }: {
   root: CompiledNode
   packages: PackageEntryInfo[]
   selected?: CompiledNode
   onSelect: (node: CompiledNode) => void
   rootBadge?: string
+  statusByPath?: Map<string, string>
 }) {
   const layout = useMemo(() => buildReviewLayout(root, packages), [root, packages])
   const containerRef = useRef<HTMLDivElement>(null)
@@ -366,6 +383,7 @@ export function PipelineGraph({
                 onSelect={onSelect}
                 onHoverInput={setHovered}
                 hovered={hovered}
+                statusByPath={statusByPath}
               />
             ))}
           </div>
@@ -385,6 +403,7 @@ function GraphNodeCard({
   onSelect,
   onHoverInput,
   hovered,
+  statusByPath,
 }: {
   layoutNode: ReviewNode
   nodeByPath: Map<string, ReviewNode>
@@ -395,11 +414,16 @@ function GraphNodeCard({
   onSelect: (node: CompiledNode) => void
   onHoverInput: (value: HoveredInput | null) => void
   hovered: HoveredInput | null
+  statusByPath?: Map<string, string>
 }) {
   const node = layoutNode.node
   const style = KIND_STYLE[layoutNode.kind]
   const Icon = style.icon
   const inputs = Object.entries(node.inputs ?? {})
+  const status = statusByPath?.get(layoutNode.path)
+  const tone = nodeStatusTone(status)
+  const statusStyle = STATUS_STYLE[tone]
+  const StatusIcon = statusStyle?.icon
   return (
     <div
       role="button"
@@ -416,7 +440,9 @@ function GraphNodeCard({
         style.border,
         style.glow,
         selected && 'ring-2 ring-primary ring-offset-2 ring-offset-background',
-        highlighted && !selected && 'ring-2 ring-status-info ring-offset-2 ring-offset-background'
+        highlighted && !selected && 'ring-2 ring-status-info ring-offset-2 ring-offset-background',
+        !selected && !highlighted && tone === 'running' && 'ring-2 ring-status-info/60',
+        !selected && !highlighted && tone === 'failed' && 'ring-2 ring-status-danger/60'
       )}
       style={{
         left: layoutNode.x,
@@ -424,7 +450,8 @@ function GraphNodeCard({
         width: layoutNode.width,
         height: layoutNode.height,
       }}
-      aria-label={`${style.label} ${node.name}`}
+      title={status ? `${style.label} ${node.name} · ${status}` : undefined}
+      aria-label={`${style.label} ${node.name}${status ? ` · ${status}` : ''}`}
     >
       <div className="flex items-center gap-1.5">
         <Icon className={cn('size-4 shrink-0', style.accent)} aria-hidden="true" />
@@ -435,6 +462,16 @@ function GraphNodeCard({
           <span className="rounded-full border border-primary/35 bg-primary/10 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-primary uppercase">
             {rootBadge}
           </span>
+        ) : null}
+        {StatusIcon ? (
+          <StatusIcon
+            className={cn(
+              'size-3.5 shrink-0',
+              !node.enforcement && 'ml-auto',
+              statusStyle?.className
+            )}
+            aria-hidden="true"
+          />
         ) : null}
         {node.enforcement ? (
           <span className="ml-auto rounded-full border px-1.5 py-0.5 text-[9px] text-muted-foreground">
