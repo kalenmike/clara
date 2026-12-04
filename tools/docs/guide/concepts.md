@@ -48,8 +48,8 @@ The sidebar groups sessions by what they need from you.
 A violet pulsing mark means a run is blocked on an approval or question, and a
 green pulsing mark means it is running. Red marks a failed run, blue a finished
 Plan waiting for **Steer** or **Build**, amber a reply to review, and grey a quiet
-session, including snoozed ones. For failed runs, plans, and replies, a filled
-mark is unread and a hollow ring is already seen.
+session, including snoozed ones. A filled mark is unread and a hollow ring is
+already seen, for every state.
 
 ## The chat screen
 
