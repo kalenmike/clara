@@ -114,6 +114,7 @@ export function PipelineGraph({
   onSelect,
   rootBadge = 'Entry',
   statusByPath,
+  executedPaths,
 }: {
   root: CompiledNode
   packages: PackageEntryInfo[]
@@ -121,8 +122,12 @@ export function PipelineGraph({
   onSelect: (node: CompiledNode) => void
   rootBadge?: string
   statusByPath?: Map<string, string>
+  executedPaths?: ReadonlySet<string>
 }) {
-  const layout = useMemo(() => buildReviewLayout(root, packages), [root, packages])
+  const layout = useMemo(
+    () => buildReviewLayout(root, packages, { executedPaths }),
+    [root, packages, executedPaths]
+  )
   const containerRef = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState({ width: 0, height: 0 })
   const [fitMode, setFitMode] = useState<'width' | 'all' | 'custom'>('custom')
