@@ -6,9 +6,9 @@ sidebar_position: 8
 
 # Settings
 
-Open **Settings** from the icon links at the bottom of the project sidebar.
-Settings opens full-window, so the project sidebar is not shown; the header's
-close button returns to chat. The page has eight sections: Appearance, Projects,
+Open **Settings** from the icon links at the bottom of the Space sidebar.
+Settings opens full-window, so the Space sidebar is not shown; the header's
+close button returns to chat. The page has eight sections: Appearance, Spaces,
 Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On larger
 screens they form a left sidebar beside the settings; on a phone they become a
 section menu.
@@ -79,14 +79,13 @@ character avatars: Astronaut, Robot, Fox, Cat, or Owl. **Theme color** follows
 the selected palette; a custom color applies to your avatar only. The choice is
 stored on this device and travels with **Theme** in **Settings → Sync**.
 
-## Projects
+## Spaces
 
-**Projects** lists every non-empty project, with its workspace summary, last
-activity, and active and archived session counts. The filter icon reveals empty
-and archived projects. Choose a card to open that project's detail in place;
-the back arrow returns to the list. Renaming, adding a workspace, archiving, and
-deleting all happen here. See
-[Projects and sessions](projects-and-sessions.md).
+**Spaces** lists every non-empty Space, with its Project summary, last activity,
+and active and archived session counts. The filter icon reveals empty and
+archived Spaces. Choose a card to open that Space's detail in place; the back
+arrow returns to the list. Renaming, adding a Project, archiving, and deleting
+all happen here. See [Spaces and sessions](spaces-and-sessions.md).
 
 ## Preferences
 
@@ -117,7 +116,7 @@ test alerts. See [Notifications](notifications.md).
 
 When the hub allows it, Sync shows per-category switches for Theme (including
 your chat profile color and avatar), Preferences, Models, Notifications,
-Project, and Inbox monitor. Each device stores its own choices. Enabling a
+Space, and Inbox monitor. Each device stores its own choices. Enabling a
 category can pull the hub's value and fill missing keys from this device.
 
 A separate **Single setting** section shares **Orchestrator mode** on its own. It

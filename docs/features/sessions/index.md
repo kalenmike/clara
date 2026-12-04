@@ -1,6 +1,6 @@
 ---
 title: Sessions
-description: Find work in the project selector and the five mailbox sections.
+description: Find work in the Space selector and the five mailbox sections.
 sidebar_position: 1
 ---
 
@@ -8,9 +8,9 @@ sidebar_position: 1
 
 ## Summary
 
-The sidebar keeps up to five projects close and sorts every session into five
+The sidebar keeps up to five Spaces close and sorts every session into five
 mailbox sections so waiting, running, draft, and closed work stay apart. The open
-project is highlighted, the others show what needs attention, and Monitor Inbox
+Space is highlighted, the others show what needs attention, and Monitor Inbox
 walks a person through what needs them. A session is a **Brief** by default.
 
 ## Read when
@@ -18,16 +18,16 @@ walks a person through what needs them. A session is a **Brief** by default.
 | Page                         | Read when…                                                           |
 | ---------------------------- | -------------------------------------------------------------------- |
 | [lifecycle.md](lifecycle.md) | You are creating, closing, snoozing, reopening, or deleting sessions |
-| [projects.md](projects.md)   | You are working on projects, workspaces, or project settings         |
-| [activity.md](activity.md)   | You are working on the cross-workspace Inbox and Outbox view         |
+| [spaces.md](spaces.md)       | You are working on Spaces, Projects, Locations, or Project settings  |
+| [activity.md](activity.md)   | You are working on the cross-Project Inbox and Outbox view           |
 
 ## User flow
 
-1. After connecting, Clara opens the start view with the last project, or the first when none has been used.
-2. The project icon beside the search box opens a five-project multi-select.
-   The sidebar's Projects section lists them with the open project highlighted and the others marked; a header collapses it with more than one, while a single project shows without the header.
+1. After connecting, Clara opens the start view with the last Space, or the first when none has been used.
+2. The Space icon beside the search box opens a five-Space multi-select.
+   The sidebar's Spaces section lists them with the open Space highlighted and the others marked; a header collapses it with more than one, while a single Space shows without the header.
    Choosing one opens its start view.
-3. Choosing a project loads five sections. Inbox is always expanded; the other
+3. Choosing a Space loads five sections. Inbox is always expanded; the other
    four collapse. Empty Drafts, Snoozed, and Archived stay hidden; Outbox always shows.
 4. The person reads Inbox for work that needs them, Outbox for work an agent
    owes, Drafts for unsent sessions, Snoozed for postponed ones, and Archived for closed ones.
@@ -67,7 +67,7 @@ walks a person through what needs them. A session is a **Brief** by default.
    saving a draft, and when a session newly enters the Inbox while the start view
    is open. Sessions already in the Inbox when the view opens never redirect, and
    manual navigation is never redirected. The switch is remembered on the device
-   and shows the project's Outbox count as "N agents working".
+   and shows the Space's Outbox count as "N agents working".
 7. The interface calls a session a **Brief** by default. Settings → Session
    wording replaces that noun in every label, placeholder, toast, and
    notification, with Brief, Task, Session, Action, Run, and Job presets or a
@@ -76,8 +76,9 @@ walks a person through what needs them. A session is a **Brief** by default.
 8. Every row ends its title line with one status mark. Violet pulses for a blocked
    run, red marks a failed latest run, blue a finished Plan awaiting Steer or
    Build, amber an idle reply, green a live run, and grey quiet or snoozed work.
-   Filled means unread and a hollow ring means seen, for every state; blocked, running,
-   and sub-agent marks pulse. The subtitle adds the last directory when the project has several.
+   Filled means unread and a hollow ring means seen, for every state; blocked,
+   running, and sub-agent marks pulse. The subtitle adds the last directory when
+   the Space has more than one Project.
    Hovering on a pointer device previews harness, provider, model, agent or
    variant, branch, worktree folder, cost, and an archive or reopen shortcut.
 9. In Clara Desktop, right-clicking a row opens Clara's own menu: **Mark as
@@ -86,13 +87,13 @@ walks a person through what needs them. A session is a **Brief** by default.
    **Delete**. A manual mark fills the status mark until the session is opened;
    a multi-row menu offers **Snooze N**, **Archive N**, and **Delete N** after
    confirmation, and a browser keeps the native link menu.
-10. The sidebar keeps at most five projects and always includes the open one. A
-    full list drops the oldest other choice; inactive projects show their marks with the same violet, red, blue, and amber hues as session rows, plus a muted spinner while an agent runs.
+10. The sidebar keeps at most five Spaces and always includes the open one. A
+    full list drops the oldest other choice; inactive Spaces show their marks with the same violet, red, blue, and amber hues as session rows, plus a muted spinner while an agent runs.
 
 ## Edge cases
 
-- **No projects** — the selector offers **New project**.
-- **Open project outside the selection** — it is added automatically, dropping
+- **No Spaces** — the selector offers **New space**.
+- **Open Space outside the selection** — it is added automatically, dropping
   the oldest other choice. At five, the selector disables the other unchecked rows.
 - **No sessions** — the list invites the person to create one; an empty Inbox
   says **Nothing to review**.
@@ -130,13 +131,13 @@ walks a person through what needs them. A session is a **Brief** by default.
 <summary>Routes, data, and references</summary>
 
 - Routes: see the [routing table](../../architecture/overview.md#routing).
-- List: `client.session.list({ project, search, archived, limit })`; the active
-  list reads 50 and archived pages read 20 with a cursor and **Load more**.
+- List: `client.session.list({ space, project, search, archived, limit })`; the
+  active list reads 50 and archived pages read 20 with a cursor and **Load more**.
 - Mailbox signals load in one batched request per screen: each session's latest
   `user` and `assistant` message plus pending forms, keyed by `time.updated`.
 - Section state: `clara.sidebarSections` in local storage; Inbox never stores a
   collapsed state; monitor `clara.monitorInbox`; wording `clara.sessionWording`.
-- Active projects: `clara.activeProjects` (max five) in local storage. Inactive
+- Active Spaces: `clara.activeSpaces` (max five) in local storage. Inactive
   probes read the newest 12 sessions and share the `sessions` invalidation root.
 - Inbox monitor: `src/features/sessions/inbox-monitor.tsx` and
   `use-inbox-sessions.ts`.
@@ -144,7 +145,6 @@ walks a person through what needs them. A session is a **Brief** by default.
   `time.idle` with `time.viewed`; `useMarkSessionViewed` reports the newest idle
   watermark, clearing the marker too. The row menu writes it through
   `client.session.update({ unread: true })`.
-- Related: [lifecycle](lifecycle.md), [projects](projects.md),
-  [activity](activity.md), [chat](../chat/index.md).
+- Related: [lifecycle](lifecycle.md), [spaces](spaces.md), [activity](activity.md), [chat](../chat/index.md).
 
 </details>

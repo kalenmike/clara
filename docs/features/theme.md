@@ -77,7 +77,7 @@ can recolor the app but cannot inject a stylesheet.
 - A visual theme editor, export, or sharing from the UI.
 - Importing VS Code, Neovim, or terminal schemes directly.
 - Themeable radius, fonts, font size, or density.
-- Per-project, per-session, or per-agent themes.
+- Per-Space, per-Project, per-session, or per-agent themes.
 - Theming the pair terminal, diff colors, or non-notification status colors.
 - A conflict-resolution UI for two devices that edit the list at once.
 - Custom theme selection in the standalone panel or standalone lab; they keep

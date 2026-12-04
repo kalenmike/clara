@@ -2,7 +2,7 @@
 
 ## Summary
 
-Settings groups every Clara preference into eight sections: Appearance, Projects,
+Settings groups every Clara preference into eight sections: Appearance, Spaces,
 Preferences, Models, Notifications, Sync, Shortcuts, and Advanced. On screens
 wider than a phone they form a left sidebar beside the cards; on a phone the
 same list becomes a section menu. A device-local simplify switch keeps the
@@ -10,13 +10,13 @@ common controls in view and hides the detail rows that most people leave alone.
 
 ## User flow
 
-1. Open **Settings** from the icon links at the bottom of the project sidebar. It
-   opens as a full-window surface: the project sidebar and its banners are not
+1. Open **Settings** from the icon links at the bottom of the Space sidebar. It
+   opens as a full-window surface: the Space sidebar and its banners are not
    shown, and the header's close button returns to chat.
 2. The page opens on **Appearance**, where your chat profile color and
    character avatar sit above the light/dark/system mode and color theme.
-3. Use the sections to reach **Projects** for the former All projects list and a
-   selected project's detail, **Preferences** for session wording, the
+3. Use the sections to reach **Spaces** for the All Spaces list and a selected
+   Space's detail, **Preferences** for session wording, the
    per-harness default agent, the auto-hide composer choice, and cost display,
    **Models** for provider and model visibility, **Notifications** for alerts and
    sounds, **Sync** for per-category settings sync, **Shortcuts** for the
@@ -67,12 +67,11 @@ common controls in view and hides the detail rows that most people leave alone.
    to off, and is not part of any sync category. The pin lives under
    `clara.composerPinned`; turning auto-hide off clears it. The card is hidden on
    touch-first devices because it needs a hover pointer.
-10. The **Projects** section carries the former All projects list and its empty
-    and archived filters. Opening a project shows its detail in place with a
-    back arrow to the list; old `/projects` links redirect here, and
-    `/p/:projectId` opens the project's start view. The settings button beside
-    New session on the start view opens the selected project's detail directly.
-    See [projects](sessions/projects.md).
+10. The **Spaces** section carries the All Spaces list and its empty and
+    archived filters. Opening a Space shows its detail in place with a back
+    arrow to the list; `/spaces` redirects here, and `/s/:spaceId` opens the
+    Space's start view. The settings button beside New session on the start view
+    opens the selected Space's detail directly. See [spaces](sessions/spaces.md).
 
 ## Edge cases
 
@@ -101,8 +100,8 @@ common controls in view and hides the detail rows that most people leave alone.
   no migration is needed.
 - **Cost display value unknown** — an absent or invalid `clara.costDisplay`
   value counts as **Actual**; a synced value applies like any other preference.
-- **Old project links** — a saved `/projects` link lands on the Projects
-  section. A saved `/p/:projectId` link opens that project's start view.
+- **Old links** — a saved `/spaces` link lands on the Spaces section. A saved
+  `/s/:spaceId` link opens that Space's start view.
 
 ## Out of scope
 
@@ -117,10 +116,10 @@ common controls in view and hides the detail rows that most people leave alone.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Route: `/settings`; `/projects` redirects into the Projects section, and
-  `/p/:projectId` is the project start view.
-- Projects section: hosts the former All projects list and the project detail
-  view; see [projects](sessions/projects.md).
+- Route: `/settings`; `/spaces` redirects into the Spaces section, and
+  `/s/:spaceId` is the Space start view.
+- Spaces section: hosts the All Spaces list and the Space detail view; see
+  [spaces](sessions/spaces.md).
 - Simplify: `clara.simplifySettings` (`on`/`off`; missing means on) in
   `src/features/settings/simplify-settings.ts` and `use-simplify-settings.ts`
 - Profile store: `src/features/profile/user-profile.ts`; `clara.userProfile` (Theme sync)

@@ -121,7 +121,7 @@ Do not:
 2. Update the owning document:
    - Runtime and topology terms: [architecture/overview.md](architecture/overview.md).
    - Space, Project, Location, and session lifecycle:
-     [features/sessions/projects.md](features/sessions/projects.md) and
+     [features/sessions/spaces.md](features/sessions/spaces.md) and
      [features/sessions/index.md](features/sessions/index.md).
    - User-facing wording: the guide page `tools/docs/guide/concepts.md`.
    - Wire fields and DTOs: [architecture/api.md](architecture/api.md) and

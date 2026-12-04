@@ -26,7 +26,7 @@ never reaches the browser.
    tunnel.
 5. Compare the fingerprint Clara shows with the one in the panel's
    paired-devices table before trusting the enrollment.
-6. On success Clara opens the last project, or the first the hub returns. With
+6. On success Clara opens the last Space, or the first the hub returns. With
    no paired adapter, or every adapter offline, the app stays connected and
    shows a retryable harness banner instead of failing the connect screen.
 7. **Settings → Reconnect** re-proves the current transport without forgetting
