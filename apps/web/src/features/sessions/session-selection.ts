@@ -29,6 +29,35 @@ export function selectRange(
 }
 
 /**
+ * Apply one background delete result to the current selection. Successful rows
+ * are removed and failed rows are added back, so overlapping deletes do not
+ * replace a newer selection with an older snapshot.
+ */
+export function mergeSelectionAfterDelete(
+  selection: SelectionState,
+  deletedIDs: ReadonlySet<string>,
+  failedIDs: ReadonlySet<string>,
+  firstFailedID: string | null
+): SelectionState {
+  const selectedIDs = new Set(selection.selectedIDs)
+  for (const id of deletedIDs) selectedIDs.delete(id)
+  for (const id of failedIDs) selectedIDs.add(id)
+
+  let anchorID = selection.anchorID
+  if (anchorID !== null && deletedIDs.has(anchorID)) {
+    anchorID =
+      firstFailedID !== null && selectedIDs.has(firstFailedID)
+        ? firstFailedID
+        : (selectedIDs.values().next().value ?? null)
+  }
+  if (anchorID === null && firstFailedID !== null && selectedIDs.has(firstFailedID)) {
+    anchorID = firstFailedID
+  }
+
+  return { anchorID, selectedIDs }
+}
+
+/**
  * Drop selected IDs that are no longer available and clear an anchor that no
  * longer exists. Return the same object when nothing changed so callers can
  * avoid a render loop.
