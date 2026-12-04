@@ -3,48 +3,42 @@
 //
 //   node tools/adapters/release.mjs [--ref main] [--version <version>]
 //     [--kinds all|opencode,claude,pi] [--repo <owner/repo>]
-//     [--api-url https://api.github.com]
-//     [--artifact-dir dist/adapter-registry] [--dry-run] [--no-wait]
-//     [--deploy] [--allow-stale] [--force]
+//     [--dry-run] [--no-wait] [--force] [--registry]
 //
 // Without --version the workflow uses its standard version:
 //   <package version>-dev+<short commit>
 //
-// The script waits for the run, downloads the adapter-registry artifact, and
-// checks it against the exact release tag. --deploy then regenerates the web
-// registry from that tag and deploys it, so a release published mid-deploy can
-// never split the manifest from its archives.
+// The workflow uploads adapter archives to a `adapters-v*` GitHub release and
+// then calls `.github/workflows/registry-releases.yml` with the exact tag. This
+// script waits for the release, verifies it, and points at the registry run.
+// Pass --registry to dispatch an explicit registry rebuild as well (useful to
+// retry a failed registry deployment after the release has already finished).
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { fetchLatestAdapterTag } from '../lib/releases.mjs'
-import { ADAPTER_KINDS } from './lib/registry.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(here, '../..')
 const args = parseArgs(process.argv.slice(2))
 const workflow = 'adapter-releases.yml'
-const artifactName = 'adapter-registry'
+const registryWorkflow = 'registry-releases.yml'
+const ADAPTER_KINDS = ['opencode', 'claude', 'pi']
 const ref = readString(args.ref, 'main')
 const kinds = parseKinds(args.kinds)
 const dryRun = Boolean(args['dry-run'])
-const deploy = Boolean(args.deploy)
-const allowStale = Boolean(args['allow-stale'])
 const force = Boolean(args.force)
 const wait = !args['no-wait']
-const apiUrl = readString(
-  args['api-url'],
-  process.env.GITHUB_API_URL?.trim() || 'https://api.github.com'
-).replace(/\/+$/, '')
-const artifactDir = resolve(repoRoot, readString(args['artifact-dir'], 'dist/adapter-registry'))
+const deployRegistry = Boolean(args.registry)
 
-if (deploy && dryRun) fail('--deploy cannot be combined with --dry-run')
-if (deploy && kinds !== 'all') fail('--deploy needs --kinds all so the web registry stays complete')
-const artifactRelation = relative(artifactDir, repoRoot)
-if (!artifactRelation || (!artifactRelation.startsWith('..') && !isAbsolute(artifactRelation))) {
-  fail('--artifact-dir cannot be the repository root or one of its parents.')
+if (args.help) {
+  console.log(`Dispatch a Clara adapter release.
+
+  node tools/adapters/release.mjs [--ref main] [--version <version>]
+    [--kinds all|opencode,claude,pi] [--repo <owner/repo>]
+    [--dry-run] [--no-wait] [--force] [--registry]
+`)
+  process.exit(0)
 }
 
 requireGh()
@@ -69,9 +63,7 @@ if (!dryRun) {
   if (existing?.isDraft) console.log(`Resuming existing draft release ${anticipatedTag}.`)
 }
 
-if (!args['no-wait']) {
-  console.log('Dispatching the adapter release workflow...')
-}
+if (wait) console.log('Dispatching the adapter release workflow...')
 const startedAt = Date.now()
 runGh([
   'workflow',
@@ -93,7 +85,7 @@ if (!wait) {
   process.exit(0)
 }
 
-const run = await waitForRun(sha, startedAt)
+const run = await waitForRun(workflow, sha, startedAt)
 if (run.headSha !== sha) {
   console.log('')
   console.log(`The branch moved after preflight; the workflow ran ${run.headSha.slice(0, 7)}.`)
@@ -125,90 +117,70 @@ if (finished.headSha !== sha) {
   console.log(`Workflow commit: ${finished.headSha.slice(0, 7)} (${finished.headSha})`)
 }
 
-rmSync(artifactDir, { recursive: true, force: true })
-mkdirSync(artifactDir, { recursive: true })
-console.log('Downloading the adapter registry artifact...')
-runGh([
-  'run',
-  'download',
-  String(run.databaseId),
-  '--repo',
-  repo,
-  '--name',
-  artifactName,
-  '--dir',
-  artifactDir,
-])
-
-const registryDir = findRegistryDir(artifactDir, kinds)
-const version = registryVersion(registryDir, kinds)
-if (wantedVersion && version !== wantedVersion) {
-  fail(`The workflow published ${version}, not the requested ${wantedVersion}.`)
-}
-const tag = `adapters-v${version}`
-const release = dryRun ? undefined : releaseFor(tag)
-if (!dryRun) {
-  if (!release) fail(`Workflow succeeded but release ${tag} was not found.`)
-  if (release.isDraft === true) fail(`Release ${tag} is still a draft.`)
+if (dryRun) {
+  console.log('')
+  console.log('Dry run: no release or registry deployment was published.')
+  process.exit(0)
 }
 
-const check = [
-  resolve(here, 'check-registry.mjs'),
-  '--dir',
-  registryDir,
-  '--kind',
-  kinds === 'all' ? ADAPTER_KINDS.join(',') : kinds,
-  ...(dryRun ? ['--offline'] : ['--from-release', tag]),
-]
-runNode(check)
+const release = releaseFor(anticipatedTag)
+if (!release) fail(`Workflow succeeded but release ${anticipatedTag} was not found.`)
+if (release.isDraft === true) fail(`Release ${anticipatedTag} is still a draft.`)
 
 console.log('')
-console.log(`Registry:   ${registryDir}`)
-if (release) {
-  console.log(`Release:    ${tag}`)
-  console.log(`Release URL: ${release.url}`)
-} else {
-  console.log('Release:    dry run (no release was published)')
-}
+console.log(`Release:     ${anticipatedTag}`)
+console.log(`Release URL: ${release.url}`)
 
-if (deploy) {
-  if (!allowStale) await assertLatest(tag)
+if (deployRegistry) {
+  const registryStarted = Date.now()
   console.log('')
-  console.log(`Deploying the web registry from ${tag}...`)
-  runNode([resolve(here, 'deploy.mjs'), '--tag', tag])
-  console.log('Web registry deployed.')
-} else if (!dryRun) {
-  console.log('')
-  console.log('Deploy the web registry with:')
-  console.log(`  pnpm deploy:web:registry --tag ${tag}`)
-} else {
-  console.log('')
-  console.log('Dry run: no release was published, so there is nothing to deploy.')
-}
-
-async function assertLatest(tag) {
-  let latest
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      latest = await fetchLatestAdapterTag({ repo, apiUrl, token: githubToken() })
-    } catch (cause) {
-      if (attempt === 2) fail(`Could not verify the latest adapter release: ${message(cause)}`)
-      await sleep(2_000)
-      continue
-    }
-    if (latest === tag) return
-    if (attempt < 2) await sleep(2_000)
+  console.log('Dispatching an explicit registry rebuild...')
+  runGh([
+    'workflow',
+    'run',
+    registryWorkflow,
+    '--repo',
+    repo,
+    '--ref',
+    ref,
+    '-f',
+    'cli_tag=latest',
+    '-f',
+    'desktop_tag=latest',
+    '-f',
+    `adapter_tag=${anticipatedTag}`,
+  ])
+  const registryRun = await waitForRun(registryWorkflow, sha, registryStarted)
+  if (registryRun.status !== 'completed') {
+    runGh(['run', 'watch', String(registryRun.databaseId), '--repo', repo, '--exit-status'], {
+      inherit: true,
+    })
   }
-  fail(
-    `Release ${tag} is no longer the latest published adapter release (${latest}). ` +
-      'Rerun the release or pass --allow-stale.'
+  const registryFinished = ghJson([
+    'run',
+    'view',
+    String(registryRun.databaseId),
+    '--repo',
+    repo,
+    '--json',
+    'conclusion,status,url',
+  ])
+  if (registryFinished.status !== 'completed' || registryFinished.conclusion !== 'success') {
+    fail(
+      `Registry workflow ${registryRun.databaseId} finished with ` +
+        `${registryFinished.conclusion ?? registryFinished.status}. ` +
+        `See ${registryFinished.url ?? registryRun.url}`
+    )
+  }
+  console.log(`Registry:    ${registryFinished.url ?? registryRun.url}`)
+  console.log('Registry rebuilt and deployed.')
+} else {
+  console.log('')
+  console.log(
+    `The adapter-releases workflow calls ${registryWorkflow} with adapter_tag=${anticipatedTag}.`
   )
-}
-
-function githubToken() {
-  const configured = process.env.GITHUB_TOKEN?.trim() || process.env.GH_TOKEN?.trim()
-  if (configured) return configured
-  return ghText(['auth', 'token'])
+  console.log('Follow the registry deployment with:')
+  console.log(`  gh run list --repo ${repo} --workflow ${registryWorkflow} --limit 1`)
 }
 
 function requireGh() {
@@ -274,7 +246,7 @@ function releaseFor(tag) {
   fail(`Could not check release ${tag}.\n${(result.stderr ?? '').trim()}`)
 }
 
-async function waitForRun(commit, since) {
+async function waitForRun(name, commit, since) {
   for (let attempt = 0; attempt < 20; attempt += 1) {
     const runs = ghJson([
       'run',
@@ -282,7 +254,7 @@ async function waitForRun(commit, since) {
       '--repo',
       repo,
       '--workflow',
-      workflow,
+      name,
       '--event',
       'workflow_dispatch',
       '--limit',
@@ -297,49 +269,7 @@ async function waitForRun(commit, since) {
     }
     await sleep(3_000)
   }
-  fail(`Could not find the dispatched ${workflow} run.`)
-}
-
-function findRegistryDir(directory, requested) {
-  const list = requested === 'all' ? ADAPTER_KINDS : requested.split(',')
-  const candidates = [directory, join(directory, 'apps', 'web', 'public', 'adapters')]
-  for (const candidate of candidates) {
-    if (list.every((kind) => existsSync(join(candidate, kind, 'manifest.json')))) return candidate
-  }
-  fail(`The ${artifactName} artifact has no adapter manifests under ${directory}.`)
-}
-
-function registryVersion(directory, requested) {
-  const list = requested === 'all' ? ADAPTER_KINDS : requested.split(',')
-  const versions = new Set()
-  for (const kind of list) {
-    const path = join(directory, kind, 'manifest.json')
-    if (!existsSync(path)) fail(`Missing ${path}.`)
-    let manifest
-    try {
-      manifest = JSON.parse(readFileSync(path, 'utf8'))
-    } catch (cause) {
-      fail(`${path} is not valid JSON: ${message(cause)}`)
-    }
-    if (typeof manifest.version !== 'string' || !manifest.version) {
-      fail(`${path} has no version.`)
-    }
-    versions.add(manifest.version)
-  }
-  if (versions.size !== 1) {
-    fail(`The adapter manifests disagree on the version: ${[...versions].join(', ')}`)
-  }
-  return [...versions][0]
-}
-
-function runNode(scriptArgs) {
-  const result = spawnSync(process.execPath, scriptArgs, {
-    cwd: repoRoot,
-    stdio: 'inherit',
-    env: process.env,
-  })
-  if (result.error) fail(`${process.execPath} could not run: ${result.error.message}`)
-  if (result.status !== 0) process.exit(result.status ?? 1)
+  fail(`Could not find the dispatched ${name} run.`)
 }
 
 function ghText(ghArgs) {

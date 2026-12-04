@@ -9,9 +9,9 @@
 # `clara` command under ~/.local/share/clara/versions.
 set -eu
 
-BASE_URL="${CLARA_REGISTRY_BASE_URL:-__CLARA_REGISTRY_BASE_URL__}"
+BASE_URL="${CLARA_RELEASE_BASE_URL:-${CLARA_REGISTRY_BASE_URL:-__CLARA_REGISTRY_BASE_URL__}}"
 BASE_URL_EXPLICIT=0
-if [ -n "${CLARA_REGISTRY_BASE_URL:-}" ]; then BASE_URL_EXPLICIT=1; fi
+if [ -n "${CLARA_RELEASE_BASE_URL:-}" ] || [ -n "${CLARA_REGISTRY_BASE_URL:-}" ]; then BASE_URL_EXPLICIT=1; fi
 BASE_URL="${BASE_URL%/}"
 REQUESTED_VERSION=""
 BIN_DIR="${CLARA_BIN_DIR:-$HOME/.local/bin}"
@@ -101,13 +101,17 @@ download "$BASE_URL/core/install.json.sig" "$tmp/install.json.sig" 30 ||
   fail "Could not read the installer signature."
 
 verify_signature() {
-  if [ "$PUBLIC_KEY" = "__CLARA_RELEASE_PUBLIC_KEY__" ] || [ -z "$PUBLIC_KEY" ]; then
-    if [ "${CLARA_REQUIRE_SIGNATURE:-}" = "1" ]; then
-      fail "This installer was not built with a release public key."
-    fi
-    say "warning: this installer was not built with a release public key; verifying the checksum only."
-    return 0
-  fi
+  # The compiled key is base64; the template placeholder contains underscores.
+  # Do not compare against the placeholder literal: rendering replaces it too.
+  case "$PUBLIC_KEY" in
+    '' | *_*)
+      if [ "${CLARA_REQUIRE_SIGNATURE:-}" = "1" ]; then
+        fail "This installer was not built with a release public key."
+      fi
+      say "warning: this installer was not built with a release public key; verifying the checksum only."
+      return 0
+      ;;
+  esac
 
   verifier=''
   for candidate in /opt/homebrew/bin/openssl /usr/local/bin/openssl openssl; do
