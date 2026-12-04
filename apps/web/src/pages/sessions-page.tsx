@@ -1,13 +1,13 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeft, FolderGit2, Loader2 } from 'lucide-react'
-import { ProjectInfoCard } from '@/components/projects/project-info-card'
-import { ProjectSettingsCard } from '@/components/projects/project-settings-card'
+import { Loader2 } from 'lucide-react'
+import { ProjectMetaCard } from '@/components/projects/project-meta-card'
+import { ProjectOverviewCard } from '@/components/projects/project-overview-card'
 import { Button } from '@clara/ui/components/button'
 import { HarnessScopeProvider } from '@/features/harness/harness-scope'
-import { projectLabel } from '@/features/projects/project-list'
 import { resolveProjectWorkspaceTarget } from '@/features/projects/project-workspaces'
 import { useProject } from '@/features/projects/use-projects'
+import { useProjectStats } from '@/features/projects/use-project-stats'
 import { SETTINGS_PROJECTS_PATH } from '@/lib/routes'
 import { readLastWorkspace } from '@/lib/storage'
 
@@ -19,6 +19,7 @@ import { readLastWorkspace } from '@/lib/storage'
 export function ProjectView({ projectID }: { projectID: string }) {
   const projectQuery = useProject(projectID)
   const project = projectQuery.project
+  const statsQuery = useProjectStats(project?.id ?? null)
   const lastWorkspaceID = project ? readLastWorkspace(project.id) : null
   const workspace = useMemo(
     () => resolveProjectWorkspaceTarget(project, lastWorkspaceID).workspace,
@@ -52,33 +53,17 @@ export function ProjectView({ projectID }: { projectID: string }) {
   return (
     <HarnessScopeProvider harnessID={workspace?.harnessID}>
       <div className="space-y-4">
-        <div className="flex min-w-0 items-start gap-2">
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className="-ml-2 size-8 shrink-0"
-            aria-label="Back to projects"
-            title="Back to projects"
-          >
-            <Link to={SETTINGS_PROJECTS_PATH}>
-              <ArrowLeft className="size-4" />
-            </Link>
-          </Button>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <FolderGit2 className="size-3.5" />
-              <span>Project</span>
-            </div>
-            <h2 className="mt-1 truncate text-lg font-semibold tracking-tight">
-              {projectLabel(project)}
-            </h2>
-            <p className="mt-1 text-xs text-muted-foreground">Project details and settings.</p>
-          </div>
-        </div>
-
-        <ProjectInfoCard project={project} />
-        <ProjectSettingsCard project={project} />
+        <ProjectOverviewCard
+          project={project}
+          stats={statsQuery.data}
+          statsPending={statsQuery.isPending}
+          statsFailed={statsQuery.isError}
+        />
+        <ProjectMetaCard
+          project={project}
+          stats={statsQuery.data}
+          statsPending={statsQuery.isPending}
+        />
       </div>
     </HarnessScopeProvider>
   )
@@ -86,7 +71,7 @@ export function ProjectView({ projectID }: { projectID: string }) {
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-center gap-2 rounded-xl border border-dashed p-8 text-sm text-muted-foreground">
+    <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
       {children}
     </div>
   )

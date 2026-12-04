@@ -133,15 +133,11 @@ export function ChatHeader({
 
   const deleteSession = () => {
     if (!deleteTarget) return
-    remove.mutate(deleteTarget.id, {
-      onSuccess: () => {
-        setDeleteTarget(null)
-        onDeleted()
-      },
-      onError: () => {
-        setDeleteTarget(null)
-        toast.error(`Could not delete the ${lowerSingular}`)
-      },
+    const target = deleteTarget
+    setDeleteTarget(null)
+    remove.mutate(target.id, {
+      onSuccess: () => onDeleted(),
+      onError: () => toast.error(`Could not delete the ${lowerSingular}`),
     })
   }
 
@@ -335,7 +331,6 @@ export function ChatHeader({
           <DeleteSessionDialog
             open={deleteTarget != null}
             sessions={deleteTarget ? [deleteTarget] : []}
-            deleting={remove.isPending}
             onOpenChange={(open) => {
               if (!open) setDeleteTarget(null)
             }}

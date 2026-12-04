@@ -44,14 +44,10 @@ function makeWorkspace(input: {
   }
 }
 
-function makeProject(
-  workspaces: ClaraProjectWorkspace[],
-  defaultWorkspaceID?: string
-): ClaraProject {
+function makeProject(workspaces: ClaraProjectWorkspace[]): ClaraProject {
   return {
     id: 'proj_1',
     time: { created: 0, updated: 0, active: 0 },
-    ...(defaultWorkspaceID ? { defaultWorkspaceID } : {}),
     workspaces,
   }
 }
@@ -183,6 +179,30 @@ describe('uniqueWorkspaceDirectories', () => {
     expect(directories[0]?.lastUsed).toBeUndefined()
     expect(directories[0]?.preferred.id).toBe('linked')
   })
+
+  it('keeps unlinked workspaces for the settings list', () => {
+    const unlinked = makeWorkspace({
+      id: 'unlinked',
+      harnessID: 'harness_a',
+      directory: '/work/shared',
+      linked: false,
+    })
+    const linked = makeWorkspace({
+      id: 'linked',
+      harnessID: 'harness_b',
+      directory: '/work/shared',
+    })
+
+    const directories = uniqueWorkspaceDirectories([unlinked, linked], null, {
+      includeUnlinked: true,
+    })
+
+    expect(directories).toHaveLength(1)
+    expect(directories[0]?.workspaces.map((workspace) => workspace.id)).toEqual([
+      'unlinked',
+      'linked',
+    ])
+  })
 })
 
 describe('directoryStartableWorkspaces', () => {
@@ -298,7 +318,7 @@ describe('resolveProjectWorkspaceTarget', () => {
   it('prefers the workspace last used for the project', () => {
     const first = makeWorkspace({ id: 'first', harnessID: 'harness_a' })
     const second = makeWorkspace({ id: 'second', harnessID: 'harness_a' })
-    const project = makeProject([first, second], first.id)
+    const project = makeProject([first, second])
 
     const target = resolveProjectWorkspaceTarget(project, second.id)
 
@@ -306,18 +326,10 @@ describe('resolveProjectWorkspaceTarget', () => {
     expect(target.startable).toBe(true)
   })
 
-  it('uses the project default when it is online', () => {
-    const first = makeWorkspace({ id: 'first', harnessID: 'harness_a' })
-    const preferred = makeWorkspace({ id: 'preferred', harnessID: 'harness_a' })
-    const project = makeProject([first, preferred], preferred.id)
-
-    expect(resolveProjectWorkspaceTarget(project, null).workspace?.id).toBe('preferred')
-  })
-
-  it('falls back to the first online workspace when the default is offline', () => {
+  it('prefers the first online workspace when nothing was used before', () => {
     const offline = makeWorkspace({ id: 'offline', harnessID: 'harness_a', online: false })
     const online = makeWorkspace({ id: 'online', harnessID: 'harness_a' })
-    const project = makeProject([offline, online], offline.id)
+    const project = makeProject([offline, online])
 
     const target = resolveProjectWorkspaceTarget(project, null)
 
@@ -328,7 +340,7 @@ describe('resolveProjectWorkspaceTarget', () => {
   it('returns the first linked workspace but marks it unstartable when all are offline', () => {
     const first = makeWorkspace({ id: 'first', harnessID: 'harness_a', online: false })
     const second = makeWorkspace({ id: 'second', harnessID: 'harness_b', online: false })
-    const project = makeProject([first, second], second.id)
+    const project = makeProject([first, second])
 
     const target = resolveProjectWorkspaceTarget(project, null)
 
@@ -340,7 +352,7 @@ describe('resolveProjectWorkspaceTarget', () => {
   it('selects a workspace on the requested harness without crossing harnesses', () => {
     const harnessA = makeWorkspace({ id: 'a', harnessID: 'harness_a' })
     const harnessB = makeWorkspace({ id: 'b', harnessID: 'harness_b' })
-    const project = makeProject([harnessA, harnessB], harnessA.id)
+    const project = makeProject([harnessA, harnessB])
 
     expect(resolveProjectWorkspaceTarget(project, harnessB.id).workspace?.id).toBe('b')
 
@@ -350,7 +362,7 @@ describe('resolveProjectWorkspaceTarget', () => {
   })
 
   it('returns no target when the requested harness has no linked workspace', () => {
-    const project = makeProject([makeWorkspace({ id: 'a', harnessID: 'harness_a' })], 'a')
+    const project = makeProject([makeWorkspace({ id: 'a', harnessID: 'harness_a' })])
 
     const target = resolveProjectWorkspaceTarget(project, null, { harnessID: 'harness_missing' })
 
@@ -437,6 +449,20 @@ describe('directory display helpers', () => {
     expect(directoryDisplayName(unix)).toBe('clara')
     expect(directoryDisplayName(windows)).toBe('clara')
     expect(directoryDisplayName(root)).toBe('/')
+  })
+
+  it('uses a label from any harness in the directory', () => {
+    const [directory] = uniqueWorkspaceDirectories([
+      makeWorkspace({ id: 'unlabeled', harnessID: 'harness-a', directory: '/work/app' }),
+      makeWorkspace({
+        id: 'labeled',
+        harnessID: 'harness-b',
+        directory: '/work/app',
+        label: 'Shared app',
+      }),
+    ])
+
+    expect(directoryDisplayName(directory!)).toBe('Shared app')
   })
 
   it('uppercases a reported VCS and ignores directories without one', () => {
