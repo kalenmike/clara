@@ -106,7 +106,7 @@ export function WorkspaceRow({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 text-muted-foreground hover:text-destructive"
+            className="size-8 text-muted-foreground hover:text-destructive max-md:size-11"
             disabled={disabled}
             onClick={() => onRemove(single)}
             aria-label="Remove workspace"
@@ -120,7 +120,7 @@ export function WorkspaceRow({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 text-muted-foreground hover:text-destructive"
+                className="size-8 text-muted-foreground hover:text-destructive max-md:size-11"
                 disabled={disabled}
                 aria-label="Remove a workspace"
                 title="Remove a workspace from Clara"

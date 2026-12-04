@@ -133,6 +133,7 @@ export function ProjectOverviewCard({
                 <Button
                   variant="outline"
                   size="sm"
+                  className="max-md:h-11"
                   onClick={() => sync.mutate()}
                   disabled={sync.isPending}
                 >
@@ -143,7 +144,12 @@ export function ProjectOverviewCard({
                   )}
                   Sync
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => setWorkspaceOpen(true)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="max-md:h-11"
+                  onClick={() => setWorkspaceOpen(true)}
+                >
                   <FolderPlus className="size-3.5" /> Add
                 </Button>
               </div>
@@ -158,7 +164,7 @@ export function ProjectOverviewCard({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="mt-3"
+                  className="mt-3 max-md:h-11"
                   onClick={() => setWorkspaceOpen(true)}
                 >
                   <FolderPlus className="size-3.5" /> Add workspace
