@@ -41,7 +41,7 @@ The leader expires silently after two seconds. An unknown key resets it.
 | `Escape`                        | Close a menu or dialog, or cancel a part selection  |
 | `Shift+Enter`                   | New line in the composer                            |
 | `Shift+Enter` on a session row  | Extend a selection from the anchor                  |
-| `Alt+ArrowUp` / `Alt+ArrowDown` | Move the focused Space grip up or down              |
+| `Alt+ArrowUp` / `Alt+ArrowDown` | Move the focused Space up or down                   |
 | `Delete` / `Backspace`          | Delete selected sessions after confirmation         |
 
 Agent and variant keys stage a choice for the next send. The status bar's agent
@@ -58,8 +58,8 @@ A normal click opens a session and sets the selection anchor. Shift-click anothe
 row selects the range between them. Shift+Enter extends the selection from a
 focused row. With a selection, Delete or Backspace opens the confirmation dialog.
 The shortcut is ignored while typing or while another dialog is open. In the
-**Spaces** section, focus a Space's grip and press `Alt+ArrowUp` or
-`Alt+ArrowDown` to reorder it without switching the open Space.
+**Spaces** section, focus a Space and press `Alt+ArrowUp` or `Alt+ArrowDown` to
+reorder it without switching the open Space.
 
 ## Related
 

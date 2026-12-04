@@ -42,9 +42,9 @@ Delegated sub-agent runs set only the running spinner, never a question, plan,
 failure, or unread mark. These marks use the same colors as session status:
 violet for a question, red for a failed run, blue for a ready plan, amber for an
 unread reply, and a muted spinner while an agent runs. Choose a Space in that
-section to switch to it. Drag a Space by its grip handle to reorder the list, or
-focus the grip and press `Alt+ArrowUp` or `Alt+ArrowDown`; reordering does not
-switch the Space you are viewing. The Space you are viewing always stays in the
+section to switch to it. Drag a Space by its icon to reorder the list, or focus
+the Space and press `Alt+ArrowUp` or `Alt+ArrowDown`; reordering does not switch
+the Space you are viewing. The Space you are viewing always stays in the
 list. At five, the picker disables the other Spaces; opening a Space outside the
 kept list adds it and drops the first one. **Spaces** sits above the session
 groups, with a divider and then the search row between them. Spaces without
