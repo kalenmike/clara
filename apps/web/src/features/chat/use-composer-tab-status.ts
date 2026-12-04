@@ -3,7 +3,6 @@ import { usePendingPermissions } from '@/features/chat/use-permissions'
 import { resolveAttentionKind } from '@/features/notifications/attention'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import { resolveSessionStatus, type SessionStatusKind } from '@/features/sessions/session-status'
-import { isSnoozedSession } from '@/features/sessions/session-snooze'
 import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
 import { useActiveSessions } from '@/features/sessions/use-sessions'
 
@@ -30,7 +29,6 @@ export function useComposerTabStatus(session: ClaraSession | undefined): Session
   )
 
   return resolveSessionStatus({
-    snoozed: Boolean(session && isSnoozedSession(session)),
     active: Boolean(session && activeQuery.data?.[session.id]),
     attention: session && !isArchivedSession(session) ? attention : null,
   })
