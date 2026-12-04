@@ -57,8 +57,9 @@ stays visible. Touch devices do not show the setting or use it.
 
 ## Tabs
 
-The header is a tab strip with one tab per session. The session you are viewing
-has a highlighted tab and cannot be closed.
+The header is a tab strip with one tab per session. On a phone the tabs become a
+selector: its trigger shows the selected session, and its menu lists every open
+one. The session you are viewing cannot be closed.
 
 Every tab carries the same status mark and colors as its sidebar row. A filled
 mark means unread and a hollow ring means already seen:
@@ -73,9 +74,11 @@ mark means unread and a hollow ring means already seen:
 - Leave a session while its composer still has text or attachments, and its tab
   stays so you can come back to the draft.
 - Select another tab to edit that draft without leaving the chat you are reading.
-- The arrow on a tab opens that session.
+- The arrow on a tab opens that session. On a phone, the go-to button beside the
+  selector does the same.
 - Close a tab to remove the shortcut. Its saved draft stays, so opening the
-  session again restores the text.
+  session again restores the text. On a phone, the close button sits beside the
+  selector when the selected tab is not the session on screen.
 - Tabs and their text drafts survive a reload. Attachments are kept for the visit
   only.
 

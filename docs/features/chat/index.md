@@ -108,9 +108,9 @@ sender name, and a timestamp above the content.
   after it.
 - **No preview text** — a collapsed row falls back to its first tool name,
   attachment count, or header.
-- **Streaming while collapsed** — a folded message stays folded as text streams
-  in; the header button opens it again.
-- **Narrow viewport** — the header keeps the title and health dot; actions move below.
+- **Streaming while collapsed** — a folded message stays folded as text streams in.
+- **Narrow viewport** — the session header keeps the drawer button, title, menus,
+  and right-side controls; the mark and health dot move to the drawer, and stop stays pinned.
 
 ## Out of scope
 

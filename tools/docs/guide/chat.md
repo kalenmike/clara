@@ -20,8 +20,11 @@ The fold control in the composer header collapses every message; once they are
 all collapsed it expands them again, and its icon shows which action comes next.
 
 The header shows the session title and session controls. The agent's avatar is
-that harness's own mark. The status bar below the header names the active agent
-and says whether it is thinking, idle, or waiting on you.
+that harness's own mark. On a phone the session header drops the Clara logo and
+stream-health dot; the health dot moves into the navigation drawer beside its
+logo, while the session controls stay at the right of the header. The status bar
+below the header names the active agent and says whether it is thinking, idle,
+or waiting on you.
 The arrows in the composer header, just left of the pin, step through messages;
 a press first brings the top of the message at the top edge into view, including
 the newest message when you are at the bottom. Double-press to jump to the
@@ -125,8 +128,10 @@ paragraph, list, code block, table, quote, or heading section before forwarding.
 ## Status and usage
 
 While a run is active, the bar just below the chat header shows the current
-turn's thinking, input and output tokens, cost, tools, and turns. When the run
-settles it reads **Idle**, or **Waiting on User** for an approval or question.
+turn's thinking, input and output tokens, cost, tools, and turns. On a phone the
+stop button stays pinned at the right while the thinking text scrolls. When the
+run settles the bar reads **Idle**, or **Waiting on User** for an approval or
+question.
 Whole-session totals and context detail stay in the session panel. See
 [Models and usage](models-and-usage.md) for the cost display modes.
 
