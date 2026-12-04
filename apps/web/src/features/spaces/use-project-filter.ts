@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import type { ProjectFilter } from '@/features/spaces/project-filter'
+import type { ProjectFilter } from '@/lib/project-filter'
 import { readProjectFilter, saveProjectFilter } from '@/lib/storage'
 
 type FilterState = {
@@ -18,7 +18,8 @@ export function pruneProjectFilter(
   if (filter === null) return null
   const allowed = new Set(projectIDs)
   const next = filter.filter((id) => allowed.has(id))
-  return next.length === 0 ? null : next
+  if (next.length === 0 || next.length === projectIDs.length) return null
+  return next
 }
 
 function sameFilter(a: ProjectFilter, b: ProjectFilter): boolean {

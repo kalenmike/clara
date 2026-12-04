@@ -1,4 +1,4 @@
-import { normalizeProjectFilter, type ProjectFilter } from '@/features/spaces/project-filter'
+import { normalizeProjectFilter, type ProjectFilter } from '@/lib/project-filter'
 import { notifySettingChanged } from '@/lib/setting-events'
 
 export const LAST_SPACE_KEY = 'clara.lastSpace'
@@ -89,10 +89,11 @@ export function readProjectFilter(spaceID: string): ProjectFilter {
 export function saveProjectFilter(spaceID: string, filter: ProjectFilter): void {
   if (typeof window === 'undefined') return
   const key = `${PROJECT_FILTER_PREFIX}${spaceID}`
-  if (filter === null) {
+  const normalized = filter === null ? null : normalizeProjectFilter(filter)
+  if (normalized === null) {
     window.localStorage.removeItem(key)
   } else {
-    window.localStorage.setItem(key, JSON.stringify(filter))
+    window.localStorage.setItem(key, JSON.stringify(normalized))
   }
   notifySettingChanged(key)
 }
