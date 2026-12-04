@@ -1,6 +1,6 @@
 ---
 title: Sessions
-description: Find work in the Space selector and the five mailbox sections.
+description: Find work in the Spaces section, project filter, and five mailbox sections.
 sidebar_position: 1
 ---
 
@@ -9,9 +9,12 @@ sidebar_position: 1
 ## Summary
 
 The sidebar keeps up to five Spaces close and sorts every session into five
-mailbox sections so waiting, running, draft, and closed work stay apart. The open
-Space is highlighted, the others show what needs attention, and Monitor Inbox
-walks a person through what needs them. A session is a **Brief** by default.
+mailbox sections so waiting, running, draft, and closed work stay apart. The
+Spaces section sits above a separator and the search row, keeps its picker in a
+header that always collapses, and can be reordered by dragging a grip. The open
+Space is highlighted, the others show what needs attention, and a project filter
+beside the search narrows the list without leaving the Space. Monitor Inbox walks
+a person through what needs them. A session is a **Brief** by default.
 
 ## Read when
 
@@ -24,21 +27,32 @@ walks a person through what needs them. A session is a **Brief** by default.
 ## User flow
 
 1. After connecting, Clara opens the start view with the last Space, or the first when none has been used.
-2. The Space icon beside the search box opens a five-Space multi-select.
-   The sidebar's Spaces section lists them with the open Space highlighted and the others marked; a header collapses it with more than one, while a single Space shows without the header.
-   Choosing one opens its start view.
-3. Choosing a Space loads five sections. Inbox is always expanded; the other
-   four collapse. Empty Drafts, Snoozed, and Archived stay hidden; Outbox always shows.
-4. The person reads Inbox for work that needs them, Outbox for work an agent
+2. The sidebar order is the Spaces section, a separator, the search row, and the
+   session list. The Spaces header keeps the picker to the right of its title and
+   always collapses the list, even with one Space; with no kept Space it shows
+   **No spaces selected** so the picker stays reachable.
+3. Spaces can be dragged by their grip handle to reorder the section. The order
+   persists and does not switch the open Space; with a grip focused, `Alt+ArrowUp`
+   and `Alt+ArrowDown` move it.
+4. The filter icon beside the search opens a multi-select of every Project in the
+   open Space. All Projects start checked; the last one cannot be unchecked, and
+   **Show all projects** clears the filter. A filter changes which sessions,
+   section counts, and New targets appear.
+5. Choosing a Space opens its start view and loads five sections. Inbox is always
+   expanded; the other four collapse. Empty Drafts, Snoozed, and Archived stay
+   hidden; Outbox always shows.
+6. The person reads Inbox for work that needs them, Outbox for work an agent
    owes, Drafts for unsent sessions, Snoozed for postponed ones, and Archived for closed ones.
-5. The search box filters by title and temporarily opens every collapsible
+7. The search box filters by title and temporarily opens every collapsible
    section.
-6. The plus button beside the search box creates a new session and opens its
-   composer. Multi-harness directories use their newest harness and last model.
-7. Opening a session loads the chat, or the New message view when there is no
+8. The plus button beside the search box creates a new session and opens its
+   composer. With one filtered Project it starts there; with more than one it
+   offers the project/directory dropdown. Multi-harness directories use their
+   newest harness and last model.
+9. Opening a session loads the chat, or the New message view when there is no
    message and no pending draft. The session's composer tab becomes active.
-8. **Monitor Inbox** on the start view jumps to the newest Inbox session and
-   advances as each one is handled.
+10. **Monitor Inbox** on the start view jumps to the newest Inbox session and
+    advances as each one is handled.
 
 ## Core business rules
 
@@ -87,14 +101,44 @@ walks a person through what needs them. A session is a **Brief** by default.
    **Delete**. A manual mark fills the status mark until the session is opened;
    a multi-row menu offers **Snooze N**, **Archive N**, and **Delete N** after
    confirmation, and a browser keeps the native link menu.
-10. The sidebar keeps at most five Spaces and always includes the open one. A
-    full list drops the oldest other choice; inactive Spaces show their marks with the same violet, red, blue, and amber hues as session rows, plus a muted spinner while an agent runs.
+10. The sidebar keeps at most five Spaces and always includes the open one. At
+    five the selector disables the other unchecked rows; opening a Space outside
+    the kept list adds it and drops the first other Space. Inactive Spaces show
+    their marks with the same violet, red, blue, and amber hues as session rows,
+    plus a muted spinner while an agent runs. Dragging a grip or pressing
+    `Alt+ArrowUp`/`Alt+ArrowDown` on the focused grip reorders the list, persists
+    the order, and leaves the open Space unchanged; the five-Space cap keeps the
+    list short enough that reordering never scrolls it.
+11. The project filter lists every Project in the open Space and starts with all
+    checked. No stored filter means every Project is visible; the last checked
+    Project cannot be unchecked and its checkbox is disabled. **Show all projects**
+    clears the filter. The filter changes the sessions in the sidebar, the section
+    counts, and the New targets: one selected Project starts New immediately there,
+    while more than one opens the existing project/directory dropdown. A filtered-out
+    session cannot be selected or bulk-acted. The filter is per Space and stored on
+    the device at `clara.projectFilter:<spaceID>`.
+12. New-thread empty-draft reuse is scoped to the target Project. A filtered new
+    thread never reuses an untitled draft from a hidden Project.
 
 ## Edge cases
 
-- **No Spaces** — the selector offers **New space**.
-- **Open Space outside the selection** — it is added automatically, dropping
-  the oldest other choice. At five, the selector disables the other unchecked rows.
+- **No Spaces** — the selector offers **New space**, and the Spaces header still
+  renders with the **No spaces selected** line that keeps the picker reachable.
+- **One Space** — the header still renders and still collapses the list.
+- **Last checked Project** — its checkbox is disabled and the toggle is a no-op;
+  **Show all projects** clears the filter instead.
+- **Filter hides every matching session** — the list says there are no sessions in
+  the selected projects and offers **Show all projects**.
+- **Filtered Project removed** — stale IDs are pruned and an empty filter shows
+  every remaining Project.
+- **One filtered Project** — New starts there immediately; the usual harness and
+  model confirmation still applies when that Project has several startable
+  locations and no clear default.
+- **Several filtered Projects** — New opens the existing project/directory
+  dropdown.
+- **Open Space outside the selection** — it is added automatically; when the
+  list is full, the first other Space is dropped. At five, the selector disables
+  the other unchecked rows.
 - **No sessions** — the list invites the person to create one; an empty Inbox
   says **Nothing to review**.
 - **Search with no matches** — the list says so without clearing the query.
@@ -137,8 +181,19 @@ walks a person through what needs them. A session is a **Brief** by default.
   `user` and `assistant` message plus pending forms, keyed by `time.updated`.
 - Section state: `clara.sidebarSections` in local storage; Inbox never stores a
   collapsed state; monitor `clara.monitorInbox`; wording `clara.sessionWording`.
-- Active Spaces: `clara.activeSpaces` (max five) in local storage. Inactive
-  probes read the newest 12 sessions and share the `sessions` invalidation root.
+- Active Spaces: `clara.activeSpaces` (max five) in local storage; drag or
+  `Alt+ArrowUp`/`Alt+ArrowDown` on a focused grip rewrites the order without
+  changing the open Space. The section lives in
+  `src/components/spaces/active-spaces-section.tsx`. Inactive probes read the
+  newest 12 sessions and share the `sessions` invalidation root.
+- Project filter: `clara.projectFilter:<spaceID>` in local storage holds the
+  selected Project IDs, or nothing when every Project is visible;
+  `src/lib/project-filter.ts` owns normalization,
+  `src/features/spaces/project-filter.ts` owns toggling and session scoping, and
+  `use-project-filter.ts` prunes stale IDs per Space. `ProjectFilterPopover`
+  sits beside the search and the sidebar applies it to sessions, counts, and New
+  targets. New-thread draft reuse is scoped through `selectDraftScopeSessions`
+  in `src/features/sessions/empty-draft.ts`.
 - Inbox monitor: `src/features/sessions/inbox-monitor.tsx` and
   `use-inbox-sessions.ts`.
 - Unread: `isSessionUnread` honors a manual `time.unread` marker, then compares

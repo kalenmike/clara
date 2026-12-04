@@ -26,6 +26,9 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 8. In the sidebar, Shift+Enter on a focused session extends the selection from
    the anchor; Delete or Backspace opens the delete confirmation for the selected
    range.
+9. Focus a Space's grip handle in the Spaces section and press `Alt+ArrowUp` or
+   `Alt+ArrowDown` to move it. The order persists and the open Space does not
+   change.
 
 ## Core business rules
 
@@ -52,6 +55,10 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
    history. Only the visible sidebar surface listens: the desktop instance is
    inert below `md` and while the drawer is open, and the drawer responds only
    inside its own open sheet.
+7. `Alt+ArrowUp` and `Alt+ArrowDown` move the focused Space grip within the
+   Spaces section. The shortcut writes the new order to `clara.activeSpaces` and
+   never switches the open Space. The list caps at five Spaces, so a move never
+   scrolls it.
 
 ## Edge cases
 
@@ -82,6 +89,8 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
   dialog is busy.
 - **Viewport below `md` with a desktop selection** — the desktop instance is
   inert; the mobile drawer owns its own selection.
+- **Space grip at the top or bottom** — the arrow presses that would move it
+  past the first or last Space are no-ops.
 
 ## Out of scope
 
@@ -107,32 +116,35 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 <details>
 <summary>Routes, data, and references</summary>
 
-| Keys                      | Action                                                     |
-| ------------------------- | ---------------------------------------------------------- |
-| `ctrl+x` `n`              | New session                                                |
-| `ctrl+x` `l`              | Space session list                                         |
-| `ctrl+x` `m`              | Model picker                                               |
-| `ctrl+x` `a`              | Agent picker                                               |
-| `ctrl+x` `c`              | Compact context                                            |
-| `ctrl+x` `s`              | Toggle panel (Info tab)                                    |
-| `ctrl+x` `f`              | Open panel on Files (tree)                                 |
-| `ctrl+x` `g`              | Open panel on Files (Git view)                             |
-| `ctrl+x` `` ` ``          | Toggle pair terminal                                       |
-| `ctrl+x` `h`              | Collapse messages                                          |
-| `ctrl+x` `t`              | Toggle light/dark mode                                     |
-| `ctrl+x` `y`              | Copy last reply                                            |
-| `tab` / `shift+tab`       | Stage next agent in the message box                        |
-| `ctrl+.` / `ctrl+shift+.` | Stage next agent from anywhere                             |
-| `ctrl+t`                  | Stage next model variant                                   |
-| `escape`                  | Close a menu or dialog, or cancel a part selection         |
-| `shift+enter`             | Newline in the composer; extend the selected sidebar range |
-| `delete` / `backspace`    | Open bulk delete for selected sidebar sessions             |
+| Keys                            | Action                                                     |
+| ------------------------------- | ---------------------------------------------------------- |
+| `ctrl+x` `n`                    | New session                                                |
+| `ctrl+x` `l`                    | Space session list                                         |
+| `ctrl+x` `m`                    | Model picker                                               |
+| `ctrl+x` `a`                    | Agent picker                                               |
+| `ctrl+x` `c`                    | Compact context                                            |
+| `ctrl+x` `s`                    | Toggle panel (Info tab)                                    |
+| `ctrl+x` `f`                    | Open panel on Files (tree)                                 |
+| `ctrl+x` `g`                    | Open panel on Files (Git view)                             |
+| `ctrl+x` `` ` ``                | Toggle pair terminal                                       |
+| `ctrl+x` `h`                    | Collapse messages                                          |
+| `ctrl+x` `t`                    | Toggle light/dark mode                                     |
+| `ctrl+x` `y`                    | Copy last reply                                            |
+| `tab` / `shift+tab`             | Stage next agent in the message box                        |
+| `ctrl+.` / `ctrl+shift+.`       | Stage next agent from anywhere                             |
+| `ctrl+t`                        | Stage next model variant                                   |
+| `escape`                        | Close a menu or dialog, or cancel a part selection         |
+| `shift+enter`                   | Newline in the composer; extend the selected sidebar range |
+| `delete` / `backspace`          | Open bulk delete for selected sidebar sessions             |
+| `alt+arrowup` / `alt+arrowdown` | Move the focused Space grip in the Spaces section          |
 
 `ctrl+x` only starts the leader when focus is outside a text field; inside one
 it stays the browser's cut. On touch devices Enter inserts a newline because
 those keyboards have no Shift key, and the composer's Send button submits. In
 the sidebar, Shift+Enter extends the range from the anchor; Delete and Backspace
 open the confirmation only outside text-entry targets and open Clara dialogs.
+`Alt+ArrowUp` and `Alt+ArrowDown` reorder a focused Space grip, persist the order
+in `clara.activeSpaces`, and leave the open Space alone.
 
 - Hook: `src/hooks/use-keybinds.ts`
 - Text-field check: `src/lib/keyboard.ts` (`isTextEntryTarget`)
