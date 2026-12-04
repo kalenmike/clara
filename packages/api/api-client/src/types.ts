@@ -95,7 +95,6 @@ export type ClaraProjectUpdateInput = {
   readonly icon?: Record<string, unknown>
   readonly commands?: Record<string, unknown>
   readonly startupScript?: string
-  readonly defaultWorkspaceID?: string | null
 }
 
 export type ClaraProjectDeleteInput = {

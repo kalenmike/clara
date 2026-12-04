@@ -1,14 +1,12 @@
 import type { ClaraProject } from '@clara/api-contract'
 
 function workspaceLabel(project: ClaraProject): string | undefined {
-  const workspace =
-    project.workspaces.find((item) => item.id === project.defaultWorkspaceID) ??
-    project.workspaces[0]
+  const workspace = project.workspaces[0]
   const directory = workspace?.canonical ?? workspace?.directory
   return directory?.split('/').filter(Boolean).pop()
 }
 
-/** The name shown for a project, falling back to its default workspace folder. */
+/** The name shown for a project, falling back to its first workspace folder. */
 export function projectLabel(project: ClaraProject): string {
   const name = project.name?.trim()
   if (name) return name

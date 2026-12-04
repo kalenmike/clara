@@ -173,9 +173,8 @@ export type ProjectWorkspaceTarget = {
  * Pick the workspace a project's next action should use:
  *
  * 1. the workspace last used for this project,
- * 2. the project's default workspace when it is online,
- * 3. the first online workspace,
- * 4. the first linked workspace, even when offline.
+ * 2. the first online workspace,
+ * 3. the first linked workspace, even when offline.
  *
  * Passing `harnessID` restricts the search to one harness so moving an existing
  * session can never land in a workspace that belongs to a different harness.
@@ -195,13 +194,8 @@ export function resolveProjectWorkspaceTarget(
   const lastUsed = lastUsedWorkspaceID
     ? workspaces.find((workspace) => workspace.id === lastUsedWorkspaceID)
     : undefined
-  const defaultWorkspace = project?.defaultWorkspaceID
-    ? workspaces.find(
-        (workspace) => workspace.id === project.defaultWorkspaceID && workspace.online
-      )
-    : undefined
   const firstOnline = workspaces.find((workspace) => workspace.online)
-  const workspace = lastUsed ?? defaultWorkspace ?? firstOnline ?? workspaces[0] ?? null
+  const workspace = lastUsed ?? firstOnline ?? workspaces[0] ?? null
 
   return {
     workspace,

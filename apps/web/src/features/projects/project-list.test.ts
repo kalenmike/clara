@@ -37,7 +37,6 @@ function makeProject(input: {
       updated: input.updated ?? input.active,
       active: input.active,
     },
-    defaultWorkspaceID: 'workspace-1',
     workspaces: [makeWorkspace('workspace-1', input.canonical)],
   }
 }
@@ -53,6 +52,17 @@ describe('projectLabel', () => {
     expect(projectLabel(makeProject({ id: 'root', canonical: '/', active: 1 }))).toBe(
       'Untitled project'
     )
+  })
+
+  it('uses the first workspace folder when a stale default points elsewhere', () => {
+    const project = makeProject({ id: '1', canonical: '/home/jet/clara', active: 1 })
+    project.workspaces = [
+      makeWorkspace('workspace-1', '/home/jet/clara'),
+      makeWorkspace('workspace-2', '/home/jet/other'),
+    ]
+    project.defaultWorkspaceID = 'workspace-2'
+
+    expect(projectLabel(project)).toBe('clara')
   })
 })
 
