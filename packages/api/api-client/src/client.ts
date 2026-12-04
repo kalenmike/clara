@@ -34,6 +34,8 @@ import type {
   ClaraSpace,
   ClaraSpaceArchiveResult,
   ClaraSpaceDeleteResult,
+  ClaraThemeCatalog,
+  ClaraThemeFile,
   ClaraVcsBaseOutput,
   ClaraVcsDiffOutput,
   ClaraVcsGetOutput,
@@ -44,7 +46,12 @@ import type {
 import { ClaraApiError } from './errors.ts'
 import { queryString } from './query.ts'
 import { subscribeEvents } from './sse.ts'
-import type { ClaraClient, ClaraClientOptions, RequestOptions } from './types.ts'
+import type {
+  ClaraClient,
+  ClaraClientOptions,
+  ClaraThemeFileInput,
+  RequestOptions,
+} from './types.ts'
 
 export function createClaraClient(options: ClaraClientOptions): ClaraClient {
   const baseUrl = options.baseUrl ?? 'http://clara.api'
@@ -116,6 +123,12 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
             options: requestOptions,
           }),
       },
+    },
+    theme: {
+      catalog: (requestOptions) =>
+        request<ClaraThemeCatalog>('GET', '/v1/themes', { options: requestOptions }),
+      file: (input, requestOptions) =>
+        request<ClaraThemeFile>('GET', themeFilePath(input), { options: requestOptions }),
     },
     space: {
       list: (input, requestOptions) =>
@@ -565,4 +578,19 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
       subscribe: (requestOptions) => subscribeEvents(fetch, baseUrl, requestOptions),
     },
   }
+}
+
+/**
+ * The hub serves a theme file under the registry coordinates and its relative
+ * manifest path, so nested file segments stay recognizable but encoded.
+ */
+function themeFilePath(input: ClaraThemeFileInput): string {
+  const segments = [
+    input.registryId,
+    input.provider,
+    input.product,
+    input.version,
+    ...input.file.split('/'),
+  ]
+  return `/v1/themes/${segments.map((segment) => encodeURIComponent(segment)).join('/')}`
 }

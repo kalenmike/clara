@@ -7,8 +7,9 @@
  */
 
 import type { HarnessHost, HarnessInstallMethod, HostResourceMetrics } from './host.ts'
+import type { PanelInstallManifest, PanelInstallRegistry } from './registry.ts'
 
-export const PANEL_API_VERSION = 15
+export const PANEL_API_VERSION = 16
 
 export type PanelValueSource =
   'env' | 'file' | 'database' | 'default' | 'generated' | 'runtime' | 'none'
@@ -71,7 +72,6 @@ export type PanelConfigInfo = {
   relayUrl: PanelValue<string | null>
   relayRoom: PanelValue<string | null>
   pairingBaseUrl: PanelValue<string>
-  adapterRegistryUrl: PanelValue<string>
   vapidSubject: PanelValue<string>
 }
 
@@ -79,7 +79,6 @@ export type PanelConfigUpdate = {
   localAccess?: LocalAccessMode
   localBindHost?: string | null
   pairingBaseUrl?: string | null
-  adapterRegistryUrl?: string | null
   vapidSubject?: string | null
 }
 
@@ -151,6 +150,10 @@ export type PanelHarness = {
   /** Live host sample; absent while the adapter is offline or does not report it. */
   resources?: HostResourceMetrics
   credentialConfigured: boolean
+  /** Where the installed adapter reports it came from, when it reports that. */
+  registryId?: string
+  provider?: string
+  sourceUrl?: string
   /** Set when the connection was forgotten; only a permanent delete remains. */
   forgottenAt?: string
   lastTestAt?: string
@@ -212,44 +215,6 @@ export type PanelHarnessUpdateResult = {
   to: string
 }
 
-/** One downloadable adapter build in a registry manifest. */
-export type PanelInstallArtifact = {
-  url: string
-  sha256: string
-  size?: number
-}
-
-/**
- * The registry manifest for one harness. The hub reads it to learn the latest
- * version and the install script; it never downloads the adapter itself.
- */
-export type PanelInstallManifest = {
-  schemaVersion: 1
-  harness: string
-  version: string
-  publishedAt?: string
-  install: string
-  installSha256: string
-  artifacts: Record<string, PanelInstallArtifact>
-}
-
-export type PanelInstallRegistryEntry = {
-  kind: string
-  manifestUrl: string
-  ok: boolean
-  checkedAt: string
-  manifest?: PanelInstallManifest
-  /** The version the paired adapter reports, when one has connected. */
-  installedVersion?: string
-  error?: string
-}
-
-export type PanelInstallRegistry = {
-  baseUrl: string
-  source: PanelValueSource
-  entries: PanelInstallRegistryEntry[]
-}
-
 export type PanelInstallSshHost = {
   /** The Host alias from ~/.ssh/config, or the entered hostname. */
   alias: string
@@ -297,6 +262,10 @@ export type AdapterInstallOffer = {
   manifest?: PanelInstallManifest
   command?: string
   deepLink: string
+  /** The registry source and provider the offer resolved to. */
+  registryId?: string
+  provider?: string
+  sourceUrl?: string
 }
 
 /** Where an adapter install runs. `local` is the client's own machine. */
@@ -315,6 +284,8 @@ export type AdapterInstallOfferInput = {
   /** A direct WebSocket URL; ignored for relay transport. */
   wsUrl?: string
   opencodeUrl?: string
+  /** Choose a specific resolved registry source instead of the winner. */
+  registryId?: string
 }
 
 /** Kept as an alias for the panel API shape. */

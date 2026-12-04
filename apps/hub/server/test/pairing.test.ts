@@ -46,11 +46,13 @@ function baseConfig(overrides: Partial<ServerConfig> = {}): ServerConfig {
   return {
     local: { host: '127.0.0.1', bindHost: '127.0.0.1', port: 8788 },
     pairingBaseUrl: 'https://clara.example',
-    adapterRegistryUrl: 'https://clara.example/adapters',
     configDir: '/tmp/clara-pairing',
     configPath: '/tmp/clara-pairing/server.json',
     dataDir: '/tmp/clara-pairing',
     dbPath: '/tmp/clara-pairing/clara.db',
+    registriesPath: '/tmp/clara-pairing/config.json',
+    registries: [],
+    registryCacheDir: '/tmp/clara-pairing/cache/registry',
     sources: {
       localHost: 'default',
       localBindHost: 'default',
@@ -59,7 +61,6 @@ function baseConfig(overrides: Partial<ServerConfig> = {}): ServerConfig {
       relayRoom: 'none',
       agentToken: 'none',
       pairingBaseUrl: 'default',
-      adapterRegistryUrl: 'default',
     },
     ...overrides,
   }

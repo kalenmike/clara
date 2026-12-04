@@ -14,6 +14,16 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { Hono } from 'hono'
+import {
+  DEFAULT_REGISTRY_URL,
+  REGISTRY_SOURCE_ID_PATTERN,
+  RegistrySet,
+  normalizeRegistryBaseUrl,
+  resolveDownloadUrl,
+  selectTargetArtifact,
+  type RegistryCandidate,
+  type RegistrySource,
+} from '@clara/registry'
 import { isAdapterUpdateAvailable } from '@clara/shared-types'
 import {
   adapterBinaryName,
@@ -23,6 +33,7 @@ import {
   extractArchive,
   isAdapterVersion,
   readAdapterProvenance,
+  type AdapterInstallProvenance,
   type AdapterTarget,
 } from '@clara/adapter-artifact'
 import { jsonBody } from './http.ts'
@@ -40,14 +51,11 @@ import {
 import { readState } from './state.ts'
 import type { AdapterPaths } from './types.ts'
 
-const MANIFEST_TIMEOUT_MS = 20_000
-const MAX_MANIFEST_BYTES = 512 * 1024
 const RESTART_DELAY_MS = 750
 const STOP_TIMEOUT_MS = 10_000
 const AUTH_TIMEOUT_MS = 90_000
 const ROLLBACK_TIMEOUT_MS = 60_000
 const BUSY_WINDOW_MS = 10 * 60_000
-const SHA256 = /^[a-f0-9]{64}$/i
 
 export type AdapterUpdateState =
   | 'idle'
@@ -70,14 +78,6 @@ export type AdapterUpdateStatus = {
   rolledBack?: boolean
 }
 
-type AdapterManifest = {
-  schemaVersion: 1
-  harness: string
-  version: string
-  publishedAt?: string
-  artifacts: Record<string, { url: string; sha256: string; size?: number }>
-}
-
 type AdapterUpdatePlan = {
   schemaVersion: 1
   kind: string
@@ -88,9 +88,19 @@ type AdapterUpdatePlan = {
   oldRoot: string
   newRoot: string
   registryUrl: string
+  registryId: string
+  provider: string
+  section: string
   installArgs: string[]
   pid: number
   startedAt: string
+}
+
+type AdapterRelease = {
+  candidate: RegistryCandidate
+  source: RegistrySource
+  provider: string
+  section: string
 }
 
 export type AdapterUpdateTarget = {
@@ -188,6 +198,9 @@ export type AdapterUpdateCheck = {
   available: boolean
   platform: string
   registryUrl: string
+  registryId: string
+  provider: string
+  section: string
 }
 
 /**
@@ -212,18 +225,96 @@ export async function checkAdapterUpdate(target: AdapterUpdateTarget): Promise<A
     )
   }
   const platform = target.platform ?? detectAdapterTarget()
-  const manifest = await fetchManifest(provenance.registryUrl, target.kind, target.fetchImpl)
+  const release = await resolveAdapterRelease(provenance, target, platform)
   return {
     current: target.version,
-    latest: manifest.version,
+    latest: release.candidate.version,
     available: isAdapterUpdateAvailable({
       current: target.version,
-      latest: manifest.version,
+      latest: release.candidate.version,
       currentAt: provenance.installedAt,
-      latestAt: manifest.publishedAt,
+      latestAt: release.candidate.manifest.publishedAt,
     }),
     platform,
-    registryUrl: provenance.registryUrl,
+    registryUrl: release.source.url,
+    registryId: release.source.id,
+    provider: release.provider,
+    section: release.section,
+  }
+}
+
+/**
+ * Load the adapter from its recorded registry source. The source is isolated
+ * from every other registry, so a custom or unsigned source never needs the
+ * official signature key.
+ */
+async function resolveAdapterRelease(
+  provenance: AdapterInstallProvenance,
+  target: AdapterUpdateTarget,
+  platform: AdapterTarget,
+  requestedVersion?: string
+): Promise<AdapterRelease> {
+  const source = recordedRegistrySource(provenance)
+  const provider = provenance.provider ?? 'clara'
+  const section = 'adapters'
+  const set = new RegistrySet({
+    sources: [source],
+    target: platform,
+    ...(target.fetchImpl ? { fetchImpl: target.fetchImpl } : {}),
+  })
+
+  const [health] = await set.status()
+  if (!health || health.status === 'unreachable' || health.status === 'invalid') {
+    const detail = health?.errors.join('; ')
+    throw new AdapterUpdateError(
+      409,
+      health?.status === 'invalid' ? 'registry_invalid' : 'registry_unavailable',
+      `The adapter's recorded registry ${source.url} is unavailable` +
+        `${detail ? `: ${detail}` : ''}. Reinstall it with the current command or add the source again.`
+    )
+  }
+
+  const resolution = await set.resolve(
+    { provider, section: 'adapters', product: target.kind },
+    {
+      target: platform,
+      ...(requestedVersion ? { version: requestedVersion } : {}),
+    }
+  )
+  const candidate = resolution.candidate
+  if (!candidate) {
+    throw new AdapterUpdateError(
+      409,
+      requestedVersion ? 'version_mismatch' : 'registry_not_found',
+      requestedVersion
+        ? `The adapter's registry does not publish ${target.kind} ${requestedVersion}.`
+        : `The adapter's registry does not publish ${target.kind} for ${platform}.`
+    )
+  }
+  return { candidate, source, provider, section }
+}
+
+/** Trust the recorded source, verifying the official signature when baked in. */
+function recordedRegistrySource(provenance: AdapterInstallProvenance): RegistrySource {
+  const url = normalizeRegistryBaseUrl(
+    provenance.registryUrl ?? '',
+    'recorded adapter registry URL'
+  )
+  const configured = provenance.registryId?.trim()
+  const id =
+    configured && REGISTRY_SOURCE_ID_PATTERN.test(configured)
+      ? configured
+      : url === DEFAULT_REGISTRY_URL
+        ? 'official'
+        : 'recorded'
+  const publicKey = id === 'official' ? process.env.CLARA_RELEASE_PUBLIC_KEY?.trim() : undefined
+  return {
+    id,
+    url,
+    priority: 100,
+    trusted: true,
+    enabled: true,
+    ...(publicKey ? { publicKey } : {}),
   }
 }
 
@@ -272,20 +363,21 @@ export async function stageAdapterUpdate(
   let archive: string | undefined
   try {
     const platform = target.platform ?? detectAdapterTarget()
-    const manifest = await fetchManifest(provenance.registryUrl, target.kind, target.fetchImpl)
-    if (requestedVersion && requestedVersion !== manifest.version) {
+    const release = await resolveAdapterRelease(provenance, target, platform, requestedVersion)
+    const latest = release.candidate.version
+    if (requestedVersion && requestedVersion !== latest) {
       throw new AdapterUpdateError(
         409,
         'version_mismatch',
-        `The adapter's registry publishes ${manifest.version}, not ${requestedVersion}.`
+        `The adapter's registry publishes ${latest}, not ${requestedVersion}.`
       )
     }
     if (
       !isAdapterUpdateAvailable({
         current: target.version,
-        latest: manifest.version,
+        latest,
         currentAt: provenance.installedAt,
-        latestAt: manifest.publishedAt,
+        latestAt: release.candidate.manifest.publishedAt,
       })
     ) {
       throw new AdapterUpdateError(
@@ -294,32 +386,30 @@ export async function stageAdapterUpdate(
         `The adapter already runs ${target.version}.`
       )
     }
-    const artifact = manifest.artifacts[platform]
+    const artifact = selectTargetArtifact(release.candidate.artifacts, platform)
     if (!artifact) {
       throw new AdapterUpdateError(
         409,
         'update_unsupported',
-        `No ${manifest.version} build is published for ${platform}.`
+        `No ${latest} build is published for ${platform}.`
       )
     }
-    if (!allowedArtifactUrl(artifact.url)) {
+    const artifactUrl = resolveDownloadUrl(
+      artifact.url,
+      release.candidate.manifestUrl,
+      'adapter artifact URL'
+    )
+    if (!allowedArtifactUrl(artifactUrl)) {
       throw new AdapterUpdateError(
         409,
         'update_unavailable',
         'The adapter registry returned an insecure artifact URL.'
       )
     }
-    if (!SHA256.test(artifact.sha256)) {
-      throw new AdapterUpdateError(
-        409,
-        'update_unavailable',
-        'The adapter registry returned an invalid artifact digest.'
-      )
-    }
 
     const base = dirname(root)
-    const newRoot = join(base, manifest.version)
-    if (newRoot === root || !isAdapterVersion(manifest.version)) {
+    const newRoot = join(base, latest)
+    if (newRoot === root || !isAdapterVersion(latest)) {
       throw new AdapterUpdateError(409, 'update_invalid', 'The published version is invalid.')
     }
 
@@ -327,19 +417,19 @@ export async function stageAdapterUpdate(
       schemaVersion: 1,
       state: 'downloading',
       from: target.version,
-      to: manifest.version,
+      to: latest,
       startedAt,
     })
     staging = mkdtempSync(join(base, '.update-'))
     archive = join(tmpdir(), `clara-adapter-update-${process.pid}-${Date.now()}`)
     await downloadVerified({
-      url: artifact.url,
+      url: artifactUrl,
       destination: archive,
       sha256: artifact.sha256,
-      ...(artifact.size !== undefined ? { size: artifact.size } : {}),
+      size: artifact.size,
       ...(target.fetchImpl ? { fetchImpl: target.fetchImpl } : {}),
     })
-    extractArchive({ archive, dest: staging, format: archiveFormat(artifact.url) })
+    extractArchive({ archive, dest: staging, format: archiveFormat(artifactUrl) })
     const binary = join(staging, adapterBinaryName(target.kind, platform))
     if (!existsSync(binary)) {
       throw new AdapterUpdateError(
@@ -359,11 +449,14 @@ export async function stageAdapterUpdate(
       kind: target.kind,
       label: target.label,
       from: target.version,
-      to: manifest.version,
+      to: latest,
       platform,
       oldRoot: root,
       newRoot,
-      registryUrl: provenance.registryUrl,
+      registryUrl: release.source.url,
+      registryId: release.source.id,
+      provider: release.provider,
+      section: release.section,
       installArgs: provenance.installArgs ?? [],
       pid: process.pid,
       startedAt,
@@ -374,7 +467,7 @@ export async function stageAdapterUpdate(
       schemaVersion: 1,
       state: 'staged',
       from: target.version,
-      to: manifest.version,
+      to: latest,
       startedAt,
     })
 
@@ -384,10 +477,10 @@ export async function stageAdapterUpdate(
       schemaVersion: 1,
       state: 'restarting',
       from: target.version,
-      to: manifest.version,
+      to: latest,
       startedAt,
     })
-    return { from: target.version, to: manifest.version }
+    return { from: target.version, to: latest }
   } catch (cause) {
     writeAdapterUpdateStatus(target.paths, {
       schemaVersion: 1,
@@ -445,6 +538,9 @@ export async function applyAdapterUpdate(
       ...process.env,
       CLARA_ADAPTER_VERSION: plan.to,
       CLARA_ADAPTER_REGISTRY_URL: plan.registryUrl,
+      CLARA_ADAPTER_REGISTRY_ID: plan.registryId,
+      CLARA_ADAPTER_PROVIDER: plan.provider,
+      CLARA_ADAPTER_SECTION: plan.section,
       CLARA_ADAPTER_SOURCE: 'registry',
     }
     const installed = run(binary, ['install', '--reuse-pairing', ...plan.installArgs], env)
@@ -547,80 +643,6 @@ function startUpdateSupervisor(paths: AdapterPaths, planPath: string, kind: stri
   }
 }
 
-async function fetchManifest(
-  registryUrl: string,
-  kind: string,
-  fetchImpl: typeof fetch = fetch
-): Promise<AdapterManifest> {
-  const url = `${registryUrl.replace(/\/+$/, '')}/${encodeURIComponent(kind)}/manifest.json`
-  const response = await fetchImpl(url, {
-    headers: { accept: 'application/json', 'user-agent': 'clara-adapter' },
-    redirect: 'follow',
-    signal: AbortSignal.timeout(MANIFEST_TIMEOUT_MS),
-  })
-  if (!response.ok) {
-    throw new AdapterUpdateError(
-      409,
-      'registry_unavailable',
-      `The adapter registry answered ${response.status}.`
-    )
-  }
-  const text = await response.text()
-  if (Buffer.byteLength(text) > MAX_MANIFEST_BYTES) {
-    throw new AdapterUpdateError(409, 'registry_invalid', 'The adapter manifest is too large.')
-  }
-  let value: unknown
-  try {
-    value = JSON.parse(text)
-  } catch {
-    throw new AdapterUpdateError(409, 'registry_invalid', 'The adapter manifest is not valid JSON.')
-  }
-  return parseManifest(value, kind)
-}
-
-export function parseManifest(value: unknown, kind: string): AdapterManifest {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new AdapterUpdateError(409, 'registry_invalid', 'The adapter manifest is invalid.')
-  }
-  const record = value as Record<string, unknown>
-  if (record.schemaVersion !== 1 || record.harness !== kind) {
-    throw new AdapterUpdateError(
-      409,
-      'registry_invalid',
-      `The manifest is not a ${kind} adapter manifest.`
-    )
-  }
-  if (typeof record.version !== 'string' || !isAdapterVersion(record.version)) {
-    throw new AdapterUpdateError(
-      409,
-      'registry_invalid',
-      'The adapter manifest has an invalid version.'
-    )
-  }
-  if (!record.artifacts || typeof record.artifacts !== 'object') {
-    throw new AdapterUpdateError(409, 'registry_invalid', 'The adapter manifest has no artifacts.')
-  }
-  const artifacts: AdapterManifest['artifacts'] = {}
-  for (const [target, raw] of Object.entries(record.artifacts as Record<string, unknown>)) {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue
-    const entry = raw as Record<string, unknown>
-    if (typeof entry.url !== 'string' || typeof entry.sha256 !== 'string') continue
-    if (!SHA256.test(entry.sha256)) continue
-    artifacts[target] = {
-      url: entry.url,
-      sha256: entry.sha256,
-      ...(typeof entry.size === 'number' && entry.size > 0 ? { size: entry.size } : {}),
-    }
-  }
-  return {
-    schemaVersion: 1,
-    harness: kind,
-    version: record.version,
-    ...(typeof record.publishedAt === 'string' ? { publishedAt: record.publishedAt } : {}),
-    artifacts,
-  }
-}
-
 function allowedArtifactUrl(value: string): boolean {
   try {
     const url = new URL(value)
@@ -683,6 +705,14 @@ function readPlan(path: string): AdapterUpdatePlan {
     oldRoot: value.oldRoot,
     newRoot: value.newRoot,
     registryUrl: value.registryUrl,
+    registryId:
+      typeof value.registryId === 'string' && REGISTRY_SOURCE_ID_PATTERN.test(value.registryId)
+        ? value.registryId
+        : 'recorded',
+    provider:
+      typeof value.provider === 'string' && value.provider.trim() ? value.provider.trim() : 'clara',
+    section:
+      typeof value.section === 'string' && value.section.trim() ? value.section.trim() : 'adapters',
     installArgs: Array.isArray(value.installArgs)
       ? value.installArgs.filter((arg): arg is string => typeof arg === 'string')
       : [],

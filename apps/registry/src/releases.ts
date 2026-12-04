@@ -1,0 +1,206 @@
+/**
+ * GitHub release helpers for the registry generator.
+ *
+ * This mirrors the small surface of `tools/lib/releases.mjs` with types and an
+ * injectable fetch so the generator can be tested without network access.
+ */
+
+import type { Release, ReleaseAsset } from './types.ts'
+
+export const ADAPTER_TAG_PREFIX = 'adapters-v'
+export const DESKTOP_TAG_PREFIX = 'desktop-v'
+
+export const CLI_PLATFORMS = [
+  'linux-x64',
+  'linux-arm64',
+  'linux-x64-musl',
+  'linux-arm64-musl',
+  'darwin-x64',
+  'darwin-arm64',
+  'win32-x64',
+  'win32-arm64',
+] as const
+
+export const ADAPTER_TARGETS = [
+  'linux-x64',
+  'linux-arm64',
+  'linux-x64-musl',
+  'linux-arm64-musl',
+  'darwin-x64',
+  'darwin-arm64',
+  'win32-x64',
+  'win32-arm64',
+] as const
+
+export type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+
+export type GitHubOptions = {
+  repo: string
+  apiUrl?: string
+  token?: string
+  fetchImpl?: FetchLike
+}
+
+export function versionFromTag(tag: string): string | undefined {
+  const match = /^(?:adapters-|desktop-)?v(.+)$/.exec(tag)
+  return match?.[1]
+}
+
+export function isCommandTag(value: string): boolean {
+  return /^v\d/.test(value)
+}
+
+export function githubToken(): string | undefined {
+  return process.env.GITHUB_TOKEN?.trim() || process.env.GH_TOKEN?.trim() || undefined
+}
+
+/** Fetch the newest published release tag for a prefix, or a command tag. */
+export async function fetchLatestReleaseTag(
+  options: GitHubOptions & { prefix?: string; label?: string }
+): Promise<string> {
+  const { repo, apiUrl = 'https://api.github.com', prefix = '' } = options
+  const releases: Array<Record<string, unknown>> = []
+  for (let page = 1; page <= 20; page += 1) {
+    const batch = await githubJson(
+      `${apiUrl}/repos/${repo}/releases?per_page=100&page=${page}`,
+      options
+    )
+    if (!Array.isArray(batch) || batch.length === 0) break
+    for (const entry of batch) {
+      if (!isRecord(entry) || entry.draft === true || entry.prerelease === true) continue
+      const tag = entry.tag_name
+      if (typeof tag !== 'string' || !tag) continue
+      if (prefix ? !tag.startsWith(prefix) : !isCommandTag(tag)) continue
+      releases.push(entry)
+    }
+    if (batch.length < 100) break
+  }
+  if (releases.length === 0) {
+    throw new Error(`No published ${options.label ?? `${prefix}*`} release was found in ${repo}`)
+  }
+  releases.sort(compareReleasesByPublishTime)
+  return String(releases[0]!.tag_name)
+}
+
+/** Fetch one release by tag. */
+export async function fetchRelease(options: GitHubOptions & { tag: string }): Promise<Release> {
+  const { repo, apiUrl = 'https://api.github.com', tag } = options
+  const value = await githubJson(
+    `${apiUrl}/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`,
+    options
+  )
+  if (!isRecord(value)) throw new Error(`GitHub returned a non-object release for ${tag}.`)
+  const assets = await readAssets(value, options)
+  return {
+    tag,
+    ...(typeof value.published_at === 'string' ? { publishedAt: value.published_at } : {}),
+    assets,
+  }
+}
+
+/** GitHub reports the SHA-256 digest and size of every upload. */
+export function assetMetadata(asset: ReleaseAsset): { sha256: string; size: number } | undefined {
+  const digest = typeof asset.digest === 'string' ? asset.digest.trim() : ''
+  const match = /^sha256:([0-9a-fA-F]{64})$/.exec(digest)
+  if (!match) return undefined
+  if (!Number.isInteger(asset.size) || (asset.size ?? 0) <= 0) return undefined
+  return { sha256: match[1]!.toLowerCase(), size: asset.size! }
+}
+
+export async function githubJson(url: string, options: GitHubOptions): Promise<unknown> {
+  const fetchImpl = options.fetchImpl ?? fetch
+  const headers: Record<string, string> = {
+    accept: 'application/vnd.github+json',
+    'user-agent': 'clara-registry',
+    'x-github-api-version': '2022-11-28',
+  }
+  if (options.token) headers.authorization = `Bearer ${options.token}`
+
+  let response: Response
+  try {
+    response = await fetchImpl(url, { headers, signal: AbortSignal.timeout(15_000) })
+  } catch (cause) {
+    throw new Error(`Could not reach ${url}: ${errorMessage(cause)}`, { cause })
+  }
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    const hint =
+      response.status === 404
+        ? ' Check the tag and --repo; private repositories need GITHUB_TOKEN or GH_TOKEN.'
+        : ''
+    const body = detail.trim() ? `\n${detail.trim()}` : ''
+    throw new Error(`GitHub API ${response.status} for ${url}.${hint}${body}`)
+  }
+  return response.json()
+}
+
+async function readAssets(
+  release: Record<string, unknown>,
+  options: GitHubOptions
+): Promise<ReleaseAsset[]> {
+  const listed = Array.isArray(release.assets) ? release.assets : []
+  const assets =
+    listed.length === 0 || listed.length >= 30 ? await listAssets(release, options) : listed
+  return assets.map(normalizeAsset).filter((asset): asset is ReleaseAsset => asset !== undefined)
+}
+
+async function listAssets(
+  release: Record<string, unknown>,
+  options: GitHubOptions
+): Promise<unknown[]> {
+  const { repo, apiUrl = 'https://api.github.com' } = options
+  const url =
+    typeof release.id === 'number'
+      ? `${apiUrl}/repos/${repo}/releases/${release.id}/assets`
+      : typeof release.assets_url === 'string'
+        ? release.assets_url
+        : undefined
+  if (!url) return []
+  const assets: unknown[] = []
+  const base = url.split('?')[0]!
+  for (let page = 1; page <= 20; page += 1) {
+    const batch = await githubJson(`${base}?per_page=100&page=${page}`, options)
+    if (!Array.isArray(batch) || batch.length === 0) break
+    assets.push(...batch)
+    if (batch.length < 100) break
+  }
+  return assets
+}
+
+function normalizeAsset(value: unknown): ReleaseAsset | undefined {
+  if (!isRecord(value) || typeof value.name !== 'string') return undefined
+  return {
+    name: value.name,
+    ...(typeof value.size === 'number' ? { size: value.size } : {}),
+    ...(typeof value.digest === 'string' ? { digest: value.digest } : {}),
+    ...(typeof value.browser_download_url === 'string'
+      ? { browser_download_url: value.browser_download_url }
+      : {}),
+  }
+}
+
+function compareReleasesByPublishTime(
+  left: Record<string, unknown>,
+  right: Record<string, unknown>
+): number {
+  return (
+    releaseTime(right, 'published_at') - releaseTime(left, 'published_at') ||
+    releaseTime(right, 'created_at') - releaseTime(left, 'created_at') ||
+    String(right.tag_name ?? '').localeCompare(String(left.tag_name ?? ''))
+  )
+}
+
+function releaseTime(release: Record<string, unknown>, field: string): number {
+  const value = release[field]
+  if (typeof value !== 'string') return 0
+  const parsed = Date.parse(value)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function errorMessage(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
+}

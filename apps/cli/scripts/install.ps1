@@ -1,11 +1,10 @@
 # Clara installer for Windows.
 #
-#   irm https://clara.kalenmichael.com/install.ps1 | iex
+#   irm https://registry.clara.kalenmichael.com/v1/install.ps1 | iex
 #
-# Verifies the archive checksum from the signed release manifest, installs the
-# command under the user's local data directory, links `clara` into the user's
-# bin folder, and installs the Clara desktop app. Download the script first to
-# pass -NoDesktop or other parameters.
+# Reads the signed installer projection from core/install.json, verifies it when
+# an Ed25519-capable openssl is available, checks the archive checksum, and
+# installs the `clara` command.
 
 param(
   [switch]$Desktop,
@@ -14,8 +13,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$BaseUrl = if ($env:CLARA_RELEASE_BASE_URL) { $env:CLARA_RELEASE_BASE_URL } else { '__CLARA_RELEASE_BASE_URL__' }
-$FallbackBaseUrl = 'https://github.com/kalenmike/clara/releases/latest/download'
+$BaseUrl = if ($env:CLARA_RELEASE_BASE_URL) { $env:CLARA_RELEASE_BASE_URL } elseif ($env:CLARA_REGISTRY_BASE_URL) { $env:CLARA_REGISTRY_BASE_URL } else { '__CLARA_REGISTRY_BASE_URL__' }
+$BaseUrl = $BaseUrl.TrimEnd('/')
+$PublicKey = '__CLARA_RELEASE_PUBLIC_KEY__'
 $BinDir = if ($env:CLARA_BIN_DIR) { $env:CLARA_BIN_DIR } else { Join-Path $env:LOCALAPPDATA 'Clara\bin' }
 $DataDir = if ($env:CLARA_DATA_DIR) { $env:CLARA_DATA_DIR } else { Join-Path $env:LOCALAPPDATA 'Clara\data' }
 $RequestedVersion = $env:CLARA_VERSION
@@ -30,27 +30,53 @@ if ($env:CLARA_NO_DESKTOP -eq '1') { $installDesktop = $false }
 $tmp = Join-Path $env:TEMP ("clara-install-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
-function Read-Manifest([string]$root) {
-  Invoke-WebRequest -UseBasicParsing -Uri "$root/manifest.json" -OutFile "$tmp\manifest.json"
-  Get-Content "$tmp\manifest.json" -Raw | ConvertFrom-Json
+function Assert-Signature([string]$projectionPath, [string]$signaturePath) {
+  # The compiled key is base64; the template placeholder contains underscores.
+  # Do not compare against the placeholder literal: rendering replaces it too.
+  if (-not $PublicKey -or $PublicKey -match '_') {
+    if ($env:CLARA_REQUIRE_SIGNATURE -eq '1') { throw 'This installer was not built with a release public key.' }
+    Write-Warning 'This installer was not built with a release public key; verifying the checksum only.'
+    return
+  }
+  $openssl = Get-Command openssl -ErrorAction SilentlyContinue
+  if (-not $openssl) {
+    if ($env:CLARA_REQUIRE_SIGNATURE -eq '1') { throw 'Clara needs an Ed25519-capable openssl to verify this release.' }
+    Write-Warning 'No openssl found; verifying the archive checksum only.'
+    return
+  }
+  $versionLine = (& $openssl.Source version 2>$null) -join ' '
+  if ($versionLine -match 'LibreSSL') {
+    Write-Warning 'LibreSSL cannot verify Ed25519 signatures; verifying the archive checksum only.'
+    return
+  }
+  $pem = Join-Path $tmp 'public.pem'
+  $pemBody = ($PublicKey.ToCharArray() | ForEach-Object { $_ }) -join ''
+  $wrapped = [regex]::Replace($pemBody, '(.{64})', "`$1`n")
+  "-----BEGIN PUBLIC KEY-----`n$wrapped`n-----END PUBLIC KEY-----" | Set-Content -NoNewline $pem
+  $sig = Join-Path $tmp 'install.sig'
+  [IO.File]::WriteAllBytes($sig, [Convert]::FromBase64String((Get-Content -Raw $signaturePath).Trim()))
+  & $openssl.Source pkeyutl -verify -pubin -inkey $pem -rawin -in $projectionPath -sigfile $sig 2>$null | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw 'The installer signature did not match.' }
+  Write-Host 'Verified the installer signature.'
 }
 
 try {
   Write-Host "Clara installer for $platform"
-  try {
-    $manifest = Read-Manifest $BaseUrl
-  } catch {
-    if ($env:CLARA_RELEASE_BASE_URL -or $BaseUrl -eq $FallbackBaseUrl) { throw }
-    Write-Host 'The registry is unavailable; using the GitHub release.'
-    $BaseUrl = $FallbackBaseUrl
-    $manifest = Read-Manifest $BaseUrl
+  $projectionPath = Join-Path $tmp 'install.json'
+  $signaturePath = Join-Path $tmp 'install.json.sig'
+  Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/core/install.json" -OutFile $projectionPath
+  Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/core/install.json.sig" -OutFile $signaturePath
+  Assert-Signature $projectionPath $signaturePath
+
+  $install = Get-Content -Raw $projectionPath | ConvertFrom-Json
+  if (-not $install.version) { throw 'The installer projection has no version.' }
+  if ($RequestedVersion -and $RequestedVersion -ne $install.version) {
+    throw "The official registry only publishes Clara $($install.version), not $RequestedVersion."
   }
+  $artifact = $install.artifacts.$platform
+  if (-not $artifact) { throw "The installer has no build for $platform." }
 
-  if (-not $manifest.cli) { throw 'The release manifest has no CLI section.' }
-  $artifact = $manifest.cli.artifacts.$platform
-  if (-not $artifact) { throw "The release has no build for $platform." }
-
-  Write-Host 'Downloading Clara'
+  Write-Host "Downloading Clara $($install.version)"
   $archive = Join-Path $tmp 'clara.zip'
   Invoke-WebRequest -UseBasicParsing -Uri $artifact.url -OutFile $archive
 
@@ -66,7 +92,7 @@ try {
   $versionLine = (& $binary --version) -join ' '
   if ($LASTEXITCODE -ne 0) { throw 'The downloaded Clara binary could not run on this machine.' }
   $version = ($versionLine -split '\s+')[0]
-  if (-not $version) { $version = $manifest.cli.version }
+  if (-not $version) { $version = $install.version }
   if ($RequestedVersion -and $RequestedVersion -ne $version) {
     throw "The release contains Clara $version, not $RequestedVersion."
   }
@@ -89,7 +115,7 @@ try {
 
   if ($installDesktop) {
     Write-Host 'Installing the Clara desktop app'
-    & $target desktop install --base-url $BaseUrl --bin-dir $BinDir --optional
+    & $target desktop install --optional
     if ($LASTEXITCODE -ne 0) {
       Write-Warning 'The desktop app was not installed. Run `clara desktop install` later.'
     }

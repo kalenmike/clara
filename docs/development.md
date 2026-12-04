@@ -211,30 +211,64 @@ The release workflow builds every manifest target: Linux glibc and musl on x64
 and arm64, macOS on x64 and arm64, and Windows on x64 and arm64. Native runners
 smoke-test their own build; cross builds are compile-only.
 
-### Release registry
+### Registry site
 
-The website serves one stable installer and a signed nested manifest:
-
-```bash
-pnpm release:registry   # needs CLARA_RELEASE_SIGNING_KEY
-pnpm release:check
-pnpm deploy:web:release # generate, check, and deploy
-```
-
-`release:registry` reads the newest published `v*` command release and
-`desktop-v*` desktop release, composes `schemaVersion: 2` with `cli` and
-`desktop` objects, signs it, and writes `apps/web/public/install`,
-`install.ps1`, and `release/`. The `release-registry` workflow artifact carries
-the same files from CI. Deploy it with:
+`apps/registry` (`@clara/registry-site`) is the static Cloudflare Pages site that
+generates the signed registry tree. `packages/registry` (`@clara/registry`) is the
+shared foundation: config, wire schemas, hash chain, verified source client, and
+resolver used by the CLI, hub, panel, and the site.
 
 ```bash
-gh run download <run-id> -n release-registry -D dist/release-registry
-pnpm deploy:web:release --from dist/release-registry
-git add apps/web/public/install apps/web/public/install.ps1 apps/web/public/release
+pnpm registry:build   # build the official tree from the latest releases (needs CLARA_RELEASE_SIGNING_KEY)
+pnpm registry:check   # verify dist: hash chain, signatures, installer projection, headers
+pnpm registry:dev     # build and serve a local dev source on 127.0.0.1:8799
+pnpm registry:deploy  # wrangler pages deploy dist --project-name clara-registry
 ```
 
-The generated files are committed like the adapter registry, so a later
-`pnpm deploy:web` keeps `/install` and `/release/manifest.json` online.
+`registry:build` reads the latest (or pinned) command, desktop, and adapter
+releases, writes `dist/`, and signs the master and core indexes plus the
+installer projection with Ed25519. A checkout can build a deterministic fixture
+with no network or signing key:
+
+```bash
+pnpm --filter @clara/registry-site build          # fixture, ephemeral key; never deploy
+pnpm --filter @clara/registry-site build:release  # latest GitHub releases
+pnpm --filter @clara/registry-site check          # validate dist
+pnpm --filter @clara/registry-site test
+```
+
+The root install URLs redirect to the versioned files:
+
+```text
+https://registry.clara.kalenmichael.com/install     -> /v1/install
+https://registry.clara.kalenmichael.com/install.ps1 -> /v1/install.ps1
+```
+
+`registry:check` verifies the full hash chain, both index signatures, the
+installer projection, installer substitutions, artifact metadata, required
+sections, cache headers, and the absence of legacy root paths. The release
+workflow lives in `.github/workflows/registry-releases.yml`.
+
+### Dev registry source
+
+The local `dev` source is a partial, unsigned tree built from a checkout. It
+omits interfaces, keeps an empty core section, and publishes adapters from
+`dist/adapters` plus themes.
+
+```bash
+pnpm adapters:build                       # write dist/adapters/<kind>/*.tar.gz
+pnpm registry:dev                         # build and serve http://127.0.0.1:8799/v1
+clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
+clara registry list
+clara install clara/adapters/opencode     # or the themes
+clara registry remove dev                 # when finished
+```
+
+Use `--adapters <dir>`, `--themes <dir>`, `--out <dir>`, `--host`, `--port`, and
+`--build-only` to override the registry command's inputs. Because `dev` defaults
+to priority `1000` and is trusted, its packages win over `official` while you
+test. Never deploy the dev tree. See [architecture/registry.md](architecture/registry.md)
+and [features/registry.md](features/registry.md).
 
 ### Panel UI and adapter installs
 
@@ -293,10 +327,11 @@ clara adapter remove <kind> [--purge]
 clara pair adapter --harness <kind> [--install]
 
 # Adapter development from this checkout
-pnpm adapters:build --kind opencode --serve   # loopback registry on 127.0.0.1:8799
-export CLARA_ADAPTER_REGISTRY_URL=http://127.0.0.1:8799
-pnpm cli adapter install opencode             # or: --from apps/adapters/opencode
-pnpm --filter @clara/adapter-opencode build   # rebuild before --from or --serve
+pnpm adapters:build --kind opencode           # write dist/adapters/opencode archives
+pnpm registry:dev                             # serve the dev source on 127.0.0.1:8799
+clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
+pnpm cli install clara/adapters/opencode      # or: --from apps/adapters/opencode
+pnpm --filter @clara/adapter-opencode build   # rebuild before --from
 clara-dev mcp install [--api]                 # checkout-only MCP bridge
 
 # Setup (clara-dev)
@@ -384,15 +419,20 @@ so a rebuild refreshes the binding, service, and runner without a new code.
 `--mcp` registers the OpenCode MCP bridge during install; the bridge is a stdio
 process, not a service.
 
-For adapter development, either serve a local registry:
+For adapter development, publish a local `dev` registry source:
 
 ```bash
-pnpm adapters:build --kind opencode --serve
-export CLARA_ADAPTER_REGISTRY_URL=http://127.0.0.1:8799
-pnpm cli adapter install opencode
+pnpm adapters:build --kind opencode
+pnpm registry:dev
+clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
+pnpm cli install clara/adapters/opencode
 ```
 
-or install the checkout's Node build directly:
+The local source is partial and unsigned; see
+[architecture/registry.md](architecture/registry.md). Remove it with
+`clara registry remove dev` when finished.
+
+Or install the checkout's Node build directly:
 
 ```bash
 pnpm --filter @clara/adapter-opencode build
@@ -426,6 +466,7 @@ The checkout CLI and the packaged command both use the host directories under
 | State           | Location                              |
 | --------------- | ------------------------------------- |
 | Server config   | `~/.config/clara`                     |
+| Registry config | `~/.config/clara/config.json`         |
 | Server database | `~/.local/share/clara/clara.db`       |
 | Engine database | `~/.local/share/clara/engine.db`      |
 | Engine token    | `~/.local/share/clara/engine.token`   |

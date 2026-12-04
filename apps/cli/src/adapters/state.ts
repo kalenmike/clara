@@ -19,9 +19,20 @@ export type AdapterRuntimeState = 'running' | 'stopped' | 'unknown'
 
 export type AdapterContainerRecord = SharedAdapterContainerRecord
 
-export type AdapterInstallRecord = SharedAdapterInstallRecord<AdapterKind>
+/** Registry provenance recorded by `clara adapter install`. */
+export type AdapterRegistryProvenance = {
+  registryId?: string
+  registryUrl?: string
+  provider?: string
+  section?: string
+}
 
-export type AdapterStateFile = SharedAdapterStateFile<AdapterKind>
+export type AdapterInstallRecord = SharedAdapterInstallRecord<AdapterKind> &
+  AdapterRegistryProvenance
+
+export type AdapterStateFile = Omit<SharedAdapterStateFile<AdapterKind>, 'adapters'> & {
+  adapters: Partial<Record<AdapterKind, AdapterInstallRecord>>
+}
 
 export type RunningProbe = {
   env?: NodeJS.ProcessEnv
@@ -38,7 +49,7 @@ export function adapterStatePath(paths: ClaraPaths = resolvePaths()): string {
 
 /** The stored install records, without on-disk discovery. */
 export function readAdapterState(paths: ClaraPaths = resolvePaths()): AdapterStateFile {
-  return readSharedAdapterState<AdapterKind>(paths, { kinds: ADAPTER_KINDS })
+  return asLocalState(readSharedAdapterState<AdapterKind>(paths, { kinds: ADAPTER_KINDS }))
 }
 
 /**
@@ -46,7 +57,7 @@ export function readAdapterState(paths: ClaraPaths = resolvePaths()): AdapterSta
  * adapter installed by its own installer without writing `adapters.json`.
  */
 export function readAdapterRecords(paths: ClaraPaths = resolvePaths()): AdapterStateFile {
-  return readSharedAdapterRecords<AdapterKind>(paths, ADAPTER_KINDS)
+  return asLocalState(readSharedAdapterRecords<AdapterKind>(paths, ADAPTER_KINDS))
 }
 
 /** Write the record file atomically so a concurrent list never reads half of it. */
@@ -61,14 +72,18 @@ export function saveAdapterRecord(
   record: AdapterInstallRecord,
   paths: ClaraPaths = resolvePaths()
 ): AdapterStateFile {
-  return saveSharedAdapterRecord(record, paths)
+  return asLocalState(saveSharedAdapterRecord(record, paths))
 }
 
 export function deleteAdapterRecord(
   kind: AdapterKind,
   paths: ClaraPaths = resolvePaths()
 ): AdapterStateFile {
-  return deleteSharedAdapterRecord(kind, paths)
+  return asLocalState(deleteSharedAdapterRecord(kind, paths))
+}
+
+function asLocalState(state: SharedAdapterStateFile<AdapterKind>): AdapterStateFile {
+  return state as AdapterStateFile
 }
 
 /**

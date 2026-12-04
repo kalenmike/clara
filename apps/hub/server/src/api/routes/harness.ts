@@ -1,5 +1,6 @@
 import { describeRoute, resolver, validator } from 'hono-openapi'
 import type { Hono } from 'hono'
+import { z } from 'zod'
 import {
   claraAdapterInstallManifestResponseSchema,
   claraHarnessPairingRequestSchema,
@@ -9,6 +10,10 @@ import { readInstallFailure } from '@clara/adapter-install'
 import { readControlFailure } from '../../panel/controls.ts'
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
 import { jsonResponse, responses } from '../schemas.ts'
+
+const adapterManifestQuery = z.object({
+  registryId: z.string().trim().min(1).max(32).optional(),
+})
 
 export function registerHarnessRoutes(
   app: Hono<{ Variables: ApiVariables }>,
@@ -22,11 +27,12 @@ export function registerHarnessRoutes(
       summary: 'Read one adapter release manifest',
       description:
         'Returns the registry manifest the hub would use for an adapter install. The hub ' +
-        'never downloads the artifact.',
+        'never downloads the artifact. Pass `registryId` to choose a resolved source.',
       responses: responses(
         jsonResponse(resolver(claraAdapterInstallManifestResponseSchema), 'Adapter manifest')
       ),
     }),
+    validator('query', adapterManifestQuery),
     async (c) => {
       if (!deps.adapterManifest) {
         throw new ApiRequestError(
@@ -36,7 +42,8 @@ export function registerHarnessRoutes(
         )
       }
       try {
-        return c.json({ manifest: await deps.adapterManifest(c.req.param('kind')) })
+        const { registryId } = c.req.valid('query')
+        return c.json(await deps.adapterManifest(c.req.param('kind'), registryId))
       } catch (cause) {
         const failure = readInstallFailure(cause) ?? readControlFailure(cause)
         if (failure) {

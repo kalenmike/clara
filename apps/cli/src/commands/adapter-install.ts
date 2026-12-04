@@ -1,5 +1,5 @@
-import { detectAdapterTarget } from '@clara/adapter-artifact'
-import { AdapterRegistry, ADAPTER_KINDS, type AdapterKind } from '../adapters/registry.ts'
+import { detectAdapterTarget, isAdapterTarget, type AdapterTarget } from '@clara/adapter-artifact'
+import { ADAPTER_KINDS, type AdapterKind } from '../adapters/registry.ts'
 import {
   installAdapter,
   removeAdapter,
@@ -14,6 +14,7 @@ import {
   type AdapterInstallRecord,
 } from '../adapters/state.ts'
 import { resolvePaths } from '../paths.ts'
+import { createRegistrySet } from '../registry/set.ts'
 import { detectRole } from '../state/role.ts'
 import { runRunnerStart } from './runner.ts'
 import { adapterInstallGuard } from './role-guard.ts'
@@ -55,7 +56,15 @@ export async function runAdapterInstall(args: readonly string[]): Promise<number
   const transport = parseTransport(parsed.options.get('--transport'))
   const wsUrl = parsed.options.get('--ws-url')
   try {
-    const target = container ? undefined : detectAdapterTarget()
+    const requestedTarget = parsed.options.get('--target')
+    if (requestedTarget && !isAdapterTarget(requestedTarget)) {
+      throw new Error(
+        `--target must be a platform target such as linux-x64, not ${requestedTarget}`
+      )
+    }
+    const target: AdapterTarget | undefined = container
+      ? undefined
+      : ((requestedTarget as AdapterTarget | undefined) ?? detectAdapterTarget())
     const version = spec.version ?? parsed.options.get('--version')
     const code =
       pairCode ??
@@ -71,6 +80,9 @@ export async function runAdapterInstall(args: readonly string[]): Promise<number
         start: !parsed.flags.has('--no-start'),
         ...(from ? { from } : {}),
         ...(parsed.flags.has('--force') ? { force: true } : {}),
+        ...(parsed.options.has('--registry')
+          ? { registryId: parsed.options.get('--registry')! }
+          : {}),
         installArgs: adapterInstallArgs(parsed),
       },
       installDeps(paths, spinner, json)
@@ -114,6 +126,10 @@ export async function runAdapterUpgrade(args: readonly string[]): Promise<number
     return 0
   }
 
+  const requestedTarget = parsed.options.get('--target')
+  if (requestedTarget && !isAdapterTarget(requestedTarget)) {
+    throw new Error(`--target must be a platform target such as linux-x64, not ${requestedTarget}`)
+  }
   const spinner =
     json || !process.stdout.isTTY ? undefined : startSpinner('Checking adapter releases')
   const deps = installDeps(paths, spinner, json)
@@ -123,6 +139,10 @@ export async function runAdapterUpgrade(args: readonly string[]): Promise<number
     try {
       const report = await upgradeAdapter(kind, deps, {
         start: !parsed.flags.has('--no-start'),
+        ...(requestedTarget ? { target: requestedTarget as AdapterTarget } : {}),
+        ...(parsed.options.has('--registry')
+          ? { registryId: parsed.options.get('--registry')! }
+          : {}),
       })
       reports.push(report)
       if (report.changed) spinner?.update(`${kind} ${report.from} -> ${report.to}`)
@@ -246,7 +266,7 @@ function installDeps(
   json: boolean
 ): InstallDeps {
   return {
-    registry: new AdapterRegistry(),
+    registry: createRegistrySet(),
     paths,
     ...(json
       ? {}

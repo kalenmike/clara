@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { DockerResult, DockerRunner } from '../src/adapters/container.ts'
 import { ChecksumError } from '@clara/adapter-artifact'
+import type { RegistryCandidate, RegistryResolution, RegistrySet } from '@clara/registry'
 import {
   adapterBinaryPath,
   adapterCommand,
@@ -17,8 +18,11 @@ import {
   type ExtractRunner,
   type InstallDeps,
 } from '../src/adapters/install.ts'
-import { AdapterRegistry } from '../src/adapters/registry.ts'
-import { readAdapterState, type AdapterInstallRecord } from '../src/adapters/state.ts'
+import {
+  readAdapterState,
+  saveAdapterRecord,
+  type AdapterInstallRecord,
+} from '../src/adapters/state.ts'
 import { resolvePaths, type ClaraPaths } from '../src/paths.ts'
 
 const SHA = 'a'.repeat(64)
@@ -141,7 +145,7 @@ function deps(
     return { code: 0, stderr: '' }
   }
   return {
-    registry: new AdapterRegistry({ baseUrl: fixture.base }),
+    registry: fakeRegistry(fixture),
     paths,
     now: () => Date.parse('2026-02-03T04:05:06.000Z'),
     runBinary,
@@ -149,6 +153,124 @@ function deps(
     ...(options.progress ? { onProgress: options.progress } : {}),
     ...(options.docker ? { docker: options.docker } : {}),
   }
+}
+
+/** A RegistrySet stand-in that serves one adapter from the loopback fixture. */
+function fakeRegistry(
+  fixture: Fixture,
+  options: { sourceIds?: string[]; disabled?: string[] } = {}
+): RegistrySet {
+  const sourceIds = options.sourceIds ?? ['official']
+  const disabled = options.disabled ?? []
+  return {
+    sourceIds,
+    disabledSourceIds: disabled,
+    resolve: async (_input, resolveOptions = {}) => {
+      const version = resolveOptions.version
+      if (version && version !== fixture.state.version) return emptyResolution()
+      const artifact = {
+        url: `${fixture.base}/opencode/adapter.tar.gz`,
+        sha256: fixture.state.shaOverride ?? sha256(fixture.state.archive),
+        size: fixture.state.archive.length,
+      }
+      const candidate: RegistryCandidate = {
+        source: 'official',
+        provider: 'clara',
+        section: 'adapters',
+        product: 'opencode',
+        version: fixture.state.version,
+        priority: 100,
+        trusted: true,
+        signed: true,
+        stale: false,
+        fromCache: false,
+        sourceUrl: fixture.base,
+        package: {
+          schemaVersion: 1,
+          section: 'adapters',
+          provider: 'clara',
+          product: 'opencode',
+          name: 'OpenCode adapter',
+          latest: fixture.state.version,
+          versions: {},
+        },
+        manifest: {
+          schemaVersion: 1,
+          section: 'adapters',
+          provider: 'clara',
+          product: 'opencode',
+          version: fixture.state.version,
+          artifacts: { 'linux-x64': artifact },
+        },
+        manifestUrl: `${fixture.base}/v1/providers/clara/adapters/opencode/${fixture.state.version}.json`,
+        artifacts: { 'linux-x64': artifact },
+        artifact,
+        target: resolveOptions.target ?? 'linux-x64',
+        themes: [],
+        plugins: [],
+        matchedPlugins: [],
+        selected: true,
+      }
+      return resolution(candidate)
+    },
+    fetchArtifact: async () => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (fixture.state.archiveFailures > 0) {
+          fixture.state.archiveFailures -= 1
+          continue
+        }
+        fixture.state.hits.set(
+          '/opencode/adapter.tar.gz',
+          (fixture.state.hits.get('/opencode/adapter.tar.gz') ?? 0) + 1
+        )
+        const bytes = fixture.state.archive
+        const actual = sha256(bytes)
+        const expected = fixture.state.shaOverride ?? actual
+        if (actual !== expected) throw new ChecksumError(expected, actual)
+        return {
+          bytes,
+          url: `${fixture.base}/opencode/adapter.tar.gz`,
+          fromCache: false,
+          stale: false,
+        }
+      }
+      throw new Error('The adapter download answered 500.')
+    },
+  } as unknown as RegistrySet
+}
+
+function emptyResolution(): RegistryResolution {
+  return {
+    query: { provider: 'clara', section: 'adapters', product: 'opencode' },
+    queryText: 'clara/adapters/opencode',
+    ambiguous: false,
+    coordinates: ['clara/adapters/opencode'],
+    candidate: undefined,
+    selected: undefined,
+    candidates: [],
+    shadowed: [],
+    ignored: [],
+    sources: ['official'],
+  }
+}
+
+function resolution(candidate: RegistryCandidate): RegistryResolution {
+  return {
+    query: { provider: 'clara', section: 'adapters', product: 'opencode' },
+    queryText: 'clara/adapters/opencode',
+    ambiguous: false,
+    coordinates: ['clara/adapters/opencode'],
+    candidate,
+    selected: candidate,
+    candidates: [candidate],
+    shadowed: [],
+    ignored: [],
+    sources: ['official'],
+  }
+}
+
+function sha256(bytes: Buffer): string {
+  return createHash('sha256').update(bytes).digest('hex')
 }
 
 type ContainerOptions = {
@@ -365,7 +487,7 @@ describe('adapter install', () => {
       deps(fixture, paths)
     )
     expect(record.version).toBe('1.2.3')
-    expect(fixture.state.hits.get('/opencode/adapter.tar.gz')).toBe(2)
+    expect(fixture.state.hits.get('/opencode/adapter.tar.gz')).toBe(1)
   })
 
   it('captures a pairing failure in the record', async () => {
@@ -682,5 +804,38 @@ describe('adapter state guard', () => {
     const paths = tempPaths()
     await expect(upgradeAdapter('pi', deps(fixture, paths))).rejects.toThrow('not installed')
     await expect(removeAdapter('pi', deps(fixture, paths))).rejects.toThrow('not installed')
+  })
+
+  it('explains how to repair an upgrade whose recorded source is gone', async () => {
+    const fixture = await registryServer()
+    const paths = tempPaths()
+    const record = await installAdapter(
+      { kind: 'opencode', target: 'linux-x64', start: false },
+      deps(fixture, paths)
+    )
+    saveAdapterRecord({ ...record, registryId: 'dev', registryUrl: 'https://dev.test/v1' }, paths)
+    const missing = fakeRegistry(fixture, { sourceIds: ['official'] })
+    await expect(
+      upgradeAdapter('opencode', {
+        ...deps(fixture, paths),
+        registry: missing,
+      })
+    ).rejects.toThrow(/registry add dev/)
+  })
+
+  it('switches to an explicit source when the recorded one is gone', async () => {
+    const fixture = await registryServer()
+    const paths = tempPaths()
+    const record = await installAdapter(
+      { kind: 'opencode', target: 'linux-x64' },
+      deps(fixture, paths)
+    )
+    saveAdapterRecord({ ...record, registryId: 'dev' }, paths)
+    const report = await upgradeAdapter('opencode', deps(fixture, paths), {
+      registryId: 'official',
+      start: false,
+    })
+    expect(report.changed).toBe(false)
+    expect(readAdapterState(paths).adapters.opencode?.registryId).toBe('official')
   })
 })

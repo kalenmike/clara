@@ -1028,11 +1028,13 @@ describe('cloudflare deployment rollback', () => {
         agentToken: 'sentinel-agent-token',
       },
       pairingBaseUrl: 'https://clara.example',
-      adapterRegistryUrl: 'https://clara.example/adapters',
       configDir: dir,
       configPath: join(dir, 'server.json'),
       dataDir: dir,
       dbPath: join(dir, 'clara.db'),
+      registriesPath: join(dir, 'config.json'),
+      registries: [],
+      registryCacheDir: join(dir, 'cache', 'registry'),
       sources: {
         localHost: 'default',
         localBindHost: 'default',
@@ -1041,7 +1043,6 @@ describe('cloudflare deployment rollback', () => {
         relayRoom: 'file',
         agentToken: 'file',
         pairingBaseUrl: 'default',
-        adapterRegistryUrl: 'default',
       },
     }
   }

@@ -40,6 +40,8 @@ import type {
   ClaraSpace,
   ClaraSpaceArchiveResult,
   ClaraSpaceDeleteResult,
+  ClaraThemeCatalog,
+  ClaraThemeFile,
   ClaraVcsBaseOutput,
   ClaraVcsDiffOutput,
   ClaraVcsGetOutput,
@@ -143,6 +145,16 @@ export type ClaraActivitySessionsInput = {
   readonly space?: string
   /** Bypass the hub's activity caches for a manual refresh. */
   readonly refresh?: boolean
+}
+
+/** The verified registry coordinates of one theme file. */
+export type ClaraThemeFileInput = {
+  readonly registryId: string
+  readonly provider: string
+  readonly product: string
+  readonly version: string
+  /** The file reference from the version manifest; nested paths are allowed. */
+  readonly file: string
 }
 
 export type ClaraPromptMentionInput = {
@@ -399,6 +411,10 @@ export type ClaraClient = {
       input?: ClaraActivitySessionsInput,
       options?: RequestOptions
     ) => Promise<ClaraActivitySessionsResponse>
+  }
+  theme: {
+    catalog: (options?: RequestOptions) => Promise<ClaraThemeCatalog>
+    file: (input: ClaraThemeFileInput, options?: RequestOptions) => Promise<ClaraThemeFile>
   }
   harness: {
     list: (options?: RequestOptions) => Promise<ClaraHarnessConnection[]>

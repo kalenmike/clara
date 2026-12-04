@@ -17,6 +17,9 @@ export function toPanelHarness(connection: HarnessConnection): PanelHarness {
     ...(connection.adapterInstalledAt !== undefined
       ? { adapterInstalledAt: new Date(connection.adapterInstalledAt).toISOString() }
       : {}),
+    ...(connection.adapterRegistryId ? { registryId: connection.adapterRegistryId } : {}),
+    ...(connection.adapterProvider ? { provider: connection.adapterProvider } : {}),
+    ...(connection.adapterSourceUrl ? { sourceUrl: connection.adapterSourceUrl } : {}),
     ...(connection.protocolVersion !== undefined
       ? { protocolVersion: connection.protocolVersion }
       : {}),

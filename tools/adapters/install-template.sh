@@ -1,7 +1,7 @@
 #!/bin/sh
 # Clara __KIND__ adapter __VERSION__
 #
-#   curl -fsSL https://clara.kalenmichael.com/adapters/__KIND__/v__VERSION__-install.sh \
+#   curl -fsSL __REGISTRY__/providers/clara/adapters/__KIND__/__VERSION__/install.sh \
 #     | sh -s -- --pair <code>
 #
 # Downloads the Bun-compiled adapter for this machine, verifies its SHA-256,
@@ -94,6 +94,8 @@ chmod +x "$root/clara-adapter-$KIND"
 say "Installed to $root"
 
 : "${CLARA_ADAPTER_REGISTRY_URL:=__REGISTRY__}"
-export CLARA_ADAPTER_REGISTRY_URL
+: "${CLARA_ADAPTER_PROVIDER:=clara}"
+: "${CLARA_ADAPTER_SECTION:=adapters}"
+export CLARA_ADAPTER_REGISTRY_URL CLARA_ADAPTER_PROVIDER CLARA_ADAPTER_SECTION
 export CLARA_ADAPTER_VERSION="$VERSION"
 exec "$root/clara-adapter-$KIND" install "$@" $DEFAULT_ARGS

@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 20
+export const SCHEMA_VERSION = 21
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1008,6 +1008,22 @@ const MIGRATIONS: Migration[] = [
       CREATE INDEX clara_sessions_space ON clara_sessions(space_id);
       CREATE INDEX clara_sessions_project ON clara_sessions(project_id);
       CREATE INDEX clara_sessions_location ON clara_sessions(location_id);
+    `)
+  },
+  /**
+   * Adapters record their registry provenance beside the install. The hub
+   * stores it with the connection so the panel can show the source without
+   * trusting a browser-supplied value.
+   */
+  (db) => {
+    const table = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'harness_connections'")
+      .get()
+    if (!table) return
+    db.exec(`
+      ALTER TABLE harness_connections ADD COLUMN adapter_registry_id TEXT;
+      ALTER TABLE harness_connections ADD COLUMN adapter_provider TEXT;
+      ALTER TABLE harness_connections ADD COLUMN adapter_source_url TEXT;
     `)
   },
 ]

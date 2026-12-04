@@ -3,6 +3,7 @@ import { AdapterRegistryCard } from '../adapter-registry-card.tsx'
 import { ClientSyncCard } from '../client-sync-card.tsx'
 import { OrchestrationCard } from '../orchestration-card.tsx'
 import { LocalCard, PushCard, RelayCard } from '../overview-cards.tsx'
+import { RegistrySourcesCard } from '../registry-sources-card.tsx'
 import { View } from '../shell/view.tsx'
 
 export function ConnectionsView({
@@ -42,11 +43,8 @@ export function ConnectionsView({
         <PushCard push={snapshot.push} controls={snapshot.controls} onChanged={onChanged} />
         <ClientSyncCard sync={snapshot.controls.sync} onChanged={onChanged} />
         <OrchestrationCard orchestration={snapshot.controls.orchestration} onChanged={onChanged} />
-        <AdapterRegistryCard
-          config={snapshot.config}
-          controls={snapshot.controls}
-          onChanged={onChanged}
-        />
+        <RegistrySourcesCard onChanged={onChanged} />
+        <AdapterRegistryCard controls={snapshot.controls} onChanged={onChanged} />
       </div>
     </View>
   )

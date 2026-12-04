@@ -1,0 +1,33 @@
+{
+  "name": "@clara/registry-site",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Static Cloudflare Pages registry for Clara releases, adapters, themes, and installers.",
+  "scripts": {
+    "clean": "node ../../tools/build/clean.mjs dist",
+    "build": "tsx src/cli.ts build --fixtures",
+    "build:release": "tsx src/cli.ts build",
+    "check": "tsx src/cli.ts check",
+    "check:local": "tsx src/cli.ts check --local --dir dist/dev",
+    "registry:build": "tsx src/cli.ts build",
+    "registry:check": "tsx src/cli.ts check",
+    "registry:dev": "tsx src/cli.ts dev --local",
+    "dev": "tsx src/cli.ts dev --local",
+    "serve": "tsx src/cli.ts serve --dir dist --port 8799",
+    "deploy": "wrangler pages deploy dist --project-name clara-registry",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@clara/registry": "workspace:*",
+    "@clara/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.5",
+    "wrangler": "^4.156.0"
+  }
+}

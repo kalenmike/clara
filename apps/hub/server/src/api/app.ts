@@ -16,6 +16,7 @@ import { registerMetaRoutes } from './routes/meta.ts'
 import { registerPanelBridge } from './routes/panel.ts'
 import { registerSpaceRoutes } from './routes/spaces.ts'
 import { registerSessionRoutes } from './routes/sessions.ts'
+import { registerThemeRoutes } from './routes/themes.ts'
 import { errorResponse } from './schemas.ts'
 
 const AGENT_HEADER = 'x-clara-agent'
@@ -64,6 +65,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerFileRoutes(app, deps)
   registerGitRoutes(app, deps)
   registerEventRoutes(app, deps)
+  registerThemeRoutes(app, deps)
   registerPanelBridge(app, deps)
   registerLabBridge(app, deps)
 
@@ -101,6 +103,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
             { name: 'git', description: 'Git history' },
             { name: 'files', description: 'Location file browsing and reads' },
             { name: 'events', description: 'Live harness events' },
+            { name: 'themes', description: 'Verified registry theme catalog and files' },
           ],
           components: {
             securitySchemes: {

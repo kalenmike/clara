@@ -56,6 +56,7 @@ Clara works; the guide describes how to use it.
 | [relay.md](architecture/relay.md)                       | You are working on the Worker, Durable Object, or remote access  |
 | [e2ee.md](architecture/e2ee.md)                         | You are working on pairing, key derivation, or encrypted frames  |
 | [harness-protocol.md](architecture/harness-protocol.md) | You are working on the harness protocol frames or transport      |
+| [registry.md](architecture/registry.md)                 | You are working on registry sources, packages, or signatures     |
 | [sdk.md](architecture/sdk.md)                           | You are working on the client SDK, its exports, or its consumers |
 
 ### Standards
@@ -75,6 +76,7 @@ Clara works; the guide describes how to use it.
 | [connection.md](features/connection.md)                   | You are working on pairing a client or the encrypted connection         |
 | [hub-service.md](features/hub-service.md)                 | You are working on the hub executable, ports, or service lifecycle      |
 | [harness-adapters.md](features/harness-adapters.md)       | You are working on harness adapters, install, or adapter transport      |
+| [registry.md](features/registry.md)                       | You are working on registry sources, installs, or the theme gallery     |
 | [session-panel.md](features/session-panel.md)             | You are working on the Info, Git, Terminal, or Plan side panel          |
 | [chat/index.md](features/chat/index.md)                   | You are working on chat, approvals, the composer, or fork/forward       |
 | [sessions/index.md](features/sessions/index.md)           | You are working on the Space browser or session lifecycle               |

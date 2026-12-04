@@ -71,8 +71,39 @@ function SetupStep({ flow }: { flow: HarnessPairingFlow }) {
   return (
     <div className="space-y-4">
       <HarnessCards flow={flow} />
+      {flow.registryCandidates.length > 1 ? <RegistrySourceField flow={flow} /> : null}
       {flow.adapterHost && flow.machine === 'remote' ? <SshHostField flow={flow} /> : null}
       <AdvancedFields flow={flow} />
+    </div>
+  )
+}
+
+function RegistrySourceField({ flow }: { flow: HarnessPairingFlow }) {
+  const selected = flow.registryCandidates.find(
+    (candidate) => candidate.registryId === flow.registryId
+  )
+  return (
+    <div>
+      <p className="text-[11px] font-medium text-foreground">Registry source</p>
+      <Select value={flow.registryId} onValueChange={flow.setRegistryId}>
+        <SelectTrigger className="mt-2 w-full" aria-label="Registry source">
+          <SelectValue placeholder="Choose a registry source" />
+        </SelectTrigger>
+        <HarnessSelectContent>
+          {flow.registryCandidates.map((candidate) => (
+            <SelectItem key={candidate.registryId} value={candidate.registryId}>
+              {candidate.registryId} · v{candidate.version} · {candidate.provider}
+            </SelectItem>
+          ))}
+        </HarnessSelectContent>
+      </Select>
+      <span className="text-[10px] text-muted-foreground">
+        {selected
+          ? `${selected.signed ? 'Signed' : 'Unsigned'} · priority ${selected.priority}${
+              selected.stale ? ' · cached' : ''
+            }`
+          : 'The selected source publishes this adapter release.'}
+      </span>
     </div>
   )
 }
@@ -390,6 +421,11 @@ function OfferStep({ flow, now }: { flow: HarnessPairingFlow; now: number }) {
           {connectionLabel}
         </p>
         {flow.imported ? <Badge tone="neutral">From link</Badge> : null}
+        {offer.registryId ? (
+          <Badge tone="neutral">
+            {offer.provider ?? 'clara'} · {offer.registryId}
+          </Badge>
+        ) : null}
       </div>
 
       {flow.adapterHost && offer.manifest ? <InstallButton flow={flow} /> : null}

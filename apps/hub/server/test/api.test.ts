@@ -210,7 +210,12 @@ describe('hub API', () => {
           deepLink: 'clara://adapter?code=clara-harness1_code&kind=opencode',
         }
       },
-      adapterManifest: async () => adapterManifest,
+      adapterManifest: async () => ({
+        manifest: adapterManifest,
+        registryId: 'official',
+        provider: 'clara',
+        sourceUrl: 'https://registry.test/v1',
+      }),
     })
 
     const pairing = await api.fetch(
@@ -248,6 +253,68 @@ describe('hub API', () => {
     )
     expect(manifest.status).toBe(200)
     expect(await manifest.json()).toMatchObject({ manifest: { version: '0.1.0' } })
+  })
+
+  it('serves the verified theme catalog and theme file bytes', async () => {
+    const theme = '{"id":"aurora","name":"Aurora"}'
+    const requested: Array<Record<string, string>> = []
+    const api = createTestApi(fakeHarness(), {
+      themeCatalog: async () => ({
+        provider: 'clara',
+        checkedAt: new Date(0).toISOString(),
+        sources: [],
+        themes: [
+          {
+            registryId: 'official',
+            provider: 'clara',
+            product: 'aurora',
+            version: '1.0.0',
+            id: 'aurora',
+            name: 'Aurora',
+            file: '1.0.0/themes/aurora.json',
+            sha256: 'a'.repeat(64),
+            selected: true,
+            priority: 100,
+            trusted: true,
+            signed: true,
+            stale: false,
+          },
+        ],
+      }),
+      themeFile: async (input) => {
+        requested.push(input)
+        return {
+          bytes: Buffer.from(theme),
+          contentType: 'application/json; charset=utf-8',
+          url: 'https://registry.test/v1/theme.json',
+        }
+      },
+    })
+
+    const catalog = await api.fetch(
+      request('/v1/themes', { headers: { authorization: 'Bearer secret' } })
+    )
+    expect(catalog.status).toBe(200)
+    expect(await catalog.json()).toMatchObject({
+      provider: 'clara',
+      themes: [{ registryId: 'official', id: 'aurora', selected: true }],
+    })
+
+    const file = await api.fetch(
+      request('/v1/themes/official/clara/aurora/1.0.0/1.0.0/themes/aurora.json', {
+        headers: { authorization: 'Bearer secret' },
+      })
+    )
+    expect(file.status).toBe(200)
+    expect(file.headers.get('content-type')).toBe('application/json; charset=utf-8')
+    expect(await file.text()).toBe(theme)
+    expect(requested[0]).toMatchObject({
+      registryId: 'official',
+      provider: 'clara',
+      product: 'aurora',
+      version: '1.0.0',
+      file: '1.0.0/themes/aurora.json',
+    })
   })
 
   it('returns hub and harness status without adapter endpoints', async () => {

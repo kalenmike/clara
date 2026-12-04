@@ -13,6 +13,8 @@ export const claraHarnessPairingRequestSchema = z.object({
   /** A direct WebSocket URL; allowed only for local and Docker transport. */
   wsUrl: z.string().trim().min(1).max(2_048).optional(),
   opencodeUrl: z.string().trim().min(1).max(2_048).optional(),
+  /** Choose a specific resolved registry source instead of the winner. */
+  registryId: z.string().trim().min(1).max(32).optional(),
 })
 
 export type ClaraHarnessPairingRequest = z.infer<typeof claraHarnessPairingRequestSchema>
@@ -52,6 +54,10 @@ export type ClaraAdapterInstallManifest = z.infer<typeof claraAdapterInstallMani
 
 export const claraAdapterInstallManifestResponseSchema = z.object({
   manifest: claraAdapterInstallManifestSchema,
+  /** The registry source and provider that supplied the winning candidate. */
+  registryId: z.string().optional(),
+  provider: z.string().optional(),
+  sourceUrl: z.string().optional(),
 })
 
 export type ClaraAdapterInstallManifestResponse = z.infer<
@@ -63,6 +69,10 @@ export const claraHarnessPairingResponseSchema = z.object({
   manifest: claraAdapterInstallManifestSchema.optional(),
   command: z.string().optional(),
   deepLink: z.string(),
+  /** The registry source and provider the offer resolved to. */
+  registryId: z.string().optional(),
+  provider: z.string().optional(),
+  sourceUrl: z.string().optional(),
 })
 
 export type ClaraHarnessPairingResponse = z.infer<typeof claraHarnessPairingResponseSchema>

@@ -68,6 +68,9 @@ export function recordInstallProvenance(input: InstallProvenanceInput): void {
   const source = input.env.CLARA_ADAPTER_SOURCE?.trim() === 'local' ? 'local' : 'registry'
   const registryUrl = input.env.CLARA_ADAPTER_REGISTRY_URL?.trim().replace(/\/+$/, '')
   if (source === 'registry' && !registryUrl) return
+  const registryId = input.env.CLARA_ADAPTER_REGISTRY_ID?.trim()
+  const provider = input.env.CLARA_ADAPTER_PROVIDER?.trim()
+  const section = input.env.CLARA_ADAPTER_SECTION?.trim()
   const version = input.env.CLARA_ADAPTER_VERSION?.trim() || input.version
   if (!isAdapterVersion(version)) return
   const installArgs = sanitizeInstallArgs(input.args)
@@ -78,6 +81,9 @@ export function recordInstallProvenance(input: InstallProvenanceInput): void {
     platform: hostPlatform(),
     source,
     ...(source === 'registry' && registryUrl ? { registryUrl } : {}),
+    ...(source === 'registry' && registryId ? { registryId } : {}),
+    ...(source === 'registry' && provider ? { provider } : {}),
+    ...(source === 'registry' && section ? { section } : {}),
     ...(installArgs.length > 0 ? { installArgs } : {}),
     installedAt: new Date().toISOString(),
   }

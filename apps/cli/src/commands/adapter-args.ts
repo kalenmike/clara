@@ -9,6 +9,7 @@ export type ParsedAdapterArgs = {
 const FLAGS = new Set([
   '--no-start',
   '--json',
+  '--all',
   '--purge',
   '--force',
   '--install',
@@ -24,6 +25,8 @@ const OPTIONS = new Set([
   '--transport',
   '--harness',
   '--version',
+  '--registry',
+  '--target',
   '--ws-url',
   '--from',
   '--container',

@@ -1,0 +1,269 @@
+# Registry
+
+The Clara registry is a set of static, signed documents that describe the
+command, the desktop interface, harness adapters, plugins, and themes. The CLI,
+the hub, and the registry site share one implementation in the
+`@clara/registry` package; the hosted site in `apps/registry` generates the
+canonical tree from release artifacts. Nothing in the CLI or hub re-implements
+the hash chain, the signatures, or the resolution rules.
+
+## Sources, providers, sections, and packages
+
+A **registry source** is one base URL that serves a `v1` tree. Two source ids are
+built in:
+
+| Source     | Kind   | Base URL                                     | Notes                                                         |
+| ---------- | ------ | -------------------------------------------- | ------------------------------------------------------------- |
+| `official` | hosted | `https://registry.clara.kalenmichael.com/v1` | Always configured and enabled; cannot be removed or disabled. |
+| `dev`      | local  | `http://127.0.0.1:8799/v1` by default        | Optional, partial, unsigned; never deployed.                  |
+
+A **provider** owns packages. The only provider today is `clara` (display name
+**Clara**). `core` is provider-less; every other section requires a provider. A
+**section** groups packages by kind:
+
+- `core` — the `clara` command and its installer projection.
+- `interfaces` — desktop shells; currently `desktop`.
+- `adapters` — harness adapters; currently `opencode`, `claude`, and `pi`.
+- `plugins` — plugin packages. They resolve and report, but activation is not
+  available yet.
+- `themes` — theme packages that add palettes to Clara Settings.
+
+A **package** is one product in one section, identified by the coordinate
+`<provider>/<section>/<product>`. A **package manifest** lists that product's
+versions; a **version manifest** lists the artifacts, install script, theme
+files, or plugin entries for one version. A query may name a source, provider,
+section, product, and version:
+
+```text
+product
+section/product
+provider/section/product
+registry/provider/section/product
+```
+
+## Wire layout (`@clara/registry` v1)
+
+Every document carries `schemaVersion: 1`. Under a source base (`…/v1`) the tree
+is:
+
+```text
+index.json                                  signed master index
+index.json.sig
+core/index.json                             signed core section index
+core/index.json.sig
+<providers-section>/index.json              section -> provider index refs
+providers/<provider>/index.json             provider metadata -> section refs
+providers/<provider>/<section>/index.json   provider-scoped package refs
+core/<product>/index.json                   core package manifest -> versions
+<...>/<product>/<version>.json              version manifest -> artifacts
+```
+
+A section index has two shapes:
+
+- top level for `core`: `packages: { [product]: ref }`;
+- top level for any other section: `providers: { [provider]: ref }`;
+- provider-scoped package list: `provider` plus `packages: { [product]: ref }`.
+
+Every parent reference is `{ url, sha256 }`. The SHA-256 covers the exact child
+bytes, and URLs may be absolute or relative to the parent document. Parsers throw
+`RegistryValidationError` with a field path on malformed input.
+
+Artifact and file shapes:
+
+```ts
+type RegistryArtifact = { url: string; sha256: string; size: number }
+type RegistryInstallScript = { url: string; sha256: string; size?: number }
+type RegistryThemeFile = {
+  file: string
+  sha256: string
+  id?: string
+  name?: string
+  variant?: 'light' | 'dark'
+}
+type RegistryPluginEntry = {
+  id: string
+  name?: string
+  target?: string
+  url: string
+  sha256: string
+  size?: number
+}
+```
+
+Provider metadata is `{ id, name, homepage?, publicKey? }`.
+
+## Config
+
+The CLI, hub, and panel share one file: `~/.config/clara/config.json`, or
+`$CLARA_CONFIG_DIR/config.json` when the config directory is overridden. The
+schema is:
+
+```json
+{
+  "schemaVersion": 1,
+  "registries": {
+    "official": {
+      "url": "https://registry.clara.kalenmichael.com/v1",
+      "priority": 100,
+      "trusted": true,
+      "enabled": true
+    }
+  }
+}
+```
+
+Each source stores `url`, `priority`, `trusted`, `enabled`, and optionally
+`publicKey`. Reading the file seeds the `official` source atomically when it is
+missing; the file is written with mode `0600` and its directory with `0700`. An
+invalid document, unknown schema version, bad source id, bad URL, or non-integer
+priority is rejected with a `RegistryConfigError` that names the file.
+
+URL rules:
+
+- HTTPS is required, except HTTP is allowed on `localhost`, `127.0.0.1`, or
+  `::1`;
+- credentials, query strings, and fragments are rejected;
+- trailing slashes are removed, and `normalizeRegistryBaseUrl` appends `/v1`
+  when the path does not end there.
+
+`official` is always present and enabled even if the file omits it. A release
+build bakes an Ed25519 public key into the command and injects it into
+`official` for verification without persisting it; `CLARA_RELEASE_PUBLIC_KEY`
+supplies the key for a checkout or a custom build.
+
+## Hash chain and signatures
+
+```text
+signed master index
+  -> section index
+  -> provider index
+  -> provider-scoped package list
+  -> package manifest
+  -> version manifest
+  -> artifact / theme / plugin / install script
+```
+
+- Every child is checked against its parent's SHA-256 reference.
+- `index.json.sig` and `core/index.json.sig` are detached Ed25519 signatures
+  over the exact JSON bytes, base64 encoded.
+- Public keys may be PEM or base64 SPKI. The key is stored in
+  `registries.<id>.publicKey` and may also come from the source's provider
+  metadata.
+- When a source has a key, a missing or bad signature makes the source
+  `invalid`. A source without a key loads normally and is reported as
+  `unsigned`.
+- `official` is signed when its configured key is present. The installer
+  projection `core/install.json` has its own signature because the shell
+  installer reads it directly.
+- Artifact bytes are verified when downloaded, not while an index loads, so a
+  full registry load does not download every artifact.
+
+The checksums and signatures protect transport integrity, not publisher
+identity beyond the configured key. A source you add without a key is trusted
+only because you added it.
+
+## Priority, trust, and shadowing
+
+- Provider `clara` is owned by source `official`.
+- An untrusted source that publishes provider `clara` has those packages
+  reported as `ignored` with reason `untrusted-provider-owner`.
+- A trusted source may shadow `clara`; higher `priority` wins.
+- Ties prefer `official`, then the lexicographically smaller source id.
+- Losing candidates stay in `candidates` and are described in `shadowed`.
+- A bare product that matches more than one provider/section coordinate sets
+  `ambiguous: true` and returns no winner.
+- Loaded sources are isolated: one unreachable or invalid source never fails the
+  whole set, and `status()` reports per-source health.
+
+The CLI and hub both surface the winner, every candidate, the shadowed list, and
+the ignored list, so a user can see why a package resolved the way it did.
+
+## Official and dev sources
+
+`official` is complete and signed. It is generated by the registry site from the
+latest published releases and carries the full core, interface, adapter, plugin,
+and theme sections.
+
+`dev` is a local, partial, unsigned source built from a checkout:
+
+- it omits `interfaces`;
+- it includes an empty `core` section because the master schema requires it;
+- it publishes adapters from `dist/adapters` and themes from the checkout;
+- local adapter archives are copied under `v1/artifacts` and referenced with
+  loopback URLs.
+
+The dev source is for development only. Never deploy it or point a normal user
+at it.
+
+## Install and update flow
+
+`clara install [<registry>/]<provider>/<section>/<product>[@<version>]` resolves
+the coordinate through `RegistrySet` and then installs by section:
+
+- **adapters** delegate to the adapter installer with `--registry <source>`, so
+  the adapter records its source and can update from it later.
+- **interfaces** installs the desktop app; only `desktop` has an installer
+  today.
+- **core** defers to `clara update` against `official`, because the running
+  command owns its own replacement.
+- **themes** downloads each verified theme file, validates it with
+  `@clara/theme`, and writes it under the config directory's `themes/` folder.
+  The user imports it from **Settings → Appearance**.
+- **plugins** resolve and report the candidate, but activation is unavailable.
+
+`clara update` reads the signed `core/install.json` projection from `official`,
+verifies the signature and archive checksum, and keeps the previous version for
+rollback. Adapters update from the source recorded at install time.
+
+## Hub, panel, and web consumption
+
+The hub owns a `RegistryService` over the same `config.json`. It reloads the
+`RegistrySet` when the file changes, verifies every document the same way the CLI
+does, and maps verified documents to Clara DTOs:
+
+- `/panel/api/v1/registries` lists, adds, updates, deletes, and checks sources;
+- `/panel/api/v1/install` returns adapter manifests and availability;
+- `/v1/harness/adapters/:kind?registryId=` returns one adapter manifest;
+- `/v1/themes` returns the verified theme catalog;
+- `/v1/themes/:registryId/:provider/:product/:version/:file` returns one
+  verified theme file.
+
+The browser never contacts a registry directly. It reads adapter manifests and
+theme files through the hub, which enforces the hash chain and signature rules
+and keeps registry credentials off the client. The panel's **Registry sources**
+card manages the same `config.json` that the CLI writes, so `clara registry` and
+the panel are two views of one file.
+
+## Dev registry workflow
+
+```bash
+pnpm adapters:build                       # write dist/adapters/<kind>/*.tar.gz
+pnpm registry:dev                         # build and serve http://127.0.0.1:8799/v1
+clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
+clara registry list
+clara install clara/themes/aurora         # themes install through the hub panel too
+```
+
+`registry:dev` accepts `--adapters <dir>`, `--themes <dir>`, `--out <dir>`,
+`--host`, `--port`, and `--build-only`. Because `dev` defaults to priority `1000`
+and the workflow marks it trusted, a package it publishes wins over `official`
+while you test. Remove it with `clara registry remove dev` when you are done.
+
+## No legacy endpoints
+
+The old web-app endpoints and tools are gone. The registry does not emit
+`/release`, `/adapters`, or a web-app `/install`, and the CLI no longer reads a
+single adapter registry URL. The stable install URLs live at the registry root
+and redirect to the versioned files:
+
+```bash
+curl -fsSL https://registry.clara.kalenmichael.com/install | sh
+irm https://registry.clara.kalenmichael.com/install.ps1 | iex
+```
+
+## Related
+
+- [Registry CLI and panel behavior](../features/registry.md)
+- [Hub API](api.md)
+- [Harness adapters](../features/harness-adapters.md)
+- [Theme](../features/theme.md)

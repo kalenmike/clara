@@ -3,12 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { ClaraPaths } from './paths.ts'
 import { downloadVerified, extractArchive } from './download.ts'
-import {
-  fetchManifest,
-  GITHUB_RELEASE_BASE_URL,
-  releaseBaseUrl,
-  type ReleaseManifest,
-} from './manifest.ts'
+import { fetchCoreRelease, type CoreReleaseManifest } from './manifest.ts'
 import { platformKey } from './platform.ts'
 import {
   activateVersion,
@@ -22,7 +17,7 @@ import {
 
 export type UpdateCheck = {
   current: string
-  manifest: ReleaseManifest
+  manifest: CoreReleaseManifest
   available: boolean
   platform: string
   artifact: { url: string; sha256: string; size: number }
@@ -42,12 +37,11 @@ export async function checkForUpdate(options: {
 }): Promise<UpdateCheck> {
   const platform = platformKey()
   if (!platform) throw new Error(`Clara has no release for ${process.platform}/${process.arch}.`)
-  const fetched = await fetchManifest({
+  const fetched = await fetchCoreRelease({
     ...(options.baseUrl ? { baseUrl: options.baseUrl } : {}),
     ...(options.publicKey ? { publicKey: options.publicKey } : {}),
     ...(options.allowInsecure !== undefined ? { allowInsecure: options.allowInsecure } : {}),
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
-    fallbackBaseUrl: GITHUB_RELEASE_BASE_URL,
   })
   const artifact = fetched.manifest.artifacts[platform]
   if (!artifact) throw new Error(`The release has no ${platform} artifact.`)
@@ -88,7 +82,7 @@ export async function applyUpdate(options: {
       paths: options.paths,
       archive,
       version: manifest.version,
-      channel: manifest.channel,
+      channel: 'stable',
       source: artifact.url,
       ...(options.binDir ? { binDir: options.binDir } : {}),
       ...(options.extract ? { extract: options.extract } : { platform }),
@@ -185,10 +179,6 @@ export function rollback(paths: ClaraPaths, binDir?: string): UpdateResult {
     previous: info.version,
   })
   return { version: info.previous, binary: target, previous: info.version }
-}
-
-export function releaseUrl(): string {
-  return releaseBaseUrl()
 }
 
 function installArchive(options: {

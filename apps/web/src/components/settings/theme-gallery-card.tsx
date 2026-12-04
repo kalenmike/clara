@@ -1,0 +1,93 @@
+import { Loader2, ShieldAlert } from 'lucide-react'
+import type { ClaraThemeCatalogEntry } from '@clara/api-contract'
+import type { ThemeDefinition, ThemeParseError } from '@clara/theme'
+import { Button } from '@clara/ui/components/button'
+import { StatusBadge } from '@clara/ui/patterns/status-badge'
+import { themeLabel } from '@/features/theme/theme-gallery'
+import { ThemePreview } from './theme-preview'
+
+export type ThemePreviewState =
+  | { state: 'loading' }
+  | { state: 'ready'; theme: ThemeDefinition }
+  | { state: 'error'; errors: ThemeParseError[]; message?: string }
+
+export function ThemeGalleryCard({
+  entry,
+  preview,
+  importing,
+  onImport,
+}: {
+  entry: ClaraThemeCatalogEntry
+  preview: ThemePreviewState | undefined
+  importing: boolean
+  onImport: () => void
+}) {
+  const shadowed = !entry.selected && entry.shadowedBy !== undefined
+  const unavailable = preview?.state === 'error'
+
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-border p-2.5">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="truncate text-xs font-medium">{themeLabel(entry)}</div>
+          <div className="truncate text-[10px] text-muted-foreground">
+            {entry.product} · v{entry.version}
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-wrap justify-end gap-1">
+          {entry.selected ? (
+            <StatusBadge tone="success">selected</StatusBadge>
+          ) : shadowed ? (
+            <StatusBadge tone="warning">shadowed</StatusBadge>
+          ) : null}
+          {entry.signed ? (
+            <StatusBadge tone="success">signed</StatusBadge>
+          ) : (
+            <StatusBadge tone="warning">unsigned</StatusBadge>
+          )}
+          {entry.stale ? <StatusBadge tone="warning">cached</StatusBadge> : null}
+        </div>
+      </div>
+
+      {preview?.state === 'ready' ? (
+        <div className="grid grid-cols-2 gap-1.5">
+          <ThemePreview theme={preview.theme} mode="light" />
+          <ThemePreview theme={preview.theme} mode="dark" />
+        </div>
+      ) : preview?.state === 'error' ? (
+        <p className="text-[10px] text-destructive">
+          {preview.message ??
+            preview.errors.map((item) => `${item.path} ${item.message}`).join('; ')}
+        </p>
+      ) : (
+        <div className="flex h-16 items-center justify-center rounded-lg border border-border text-[10px] text-muted-foreground">
+          Loading preview…
+        </div>
+      )}
+
+      {shadowed && entry.shadowedBy ? (
+        <p className="text-[10px] text-amber-700 dark:text-amber-300">
+          A higher-priority source ({entry.shadowedBy.registryId} v{entry.shadowedBy.version}) wins
+          this theme.
+        </p>
+      ) : null}
+      {!entry.signed ? (
+        <p className="flex items-start gap-1 text-[10px] text-amber-700 dark:text-amber-300">
+          <ShieldAlert className="mt-0.5 size-3 shrink-0" />
+          The hub verified this source&apos;s hash chain but not a signature.
+        </p>
+      ) : null}
+
+      <Button
+        type="button"
+        size="sm"
+        variant={shadowed ? 'outline' : 'default'}
+        onClick={onImport}
+        disabled={shadowed || unavailable || importing}
+      >
+        {importing ? <Loader2 className="size-3.5 animate-spin" /> : null}
+        {importing ? 'Importing…' : shadowed ? 'Shadowed' : 'Import theme'}
+      </Button>
+    </div>
+  )
+}

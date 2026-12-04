@@ -20,7 +20,13 @@ and Pi adapters; the hub and web client are harness-neutral.
 Inside the Clara repository you can use
 `clara adapter install opencode --pair <code>`,
 `clara adapter install claude --pair <code>`, or
-`clara adapter install pi --pair <code>` instead.
+`clara adapter install pi --pair <code>` instead. You can also resolve a package
+by coordinate across your registry sources:
+
+```bash
+clara install clara/adapters/opencode
+clara install clara/adapters/opencode --registry dev
+```
 
 ## Pair an adapter
 
@@ -47,8 +53,8 @@ Inside the Clara repository you can use
    first, because there is no password prompt.
 5. Otherwise choose **Generate Code** and open **Pairing details** to copy the
    command. Run it on the machine that hosts the harness. For a container, run
-   it inside the container. The registry command downloads the adapter for that
-   machine; the repository command works from a Clara checkout.
+   it inside the container. The install command resolves the adapter from its
+   registry source; the repository command works from a Clara checkout.
 6. Turn on adapter setup first in **Network → Adapter setup** if the code
    cannot be created. A hosted or Docker-hosted hub does not need SSH or Docker
    access; the command runs where the harness is.
@@ -66,6 +72,21 @@ Adapter codes are only for the installer. To pair a browser, use
 **Clients → Pair Client** in the panel, or the separate code or link printed
 by `clara pair`. An adapter code starts with `clara-harness1_`; a browser
 code starts with `clara1_`.
+
+### Registry sources and provenance
+
+Adapters install from **registry sources**: the hosted `official` source plus
+any source you add. The CLI, hub, and panel share one list, so a source you add
+with `clara registry` appears in the panel's **Registry sources** card, and the
+reverse. The card shows each source's status, priority, trust, signature, and
+package counts.
+
+The adapter records the source it came from. When Clara offers **Update**, the
+adapter downloads from that source, verifies it, and reconnects with the same
+pairing. A trusted source with a higher priority wins when two sources publish
+the same adapter; the others are shown as shadowed. An untrusted source cannot
+publish the `clara` provider, so its adapter packages are ignored. See
+[Install the Clara command](get-clara.md#registry-sources).
 
 ### Which machine is this harness on?
 
@@ -316,8 +337,8 @@ registrations.
 
 When a newer adapter is published, **Harness → Paired harnesses** shows the
 installed and published versions and an **Update** action. The adapter
-downloads the release from the registry it was installed from, verifies it,
-restarts its service or background process, and reconnects with the same
+downloads the release from the registry source it was installed from, verifies
+it, restarts its service or background process, and reconnects with the same
 pairing. Your sessions and Spaces stay attached.
 
 An adapter installed before Clara recorded its registry or a failed update
@@ -346,7 +367,7 @@ its metadata permanently.
   adapter does not store an API key.
 - **The code expired** — create a new code in the panel.
 - **Adapter setup is off** — turn on **Network → Adapter setup**. That
-  switch only lets the hub read the registry and issue a code.
+  switch only lets the hub read its registry sources and issue a code.
 - **The hub is hosted on another machine** — copy the command and run it on the
   harness machine, or open the link with Clara Desktop. The hub never runs the
   installer itself.
@@ -355,15 +376,15 @@ its metadata permanently.
 - **The install log says the container has no downloader** — the container has
   neither `curl` nor `wget`. Select a different container, or copy the code and
   run the installer by hand.
-- **The adapter release is unavailable** — the registry manifest could not be
-  read. Check **Network → Adapter setup** and the registry URL, then choose
-  **Check registry** to re-read the manifests; the card shows when the last
-  check finished.
+- **The adapter release is unavailable** — the pinned registry source could not
+  be read or does not publish that adapter. Check **Network → Adapter setup** and
+  the **Registry sources** card, then choose **Check** on the source; the card
+  shows when the last check finished.
 - **The adapter is behind the registry** — **Paired harnesses** shows the
   installed and published versions when they differ. Use **Update**; the
-  adapter pulls and verifies the release itself. If the adapter was installed
-  before it recorded its registry, or an update fails, run the repair command
-  the panel shows on the harness machine.
+  adapter pulls and verifies the release itself. If the source it recorded was
+  removed, add it again or reinstall the adapter from another source. If an
+  update fails, run the repair command the panel shows on the harness machine.
 - **OpenCode needs a password over SSH** — the one-click install cannot prompt.
   Set `OPENCODE_PASSWORD` on the target, or run the manual installer
   interactively.

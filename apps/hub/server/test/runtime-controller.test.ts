@@ -69,17 +69,18 @@ function config(port: number, relay?: ServerConfig['relay']): ServerConfig {
     relayRoom: relay ? 'file' : 'none',
     agentToken: relay ? 'file' : 'none',
     pairingBaseUrl: 'default',
-    adapterRegistryUrl: 'default',
   }
   return {
     local: { host: '127.0.0.1', bindHost: '127.0.0.1', port },
     ...(relay ? { relay } : {}),
     pairingBaseUrl: 'https://clara.example',
-    adapterRegistryUrl: 'https://clara.example/adapters',
     configDir: dir,
     configPath: join(dir, 'server.json'),
     dataDir: dir,
     dbPath: join(dir, 'clara.db'),
+    registriesPath: join(dir, 'config.json'),
+    registries: [],
+    registryCacheDir: join(dir, 'cache', 'registry'),
     sources,
   }
 }
@@ -181,11 +182,19 @@ function fakeInstall(): InstallService {
     info: async () => ({
       enabled: true,
       available: true,
-      registry: { baseUrl: 'https://clara.example/adapters', source: 'default', entries: [] },
+      registry: {
+        provider: 'clara',
+        checkedAt: new Date(0).toISOString(),
+        sources: [],
+        entries: [],
+      },
     }),
     manifest: async (kind: string) => ({
       kind,
-      manifestUrl: 'https://clara.example/adapters/opencode/manifest.json',
+      registryId: 'official',
+      provider: 'clara',
+      sourceUrl: 'https://registry.test/v1',
+      manifestUrl: 'https://registry.test/v1/providers/clara/adapters/opencode/index.json',
       manifest: installManifestFixture,
       installUrl: installManifestFixture.install,
     }),

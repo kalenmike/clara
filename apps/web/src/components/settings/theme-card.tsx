@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Palette, Upload } from 'lucide-react'
+import { Palette, Store, Upload } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
 import {
   Card,
@@ -12,6 +12,7 @@ import { Separator } from '@clara/ui/components/separator'
 import { useColorTheme, useColorThemes } from '@/features/theme/use-color-theme'
 import type { ColorThemeOption } from '@/features/theme/color-theme'
 import { CustomThemeDialog } from './custom-theme-dialog'
+import { ThemeGalleryDialog } from './theme-gallery-dialog'
 import { ThemeModePicker } from './theme-mode-picker'
 import { ThemeOptionGrid } from './theme-option-grid'
 import { ThemeRemoveDialog } from './theme-remove-dialog'
@@ -20,6 +21,7 @@ export function ThemeCard() {
   const { theme, setTheme } = useColorTheme()
   const themes = useColorThemes()
   const [importOpen, setImportOpen] = useState(false)
+  const [galleryOpen, setGalleryOpen] = useState(false)
   const [removing, setRemoving] = useState<ColorThemeOption | null>(null)
 
   return (
@@ -40,10 +42,16 @@ export function ThemeCard() {
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="text-xs font-medium">Color theme</div>
-            <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
-              <Upload className="size-3.5" />
-              Import theme
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => setGalleryOpen(true)}>
+                <Store className="size-3.5" />
+                Browse themes
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
+                <Upload className="size-3.5" />
+                Import theme
+              </Button>
+            </div>
           </div>
           <ThemeOptionGrid
             themes={themes}
@@ -61,6 +69,7 @@ export function ThemeCard() {
       </CardContent>
 
       <CustomThemeDialog open={importOpen} onOpenChange={setImportOpen} />
+      <ThemeGalleryDialog open={galleryOpen} onOpenChange={setGalleryOpen} />
       <ThemeRemoveDialog theme={removing} onClose={() => setRemoving(null)} />
     </Card>
   )
