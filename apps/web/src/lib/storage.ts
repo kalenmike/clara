@@ -164,6 +164,8 @@ export const COMPOSER_HEIGHT_MAX = 720
 const COMPOSER_HEIGHT_RESERVED = 200
 
 const COMPOSER_HEIGHT_KEY = 'clara.composerHeight'
+/** Device-local: the last height the user set above the minimum. */
+const COMPOSER_HEIGHT_CUSTOM_KEY = 'clara.composerHeightCustom'
 
 /** The smallest dock that still shows three editor lines at this width. */
 export function composerHeightMin(viewportWidth: number): number {
@@ -203,6 +205,37 @@ export function saveComposerHeight(height: number): void {
     COMPOSER_HEIGHT_KEY,
     String(clampComposerHeight(height, window.innerHeight, window.innerWidth))
   )
+}
+
+/** The last custom height, or null before the user has set one. */
+export function readComposerHeightCustom(): number | null {
+  const raw = window.localStorage.getItem(COMPOSER_HEIGHT_CUSTOM_KEY)
+  if (!raw) return null
+  const value = Number.parseInt(raw, 10)
+  if (!Number.isFinite(value)) return null
+  return clampComposerHeight(value, window.innerHeight, window.innerWidth)
+}
+
+export function saveComposerHeightCustom(height: number): void {
+  window.localStorage.setItem(
+    COMPOSER_HEIGHT_CUSTOM_KEY,
+    String(clampComposerHeight(height, window.innerHeight, window.innerWidth))
+  )
+}
+
+/**
+ * Double-click target for the composer handle. A taller dock collapses to the
+ * minimum; a dock already at the minimum returns to the last custom height.
+ * Null means there is nothing to restore, so the height stays where it is.
+ */
+export function nextComposerHeightOnToggle(
+  current: number,
+  minimum: number,
+  custom: number | null
+): number | null {
+  if (current !== minimum) return minimum
+  if (custom === null || custom <= minimum) return null
+  return custom
 }
 
 export const THEME_KEY = 'clara.theme'
