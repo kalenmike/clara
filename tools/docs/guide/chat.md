@@ -140,6 +140,8 @@ message the rail stays pinned below the header until the message ends, so you
 never have to scroll back up to reach it. On a phone, the same actions live in
 the message's overflow menu. **Select part** on a long reply lets you pick one
 paragraph, list, code block, table, quote, or heading section before forwarding.
+Fork and forward stay available while the session is running, so you can branch
+or copy a message into another session without interrupting the current run.
 
 ## Browse files
 
