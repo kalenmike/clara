@@ -42,6 +42,7 @@ export function MessageItem({
   verbosity,
   usageSummary,
   displayCost,
+  pending = false,
   collapsed = false,
   actions,
   onToggle,
@@ -51,6 +52,8 @@ export function MessageItem({
   verbosity: Verbosity
   usageSummary?: UsageSummary
   displayCost?: DisplayCost
+  /** A sent prompt the agent has not written into the transcript yet. */
+  pending?: boolean
   collapsed?: boolean
   actions?: MessageItemActions
   onToggle?: () => void
@@ -60,6 +63,7 @@ export function MessageItem({
       return (
         <UserMessage
           message={message}
+          pending={pending}
           collapsed={collapsed}
           actions={actions}
           onToggle={onToggle}
@@ -141,11 +145,13 @@ export function MessageItem({
 
 function UserMessage({
   message,
+  pending,
   collapsed,
   actions,
   onToggle,
 }: {
   message: Extract<ClaraSessionMessage, { type: 'user' }>
+  pending: boolean
   collapsed: boolean
   actions?: MessageItemActions
   onToggle?: () => void
@@ -157,6 +163,7 @@ function UserMessage({
       avatar={<MessageAvatar role={automation ? 'automation' : 'user'} />}
       sender={automation ? 'Automation' : 'User'}
       timestamp={message.time.created}
+      pending={pending}
       collapsed={collapsed}
       preview={userPreview(message)}
       actions={actions}

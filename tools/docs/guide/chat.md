@@ -20,8 +20,8 @@ The fold control in the composer header collapses every message; once they are
 all collapsed it expands them again, and its icon shows which action comes next.
 
 The header shows the session title and session controls. The agent's avatar is
-that harness's own mark, and the usage bar below the header shows the active
-agent plus the session's token, cost, and age totals.
+that harness's own mark. The status bar below the header names the active agent
+and says whether it is thinking, idle, or waiting on you.
 The arrows in the composer header, just left of the pin, step through messages;
 a press first brings the top of the message at the top edge into view, including
 the newest message when you are at the bottom. Double-press to jump to the
@@ -49,10 +49,13 @@ session appear. Each level can be turned on or off independently:
   compaction, and system reminders.
 
 Token and cost totals from hidden steps roll into the next visible reply, so
-turning **Activity** off does not lose usage. A turn that ends on hidden work
-shows one **Thinking** summary at its end. Pending approvals stay visible at
-every level; **Agent's thinking** follows **Activity**. The choice is saved on
-this device and syncs with **Settings → Sync → Preferences**.
+turning **Activity** off does not lose usage. While the agent is working, the
+status bar below the header shows the live turn's thinking characters, tokens,
+cost, tools, and turns; the feed keeps only three animated dots. Once the run
+settles, the bar reads **Idle**, or **Waiting on User** when an approval or
+question needs you. Pending approvals stay visible at every level; **Agent's
+thinking** follows **Activity**. The choice is saved on this device and syncs
+with **Settings → Sync → Preferences**.
 
 ## Answer an approval
 
@@ -81,12 +84,13 @@ While a run is active:
 
 - **Send** steers the current run.
 - The send menu's **Send as queued** waits for the active run to settle.
+- A prompt the agent has not received yet gently pulses in the thread.
 - Before the first reply, **Save as draft** stores the prompt without starting.
 
 ## Stop a run
 
-Use the red stop button in the session header. Escape closes open menus and
-dialogs, but it does not interrupt a run.
+Use the stop button after the status line while the agent is working. Escape
+closes open menus and dialogs, but it does not interrupt a run.
 
 ## Finish or continue
 
@@ -116,10 +120,12 @@ never have to scroll back up to reach it. On a phone, the same actions live in
 the message's overflow menu. **Select part** on a long reply lets you pick one
 paragraph, list, code block, table, quote, or heading section before forwarding.
 
-## Usage
+## Status and usage
 
-The bar just below the chat header shows the whole session's input, output,
-reasoning, and cache tokens, its cost, and how long ago the session started. See
+While a run is active, the bar just below the chat header shows the current
+turn's thinking, input and output tokens, cost, tools, and turns. When the run
+settles it reads **Idle**, or **Waiting on User** for an approval or question.
+Whole-session totals and context detail stay in the session panel. See
 [Models and usage](models-and-usage.md) for the cost display modes.
 
 ## Related

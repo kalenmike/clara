@@ -344,7 +344,7 @@ describe('buildTimeline', () => {
     expect(messages[1]?.usageSummary).toMatchObject({ turns: 2, input: 70, output: 7 })
   })
 
-  it('keeps a trailing thinking row for hidden work with no reply', () => {
+  it('drops idle trailing hidden work from the feed', () => {
     const hidden = priced(
       assistant([{ type: 'reasoning', text: 'working' }, toolPart('tool-1')], 3),
       100,
@@ -354,30 +354,14 @@ describe('buildTimeline', () => {
 
     const items = timeline([user('Go'), hidden])
 
-    expect(items[1]).toMatchObject({
-      type: 'hidden-activity',
-      streaming: false,
-      summary: {
-        chars: 7,
-        tools: 1,
-        turns: 1,
-        input: 100,
-        output: 10,
-        cost: 0.01,
-        costEstimated: false,
-      },
-    })
+    expect(items.map((item) => item.type)).toEqual(['message'])
   })
 
-  it('marks a trailing thinking row as live while the run is streaming', () => {
+  it('keeps the typing dots while hidden work is streaming', () => {
     const hidden = assistant([{ type: 'reasoning', text: 'working' }], 3)
     const items = timeline([user('Go'), hidden], FOCUS_ONLY, true)
 
-    expect(items[1]).toMatchObject({
-      type: 'hidden-activity',
-      streaming: true,
-      summary: { turns: 1 },
-    })
+    expect(items[1]).toEqual({ type: 'hidden-activity', key: 'hidden:assistant-3' })
   })
 
   it('keeps one thinking row when a system event splits hidden work', () => {
@@ -390,21 +374,9 @@ describe('buildTimeline', () => {
     const event = synthetic('User confirmed. Starting work.', { clara: { kind: 'build-start' } }, 4)
     const after = priced(assistant([{ type: 'reasoning', text: 'second' }], 5), 200, 20, 0.02)
 
-    const items = timeline([user('Go'), before, event, after])
+    const items = timeline([user('Go'), before, event, after], FOCUS_ONLY, true)
 
     expect(items.map((item) => item.type)).toEqual(['message', 'event', 'hidden-activity'])
-    expect(items[2]).toMatchObject({
-      type: 'hidden-activity',
-      streaming: false,
-      summary: {
-        chars: 11,
-        tools: 1,
-        turns: 2,
-        input: 300,
-        output: 30,
-        cost: 0.03,
-      },
-    })
   })
 
   it('keeps one thinking row across a location switch', () => {
@@ -413,22 +385,19 @@ describe('buildTimeline', () => {
 
     const items = timeline(
       [user('Go'), before, locationSwitched('/home/me/worktrees/feature'), after],
-      DEBUG_ON
+      DEBUG_ON,
+      true
     )
 
     expect(items.map((item) => item.type)).toEqual(['message', 'event', 'hidden-activity'])
-    expect(items[2]).toMatchObject({
-      type: 'hidden-activity',
-      summary: { turns: 2, chars: 11, input: 300, output: 30 },
-    })
   })
 
-  it('closes trailing hidden work before the next prompt', () => {
+  it('drops trailing hidden work before the next prompt', () => {
     const hidden = priced(assistant([{ type: 'reasoning', text: 'working' }], 3), 100, 10)
 
     const items = timeline([user('Go'), hidden, user('Again', 9)])
 
-    expect(items.map((item) => item.type)).toEqual(['message', 'hidden-activity', 'message'])
+    expect(items.map((item) => item.type)).toEqual(['message', 'message'])
   })
 
   it('includes hidden internals from a visible reply', () => {

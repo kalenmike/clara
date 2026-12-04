@@ -13,7 +13,6 @@ import {
   PanelRight,
   Pencil,
   SlidersHorizontal,
-  Square,
   Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -42,7 +41,7 @@ import { Input } from '@clara/ui/components/input'
 import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { DeleteSessionDialog } from '@/components/sessions/delete-session-dialog'
-import { useCompactSession, useInterruptSession } from '@/features/chat/use-chat'
+import { useCompactSession } from '@/features/chat/use-chat'
 import { useChatToolsSlot } from '@/features/chat/composer-header-slot'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
@@ -56,12 +55,10 @@ import {
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { VERBOSITY_OPTIONS, type Verbosity, type VerbosityLevel } from '@/features/chat/verbosity'
 import { useMediaQuery } from '@/hooks/use-media-query'
-import type { ChatSnapshot } from '@clara/sdk'
 import { cn } from '@clara/ui/lib/utils'
 
 export function ChatHeader({
   session,
-  snapshot,
   infoOpen,
   onToggleInfo,
   onFork,
@@ -72,10 +69,8 @@ export function ChatHeader({
   onToggleAll,
   verbosity,
   onSetVerbosity,
-  onStopped,
 }: {
   session: ClaraSession | undefined
-  snapshot: ChatSnapshot
   infoOpen: boolean
   onToggleInfo: () => void
   onFork: () => void
@@ -86,14 +81,11 @@ export function ChatHeader({
   onToggleAll: () => void
   verbosity: Verbosity
   onSetVerbosity: (level: VerbosityLevel, enabled: boolean) => void
-  /** Called after the stop request is accepted, to offer the last prompt for editing. */
-  onStopped?: () => void
 }) {
   const [renameOpen, setRenameOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<ClaraSession | null>(null)
   const [title, setTitle] = useState(session?.title ?? '')
   const moreActionsRef = useRef<HTMLButtonElement>(null)
-  const interrupt = useInterruptSession(session?.id ?? '')
   const compact = useCompactSession(session?.id ?? '')
   const rename = useRenameSession(session?.id ?? '')
   const archive = useArchiveSession(session?.id ?? '')
@@ -106,7 +98,6 @@ export function ChatHeader({
   const headerSlot = useAppHeaderSlot()
   const chatToolsSlot = useChatToolsSlot()
 
-  const busy = snapshot.status.type !== 'idle'
   const archived = session != null && isArchivedSession(session)
   const snoozed = session != null && isSnoozedSession(session)
 
@@ -305,19 +296,6 @@ export function ChatHeader({
                 </span>
                 <Pencil className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
               </button>
-              {busy && (
-                <Button
-                  variant="destructive"
-                  size="icon-sm"
-                  onClick={() => interrupt.mutate(undefined, { onSuccess: () => onStopped?.() })}
-                  disabled={interrupt.isPending}
-                  title="Stop run"
-                  className="max-md:size-11"
-                >
-                  <Square className="size-3.5 max-md:size-5" />
-                  <span className="sr-only">Stop run</span>
-                </Button>
-              )}
             </div>
           </div>
 

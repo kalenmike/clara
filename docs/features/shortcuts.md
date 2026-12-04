@@ -60,8 +60,8 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 - **Leader then unknown key** — nothing happens; the leader resets.
 - **No project selected** — `n` and `l` are no-ops.
 - **No model variants** — `ctrl+t` is a no-op.
-- **Running agent** — Escape does not interrupt; use the stop button beside the
-  session title.
+- **Running agent** — Escape does not interrupt; use the stop button after the
+  status line.
 - **Menu open in the composer** — Escape closes the menu first, and Tab
   selects the highlighted item instead of cycling agents.
 - **Browser-reserved keys** — the browser may intercept combinations such as
