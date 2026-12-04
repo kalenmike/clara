@@ -59,14 +59,14 @@ sender name, and a timestamp above the content.
    system-event and hidden-activity rows. A step first reveals a message header
    that is scrolled off the top edge, so the newest message is not skipped at the
    bottom of the thread.
-3. Each message renders as one row with an avatar, sender name, timestamp, and
-   fold control. A user message with `metadata.synthetic === true` uses a Zap
-   avatar and **Automation** instead of the user avatar and **User**; this
-   attribution is not gated by orchestration. Assistant headers show the model
-   name and an agent chip. System rows reuse the layout with a tinted category
-   avatar (**Announcement**, **Navigation**, **Confirmation**, **Plan**,
-   **Questions**, **Skill**, **Model**, **Agent**, **Compaction**), showing the
-   category where the sender sits and previewing the first line of the message.
+3. Each message renders as one row with an avatar, sender name, timestamp, and fold control.
+   A user message with `metadata.synthetic === true` uses a Zap avatar and **Automation**
+   instead of the user avatar and **User**; this attribution is not gated by orchestration.
+   Assistant headers show the model name, an agent chip, and the owning harness's mark.
+   System rows reuse the layout with a tinted category avatar (**Announcement**,
+   **Navigation**, **Confirmation**, **Plan**, **Questions**, **Skill**, **Model**, **Agent**,
+   **Compaction**), showing the category where the sender sits and previewing the first line
+   of the message.
 4. The newest prompt or reply starts expanded and earlier replies start
    collapsed. An assistant step does not count as a reply until it has text or
    fails, so the prompt stays expanded while the agent thinks. A collapsed
