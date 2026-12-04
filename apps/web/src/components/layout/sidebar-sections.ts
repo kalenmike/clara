@@ -18,6 +18,19 @@ export function isSidebarSectionAlwaysExpanded(section: SidebarSection): boolean
 }
 
 /**
+ * The count beside a section label. Inbox hides its count while empty so the
+ * header does not show a bare 0 above "Nothing to review".
+ */
+export function sidebarSectionCountLabel(
+  section: { sessions: readonly unknown[]; hasMore?: boolean },
+  options: { hideEmpty?: boolean } = {}
+): string | null {
+  const count = section.sessions.length
+  if (options.hideEmpty && count === 0) return null
+  return section.hasMore ? `${count}+` : String(count)
+}
+
+/**
  * Keep Inbox and Outbox visible and drop every other section until it holds a
  * session. Hidden sections keep their saved collapse state for when they return.
  */
