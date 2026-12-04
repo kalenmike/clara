@@ -6,7 +6,9 @@ import {
   findFiles,
   gitLog,
   jsonBody,
+  listDirectory,
   numberQuery,
+  readTextFile,
   vcsBase,
   vcsDiff,
   vcsInfo,
@@ -220,6 +222,24 @@ export function createAdapterApp(context: AdapterContext): Hono {
         ...(type === 'file' || type === 'directory' ? { type } : {}),
         ...(numberQuery(c, 'limit') !== undefined ? { limit: numberQuery(c, 'limit') } : {}),
       }),
+    })
+  })
+
+  app.get('/harness/v1/files/list', (c) => {
+    const location = requiredDirectory(c)
+    const path = c.req.query('path')
+    const { entries, truncated } = listDirectory({
+      directory: location,
+      ...(path ? { path } : {}),
+    })
+    return c.json({ location: { directory: location }, data: entries, truncated })
+  })
+
+  app.get('/harness/v1/files/read', (c) => {
+    const location = requiredDirectory(c)
+    return c.json({
+      location: { directory: location },
+      data: readTextFile({ directory: location, path: c.req.query('path') ?? '' }),
     })
   })
 

@@ -115,7 +115,8 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 | `ctrl+x` `a`              | Agent picker                                               |
 | `ctrl+x` `c`              | Compact context                                            |
 | `ctrl+x` `s`              | Toggle panel (Info tab)                                    |
-| `ctrl+x` `g`              | Open panel on Git tab                                      |
+| `ctrl+x` `f`              | Open panel on Files (tree)                                 |
+| `ctrl+x` `g`              | Open panel on Files (Git view)                             |
 | `ctrl+x` `` ` ``          | Toggle pair terminal                                       |
 | `ctrl+x` `h`              | Collapse messages                                          |
 | `ctrl+x` `t`              | Toggle light/dark mode                                     |
