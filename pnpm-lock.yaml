@@ -200,6 +200,9 @@ importers:
       '@clara/shared-types':
         specifier: workspace:*
         version: link:../../packages/contracts/shared-types
+      '@clara/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -697,6 +700,9 @@ importers:
       '@clara/harness-protocol':
         specifier: workspace:*
         version: link:../../contracts/harness-protocol
+      '@clara/registry':
+        specifier: workspace:*
+        version: link:../../registry
       '@clara/release':
         specifier: workspace:*
         version: link:../../release

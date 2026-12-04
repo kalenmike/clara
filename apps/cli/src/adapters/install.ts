@@ -8,10 +8,17 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
+  writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { archiveFormat, extractArchive } from '@clara/adapter-artifact'
+import {
+  selectTargetArtifact,
+  type RegistryCandidate,
+  type RegistryResolution,
+  type RegistrySet,
+} from '@clara/registry'
 import {
   containerRuntimeState,
   inspectContainer,
@@ -23,13 +30,12 @@ import {
 } from './container.ts'
 import {
   detectAdapterTarget,
-  downloadVerified,
   isAdapterTarget,
   type AdapterTarget,
   type DownloadProgress,
 } from '@clara/adapter-artifact'
 import { defaultBinDir, removeBinaryLink } from '@clara/release'
-import type { AdapterKind, AdapterRegistry } from './registry.ts'
+import type { AdapterKind } from './registry.ts'
 import {
   adapterEnv,
   deleteAdapterRecord,
@@ -38,6 +44,7 @@ import {
   type AdapterInstallRecord,
 } from './state.ts'
 import { resolvePaths, type ClaraPaths } from '../paths.ts'
+import { resolveAdapter } from '../registry/set.ts'
 
 /** Enough help text to find a flag; the adapters print a page at most. */
 const STDOUT_LIMIT = 64_000
@@ -58,7 +65,7 @@ export type ExtractRunner = (input: {
 }) => void
 
 export type InstallDeps = {
-  registry: AdapterRegistry
+  registry: RegistrySet
   paths?: ClaraPaths
   now?: () => number
   onProgress?: DownloadProgress
@@ -74,7 +81,7 @@ export type InstallDeps = {
 
 export type InstallRequest = {
   kind: AdapterKind
-  /** Only the published version can be installed from the static registry. */
+  /** Only a published version can be installed from the registry. */
   version?: string
   target?: AdapterTarget
   pairCode?: string
@@ -88,6 +95,10 @@ export type InstallRequest = {
   reusePairing?: boolean
   /** Adapter install flags replayed when the adapter is reinstalled. */
   installArgs?: string[]
+  /** Restrict resolution to one registry source. */
+  registryId?: string
+  /** A candidate already resolved by `clara install`. */
+  candidate?: RegistryCandidate
 }
 
 export type UpgradeReport = {
@@ -231,7 +242,7 @@ export async function installAdapter(
 
 /** Tell a freshly staged adapter its version and where it came from. */
 function installProvenanceEnv(
-  deps: InstallDeps,
+  _deps: InstallDeps,
   record: AdapterInstallRecord,
   request: InstallRequest
 ): NodeJS.ProcessEnv {
@@ -239,7 +250,12 @@ function installProvenanceEnv(
     CLARA_ADAPTER_VERSION: record.version,
     ...(request.from
       ? { CLARA_ADAPTER_SOURCE: 'local' }
-      : { CLARA_ADAPTER_REGISTRY_URL: deps.registry.baseUrl() }),
+      : {
+          ...(record.registryUrl ? { CLARA_ADAPTER_REGISTRY_URL: record.registryUrl } : {}),
+          ...(record.registryId ? { CLARA_ADAPTER_REGISTRY_ID: record.registryId } : {}),
+          ...(record.provider ? { CLARA_ADAPTER_PROVIDER: record.provider } : {}),
+          ...(record.section ? { CLARA_ADAPTER_SECTION: record.section } : {}),
+        }),
   }
 }
 
@@ -333,27 +349,35 @@ async function pullAdapter(
   previous: AdapterInstallRecord | undefined,
   deps: InstallDeps
 ): Promise<AdapterInstallRecord> {
-  const manifest = await deps.registry.manifest(request.kind)
-  if (request.version && request.version !== manifest.version) {
-    throw new Error(
-      `The registry only publishes ${request.kind} ${manifest.version}; ` +
-        `${request.version} is not available.`
+  const candidate =
+    request.candidate ??
+    selectAdapterCandidate(
+      await resolveAdapter(deps.registry, {
+        kind: request.kind,
+        ...(request.registryId ? { registry: request.registryId } : {}),
+        ...(request.version ? { version: request.version } : {}),
+        target,
+      }),
+      request,
+      target
     )
-  }
-  const artifact = manifest.artifacts[target]
+  const artifact = selectTargetArtifact(candidate.artifacts, target)
   if (!artifact) {
     throw new Error(
       `No ${request.kind} build is published for ${target}. ` +
-        `Available: ${Object.keys(manifest.artifacts).join(', ') || '(none)'}.`
+        `Available: ${Object.keys(candidate.artifacts).join(', ') || '(none)'}.`
     )
   }
 
-  const installDir = adapterInstallDir(paths, request.kind, manifest.version)
+  const installDir = adapterInstallDir(paths, request.kind, candidate.version)
   const binary = join(installDir, adapterBinaryName(request.kind, target))
-  const existing = previous?.version === manifest.version && existsSync(binary)
+  const existing =
+    previous?.version === candidate.version &&
+    previous.registryId === candidate.source &&
+    existsSync(binary)
 
   if (!existing || request.force) {
-    await pullArtifact({ artifact, installDir, deps })
+    await pullArtifact({ candidate, artifact, target, installDir, deps })
   }
   if (!existsSync(binary)) {
     throw new Error(
@@ -364,12 +388,31 @@ async function pullAdapter(
 
   return {
     kind: request.kind,
-    version: manifest.version,
+    version: candidate.version,
     platform: target,
     path: installDir,
     installedAt: previous?.installedAt ?? new Date((deps.now ?? Date.now)()).toISOString(),
     ...(previous?.pairedAt ? { pairedAt: previous.pairedAt } : {}),
+    registryId: candidate.source,
+    registryUrl: candidate.sourceUrl,
+    ...(candidate.provider ? { provider: candidate.provider } : {}),
+    section: candidate.section,
   }
+}
+
+function selectAdapterCandidate(
+  resolution: RegistryResolution,
+  request: InstallRequest,
+  target: AdapterTarget
+): RegistryCandidate {
+  if (resolution.candidate) return resolution.candidate
+  const requested = request.version ? ` ${request.version}` : ''
+  const source = request.registryId ? ` source "${request.registryId}"` : ''
+  throw new Error(
+    `The registry${source} does not publish ${request.kind}${requested} for ${target}. ` +
+      `Available sections: ${resolution.coordinates.join(', ') || '(none)'}. ` +
+      'Run `clara registry list` to inspect sources.'
+  )
 }
 
 type LocalAdapterSource = {
@@ -490,7 +533,7 @@ function localAdapterVersion(root: string): string {
 export async function upgradeAdapter(
   kind: AdapterKind,
   deps: InstallDeps,
-  options: { target?: AdapterTarget; start?: boolean } = {}
+  options: { target?: AdapterTarget; start?: boolean; registryId?: string } = {}
 ): Promise<UpgradeReport> {
   const paths = deps.paths ?? resolvePaths()
   const record = readAdapterRecords(paths).adapters[kind]
@@ -501,9 +544,23 @@ export async function upgradeAdapter(
         'Rebuild and recreate the container to upgrade it.'
     )
   }
-  // Fail before stopping the adapter when the registry is unreachable.
-  await deps.registry.manifest(kind)
   const target = options.target ?? (isAdapterTarget(record.platform) ? record.platform : undefined)
+  const recordedSource = options.registryId ?? record.registryId
+  assertRecordedSource(kind, recordedSource, deps.registry)
+  // Fail before stopping the adapter when the registry is unreachable or the
+  // recorded source no longer publishes the adapter.
+  const resolution = await resolveAdapter(deps.registry, {
+    kind,
+    ...(recordedSource ? { registry: recordedSource } : {}),
+    ...(target ? { target } : {}),
+  })
+  if (!resolution.candidate) {
+    throw new Error(
+      `The registry source${recordedSource ? ` "${recordedSource}"` : ''} does not publish ` +
+        `${kind}${target ? ` for ${target}` : ''}. ` +
+        `Run \`clara adapter install ${kind} --registry official\` to switch sources.`
+    )
+  }
   if (existsSync(adapterEntryPath(record))) {
     deps.onPhase?.('stopping')
     await runAdapterCommand(deps, adapterCommand(record), ['stop'], kind)
@@ -514,6 +571,7 @@ export async function upgradeAdapter(
       target: target ?? detectAdapterTarget(),
       force: true,
       reusePairing: true,
+      ...(recordedSource ? { registryId: recordedSource } : {}),
       ...(record.installArgs ? { installArgs: record.installArgs } : {}),
       ...(options.start !== undefined ? { start: options.start } : {}),
     },
@@ -526,6 +584,29 @@ export async function upgradeAdapter(
     to: next.version,
     changed,
     ...(changed ? {} : { reinstalled: true }),
+  }
+}
+
+/** Explain how to repair an install whose recorded registry source disappeared. */
+export function assertRecordedSource(
+  kind: AdapterKind,
+  registryId: string | undefined,
+  registry: RegistrySet
+): void {
+  if (!registryId || registryId === 'official') return
+  if (registry.disabledSourceIds.includes(registryId)) {
+    throw new Error(
+      `The ${kind} adapter was installed from registry source "${registryId}", which is disabled. ` +
+        `Run \`clara registry enable ${registryId}\`, add the source again, or run ` +
+        `\`clara adapter upgrade ${kind} --registry official\` to switch sources.`
+    )
+  }
+  if (!registry.sourceIds.includes(registryId)) {
+    throw new Error(
+      `The ${kind} adapter was installed from registry source "${registryId}", which is no longer ` +
+        `configured. Add the source again with \`clara registry add ${registryId} <url>\`, or run ` +
+        `\`clara adapter upgrade ${kind} --registry official\` to switch sources.`
+    )
   }
 }
 
@@ -695,28 +776,29 @@ export function runStreamed(
 }
 
 async function pullArtifact(input: {
-  artifact: { url: string; sha256: string; size?: number }
+  candidate: RegistryCandidate
+  artifact: { url: string; sha256: string; size: number }
+  target: AdapterTarget
   installDir: string
   deps: InstallDeps
 }): Promise<void> {
   const temp = mkdtempSync(join(tmpdir(), 'clara-adapter-'))
   try {
     const archive = join(temp, 'artifact')
-    await downloadVerified({
-      url: input.artifact.url,
-      destination: archive,
-      sha256: input.artifact.sha256,
-      ...(input.artifact.size !== undefined ? { size: input.artifact.size } : {}),
-      ...(input.deps.fetchImpl ? { fetchImpl: input.deps.fetchImpl } : {}),
-      ...(input.deps.onProgress ? { onProgress: input.deps.onProgress } : {}),
-    })
+    const file = await input.deps.registry.fetchArtifact(input.candidate, input.target)
+    writeFileSync(archive, file.bytes, { mode: 0o600 })
+    input.deps.onProgress?.(file.bytes.length, file.bytes.length)
 
     rmSync(input.installDir, { recursive: true, force: true })
     mkdirSync(input.installDir, { recursive: true, mode: 0o700 })
     chmodSync(input.installDir, 0o700)
     try {
       const extract = input.deps.extract ?? extractArchive
-      extract({ archive, dest: input.installDir, format: archiveFormat(input.artifact.url) })
+      extract({
+        archive,
+        dest: input.installDir,
+        format: archiveFormat(input.artifact.url),
+      })
     } catch (cause) {
       rmSync(input.installDir, { recursive: true, force: true })
       throw cause

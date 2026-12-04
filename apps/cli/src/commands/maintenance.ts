@@ -21,6 +21,9 @@ import {
   removeBinaryLink,
 } from '@clara/release'
 import { desktopStatus, readDesktopInstallInfo, uninstallDesktop } from '../release/desktop.ts'
+import { readCliRegistryConfig, withOfficialPublicKey } from '../registry/config.ts'
+import { createRegistrySet } from '../registry/set.ts'
+import { registrySources, type RegistryConfig } from '@clara/registry'
 import {
   applyPlan,
   detectService,
@@ -160,6 +163,7 @@ export async function runDoctorCommand(): Promise<number> {
   console.log(`data         ${paths.dataDir}`)
   console.log(`cache        ${paths.cacheDir}`)
   console.log(`release      ${releaseBaseUrl()}`)
+  await printRegistryDoctor()
   console.log(`login        ${detectService()}`)
   console.log(`installed    ${current?.version ?? 'source checkout'}`)
   const desktop = desktopStatus(paths.configDir)
@@ -186,6 +190,37 @@ export async function runDoctorCommand(): Promise<number> {
     console.log(`service      ${service.name} ${service.state} ${service.url}`)
   }
   return 0
+}
+
+async function printRegistryDoctor(): Promise<void> {
+  let config: RegistryConfig
+  try {
+    config = readCliRegistryConfig()
+  } catch (cause) {
+    console.log(`registry     ${dim(errorText(cause))}`)
+    return
+  }
+  const health = new Map(
+    (await createRegistrySet({ config: withOfficialPublicKey(config) }).status()).map((entry) => [
+      entry.source,
+      entry,
+    ])
+  )
+  for (const source of registrySources(config)) {
+    const entry = health.get(source.id)
+    const status = source.enabled ? (entry?.status ?? 'unchecked') : 'disabled'
+    const signature =
+      status === 'ok' || status === 'unsigned' || status === 'stale'
+        ? entry?.signed
+          ? ' signed'
+          : ' unsigned'
+        : ''
+    console.log(`registry     ${source.id} ${status}${signature} ${source.url}`)
+  }
+}
+
+function errorText(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
 }
 
 function serviceOptions(): ServiceOptions {

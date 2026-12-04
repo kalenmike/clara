@@ -6,13 +6,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   DesktopUnavailableError,
   desktopArtifact,
+  desktopArtifactType,
   desktopPlatformKey,
   desktopStatus,
   installDesktop,
   readDesktopInstallInfo,
   uninstallDesktop,
 } from '../src/release/desktop.ts'
-import { parseManifest, type ReleaseManifest } from '@clara/release'
+import type { ReleaseArtifact } from '@clara/release'
 
 let root: string
 
@@ -22,41 +23,13 @@ beforeEach(() => {
 
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
-function manifest(bytes: Buffer, overrides: Record<string, unknown> = {}): ReleaseManifest {
-  return parseManifest(
-    Buffer.from(
-      JSON.stringify({
-        schemaVersion: 2,
-        channel: 'stable',
-        generatedAt: new Date().toISOString(),
-        cli: {
-          version: '0.2.0',
-          publishedAt: '2026-11-15T00:00:00.000Z',
-          artifacts: {
-            'linux-x64': {
-              url: 'https://example.test/clara-linux-x64.tar.gz',
-              sha256: 'a'.repeat(64),
-              size: 10,
-            },
-          },
-        },
-        desktop: {
-          version: '0.2.0',
-          tag: 'desktop-v0.2.0',
-          publishedAt: '2026-11-15T00:00:00.000Z',
-          artifacts: {
-            'linux-x64': {
-              url: 'https://example.test/Clara.AppImage',
-              sha256: createHash('sha256').update(bytes).digest('hex'),
-              size: bytes.length,
-              type: 'appimage',
-            },
-          },
-        },
-        ...overrides,
-      })
-    )
-  )
+function artifact(bytes: Buffer, overrides: Partial<ReleaseArtifact> = {}): ReleaseArtifact {
+  return {
+    url: 'https://example.test/Clara.AppImage',
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+    size: bytes.length,
+    ...overrides,
+  }
 }
 
 describe('desktop release', () => {
@@ -70,14 +43,22 @@ describe('desktop release', () => {
     expect(desktopPlatformKey({ platform: 'darwin', arch: 'arm64' })).toBe('darwin-arm64')
   })
 
-  it('reports a missing desktop build', () => {
-    const value = manifest(Buffer.from('appimage'), { desktop: undefined })
+  it('infers the installer type from the registry artifact URL', () => {
+    expect(desktopArtifactType('https://example.test/Clara_0.2.0_amd64.AppImage')).toBe('appimage')
+    expect(desktopArtifactType('https://example.test/Clara_0.2.0_aarch64.dmg')).toBe('dmg')
+    expect(desktopArtifactType('https://example.test/Clara_0.2.0_x64-setup.exe')).toBe('nsis')
+    expect(desktopArtifactType('https://example.test/Clara_0.2.0_x64.msi')).toBe('msi')
+    expect(desktopArtifactType('https://example.test/Clara.tar.gz')).toBeUndefined()
+  })
+
+  it('reports an artifact without a known installer type', () => {
+    const value = artifact(Buffer.from('appimage'), { url: 'https://example.test/Clara.tar.gz' })
     expect(() => desktopArtifact(value, 'linux-x64')).toThrow(DesktopUnavailableError)
   })
 
   it('installs and removes the Linux AppImage integration', async () => {
     const bytes = Buffer.from('appimage-bytes')
-    const value = manifest(bytes)
+    const value = artifact(bytes)
     const home = join(root, 'home')
     const dataDir = join(root, 'data')
     const configDir = join(root, 'config')
@@ -85,7 +66,8 @@ describe('desktop release', () => {
     mkdirSync(home, { recursive: true })
 
     const info = await installDesktop({
-      manifest: value,
+      version: '0.2.0',
+      artifact: value,
       cacheDir: join(root, 'cache'),
       dataDir,
       configDir,
@@ -101,6 +83,7 @@ describe('desktop release', () => {
     })
 
     expect(info.version).toBe('0.2.0')
+    expect(info.type).toBe('appimage')
     expect(existsSync(join(binDir, 'clara-desktop'))).toBe(true)
     expect(existsSync(join(home, '.local', 'share', 'applications', 'clara.desktop'))).toBe(true)
     expect(

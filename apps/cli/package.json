@@ -35,7 +35,8 @@
     "@clara/runner": "workspace:*",
     "@clara/runtime-state": "workspace:*",
     "@clara/service-control": "workspace:*",
-    "@clara/shared-types": "workspace:*"
+    "@clara/shared-types": "workspace:*",
+    "@clara/theme": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

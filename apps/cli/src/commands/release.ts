@@ -6,6 +6,7 @@ import { runSetup as setup } from '../setup/setup.ts'
 import { applyLocalArchive, applyUpdate, checkForUpdate, rollback } from '@clara/release'
 import { detectService } from '../service-manager/index.ts'
 import { detectRole } from '../state/role.ts'
+import { officialRegistrySource, readCliRegistryConfig } from '../registry/config.ts'
 import { cyan, dim } from '../ui/color.ts'
 import { failure, success, warn } from '../ui/index.ts'
 import { promptLine, promptSecret, readStdin } from '../ui/prompt.ts'
@@ -101,12 +102,14 @@ export async function runUpdateCommand(args: readonly string[]): Promise<number>
 
   if (parsed.options.has('file')) return installFromFile(parsed, wasRunning)
 
+  const official = officialRegistrySource(readCliRegistryConfig())
   let check
   try {
     check = await checkForUpdate({
       paths,
       fallbackVersion: version(),
-      ...(parsed.options.has('base-url') ? { baseUrl: parsed.options.get('base-url') } : {}),
+      baseUrl: parsed.options.get('base-url') ?? official.url,
+      ...(official.publicKey ? { publicKey: official.publicKey } : {}),
     })
   } catch (cause) {
     console.error(failure(cause instanceof Error ? cause.message : String(cause)))

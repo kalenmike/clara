@@ -57,15 +57,15 @@ describe('local archive install', () => {
     let manifest = Buffer.alloc(0)
     let signature = Buffer.alloc(0)
     const server = createServer((request, response) => {
-      if (request.url === '/manifest.json') {
+      if (request.url === '/core/install.json') {
         response.end(manifest)
         return
       }
-      if (request.url === '/manifest.json.sig') {
+      if (request.url === '/core/install.json.sig') {
         response.end(`${signature.toString('base64')}\n`)
         return
       }
-      if (request.url === '/clara.tar.gz') {
+      if (request.url === '/core/clara.tar.gz') {
         response.end(payload)
         return
       }
@@ -78,19 +78,16 @@ describe('local archive install', () => {
       if (!address || typeof address === 'string') throw new Error('no server address')
       const url = `http://127.0.0.1:${address.port}`
       const wire = {
-        schemaVersion: 2,
-        channel: 'stable',
+        schemaVersion: 1,
         generatedAt: '2026-11-16T00:00:00.000Z',
-        cli: {
-          version: '0.2.0',
-          tag: 'v0.2.0',
-          publishedAt: '2026-11-16T00:00:00.000Z',
-          artifacts: {
-            [platform]: {
-              url: `${url}/clara.tar.gz`,
-              sha256: createHash('sha256').update(payload).digest('hex'),
-              size: payload.byteLength,
-            },
+        version: '0.2.0',
+        tag: 'v0.2.0',
+        publishedAt: '2026-11-16T00:00:00.000Z',
+        artifacts: {
+          [platform]: {
+            url: `${url}/core/clara.tar.gz`,
+            sha256: createHash('sha256').update(payload).digest('hex'),
+            size: payload.byteLength,
           },
         },
       }

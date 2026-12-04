@@ -6,6 +6,8 @@ import { isServiceName } from './service/specs.ts'
 import { runLogs, runRestart, runStart, runStatus, runStop } from './commands/service.ts'
 import { runPair } from './commands/pair.ts'
 import { runAdapters } from './commands/adapters.ts'
+import { runInstallCommand } from './commands/install.ts'
+import { runRegistryCommand } from './commands/registry.ts'
 import { runDesktopCommand } from './commands/desktop.ts'
 import { runRunnerCommand } from './commands/runner.ts'
 import { runSetupCommand, runUpdateCommand } from './commands/release.ts'
@@ -79,11 +81,47 @@ export const commands: Command[] = [
     run: runPair,
   },
   {
+    name: 'install',
+    summary: 'Install a package from the registry',
+    usage: '[<registry>/]<provider>/<section>/<product>[@<version>] [options]',
+    options: [
+      {
+        flags: '--registry <id>',
+        description: 'registry source: official, dev, or a configured id',
+      },
+      { flags: '--provider <id>', description: 'provider id, usually clara' },
+      {
+        flags: '--section <section>',
+        description: 'core, interfaces, adapters, plugins, or themes',
+      },
+      { flags: '--target <target>', description: 'platform target such as linux-x64' },
+      { flags: '--version <version>', description: 'exact version or range' },
+      { flags: '--all', description: 'list every matching candidate and exit' },
+      { flags: '--json', description: 'machine-readable output where supported' },
+    ],
+    run: runInstallCommand,
+  },
+  {
+    name: 'registry',
+    summary: 'Manage registry sources',
+    usage: 'list|add|remove|check|enable|disable|set-priority [options]',
+    options: [
+      { flags: '--priority <n>', description: 'add: source priority; higher wins' },
+      { flags: '--trusted', description: 'add: allow this source to shadow provider clara' },
+      { flags: '--no-check', description: 'add: skip fetching the source index' },
+      { flags: '--json', description: 'machine-readable output' },
+    ],
+    run: runRegistryCommand,
+  },
+  {
     name: 'adapter',
     summary: 'Search, install, and manage harness adapters',
     usage: 'search|list|install|upgrade|remove|start|stop|status|logs|verify [options]',
     options: [
       { flags: '--json', description: 'machine-readable output where supported' },
+      { flags: '--all', description: 'search: include shadowed candidates from other sources' },
+      { flags: '--registry <id>', description: 'prefer or switch to one registry source' },
+      { flags: '--target <target>', description: 'platform target such as linux-x64' },
       { flags: '--pair <code>', description: 'pair with an existing code instead of issuing one' },
       { flags: '--transport <mode>', description: 'local, relay, or docker when issuing a code' },
       { flags: '--ws-url <url>', description: 'direct hub WebSocket URL for local or docker' },
@@ -145,9 +183,12 @@ export const commands: Command[] = [
     name: 'desktop',
     summary: 'Install or manage the Clara desktop app',
     usage:
-      'install [--base-url <url>] [--bin-dir <dir>] [--optional] | status [--json] | uninstall [--purge]',
+      'install [--registry <id>] [--version <v>] [--target <target>] [--bin-dir <dir>] [--optional] | status [--json] | uninstall [--purge]',
     options: [
-      { flags: '--base-url <url>', description: 'release registry to read' },
+      { flags: '--registry <id>', description: 'registry source to read' },
+      { flags: '--base-url <url>', description: 'one-off registry source URL' },
+      { flags: '--version <v>', description: 'install a specific desktop version' },
+      { flags: '--target <target>', description: 'platform target such as linux-x64' },
       { flags: '--bin-dir <dir>', description: 'directory for the clara-desktop launcher' },
       { flags: '--optional', description: 'install: skip without error when no build exists' },
       { flags: '--json', description: 'status: machine-readable output' },

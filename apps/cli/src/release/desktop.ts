@@ -17,10 +17,9 @@ import { dirname, join } from 'node:path'
 import {
   downloadVerified,
   platformKey,
-  type DesktopArtifact,
   type PlatformInput,
   type Progress,
-  type ReleaseManifest,
+  type ReleaseArtifact,
 } from '@clara/release'
 
 const APP_ID = 'com.kalenmichael.clara'
@@ -28,13 +27,16 @@ const APP_NAME = 'Clara'
 const DESKTOP_BINARY = 'clara-desktop'
 const DESKTOP_FILE = 'clara.desktop'
 
+export type DesktopArtifactType = 'dmg' | 'appimage' | 'nsis' | 'msi'
+export type DesktopArtifact = ReleaseArtifact & { type: DesktopArtifactType }
+
 export type DesktopInstallInfo = {
   schemaVersion: 1
   version: string
   platform: string
   installedAt: string
   path: string
-  type: DesktopArtifact['type']
+  type: DesktopArtifactType
 }
 
 export type DesktopStatus = {
@@ -58,7 +60,8 @@ export type DesktopRunner = (
 ) => DesktopCommandResult
 
 export type DesktopInstallOptions = {
-  manifest: ReleaseManifest
+  version: string
+  artifact: ReleaseArtifact
   cacheDir: string
   dataDir: string
   configDir: string
@@ -87,14 +90,32 @@ export function desktopPlatformKey(input: PlatformInput = {}): string | undefine
   return key
 }
 
-export function desktopArtifact(manifest: ReleaseManifest, platform?: string): DesktopArtifact {
+/** Infer the installer type from the registry artifact URL. */
+export function desktopArtifactType(url: string): DesktopArtifactType | undefined {
+  let pathname: string
+  try {
+    pathname = new URL(url, 'https://registry.invalid/v1/interfaces/desktop.json').pathname
+  } catch {
+    pathname = url
+  }
+  const lower = pathname.toLowerCase()
+  if (lower.endsWith('.dmg')) return 'dmg'
+  if (lower.endsWith('.appimage')) return 'appimage'
+  if (lower.endsWith('.msi')) return 'msi'
+  if (lower.endsWith('.exe')) return 'nsis'
+  return undefined
+}
+
+export function desktopArtifact(artifact: ReleaseArtifact, platform?: string): DesktopArtifact {
   const key = platform ?? desktopPlatformKey()
   if (!key) throw new DesktopUnavailableError('This machine has no desktop build.')
-  const artifact = manifest.desktop?.artifacts[key]
-  if (!artifact) {
-    throw new DesktopUnavailableError(`The release has no desktop build for ${key}.`)
+  const type = desktopArtifactType(artifact.url)
+  if (!type) {
+    throw new DesktopUnavailableError(
+      `The desktop artifact for ${key} has no known installer type.`
+    )
   }
-  return artifact
+  return { ...artifact, type }
 }
 
 export function desktopInstallInfoPath(configDir: string): string {
@@ -127,8 +148,8 @@ export function desktopStatus(configDir: string): DesktopStatus {
 export async function installDesktop(options: DesktopInstallOptions): Promise<DesktopInstallInfo> {
   const platform = options.platform ?? desktopPlatformKey()
   if (!platform) throw new DesktopUnavailableError('This machine has no desktop build.')
-  const artifact = desktopArtifact(options.manifest, platform)
-  const version = options.manifest.desktop?.version ?? options.manifest.version
+  const artifact = desktopArtifact(options.artifact, platform)
+  const version = options.version
   const extension = artifact.type === 'appimage' ? 'AppImage' : artifact.type
   const archive = join(
     options.cacheDir,
