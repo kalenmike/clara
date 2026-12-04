@@ -42,7 +42,7 @@ describe('panel api requests', () => {
     const seen: PanelApiRequest[] = []
     configurePanelApi(async (request) => {
       seen.push(request)
-      return new Response(JSON.stringify({ apiVersion: 13 }), { status: 200 })
+      return new Response(JSON.stringify({ apiVersion: 16 }), { status: 200 })
     })
 
     const data = await getPanel<{ apiVersion: number }>('/panel/api/v1/status', {
@@ -53,7 +53,7 @@ describe('panel api requests', () => {
     expect(seen[0]?.path).toBe('/panel/api/v1/status')
     expect(seen[0]?.signal).toBe(controller.signal)
     expect(seen[0]?.headers).toEqual({ accept: 'application/json' })
-    expect(data.apiVersion).toBe(13)
+    expect(data.apiVersion).toBe(16)
   })
 
   it('reports a rejected request as a panel API error with its status', async () => {

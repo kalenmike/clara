@@ -677,7 +677,7 @@ export function ConfigEditorRow({
 }: {
   id: string
   label: string
-  field: 'pairingBaseUrl' | 'adapterRegistryUrl' | 'vapidSubject'
+  field: 'pairingBaseUrl' | 'vapidSubject'
   value: string
   source: PanelValueSource
   sourceText: string

@@ -37,11 +37,13 @@ function config(dir: string): ServerConfig {
       agentToken: 'sentinel-agent-token',
     },
     pairingBaseUrl: 'https://clara.example',
-    adapterRegistryUrl: 'https://clara.example/adapters',
     configDir: dir,
     configPath: join(dir, 'server.json'),
     dataDir: dir,
     dbPath: join(dir, 'clara.db'),
+    registriesPath: join(dir, 'config.json'),
+    registries: [],
+    registryCacheDir: join(dir, 'cache', 'registry'),
     sources: {
       localHost: 'default',
       localBindHost: 'default',
@@ -50,7 +52,6 @@ function config(dir: string): ServerConfig {
       relayRoom: 'file',
       agentToken: 'env',
       pairingBaseUrl: 'default',
-      adapterRegistryUrl: 'default',
     },
   }
 }

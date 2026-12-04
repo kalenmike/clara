@@ -3,6 +3,7 @@ import type {
   AdapterInstallOfferInput,
   AgentInfo,
   PanelInstallManifest,
+  PanelThemeCatalog,
 } from '@clara/shared-types'
 import type { HarnessManager } from '../harness/manager.ts'
 
@@ -18,6 +19,28 @@ export type LabEndpoint = {
   token?: string
 }
 
+export type AdapterManifestResult = {
+  manifest: PanelInstallManifest
+  registryId?: string
+  provider?: string
+  sourceUrl?: string
+  manifestUrl?: string
+}
+
+export type ThemeFileRequest = {
+  registryId: string
+  provider: string
+  product: string
+  version: string
+  file: string
+}
+
+export type ThemeFileResult = {
+  bytes: Uint8Array
+  contentType: string
+  url: string
+}
+
 export type ApiDependencies = {
   harness: HarnessManager
   info: AgentInfo
@@ -25,7 +48,10 @@ export type ApiDependencies = {
   canAccess: () => boolean
   sessionCount: () => number
   createAdapterPairing?: (input: AdapterInstallOfferInput) => Promise<AdapterInstallOffer>
-  adapterManifest?: (kind: string) => Promise<PanelInstallManifest>
+  adapterManifest?: (kind: string, registryId?: string) => Promise<AdapterManifestResult>
+  /** Verified theme catalog and file bytes; only present when a registry exists. */
+  themeCatalog?: () => Promise<PanelThemeCatalog>
+  themeFile?: (input: ThemeFileRequest) => Promise<ThemeFileResult>
   /**
    * Resolved lazily because the API app is created before the panel server
    * starts, and the panel may be disabled or fail to bind.

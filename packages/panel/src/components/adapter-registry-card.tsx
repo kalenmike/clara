@@ -1,20 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Download, RefreshCw } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
-import type { PanelConfigInfo, PanelControls, PanelInstallInfo } from '@clara/shared-types'
-import { formatTimestamp, sourceLabel } from '../lib/format.ts'
+import type { PanelControls, PanelInstallInfo } from '@clara/shared-types'
+import { formatTimestamp } from '../lib/format.ts'
 import { fetchInstallInfo, registryCheckedAt } from '../lib/install.ts'
 import { postPanel } from '../lib/panel-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { ConfigEditorRow } from './overview-cards.tsx'
 import { Badge, CardBody, CollapsibleCard, Notice, Toggle } from './primitives.tsx'
 
 export function AdapterRegistryCard({
-  config,
   controls,
   onChanged,
 }: {
-  config: PanelConfigInfo
   controls: PanelControls
   onChanged: () => void
 }) {
@@ -57,7 +54,7 @@ export function AdapterRegistryCard({
   const entries = info?.registry.entries ?? []
   const checkedAt = registryCheckedAt(info)
   const status = loading
-    ? 'Reading the latest adapter manifests.'
+    ? 'Reading the registry sources.'
     : info
       ? availabilityText(info, checkedAt)
       : undefined
@@ -65,7 +62,7 @@ export function AdapterRegistryCard({
   return (
     <CollapsibleCard
       title="Adapter setup"
-      description="Registry manifests and install commands"
+      description="Resolved adapter releases and install commands"
       icon={<Download className="size-4" aria-hidden="true" />}
       action={
         <Badge tone={enabled ? 'success' : 'neutral'}>{enabled ? 'Setup on' : 'Setup off'}</Badge>
@@ -83,24 +80,9 @@ export function AdapterRegistryCard({
       <CardBody>
         {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
         <p className="text-muted-foreground text-[11px]">
-          The hub reads the manifest and builds the install command. It never downloads, bundles, or
-          runs the adapter; the person runs the command on the harness machine.
+          The hub reads each verified source and builds the install command. It never downloads,
+          bundles, or runs the adapter; the person runs the command on the harness machine.
         </p>
-        <ConfigEditorRow
-          id="config-adapter-registry"
-          label="Registry URL"
-          field="adapterRegistryUrl"
-          value={config.adapterRegistryUrl.value}
-          source={config.adapterRegistryUrl.source}
-          sourceText={sourceLabel(config.adapterRegistryUrl.source)}
-          hint="Manifests live at <registry>/<harness>/manifest.json."
-          savedHint="Saved in server.json."
-          defaultHint="Using https://clara.kalenmichael.com/adapters."
-          envHint="Set by CLARA_ADAPTER_REGISTRY_URL. Remove it and restart the hub service to edit here."
-          placeholder="https://clara.kalenmichael.com/adapters"
-          mono
-          onChanged={onChanged}
-        />
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button
             type="button"
@@ -118,49 +100,101 @@ export function AdapterRegistryCard({
           </span>
         </div>
         <div className="space-y-2 pt-1">
-          {entries.map((entry) => (
-            <div
-              key={entry.kind}
-              className="flex flex-wrap items-center gap-2 rounded-md border border-border px-2.5 py-2 text-[11px]"
-            >
-              <span className="font-medium">{entry.kind}</span>
-              {entry.ok && entry.manifest ? (
-                <>
-                  <Badge tone="info">v{entry.manifest.version}</Badge>
-                  {entry.installedVersion ? (
-                    <Badge
-                      tone={
-                        entry.installedVersion === entry.manifest.version ? 'success' : 'warning'
-                      }
-                    >
-                      installed v{entry.installedVersion}
+          {entries.map((entry) => {
+            const installedMismatch =
+              entry.installedVersion &&
+              entry.manifest &&
+              entry.installedVersion !== entry.manifest.version
+            return (
+              <div
+                key={entry.kind}
+                className="space-y-1 rounded-md border border-border px-2.5 py-2 text-[11px]"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">{entry.kind}</span>
+                  {entry.ok && entry.manifest ? (
+                    <>
+                      <Badge tone="info">v{entry.manifest.version}</Badge>
+                      {entry.installedVersion ? (
+                        <Badge tone={installedMismatch ? 'warning' : 'success'}>
+                          installed v{entry.installedVersion}
+                        </Badge>
+                      ) : null}
+                      <span className="text-muted-foreground">
+                        {entry.candidates.length} source
+                        {entry.candidates.length === 1 ? '' : 's'} ·{' '}
+                        {Object.keys(entry.manifest.artifacts).length} platform build
+                        {Object.keys(entry.manifest.artifacts).length === 1 ? '' : 's'}
+                      </span>
+                    </>
+                  ) : (
+                    <Badge tone="danger">{entry.error ? 'Unavailable' : 'Not checked'}</Badge>
+                  )}
+                  {entry.provider && entry.registryId ? (
+                    <Badge tone="neutral">
+                      {entry.provider} · {entry.registryId}
                     </Badge>
                   ) : null}
-                  <span className="text-muted-foreground">
-                    {Object.keys(entry.manifest.artifacts).length} platform build
-                    {Object.keys(entry.manifest.artifacts).length === 1 ? '' : 's'}
-                  </span>
-                </>
-              ) : (
-                <Badge tone="danger">{entry.error ? 'Unavailable' : 'Not checked'}</Badge>
-              )}
-              <span className="text-muted-foreground min-w-0 flex-1 truncate text-right font-mono text-[10px]">
-                {entry.manifestUrl}
-              </span>
-              {entry.manifest &&
-              entry.installedVersion &&
-              entry.installedVersion !== entry.manifest.version ? (
-                <span className="w-full text-amber-700 dark:text-amber-300">
-                  The connected adapter reports v{entry.installedVersion}. Update it from the paired
-                  harness list to move it to v{entry.manifest.version}.
-                </span>
-              ) : null}
-              {entry.error ? (
-                <span className="w-full text-red-700 dark:text-red-300">{redact(entry.error)}</span>
-              ) : null}
-            </div>
-          ))}
+                  {entry.signed === false ? <Badge tone="warning">unsigned</Badge> : null}
+                  {entry.stale ? <Badge tone="warning">cached</Badge> : null}
+                </div>
+                <div className="text-muted-foreground min-w-0 truncate font-mono text-[10px]">
+                  {entry.manifestUrl}
+                </div>
+                {entry.candidates.length > 1 ? (
+                  <div className="text-muted-foreground text-[10px]">
+                    {entry.candidates
+                      .map((candidate) => `${candidate.registryId} v${candidate.version}`)
+                      .join(' · ')}
+                  </div>
+                ) : null}
+                {entry.installedRegistryId && entry.installedRegistryId !== entry.registryId ? (
+                  <div className="text-amber-700 dark:text-amber-300">
+                    The connected adapter came from {entry.installedRegistryId}
+                    {entry.installedProvider ? ` (${entry.installedProvider})` : ''}. The winning
+                    source today is {entry.registryId ?? 'unknown'}.
+                  </div>
+                ) : null}
+                {installedMismatch ? (
+                  <div className="text-amber-700 dark:text-amber-300">
+                    The connected adapter reports v{entry.installedVersion}. Update it from the
+                    paired harness list to move it to v{entry.manifest?.version}.
+                  </div>
+                ) : null}
+                {entry.shadowed.length > 0 ? (
+                  <div className="text-[10px] text-amber-700 dark:text-amber-300">
+                    {entry.shadowed.length} lower-priority candidate
+                    {entry.shadowed.length === 1 ? '' : 's'} shadowed:{' '}
+                    {entry.shadowed
+                      .map((candidate) => `${candidate.registryId} v${candidate.version}`)
+                      .join(', ')}
+                  </div>
+                ) : null}
+                {entry.ignored.length > 0 ? (
+                  <div className="text-[10px] text-amber-700 dark:text-amber-300">
+                    {entry.ignored.length} clara package
+                    {entry.ignored.length === 1 ? '' : 's'} ignored from an untrusted source:{' '}
+                    {entry.ignored
+                      .map((item) => `${item.registryId} ${item.product} v${item.version}`)
+                      .join(', ')}
+                  </div>
+                ) : null}
+                {entry.error ? (
+                  <div className="text-red-700 dark:text-red-300">{redact(entry.error)}</div>
+                ) : null}
+              </div>
+            )
+          })}
         </div>
+        {entries.length === 0 && !loading ? (
+          <p className="text-muted-foreground text-[11px]">
+            No adapter release is available from the configured registry sources.
+          </p>
+        ) : null}
+        <p className="text-muted-foreground pt-1 text-[10px]">
+          Choose a source when more than one publishes a harness release while pairing. The winning
+          source is shown above; the pairing dialog can override it for one install.
+        </p>
       </CardBody>
     </CollapsibleCard>
   )

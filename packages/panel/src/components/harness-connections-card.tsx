@@ -271,6 +271,14 @@ export function HarnessConnectionsCard({
                         <div className="font-mono text-[10px] text-muted-foreground">
                           {`protocol ${connection.protocolVersion ?? 'unknown'} · needs ${connection.requiredProtocolVersion}`}
                         </div>
+                        {connection.registryId || connection.provider ? (
+                          <div
+                            className="font-mono text-[10px] text-muted-foreground"
+                            title={connection.sourceUrl}
+                          >
+                            {`from ${connection.provider ?? 'clara'} · ${connection.registryId ?? 'unknown source'}`}
+                          </div>
+                        ) : null}
                         {connection.outdated && !connection.forgottenAt && !updateAvailable ? (
                           <div className="mt-1 font-mono text-[10px] text-amber-700 dark:text-amber-300">
                             {`clara adapter upgrade ${connection.kind}`}

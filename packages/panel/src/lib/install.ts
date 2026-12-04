@@ -4,6 +4,8 @@ import type {
   PanelHarness,
   PanelInstallInfo,
   PanelInstallManifest,
+  PanelInstallRegistryCandidate,
+  PanelInstallRegistryEntry,
 } from '@clara/shared-types'
 import { isAdapterUpdateAvailable } from '@clara/shared-types'
 import { getPanel, postPanel } from './panel-api.ts'
@@ -28,6 +30,8 @@ export async function createAdapterOffer(
 
 /** The most recent time the hub read the registry, for the checked status line. */
 export function registryCheckedAt(info: PanelInstallInfo | undefined): string | undefined {
+  if (info?.registry.checkedAt) return info.registry.checkedAt
+
   let latest: number | undefined
   let value: string | undefined
   for (const entry of info?.registry.entries ?? []) {
@@ -41,11 +45,45 @@ export function registryCheckedAt(info: PanelInstallInfo | undefined): string | 
   return value
 }
 
-export function installManifest(
+export function installEntry(
   info: PanelInstallInfo | undefined,
   kind: string
+): PanelInstallRegistryEntry | undefined {
+  return info?.registry.entries.find((item) => item.kind === kind)
+}
+
+/** Every source that published a usable adapter release for this harness. */
+export function installCandidates(
+  info: PanelInstallInfo | undefined,
+  kind: string
+): PanelInstallRegistryCandidate[] {
+  return [...(installEntry(info, kind)?.candidates ?? [])].sort(
+    (left, right) =>
+      left.registryId.localeCompare(right.registryId) || right.version.localeCompare(left.version)
+  )
+}
+
+/** The candidate the hub selected, or the one the panel asked for. */
+export function installCandidate(
+  info: PanelInstallInfo | undefined,
+  kind: string,
+  registryId?: string
+): PanelInstallRegistryCandidate | undefined {
+  const entry = installEntry(info, kind)
+  if (!entry) return undefined
+  if (registryId) return entry.candidates.find((item) => item.registryId === registryId)
+  return entry.candidates.find((item) => item.selected)
+}
+
+export function installManifest(
+  info: PanelInstallInfo | undefined,
+  kind: string,
+  registryId?: string
 ): PanelInstallManifest | undefined {
-  const entry = info?.registry.entries.find((item) => item.kind === kind)
+  const candidate = installCandidate(info, kind, registryId)
+  if (candidate) return candidate.manifest
+  if (registryId) return undefined
+  const entry = installEntry(info, kind)
   return entry?.ok ? entry.manifest : undefined
 }
 
@@ -53,17 +91,18 @@ export function registryError(
   info: PanelInstallInfo | undefined,
   kind: string
 ): string | undefined {
-  return info?.registry.entries.find((item) => item.kind === kind)?.error
+  return installEntry(info, kind)?.error
 }
 
 export function registryCommand(
   info: PanelInstallInfo | undefined,
   kind: string,
-  code: string
+  code: string,
+  registryId?: string
 ): string | undefined {
-  const manifest = installManifest(info, kind)
+  const manifest = installManifest(info, kind, registryId)
   if (!manifest) return undefined
-  return `curl -fsSL ${manifest.install} | ${registryEnv(info)}sh -s -- --pair ${code}`
+  return `curl -fsSL ${manifest.install} | ${registryEnv(info, kind, registryId)}sh -s -- --pair ${code}`
 }
 
 /**
@@ -73,19 +112,21 @@ export function registryCommand(
  */
 export function adapterRepairCommand(
   info: PanelInstallInfo | undefined,
-  kind: string
+  kind: string,
+  registryId?: string
 ): string | undefined {
-  const manifest = installManifest(info, kind)
+  const manifest = installManifest(info, kind, registryId)
   if (!manifest) return undefined
-  return `curl -fsSL ${manifest.install} | ${registryEnv(info)}sh -s -- --reuse-pairing`
+  return `curl -fsSL ${manifest.install} | ${registryEnv(info, kind, registryId)}sh -s -- --reuse-pairing`
 }
 
 /** The newer published version for a connected adapter, when one exists. */
 export function latestAdapterVersion(
   info: PanelInstallInfo | undefined,
-  kind: string
+  kind: string,
+  registryId?: string
 ): string | undefined {
-  return installManifest(info, kind)?.version
+  return installManifest(info, kind, registryId)?.version
 }
 
 /**
@@ -94,9 +135,10 @@ export function latestAdapterVersion(
  */
 export function adapterUpdate(
   info: PanelInstallInfo | undefined,
-  connection: Pick<PanelHarness, 'kind' | 'adapterVersion' | 'adapterInstalledAt'>
+  connection: Pick<PanelHarness, 'kind' | 'adapterVersion' | 'adapterInstalledAt'>,
+  registryId?: string
 ): { latest: string | undefined; available: boolean } {
-  const manifest = installManifest(info, connection.kind)
+  const manifest = installManifest(info, connection.kind, registryId)
   const latest = manifest?.version
   return {
     latest,
@@ -109,9 +151,36 @@ export function adapterUpdate(
   }
 }
 
-function registryEnv(info: PanelInstallInfo | undefined): string {
-  const base = info?.registry.baseUrl
-  return base ? `CLARA_ADAPTER_REGISTRY_URL=${shellQuote(base)} ` : ''
+/** Where the chosen adapter release resolves from, for the install request. */
+export function installSource(
+  info: PanelInstallInfo | undefined,
+  kind: string,
+  registryId?: string
+): { registryId?: string; provider?: string; sourceUrl?: string } {
+  const entry = installEntry(info, kind)
+  const candidate = installCandidate(info, kind, registryId)
+  if (candidate) {
+    return {
+      registryId: candidate.registryId,
+      provider: candidate.provider,
+      sourceUrl: candidate.sourceUrl,
+    }
+  }
+  if (!entry || registryId) return {}
+  return {
+    ...(entry.registryId ? { registryId: entry.registryId } : {}),
+    ...(entry.provider ? { provider: entry.provider } : {}),
+    ...(entry.sourceUrl ? { sourceUrl: entry.sourceUrl } : {}),
+  }
+}
+
+function registryEnv(
+  info: PanelInstallInfo | undefined,
+  kind: string,
+  registryId?: string
+): string {
+  const sourceUrl = installSource(info, kind, registryId).sourceUrl
+  return sourceUrl ? `CLARA_ADAPTER_REGISTRY_URL=${shellQuote(sourceUrl)} ` : ''
 }
 
 function shellQuote(value: string): string {
