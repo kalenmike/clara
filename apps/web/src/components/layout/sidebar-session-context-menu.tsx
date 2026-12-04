@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import type { ClaraSession } from '@clara/api-contract'
-import { AlarmClock, AlarmClockOff, Archive, ArchiveRestore, Trash2 } from 'lucide-react'
+import { AlarmClock, AlarmClockOff, Archive, ArchiveRestore, Mail, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   ContextMenu,
@@ -18,6 +18,7 @@ import {
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
 import {
   useArchiveSession,
+  useMarkSessionUnread,
   useReopenSession,
   useSnoozeSession,
 } from '@/features/sessions/use-sessions'
@@ -25,6 +26,8 @@ import { useSessionWording } from '@/features/sessions/use-wording'
 
 function menuIcon(action: SessionMenuAction) {
   switch (action) {
+    case 'mark-unread':
+      return <Mail />
     case 'snooze':
       return <AlarmClock />
     case 'unsnooze':
@@ -45,17 +48,20 @@ function menuIcon(action: SessionMenuAction) {
 export function SidebarSessionContextMenu({
   session,
   targets,
+  canMarkUnread = false,
   onRequestAction,
   onRequestDelete,
   children,
 }: {
   session: ClaraSession
   targets: readonly ClaraSession[]
+  canMarkUnread?: boolean
   onRequestAction: (action: SessionBatchAction, sessions: readonly ClaraSession[]) => void
   onRequestDelete: (session: ClaraSession) => void
   children: ReactNode
 }) {
   const { singular, lowerSingular, lowerPlural } = useSessionWording()
+  const markUnread = useMarkSessionUnread()
   const snooze = useSnoozeSession()
   const archive = useArchiveSession(session.id)
   const reopen = useReopenSession()
@@ -71,6 +77,12 @@ export function SidebarSessionContextMenu({
     }
 
     switch (action) {
+      case 'mark-unread':
+        markUnread.mutate(session, {
+          onSuccess: () => toast.success(`${singular} marked unread`),
+          onError: () => toast.error(`Could not mark the ${lowerSingular} unread`),
+        })
+        return
       case 'snooze':
       case 'unsnooze':
         snooze.mutate(
@@ -109,7 +121,7 @@ export function SidebarSessionContextMenu({
 
   const entries = batch
     ? sessionBatchMenuEntries(targets.length, { lowerSingular, lowerPlural })
-    : sessionMenuEntries(session, { lowerSingular })
+    : sessionMenuEntries(session, { lowerSingular }, { canMarkUnread })
 
   return (
     <ContextMenu>
