@@ -106,7 +106,11 @@ const components: Components = {
   ul: ({ node, ...props }) => <ul {...props} {...blockData(node)} />,
   ol: ({ node, ...props }) => <ol {...props} {...blockData(node)} />,
   blockquote: ({ node, ...props }) => <blockquote {...props} {...blockData(node)} />,
-  table: ({ node, ...props }) => <table {...props} {...blockData(node)} />,
+  table: ({ node, ...props }) => (
+    <div className="markdown-table" {...blockData(node)}>
+      <table {...props} />
+    </div>
+  ),
   hr: ({ node, ...props }) => <hr {...props} {...blockData(node)} />,
   pre: ({ node, children }) => {
     const { code, language } = readCodeElement(children)
