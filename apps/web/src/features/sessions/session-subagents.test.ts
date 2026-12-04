@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraAgent, ClaraSession, ClaraSessionActiveOutput } from '@clara/api-contract'
-import { hasRunningSubagent, isSubagentSession, subagentSessions } from './session-subagents'
+import {
+  hasRunningSubagent,
+  isSubagentSession,
+  runningSubagentParentIDs,
+  subagentSessions,
+} from './session-subagents'
 
 const AGENTS = [
   { id: 'build', mode: 'primary' },
@@ -99,5 +104,50 @@ describe('hasRunningSubagent', () => {
 
     expect(hasRunningSubagent([child], undefined, { child: running })).toBe(false)
     expect(hasRunningSubagent([child], AGENTS, undefined)).toBe(false)
+  })
+})
+
+describe('runningSubagentParentIDs', () => {
+  const running: ClaraSessionActiveOutput[string] = { type: 'running' }
+
+  it('adds the parent of a running delegated child', () => {
+    const child = session('child', { parentID: 'parent', agent: 'explore' })
+    const root = session('root', { agent: 'explore' })
+
+    expect([...runningSubagentParentIDs([child, root], () => AGENTS, { child: running })]).toEqual([
+      'parent',
+    ])
+  })
+
+  it('ignores idle, forked, primary-agent, and unknown-agent children', () => {
+    const idle = session('idle', { parentID: 'parent', agent: 'explore' })
+    const fork = session('fork', {
+      parentID: 'parent',
+      agent: 'explore',
+      fork: { sessionID: 'parent', boundary: { type: 'through', messageID: 'm2' } },
+    })
+    const primary = session('primary', { parentID: 'parent', agent: 'build' })
+
+    expect(
+      runningSubagentParentIDs([idle, fork, primary], () => AGENTS, {
+        fork: running,
+        primary: running,
+      })
+    ).toEqual(new Set())
+    expect(
+      runningSubagentParentIDs(
+        [session('unknown', { parentID: 'parent', agent: 'explore' })],
+        () => undefined,
+        {
+          unknown: running,
+        }
+      )
+    ).toEqual(new Set())
+  })
+
+  it('returns no parents without an active map', () => {
+    const child = session('child', { parentID: 'parent', agent: 'explore' })
+
+    expect(runningSubagentParentIDs([child], () => AGENTS, undefined)).toEqual(new Set())
   })
 })
