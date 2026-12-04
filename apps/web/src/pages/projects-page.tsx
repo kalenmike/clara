@@ -6,6 +6,14 @@ import { ProjectCard } from '@/components/projects/project-card'
 import { ProjectFilter } from '@/components/projects/project-filter'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@clara/ui/components/card'
 import { filterVisibleProjects, sortProjectsByRecency } from '@/features/projects/project-list'
 import { useProjectSessionPresence } from '@/features/projects/use-project-presence'
 import { useShowArchivedProjects } from '@/features/projects/use-show-archived-projects'
@@ -58,145 +66,149 @@ export function ProjectsView() {
       : `${formatCount(visibleProjects.length)} ${visibleProjects.length === 1 ? 'project' : 'projects'}`
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold tracking-tight">Projects</h2>
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <FolderGit2 className="size-4" /> Projects
             {!loading && (
               <Badge variant="secondary" className="text-[10px]">
                 {formatCount(visibleProjects.length)}
               </Badge>
             )}
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">{description}</p>
-        </div>
-        <div className="flex items-center gap-1">
-          <Button size="sm" onClick={() => setAddOpen(true)}>
-            <FolderPlus className="size-4" /> New project
-          </Button>
-          <ProjectFilter />
-        </div>
-      </div>
-
-      {loading ? (
-        <Centered>
-          <Loader2 className="size-4 animate-spin" /> Loading projects…
-        </Centered>
-      ) : projectsQuery.isError ? (
-        <Centered>
-          <div className="text-center">
-            <p className="text-sm font-medium">Could not load projects</p>
-            <p className="mt-1 text-xs text-muted-foreground">The hub did not answer. Try again.</p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-4"
-              onClick={() => void projectsQuery.refetch()}
-            >
-              Retry
+          </CardTitle>
+          <CardDescription>{description}</CardDescription>
+          <CardAction className="flex flex-wrap items-center justify-end gap-1">
+            <Button size="sm" onClick={() => setAddOpen(true)}>
+              <FolderPlus className="size-4" /> New project
             </Button>
-          </div>
-        </Centered>
-      ) : (
-        <>
-          {presenceFailed && visibleProjects.length > 0 && (
-            <div className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
-              Some projects could not be checked for sessions.{' '}
-              <button
-                className="underline"
-                onClick={() =>
-                  void queryClient.invalidateQueries({ queryKey: ['project-presence'] })
-                }
-              >
-                Retry
-              </button>
-            </div>
-          )}
+            <ProjectFilter />
+          </CardAction>
+        </CardHeader>
 
-          {presenceIncomplete.size > 0 && (
-            <div className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
-              Some projects span a harness that is offline or failed to answer. Their counts may be
-              incomplete.
-            </div>
-          )}
-
-          {visibleProjects.length === 0 ? (
-            presenceFailed ? (
-              <div className="rounded-xl border border-dashed p-8 text-center">
-                <FolderGit2 className="mx-auto size-8 text-muted-foreground" />
-                <p className="mt-3 text-sm font-medium">Could not check for sessions</p>
+        <CardContent className="space-y-4">
+          {loading ? (
+            <Centered>
+              <Loader2 className="size-4 animate-spin" /> Loading projects…
+            </Centered>
+          ) : projectsQuery.isError ? (
+            <Centered>
+              <div className="text-center">
+                <p className="text-sm font-medium">Could not load projects</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  The hub could not load sessions for these projects. Try again or show every
-                  project.
+                  The hub did not answer. Try again.
                 </p>
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-4"
+                  onClick={() => void projectsQuery.refetch()}
+                >
+                  Retry
+                </Button>
+              </div>
+            </Centered>
+          ) : (
+            <>
+              {presenceFailed && visibleProjects.length > 0 && (
+                <div className="rounded-lg bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
+                  Some projects could not be checked for sessions.{' '}
+                  <button
+                    className="underline"
                     onClick={() =>
                       void queryClient.invalidateQueries({ queryKey: ['project-presence'] })
                     }
                   >
                     Retry
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => setShowEmpty(true)}>
-                    Show empty projects
-                  </Button>
+                  </button>
                 </div>
-              </div>
-            ) : projects.length === 0 ? (
-              <div className="rounded-xl border border-dashed p-8 text-center">
-                <FolderGit2 className="mx-auto size-8 text-muted-foreground" />
-                <p className="mt-3 text-sm font-medium">No projects yet</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Create a Clara project, then add a directory on one or more paired harnesses.
-                </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-4"
-                  onClick={() => setAddOpen(true)}
-                >
-                  <FolderPlus className="size-4" /> New project
-                </Button>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed p-8 text-center">
-                <FolderGit2 className="mx-auto size-8 text-muted-foreground" />
-                <p className="mt-3 text-sm font-medium">No projects with sessions</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Every visible project is empty{showArchived ? '' : ' or archived'}.
-                </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-4"
-                  onClick={() => setShowEmpty(true)}
-                >
-                  Show empty projects
-                </Button>
-              </div>
-            )
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {visibleProjects.map((project) => (
-                <ProjectCard key={project.id} project={project} />
-              ))}
-            </div>
+              )}
+
+              {presenceIncomplete.size > 0 && (
+                <div className="rounded-lg bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
+                  Some projects span a harness that is offline or failed to answer. Their counts may
+                  be incomplete.
+                </div>
+              )}
+
+              {visibleProjects.length === 0 ? (
+                presenceFailed ? (
+                  <EmptyState
+                    title="Could not check for sessions"
+                    description="The hub could not load sessions for these projects. Try again or show every project."
+                  >
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        void queryClient.invalidateQueries({ queryKey: ['project-presence'] })
+                      }
+                    >
+                      Retry
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setShowEmpty(true)}>
+                      Show empty projects
+                    </Button>
+                  </EmptyState>
+                ) : projects.length === 0 ? (
+                  <EmptyState
+                    title="No projects yet"
+                    description="Create a Clara project, then add a directory on one or more paired harnesses."
+                  >
+                    <Button variant="outline" size="sm" onClick={() => setAddOpen(true)}>
+                      <FolderPlus className="size-4" /> New project
+                    </Button>
+                  </EmptyState>
+                ) : (
+                  <EmptyState
+                    title="No projects with sessions"
+                    description={`Every visible project is empty${showArchived ? '' : ' or archived'}.`}
+                  >
+                    <Button variant="outline" size="sm" onClick={() => setShowEmpty(true)}>
+                      Show empty projects
+                    </Button>
+                  </EmptyState>
+                )
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {visibleProjects.map((project) => (
+                    <ProjectCard key={project.id} project={project} />
+                  ))}
+                </div>
+              )}
+            </>
           )}
-        </>
-      )}
+        </CardContent>
+      </Card>
 
       <AddProjectDialog open={addOpen} onOpenChange={setAddOpen} />
-    </div>
+    </>
   )
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-center gap-2 rounded-xl border border-dashed p-8 text-sm text-muted-foreground">
+    <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
       {children}
+    </div>
+  )
+}
+
+function EmptyState({
+  title,
+  description,
+  children,
+}: {
+  title: string
+  description: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="p-6 text-center">
+      <FolderGit2 className="mx-auto size-8 text-muted-foreground" />
+      <p className="mt-3 text-sm font-medium">{title}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2">{children}</div>
     </div>
   )
 }

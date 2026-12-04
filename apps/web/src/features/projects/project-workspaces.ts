@@ -57,17 +57,19 @@ export type WorkspaceDirectory = {
 }
 
 /**
- * Collapse a project's linked workspaces to one row per directory. The same
- * path can exist on several harnesses; the New thread menu lists the directory
- * once and lets the harness picker choose the adapter.
+ * Collapse workspaces to one row per directory. The same path can exist on
+ * several harnesses; the New thread menu lists the directory once and lets the
+ * harness picker choose the adapter. Settings adds unlinked rows so a workspace
+ * can still be fixed before its harness resolves the path.
  */
 export function uniqueWorkspaceDirectories(
   workspaces: readonly ClaraProjectWorkspace[],
-  preferredWorkspaceID?: string | null
+  preferredWorkspaceID?: string | null,
+  options: { includeUnlinked?: boolean } = {}
 ): WorkspaceDirectory[] {
   const groups = new Map<string, WorkspaceDirectory>()
   for (const workspace of workspaces) {
-    if (!workspace.linked) continue
+    if (!workspace.linked && !options.includeUnlinked) continue
     const directory = workspace.canonical ?? workspace.directory
     const key = directory.trim() || workspace.id
     const group = groups.get(key)
@@ -95,7 +97,9 @@ export function uniqueWorkspaceDirectories(
  * one was set; otherwise the final path segment keeps the row compact.
  */
 export function directoryDisplayName(directory: WorkspaceDirectory): string {
-  const label = directory.preferred.label?.trim()
+  const label = directory.workspaces
+    .map((workspace) => workspace.label?.trim())
+    .find((value): value is string => Boolean(value))
   if (label) return label
   return pathBasename(directory.directory) || directory.directory
 }
@@ -173,9 +177,8 @@ export type ProjectWorkspaceTarget = {
  * Pick the workspace a project's next action should use:
  *
  * 1. the workspace last used for this project,
- * 2. the project's default workspace when it is online,
- * 3. the first online workspace,
- * 4. the first linked workspace, even when offline.
+ * 2. the first online workspace,
+ * 3. the first linked workspace, even when offline.
  *
  * Passing `harnessID` restricts the search to one harness so moving an existing
  * session can never land in a workspace that belongs to a different harness.
@@ -195,13 +198,8 @@ export function resolveProjectWorkspaceTarget(
   const lastUsed = lastUsedWorkspaceID
     ? workspaces.find((workspace) => workspace.id === lastUsedWorkspaceID)
     : undefined
-  const defaultWorkspace = project?.defaultWorkspaceID
-    ? workspaces.find(
-        (workspace) => workspace.id === project.defaultWorkspaceID && workspace.online
-      )
-    : undefined
   const firstOnline = workspaces.find((workspace) => workspace.online)
-  const workspace = lastUsed ?? defaultWorkspace ?? firstOnline ?? workspaces[0] ?? null
+  const workspace = lastUsed ?? firstOnline ?? workspaces[0] ?? null
 
   return {
     workspace,
