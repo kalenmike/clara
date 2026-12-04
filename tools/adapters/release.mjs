@@ -3,8 +3,9 @@
 //
 //   node tools/adapters/release.mjs [--ref main] [--version <version>]
 //     [--kinds all|opencode,claude,pi] [--repo <owner/repo>]
+//     [--api-url https://api.github.com]
 //     [--artifact-dir dist/adapter-registry] [--dry-run] [--no-wait]
-//     [--deploy] [--force]
+//     [--deploy] [--allow-stale] [--force]
 //
 // Without --version the workflow uses its standard version:
 //   <package version>-dev+<short commit>
@@ -18,6 +19,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { fetchLatestAdapterTag } from '../lib/releases.mjs'
 import { ADAPTER_KINDS } from './lib/registry.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -29,8 +31,13 @@ const ref = readString(args.ref, 'main')
 const kinds = parseKinds(args.kinds)
 const dryRun = Boolean(args['dry-run'])
 const deploy = Boolean(args.deploy)
+const allowStale = Boolean(args['allow-stale'])
 const force = Boolean(args.force)
 const wait = !args['no-wait']
+const apiUrl = readString(
+  args['api-url'],
+  process.env.GITHUB_API_URL?.trim() || 'https://api.github.com'
+).replace(/\/+$/, '')
 const artifactDir = resolve(repoRoot, readString(args['artifact-dir'], 'dist/adapter-registry'))
 
 if (deploy && dryRun) fail('--deploy cannot be combined with --dry-run')
@@ -165,6 +172,7 @@ if (release) {
 }
 
 if (deploy) {
+  if (!allowStale) await assertLatest(tag)
   console.log('')
   console.log(`Deploying the web registry from ${tag}...`)
   runNode([resolve(here, 'deploy.mjs'), '--tag', tag])
@@ -173,6 +181,31 @@ if (deploy) {
   console.log('')
   console.log('Deploy the web registry with:')
   console.log(`  pnpm deploy:web:registry --tag ${tag}`)
+}
+
+async function assertLatest(tag) {
+  let latest
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      latest = await fetchLatestAdapterTag({ repo, apiUrl, token: githubToken() })
+    } catch (cause) {
+      if (attempt === 2) fail(`Could not verify the latest adapter release: ${message(cause)}`)
+      await sleep(2_000)
+      continue
+    }
+    if (latest === tag) return
+    if (attempt < 2) await sleep(2_000)
+  }
+  fail(
+    `Release ${tag} is no longer the latest published adapter release (${latest}). ` +
+      'Rerun the release or pass --allow-stale.'
+  )
+}
+
+function githubToken() {
+  const configured = process.env.GITHUB_TOKEN?.trim() || process.env.GH_TOKEN?.trim()
+  if (configured) return configured
+  return ghText(['auth', 'token'])
 }
 
 function requireGh() {

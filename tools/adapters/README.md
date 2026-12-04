@@ -66,7 +66,9 @@ pnpm adapters:release --kinds opencode
 The workflow uses its standard version `<package version>-dev+<short commit>`
 unless `--version` is passed. `--deploy` regenerates the web registry from the
 pinned tag, so a release published mid-deploy cannot split the manifest from its
-archives. `--no-wait` only dispatches, and `--force` rebuilds an existing tag.
+archives. It refuses to deploy when another adapter release was published later;
+`--allow-stale` overrides that check. `--no-wait` only dispatches, and `--force`
+rebuilds an existing tag.
 
 `latest` always means the most recently published release, not the highest
 version or GitHub's release-list order. Adapter development versions carry a
