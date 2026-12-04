@@ -19,6 +19,8 @@ function harness(overrides: Partial<PanelHarness> = {}): PanelHarness {
     label: 'OpenCode',
     transport: 'relay',
     online: true,
+    requiredProtocolVersion: 2,
+    outdated: false,
     credentialConfigured: true,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',

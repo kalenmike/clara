@@ -32,8 +32,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    failed start prints the adapter state and log in the install card.
 7. Open the web client; sessions and harness projects arrive through the
    adapter, and Clara groups them into its Spaces and Projects.
-8. A newer release shows **Update** on the paired harness row. The adapter
-   pulls, verifies, restarts, and reconnects; older installs get a repair command.
+8. A newer release shows **Update** on the paired harness row; the adapter pulls, verifies, restarts, and reconnects, and older installs get a repair command. An adapter behind the current harness protocol shows **Outdated** in the panel and an amber banner in the web client even without a published update; update the hub, then use **Update** or run `clara adapter upgrade <kind>` on the harness machine.
 
 ## Core business rules
 
@@ -81,6 +80,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
     restores the old version if the new one fails. For `-dev+<hash>` builds the
     registry timestamp decides which release is newer, never the hash.
 12. A standalone install writes the host record and launcher and can download the signed CLI.
+13. Clara Harness Protocol version 2 is current; version 1 is accepted through a one-release hub shim. Upgrade the hub and CLI first, then every adapter on every machine and container. A web-only update against adapters that still report protocol 1 is not a supported mix: the panel and web mark them **Outdated** until each adapter is upgraded, and the shim is removed in the next release. Re-pairing is not required for a protocol upgrade.
 
 ## Edge cases
 
@@ -98,6 +98,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
   an adapter without recorded provenance or a failed update names a no-CLI
   repair command. The hub never downloads or runs the artifact. A container can
   try the in-container self-update; rebuild the image when it cannot.
+- **Adapter behind the hub contract** — the adapter reports an older harness protocol (or none) and the panel shows **Outdated** with `protocol 1 · needs 2`; the web client shows an amber banner. Run `clara adapter upgrade <kind>` on that harness machine, or use **Update** in the panel when a newer release is published; the adapter reconnects with no new pairing. If the adapter cannot connect at all because it is too old, the CLI command still works from that machine. The hub serves protocol 1 through a shim until the next release, so upgrade the hub and CLI before the adapters.
 - **Container-backed adapter** — `--pair` refuses a stopped container; the panel
   update restarts the adapter inside it; `verify --directory` reads inside it.
 - **SSH alias missing or key locked** — the alias is rejected, and installs use
@@ -132,7 +133,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 <summary>Commands, data, and references</summary>
 
 - Config: `<config>/clara/adapters/<kind>/config.json`; data: `<data>/clara/adapters/<kind>/{identity.json,adapter.log,adapter.pid,state.json,update.json,update.log,runner-control.json}`. The device runner keeps `{machine.lock,workspaces.json,runner.pid,runner.log,disabled.json,hub.json,hub-manager.pid}` under `<data>/clara/runner-managed/`, with one heartbeat file per consumer under `consumers/<id>.json`; `hub.json` belongs to the hub consumer. `runner-control.json` holds `{ auto, workspaces }`. Old per-workspace `runner-*.pid` children are stopped on first start, and the legacy machine `state.json` seeds the adapter control and device-disabled list once. Claude keeps `catalog.json`; Pi keeps `prompt-ids.json`.
-- Commands: `clara-adapter-<kind> install --pair <code>` (plus `--no-service`), `runner status|start|stop [--workspace <path>]`, `upgrade [--check]`, and `clara <command…>`. For the adapter, `runner start` without a workspace enables automatic discovery, `runner start --workspace` adds an explicit entry and clears its device-disabled mark, `runner stop --workspace` makes that path stay stopped on the device, and `runner stop` without a workspace disables discovery and releases this adapter's consumers. Hub-facing: `clara adapter install|list|status|start|stop|logs|verify|upgrade|remove <kind>`.
+- Commands: `clara-adapter-<kind> install --pair <code>` (plus `--no-service`), `runner status|start|stop [--workspace <path>]`, `upgrade [--check]`, and `clara <command…>`. For the adapter, `runner start` without a workspace enables automatic discovery, `runner start --workspace` adds an explicit entry and clears its device-disabled mark, `runner stop --workspace` makes that path stay stopped on the device, and `runner stop` without a workspace disables discovery and releases this adapter's consumers. Hub-facing: `clara adapter install|list|status|start|stop|logs|verify|upgrade|remove <kind>`. `clara adapter list` adds a **PROTOCOL** column from the adapter's recorded `state.json` and warns when an adapter reports a protocol below 2 or no protocol at all; `clara adapter upgrade <kind>` fixes it.
   The panel update posts to `/harness/v1/maintenance/update`; the hidden
   `apply-update --plan <path>` supervisor performs the switch.
 - Registry: `<registry>/<kind>/manifest.json` and `v<version>-install.sh`;

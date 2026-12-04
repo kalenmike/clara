@@ -16,6 +16,10 @@ import type {
 } from '@clara/shared-types'
 import { HarnessOfflineError, type HarnessConnection } from '../harness/types.ts'
 import type { HarnessManager } from '../harness/manager.ts'
+import {
+  normalizeHarnessSession,
+  normalizeHarnessSessionsResponse,
+} from '../harness/payload-compat.ts'
 import { query } from '../api/harness.ts'
 
 const HARNESS_TIMEOUT_MS = 30_000
@@ -197,7 +201,12 @@ export class SessionMonitor {
           }),
         },
         signal,
-        (value) => parse(claraSessionsResponseSchema, value, 'session list')
+        (value) =>
+          parse(
+            claraSessionsResponseSchema,
+            normalizeHarnessSessionsResponse(value),
+            'session list'
+          )
       )
 
       for (const session of page.data) {
@@ -260,7 +269,7 @@ export class SessionMonitor {
           connection,
           { method: 'GET', path: `/sessions/${encodeURIComponent(sessionID)}` },
           signal,
-          (value) => parse(claraSessionSchema, value, 'session'),
+          (value) => parse(claraSessionSchema, normalizeHarnessSession(value), 'session'),
           true
         )
       } catch {

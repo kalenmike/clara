@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateKey, generateSecretKey, loadSecretKey } from '@clara/crypto'
 import { HarnessManager } from '../src/harness/manager.ts'
 import { HarnessMetadataStore } from '../src/harness/metadata.ts'
@@ -96,6 +96,40 @@ describe('harness manager', () => {
       harnessVersion: '2.1.1',
       capabilities: { sessions: true, maintenance: { update: true } },
     })
+  })
+
+  it('logs once when an outdated adapter reconnects', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      await enroll()
+      let adapterVersion = '0.2.0'
+      const fetch = async (request: Request) => {
+        if (new URL(request.url).pathname === '/harness/v1/info') {
+          return Response.json({
+            protocol: 1,
+            adapter: { name: 'opencode', version: adapterVersion },
+            harness: { kind: 'opencode', version: '2.1.1' },
+            capabilities: {},
+          })
+        }
+        return Response.json({ ok: true })
+      }
+
+      await manager.setLive('harness-a', fetch, 'local')
+      await waitFor(() => manager.connection('harness-a')?.adapterVersion === '0.2.0')
+      await manager.clearLive('harness-a')
+
+      adapterVersion = '0.2.1'
+      await manager.setLive('harness-a', fetch, 'local')
+      await waitFor(() => manager.connection('harness-a')?.adapterVersion === '0.2.1')
+
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn.mock.calls[0]?.[0]).toBe(
+        "adapter opencode reports harness protocol 1; update it for Clara's current contract"
+      )
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   it('keeps other harnesses when one is removed', async () => {

@@ -27,6 +27,7 @@ import { createBrowserDeviceStore } from '../src/device-store.browser.ts'
 import type { StoredDevice } from '../src/device-store.ts'
 import {
   createRelayTransport,
+  LOCAL_FRAME_BURST,
   MAX_IN_FLIGHT_REQUESTS,
   RELAY_FRAME_BURST,
   type RelayTransport,
@@ -48,6 +49,11 @@ type RelayOptions = {
   closeAfterReady?: boolean
   /** Close instead of serving the next sealed frame, the way the room refuses one. */
   closeOnSealed?: { code: number; reason: string }
+  /** Return an error frame to send instead of serving the next sealed payload. */
+  errorOnSealed?: (
+    socket: WebSocket,
+    sid: string
+  ) => { code: DeviceErrorCode; message: string } | undefined
 }
 
 let server: Server
@@ -381,6 +387,80 @@ describe('relay volume limits', () => {
     }
   }, 15_000)
 
+  it('paces a local burst under the hub frame budget without a grant', async () => {
+    const sentAt: number[] = []
+    const relay = await startRelay(undefined, {
+      grant: '',
+      onSealed: () => sentAt.push(Date.now()),
+    })
+    try {
+      await relay.transport.connect()
+      // Let the ready and presence frames settle so the burst starts from a
+      // known pacer state.
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      const before = sentAt.length
+      const total = LOCAL_FRAME_BURST + 40
+      const started = Date.now()
+      await Promise.all(
+        Array.from({ length: total }, () =>
+          relay.transport.sendAction({ type: 'ping', at: Date.now() })
+        )
+      )
+      const elapsed = Date.now() - started
+      await waitFor(() => sentAt.length - before >= total, 2_000)
+      // Forty frames beyond the local burst at sixty frames a second cannot
+      // arrive inside 400ms; sending them all at once is what the hub refuses.
+      expect(elapsed).toBeGreaterThan(400)
+    } finally {
+      await relay.close()
+    }
+  }, 15_000)
+
+  it('treats a hub rate_limited error as a throttle on the local transport', async () => {
+    let attempts = 0
+    const relay = await startRelay(
+      () => {
+        attempts += 1
+        return true
+      },
+      {
+        grant: '',
+        errorOnSealed: () =>
+          attempts === 1
+            ? { code: 'rate_limited', message: 'The hub rate limit refused this frame' }
+            : undefined,
+      }
+    )
+
+    try {
+      await relay.transport.connect().catch(() => {})
+      await waitFor(() => relay.transport.status().state === 'reconnecting', 5_000)
+      expect(relay.transport.status().error).toMatch(/throttl/i)
+      expect(relay.transport.status().error).toContain('hub')
+
+      // A throttle waits five seconds instead of the one second an ordinary
+      // drop uses, and it must not park the transport as terminal.
+      await new Promise((resolve) => setTimeout(resolve, 1_000))
+      expect(attempts).toBe(1)
+      await waitFor(() => attempts === 2, 8_000)
+      await waitFor(() => relay.transport.status().state === 'open', 5_000)
+      expect(relay.transport.status().error).toBeNull()
+
+      // The pacer now runs at half the local rate (30 fps), so a burst well
+      // past the local budget takes longer than the unthrottled 60 fps would.
+      const total = LOCAL_FRAME_BURST + 30
+      const started = Date.now()
+      await Promise.all(
+        Array.from({ length: total }, () =>
+          relay.transport.sendAction({ type: 'ping', at: Date.now() })
+        )
+      )
+      expect(Date.now() - started).toBeGreaterThan(650)
+    } finally {
+      await relay.close()
+    }
+  }, 25_000)
+
   it('backs off and reports a throttled connection', async () => {
     let attempts = 0
     const relay = await startRelay(
@@ -627,6 +707,11 @@ function attachFakeAgent(
 
     if (frame.t !== 'sealed' || !keys) return
     options.onSealed?.()
+    const error = options.errorOnSealed?.(socket, sid)
+    if (error) {
+      sendErrorFrame(socket, sid, error.code, error.message)
+      return
+    }
     if (options.closeOnSealed) {
       socket.close(options.closeOnSealed.code, options.closeOnSealed.reason)
       return

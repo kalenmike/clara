@@ -1,3 +1,4 @@
+import { HARNESS_PROTOCOL_VERSION, isHarnessProtocolOutdated } from '@clara/harness-protocol'
 import type { PanelHarness, PanelHarnessState, PanelHarnessTestResult } from '@clara/shared-types'
 import type { HarnessManager } from '../harness/manager.ts'
 import type { HarnessConnection, HarnessProbe } from '../harness/types.ts'
@@ -19,6 +20,8 @@ export function toPanelHarness(connection: HarnessConnection): PanelHarness {
     ...(connection.protocolVersion !== undefined
       ? { protocolVersion: connection.protocolVersion }
       : {}),
+    requiredProtocolVersion: HARNESS_PROTOCOL_VERSION,
+    outdated: isHarnessProtocolOutdated(connection.protocolVersion),
     ...(connection.harnessVersion ? { harnessVersion: connection.harnessVersion } : {}),
     ...(connection.capabilities ? { capabilities: connection.capabilities } : {}),
     credentialConfigured: connection.credentialConfigured,

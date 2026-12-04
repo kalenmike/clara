@@ -236,6 +236,39 @@ describe('SessionMonitor', () => {
     expect(result.sessions).toEqual([])
     expect(result.harnesses[0]).toMatchObject({ ok: false, code: 'upstream_error' })
   })
+
+  it('accepts the pre-spaces session payload from a protocol 1 adapter', async () => {
+    const oldSession = {
+      id: 'old-1',
+      projectID: 'p_old',
+      cost: 0,
+      tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+      time: { created: 1, updated: 2 },
+      title: 'Legacy session',
+      location: { directory: '/workspace/old-1', workspaceID: 'ws_1' },
+    }
+    const harness = {
+      list: () => [connection('harness-a', true, 1)],
+      requestFor: async (_harnessID: string, input: { path: string }): Promise<Response> => {
+        if (input.path === '/sessions/active') return json({ data: {} })
+        if (input.path === '/permissions') return json({ data: [] })
+        if (input.path === '/sessions') {
+          return json({ data: [oldSession], cursor: { previous: null, next: null } })
+        }
+        return json({ message: 'not found' }, 404)
+      },
+      overlaySession: (_harnessID: string, value: ClaraSession) => value,
+    } as unknown as HarnessManager
+
+    const result = await monitor(harness).load()
+
+    expect(result.sessions).toHaveLength(1)
+    expect(result.sessions[0]).toMatchObject({
+      id: 'old-1',
+      title: 'Legacy session',
+      directory: '/workspace/old-1',
+    })
+  })
 })
 
 // Keep the query type exercised so a field rename fails here as well as in the UI.

@@ -88,6 +88,7 @@ const DEVICE_ERROR_CODES: readonly DeviceErrorCode[] = [
   'device_limit',
   'invalid_device',
   'not_allowed',
+  'rate_limited',
   'protocol_error',
 ]
 

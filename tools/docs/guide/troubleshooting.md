@@ -94,6 +94,10 @@ own.
   and reconnects at a slower pace, then returns to normal after the connection
   stays up. Close extra tabs or a second copy of Clara on the same device if it
   keeps happening.
+- **The hub is throttling this device** means the same thing on a local
+  connection: the hub refused a frame that crossed its per-device budget even
+  though no relay was involved. Clara backs off and slows down the same way. This
+  is a volume signal, not a revoked device or a lost pairing.
 - If only one network fails, try the other transport: local on the same machine,
   relay from a remote device.
 
@@ -181,6 +185,34 @@ The sidebar keeps the last list visible when a background refresh fails and show
 a compact notice. Use the refresh action, or reconnect from Settings. The session
 list is scoped to the selected Space, which can draw sessions from several
 harnesses; a failed lookup for one harness does not empty the list.
+
+## An adapter is outdated and threads do not load
+
+Clara updated the hub or web client but an adapter on another machine is still on
+an older contract. The hub panel's **Harness** view shows the row with an
+**Outdated** badge and a line such as `protocol 1 · needs 2`. The web client shows
+an amber **Adapter outdated** banner naming the adapter and host. Sessions,
+projects, or threads for that harness can fail while the rest of Clara keeps
+working.
+
+1. Update the adapter on the machine or container that hosts it:
+
+   ```bash
+   clara adapter upgrade <kind>
+   ```
+
+   Or use **Update** on the paired-harness row when the registry publishes a
+   newer release.
+
+2. Wait for the adapter to reconnect. It keeps its pairing and Clara metadata, so
+   no new pairing code is needed.
+3. If the panel says **Paired · Offline** after the upgrade, check the adapter
+   service or container on that host; the protocol warning clears once it
+   reconnects and reports the current version.
+
+Upgrade the hub and CLI before the adapters. A web-only update against adapters
+that still report protocol 1 is not a supported long-term mix: it works through a
+one-release hub shim, but the next release drops that shim.
 
 ## Orchestration is not available
 
