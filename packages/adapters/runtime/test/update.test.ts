@@ -1,16 +1,13 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { readAdapterProvenance, writeAdapterProvenance } from '@clara/adapter-artifact'
 import {
-  AdapterUpdateError,
   adapterUpdateStatusPath,
   checkAdapterUpdate,
-  parseManifest,
   readAdapterUpdateStatus,
   stageAdapterUpdate,
 } from '../src/index.ts'
@@ -36,39 +33,121 @@ function paths(root: string) {
   }
 }
 
+function sha256(bytes: Buffer): string {
+  return createHash('sha256').update(bytes).digest('hex')
+}
+
+type RegistryFixture = {
+  fetch: typeof fetch
+  version: string
+}
+
+/**
+ * A minimal unsigned v1 registry with one OpenCode adapter package and one
+ * artifact. References use absolute URLs so the fixture does not care which
+ * parent document resolves them.
+ */
+function registryFixture(options: {
+  base: string
+  version: string
+  publishedAt?: string
+  archive?: Buffer
+  target?: string
+}): RegistryFixture {
+  const base = options.base.replace(/\/+$/, '')
+  const target = options.target ?? 'linux-x64'
+  const archive = options.archive ?? Buffer.from('adapter archive')
+  const files = new Map<string, Buffer>()
+  const write = (path: string, value: unknown) => {
+    const bytes = Buffer.from(JSON.stringify(value))
+    files.set(`${base}/${path}`, bytes)
+    return { url: `${base}/${path}`, sha256: sha256(bytes) }
+  }
+
+  files.set(`${base}/adapter.tar.gz`, archive)
+  const artifact = { url: `${base}/adapter.tar.gz`, sha256: sha256(archive), size: archive.length }
+
+  const versionRef = write(`providers/clara/adapters/opencode/${options.version}.json`, {
+    schemaVersion: 1,
+    section: 'adapters',
+    provider: 'clara',
+    product: 'opencode',
+    version: options.version,
+    ...(options.publishedAt ? { publishedAt: options.publishedAt } : {}),
+    artifacts: { [target]: artifact },
+  })
+  const packageRef = write('providers/clara/adapters/opencode/index.json', {
+    schemaVersion: 1,
+    section: 'adapters',
+    provider: 'clara',
+    product: 'opencode',
+    name: 'OpenCode adapter',
+    latest: options.version,
+    versions: { [options.version]: versionRef },
+  })
+  const providerListRef = write('providers/clara/adapters/index.json', {
+    schemaVersion: 1,
+    section: 'adapters',
+    provider: 'clara',
+    packages: { opencode: packageRef },
+  })
+  const providerRef = write('providers/clara/index.json', {
+    schemaVersion: 1,
+    provider: { id: 'clara', name: 'Clara' },
+    sections: { adapters: providerListRef },
+  })
+  const adaptersRef = write('adapters/index.json', {
+    schemaVersion: 1,
+    section: 'adapters',
+    providers: { clara: providerRef },
+  })
+  const coreRef = write('core/index.json', {
+    schemaVersion: 1,
+    section: 'core',
+    packages: {},
+  })
+  write('index.json', {
+    schemaVersion: 1,
+    sections: { core: coreRef, adapters: adaptersRef },
+  })
+
+  return {
+    version: options.version,
+    fetch: (async (input: string | URL | Request) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+      const bytes = files.get(url)
+      if (!bytes) return new Response('missing', { status: 404 })
+      return new Response(bytes, { status: 200 })
+    }) as typeof fetch,
+  }
+}
+
+function provenance(
+  root: string,
+  input: {
+    version: string
+    registryUrl: string
+    registryId?: string
+    installedAt: string
+  }
+): void {
+  writeAdapterProvenance(root, {
+    schemaVersion: 1,
+    kind: 'opencode',
+    version: input.version,
+    platform: 'linux-x64',
+    source: 'registry',
+    registryUrl: input.registryUrl,
+    ...(input.registryId ? { registryId: input.registryId } : {}),
+    provider: 'clara',
+    section: 'adapters',
+    installedAt: input.installedAt,
+  })
+}
+
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
-})
-
-describe('adapter update manifest', () => {
-  it('accepts the registry shape and keeps valid artifacts', () => {
-    const manifest = parseManifest(
-      {
-        schemaVersion: 1,
-        harness: 'opencode',
-        version: '0.2.0',
-        artifacts: {
-          'linux-x64': { url: 'https://example.test/a.tar.gz', sha256: 'a'.repeat(64), size: 12 },
-          'bad-target': { url: 'https://example.test/b.tar.gz', sha256: 'nope' },
-        },
-      },
-      'opencode'
-    )
-    expect(manifest.version).toBe('0.2.0')
-    expect(Object.keys(manifest.artifacts)).toEqual(['linux-x64'])
-  })
-
-  it('rejects the wrong harness and a malformed version', () => {
-    expect(() =>
-      parseManifest({ schemaVersion: 1, harness: 'pi', version: '0.2.0' }, 'opencode')
-    ).toThrow(AdapterUpdateError)
-    expect(() =>
-      parseManifest(
-        { schemaVersion: 1, harness: 'opencode', version: 'latest', artifacts: {} },
-        'opencode'
-      )
-    ).toThrow(AdapterUpdateError)
-  })
 })
 
 describe('adapter update status', () => {
@@ -106,28 +185,22 @@ describe('adapter update status', () => {
 })
 
 describe('adapter update checks', () => {
-  it('uses the release timestamp for a development build', async () => {
+  it('uses the version manifest timestamp for a development build', async () => {
     const base = tempDir()
     const root = join(base, 'opencode', '0.1.0-dev+7572258')
     mkdirSync(root, { recursive: true })
-    writeAdapterProvenance(root, {
-      schemaVersion: 1,
-      kind: 'opencode',
+    const registryBase = 'https://registry.test/v1'
+    provenance(root, {
       version: '0.1.0-dev+7572258',
-      platform: 'linux-x64',
-      source: 'registry',
-      registryUrl: 'https://example.test/adapters',
+      registryUrl: registryBase,
+      registryId: 'dev',
       installedAt: '2026-11-16T16:00:00.000Z',
     })
-    const manifest = {
-      schemaVersion: 1,
-      harness: 'opencode',
+    const registry = registryFixture({
+      base: registryBase,
       version: '0.1.0-dev+8809f65',
       publishedAt: '2026-11-16T23:00:00.000Z',
-      artifacts: {
-        'linux-x64': { url: 'https://example.test/a.tar.gz', sha256: 'a'.repeat(64) },
-      },
-    }
+    })
 
     const result = await checkAdapterUpdate({
       kind: 'opencode',
@@ -137,17 +210,15 @@ describe('adapter update checks', () => {
       containerized: false,
       root,
       platform: 'linux-x64',
-      fetchImpl: (async () => Response.json(manifest)) as typeof fetch,
+      fetchImpl: registry.fetch,
     })
     expect(result.available).toBe(true)
+    expect(result.registryId).toBe('dev')
 
-    writeAdapterProvenance(root, {
-      schemaVersion: 1,
-      kind: 'opencode',
+    provenance(root, {
       version: '0.1.0-dev+8809f65',
-      platform: 'linux-x64',
-      source: 'registry',
-      registryUrl: 'https://example.test/adapters',
+      registryUrl: registryBase,
+      registryId: 'dev',
       installedAt: '2026-11-16T23:30:00.000Z',
     })
     const current = await checkAdapterUpdate({
@@ -158,25 +229,50 @@ describe('adapter update checks', () => {
       containerized: false,
       root,
       platform: 'linux-x64',
-      fetchImpl: (async () => Response.json(manifest)) as typeof fetch,
+      fetchImpl: registry.fetch,
     })
     expect(current.available).toBe(false)
+  })
+
+  it('reports a missing recorded source clearly', async () => {
+    const base = tempDir()
+    const root = join(base, 'opencode', '0.1.0')
+    mkdirSync(root, { recursive: true })
+    provenance(root, {
+      version: '0.1.0',
+      registryUrl: 'https://missing.test/v1',
+      registryId: 'dev',
+      installedAt: new Date().toISOString(),
+    })
+
+    await expect(
+      checkAdapterUpdate({
+        kind: 'opencode',
+        label: 'OpenCode',
+        version: '0.1.0',
+        paths: paths(base),
+        containerized: false,
+        root,
+        platform: 'linux-x64',
+        fetchImpl: (async () => new Response('missing', { status: 404 })) as typeof fetch,
+      })
+    ).rejects.toMatchObject({
+      code: 'registry_invalid',
+      message: expect.stringContaining('recorded registry'),
+    })
   })
 })
 
 describe('adapter update staging', () => {
-  it('downloads, verifies, and extracts a newer release', async () => {
+  it('downloads, verifies, and extracts from the recorded unsigned source', async () => {
     const base = tempDir()
     const root = join(base, 'opencode', '0.1.0')
     mkdirSync(root, { recursive: true })
     writeFileSync(join(root, 'clara-adapter-opencode'), 'old')
-    writeAdapterProvenance(root, {
-      schemaVersion: 1,
-      kind: 'opencode',
+    provenance(root, {
       version: '0.1.0',
-      platform: 'linux-x64',
-      source: 'registry',
-      registryUrl: 'http://127.0.0.1:1/adapters',
+      registryUrl: 'http://127.0.0.1:1/v1',
+      registryId: 'dev',
       installedAt: new Date().toISOString(),
     })
 
@@ -188,80 +284,44 @@ describe('adapter update staging', () => {
     const tar = spawnSync('tar', ['-czf', archive, '-C', artifactDir, '.'])
     expect(tar.status).toBe(0)
     const bytes = readFileSync(archive)
-    const sha256 = createHash('sha256').update(bytes).digest('hex')
 
-    let port = 0
-    const server = createServer((request, response) => {
-      if (request.url === '/adapters/opencode/manifest.json') {
-        response.setHeader('content-type', 'application/json')
-        response.end(
-          JSON.stringify({
-            schemaVersion: 1,
-            harness: 'opencode',
-            version: '0.2.0',
-            artifacts: {
-              'linux-x64': {
-                url: `http://127.0.0.1:${port}/adapter.tar.gz`,
-                sha256,
-                size: bytes.length,
-              },
-            },
-          })
-        )
-        return
-      }
-      if (request.url === '/adapter.tar.gz') {
-        response.setHeader('content-type', 'application/octet-stream')
-        response.end(bytes)
-        return
-      }
-      response.statusCode = 404
-      response.end()
-    })
-    await new Promise<void>((resolve) => {
-      server.listen(0, '127.0.0.1', () => {
-        const address = server.address()
-        port = typeof address === 'object' && address ? address.port : 0
-        resolve()
-      })
-    })
-
+    const registryBase = 'http://127.0.0.1:8799/v1'
+    const registry = registryFixture({ base: registryBase, version: '0.2.0', archive: bytes })
     const adapterPaths = paths(base)
     adapterPaths.dataDir = join(base, 'data')
     let planPath: string | undefined
-    try {
-      const provenance = readAdapterProvenance(root)
-      expect(provenance).toBeDefined()
-      writeAdapterProvenance(root, {
-        ...provenance!,
-        registryUrl: `http://127.0.0.1:${port}/adapters`,
-      })
-      const result = await stageAdapterUpdate(
-        {
-          kind: 'opencode',
-          label: 'OpenCode',
-          version: '0.1.0',
-          paths: adapterPaths,
-          containerized: false,
-          root,
-          platform: 'linux-x64',
-          supervise: (_paths, plan) => {
-            planPath = plan
-          },
+    const provenanceBefore = readAdapterProvenance(root)
+    expect(provenanceBefore).toBeDefined()
+    writeAdapterProvenance(root, { ...provenanceBefore!, registryUrl: registryBase })
+
+    const result = await stageAdapterUpdate(
+      {
+        kind: 'opencode',
+        label: 'OpenCode',
+        version: '0.1.0',
+        paths: adapterPaths,
+        containerized: false,
+        root,
+        platform: 'linux-x64',
+        fetchImpl: registry.fetch,
+        supervise: (_paths, plan) => {
+          planPath = plan
         },
-        '0.2.0'
-      )
-      expect(result).toEqual({ from: '0.1.0', to: '0.2.0' })
-      expect(existsSync(join(base, 'opencode', '0.2.0', 'clara-adapter-opencode'))).toBe(true)
-      expect(readAdapterUpdateStatus(adapterPaths).state).toBe('restarting')
-      expect(planPath).toBeDefined()
-      expect(JSON.parse(readFileSync(planPath!, 'utf8'))).toMatchObject({
-        from: '0.1.0',
-        to: '0.2.0',
-        newRoot: join(base, 'opencode', '0.2.0'),
-      })
-    } finally {
-      await new Promise<void>((resolve) => server.close(() => resolve()))
-    }
+      },
+      '0.2.0'
+    )
+    expect(result).toEqual({ from: '0.1.0', to: '0.2.0' })
+    expect(existsSync(join(base, 'opencode', '0.2.0', 'clara-adapter-opencode'))).toBe(true)
+    expect(readAdapterUpdateStatus(adapterPaths).state).toBe('restarting')
+    expect(planPath).toBeDefined()
+    expect(JSON.parse(readFileSync(planPath!, 'utf8'))).toMatchObject({
+      from: '0.1.0',
+      to: '0.2.0',
+      newRoot: join(base, 'opencode', '0.2.0'),
+      registryUrl: registryBase,
+      registryId: 'dev',
+      provider: 'clara',
+      section: 'adapters',
+    })
   })
 })
