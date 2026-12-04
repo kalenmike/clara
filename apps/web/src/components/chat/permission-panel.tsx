@@ -38,13 +38,13 @@ export function PermissionPanel({
   if (requests.length === 0) return null
 
   return (
-    <div className="shrink-0 space-y-2 border-b bg-amber-500/5 p-2 md:p-3">
+    <div className="shrink-0 space-y-2 border-b bg-violet-500/5 p-2 md:p-3">
       {requests.map((request) => (
         <RequestCard
           key={`${sessionID}:${request.id}`}
           title="Permission required"
           icon={ShieldAlert}
-          tone="amber"
+          tone="violet"
           badge={
             <Badge variant="outline" className="text-[10px]">
               {request.action}

@@ -1,0 +1,50 @@
+import type { AttentionKind } from '@clara/shared-types'
+
+export type AttentionTone = {
+  /** The mark or icon itself. */
+  text: string
+  /** Small type that carries the same state, tuned for contrast. */
+  label: string
+  /** Filled background for a count badge or dot. */
+  bg: string
+  /** Selected-request ring. */
+  ring: string
+  /** Request-card border. */
+  border: string
+}
+
+/**
+ * The one palette for attention states. Session status marks, project badges,
+ * and composer question accents all read this map so one state never drifts to
+ * a different hue.
+ */
+export const ATTENTION_TONE: Record<AttentionKind, AttentionTone> = {
+  question: {
+    text: 'text-violet-500',
+    label: 'text-violet-600 dark:text-violet-400',
+    bg: 'bg-violet-500',
+    ring: 'ring-violet-500/40',
+    border: 'border-violet-500/30',
+  },
+  error: {
+    text: 'text-red-500',
+    label: 'text-red-600 dark:text-red-400',
+    bg: 'bg-red-500',
+    ring: 'ring-red-500/40',
+    border: 'border-red-500/30',
+  },
+  plan: {
+    text: 'text-blue-500',
+    label: 'text-blue-600 dark:text-blue-400',
+    bg: 'bg-blue-500',
+    ring: 'ring-blue-500/40',
+    border: 'border-blue-500/30',
+  },
+  review: {
+    text: 'text-amber-500',
+    label: 'text-amber-600 dark:text-amber-400',
+    bg: 'bg-amber-500',
+    ring: 'ring-amber-500/40',
+    border: 'border-amber-500/30',
+  },
+}
