@@ -45,9 +45,11 @@ The sidebar groups sessions by what they need from you.
 | **Snoozed**  | Sessions you postponed.                                                                                                 |
 | **Archived** | Sessions you finished or archived on the server.                                                                        |
 
-A red pulsing dot means a run is blocked on an approval or question. A red dot
-means the latest run failed. An orange dot marks a finished Plan waiting for
-**Steer** or **Build**. A grey dot is an idle reply to review and close.
+A violet pulsing mark means a run is blocked on an approval or question, and a
+green pulsing mark means it is running. Red marks a failed run, blue a finished
+Plan waiting for **Steer** or **Build**, amber a reply to review, and grey a quiet
+session, including snoozed ones. For failed runs, plans, and replies, a filled
+mark is unread and a hollow ring is already seen.
 
 ## The chat screen
 

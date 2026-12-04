@@ -85,6 +85,8 @@ Inbox and Outbox always show; Drafts, Snoozed, and Archived appear only while
 they hold sessions. Expanding a section gives it its full height without
 squeezing the others; when the list is taller than the window, one scrollbar
 moves through all five. When Inbox is empty, it says **Nothing to review**.
+Each row ends its title line with one status mark that says why it needs you, or
+why it is quiet; [Concepts](concepts.md) explains the colors.
 
 The search box filters by title and expands every collapsible section while it
 is active. Archived loads 20 sessions at a time; **Load more** at the bottom of
