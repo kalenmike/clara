@@ -72,13 +72,13 @@ and composer; closing it returns to the live session.
    following on scroll.
 10. **Sub-agents are delegated child sessions.** The dock lists direct children
     run by a subagent-mode agent, newest first, excluding forks, with the sidebar
-    status marks; a row opens the child by its owning Space and Project.
+    status marks; a row opens it, and the settled status bar counts and lists them.
 
 ## Edge cases
 
 - **No usage, unknown or free model** — context falls back to session input with
   a 0% bar and a dash, and a free model estimates `$0.00`.
-- **No sub-agents or an unloaded agent catalog** — the dock shows an empty or loading state.
+- **No sub-agents, an unloaded catalog, or a settled list** — the dock shows a loading or empty state and the dialog says none are running.
 - **Tiered or switched model** — totals use the latest tier and current model,
   so they are approximate while per-message footers stay exact.
 - **No todo tool, or an unanswered request** — the list stays empty without

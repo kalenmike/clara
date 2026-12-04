@@ -5,9 +5,9 @@
 The chat view reads and steers a harness session as an email-style thread,
 streams new output, exposes tool activity behind a Verbosity menu, and pauses for
 approval when the agent needs permission. Prompt and reply text renders as
-GitHub-flavored Markdown with line breaks preserved; the composer stays plain
-text. Each message is a full-width, left-aligned row with a small avatar, sender
-name, and timestamp above the content.
+GitHub-flavored Markdown with line breaks preserved, wide tables scroll
+horizontally, and the composer stays plain text. Each message is a full-width,
+left-aligned row with a small avatar, sender name, and timestamp above the content.
 
 ## Read when
 
