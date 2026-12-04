@@ -132,8 +132,8 @@ matching harness project record, and stores a snapshot for display. When it is
 offline the Location stays unresolved until `POST /v1/spaces/:spaceID/sync`.
 
 A Space owns its name, icon, commands/startup script, archive state, and default
-Project. A Project owns its canonical directory, label, default Location, and
-Locations; `PATCH /v1/spaces/:spaceID/projects/:projectID` updates a Project and
+Project; Clara stores the startup script but does not execute it. A Project owns
+its canonical directory, label, default Location, and Locations; `PATCH /v1/spaces/:spaceID/projects/:projectID` updates a Project and
 `PATCH /v1/spaces/:spaceID/projects/:projectID/locations/:locationID` updates one
 Location. The web client does not expose an inline Project rename even though the
 Project update endpoint accepts a label.
