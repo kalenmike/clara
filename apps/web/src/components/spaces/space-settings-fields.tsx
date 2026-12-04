@@ -139,7 +139,7 @@ export function SpaceSettingsFields({ space }: { space: ClaraSpace }) {
       </div>
       <div className="space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-          <SpaceAvatar project={avatarSpace} size="lg" />
+          <SpaceAvatar space={avatarSpace} size="lg" />
           <div className="min-w-0 flex-1 space-y-2">
             <div>
               <p className="text-sm font-medium">Space icon</p>

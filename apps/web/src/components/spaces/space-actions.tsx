@@ -39,23 +39,23 @@ import { spaceLabel } from '@/features/spaces/space-list'
 import { useArchiveSpace, useDeleteSpace } from '@/features/spaces/use-spaces'
 import { SETTINGS_SPACES_PATH } from '@/lib/routes'
 
-type ProjectDialog = 'archive' | 'unarchive' | 'delete' | 'disconnect'
+type SpaceDialog = 'archive' | 'unarchive' | 'delete' | 'disconnect'
 
 export function SpaceActionsMenu({
-  project,
+  space,
   onDeleted,
 }: {
-  project: ClaraSpace
+  space: ClaraSpace
   onDeleted?: () => void
 }) {
   const navigate = useNavigate()
-  const archive = useArchiveSpace(project.id)
-  const remove = useDeleteSpace(project.id)
+  const archive = useArchiveSpace(space.id)
+  const remove = useDeleteSpace(space.id)
   const [renameOpen, setRenameOpen] = useState(false)
   const [projectOpen, setProjectOpen] = useState(false)
-  const [dialog, setDialog] = useState<ProjectDialog | null>(null)
-  const label = spaceLabel(project)
-  const archived = project.time.archived !== undefined
+  const [dialog, setDialog] = useState<SpaceDialog | null>(null)
+  const label = spaceLabel(space)
+  const archived = space.time.archived !== undefined
   const pending = archive.isPending || remove.isPending
 
   const close = () => {
@@ -144,8 +144,8 @@ export function SpaceActionsMenu({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <RenameSpaceDialog space={project} open={renameOpen} onOpenChange={setRenameOpen} />
-      <AddProjectDialog space={project} open={projectOpen} onOpenChange={setProjectOpen} />
+      <RenameSpaceDialog space={space} open={renameOpen} onOpenChange={setRenameOpen} />
+      <AddProjectDialog space={space} open={projectOpen} onOpenChange={setProjectOpen} />
 
       <Dialog open={dialog !== null} onOpenChange={(open) => (open ? undefined : close())}>
         <DialogContent>
@@ -172,7 +172,7 @@ export function SpaceActionsMenu({
   )
 }
 
-function dialogTitle(dialog: ProjectDialog | null, label: string): string {
+function dialogTitle(dialog: SpaceDialog | null, label: string): string {
   switch (dialog) {
     case 'archive':
       return `Archive ${label}?`
@@ -187,7 +187,7 @@ function dialogTitle(dialog: ProjectDialog | null, label: string): string {
   }
 }
 
-function dialogDescription(dialog: ProjectDialog | null, label: string): string {
+function dialogDescription(dialog: SpaceDialog | null, label: string): string {
   switch (dialog) {
     case 'archive':
       return `Clara hides ${label} and asks every linked harness to archive its project data. For the included OpenCode adapter this archives every session in the linked project records.`
@@ -202,7 +202,7 @@ function dialogDescription(dialog: ProjectDialog | null, label: string): string 
   }
 }
 
-function dialogAction(dialog: ProjectDialog | null, archived: boolean): string {
+function dialogAction(dialog: SpaceDialog | null, archived: boolean): string {
   if (dialog === 'unarchive') return 'Restore space'
   if (dialog === 'archive') return 'Archive space'
   if (dialog === 'delete') return 'Delete space'

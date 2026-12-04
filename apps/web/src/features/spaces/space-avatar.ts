@@ -36,22 +36,22 @@ function imageSource(value: string | undefined): string | null {
  * color, then the favicon the server discovered in the Space's Locations. A
  * color intentionally hides the discovered favicon until the color is cleared.
  */
-export function spaceAvatarSource(project: ClaraSpace): SpaceAvatarSource {
-  const override = imageSource(project.icon?.override)
+export function spaceAvatarSource(space: ClaraSpace): SpaceAvatarSource {
+  const override = imageSource(space.icon?.override)
   if (override) return { kind: 'image', src: override }
 
-  if (isSpaceAvatarColor(project.icon?.color)) {
-    return { kind: 'color', color: project.icon.color }
+  if (isSpaceAvatarColor(space.icon?.color)) {
+    return { kind: 'color', color: space.icon.color }
   }
 
-  const url = imageSource(project.icon?.url)
+  const url = imageSource(space.icon?.url)
   if (url) return { kind: 'image', src: url }
 
   return { kind: 'default' }
 }
 
 /** The first character of the Space label, used by color avatars. */
-export function spaceInitial(project: ClaraSpace): string {
-  const label = spaceLabel(project)
+export function spaceInitial(space: ClaraSpace): string {
+  const label = spaceLabel(space)
   return Array.from(label)[0]?.toUpperCase() ?? '?'
 }

@@ -42,7 +42,6 @@ function makeProject(input: {
     time: {
       created: input.active,
       updated: input.updated ?? input.active,
-      active: input.active,
     },
     locations: [makeLocation('location-1', input.canonical)],
   }
