@@ -1,7 +1,12 @@
-import type { ClaraSession } from '@clara/api-contract'
+import type { ClaraProjectLocation, ClaraSession } from '@clara/api-contract'
 import { describe, expect, it, vi } from 'vitest'
 import type { ClaraClient } from '@clara/sdk'
-import { discardEmptyDraft, inspectEmptyDraft, selectEmptyDraftCandidates } from './empty-draft'
+import {
+  discardEmptyDraft,
+  inspectEmptyDraft,
+  selectDraftScopeSessions,
+  selectEmptyDraftCandidates,
+} from './empty-draft'
 
 function session(overrides: Partial<ClaraSession> = {}): ClaraSession {
   return {
@@ -9,8 +14,25 @@ function session(overrides: Partial<ClaraSession> = {}): ClaraSession {
     title: '',
     projectID: 'project-1',
     time: { created: 1, updated: 1 },
+    location: { directory: '/work/project-1' },
     ...overrides,
   } as ClaraSession
+}
+
+function location(overrides: Partial<ClaraProjectLocation> = {}): ClaraProjectLocation {
+  return {
+    id: 'location-1',
+    projectID: 'project-1',
+    harnessID: 'harness-1',
+    harnessKind: 'test',
+    harnessLabel: 'Test harness',
+    online: true,
+    directory: '/work/project-1',
+    canonical: '/work/project-1',
+    harnessProjectIDs: ['harness-project-1'],
+    linked: true,
+    ...overrides,
+  } as ClaraProjectLocation
 }
 
 function clientWith(input: {
@@ -181,6 +203,47 @@ describe('discardEmptyDraft', () => {
     await expect(discardEmptyDraft(client, 'session-1', () => true)).resolves.toBe('failed')
 
     expect(remove).not.toHaveBeenCalled()
+  })
+})
+
+describe('selectDraftScopeSessions', () => {
+  const target = location()
+
+  it('keeps drafts recorded in the target project', () => {
+    const kept = session({ id: 'kept', projectID: 'project-1' })
+    const other = session({ id: 'other', projectID: 'project-2' })
+
+    expect(selectDraftScopeSessions([kept, other], target).map((row) => row.id)).toEqual(['kept'])
+  })
+
+  it('drops another project even when it shares the target directory and harness', () => {
+    const other = session({
+      id: 'other',
+      projectID: 'project-2',
+      harnessID: 'harness-1',
+      location: { directory: '/work/project-1' },
+    })
+
+    expect(selectDraftScopeSessions([other], target)).toEqual([])
+  })
+
+  it('falls back to harness and directory for a session without a project', () => {
+    const legacy = session({
+      id: 'legacy',
+      projectID: undefined,
+      harnessID: 'harness-1',
+      location: { directory: '/work/project-1' },
+    })
+    const elsewhere = session({
+      id: 'elsewhere',
+      projectID: undefined,
+      harnessID: 'harness-2',
+      location: { directory: '/work/project-2' },
+    })
+
+    expect(selectDraftScopeSessions([legacy, elsewhere], target).map((row) => row.id)).toEqual([
+      'legacy',
+    ])
   })
 })
 

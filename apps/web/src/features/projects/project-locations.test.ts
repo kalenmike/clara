@@ -52,9 +52,9 @@ function makeLocation(input: {
   }
 }
 
-function makeProject(locations: ClaraProjectLocation[]): ClaraProject {
+function makeProject(locations: ClaraProjectLocation[], id = 'project_1'): ClaraProject {
   return {
-    id: 'project_1',
+    id,
     spaceID: 'space_1',
     canonical: locations[0]?.canonical ?? '/work',
     time: { created: 0, updated: 0, active: 0 },
@@ -456,6 +456,45 @@ describe('resolveSpaceLocationTarget', () => {
 
     expect(target.location).toBeNull()
     expect(target.startable).toBe(false)
+  })
+
+  it('restricts candidate projects to the filtered IDs', () => {
+    const selected = makeProject(
+      [makeLocation({ id: 'selected', harnessID: 'harness_a' })],
+      'project_selected'
+    )
+    const filteredOut = makeProject(
+      [makeLocation({ id: 'filtered', harnessID: 'harness_a' })],
+      'project_filtered'
+    )
+    const space = makeSpace([selected, filteredOut])
+
+    const target = resolveSpaceLocationTarget(space, 'project_filtered', 'filtered', {
+      projectIDs: new Set(['project_selected']),
+    })
+
+    expect(target.project?.id).toBe('project_selected')
+    expect(target.location?.id).toBe('selected')
+    expect(target.startable).toBe(true)
+  })
+
+  it('falls back from a filtered-out default project to a selected project', () => {
+    const selected = makeProject(
+      [makeLocation({ id: 'selected', harnessID: 'harness_a' })],
+      'project_selected'
+    )
+    const filteredOut = makeProject(
+      [makeLocation({ id: 'filtered', harnessID: 'harness_a' })],
+      'project_filtered'
+    )
+    const space = { ...makeSpace([selected, filteredOut]), defaultProjectID: 'project_filtered' }
+
+    const target = resolveSpaceLocationTarget(space, null, null, {
+      projectIDs: new Set(['project_selected']),
+    })
+
+    expect(target.project?.id).toBe('project_selected')
+    expect(target.location?.id).toBe('selected')
   })
 })
 

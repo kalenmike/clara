@@ -242,19 +242,22 @@ export type SpaceLocationTarget = {
  * 3. the first online location, then the first linked location.
  *
  * Passing `harnessID` restricts the search to one harness so moving an existing
- * session can never land in a location on a different harness.
+ * session can never land in a location on a different harness. Passing
+ * `projectIDs` restricts the candidates to the projects a filter keeps.
  */
 export function resolveSpaceLocationTarget(
   space: ClaraSpace | null | undefined,
   lastProjectID?: string | null,
   lastLocationID?: string | null,
-  options: { harnessID?: string | null } = {}
+  options: { harnessID?: string | null; projectIDs?: ReadonlySet<string> | null } = {}
 ): SpaceLocationTarget {
   if (!space) return { project: null, location: null, startable: false }
-  const projects = space.projects.filter((project) =>
-    project.locations.some(
-      (location) => !options.harnessID || location.harnessID === options.harnessID
-    )
+  const projects = space.projects.filter(
+    (project) =>
+      (!options.projectIDs || options.projectIDs.has(project.id)) &&
+      project.locations.some(
+        (location) => !options.harnessID || location.harnessID === options.harnessID
+      )
   )
   const project =
     projects.find((item) => item.id === lastProjectID) ??
