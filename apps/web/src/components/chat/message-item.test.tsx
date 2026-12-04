@@ -49,9 +49,14 @@ function userMessageWithFile(name: string): ClaraSessionMessageUser {
   }
 }
 
-function renderUser(text: string) {
+function renderUser(text: string, pending = false) {
   return renderToStaticMarkup(
-    <MessageItem message={userMessage(text)} streaming={false} verbosity={FOCUS_ONLY} />
+    <MessageItem
+      message={userMessage(text)}
+      streaming={false}
+      verbosity={FOCUS_ONLY}
+      pending={pending}
+    />
   )
 }
 
@@ -78,6 +83,13 @@ describe('user message markdown', () => {
 })
 
 describe('message row layout', () => {
+  it('marks a prompt the agent has not received yet as pending', () => {
+    const html = renderUser('Still waiting', true)
+
+    expect(html).toContain('aria-busy="true"')
+    expect(html).toContain('clara-pending-message')
+  })
+
   it('spans the row with its collapse trigger, not the message text', () => {
     const html = renderToStaticMarkup(
       <MessageItem
