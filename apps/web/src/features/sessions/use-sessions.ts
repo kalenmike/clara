@@ -116,6 +116,19 @@ export function useArchiveSession(sessionID: string) {
   })
 }
 
+export function useMarkSessionUnread() {
+  const { client } = useClaraConnection()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (session: ClaraSession) =>
+      client!.session.update({ sessionID: session.id, unread: true }),
+    onSuccess: (_result, session) => {
+      void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.session(session.id) })
+    },
+  })
+}
+
 export function useSnoozeSession() {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
