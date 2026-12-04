@@ -99,6 +99,12 @@ While a run is active:
 Use the stop button after the status line while the agent is working. Escape
 closes open menus and dialogs, but it does not interrupt a run.
 
+When the run settles but delegated sub-agents are still working, the status bar
+shows **Waiting on subagents** and the same button becomes **Stop all
+sub-agents**. It asks for confirmation, then stops every running sub-agent in
+the thread, including nested runs. Stopping the parent run first leaves this
+control available, so the two actions stay separate.
+
 ## Finish or continue
 
 - Type in the composer to continue the session. Sending clears an archive
@@ -145,6 +151,8 @@ file is truncated, and refuses binary files. Nothing is saved from the browser.
 When an agent delegates work, the child runs appear in the **Sub-agents** dock
 above **Plan** in the right panel, whichever tab is open. Each row carries the
 same status mark as the sidebar. Select a row to open that run's transcript.
+While child runs are active, the status bar's **Stop all sub-agents** button
+stops every running run in the thread, including nested ones.
 
 ## Status and usage
 
@@ -152,8 +160,10 @@ While a run is active, the bar just below the chat header shows the current
 turn's thinking, input and output tokens, cost, tools, and turns. On a phone the
 stop button stays pinned at the right while the thinking text scrolls. When the
 run settles it reads **Idle**, **Waiting on you** for an approval or question, or
-**Waiting on subagents** while a delegated child run is still active.
-Whole-session totals and context detail stay in the session panel. See
+**Waiting on subagents** while a delegated child run is still active. While
+waiting on sub-agents, the stop button confirms once and then stops the whole
+descendant tree. Whole-session totals and context detail stay in the session
+panel. See
 [Models and usage](models-and-usage.md) for the cost display modes.
 
 ## Related
