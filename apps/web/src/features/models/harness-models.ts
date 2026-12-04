@@ -2,7 +2,7 @@ import type {
   ClaraHarnessConnection,
   ClaraModel,
   ClaraModelRef,
-  ClaraProjectWorkspace,
+  ClaraProjectLocation,
 } from '@clara/api-contract'
 import { HARNESS_KINDS, harnessHostSummary, type HarnessKind } from '@clara/shared-types'
 import {
@@ -36,34 +36,34 @@ export function adapterLabel(harness: ClaraHarnessConnection): string {
 }
 
 /**
- * Connections whose adapters can open the given workspaces. A paired harness
+ * Connections whose adapters can open the given locations. A paired harness
  * that went offline still gets a synthetic connection so the picker can show
- * the workspace instead of dropping it.
+ * the location instead of dropping it.
  */
-export function harnessConnectionsForWorkspaces(
-  workspaces: readonly ClaraProjectWorkspace[],
+export function harnessConnectionsForLocations(
+  locations: readonly ClaraProjectLocation[],
   harnesses: readonly ClaraHarnessConnection[]
 ): ClaraHarnessConnection[] {
   const known = new Map(harnesses.map((harness) => [harness.harnessID, harness]))
-  const allowed = new Set(workspaces.map((workspace) => workspace.harnessID))
+  const allowed = new Set(locations.map((location) => location.harnessID))
   const connections: ClaraHarnessConnection[] = []
 
-  for (const workspace of workspaces) {
-    const existing = known.get(workspace.harnessID)
+  for (const location of locations) {
+    const existing = known.get(location.harnessID)
     if (existing) {
       if (!connections.some((connection) => connection.harnessID === existing.harnessID)) {
         connections.push(existing)
       }
       continue
     }
-    if (connections.some((connection) => connection.harnessID === workspace.harnessID)) continue
+    if (connections.some((connection) => connection.harnessID === location.harnessID)) continue
     connections.push({
-      harnessID: workspace.harnessID,
-      kind: workspace.harnessKind,
-      label: workspace.harnessLabel,
-      online: workspace.online,
+      harnessID: location.harnessID,
+      kind: location.harnessKind,
+      label: location.harnessLabel,
+      online: location.online,
       capabilities: {},
-      ...(workspace.harnessHost ? { host: workspace.harnessHost } : {}),
+      ...(location.harnessHost ? { host: location.harnessHost } : {}),
     })
   }
 

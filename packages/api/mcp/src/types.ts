@@ -5,7 +5,10 @@ export type SessionListQuery = {
   parentID?: string
   archived?: boolean
   directory?: string
+  /** One Clara project (a directory grouped across harnesses). */
   project?: string
+  /** One Clara space; fans out across every project in it. */
+  space?: string
   subpath?: string
   cursor?: string
 }
@@ -67,7 +70,7 @@ export interface ClaraApiReadBackend {
   info(): Promise<unknown>
   openapi(): Promise<unknown>
   harnessInfo(harnessID: string): Promise<unknown>
-  projects(input?: { archived?: boolean }): Promise<unknown>
+  spaces(input?: { archived?: boolean }): Promise<unknown>
   sessions(input?: SessionListQuery): Promise<unknown>
   activeSessions(): Promise<unknown>
   session(sessionID: string): Promise<unknown>
@@ -89,6 +92,6 @@ export interface ClaraApiReadBackend {
   vcsBase(directory?: string): Promise<unknown>
   vcsStatus(directory?: string): Promise<unknown>
   vcsDiff(input: VcsDiffQuery): Promise<unknown>
-  worktrees(input?: { project?: string }): Promise<unknown>
+  worktrees(input?: { space?: string; project?: string }): Promise<unknown>
   gitLog(input: GitLogQuery): Promise<unknown>
 }

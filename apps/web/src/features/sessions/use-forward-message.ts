@@ -18,7 +18,7 @@ import { useClaraConnection } from '@clara/sdk-react'
 
 type SessionTarget = {
   session: ClaraSession | undefined
-  projectID: string | undefined
+  spaceID: string | undefined
 }
 
 type ForwardInput = {
@@ -31,7 +31,7 @@ type ForwardInput = {
  * Create an empty draft and hand the forwarded message to the reply window as
  * editable text. Nothing reaches the server until the person sends it.
  */
-export function useForwardMessage({ session, projectID }: SessionTarget) {
+export function useForwardMessage({ session, spaceID }: SessionTarget) {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -64,15 +64,15 @@ export function useForwardMessage({ session, projectID }: SessionTarget) {
       queryClient.setQueryData(queryKeys.session(created.id), created)
       void queryClient.invalidateQueries({ queryKey: ['sessions'] })
 
-      const targetProject = projectID ?? session?.projectID
-      if (!targetProject) return
+      const targetSpace = spaceID ?? session?.spaceID
+      if (!targetSpace) return
 
       const state: ChatComposeState = {
         compose: true,
         draftText: text,
         draftFiles: files,
       }
-      navigate(`/p/${targetProject}/s/${created.id}`, { state })
+      navigate(`/s/${targetSpace}/s/${created.id}`, { state })
     },
     onError: () => {
       toast.error(`Could not forward the message to a new ${lowerSingular}`)

@@ -7,19 +7,19 @@ import {
   COMPOSER_HEIGHT_MIN,
   COMPOSER_HEIGHT_MIN_COMPACT,
   nextComposerHeightOnToggle,
-  normalizeActiveProjectIDs,
+  normalizeActiveSpaceIDs,
 } from './storage'
 
 const DESKTOP_WIDTH = 1200
 const COMPACT_WIDTH = 500
 
-describe('active project normalization', () => {
+describe('active space normalization', () => {
   it('drops empty and repeated IDs', () => {
-    expect(normalizeActiveProjectIDs(['a', '', 'a', 'b', 3, null])).toEqual(['a', 'b'])
+    expect(normalizeActiveSpaceIDs(['a', '', 'a', 'b', 3, null])).toEqual(['a', 'b'])
   })
 
-  it('keeps at most five projects', () => {
-    expect(normalizeActiveProjectIDs(['a', 'b', 'c', 'd', 'e', 'f'])).toEqual([
+  it('keeps at most five spaces', () => {
+    expect(normalizeActiveSpaceIDs(['a', 'b', 'c', 'd', 'e', 'f'])).toEqual([
       'a',
       'b',
       'c',
@@ -29,9 +29,9 @@ describe('active project normalization', () => {
   })
 
   it('treats a missing or malformed value as empty', () => {
-    expect(normalizeActiveProjectIDs(undefined)).toEqual([])
-    expect(normalizeActiveProjectIDs('a')).toEqual([])
-    expect(normalizeActiveProjectIDs({ id: 'a' })).toEqual([])
+    expect(normalizeActiveSpaceIDs(undefined)).toEqual([])
+    expect(normalizeActiveSpaceIDs('a')).toEqual([])
+    expect(normalizeActiveSpaceIDs({ id: 'a' })).toEqual([])
   })
 })
 

@@ -1,11 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { ClaraProject, ClaraSession } from '@clara/api-contract'
+import type { ClaraSession, ClaraSpace } from '@clara/api-contract'
 import { toast } from 'sonner'
-import { resolveProjectWorkspaceTarget } from '@/features/projects/project-workspaces'
-import { findProject } from '@/features/projects/use-projects'
+
 import { describeConnectionError, type ClaraClient } from '@clara/sdk'
 import { queryKeys } from '@clara/sdk'
-import { readLastWorkspace } from '@/lib/storage'
 
 type LocationNotFoundError = {
   readonly _tag: 'LocationNotFoundError'
@@ -46,7 +44,7 @@ type RecoveryContext = {
 
 /**
  * Run a message-sending request, and if its session directory was deleted,
- * move the session back to the project's canonical workspace and retry once.
+ * move the session back to the project's canonical location and retry once.
  *
  * The retry reuses the same call so prompts, drafts, commands, and synthetic
  * input all recover without each caller duplicating the flow.
@@ -72,16 +70,16 @@ async function recoverMissingLocation<T>(
   try {
     const baseDirectory = await resolveBaseDirectory(client, queryClient, sessionID)
     if (!baseDirectory || baseDirectory === error.location.directory) {
-      toast.error('Workspace folder is missing', {
+      toast.error('Location folder is missing', {
         id: toastID,
-        description: 'Clara could not find the project workspace to move this session back to.',
+        description: 'Clara could not find the project location to move this session back to.',
       })
-      throw new LocationRecoveryError('Could not resolve the project workspace', error)
+      throw new LocationRecoveryError('Could not resolve the project location', error)
     }
 
-    toast.info('Workspace folder is missing', {
+    toast.info('Location folder is missing', {
       id: toastID,
-      description: "Moving this session back to the project's main workspace and retrying.",
+      description: "Moving this session back to the project's main location and retrying.",
     })
 
     await client.session.move({ sessionID, directory: baseDirectory })
@@ -91,18 +89,18 @@ async function recoverMissingLocation<T>(
     void queryClient.invalidateQueries({ queryKey: queryKeys.messages(sessionID) })
 
     const result = await retry()
-    toast.success('Workspace folder was reset', {
+    toast.success('Location folder was reset', {
       id: toastID,
-      description: 'Moved back to the project’s main workspace and retried.',
+      description: 'Moved back to the project’s main location and retried.',
     })
     return result
   } catch (cause) {
     if (isLocationRecoveryError(cause)) throw cause
-    toast.error('Could not reset the workspace folder', {
+    toast.error('Could not reset the location folder', {
       id: toastID,
       description: describeConnectionError(cause),
     })
-    throw new LocationRecoveryError('Could not reset the missing workspace', cause)
+    throw new LocationRecoveryError('Could not reset the missing location', cause)
   }
 }
 
@@ -114,20 +112,23 @@ async function resolveBaseDirectory(
   const cachedSession = queryClient.getQueryData<ClaraSession>(queryKeys.session(sessionID))
   const session = cachedSession ?? (await client.session.get({ sessionID }))
 
-  let projects = queryClient.getQueryData<ClaraProject[]>(queryKeys.projects)
-  if (!projects || projects.length === 0) {
-    projects = await client.project.list()
-    queryClient.setQueryData(queryKeys.projects, projects)
+  let spaces = queryClient.getQueryData<ClaraSpace[]>(queryKeys.spaces)
+  if (!spaces || spaces.length === 0) {
+    spaces = await client.space.list()
+    queryClient.setQueryData(queryKeys.spaces, spaces)
   }
 
   const projectID = session.projectID
-  const project = findProject(projects, projectID)
-  const owningWorkspace = session.workspaceID
-    ? project?.workspaces.find((workspace) => workspace.id === session.workspaceID)
-    : undefined
-  const target = resolveProjectWorkspaceTarget(project, readLastWorkspace(projectID), {
-    harnessID: session.harnessID ?? owningWorkspace?.harnessID,
-  })
-  const workspace = target.workspace
-  return workspace?.canonical ?? workspace?.directory ?? null
+  const project = spaces.flatMap((space) => space.projects).find((item) => item.id === projectID)
+  const directory = session.location.directory
+  const sameDirectory = project?.locations.find(
+    (location) =>
+      (!session.harnessID || location.harnessID === session.harnessID) &&
+      (location.canonical === directory || location.directory === directory)
+  )
+  const location =
+    sameDirectory ??
+    project?.locations.find((item) => !session.harnessID || item.harnessID === session.harnessID) ??
+    project?.locations[0]
+  return location?.canonical ?? location?.directory ?? null
 }

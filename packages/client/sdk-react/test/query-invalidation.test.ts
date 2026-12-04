@@ -16,7 +16,7 @@ describe('invalidateForEvent', () => {
     invalidateForEvent(event('session.created', { sessionID: 'ses_1' }), queryClient, soon)
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions'] })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['projects'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['spaces'] })
     expect(soon).toHaveBeenCalledWith('activity', ['activity', 'sessions'])
   })
 

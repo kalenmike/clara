@@ -21,11 +21,11 @@ function json(value: unknown, status = 200): Response {
 function session(id: string, projectID: string, updated: number): ClaraSession {
   return {
     id,
-    projectID,
+    harnessProjectID: projectID,
     cost: 0,
     tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
     time: { created: 1, updated },
-    location: { directory: '/workspace/demo' },
+    location: { directory: '/repo/demo' },
   }
 }
 
@@ -52,61 +52,91 @@ function fakeHarness(options: FakeHarnessOptions = {}): FakeHarness {
   const sessions = new Map<string, ClaraSession[]>()
   const cursors = new Map<string, string>()
   const projects = options.projects ?? []
-  const workspace = {
-    id: 'w_demo',
+  const location = {
+    id: 'l_demo',
     projectID: 'p_demo',
     harnessID: 'harness-a',
-    directory: '/workspace/demo',
-    canonical: '/workspace/demo',
+    directory: '/repo/demo',
+    canonical: '/repo/demo',
     createdAt: 1,
     updatedAt: 2,
   }
   const projectState = {
     id: 'p_demo',
-    defaultWorkspaceID: 'w_demo',
+    spaceID: 's_demo',
+    canonical: '/repo/demo',
+    defaultLocationID: 'l_demo',
     createdAt: 1,
     updatedAt: 2,
     lastActiveAt: 3,
   }
+  const spaceState = {
+    id: 's_demo',
+    defaultProjectID: 'p_demo',
+    createdAt: 1,
+    updatedAt: 2,
+    lastActiveAt: 3,
+  }
+  const spaceRecord = {
+    space: spaceState,
+    projects: [{ project: projectState, locations: [location] }],
+  }
   const projectStore = {
-    get: (projectID: string) =>
-      projectID === 'p_demo' ? { project: projectState, workspaces: [workspace] } : undefined,
+    get: (spaceID: string) => (spaceID === 's_demo' ? spaceRecord : undefined),
+    projectState: (projectID: string) => (projectID === 'p_demo' ? projectState : undefined),
+    projects: () => spaceRecord.projects,
+    location: (locationID: string) => (locationID === 'l_demo' ? location : undefined),
+    locations: () => [location],
+    linksForSpace: (spaceID: string) =>
+      spaceID === 's_demo'
+        ? (links.get('p_demo') ?? []).map((harnessProjectID) => ({
+            harness_id: 'harness-a',
+            harness_project_id: harnessProjectID,
+            space_id: 's_demo',
+            project_id: 'p_demo',
+            location_id: 'l_demo',
+            last_seen_at: 3,
+          }))
+        : [],
     linksForProject: (projectID: string) =>
       (links.get(projectID) ?? []).map((harnessProjectID) => ({
         harness_id: 'harness-a',
         harness_project_id: harnessProjectID,
+        space_id: 's_demo',
         project_id: projectID,
-        workspace_id: 'w_demo',
+        location_id: 'l_demo',
         last_seen_at: 3,
       })),
-    linkHarnessProject: (input: { harnessProjectID: string; projectID: string }) => {
+    linkHarnessProject: (input: {
+      harnessProjectID: string
+      projectID: string
+      locationID?: string
+    }) => {
       const current = links.get(input.projectID) ?? []
       if (!current.includes(input.harnessProjectID)) current.push(input.harnessProjectID)
       links.set(input.projectID, current)
     },
-    reconcileWorkspaceLinks: (input: {
-      projectID: string
+    reconcileLocationLinks: (input: {
+      locationID: string
       harnessProjectIDs: string[]
     }): { linked: number; conflicts: string[] } => {
-      const conflicts = input.harnessProjectIDs.filter((harnessProjectID) => {
-        for (const [projectID, ids] of links) {
-          if (projectID !== input.projectID && ids.includes(harnessProjectID)) return true
-        }
-        return false
-      })
-      if (conflicts.length > 0) return { linked: 0, conflicts }
-      const current = links.get(input.projectID) ?? []
-      links.set(input.projectID, [...new Set([...current, ...input.harnessProjectIDs])])
+      const current = links.get('p_demo') ?? []
+      links.set('p_demo', [...new Set([...current, ...input.harnessProjectIDs])])
       return { linked: input.harnessProjectIDs.length, conflicts: [] }
     },
-    updateWorkspace: () => workspace,
-    findWorkspaceByCanonical: (harnessID: string, canonical: string) =>
-      harnessID === 'harness-a' && canonical === '/workspace/demo' ? workspace : undefined,
+    updateLocation: () => location,
+    findLocationByCanonical: (harnessID: string, canonical: string) =>
+      harnessID === 'harness-a' && canonical === '/repo/demo' ? location : undefined,
     linkForHarnessProject: (harnessID: string, harnessProjectID: string) =>
       harnessID === 'harness-a' && (links.get('p_demo') ?? []).includes(harnessProjectID)
-        ? { harness_id: 'harness-a', harness_project_id: harnessProjectID, project_id: 'p_demo' }
+        ? {
+            harness_id: 'harness-a',
+            harness_project_id: harnessProjectID,
+            space_id: 's_demo',
+            project_id: 'p_demo',
+            location_id: 'l_demo',
+          }
         : undefined,
-    workspace: () => workspace,
   }
 
   const connection = {
@@ -125,7 +155,7 @@ function fakeHarness(options: FakeHarnessOptions = {}): FakeHarness {
     configured: true,
     generation: 1,
     lastError: undefined,
-    projects: projectStore,
+    spaces: projectStore,
     list: () => [connection],
     overlaySession: (harnessID: string, item: ClaraSession) => ({
       ...item,
@@ -142,7 +172,7 @@ function fakeHarness(options: FakeHarnessOptions = {}): FakeHarness {
         const directory = search.get('directory') ?? ''
         return json({
           directory,
-          project: { id: 'project-a', directory, canonical: directory },
+          harnessProject: { id: 'project-a', directory, canonical: directory },
         })
       }
       if (action.path === '/projects') return json(projects)
@@ -165,7 +195,7 @@ function fakeHarness(options: FakeHarnessOptions = {}): FakeHarness {
       }
       if (action.path === '/worktrees') {
         const projectID = search.get('projectID') ?? ''
-        return json([{ directory: '/workspace/demo', strategy: projectID }])
+        return json([{ directory: '/repo/demo', strategy: projectID }])
       }
       return json({ error: { code: 'not_found', message: 'not found' } }, 404)
     },
@@ -204,7 +234,7 @@ function request(path: string): Request {
 
 const PROJECT: ClaraHarnessProject = {
   id: 'project-a',
-  canonical: '/workspace/demo',
+  canonical: '/repo/demo',
   time: { created: 1, updated: 2, active: 3 },
   sandboxes: [],
 }
@@ -336,7 +366,7 @@ describe('project session mapping', () => {
     const body = (await response.json()) as { data: ClaraSession[] }
     expect(body.data.map((item) => item.id)).toEqual(['s1'])
     expect(fake.requests[0]?.path).toBe('/locations')
-    expect(fake.requests[0]?.search.get('directory')).toBe('/workspace/demo')
+    expect(fake.requests[0]?.search.get('directory')).toBe('/repo/demo')
     expect(fake.requests.some((item) => item.search.get('project') === 'p_demo')).toBe(false)
   })
 
@@ -360,7 +390,7 @@ describe('project session mapping', () => {
     const response = await api.fetch(request('/v1/worktrees?project=p_demo'))
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual([{ directory: '/workspace/demo', strategy: 'project-a' }])
+    expect(await response.json()).toEqual([{ directory: '/repo/demo', strategy: 'project-a' }])
     expect(fake.requests.map((item) => item.search.get('projectID'))).toEqual([
       'project-a',
       'project-b',
@@ -373,13 +403,13 @@ describe('mergeSessionPages', () => {
     const pages: SessionPage[] = [
       {
         harnessID: 'harness-a',
-        projectID: 'a',
+        harnessProjectID: 'a',
         data: [session('s2', 'a', 20)],
         cursor: { previous: null, next: 'a-next' },
       },
       {
         harnessID: 'harness-a',
-        projectID: 'b',
+        harnessProjectID: 'b',
         data: [session('s1', 'b', 10)],
         cursor: { previous: null, next: null },
       },

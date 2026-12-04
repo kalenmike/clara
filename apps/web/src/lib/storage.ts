@@ -1,41 +1,38 @@
 import { notifySettingChanged } from '@/lib/setting-events'
 
-export const LAST_PROJECT_KEY = 'clara.lastProject'
+export const LAST_SPACE_KEY = 'clara.lastSpace'
 
-export function readLastProject(): string | null {
-  return window.localStorage.getItem(LAST_PROJECT_KEY)
+export function readLastSpace(): string | null {
+  return window.localStorage.getItem(LAST_SPACE_KEY)
 }
 
-export function saveLastProject(projectID: string): void {
-  window.localStorage.setItem(LAST_PROJECT_KEY, projectID)
-  notifySettingChanged(LAST_PROJECT_KEY)
+export function saveLastSpace(spaceID: string): void {
+  window.localStorage.setItem(LAST_SPACE_KEY, spaceID)
+  notifySettingChanged(LAST_SPACE_KEY)
 }
 
-export const ACTIVE_PROJECT_LIMIT = 5
-export const ACTIVE_PROJECTS_KEY = 'clara.activeProjects'
+export const ACTIVE_SPACE_LIMIT = 5
+export const ACTIVE_SPACES_KEY = 'clara.activeSpaces'
 
-/** The distinct projects kept in the sidebar, in the order they were chosen. */
-export function readActiveProjects(): string[] {
+/** The distinct spaces kept in the sidebar, in the order they were chosen. */
+export function readActiveSpaces(): string[] {
   if (typeof window === 'undefined') return []
-  const raw = window.localStorage.getItem(ACTIVE_PROJECTS_KEY)
+  const raw = window.localStorage.getItem(ACTIVE_SPACES_KEY)
   if (!raw) return []
   try {
-    return normalizeActiveProjectIDs(JSON.parse(raw) as unknown)
+    return normalizeActiveSpaceIDs(JSON.parse(raw) as unknown)
   } catch {
     return []
   }
 }
 
-export function saveActiveProjects(projectIDs: readonly string[]): void {
+export function saveActiveSpaces(spaceIDs: readonly string[]): void {
   if (typeof window === 'undefined') return
-  window.localStorage.setItem(
-    ACTIVE_PROJECTS_KEY,
-    JSON.stringify(normalizeActiveProjectIDs(projectIDs))
-  )
+  window.localStorage.setItem(ACTIVE_SPACES_KEY, JSON.stringify(normalizeActiveSpaceIDs(spaceIDs)))
 }
 
 /** Drop empty and repeated IDs and stop at the selection limit. */
-export function normalizeActiveProjectIDs(value: unknown): string[] {
+export function normalizeActiveSpaceIDs(value: unknown): string[] {
   if (!Array.isArray(value)) return []
   const seen = new Set<string>()
   const next: string[] = []
@@ -43,22 +40,35 @@ export function normalizeActiveProjectIDs(value: unknown): string[] {
     if (typeof item !== 'string' || !item || seen.has(item)) continue
     seen.add(item)
     next.push(item)
-    if (next.length === ACTIVE_PROJECT_LIMIT) break
+    if (next.length === ACTIVE_SPACE_LIMIT) break
   }
   return next
 }
 
-const LAST_WORKSPACE_PREFIX = 'clara:last-workspace:'
+const LAST_PROJECT_PREFIX = 'clara.lastProject:'
 
-/** The workspace most recently used to start work on a project. */
-export function readLastWorkspace(projectID: string): string | null {
+/** The project most recently used in a space. */
+export function readLastProject(spaceID: string): string | null {
   if (typeof window === 'undefined') return null
-  return window.localStorage.getItem(`${LAST_WORKSPACE_PREFIX}${projectID}`)
+  return window.localStorage.getItem(`${LAST_PROJECT_PREFIX}${spaceID}`)
 }
 
-export function saveLastWorkspace(projectID: string, workspaceID: string): void {
+export function saveLastProject(spaceID: string, projectID: string): void {
   if (typeof window === 'undefined') return
-  window.localStorage.setItem(`${LAST_WORKSPACE_PREFIX}${projectID}`, workspaceID)
+  window.localStorage.setItem(`${LAST_PROJECT_PREFIX}${spaceID}`, projectID)
+}
+
+const LAST_LOCATION_PREFIX = 'clara.lastLocation:'
+
+/** The location most recently used to start work in a project. */
+export function readLastLocation(projectID: string): string | null {
+  if (typeof window === 'undefined') return null
+  return window.localStorage.getItem(`${LAST_LOCATION_PREFIX}${projectID}`)
+}
+
+export function saveLastLocation(projectID: string, locationID: string): void {
+  if (typeof window === 'undefined') return
+  window.localStorage.setItem(`${LAST_LOCATION_PREFIX}${projectID}`, locationID)
 }
 
 export function readSidebarCollapsed(): boolean {
@@ -107,7 +117,7 @@ export function saveSidePanelWidth(width: number): void {
   window.localStorage.setItem(SIDE_PANEL_WIDTH_KEY, String(clamped))
 }
 
-export type SidebarSection = 'inbox' | 'outbox' | 'drafts' | 'snoozed' | 'archived' | 'projects'
+export type SidebarSection = 'inbox' | 'outbox' | 'drafts' | 'snoozed' | 'archived' | 'spaces'
 
 const SIDEBAR_SECTIONS_KEY = 'clara.sidebarSections'
 const SIDEBAR_SECTIONS_DEFAULT: Record<SidebarSection, boolean> = {
@@ -116,7 +126,7 @@ const SIDEBAR_SECTIONS_DEFAULT: Record<SidebarSection, boolean> = {
   drafts: true,
   snoozed: false,
   archived: false,
-  projects: true,
+  spaces: true,
 }
 
 export function readSidebarSections(): Record<SidebarSection, boolean> {
@@ -132,8 +142,7 @@ export function readSidebarSections(): Record<SidebarSection, boolean> {
         typeof value.snoozed === 'boolean' ? value.snoozed : SIDEBAR_SECTIONS_DEFAULT.snoozed,
       archived:
         typeof value.archived === 'boolean' ? value.archived : SIDEBAR_SECTIONS_DEFAULT.archived,
-      projects:
-        typeof value.projects === 'boolean' ? value.projects : SIDEBAR_SECTIONS_DEFAULT.projects,
+      spaces: typeof value.spaces === 'boolean' ? value.spaces : SIDEBAR_SECTIONS_DEFAULT.spaces,
     }
   } catch {
     return { ...SIDEBAR_SECTIONS_DEFAULT }

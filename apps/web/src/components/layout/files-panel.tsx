@@ -7,12 +7,12 @@ import type { CommitWindow } from '@/features/git/use-git'
 export type FilesView = 'tree' | 'git'
 
 /**
- * One dock for the workspace: the lazy file tree and the existing Git view
+ * One dock for the project location: the lazy file tree and the existing Git view
  * share the same panel and height, so they do not fight for the narrow column.
  */
 export function FilesPanel({
   directory,
-  projectID,
+  spaceID,
   canonical,
   commitWindow,
   view,
@@ -21,7 +21,7 @@ export function FilesPanel({
   onOpenFile,
 }: {
   directory: string | undefined
-  projectID: string | undefined
+  spaceID: string | undefined
   canonical: string | undefined
   commitWindow: CommitWindow | undefined
   view: FilesView
@@ -58,7 +58,7 @@ export function FilesPanel({
       <TabsContent value="git">
         <GitPanel
           directory={directory}
-          projectID={projectID}
+          spaceID={spaceID}
           canonical={canonical}
           commitWindow={commitWindow}
         />

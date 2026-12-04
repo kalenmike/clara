@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
-import type { ProjectStore } from '../src/projects/store.ts'
+import type { SpaceStore } from '../src/spaces/store.ts'
 
 const connection = (harnessID: string, active: boolean) => ({
   id: `connection-${harnessID}`,
@@ -37,23 +37,22 @@ function createTestApi() {
     harnessId: 'harness-a',
     list: () => connections,
     connection: (harnessID: string) => connections.find((item) => item.harnessId === harnessID),
-    projects: {
-      workspacesForDirectory: (directory: string) =>
-        directory === '/workspace/shared'
+    spaces: {
+      locationsForDirectory: (directory: string) =>
+        directory === '/repo/shared'
           ? [{ harnessID: 'harness-b', projectID: 'p_shared', directory }]
           : [],
-    } as unknown as ProjectStore,
+    } as unknown as SpaceStore,
     requestFor: async (
       harnessID: string,
       input: { path: string; search?: string }
     ): Promise<Response> => {
       calls.push({ harnessID, path: input.path, search: input.search })
       if (input.path === '/commands') {
-        return json({ location: { directory: '/workspace/demo' }, data: [{ name: 'test' }] })
+        return json({ location: { directory: '/repo/demo' }, data: [{ name: 'test' }] })
       }
       if (input.path === '/skills') {
-        const directory =
-          new URLSearchParams(input.search ?? '').get('directory') ?? '/workspace/shared'
+        const directory = new URLSearchParams(input.search ?? '').get('directory') ?? '/repo/shared'
         return json({
           location: { directory },
           data: [{ id: 'skill', name: 'test', path: '/skill', content: 'body' }],
@@ -115,12 +114,12 @@ describe('harness-scoped routes', () => {
   it('resolves skills by directory when exactly one harness matches', async () => {
     const { api, calls } = createTestApi()
 
-    const response = await api.fetch(request('/v1/skills?directory=/workspace/shared'))
+    const response = await api.fetch(request('/v1/skills?directory=/repo/shared'))
     expect(response.status).toBe(200)
     expect(calls.at(-1)).toMatchObject({
       harnessID: 'harness-b',
       path: '/skills',
-      search: '?directory=%2Fworkspace%2Fshared',
+      search: '?directory=%2Frepo%2Fshared',
     })
   })
 
@@ -138,7 +137,7 @@ describe('harness-scoped routes', () => {
     const { api, calls } = createTestApi()
 
     const response = await api.fetch(
-      request('/v1/git/log?directory=/workspace/shared&since=0&harnessID=harness-a')
+      request('/v1/git/log?directory=/repo/shared&since=0&harnessID=harness-a')
     )
     expect(response.status).toBe(200)
     expect(((await response.json()) as Array<{ hash: string }>)[0]?.hash).toBe('abc123')

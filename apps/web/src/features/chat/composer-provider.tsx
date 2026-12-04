@@ -117,13 +117,13 @@ function useComposerRoute() {
   const matches = useMatches()
 
   return useMemo(() => {
-    let projectID: string | undefined
+    let spaceID: string | undefined
     let sessionID: string | undefined
     for (const match of matches) {
-      if (match.params.projectId) projectID = match.params.projectId
+      if (match.params.spaceId) spaceID = match.params.spaceId
       if (match.params.sessionId) sessionID = match.params.sessionId
     }
-    return routeComposerTarget(projectID, sessionID)
+    return routeComposerTarget(spaceID, sessionID)
   }, [matches])
 }
 

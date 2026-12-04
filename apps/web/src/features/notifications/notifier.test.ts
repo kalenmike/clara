@@ -52,7 +52,7 @@ describe('desktop notification permission', () => {
       kind: 'question',
       sessionID: 'session-1',
       body: 'Agent is waiting on you in “Fix login”.',
-      url: '/p/project/s/session-1',
+      url: '/s/project/s/session-1',
       onOpen: vi.fn(),
     })
 
@@ -60,7 +60,7 @@ describe('desktop notification permission', () => {
       title: 'Clara · Needs Input',
       body: 'Agent is waiting on you in “Fix login”.',
       extra: {
-        url: '/p/project/s/session-1',
+        url: '/s/project/s/session-1',
         sessionID: 'session-1',
         kind: 'question',
       },

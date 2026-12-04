@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type {
-  ClaraProjectWorkspace,
-  ClaraSession,
-  ClaraSessionInboxUser,
-} from '@clara/api-contract'
+import type { ClaraProjectLocation, ClaraSession, ClaraSessionInboxUser } from '@clara/api-contract'
 import { Composer } from '@/components/chat/composer'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
 import { ComposerTabStrip } from '@/components/chat/composer-tab-strip'
@@ -33,16 +29,16 @@ export function ComposerPanel({
   harnessID,
   historyHovered,
   onDone,
-  onSwitchDraftWorkspace,
+  onSwitchDraftLocation,
 }: {
   harnessID?: string
   /** The pointer is over the message history above the composer. */
   historyHovered: boolean
   /** Called after the session on screen is archived or deleted. */
   onDone: () => void
-  onSwitchDraftWorkspace?: (
+  onSwitchDraftLocation?: (
     session: ClaraSession,
-    workspace: ClaraProjectWorkspace,
+    location: ClaraProjectLocation,
     selection: HarnessModelSelection
   ) => void
 }) {
@@ -54,7 +50,7 @@ export function ComposerPanel({
       harnessID={harnessID}
       historyHovered={historyHovered}
       onDone={onDone}
-      onSwitchDraftWorkspace={onSwitchDraftWorkspace}
+      onSwitchDraftLocation={onSwitchDraftLocation}
     />
   )
 }
@@ -64,15 +60,15 @@ function ConnectedComposer({
   harnessID,
   historyHovered,
   onDone,
-  onSwitchDraftWorkspace,
+  onSwitchDraftLocation,
 }: {
   sessionID: string
   harnessID?: string
   historyHovered: boolean
   onDone: () => void
-  onSwitchDraftWorkspace?: (
+  onSwitchDraftLocation?: (
     session: ClaraSession,
-    workspace: ClaraProjectWorkspace,
+    location: ClaraProjectLocation,
     selection: HarnessModelSelection
   ) => void
 }) {
@@ -162,11 +158,11 @@ function ConnectedComposer({
     [sessionID, setDraft]
   )
 
-  const handleSwitchDraftWorkspace = useCallback(
-    (workspace: ClaraProjectWorkspace, selection: HarnessModelSelection) => {
-      if (session) onSwitchDraftWorkspace?.(session, workspace, selection)
+  const handleSwitchDraftLocation = useCallback(
+    (location: ClaraProjectLocation, selection: HarnessModelSelection) => {
+      if (session) onSwitchDraftLocation?.(session, location, selection)
     },
-    [onSwitchDraftWorkspace, session]
+    [onSwitchDraftLocation, session]
   )
 
   const handleStageAgent = useCallback(
@@ -347,7 +343,7 @@ function ConnectedComposer({
           stagedVariant={staged.variant}
           onStageAgent={handleStageAgent}
           onStageVariant={handleStageVariant}
-          onSwitchDraftWorkspace={handleSwitchDraftWorkspace}
+          onSwitchDraftLocation={handleSwitchDraftLocation}
         />
       </div>
     </section>

@@ -12,10 +12,8 @@ import type {
   ClaraLocation,
   ClaraModelListOutput,
   ClaraPermissionRequestListOutput,
+  ClaraAvailableProject,
   ClaraProject,
-  ClaraProjectArchiveResult,
-  ClaraProjectAvailable,
-  ClaraProjectDeleteResult,
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
   ClaraActivitySessionsResponse,
@@ -33,6 +31,9 @@ import type {
   ClaraSessionSignalsResponse,
   ClaraSessionsResponse,
   ClaraSkillListOutput,
+  ClaraSpace,
+  ClaraSpaceArchiveResult,
+  ClaraSpaceDeleteResult,
   ClaraVcsBaseOutput,
   ClaraVcsDiffOutput,
   ClaraVcsGetOutput,
@@ -93,7 +94,7 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
     activity: {
       sessions: (input, requestOptions) =>
         request<ClaraActivitySessionsResponse>('GET', '/v1/activity/sessions', {
-          query: { project: input?.project, refresh: input?.refresh },
+          query: { space: input?.space, refresh: input?.refresh },
           options: requestOptions,
         }),
     },
@@ -116,69 +117,94 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           }),
       },
     },
-    project: {
+    space: {
       list: (input, requestOptions) =>
-        request<ClaraProject[]>('GET', '/v1/projects', {
+        request<ClaraSpace[]>('GET', '/v1/spaces', {
           query: { archived: input?.archived },
           options: requestOptions,
         }),
+      get: (input, requestOptions) =>
+        request<ClaraSpace>('GET', `/v1/spaces/${encodeURIComponent(input.spaceID)}`, {
+          options: requestOptions,
+        }),
       create: (input, requestOptions) =>
-        request<ClaraProject>('POST', '/v1/projects', {
+        request<ClaraSpace>('POST', '/v1/spaces', {
           body: input,
           options: requestOptions,
         }),
       update: (input, requestOptions) => {
-        const { projectID, ...body } = input
-        return request<ClaraProject>('PATCH', `/v1/projects/${encodeURIComponent(projectID)}`, {
+        const { spaceID, ...body } = input
+        return request<ClaraSpace>('PATCH', `/v1/spaces/${encodeURIComponent(spaceID)}`, {
           body,
           options: requestOptions,
         })
       },
       archive: (input, requestOptions) =>
-        request<ClaraProjectArchiveResult>(
+        request<ClaraSpaceArchiveResult>(
           'POST',
-          `/v1/projects/${encodeURIComponent(input.projectID)}/archive`,
+          `/v1/spaces/${encodeURIComponent(input.spaceID)}/archive`,
           { options: requestOptions }
         ),
       unarchive: (input, requestOptions) =>
-        request<ClaraProjectArchiveResult>(
+        request<ClaraSpaceArchiveResult>(
           'POST',
-          `/v1/projects/${encodeURIComponent(input.projectID)}/unarchive`,
+          `/v1/spaces/${encodeURIComponent(input.spaceID)}/unarchive`,
           { options: requestOptions }
         ),
       remove: (input, requestOptions) =>
-        request<ClaraProjectDeleteResult>(
+        request<ClaraSpaceDeleteResult>(
           'DELETE',
-          `/v1/projects/${encodeURIComponent(input.projectID)}`,
+          `/v1/spaces/${encodeURIComponent(input.spaceID)}`,
           {
             query: { mode: input.mode },
             options: requestOptions,
           }
         ),
       sync: (input, requestOptions) =>
-        request<ClaraProject>('POST', `/v1/projects/${encodeURIComponent(input.projectID)}/sync`, {
+        request<ClaraSpace>('POST', `/v1/spaces/${encodeURIComponent(input.spaceID)}/sync`, {
           options: requestOptions,
         }),
       available: (input, requestOptions) =>
-        request<ClaraProjectAvailable[]>('GET', '/v1/projects/available', {
-          query: { harnessID: input?.harnessID },
-          options: requestOptions,
-        }),
-      workspace: {
+        request<ClaraAvailableProject[]>(
+          'GET',
+          `/v1/spaces/${encodeURIComponent(input.spaceID)}/projects/available`,
+          {
+            query: { harnessID: input?.harnessID },
+            options: requestOptions,
+          }
+        ),
+      project: {
         add: (input, requestOptions) => {
-          const { projectID, ...body } = input
+          const { spaceID, ...body } = input
+          return request<ClaraSpace>('POST', `/v1/spaces/${encodeURIComponent(spaceID)}/projects`, {
+            body,
+            options: requestOptions,
+          })
+        },
+        update: (input, requestOptions) => {
+          const { spaceID, projectID, ...body } = input
           return request<ClaraProject>(
-            'POST',
-            `/v1/projects/${encodeURIComponent(projectID)}/workspaces`,
+            'PATCH',
+            `/v1/spaces/${encodeURIComponent(spaceID)}/projects/${encodeURIComponent(projectID)}`,
             { body, options: requestOptions }
           )
         },
-        remove: (input, requestOptions) =>
+        removeLocation: (input, requestOptions) =>
           request<void>(
             'DELETE',
-            `/v1/projects/${encodeURIComponent(input.projectID)}/workspaces/${encodeURIComponent(input.workspaceID)}`,
+            `/v1/spaces/${encodeURIComponent(input.spaceID)}/projects/${encodeURIComponent(input.projectID)}/locations/${encodeURIComponent(input.locationID)}`,
             { options: requestOptions }
           ),
+        location: {
+          update: (input, requestOptions) => {
+            const { spaceID, projectID, locationID, ...body } = input
+            return request<ClaraProject>(
+              'PATCH',
+              `/v1/spaces/${encodeURIComponent(spaceID)}/projects/${encodeURIComponent(projectID)}/locations/${encodeURIComponent(locationID)}`,
+              { body, options: requestOptions }
+            )
+          },
+        },
       },
     },
     location: {
@@ -198,6 +224,7 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
             parentID: input?.parentID,
             archived: input?.archived,
             directory: input?.directory,
+            space: input?.space,
             project: input?.project,
             harnessID: input?.harnessID,
             subpath: input?.subpath,
@@ -513,7 +540,7 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
     worktree: {
       list: (input, requestOptions) =>
         request<ClaraWorktree[]>('GET', '/v1/worktrees', {
-          query: { project: input?.projectID },
+          query: { space: input?.spaceID, project: input?.projectID },
           options: requestOptions,
         }),
       refresh: (input, requestOptions) =>

@@ -8,7 +8,7 @@ import {
   useHarnessScope,
 } from '@/features/harness/harness-scope'
 
-/** List one directory under the session's workspace. */
+/** List one directory under the session's project location. */
 export function useFileList(
   directory: string | undefined,
   path: string,
@@ -52,7 +52,7 @@ export function useFileRead(
 }
 
 /**
- * Search the workspace with the same endpoint the composer mentions use. The
+ * Search the location with the same endpoint the composer mentions use. The
  * result paths are absolute on some adapters and relative on others, so callers
  * should pass them through `relativeFilePath`.
  */
@@ -80,7 +80,7 @@ export function useFileFind(
   })
 }
 
-/** Normalize an adapter search hit to a workspace-relative path. */
+/** Normalize an adapter search hit to a location-relative path. */
 export function relativeFilePath(directory: string, path: string): string {
   const root = normalize(directory)
   const candidate = normalize(path)

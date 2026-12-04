@@ -9,13 +9,14 @@ import {
   type HarnessConnection,
   type HarnessRequestInput,
 } from '../src/harness/types.ts'
-import type { ProjectStore, WorkspaceState } from '../src/projects/store.ts'
+import type { SpaceStore, ProjectLocationState } from '../src/spaces/store.ts'
 
 type LinkRow = {
   harness_id: string
   harness_project_id: string
-  project_id: string
-  workspace_id: string | null
+  space_id: string
+  project_id: string | null
+  location_id: string | null
   last_seen_at: number
 }
 
@@ -61,11 +62,11 @@ function json(value: unknown, status = 200): Response {
 function session(id: string, projectID: string, updated: number): ClaraSession {
   return {
     id,
-    projectID,
+    harnessProjectID: projectID,
     cost: 0,
     tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
     time: { created: 1, updated },
-    location: { directory: '/workspace/demo' },
+    location: { directory: '/repo/demo' },
   }
 }
 
@@ -106,19 +107,22 @@ function fixture(options: FixtureOptions = {}): Fixture {
   const projectStore = {
     list: () => [],
     get: () => undefined,
-    linksForProject: (projectID: string): LinkRow[] =>
-      (links[projectID] ?? []).map(([harnessID, harnessProjectID]) => ({
-        harness_id: harnessID,
-        harness_project_id: harnessProjectID,
-        project_id: projectID,
-        workspace_id: null,
-        last_seen_at: 1,
-      })),
-    workspacesForDirectory: (directory: string): WorkspaceState[] =>
+    linksForSpace: (spaceID: string): LinkRow[] =>
+      (links[spaceID === 's_demo' ? 'p_demo' : spaceID] ?? []).map(
+        ([harnessID, harnessProjectID], index) => ({
+          harness_id: harnessID,
+          harness_project_id: harnessProjectID,
+          space_id: 's_demo',
+          project_id: 'p_demo',
+          location_id: `location-${harnessID}-${index}`,
+          last_seen_at: 1,
+        })
+      ),
+    locationsForDirectory: (directory: string): ProjectLocationState[] =>
       workspaces
         .filter((workspace) => workspace.directory === directory)
-        .map((workspace) => ({
-          id: `workspace-${workspace.harnessID}`,
+        .map((workspace, index) => ({
+          id: `location-${workspace.harnessID}-${index}`,
           projectID: 'p_demo',
           harnessID: workspace.harnessID,
           directory: workspace.directory,
@@ -126,7 +130,7 @@ function fixture(options: FixtureOptions = {}): Fixture {
           createdAt: 1,
           updatedAt: 1,
         })),
-  } as unknown as ProjectStore
+  } as unknown as SpaceStore
 
   const findSession = (harnessID: string, sessionID: string): ClaraSession | undefined => {
     for (const [key, items] of Object.entries(sessions)) {
@@ -146,7 +150,7 @@ function fixture(options: FixtureOptions = {}): Fixture {
     list: () => connections,
     connection: (harnessID: string) =>
       connections.find((connection) => connection.harnessId === harnessID),
-    projects: projectStore,
+    spaces: projectStore,
     metadata: {
       harnessIdForSession: (sessionID: string) => sessionHarness.get(sessionID),
       setArchived: (harnessID: string, sessionID: string, archived: boolean) =>
@@ -229,13 +233,13 @@ function respond(
   }
   if (input.path === '/worktrees') {
     const projectID = search.get('projectID') ?? ''
-    return json([{ directory: '/workspace/demo', strategy: `${harnessID}:${projectID}` }])
+    return json([{ directory: '/repo/demo', strategy: `${harnessID}:${projectID}` }])
   }
   if (input.path === '/worktrees/refresh') {
     return new Response(null, { status: 204 })
   }
   if (input.path === '/permissions') {
-    const directory = search.get('directory') ?? '/workspace/demo'
+    const directory = search.get('directory') ?? '/repo/demo'
     return json({ location: { directory }, data: [] })
   }
   if (input.path === '/locations') {
@@ -288,7 +292,7 @@ describe('multi-harness sessions and projects', () => {
     })
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(request('/v1/sessions?project=p_demo'))
+    const response = await api.fetch(request('/v1/sessions?space=s_demo'))
     expect(response.status).toBe(200)
     const body = (await response.json()) as {
       data: ClaraSession[]
@@ -324,7 +328,7 @@ describe('multi-harness sessions and projects', () => {
     })
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(request('/v1/sessions?project=p_demo'))
+    const response = await api.fetch(request('/v1/sessions?space=s_demo'))
     expect(response.status).toBe(200)
     const body = (await response.json()) as { data: ClaraSession[] }
     expect(body.data.map((item) => item.id)).toEqual(['s1'])
@@ -345,15 +349,15 @@ describe('multi-harness sessions and projects', () => {
 
   it('resolves a non-project session list by its workspace directory', async () => {
     const fake = fixture({
-      workspaces: [{ harnessID: 'harness-b', directory: '/workspace/only-b' }],
+      workspaces: [{ harnessID: 'harness-b', directory: '/repo/only-b' }],
     })
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(request('/v1/sessions?directory=%2Fworkspace%2Fonly-b'))
+    const response = await api.fetch(request('/v1/sessions?directory=%2Frepo%2Fonly-b'))
     expect(response.status).toBe(200)
     expect(fake.requests).toHaveLength(1)
     expect(fake.requests[0]?.harnessID).toBe('harness-b')
-    expect(fake.requests[0]?.search.get('directory')).toBe('/workspace/only-b')
+    expect(fake.requests[0]?.search.get('directory')).toBe('/repo/only-b')
     expect(fake.requests[0]?.search.has('harnessID')).toBe(false)
   })
 
@@ -370,7 +374,7 @@ describe('multi-harness sessions and projects', () => {
     })
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(request('/v1/sessions?project=p_demo'))
+    const response = await api.fetch(request('/v1/sessions?space=s_demo'))
     expect(response.status).toBe(200)
     const body = (await response.json()) as {
       data: ClaraSession[]
@@ -414,12 +418,12 @@ describe('multi-harness sessions and projects', () => {
 
   it('creates a session in the directory workspace when no harness is requested', async () => {
     const fake = fixture({
-      workspaces: [{ harnessID: 'harness-b', directory: '/workspace/only-b' }],
+      workspaces: [{ harnessID: 'harness-b', directory: '/repo/only-b' }],
     })
     const api = createTestApi(fake.harness)
 
     const response = await api.fetch(
-      post('/v1/sessions', { location: { directory: '/workspace/only-b' } })
+      post('/v1/sessions', { location: { directory: '/repo/only-b' } })
     )
     expect(response.status).toBe(200)
     expect(fake.requests[0]?.harnessID).toBe('harness-b')
@@ -530,7 +534,7 @@ describe('multi-harness sessions and projects', () => {
     })
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(request('/v1/sessions?project=p_demo'))
+    const response = await api.fetch(request('/v1/sessions?space=s_demo'))
     expect(response.status).toBe(200)
     const body = (await response.json()) as {
       data: ClaraSession[]
@@ -562,7 +566,7 @@ describe('multi-harness sessions and projects', () => {
     })
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(request('/v1/sessions?project=p_demo'))
+    const response = await api.fetch(request('/v1/sessions?space=s_demo'))
     expect(response.status).toBe(503)
     const body = (await response.json()) as { error: { code: string } }
     expect(body.error.code).toBe('harness_offline')
@@ -591,10 +595,10 @@ describe('multi-harness sessions and projects', () => {
     })
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(request('/v1/worktrees?project=p_demo'))
+    const response = await api.fetch(request('/v1/worktrees?space=s_demo'))
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual([
-      { directory: '/workspace/demo', strategy: 'harness-a:project-a' },
+      { directory: '/repo/demo', strategy: 'harness-a:project-a' },
     ])
     expect(fake.requests.map((item) => item.harnessID)).toEqual(['harness-a', 'harness-b'])
   })
@@ -610,7 +614,7 @@ describe('multi-harness sessions and projects', () => {
     })
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(post('/v1/worktrees/refresh', { projectID: 'p_demo' }))
+    const response = await api.fetch(post('/v1/worktrees/refresh', { spaceID: 's_demo' }))
     expect(response.status).toBe(204)
     expect(fake.requests.map((item) => item.harnessID)).toEqual(['harness-a', 'harness-b'])
   })
@@ -620,14 +624,14 @@ describe('multi-harness sessions and projects', () => {
       active: 'harness-c',
       connections: ['harness-a', 'harness-b', 'harness-c'],
       workspaces: [
-        { harnessID: 'harness-a', directory: '/workspace/shared' },
-        { harnessID: 'harness-b', directory: '/workspace/shared' },
+        { harnessID: 'harness-a', directory: '/repo/shared' },
+        { harnessID: 'harness-b', directory: '/repo/shared' },
       ],
     })
     const api = createTestApi(fake.harness)
 
     const response = await api.fetch(
-      post('/v1/sessions', { location: { directory: '/workspace/shared' } })
+      post('/v1/sessions', { location: { directory: '/repo/shared' } })
     )
     expect(response.status).toBe(409)
     const body = (await response.json()) as { error: { code: string } }
@@ -674,7 +678,7 @@ describe('multi-harness sessions and projects', () => {
     })
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(request('/v1/sessions?project=p_demo&harnessID=harness-b'))
+    const response = await api.fetch(request('/v1/sessions?space=s_demo&harnessID=harness-b'))
     expect(response.status).toBe(200)
     expect(fake.requests.map((item) => item.harnessID)).toEqual(['harness-b'])
     const body = (await response.json()) as { data: ClaraSession[] }

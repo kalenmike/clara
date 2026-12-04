@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import type { ClaraProject, ClaraSession } from '@clara/api-contract'
+import type { ClaraSession, ClaraSpace } from '@clara/api-contract'
 import { describe, expect, it, vi } from 'vitest'
 import type { ClaraClient } from '@clara/sdk'
 import { queryKeys } from '@clara/sdk'
@@ -28,29 +28,39 @@ function recoveryContext() {
   const queryClient = new QueryClient()
   queryClient.setQueryData<ClaraSession>(queryKeys.session('ses_1'), {
     id: 'ses_1',
+    spaceID: 'space_1',
     projectID: 'proj_1',
+    harnessProjectID: 'hp1',
     location: { directory: '/gone' },
   } as ClaraSession)
-  queryClient.setQueryData<ClaraProject[]>(queryKeys.projects, [
+  queryClient.setQueryData<ClaraSpace[]>(queryKeys.spaces, [
     {
-      id: 'proj_1',
+      id: 'space_1',
       time: { created: 0, updated: 0, active: 0 },
-      defaultWorkspaceID: 'workspace-1',
-      workspaces: [
+      projects: [
         {
-          id: 'workspace-1',
-          harnessID: 'harness-1',
-          harnessKind: 'test',
-          harnessLabel: 'Test harness',
-          online: true,
-          active: true,
-          directory: '/base',
+          id: 'proj_1',
+          spaceID: 'space_1',
           canonical: '/base',
-          projectIDs: ['project-1'],
-          linked: true,
+          time: { created: 0, updated: 0, active: 0 },
+          defaultLocationID: 'location-1',
+          locations: [
+            {
+              id: 'location-1',
+              projectID: 'proj_1',
+              harnessID: 'harness-1',
+              harnessKind: 'test',
+              harnessLabel: 'Test harness',
+              online: true,
+              directory: '/base',
+              canonical: '/base',
+              harnessProjectIDs: ['hp1'],
+              linked: true,
+            },
+          ],
         },
       ],
-    } satisfies ClaraProject,
+    } satisfies ClaraSpace,
   ])
 
   const move = vi.fn().mockResolvedValue(undefined)
@@ -83,7 +93,7 @@ describe('withLocationRecovery', () => {
 
   it('reports a recovery error when the base directory cannot be found', async () => {
     const { client, queryClient, move } = recoveryContext()
-    queryClient.setQueryData(queryKeys.projects, [])
+    queryClient.setQueryData(queryKeys.spaces, [])
     const send = vi.fn().mockRejectedValueOnce(missingDirectory())
 
     await expect(

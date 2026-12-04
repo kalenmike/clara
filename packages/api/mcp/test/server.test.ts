@@ -10,7 +10,7 @@ function backend() {
     info: async () => ({ api: { version: 'v1' } }),
     openapi: async () => ({ openapi: '3.1.0' }),
     harnessInfo: async () => ({ version: '9.9.9' }),
-    projects: async () => [{ id: 'p1' }],
+    spaces: async () => [{ id: 's1' }],
     sessions: async (input) => {
       if (input) calls.push(input)
       return { data: [{ id: 's1' }], cursor: {} }
@@ -50,16 +50,16 @@ describe('Clara API MCP server', () => {
 
     const tools = await client.listTools()
     const names = tools.tools.map((tool) => tool.name)
-    expect(names).toContain('clara_projects_list')
+    expect(names).toContain('clara_spaces_list')
     expect(names).toContain('clara_sessions_list')
     expect(names).toContain('clara_messages_list')
     expect(names).toContain('clara_git_log')
     expect(names).not.toContain('clara_prompt')
     expect(names).not.toContain('clara_delete_session')
 
-    const projects = await client.callTool({ name: 'clara_projects_list', arguments: {} })
-    expect(projects.isError).toBeFalsy()
-    expect(projects.structuredContent).toEqual({ items: [{ id: 'p1' }] })
+    const spaces = await client.callTool({ name: 'clara_spaces_list', arguments: {} })
+    expect(spaces.isError).toBeFalsy()
+    expect(spaces.structuredContent).toEqual({ items: [{ id: 's1' }] })
 
     const sessions = await client.callTool({
       name: 'clara_sessions_list',

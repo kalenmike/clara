@@ -4,26 +4,29 @@ export function harnessKey(harnessID?: string): string {
 }
 
 export const queryKeys = {
-  projects: ['projects'] as const,
-  archivedProjects: ['projects', 'archived'] as const,
+  spaces: ['spaces'] as const,
+  archivedSpaces: ['spaces', 'archived'] as const,
   harnesses: ['harnesses'] as const,
-  projectAvailable: (harnessID?: string) => ['project-available', harnessKey(harnessID)] as const,
-  sessions: (projectID: string | null) => ['sessions', projectID ?? 'all'] as const,
+  spaceAvailable: (spaceID: string, harnessID?: string) =>
+    ['space-available', spaceID, harnessKey(harnessID)] as const,
+  sessions: (spaceID: string | null) => ['sessions', spaceID ?? 'all'] as const,
+  sessionsForProject: (spaceID: string | null, projectID: string | null) =>
+    ['sessions', spaceID ?? 'all', projectID ?? 'all'] as const,
   /**
    * Archived lists use their own root: chat activity, views, and metadata
    * invalidate the active list on every turn and must not refetch loaded
    * archived pages.
    */
   archivedSessionsRoot: ['archived-sessions'] as const,
-  archivedSessions: (projectID: string | null) =>
-    ['archived-sessions', projectID ?? 'all'] as const,
-  projectPresence: (projectID: string) => ['project-presence', projectID] as const,
-  projectStats: (projectID: string | null) =>
-    ['project-stats', projectID ?? 'all', 'project'] as const,
+  archivedSessions: (spaceID: string | null) => ['archived-sessions', spaceID ?? 'all'] as const,
+  archivedSessionsForProject: (spaceID: string | null, projectID: string | null) =>
+    ['archived-sessions', spaceID ?? 'all', projectID ?? 'all'] as const,
+  spacePresence: (spaceID: string) => ['space-presence', spaceID] as const,
+  spaceStats: (spaceID: string | null) => ['space-stats', spaceID ?? 'all', 'space'] as const,
   activeSessions: ['sessions', 'active'] as const,
   activitySessions: ['activity', 'sessions'] as const,
-  activityProjectSessions: (projectID: string | null) =>
-    ['activity', 'sessions', projectID ?? 'all'] as const,
+  activitySpaceSessions: (spaceID: string | null) =>
+    ['activity', 'sessions', spaceID ?? 'all'] as const,
   session: (sessionID: string) => ['session', sessionID] as const,
   messages: (sessionID: string) => ['messages', sessionID] as const,
   sessionInbox: (sessionID: string) => ['session-inbox', sessionID] as const,

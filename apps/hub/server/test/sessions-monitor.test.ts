@@ -39,7 +39,7 @@ type SessionOptions = {
 function session(id: string, options: SessionOptions = {}): ClaraSession {
   return {
     id,
-    projectID: 'p_demo',
+    harnessProjectID: 'p_demo',
     cost: 0,
     tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
     time: {

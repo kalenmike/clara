@@ -14,20 +14,22 @@ import {
 
 const project = {
   id: 'p1',
+  spaceID: 's1',
+  canonical: '/repo/demo',
   name: 'Demo',
   time: { created: 1, updated: 2, active: 3 },
-  defaultWorkspaceID: 'w1',
-  workspaces: [
+  defaultLocationID: 'l1',
+  locations: [
     {
-      id: 'w1',
+      id: 'l1',
+      projectID: 'p1',
       harnessID: 'h1',
       harnessKind: 'opencode',
       harnessLabel: 'OpenCode',
       online: true,
-      active: true,
-      directory: '/workspace/demo',
-      canonical: '/workspace/demo',
-      projectIDs: ['hp1'],
+      directory: '/repo/demo',
+      canonical: '/repo/demo',
+      harnessProjectIDs: ['hp1'],
       linked: true,
     },
   ],
@@ -35,11 +37,13 @@ const project = {
 
 const session = {
   id: 's1',
+  spaceID: 's1',
   projectID: 'p1',
+  harnessProjectID: 'hp1',
   cost: 0,
   tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
   time: { created: 1, updated: 2 },
-  location: { directory: '/workspace/demo' },
+  location: { directory: '/repo/demo' },
 }
 
 describe('api contract', () => {
@@ -47,7 +51,7 @@ describe('api contract', () => {
     expect(claraProjectSchema.safeParse(project).success).toBe(true)
     expect(claraSessionSchema.safeParse(session).success).toBe(true)
     expect(
-      claraSessionSchema.safeParse({ ...session, harnessID: 'h1', workspaceID: 'w1' }).success
+      claraSessionSchema.safeParse({ ...session, harnessID: 'h1', projectID: 'p1' }).success
     ).toBe(true)
   })
 

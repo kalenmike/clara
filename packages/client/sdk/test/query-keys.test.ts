@@ -1,21 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { harnessKey, queryKeys } from '../src/query-keys.ts'
 
-describe('queryKeys project aggregates', () => {
+describe('queryKeys space aggregates', () => {
   it('keeps presence and stats out of the session-list prefix', () => {
-    expect(queryKeys.projectPresence('project')[0]).not.toBe('sessions')
-    expect(queryKeys.projectStats('project')[0]).not.toBe('sessions')
+    expect(queryKeys.spacePresence('space')[0]).not.toBe('sessions')
+    expect(queryKeys.spaceStats('space')[0]).not.toBe('sessions')
   })
 })
 
 describe('queryKeys session lists', () => {
   it('keeps archived lists out of the active session prefix', () => {
-    expect(queryKeys.archivedSessions('project')).toEqual(['archived-sessions', 'project'])
+    expect(queryKeys.archivedSessions('space')).toEqual(['archived-sessions', 'space'])
     expect(queryKeys.archivedSessions(null)).toEqual(['archived-sessions', 'all'])
-    expect(queryKeys.archivedSessions('project')[0]).not.toBe('sessions')
-    expect(queryKeys.archivedSessions('project').slice(0, 1)).toEqual(
-      queryKeys.archivedSessionsRoot
-    )
+    expect(queryKeys.archivedSessions('space')[0]).not.toBe('sessions')
+    expect(queryKeys.archivedSessions('space').slice(0, 1)).toEqual(queryKeys.archivedSessionsRoot)
   })
 })
 
