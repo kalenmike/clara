@@ -30,18 +30,20 @@ export function questionEvent(tool: ClaraSessionMessageAssistantTool): SystemEve
   const answered = answers.filter((answer) => answer.length > 0).length
   const dismissed = state.status === 'error'
   const label = dismissed
-    ? 'Question dismissed'
+    ? 'Question dismissed.'
     : answered === 0
-      ? 'Question unanswered'
+      ? 'Question unanswered.'
       : answered === 1
-        ? 'Answered 1 question'
-        : `Answered ${answered} questions`
+        ? 'Answered 1 question.'
+        : `Answered ${answered} questions.`
 
   return {
     id: `question:${tool.id}`,
     kind: dismissed ? 'question-dismissed' : 'question-answer',
     title: 'Questions',
     message: label,
+    preview: label,
+    actor: 'user',
     detail: questionDetail(questions, answers),
     time: tool.time.completed ?? tool.time.created,
   }
