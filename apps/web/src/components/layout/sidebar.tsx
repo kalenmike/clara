@@ -72,6 +72,7 @@ import {
 import type { SessionBatchAction } from '@/features/sessions/session-menu'
 import { resolveSessionStatus } from '@/features/sessions/session-status'
 import {
+  mergeSelectionAfterDelete,
   pruneSelection,
   selectRange,
   type SelectionState,
@@ -79,6 +80,7 @@ import {
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
 import { isSubagentSession } from '@/features/sessions/session-subagents'
 import { isSessionUnread } from '@/features/sessions/session-unread'
+import { useDeleteSessions } from '@/features/sessions/use-delete-sessions'
 import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
 import {
   useActiveSessions,
@@ -111,6 +113,22 @@ type SidebarSectionView = {
   sessions: ClaraSession[]
   /** Older rows are available from the next cursor page. */
   hasMore?: boolean
+}
+
+type FocusIntent =
+  | { kind: 'dismiss' }
+  | { kind: 'deleted'; ids: ReadonlySet<string> }
+  | { kind: 'acted'; ids: ReadonlySet<string> }
+  | { kind: 'failure'; failed: ReadonlySet<string> }
+
+function showSessionActionOutcome(outcome: SessionActionOutcomeCopy): void {
+  if (outcome.tone === 'success') {
+    toast.success(outcome.title)
+  } else if (outcome.description) {
+    toast.error(outcome.title, { description: outcome.description })
+  } else {
+    toast.error(outcome.title)
+  }
 }
 
 export function Sidebar() {
@@ -192,14 +210,9 @@ export function SidebarContent({
   const focusBeforeDialogRef = useRef<HTMLElement | null>(null)
   const beforeOrderRef = useRef<string[]>([])
   const pendingOutcomeRef = useRef<SessionActionOutcomeCopy | null>(null)
-  const pendingNavigationRef = useRef<string | null>(null)
-  const focusIntentRef = useRef<
-    | { kind: 'dismiss' }
-    | { kind: 'deleted'; ids: ReadonlySet<string> }
-    | { kind: 'acted'; ids: ReadonlySet<string> }
-    | { kind: 'failure'; failed: ReadonlySet<string> }
-  >({ kind: 'dismiss' })
+  const focusIntentRef = useRef<FocusIntent>({ kind: 'dismiss' })
   const batch = useSessionAction()
+  const deleteBatch = useDeleteSessions()
   const searching = search.trim().length > 0
 
   const projectOptions = projects
@@ -482,7 +495,6 @@ export function SidebarContent({
       focusIntentRef.current = { kind: 'dismiss' }
       beforeOrderRef.current = projectOrderedIDsRef.current
       pendingOutcomeRef.current = null
-      pendingNavigationRef.current = null
       const active = document.activeElement
       focusBeforeDialogRef.current = focusTarget ?? (active instanceof HTMLElement ? active : null)
       setAction(nextAction)
@@ -518,10 +530,119 @@ export function SidebarContent({
     setDialogOpen(false)
   }, [])
 
+  const restoreFocus = useCallback((intent: FocusIntent) => {
+    if (intent.kind === 'deleted') {
+      const target = resolveDeleteFocusTarget(
+        beforeOrderRef.current,
+        renderedIDsRef.current,
+        intent.ids
+      )
+      const row = target ? rowRefs.current.get(target) : undefined
+      if (row) {
+        row.focus()
+        return
+      }
+      searchInputRef.current?.focus()
+      return
+    }
+
+    if (intent.kind === 'acted') {
+      for (const id of projectOrderedIDsRef.current) {
+        if (!intent.ids.has(id)) continue
+        const row = rowRefs.current.get(id)
+        if (row) {
+          row.focus()
+          return
+        }
+      }
+    }
+
+    if (intent.kind === 'failure') {
+      const failed = intent.failed
+      for (const id of projectOrderedIDsRef.current) {
+        if (!failed.has(id)) continue
+        const row = rowRefs.current.get(id)
+        if (row) {
+          row.focus()
+          return
+        }
+      }
+      searchInputRef.current?.focus()
+      return
+    }
+
+    const previous = focusBeforeDialogRef.current
+    if (
+      previous?.isConnected &&
+      previous instanceof HTMLElement &&
+      previous.dataset.sidebarSessionId
+    ) {
+      previous.focus()
+      return
+    }
+
+    for (const id of projectOrderedIDsRef.current) {
+      if (!selectionRef.current.selectedIDs.has(id)) continue
+      const row = rowRefs.current.get(id)
+      if (row) {
+        row.focus()
+        return
+      }
+    }
+
+    searchInputRef.current?.focus()
+  }, [])
+
   const confirmAction = useCallback(() => {
     const targets = snapshot
     const nextAction = action
-    if (targets.length === 0 || batch.isPending) return
+    if (targets.length === 0) return
+    if (nextAction !== 'delete' && batch.isPending) return
+
+    if (nextAction === 'delete') {
+      setDialogOpen(false)
+      deleteBatch.mutate(targets, {
+        onSuccess: (result) => {
+          const outcome = describeSessionActionOutcome(
+            'delete',
+            { completed: result.deleted, failed: result.failed },
+            { lowerSingular, lowerPlural }
+          )
+          if (outcome) showSessionActionOutcome(outcome)
+
+          const completedIDs = new Set(result.deleted)
+          const failedIDs = new Set(result.failed.map((item) => item.session.id))
+          const firstFailed =
+            projectOrderedIDs.find((id) => failedIDs.has(id)) ??
+            result.failed[0]?.session.id ??
+            null
+
+          setSelection((current) =>
+            mergeSelectionAfterDelete(current, completedIDs, failedIDs, firstFailed)
+          )
+
+          const projectID = params.projectId ?? selectedProject?.id ?? targets[0]?.projectID
+          if (params.sessionId && completedIDs.has(params.sessionId)) {
+            navigate(projectHomeOrChatPath(projectID))
+          }
+
+          const intent: FocusIntent =
+            failedIDs.size > 0
+              ? { kind: 'failure', failed: failedIDs }
+              : { kind: 'deleted', ids: completedIDs }
+
+          requestAnimationFrame(() => {
+            if (document.querySelector('[data-slot="dialog-content"]')) return
+            restoreFocus(intent)
+          })
+        },
+        onError: () => {
+          const noun = targets.length === 1 ? lowerSingular : lowerPlural
+          toast.error(`Could not delete ${targets.length} ${noun}`)
+        },
+      })
+      return
+    }
 
     batch.mutate(
       { action: nextAction, sessions: targets },
@@ -542,10 +663,7 @@ export function SidebarContent({
           pendingOutcomeRef.current = outcome
 
           if (outcome.tone === 'success') {
-            focusIntentRef.current =
-              nextAction === 'delete'
-                ? { kind: 'deleted', ids: new Set(result.completed) }
-                : { kind: 'acted', ids: new Set(result.completed) }
+            focusIntentRef.current = { kind: 'acted', ids: new Set(result.completed) }
             setSelection({ anchorID: null, selectedIDs: new Set() })
           } else {
             const firstFailed =
@@ -557,15 +675,6 @@ export function SidebarContent({
             setSelection({ anchorID: firstFailed, selectedIDs: failedIDs })
           }
 
-          const projectID = params.projectId ?? selectedProject?.id ?? targets[0]?.projectID
-          if (
-            nextAction === 'delete' &&
-            params.sessionId &&
-            result.completed.includes(params.sessionId)
-          ) {
-            pendingNavigationRef.current = projectHomeOrChatPath(projectID)
-          }
-
           setDialogOpen(false)
         },
         onError: () => {
@@ -575,7 +684,6 @@ export function SidebarContent({
             tone: 'error',
             title: `Could not ${sessionActionVerb(nextAction)} ${targets.length} ${noun}`,
           }
-          pendingNavigationRef.current = null
           setDialogOpen(false)
         },
       }
@@ -583,11 +691,14 @@ export function SidebarContent({
   }, [
     action,
     batch,
+    deleteBatch,
     lowerPlural,
     lowerSingular,
+    navigate,
     params.projectId,
     params.sessionId,
     projectOrderedIDs,
+    restoreFocus,
     selectedProject?.id,
     snapshot,
   ])
@@ -597,84 +708,14 @@ export function SidebarContent({
       event.preventDefault()
       const intent = focusIntentRef.current
       const outcome = pendingOutcomeRef.current
-      const navigation = pendingNavigationRef.current
       pendingOutcomeRef.current = null
-      pendingNavigationRef.current = null
 
       requestAnimationFrame(() => {
-        if (outcome?.tone === 'success') {
-          toast.success(outcome.title)
-        } else if (outcome?.description) {
-          toast.error(outcome.title, { description: outcome.description })
-        } else if (outcome) {
-          toast.error(outcome.title)
-        }
-
-        if (navigation) navigate(navigation)
-
-        if (intent.kind === 'deleted') {
-          const target = resolveDeleteFocusTarget(
-            beforeOrderRef.current,
-            renderedIDsRef.current,
-            intent.ids
-          )
-          const row = target ? rowRefs.current.get(target) : undefined
-          if (row) {
-            row.focus()
-            return
-          }
-          searchInputRef.current?.focus()
-          return
-        }
-
-        if (intent.kind === 'acted') {
-          for (const id of projectOrderedIDsRef.current) {
-            if (!intent.ids.has(id)) continue
-            const row = rowRefs.current.get(id)
-            if (row) {
-              row.focus()
-              return
-            }
-          }
-        }
-
-        if (intent.kind === 'failure') {
-          const failed = intent.failed
-          for (const id of projectOrderedIDsRef.current) {
-            if (!failed.has(id)) continue
-            const row = rowRefs.current.get(id)
-            if (row) {
-              row.focus()
-              return
-            }
-          }
-          searchInputRef.current?.focus()
-          return
-        }
-
-        const previous = focusBeforeDialogRef.current
-        if (
-          previous?.isConnected &&
-          previous instanceof HTMLElement &&
-          previous.dataset.sidebarSessionId
-        ) {
-          previous.focus()
-          return
-        }
-
-        for (const id of projectOrderedIDsRef.current) {
-          if (!selectionRef.current.selectedIDs.has(id)) continue
-          const row = rowRefs.current.get(id)
-          if (row) {
-            row.focus()
-            return
-          }
-        }
-
-        searchInputRef.current?.focus()
+        if (outcome) showSessionActionOutcome(outcome)
+        restoreFocus(intent)
       })
     },
-    [navigate]
+    [restoreFocus]
   )
 
   useEffect(() => {
@@ -706,7 +747,7 @@ export function SidebarContent({
       if (event.repeat) return
       if (event.isComposing || event.keyCode === 229) return
       if (isTextEntryTarget(event.target)) return
-      if (dialogOpen || batch.isPending) return
+      if (dialogOpen) return
 
       const wide = window.matchMedia('(min-width: 768px)').matches
       if (scope === 'sidebar' && !wide) return
@@ -728,7 +769,7 @@ export function SidebarContent({
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [batch.isPending, dialogOpen, openDeleteConfirm, scope, selection.selectedIDs.size])
+  }, [dialogOpen, openDeleteConfirm, scope, selection.selectedIDs.size])
 
   const selectProject = (projectID: string) => {
     saveLastProject(projectID)
@@ -1088,7 +1129,7 @@ export function SidebarContent({
         action={action}
         open={dialogOpen}
         sessions={snapshot}
-        pending={batch.isPending}
+        pending={action === 'delete' ? false : batch.isPending}
         onOpenChange={(open) => {
           if (!open) closeDialog()
         }}
