@@ -5,6 +5,9 @@ import {
   isSubagentSession,
   runningSubagentParentIDs,
   runningSubagents,
+  sessionAgents,
+  sessionDelegation,
+  sessionRows,
   subagentSessions,
 } from './session-subagents'
 
@@ -58,6 +61,91 @@ describe('isSubagentSession', () => {
       isSubagentSession(session('child', { parentID: 'parent', agent: 'explore' }), undefined)
     ).toBe(false)
     expect(isSubagentSession(session('child', { parentID: 'parent' }), AGENTS)).toBe(false)
+  })
+})
+
+describe('sessionDelegation', () => {
+  it('marks a child unknown until its catalog loads', () => {
+    expect(
+      sessionDelegation(session('child', { parentID: 'parent', agent: 'explore' }), undefined)
+    ).toBe('unknown')
+  })
+
+  it('classifies a loaded child by its agent mode', () => {
+    expect(
+      sessionDelegation(session('child', { parentID: 'parent', agent: 'explore' }), AGENTS)
+    ).toBe('subagent')
+    expect(
+      sessionDelegation(session('child', { parentID: 'parent', agent: 'build' }), AGENTS)
+    ).toBe('primary')
+  })
+
+  it('keeps top-level, forked, and agentless children primary', () => {
+    expect(sessionDelegation(session('root', { agent: 'explore' }), undefined)).toBe('primary')
+    expect(
+      sessionDelegation(
+        session('fork', {
+          parentID: 'parent',
+          agent: 'explore',
+          fork: { sessionID: 'parent', boundary: { type: 'before', messageID: 'm1' } },
+        }),
+        undefined
+      )
+    ).toBe('primary')
+    expect(sessionDelegation(session('child', { parentID: 'parent' }), undefined)).toBe('primary')
+  })
+})
+
+describe('sessionAgents', () => {
+  const child = {
+    ...session('child', { parentID: 'parent', agent: 'explore' }),
+    harnessID: 'h1',
+  }
+
+  it('leaves a child open until the catalog settles', () => {
+    expect(sessionAgents(child, { data: undefined, isPending: true })).toBeUndefined()
+    expect(sessionAgents(child, undefined)).toBeUndefined()
+  })
+
+  it('fails open after an error so real children stay visible', () => {
+    expect(sessionAgents(child, { data: undefined, isPending: false })).toEqual([])
+  })
+
+  it('returns the loaded catalog', () => {
+    expect(sessionAgents(child, { data: AGENTS, isPending: false })).toEqual(AGENTS)
+  })
+
+  it('skips the lookup for top-level and agentless sessions', () => {
+    expect(sessionAgents(session('root', { agent: 'explore' }), undefined)).toEqual([])
+    expect(sessionAgents({ ...child, agent: undefined }, undefined)).toEqual([])
+    expect(sessionAgents({ ...child, harnessID: undefined }, undefined)).toEqual([])
+  })
+})
+
+describe('sessionRows', () => {
+  const delegated = session('delegated', { parentID: 'parent', agent: 'explore' })
+  const primaryChild = session('primary-child', { parentID: 'parent', agent: 'build' })
+  const primary = session('primary', { agent: 'build' })
+
+  it('hides an undecided child and reports the catalog as pending', () => {
+    const rows = sessionRows([primary, delegated], () => undefined)
+
+    expect(rows.primary.map((item) => item.id)).toEqual(['primary'])
+    expect(rows.pending).toBe(true)
+  })
+
+  it('keeps a primary child once the catalog settles', () => {
+    const rows = sessionRows([primary, primaryChild, delegated], () => AGENTS)
+
+    expect(rows.primary.map((item) => item.id)).toEqual(['primary', 'primary-child'])
+    expect(rows.pending).toBe(false)
+  })
+
+  it('excludes a delegated child once the catalog settles', () => {
+    const rows = sessionRows([primary, delegated], () => AGENTS)
+
+    expect(rows.primary.map((item) => item.id)).toEqual(['primary'])
+    expect(rows.pending).toBe(false)
   })
 })
 
