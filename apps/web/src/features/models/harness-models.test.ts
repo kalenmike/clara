@@ -5,6 +5,7 @@ import {
   harnessConnectionsForWorkspaces,
   harnessKindOptions,
   harnessModelSearchValue,
+  modelDisplayName,
 } from './harness-models'
 import type { HiddenModelsState } from './visibility'
 
@@ -171,6 +172,22 @@ describe('harnessModelSearchValue', () => {
     expect(value).toContain('anthropic')
     expect(value).toContain('claude')
     expect(value).toContain('build-box')
+  })
+})
+
+describe('modelDisplayName', () => {
+  const models = [
+    model({ id: 'openai/gpt-5', modelID: 'gpt-5', providerID: 'openai', name: 'GPT-5' }),
+  ]
+
+  it('returns the catalog name for the provider and model id', () => {
+    expect(modelDisplayName(models, { id: 'gpt-5', providerID: 'openai' })).toBe('GPT-5')
+  })
+
+  it('falls back to the model id when the catalog is missing or has no match', () => {
+    expect(modelDisplayName(undefined, { id: 'gpt-5', providerID: 'openai' })).toBe('gpt-5')
+    expect(modelDisplayName(models, { id: 'missing', providerID: 'openai' })).toBe('missing')
+    expect(modelDisplayName(models, { id: 'gpt-5', providerID: 'other' })).toBe('gpt-5')
   })
 })
 
