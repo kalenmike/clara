@@ -102,7 +102,8 @@ squeezing the others; when the list is taller than the window, one scrollbar
 moves through all five. When Inbox is empty, it says **Nothing to review** and
 hides its count.
 Each row ends its title line with one status mark that says why it needs you, or
-why it is quiet; [Concepts](concepts.md) explains the colors.
+why it is quiet; [Concepts](concepts.md) explains the colors. An Inbox row keeps
+its hue and pulses while its delegated sub-agents are still running.
 
 Delegated sub-agent runs do not appear as separate mailbox rows. Open the thread
 that started them to see its **Sub-agents** dock in the right panel.

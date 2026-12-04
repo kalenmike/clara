@@ -76,8 +76,8 @@ walks a person through what needs them. A session is a **Brief** by default.
 8. Every row ends its title line with one status mark. Violet pulses for a blocked
    run, red marks a failed latest run, blue a finished Plan awaiting Steer or
    Build, amber an idle reply, green a live run, and grey quiet or snoozed work.
-   Filled means unread and a hollow ring means seen, for every state; blocked and
-   running marks also pulse. The line below the title shows only the update time.
+   Filled means unread and a hollow ring means seen, for every state; blocked,
+   running, and sub-agent-backed marks pulse in their hue. The line below shows the update time.
    Hovering on a pointer device previews harness, provider, model, agent or
    variant, branch, worktree folder, cost, and an archive or reopen shortcut.
 9. In Clara Desktop, right-clicking a row opens Clara's own menu: **Mark as
