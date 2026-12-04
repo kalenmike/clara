@@ -240,10 +240,10 @@ export function SpaceSettingsFields({ space }: { space: ClaraSpace }) {
 
         <form onSubmit={saveCommand} className="space-y-2">
           <div className="space-y-1">
-            <Label htmlFor={commandID}>Project startup script</Label>
+            <Label htmlFor={commandID}>Space startup script</Label>
             <p id={commandHintID} className="text-xs text-muted-foreground">
-              Runs after the harness creates a new worktree for a project. Clara does not create
-              worktrees today.
+              Runs after the harness creates a new worktree for a Location in this Space. Clara does
+              not create worktrees today.
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
