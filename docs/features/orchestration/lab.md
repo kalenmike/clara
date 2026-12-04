@@ -33,7 +33,11 @@ It is for people writing custom pipelines, not an end-user surface.
    through one current-step card at a time, typing a result and choosing
    **Complete and continue**, or **Choose route** for a router.
 5. Open **Runs** to observe owned runs: the selected run draws its pinned compiled
-   pipeline as the same node graph as Review, with per-node status icons and a bottom Detail panel; the run list, alerts, events, and controls stay here.
+   pipeline as the same node graph as Review, with per-node status icons. Route
+   and failure branches appear only once the run reaches them, so a pending
+   router renders no targets and a decided router shows only the chosen path. A
+   full-width Detail panel stays pinned below the scrolling run content; the run
+   list, alerts, events, and controls stay here.
 6. Open **Console** to call the engine's MCP tools through a schema-driven form,
    or run `clara-dev status lab --check` from a checkout in CI to compile a
    target and fail on errors.
@@ -82,7 +86,9 @@ std/default bundle by hash from `GET /v1/packages/assets` and resolves the same 
 5. **Runs is observation-only.** Starting, pausing, pulling, completing, routing,
    and spawning live in the Review Debug dock; the selected run draws its pinned
    snapshot as a node graph with prompt, result, inputs, policy, and usage in its
-   bottom panel. Debug runs carry `origin_harness: "clara-lab"` and stay hidden
+   pinned bottom panel. The graph narrows each router and failure decision to the
+   branch the run actually executed, and leaves branches hidden until their
+   steps exist. Debug runs carry `origin_harness: "clara-lab"` and stay hidden
    behind **Show debug runs**; **Cancel run** and **Kill all runs** sit on the run header.
 
 ## Edge cases
