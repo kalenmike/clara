@@ -32,8 +32,8 @@ It is for people writing custom pipelines, not an end-user surface.
 4. Press **Run this pipeline** to open the Debug dock. Start a run there and step
    through one current-step card at a time, typing a result and choosing
    **Complete and continue**, or **Choose route** for a router.
-5. Open **Runs** to observe owned runs, read events, inspect prompts, results,
-   inputs, policy, step errors, and the engine/worker workspaces; start nothing.
+5. Open **Runs** to observe owned runs: the selected run draws its pinned compiled
+   pipeline as the same node graph as Review, with per-node status icons and a bottom Detail panel; the run list, alerts, events, and controls stay here.
 6. Open **Console** to call the engine's MCP tools through a schema-driven form,
    or run `clara-dev status lab --check` from a checkout in CI to compile a
    target and fail on errors.
@@ -59,8 +59,7 @@ The lab has three parts, and only the first is a window:
    hub is remote. Keep the service on a private network or loopback.
 
 The preview uses the engine's own standard packages: the lab caches the exact
-std/default bundle by hash from `GET /v1/packages/assets` and resolves the same
-config order (explicit, workspace `orchestration/index.yml`, bundled).
+std/default bundle by hash from `GET /v1/packages/assets` and resolves the same config order (explicit, workspace `orchestration/index.yml`, bundled).
 
 ## Core business rules
 
@@ -81,9 +80,10 @@ config order (explicit, workspace `orchestration/index.yml`, bundled).
    never writes YAML, Markdown, or prompts, never publishes packages to the
    engine, and reloads when its files change.
 5. **Runs is observation-only.** Starting, pausing, pulling, completing, routing,
-   and spawning live in the Review Debug dock. Debug runs carry
-   `origin_harness: "clara-lab"` and are hidden behind a persisted **Show debug
-   runs** toggle; **Cancel run** and **Kill all runs** sit on the run header.
+   and spawning live in the Review Debug dock; the selected run draws its pinned
+   snapshot as a node graph with prompt, result, inputs, policy, and usage in its
+   bottom panel. Debug runs carry `origin_harness: "clara-lab"` and stay hidden
+   behind **Show debug runs**; **Cancel run** and **Kill all runs** sit on the run header.
 
 ## Edge cases
 
@@ -137,9 +137,9 @@ config order (explicit, workspace `orchestration/index.yml`, bundled).
   `CLARA_ENGINE_TOKEN_FILE`, `CLARA_ENGINE_WORKSPACE`, `CLARA_ENGINE_CONFIG`.
 - Hub environment: `CLARA_LAB_URL` and `CLARA_LAB_TOKEN` (must match).
 - Service routes: `GET /api/health`, `GET /api/state`, `GET /api/stream`,
-  `POST /api/preview`, `POST /api/preflight`, `POST /api/diff`,
-  `POST /api/tools/:name`, `GET /api/runs`, `POST /api/runs/cancel-all`,
-  `GET /api/inbox`, `GET /api/source`, `POST /api/heartbeat`.
+  `POST /api/preview`, `POST /api/preflight`, `POST /api/diff`, `GET /api/runs`,
+  `GET /api/runs/:id/snapshot`, `POST /api/runs/cancel-all`, `GET /api/inbox`,
+  `GET /api/source`, `POST /api/heartbeat`.
 - Assets: `GET /v1/packages/assets` returns `{ hash, version, files }`; the lab
   caches it under `CLARA_CACHE_DIR/lab/assets/<hash>`.
 - Packages: UI `@clara/lab`, service `@clara/lab-server`, preview SDK
