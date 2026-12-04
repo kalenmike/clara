@@ -5,6 +5,7 @@ import { PairTerminal } from '@/components/chat/pair-terminal'
 import { FilesPanel, type FilesView } from '@/components/layout/files-panel'
 import { SessionInfoPanel, type SessionHarnessInfo } from '@/components/layout/session-info-panel'
 import { SessionPlanDock } from '@/components/layout/session-plan-dock'
+import { SubagentDock } from '@/components/layout/subagent-dock'
 import { Button } from '@clara/ui/components/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import type { ChatSnapshot } from '@clara/sdk'
@@ -154,6 +155,7 @@ export function SidePanel({
           />
         </TabsContent>
       </Tabs>
+      <SubagentDock session={session} projectID={projectID} />
       <SessionPlanDock
         session={session}
         messages={messages}
