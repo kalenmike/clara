@@ -52,6 +52,26 @@ export function sessionRows(
 }
 
 /**
+ * Whether the mailbox replaces the whole list with placeholders. Pending
+ * lookups only block the list before any session has passed the gate; once a
+ * row is known, it keeps rendering while newer children and their mailbox
+ * signals settle.
+ */
+export function sessionListPending({
+  sessionsLoading,
+  rowCount,
+  delegationPending,
+  mailboxPending,
+}: {
+  sessionsLoading: boolean
+  rowCount: number
+  delegationPending: boolean
+  mailboxPending: boolean
+}): boolean {
+  return sessionsLoading || (rowCount === 0 && (delegationPending || mailboxPending))
+}
+
+/**
  * Parent sessions with a delegated child run still active. Sub-agent rows stay
  * out of the mailbox, so the parent keeps its Inbox mark and only adds the
  * live pulse.
