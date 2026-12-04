@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Sparkles,
   Terminal,
+  Undo2,
 } from 'lucide-react'
 import type {
   ClaraModelRef,
@@ -18,6 +19,7 @@ import type {
 } from '@clara/api-contract'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Badge } from '@clara/ui/components/badge'
+import { Button } from '@clara/ui/components/button'
 import {
   Collapsible,
   CollapsibleContent,
@@ -31,6 +33,7 @@ import { ToolCard } from '@/components/chat/tool-card'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import { firstLine } from '@/features/chat/message-preview'
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
+import { useUndoWindow } from '@/features/chat/undo-window'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { formatUsageSummary, type UsageSummary } from '@/features/chat/usage-summary'
 import type { DisplayCost } from '@/features/cost/estimate'
@@ -47,6 +50,8 @@ export function MessageItem({
   collapsed = false,
   actions,
   onToggle,
+  onUndo,
+  undoPending = false,
   modelName,
 }: {
   message: ClaraSessionMessage
@@ -59,6 +64,9 @@ export function MessageItem({
   collapsed?: boolean
   actions?: MessageItemActions
   onToggle?: () => void
+  /** Take a just-sent prompt back. Only the newest prompt receives this. */
+  onUndo?: () => void
+  undoPending?: boolean
   /** Resolve a message's model reference to its catalog display name. */
   modelName?: (model: ClaraModelRef) => string
 }) {
@@ -71,6 +79,8 @@ export function MessageItem({
           collapsed={collapsed}
           actions={actions}
           onToggle={onToggle}
+          onUndo={onUndo}
+          undoPending={undoPending}
         />
       )
     case 'assistant':
@@ -154,19 +164,41 @@ function UserMessage({
   collapsed,
   actions,
   onToggle,
+  onUndo,
+  undoPending,
 }: {
   message: Extract<ClaraSessionMessage, { type: 'user' }>
   pending: boolean
   collapsed: boolean
   actions?: MessageItemActions
   onToggle?: () => void
+  onUndo?: () => void
+  undoPending: boolean
 }) {
   const automation = isSyntheticMessage(message)
+  const undoWindowOpen = useUndoWindow(message.time.created, Boolean(onUndo))
+  const showUndo = Boolean(onUndo) && !automation && undoWindowOpen
 
   return (
     <MessageRow
       avatar={<MessageAvatar role={automation ? 'automation' : 'user'} />}
       sender={automation ? 'Automation' : 'You'}
+      senderAction={
+        showUndo ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="h-5 gap-1 px-1.5 text-[10px] font-medium text-muted-foreground"
+            onClick={onUndo}
+            disabled={undoPending}
+            title="Undo sending this message"
+          >
+            <Undo2 className="size-3" />
+            Undo
+          </Button>
+        ) : undefined
+      }
       timestamp={message.time.created}
       pending={pending}
       collapsed={collapsed}

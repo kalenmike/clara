@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from 'react'
 import { useMatches } from 'react-router'
-import type { ClaraSessionInboxUser } from '@clara/api-contract'
 import {
   COMPOSER_LAYOUT_DEFAULT,
   expandComposer,
@@ -74,8 +73,6 @@ type BeginEditOptions = {
 type SentSignal = {
   sessionID: string
   nonce: number
-  /** The accepted prompt, when the send was a plain message that can be undone. */
-  item?: ClaraSessionInboxUser
 }
 
 type ComposerContextValue = {
@@ -108,7 +105,7 @@ type ComposerContextValue = {
   consumeHandoff: () => void
   setDraft: (sessionID: string, draft: ComposerDraft) => void
   draftState: (sessionID: string | undefined) => boolean | undefined
-  notifySent: (sessionID: string, item?: ClaraSessionInboxUser) => void
+  notifySent: (sessionID: string) => void
 }
 
 const ComposerContext = createContext<ComposerContextValue | null>(null)
@@ -373,10 +370,10 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
   )
 
   const notifySent = useCallback(
-    (sessionID: string, item?: ClaraSessionInboxUser) => {
+    (sessionID: string) => {
       if (route?.sessionID !== sessionID) return
       sentSeq.current += 1
-      setLastSent({ sessionID, nonce: sentSeq.current, ...(item ? { item } : {}) })
+      setLastSent({ sessionID, nonce: sentSeq.current })
     },
     [route?.sessionID]
   )

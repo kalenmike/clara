@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ClaraProjectLocation, ClaraSession, ClaraSessionInboxUser } from '@clara/api-contract'
+import type { ClaraProjectLocation, ClaraSession } from '@clara/api-contract'
 import { Composer } from '@/components/chat/composer'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
 import { ComposerTabStrip } from '@/components/chat/composer-tab-strip'
@@ -175,13 +175,10 @@ function ConnectedComposer({
     [sessionID, setStagedVariant]
   )
 
-  const handleSent = useCallback(
-    (item?: ClaraSessionInboxUser) => {
-      notifySent(sessionID, item)
-      if (sessionID !== currentSessionID) closeTab(sessionID)
-    },
-    [closeTab, currentSessionID, notifySent, sessionID]
-  )
+  const handleSent = useCallback(() => {
+    notifySent(sessionID)
+    if (sessionID !== currentSessionID) closeTab(sessionID)
+  }, [closeTab, currentSessionID, notifySent, sessionID])
 
   const handleDone = useCallback(
     (doneSessionID: string) => {
