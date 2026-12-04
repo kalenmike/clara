@@ -4,6 +4,7 @@ import {
   UnsupportedPlatformError,
   type AdapterTarget,
 } from '@clara/adapter-artifact'
+import { HARNESS_PROTOCOL_VERSION, isHarnessProtocolOutdated } from '@clara/harness-protocol'
 import { AdapterRegistry, ADAPTER_KINDS } from '../adapters/registry.ts'
 import {
   adapterEnv,
@@ -125,6 +126,11 @@ export async function runAdapterList(args: readonly string[]): Promise<number> {
     renderTable(entries, [
       { header: 'KIND', value: (row) => row.kind },
       { header: 'VERSION', value: (row) => row.version },
+      {
+        header: 'PROTOCOL',
+        value: (row) =>
+          row.protocolVersion === undefined ? dim('unknown') : String(row.protocolVersion),
+      },
       { header: 'PLATFORM', value: (row) => row.platform },
       { header: 'CONTAINER', value: (row) => row.container?.name ?? '-' },
       { header: 'STATE', value: (row) => runtimeLabel(row.state) },
@@ -137,12 +143,25 @@ export async function runAdapterList(args: readonly string[]): Promise<number> {
   for (const entry of entries) {
     if (entry.lastError) console.log(warn(`${entry.kind}: ${entry.lastError}`))
   }
+  for (const entry of entries) {
+    if (!entry.outdated) continue
+    const reported = entry.protocolVersion === undefined ? 'unknown' : String(entry.protocolVersion)
+    console.log(
+      warn(
+        `${entry.kind}: adapter reports harness protocol ${reported}; Clara requires ${HARNESS_PROTOCOL_VERSION}. Run \`clara adapter upgrade ${entry.kind}\` to update it.`
+      )
+    )
+  }
   return 0
 }
 
 export type AdapterListEntry = AdapterInstallRecord & {
   state: AdapterRuntimeState
   live?: AdapterLiveState
+  /** The Clara Harness Protocol the adapter last reported in `state.json`. */
+  protocolVersion?: number
+  /** True when the adapter reports an older protocol than Clara's contract. */
+  outdated: boolean
 }
 
 /** Installed adapters plus their best-effort process state; reusable by `clara ps`. */
@@ -156,6 +175,7 @@ export function adapterListReport(
     const live = record.container
       ? readContainerLiveState(record.container, runDocker)
       : readAdapterLiveState(kind, paths)
+    const protocolVersion = live?.protocolVersion
     return [
       {
         ...record,
@@ -164,6 +184,8 @@ export function adapterListReport(
           ...(record.container ? { container: record.container.name } : {}),
         }),
         ...(live ? { live } : {}),
+        ...(protocolVersion !== undefined ? { protocolVersion } : {}),
+        outdated: live !== undefined && isHarnessProtocolOutdated(protocolVersion),
       },
     ]
   })
