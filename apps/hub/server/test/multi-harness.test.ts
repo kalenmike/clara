@@ -31,6 +31,7 @@ type MetadataCalls = {
   archived: Array<[string, string, boolean]>
   snoozed: Array<[string, string, boolean]>
   viewed: Array<[string, string, number | undefined]>
+  unread: Array<[string, string, boolean]>
   titles: Array<[string, string, string | undefined]>
 }
 
@@ -73,7 +74,7 @@ function fixture(options: FixtureOptions = {}): Fixture {
   const ids = options.connections ?? ['harness-a', 'harness-b']
   const offline = new Set(options.offline ?? [])
   const requests: RecordedRequest[] = []
-  const metadata: MetadataCalls = { archived: [], snoozed: [], viewed: [], titles: [] }
+  const metadata: MetadataCalls = { archived: [], snoozed: [], viewed: [], unread: [], titles: [] }
   const links = options.links ?? {}
   const sessions = options.sessions ?? {}
   const failing = new Set(
@@ -154,6 +155,8 @@ function fixture(options: FixtureOptions = {}): Fixture {
         metadata.snoozed.push([harnessID, sessionID, snoozed]),
       setViewed: (harnessID: string, sessionID: string, idle?: number) =>
         metadata.viewed.push([harnessID, sessionID, idle]),
+      setUnread: (harnessID: string, sessionID: string, unread: boolean) =>
+        metadata.unread.push([harnessID, sessionID, unread]),
       setTitle: (harnessID: string, sessionID: string, title: string | undefined) =>
         metadata.titles.push([harnessID, sessionID, title]),
     },
@@ -452,6 +455,41 @@ describe('multi-harness sessions and projects', () => {
     expect(fake.requests[0]?.harnessID).toBe('harness-b')
     expect(fake.metadata.titles).toEqual([['harness-b', 's-b', 'Renamed']])
     expect(fake.metadata.archived).toEqual([['harness-b', 's-b', true]])
+  })
+
+  it('keeps the unread marker in the hub instead of forwarding it', async () => {
+    const fake = fixture({ sessions: { 'harness-b:project-b': [session('s-b', 'project-b', 10)] } })
+    const api = createTestApi(fake.harness)
+
+    const response = await api.fetch(
+      request('/v1/sessions/s-b', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ unread: true }),
+      })
+    )
+    expect(response.status).toBe(204)
+    expect(fake.requests).toEqual([])
+    expect(fake.metadata.unread).toEqual([['harness-b', 's-b', true]])
+  })
+
+  it('marks a session unread while its harness is offline', async () => {
+    const fake = fixture({
+      offline: ['harness-b'],
+      sessions: { 'harness-b:project-b': [session('s-b', 'project-b', 10)] },
+    })
+    const api = createTestApi(fake.harness)
+
+    const response = await api.fetch(
+      request('/v1/sessions/s-b', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ unread: true }),
+      })
+    )
+    expect(response.status).toBe(204)
+    expect(fake.requests).toEqual([])
+    expect(fake.metadata.unread).toEqual([['harness-b', 's-b', true]])
   })
 
   it('forwards a numeric idle watermark and records it against the owning harness', async () => {

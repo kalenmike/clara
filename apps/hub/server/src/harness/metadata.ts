@@ -7,6 +7,7 @@ export type ClaraSessionState = {
   archivedAt?: number
   snoozedAt?: number
   viewedAt?: number
+  unreadAt?: number
   metadata: NonNullable<ClaraSession['metadata']>
 }
 
@@ -15,6 +16,7 @@ type SessionRow = {
   archived_at: number | null
   snoozed_at: number | null
   viewed_at: number | null
+  unread_at: number | null
   metadata_json: string
 }
 
@@ -53,7 +55,7 @@ export class HarnessMetadataStore {
   session(harnessId: string, sessionId: string): ClaraSessionState {
     const row = this.db
       .prepare(
-        `SELECT title_override, archived_at, snoozed_at, viewed_at, metadata_json
+        `SELECT title_override, archived_at, snoozed_at, viewed_at, unread_at, metadata_json
            FROM clara_sessions WHERE harness_id = ? AND session_id = ?`
       )
       .get(harnessId, sessionId) as SessionRow | undefined
@@ -63,6 +65,7 @@ export class HarnessMetadataStore {
       ...(row.archived_at !== null ? { archivedAt: row.archived_at } : {}),
       ...(row.snoozed_at !== null ? { snoozedAt: row.snoozed_at } : {}),
       ...(row.viewed_at !== null ? { viewedAt: row.viewed_at } : {}),
+      ...(row.unread_at !== null ? { unreadAt: row.unread_at } : {}),
       metadata: parseObject(row.metadata_json) as NonNullable<ClaraSession['metadata']>,
     }
   }
@@ -122,6 +125,7 @@ export class HarnessMetadataStore {
       ...session.time,
       ...(state.archivedAt !== undefined ? { archived: state.archivedAt } : {}),
       ...(viewed > 0 ? { viewed } : {}),
+      ...(state.unreadAt !== undefined ? { unread: state.unreadAt } : {}),
     }
     return {
       ...session,
@@ -170,9 +174,22 @@ export class HarnessMetadataStore {
            (harness_id, session_id, project_id, viewed_at, first_seen_at, last_seen_at)
          VALUES (?, ?, 'unknown', ?, ?, ?)
          ON CONFLICT(harness_id, session_id) DO UPDATE SET
-           viewed_at = MAX(COALESCE(clara_sessions.viewed_at, 0), excluded.viewed_at)`
+           viewed_at = MAX(COALESCE(clara_sessions.viewed_at, 0), excluded.viewed_at),
+           unread_at = NULL`
       )
       .run(harnessId, sessionId, viewedAt, Date.now(), Date.now())
+  }
+
+  /** Mark a session unread until the person opens it again. */
+  setUnread(harnessId: string, sessionId: string, unread: boolean): void {
+    this.db
+      .prepare(
+        `INSERT INTO clara_sessions
+           (harness_id, session_id, project_id, unread_at, first_seen_at, last_seen_at)
+         VALUES (?, ?, 'unknown', ?, ?, ?)
+         ON CONFLICT(harness_id, session_id) DO UPDATE SET unread_at = excluded.unread_at`
+      )
+      .run(harnessId, sessionId, unread ? Date.now() : null, Date.now(), Date.now())
   }
 
   setTitle(harnessId: string, sessionId: string, title: string | undefined): void {

@@ -191,6 +191,8 @@ export type ClaraSessionUpdateInput = {
   readonly metadata?: ClaraSessionMetadata
   readonly permissions?: readonly ClaraPermissionRule[]
   readonly archived?: boolean
+  /** Hub-owned marker; the adapter never receives it. */
+  readonly unread?: boolean
 }
 
 export type ClaraSessionForkInput = {
