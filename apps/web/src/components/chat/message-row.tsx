@@ -6,6 +6,8 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { MessageActions } from '@/components/chat/message-actions'
+import { HarnessIcon } from '@/components/harness/harness-icon'
+import { useHarnessKind } from '@/features/harness/harness-scope'
 import { formatDateTime, formatRelativeTime } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -138,6 +140,8 @@ export function MessageRow({
 }
 
 export function MessageAvatar({ role }: { role: 'user' | 'agent' | 'automation' | 'system' }) {
+  const harnessKind = useHarnessKind()
+
   return (
     <Avatar aria-hidden="true" className="size-9">
       <AvatarFallback
@@ -156,6 +160,8 @@ export function MessageAvatar({ role }: { role: 'user' | 'agent' | 'automation' 
           <Zap className="size-4" aria-hidden="true" />
         ) : role === 'system' ? (
           <Info className="size-4" aria-hidden="true" />
+        ) : harnessKind ? (
+          <HarnessIcon kind={harnessKind} className="size-5" />
         ) : (
           <Bot className="size-4" aria-hidden="true" />
         )}

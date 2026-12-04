@@ -18,8 +18,9 @@ its newest output, and stays where you leave it while you read. The fold control
 in the composer header collapses every message; once they are all collapsed it
 expands them again, and its icon shows which action comes next.
 
-The header shows the session title and session controls. The usage bar below it
-shows the active agent and the session's token, cost, and age totals.
+The header shows the session title and session controls. The agent's avatar is
+that harness's own mark, and the usage bar below the header shows the active
+agent plus the session's token, cost, and age totals.
 The arrows in the composer header, just left of the pin, step through messages;
 a press first brings the top of the message at the top edge into view, including
 the newest message when you are at the bottom. Double-press to jump to the
