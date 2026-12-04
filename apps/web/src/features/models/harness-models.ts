@@ -1,4 +1,9 @@
-import type { ClaraHarnessConnection, ClaraModel, ClaraProjectWorkspace } from '@clara/api-contract'
+import type {
+  ClaraHarnessConnection,
+  ClaraModel,
+  ClaraModelRef,
+  ClaraProjectWorkspace,
+} from '@clara/api-contract'
 import { HARNESS_KINDS, harnessHostSummary, type HarnessKind } from '@clara/shared-types'
 import {
   hiddenModelsFor,
@@ -76,6 +81,21 @@ export function harnessModelSearchValue(option: HarnessModelOption): string {
   ]
     .filter(Boolean)
     .join(' ')
+}
+
+/**
+ * A model's catalog name for a reference carried by a session or message.
+ * Falls back to the reference's own id while the catalog is loading or when the
+ * model is no longer listed.
+ */
+export function modelDisplayName(
+  models: readonly ClaraModel[] | undefined,
+  model: ClaraModelRef
+): string {
+  return (
+    models?.find((item) => item.providerID === model.providerID && item.modelID === model.id)
+      ?.name || model.id
+  )
 }
 
 export function buildHarnessModelOptions({
