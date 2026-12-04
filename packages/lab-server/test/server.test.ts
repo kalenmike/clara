@@ -158,6 +158,16 @@ describe('lab server', () => {
     expect(statusValue.steps.every((step) => !('prompt' in step))).toBe(true)
     expect(statusValue.stepCount).toBeGreaterThan(0)
 
+    const snapshot = await get(`/api/runs/${runID}/snapshot`)
+    expect(snapshot.response.status).toBe(200)
+    const snapshotValue = snapshot.value as { hash: string; root: { kind: string } }
+    expect(snapshotValue.root.kind).toBe('pipeline')
+    expect(snapshotValue.hash).toBe(statusValue.run.hash)
+
+    const missingSnapshot = await get('/api/runs/999999/snapshot')
+    expect(missingSnapshot.response.status).toBe(404)
+    expect(missingSnapshot.value).toMatchObject({ error: { code: 'run_missing' } })
+
     const scriptStep =
       statusValue.steps.find((step) => step.type === 'script') ?? statusValue.steps[0]
     const stepPath = String(scriptStep.path)
