@@ -8,7 +8,6 @@ import {
 } from '@clara/ui/components/collapsible'
 import { cn } from '@clara/ui/lib/utils'
 import { SubagentRow } from '@/components/sessions/subagent-row'
-import { useAgents } from '@/features/catalog/use-catalog'
 import { subagentSessions } from '@/features/sessions/session-subagents'
 import { useActiveSessions } from '@/features/sessions/use-sessions'
 import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
@@ -27,19 +26,13 @@ export function SubagentDock({
 }) {
   const [open, setOpen] = useState(true)
   const childrenQuery = useSubagentSessions(session?.id)
-  const agentsQuery = useAgents(session?.harnessID)
   const activeQuery = useActiveSessions()
 
   const children = useMemo(() => childrenQuery.data?.data ?? [], [childrenQuery.data])
-  const childrenPending = childrenQuery.isPending
-  const agentsPending = children.length > 0 && agentsQuery.isPending
-  const pending = childrenPending || agentsPending
-  const failed = childrenQuery.isError || (children.length > 0 && agentsQuery.isError)
+  const pending = childrenQuery.isPending
+  const failed = childrenQuery.isError
 
-  const subagents = useMemo(
-    () => subagentSessions(children, agentsQuery.data),
-    [agentsQuery.data, children]
-  )
+  const subagents = useMemo(() => subagentSessions(children), [children])
   const ordered = useMemo(
     () => [...subagents].sort((a, b) => b.time.updated - a.time.updated),
     [subagents]
@@ -73,10 +66,7 @@ export function SubagentDock({
                 <button
                   type="button"
                   className="underline"
-                  onClick={() => {
-                    void childrenQuery.refetch()
-                    void agentsQuery.refetch()
-                  }}
+                  onClick={() => void childrenQuery.refetch()}
                 >
                   Retry
                 </button>

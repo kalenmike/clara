@@ -96,7 +96,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         }
         if (disposed || isArchivedSession(session) || isSnoozedSession(session)) return
         if (orchestratorMode && isAutomationSession(session)) return
-        if (await isSubagentRun(client, queryClient, session)) return
+        if (isSubagentRun(session)) return
         if (disposed) return
 
         const settings = readNotificationSettings()
