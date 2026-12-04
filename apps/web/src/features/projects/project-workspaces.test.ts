@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraProject, ClaraProjectWorkspace, ClaraSession } from '@clara/api-contract'
 import {
+  directoryDisplayName,
+  directoryMachineLabels,
   directoryStartableWorkspaces,
+  directoryVcsLabel,
   isWorkspaceStartable,
   preferredDirectoryWorkspace,
   projectSessionWorkspaces,
@@ -20,6 +23,7 @@ function makeWorkspace(input: {
   linked?: boolean
   label?: string
   directory?: string
+  vcs?: string
   harnessHost?: ClaraProjectWorkspace['harnessHost']
 }): ClaraProjectWorkspace {
   const directory = input.directory ?? `/work/${input.id}`
@@ -34,6 +38,7 @@ function makeWorkspace(input: {
     directory,
     canonical: directory,
     ...(input.label ? { label: input.label } : {}),
+    ...(input.vcs ? { vcs: input.vcs } : {}),
     projectIDs: [`harness-project-${input.id}`],
     linked: input.linked ?? true,
   }
@@ -405,5 +410,85 @@ describe('project helpers', () => {
 
     expect(labels.get('local')).toBe('OpenCode · build-box')
     expect(labels.get('remote')).toBe('OpenCode · prod · SSH')
+  })
+})
+
+describe('directory display helpers', () => {
+  it('uses the last path segment unless the workspace has a label', () => {
+    const [labeled] = uniqueWorkspaceDirectories([
+      makeWorkspace({
+        id: 'labeled',
+        harnessID: 'harness-a',
+        directory: '/work/client-app',
+        label: 'Client app',
+      }),
+    ])
+    const [unix] = uniqueWorkspaceDirectories([
+      makeWorkspace({ id: 'unix', harnessID: 'harness-a', directory: '/work/clara/' }),
+    ])
+    const [windows] = uniqueWorkspaceDirectories([
+      makeWorkspace({ id: 'windows', harnessID: 'harness-a', directory: 'C:\\work\\clara' }),
+    ])
+    const [root] = uniqueWorkspaceDirectories([
+      makeWorkspace({ id: 'root', harnessID: 'harness-a', directory: '/' }),
+    ])
+
+    expect(directoryDisplayName(labeled)).toBe('Client app')
+    expect(directoryDisplayName(unix)).toBe('clara')
+    expect(directoryDisplayName(windows)).toBe('clara')
+    expect(directoryDisplayName(root)).toBe('/')
+  })
+
+  it('uppercases a reported VCS and ignores directories without one', () => {
+    const [fromAnotherHarness] = uniqueWorkspaceDirectories([
+      makeWorkspace({ id: 'a', harnessID: 'harness-a', directory: '/work/app' }),
+      makeWorkspace({ id: 'b', harnessID: 'harness-b', directory: '/work/app', vcs: 'git' }),
+    ])
+    const [plain] = uniqueWorkspaceDirectories([
+      makeWorkspace({ id: 'plain', harnessID: 'harness-a', directory: '/work/plain' }),
+    ])
+
+    expect(directoryVcsLabel(fromAnotherHarness)).toBe('GIT')
+    expect(directoryVcsLabel(plain)).toBeUndefined()
+  })
+
+  it('lists unique machines and falls back to harness labels without a host', () => {
+    const [machines] = uniqueWorkspaceDirectories([
+      makeWorkspace({
+        id: 'local',
+        harnessID: 'harness-a',
+        directory: '/work/app',
+        harnessHost: { hostname: 'build-box', installMethod: 'local' },
+      }),
+      makeWorkspace({
+        id: 'remote',
+        harnessID: 'harness-b',
+        directory: '/work/app',
+        harnessHost: { hostname: 'prod', installMethod: 'ssh' },
+      }),
+      makeWorkspace({
+        id: 'duplicate',
+        harnessID: 'harness-c',
+        directory: '/work/app',
+        harnessHost: { hostname: 'build-box' },
+      }),
+    ])
+    const [fallback] = uniqueWorkspaceDirectories([
+      makeWorkspace({
+        id: 'opencode',
+        harnessID: 'harness-a',
+        directory: '/work/plain',
+        harnessLabel: 'OpenCode',
+      }),
+      makeWorkspace({
+        id: 'claude',
+        harnessID: 'harness-b',
+        directory: '/work/plain',
+        harnessLabel: 'Claude',
+      }),
+    ])
+
+    expect(directoryMachineLabels(machines)).toEqual(['build-box', 'prod · SSH'])
+    expect(directoryMachineLabels(fallback)).toEqual(['OpenCode', 'Claude'])
   })
 })
