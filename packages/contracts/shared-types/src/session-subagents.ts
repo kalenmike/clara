@@ -9,17 +9,37 @@ type SessionRef = {
   agent?: string
 }
 
+/** A child run whose parent and agent are known, or still waiting on a catalog. */
+export type SessionDelegation = 'primary' | 'subagent' | 'unknown'
+
+/**
+ * Classify a session against its harness agent catalog. A child whose catalog
+ * has not loaded is `unknown` rather than assumed primary, so callers that must
+ * decide visibility before rendering can wait instead of flashing a row.
+ */
+export function sessionDelegation(
+  session: SessionRef,
+  agents: readonly AgentMode[] | undefined
+): SessionDelegation {
+  if (!session.parentID || session.fork) return 'primary'
+  if (!session.agent) return 'primary'
+  if (!agents) return 'unknown'
+  return agents.some((agent) => agent.id === session.agent && agent.mode === 'subagent')
+    ? 'subagent'
+    : 'primary'
+}
+
 /**
  * A sub-agent session is a child run delegated to a subagent-mode agent. Forks
  * also carry a parent ID, but they are top-level threads and must stay visible.
+ * An unknown catalog stays visible here; rendering callers should use
+ * `sessionDelegation` when a flash before the catalog resolves is unacceptable.
  */
 export function isSubagentSession(
   session: SessionRef,
   agents: readonly AgentMode[] | undefined
 ): boolean {
-  if (!session.parentID || session.fork) return false
-  if (!session.agent) return false
-  return Boolean(agents?.some((agent) => agent.id === session.agent && agent.mode === 'subagent'))
+  return sessionDelegation(session, agents) === 'subagent'
 }
 
 /** Keep only direct sub-agent children, dropping forks and unknown agents. */

@@ -94,6 +94,85 @@ describe('review graph layout', () => {
     expect(layout.height).toBeGreaterThan(layout.width)
   })
 
+  it('shows only the route and recovery branches a run executed', () => {
+    const recovery = compiled({
+      path: 'feature/1-run/on_failure/1-fix',
+      kind: 'agent',
+      name: 'fix',
+      title: 'Fix',
+      recoveryFor: 'feature/1-run',
+    })
+    const run = compiled({
+      path: 'feature/1-run',
+      kind: 'agent',
+      name: 'run',
+      title: 'Run',
+      onFailure: { maxCycles: 1, retry: false, children: [recovery] },
+    })
+    const chosenChild = compiled({
+      path: 'feature/route-bug/1-fix',
+      kind: 'agent',
+      name: 'fix',
+      title: 'Fix bug',
+    })
+    const chosen = compiled({
+      path: 'feature/route-bug',
+      kind: 'pipeline',
+      name: 'bug',
+      title: 'Bug fix',
+      children: [chosenChild],
+    })
+    const other = compiled({
+      path: 'feature/route-research',
+      kind: 'pipeline',
+      name: 'research',
+      title: 'Research',
+    })
+    const router = compiled({
+      path: 'feature/2-route',
+      kind: 'router',
+      name: 'route',
+      title: 'Route',
+      routes: [
+        { when: 'bug', run: 'bug', target: chosen },
+        { when: 'research', run: 'research', target: other },
+      ],
+    })
+    const root = compiled({
+      path: 'feature',
+      kind: 'pipeline',
+      name: 'feature',
+      title: 'Feature development',
+      children: [run, router],
+    })
+
+    const full = buildReviewLayout(root)
+    expect(full.nodes).toHaveLength(7)
+    expect(full.edges.filter((edge) => edge.kind === 'route')).toHaveLength(2)
+    expect(full.edges.filter((edge) => edge.kind === 'failure')).toHaveLength(1)
+
+    const pending = buildReviewLayout(root, [], {
+      executedPaths: new Set([root.path, run.path, router.path]),
+    })
+    expect(pending.nodes.map((node) => node.path).sort()).toEqual(
+      [root.path, run.path, router.path].sort()
+    )
+    expect(pending.edges.filter((edge) => edge.kind === 'route')).toHaveLength(0)
+    expect(pending.edges.filter((edge) => edge.kind === 'failure')).toHaveLength(0)
+
+    const decided = buildReviewLayout(root, [], {
+      executedPaths: new Set([root.path, run.path, router.path, chosenChild.path, recovery.path]),
+    })
+    expect(decided.nodeByPath.has(chosen.path)).toBe(true)
+    expect(decided.nodeByPath.has(chosenChild.path)).toBe(true)
+    expect(decided.nodeByPath.has(recovery.path)).toBe(true)
+    expect(decided.nodeByPath.has(other.path)).toBe(false)
+    expect(decided.edges.filter((edge) => edge.kind === 'route')).toMatchObject([
+      { from: router.path, to: chosen.path, label: 'bug' },
+    ])
+    expect(decided.edges.filter((edge) => edge.kind === 'failure')).toHaveLength(1)
+  })
+
   it('classifies wrappers and recovers model origins', () => {
     const wrapper = compiled({
       path: 'wrapper',

@@ -77,7 +77,11 @@ import {
   type SelectionState,
 } from '@/features/sessions/session-selection'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
-import { isSubagentSession, runningSubagentParentIDs } from '@/features/sessions/session-subagents'
+import {
+  runningSubagentParentIDs,
+  sessionAgents,
+  sessionRows,
+} from '@/features/sessions/session-subagents'
 import { isSessionUnread } from '@/features/sessions/session-unread'
 import { useDeleteSessions } from '@/features/sessions/use-delete-sessions'
 import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
@@ -351,24 +355,28 @@ export function SidebarContent({
     [allSessions]
   )
   const agentsByHarness = useAgentsForHarnessDetails(childHarnessIDs)
-  const topLevelSessions = useMemo(
-    () =>
-      allSessions.filter((session) => {
-        const agents = session.harnessID ? agentsByHarness.get(session.harnessID)?.data : undefined
-        return !isSubagentSession(session, agents)
-      }),
-    [agentsByHarness, allSessions]
+  /**
+   * A child waits for its harness catalog before it can be classified. A failed
+   * catalog resolves as an empty list so real child sessions stay visible; only
+   * a pending lookup leaves the decision open.
+   */
+  const agentsFor = useMemo(
+    () => (session: ClaraSession) =>
+      sessionAgents(
+        session,
+        session.harnessID ? agentsByHarness.get(session.harnessID) : undefined
+      ),
+    [agentsByHarness]
+  )
+  const { primary: topLevelSessions, pending: delegationPending } = useMemo(
+    () => sessionRows(allSessions, agentsFor),
+    [agentsFor, allSessions]
   )
 
   const activeQuery = useActiveSessions()
   const runningSubagentParents = useMemo(
-    () =>
-      runningSubagentParentIDs(
-        allSessions,
-        (session) => (session.harnessID ? agentsByHarness.get(session.harnessID)?.data : undefined),
-        activeQuery.data
-      ),
-    [activeQuery.data, agentsByHarness, allSessions]
+    () => runningSubagentParentIDs(allSessions, agentsFor, activeQuery.data),
+    [activeQuery.data, agentsFor, allSessions]
   )
   const mailboxSessions = useMemo(
     () =>
@@ -496,7 +504,8 @@ export function SidebarContent({
   const sessionsErrorDetail = sessionsError
     ? errorMessage(sessionsQuery.error ?? archivedQuery.error)
     : null
-  const listPending = sessionsLoading || (mailboxSessions.length > 0 && mailboxesPending)
+  const listPending =
+    sessionsLoading || delegationPending || (mailboxSessions.length > 0 && mailboxesPending)
 
   const projectOrderedIDsRef = useRef(projectOrderedIDs)
   projectOrderedIDsRef.current = projectOrderedIDs
