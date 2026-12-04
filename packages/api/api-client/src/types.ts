@@ -16,10 +16,8 @@ import type {
   ClaraModelRef,
   ClaraPermissionRequestListOutput,
   ClaraPermissionRule,
+  ClaraAvailableProject,
   ClaraProject,
-  ClaraProjectArchiveResult,
-  ClaraProjectAvailable,
-  ClaraProjectDeleteResult,
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
   ClaraActivitySessionsResponse,
@@ -39,6 +37,9 @@ import type {
   ClaraSessionSignalsResponse,
   ClaraSessionsResponse,
   ClaraSkillListOutput,
+  ClaraSpace,
+  ClaraSpaceArchiveResult,
+  ClaraSpaceDeleteResult,
   ClaraVcsBaseOutput,
   ClaraVcsDiffOutput,
   ClaraVcsGetOutput,
@@ -78,51 +79,75 @@ export type ClaraLocatedCatalogInput = ClaraLocationInput & {
   readonly harnessID: string
 }
 
-export type ClaraProjectListInput = {
+export type ClaraSpaceListInput = {
   readonly archived?: boolean
 }
 
-export type ClaraProjectCreateInput = {
+export type ClaraSpaceCreateInput = {
   readonly name?: string
   readonly icon?: Record<string, unknown>
   readonly commands?: Record<string, unknown>
   readonly startupScript?: string
 }
 
-export type ClaraProjectUpdateInput = {
-  readonly projectID: string
+export type ClaraSpaceUpdateInput = {
+  readonly spaceID: string
   readonly name?: string
   readonly icon?: Record<string, unknown>
   readonly commands?: Record<string, unknown>
   readonly startupScript?: string
+  readonly defaultProjectID?: string | null
 }
 
-export type ClaraProjectDeleteInput = {
-  readonly projectID: string
+export type ClaraSpaceDeleteInput = {
+  readonly spaceID: string
   readonly mode?: 'propagate' | 'disconnect'
 }
 
-export type ClaraProjectAvailableInput = {
+export type ClaraAvailableProjectInput = {
+  readonly spaceID: string
   readonly harnessID: string
 }
 
-export type ClaraActivitySessionsInput = {
-  /** Restrict the result to one Clara project. */
-  readonly project?: string
-  /** Bypass the hub's activity caches for a manual refresh. */
-  readonly refresh?: boolean
-}
-
-export type ClaraProjectWorkspaceCreateInput = {
-  readonly projectID: string
+export type ClaraProjectCreateInput = {
+  readonly spaceID: string
   readonly harnessID: string
   readonly directory: string
   readonly label?: string
+  /** Attach the location to an existing project with a different path. */
+  readonly projectID?: string
 }
 
-export type ClaraProjectWorkspaceRemoveInput = {
+export type ClaraProjectUpdateInput = {
+  readonly spaceID: string
   readonly projectID: string
-  readonly workspaceID: string
+  readonly name?: string
+  readonly icon?: Record<string, unknown>
+  readonly commands?: Record<string, unknown>
+  readonly startupScript?: string
+  readonly defaultLocationID?: string | null
+}
+
+export type ClaraProjectLocationRemoveInput = {
+  readonly spaceID: string
+  readonly projectID: string
+  readonly locationID: string
+}
+
+export type ClaraProjectLocationUpdateInput = {
+  readonly spaceID: string
+  readonly projectID: string
+  readonly locationID: string
+  readonly directory?: string
+  readonly canonical?: string | null
+  readonly label?: string | null
+}
+
+export type ClaraActivitySessionsInput = {
+  /** Restrict the result to one Clara space. */
+  readonly space?: string
+  /** Bypass the hub's activity caches for a manual refresh. */
+  readonly refresh?: boolean
 }
 
 export type ClaraPromptMentionInput = {
@@ -155,7 +180,10 @@ export type ClaraSessionListInput = {
   readonly parentID?: string | null
   readonly archived?: boolean
   readonly directory?: string
+  /** One Clara project (a directory grouped across harnesses). */
   readonly project?: string
+  /** One Clara space; fans out across every project in it. */
+  readonly space?: string
   readonly harnessID?: string
   readonly subpath?: string
   readonly cursor?: string
@@ -350,11 +378,15 @@ export type ClaraVcsDiffInput = {
 }
 
 export type ClaraWorktreeListInput = {
+  readonly spaceID?: string
   readonly projectID?: string
 }
 
 export type ClaraWorktreeRefreshInput = {
-  readonly projectID: string
+  readonly spaceID?: string
+  readonly projectID?: string
+  readonly harnessID?: string
+  readonly harnessProjectID?: string
 }
 
 /**
@@ -386,33 +418,41 @@ export type ClaraClient = {
       ) => Promise<ClaraHarnessPairingResponse>
     }
   }
-  project: {
-    list: (input?: ClaraProjectListInput, options?: RequestOptions) => Promise<ClaraProject[]>
-    create: (input?: ClaraProjectCreateInput, options?: RequestOptions) => Promise<ClaraProject>
-    update: (input: ClaraProjectUpdateInput, options?: RequestOptions) => Promise<ClaraProject>
+  space: {
+    list: (input?: ClaraSpaceListInput, options?: RequestOptions) => Promise<ClaraSpace[]>
+    get: (input: { readonly spaceID: string }, options?: RequestOptions) => Promise<ClaraSpace>
+    create: (input?: ClaraSpaceCreateInput, options?: RequestOptions) => Promise<ClaraSpace>
+    update: (input: ClaraSpaceUpdateInput, options?: RequestOptions) => Promise<ClaraSpace>
     archive: (
-      input: { readonly projectID: string },
+      input: { readonly spaceID: string },
       options?: RequestOptions
-    ) => Promise<ClaraProjectArchiveResult>
+    ) => Promise<ClaraSpaceArchiveResult>
     unarchive: (
-      input: { readonly projectID: string },
+      input: { readonly spaceID: string },
       options?: RequestOptions
-    ) => Promise<ClaraProjectArchiveResult>
+    ) => Promise<ClaraSpaceArchiveResult>
     remove: (
-      input: ClaraProjectDeleteInput,
+      input: ClaraSpaceDeleteInput,
       options?: RequestOptions
-    ) => Promise<ClaraProjectDeleteResult>
-    sync: (input: { readonly projectID: string }, options?: RequestOptions) => Promise<ClaraProject>
+    ) => Promise<ClaraSpaceDeleteResult>
+    sync: (input: { readonly spaceID: string }, options?: RequestOptions) => Promise<ClaraSpace>
     available: (
-      input?: ClaraProjectAvailableInput,
+      input: ClaraAvailableProjectInput,
       options?: RequestOptions
-    ) => Promise<ClaraProjectAvailable[]>
-    workspace: {
-      add: (
-        input: ClaraProjectWorkspaceCreateInput,
+    ) => Promise<ClaraAvailableProject[]>
+    project: {
+      add: (input: ClaraProjectCreateInput, options?: RequestOptions) => Promise<ClaraSpace>
+      update: (input: ClaraProjectUpdateInput, options?: RequestOptions) => Promise<ClaraProject>
+      removeLocation: (
+        input: ClaraProjectLocationRemoveInput,
         options?: RequestOptions
-      ) => Promise<ClaraProject>
-      remove: (input: ClaraProjectWorkspaceRemoveInput, options?: RequestOptions) => Promise<void>
+      ) => Promise<void>
+      location: {
+        update: (
+          input: ClaraProjectLocationUpdateInput,
+          options?: RequestOptions
+        ) => Promise<ClaraProject>
+      }
     }
   }
   location: {

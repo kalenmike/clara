@@ -37,7 +37,7 @@ function createHarness(
     preferences: [testField('clara.lastAgent', null)],
     models: [testField('clara.hiddenModels', null)],
     notifications: [testField('clara.notifications', null)],
-    project: [testField('clara.lastProject', null)],
+    project: [testField('clara.lastSpace', null)],
     inbox: [testField('clara.monitorInbox', null)],
   }
   const standaloneFields: Record<TestStandalone, ClaraSyncField> = {

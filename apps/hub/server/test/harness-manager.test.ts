@@ -7,7 +7,7 @@ import { HarnessManager } from '../src/harness/manager.ts'
 import { HarnessMetadataStore } from '../src/harness/metadata.ts'
 import { HarnessStore } from '../src/harness/store.ts'
 import { HarnessOfflineError } from '../src/harness/types.ts'
-import { ProjectStore } from '../src/projects/store.ts'
+import { SpaceStore } from '../src/spaces/store.ts'
 import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
 
 let dir: string
@@ -18,7 +18,7 @@ beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'clara-harness-manager-'))
   db = openDatabase(join(dir, 'clara.db'))
   const key = await loadSecretKey(generateSecretKey())
-  const projects = new ProjectStore(db)
+  const projects = new SpaceStore(db)
   manager = new HarnessManager(
     new HarnessStore({ db, key, keyVersion: 1 }),
     new HarnessMetadataStore(db, projects),
@@ -125,22 +125,23 @@ describe('harness manager', () => {
     expect(manager.listAll().map((connection) => connection.harnessId)).toEqual(['harness-b'])
   })
 
-  it('keeps every harness record linked to one workspace', async () => {
+  it('keeps every harness record linked to one location', async () => {
     await enroll()
-    const project = manager.projects.create({ name: 'Demo' })
-    const workspace = manager.projects.addWorkspace(project.id, {
+    const space = manager.spaces.create({ name: 'Demo' })
+    const location = manager.spaces.addProject(space.id, {
       harnessID: 'harness-a',
-      directory: '/workspace/demo',
+      directory: '/repo/demo',
     })
     for (const harnessProjectID of ['harness-project-a', 'harness-project-b']) {
-      manager.projects.linkHarnessProject({
+      manager.spaces.linkHarnessProject({
         harnessID: 'harness-a',
         harnessProjectID,
-        projectID: project.id,
-        workspaceID: workspace.id,
+        spaceID: space.id,
+        projectID: location.projectID,
+        locationID: location.id,
       })
     }
-    expect(manager.projects.harnessProjectIds('harness-a', project.id)).toEqual([
+    expect(manager.spaces.harnessProjectIds('harness-a', location.projectID)).toEqual([
       'harness-project-a',
       'harness-project-b',
     ])

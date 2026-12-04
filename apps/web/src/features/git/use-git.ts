@@ -141,7 +141,7 @@ export function useGitCommits(
 }
 
 export function useGitWorktrees(
-  projectID: string | undefined,
+  spaceID: string | undefined,
   currentDirectory: string | undefined,
   canonical: string | undefined,
   enabled: boolean,
@@ -151,13 +151,13 @@ export function useGitWorktrees(
   const scope = useHarnessScope()
   const target = harnessID ?? scope
   return useQuery({
-    queryKey: queryKeys.gitWorktrees(projectID, currentDirectory, target),
+    queryKey: queryKeys.gitWorktrees(spaceID, currentDirectory, target),
     queryFn: () => {
       if (!client) throw new Error('No harness client')
-      if (!projectID) throw new Error('No project')
-      return client.worktree.list({ projectID })
+      if (!spaceID) throw new Error('No space')
+      return client.worktree.list({ spaceID })
     },
-    enabled: Boolean(client && projectID && enabled),
+    enabled: Boolean(client && spaceID && enabled),
     select: (result) => resolveWorktrees(result, canonical, currentDirectory),
     staleTime: 30_000,
   })

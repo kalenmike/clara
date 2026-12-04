@@ -250,6 +250,6 @@ describe('Claude sessions', () => {
     await sessions.move(sessionId, '/var/tmp')
     const moved = await sessions.get(sessionId)
     expect(moved.location.directory).toBe('/var/tmp')
-    expect(moved.projectID).toBe('/var/tmp')
+    expect(moved.harnessProjectID).toBe('/var/tmp')
   })
 })

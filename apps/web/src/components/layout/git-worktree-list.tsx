@@ -17,26 +17,26 @@ import { GitPanelMessage } from './git-panel-parts'
  * the current row is the session's own directory.
  */
 export function GitWorktreeList({
-  projectID,
+  spaceID,
   directory,
   canonical,
 }: {
-  projectID: string | undefined
+  spaceID: string | undefined
   directory: string
   canonical: string | undefined
 }) {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
-  const query = useGitWorktrees(projectID, directory, canonical, Boolean(projectID))
+  const query = useGitWorktrees(spaceID, directory, canonical, Boolean(spaceID))
   const [scanning, setScanning] = useState(false)
   const [scanError, setScanError] = useState<string>()
 
   const rescan = async () => {
-    if (!client || !projectID) return
+    if (!client || !spaceID) return
     setScanning(true)
     setScanError(undefined)
     try {
-      await client.worktree.refresh({ projectID })
+      await client.worktree.refresh({ spaceID })
       await queryClient.invalidateQueries({ queryKey: ['git', 'worktrees'] })
     } catch (cause) {
       setScanError(errorMessage(cause))
@@ -45,10 +45,10 @@ export function GitWorktreeList({
     }
   }
 
-  if (!projectID) {
+  if (!spaceID) {
     return (
       <GitPanelMessage
-        title="No project"
+        title="No space"
         description="This session is not attached to a project record, so worktrees are unavailable."
       />
     )

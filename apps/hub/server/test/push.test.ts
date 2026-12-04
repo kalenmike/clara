@@ -160,7 +160,7 @@ describe('push payloads', () => {
       sessionID: 's1',
       sessionTitle: 'Fix the relay',
       detail: 'provider quota',
-      url: '/p/p1/s/s1',
+      url: '/s/p1/s/s1',
     })
     expect(error.title).toBe('Error')
     expect(error.body).toContain('Fix the relay')

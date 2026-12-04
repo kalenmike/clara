@@ -26,10 +26,10 @@ import { formatRelativeTime } from '@/lib/format'
  */
 export function SubagentDock({
   session,
-  projectID,
+  spaceID,
 }: {
   session: ClaraSession | undefined
-  projectID: string | undefined
+  spaceID: string | undefined
 }) {
   const [open, setOpen] = useState(true)
   const childrenQuery = useSubagentSessions(session?.id)
@@ -51,7 +51,7 @@ export function SubagentDock({
     [subagents]
   )
   const { signals } = useSessionMailboxSignals(ordered)
-  const targetProject = projectID ?? session?.projectID
+  const targetSpace = spaceID ?? session?.spaceID
 
   return (
     <section aria-label="Sub-agents" className="shrink-0 border-t">
@@ -96,7 +96,7 @@ export function SubagentDock({
                 <SubagentRow
                   key={child.id}
                   session={child}
-                  projectID={targetProject}
+                  spaceID={targetSpace}
                   active={Boolean(activeQuery.data?.[child.id])}
                   signals={signals.get(child.id)}
                 />
@@ -111,12 +111,12 @@ export function SubagentDock({
 
 function SubagentRow({
   session,
-  projectID,
+  spaceID,
   active,
   signals,
 }: {
   session: ClaraSession
-  projectID: string | undefined
+  spaceID: string | undefined
   active: boolean
   signals: SessionMailboxSignals | undefined
 }) {
@@ -137,13 +137,13 @@ function SubagentRow({
     </span>
   )
 
-  if (!projectID) {
+  if (!spaceID) {
     return <div className="px-2 py-1.5">{content}</div>
   }
 
   return (
     <Link
-      to={`/p/${encodeURIComponent(projectID)}/s/${encodeURIComponent(session.id)}`}
+      to={`/s/${encodeURIComponent(spaceID)}/s/${encodeURIComponent(session.id)}`}
       className="group flex items-start gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
       {content}

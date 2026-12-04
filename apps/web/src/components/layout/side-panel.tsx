@@ -19,7 +19,7 @@ export function SidePanel({
   snapshot,
   messages,
   directory,
-  projectID,
+  spaceID,
   canonical,
   harness,
   draft,
@@ -37,7 +37,7 @@ export function SidePanel({
   snapshot: ChatSnapshot
   messages: ClaraSessionMessage[]
   directory: string | undefined
-  projectID: string | undefined
+  spaceID: string | undefined
   canonical: string | undefined
   harness?: SessionHarnessInfo
   draft: boolean
@@ -136,7 +136,7 @@ export function SidePanel({
         <TabsContent value="files" className="min-h-0 flex-1 overflow-y-auto p-3">
           <FilesPanel
             directory={directory}
-            projectID={projectID}
+            spaceID={spaceID}
             canonical={canonical}
             commitWindow={commitWindow}
             view={filesView}
@@ -155,7 +155,7 @@ export function SidePanel({
           />
         </TabsContent>
       </Tabs>
-      <SubagentDock session={session} projectID={projectID} />
+      <SubagentDock session={session} spaceID={spaceID} />
       <SessionPlanDock
         session={session}
         messages={messages}

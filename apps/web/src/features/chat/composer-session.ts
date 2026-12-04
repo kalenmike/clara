@@ -7,20 +7,20 @@ export type ComposerMode = 'pinned' | 'maximized' | 'minimized'
 
 export type ComposerTarget = {
   sessionID: string
-  projectID?: string
+  spaceID?: string
 }
 
 export function routeComposerTarget(
-  projectID: string | undefined,
+  spaceID: string | undefined,
   sessionID: string | undefined
 ): ComposerTarget | null {
   if (!sessionID) return null
-  return { sessionID, projectID }
+  return { sessionID, spaceID }
 }
 
 export function composerReturnPath(target: ComposerTarget | null): string | null {
-  if (!target?.projectID) return null
-  return `/p/${target.projectID}/s/${target.sessionID}`
+  if (!target?.spaceID) return null
+  return `/s/${target.spaceID}/s/${target.sessionID}`
 }
 
 export function composerSessionTitle(title: string | undefined, lowerSingular: string): string {

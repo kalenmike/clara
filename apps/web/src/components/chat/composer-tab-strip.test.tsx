@@ -34,7 +34,7 @@ function render() {
   return renderToStaticMarkup(
     <TooltipProvider>
       <ComposerTabStrip
-        tabs={[{ sessionID: 'session-1', projectID: 'project-1' }]}
+        tabs={[{ sessionID: 'session-1', spaceID: 'project-1' }]}
         mode="pinned"
         autoHide={false}
         pinned={false}

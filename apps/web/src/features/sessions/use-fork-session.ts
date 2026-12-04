@@ -10,11 +10,11 @@ import { useClaraConnection } from '@clara/sdk-react'
 
 type SessionTarget = {
   session: ClaraSession | undefined
-  projectID: string | undefined
+  spaceID: string | undefined
 }
 
 /** Create a child session from the whole transcript or from a message boundary. */
-export function useForkSession({ session, projectID }: SessionTarget) {
+export function useForkSession({ session, spaceID }: SessionTarget) {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -47,8 +47,8 @@ export function useForkSession({ session, projectID }: SessionTarget) {
       void queryClient.invalidateQueries({ queryKey: ['sessions'] })
       void queryClient.invalidateQueries({ queryKey: queryKeys.messages(forked.id) })
 
-      const targetProject = projectID ?? session?.projectID
-      if (targetProject) navigate(`/p/${targetProject}/s/${forked.id}`)
+      const targetSpace = spaceID ?? session?.spaceID
+      if (targetSpace) navigate(`/s/${targetSpace}/s/${forked.id}`)
     },
     onError: () => {
       toast.error(`Could not fork the ${lowerSingular}`)

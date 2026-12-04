@@ -126,11 +126,12 @@ export function createAdapterApp(context: AdapterContext): Hono {
     return c.json({ affected })
   })
 
-  app.get('/harness/v1/locations', async (c) =>
-    c.json(
-      await run(c, () => client.client.location.get(locationInput(c), { signal: c.req.raw.signal }))
+  app.get('/harness/v1/locations', async (c) => {
+    const location = await run(c, () =>
+      client.client.location.get(locationInput(c), { signal: c.req.raw.signal })
     )
-  )
+    return c.json(toHarnessLocation(location))
+  })
 
   app.get('/harness/v1/files/find', async (c) => {
     const type = fileType(c.req.query('type'))
@@ -207,34 +208,31 @@ export function createAdapterApp(context: AdapterContext): Hono {
 
   app.get('/harness/v1/sessions', async (c) => {
     const input = sessionListInput(c)
-    return c.json(
-      await run(c, () => client.client.session.list(input, { signal: c.req.raw.signal }))
-    )
+    const page = await run(c, () => client.client.session.list(input, { signal: c.req.raw.signal }))
+    return c.json({ ...page, data: page.data.map(toHarnessSession) })
   })
   app.post('/harness/v1/sessions', async (c) => {
     const body = await jsonBody<SessionCreateInput>(c)
     const input = await withDefaultModel(client, body, c.req.raw.signal)
-    return c.json(
-      await run(c, () =>
-        client.client.session.create(input, {
-          signal: c.req.raw.signal,
-        })
-      )
+    const session = await run(c, () =>
+      client.client.session.create(input, {
+        signal: c.req.raw.signal,
+      })
     )
+    return c.json(toHarnessSession(session))
   })
   app.get('/harness/v1/sessions/active', async (c) =>
     c.json(await run(c, () => client.client.session.active({ signal: c.req.raw.signal })))
   )
-  app.get('/harness/v1/sessions/:sessionID', async (c) =>
-    c.json(
-      await run(c, () =>
-        client.client.session.get(
-          { sessionID: c.req.param('sessionID') },
-          { signal: c.req.raw.signal }
-        )
+  app.get('/harness/v1/sessions/:sessionID', async (c) => {
+    const session = await run(c, () =>
+      client.client.session.get(
+        { sessionID: c.req.param('sessionID') },
+        { signal: c.req.raw.signal }
       )
     )
-  )
+    return c.json(toHarnessSession(session))
+  })
   app.patch('/harness/v1/sessions/:sessionID', async (c) => {
     const body = await jsonBody<Omit<SessionUpdateInput, 'sessionID'>>(c)
     await run(c, () =>
@@ -618,7 +616,7 @@ function eventStream(gateway: OpenCodeGateway, requestSignal: AbortSignal): Resp
           signal: controller.signal,
           onActivity: comment,
         })) {
-          send(`data: ${JSON.stringify(event)}\n\n`)
+          send(`data: ${JSON.stringify(toHarnessEvent(event))}\n\n`)
         }
         if (!closed) target.close()
       } catch (cause) {
@@ -740,7 +738,7 @@ function requiredDirectory(c: Context): string {
 function locationInput(c: Context): LocationInput | undefined {
   // The harness protocol uses a flat `directory`. Accept OpenCode's nested
   // shape as well so a hub that predates the contract fix keeps resolving the
-  // requested workspace instead of silently falling back to its default.
+  // requested location instead of silently falling back to its default.
   const directory = c.req.query('directory') ?? c.req.query('location[directory]')
   return directory ? { location: { directory } } : undefined
 }
@@ -804,4 +802,45 @@ function worktreeListInput(projectID: string | undefined): WorktreeListInput {
   // The SDK marks this required, but the existing Clara route allows it to be
   // omitted and the old proxy omitted the query in that case.
   return (projectID ? { projectID } : {}) as WorktreeListInput
+}
+
+type HarnessSessionShape = {
+  projectID?: string
+  location?: { directory: string; workspaceID?: string }
+}
+
+function toHarnessSession<T extends HarnessSessionShape>(session: T) {
+  const { projectID, location, ...rest } = session
+  return {
+    ...rest,
+    ...(projectID ? { harnessProjectID: projectID } : {}),
+    ...(location ? { location: { directory: location.directory } } : {}),
+  }
+}
+
+function toHarnessLocation<T extends { directory: string; project: unknown }>(location: T) {
+  return { directory: location.directory, harnessProject: location.project }
+}
+
+type HarnessEventShape = {
+  location?: { directory: string; workspaceID?: string }
+  data?: Record<string, unknown>
+}
+
+function toHarnessEvent<T extends HarnessEventShape>(event: T) {
+  const next: Record<string, unknown> = { ...event }
+  if (event.location) next.location = { directory: event.location.directory }
+  const data = event.data
+  if (data && typeof data === 'object') {
+    const { projectID, ...rest } = data as Record<string, unknown>
+    const location = rest.location as { directory?: string } | undefined
+    next.data = {
+      ...rest,
+      ...(typeof projectID === 'string' ? { harnessProjectID: projectID } : {}),
+      ...(location && typeof location.directory === 'string'
+        ? { location: { directory: location.directory } }
+        : {}),
+    }
+  }
+  return next
 }

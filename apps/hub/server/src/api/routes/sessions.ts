@@ -46,6 +46,7 @@ import {
   resolveHarnessForSession,
   resolveHarnessProjectGroups,
   type HarnessProjectGroup,
+  type SpaceProjectScope,
 } from '../harness-scope.ts'
 import { unmappedProjectError } from '../project-links.ts'
 import {
@@ -205,7 +206,8 @@ export function registerSessionRoutes(
         archived: optionalBooleanQuery,
         directory: z.string().optional(),
         harnessID: z.string().min(1).optional(),
-        project: z.string().optional(),
+        space: z.string().min(1).optional(),
+        project: z.string().min(1).optional(),
         subpath: z.string().optional(),
         cursor: z.string().optional(),
       })
@@ -213,13 +215,16 @@ export function registerSessionRoutes(
     async (c) => {
       const params = c.req.valid('query')
       // `harnessID` is a hub routing hint and must never reach the harness.
-      const { harnessID, ...filters } = params
+      const { harnessID, space, project, ...filters } = params
       let result: ClaraSessionsResponse
-      if (params.project) {
-        result = await listProjectSessions(
+      if (space || project) {
+        result = await listScopedSessions(
           deps,
           filters,
-          params.project,
+          {
+            ...(space ? { spaceID: space } : {}),
+            ...(project ? { projectID: project } : {}),
+          },
           c.req.raw.signal,
           harnessID
         )
@@ -1107,7 +1112,6 @@ type SessionListParams = {
   parentID?: string
   archived?: boolean
   directory?: string
-  project?: string
   subpath?: string
   cursor?: string
 }
@@ -1119,22 +1123,22 @@ type GroupLoad = {
 }
 
 /**
- * Fetch the project's page from every harness that owns a linked record. A
+ * Fetch the scope's page from every harness that owns a linked record. A
  * harness that is offline or fails is reported in `harnesses` instead of
  * failing the whole list, so one unavailable machine never hides the others.
  * The request only fails when no harness returned anything.
  */
-async function listProjectSessions(
+async function listScopedSessions(
   deps: ApiDependencies,
   params: SessionListParams,
-  projectID: string,
+  scope: SpaceProjectScope,
   signal: AbortSignal,
   harnessID?: string
 ): Promise<ClaraSessionsResponse> {
-  const groups = (await resolveHarnessProjectGroups(deps, projectID, signal)).filter(
+  const groups = (await resolveHarnessProjectGroups(deps, scope, signal)).filter(
     (group) => !harnessID || group.harnessID === harnessID
   )
-  if (groups.length === 0) throw unmappedProjectError(projectID)
+  if (groups.length === 0) throw unmappedProjectError(scope.projectID ?? scope.spaceID ?? '')
 
   const merged = decodeMergedSessionCursor(params.cursor)
   const totalRecords = groups.reduce((count, group) => count + group.projectIDs.length, 0)
@@ -1176,8 +1180,8 @@ async function loadGroup(
   passThrough: string | undefined
 ): Promise<GroupLoad> {
   const settled = await Promise.allSettled(
-    group.projectIDs.map((projectID) =>
-      loadRecord(deps, group.harnessID, projectID, params, signal, merged, passThrough)
+    group.projectIDs.map((harnessProjectID) =>
+      loadRecord(deps, group.harnessID, harnessProjectID, params, signal, merged, passThrough)
     )
   )
   const pages: SessionPage[] = []
@@ -1209,16 +1213,16 @@ const ARCHIVED_SCAN_PAGE_LIMIT = 25
 async function loadRecord(
   deps: ApiDependencies,
   harnessID: string,
-  projectID: string,
+  harnessProjectID: string,
   params: SessionListParams,
   signal: AbortSignal,
   merged: ReturnType<typeof decodeMergedSessionCursor>,
   passThrough: string | undefined
 ): Promise<SessionPage> {
-  const resolved = cursorForRecord(merged, harnessID, projectID)
+  const resolved = cursorForRecord(merged, harnessID, harnessProjectID)
   let cursor = resolved === undefined ? passThrough : resolved
   if (cursor === null) {
-    return { harnessID, projectID, data: [], cursor: { previous: null, next: null } }
+    return { harnessID, harnessProjectID, data: [], cursor: { previous: null, next: null } }
   }
 
   const target =
@@ -1240,7 +1244,7 @@ async function loadRecord(
         search: query({
           ...params,
           cursor: cursor ?? undefined,
-          project: projectID,
+          project: harnessProjectID,
         }),
       },
       signal,
@@ -1263,7 +1267,7 @@ async function loadRecord(
       scanned >= ARCHIVED_SCAN_ROW_LIMIT ||
       page + 1 >= ARCHIVED_SCAN_PAGE_LIMIT
     ) {
-      return { harnessID, projectID, data, cursor: { previous: previous ?? null, next } }
+      return { harnessID, harnessProjectID, data, cursor: { previous: previous ?? null, next } }
     }
     cursor = next
   }

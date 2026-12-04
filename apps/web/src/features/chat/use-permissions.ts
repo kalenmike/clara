@@ -3,7 +3,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import type {
   ClaraPermissionRequest,
   ClaraPermissionRequestListOutput,
-  ClaraProjectWorkspace,
+  ClaraProjectLocation,
 } from '@clara/api-contract'
 import { clearSessionMailboxOnEngage } from '@/features/sessions/engage'
 import { harnessLocation, useHarnessScope } from '@/features/harness/harness-scope'
@@ -28,27 +28,27 @@ export function usePendingPermissions(
 }
 
 /**
- * Pending approvals for every workspace on a project. A project-wide session
+ * Pending approvals for every location on a project. A project-wide session
  * list must not miss an approval that is waiting on another harness.
  */
-export function useWorkspacePendingPermissions(
-  workspaces: readonly ClaraProjectWorkspace[] | undefined,
+export function useLocationPendingPermissions(
+  locations: readonly ClaraProjectLocation[] | undefined,
   options?: { refetchInterval?: number | false }
 ) {
   const { client } = useClaraConnection()
   const targets = useMemo(() => {
     const seen = new Set<string>()
     const next: Array<{ directory: string; harnessID: string }> = []
-    for (const workspace of workspaces ?? []) {
-      if (!workspace.linked) continue
-      const directory = workspace.canonical ?? workspace.directory
-      const key = `${workspace.harnessID}:${directory}`
+    for (const location of locations ?? []) {
+      if (!location.linked) continue
+      const directory = location.canonical ?? location.directory
+      const key = `${location.harnessID}:${directory}`
       if (seen.has(key)) continue
       seen.add(key)
-      next.push({ directory, harnessID: workspace.harnessID })
+      next.push({ directory, harnessID: location.harnessID })
     }
     return next
-  }, [workspaces])
+  }, [locations])
 
   return useQueries({
     queries: targets.map(({ directory, harnessID }) => ({

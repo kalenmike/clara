@@ -11,9 +11,9 @@ import {
   type ComposerTab,
 } from './composer-tabs'
 
-const A: ComposerTab = { sessionID: 'session-a', projectID: 'project-1' }
-const B: ComposerTab = { sessionID: 'session-b', projectID: 'project-1' }
-const C: ComposerTab = { sessionID: 'session-c', projectID: 'project-2' }
+const A: ComposerTab = { sessionID: 'session-a', spaceID: 'project-1' }
+const B: ComposerTab = { sessionID: 'session-b', spaceID: 'project-1' }
+const C: ComposerTab = { sessionID: 'session-c', spaceID: 'project-2' }
 
 describe('composer tabs', () => {
   it('appends a session once and keeps the array identity when it exists', () => {
@@ -65,7 +65,7 @@ describe('composer tab persistence', () => {
   })
 
   it('parses stored tabs and ignores malformed entries', () => {
-    const raw = JSON.stringify([A, { sessionID: '' }, { projectID: 'project-1' }, 'nope', B, A])
+    const raw = JSON.stringify([A, { sessionID: '' }, { spaceID: 'project-1' }, 'nope', B, A])
     expect(parseComposerTabs(raw)).toEqual([A, B])
     expect(parseComposerTabs('{')).toEqual([])
     expect(parseComposerTabs(null)).toEqual([])

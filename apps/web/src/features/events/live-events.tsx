@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { onlineHarnessIDs, queryKeys, type ClaraEvent, type ClaraSession } from '@clara/sdk'
 import { ClaraEventsProvider } from '@clara/sdk-react'
 import { saveLastAgent } from '@/features/agents/default-agent'
-import { useHarnesses } from '@/features/projects/use-projects'
+import { useHarnesses } from '@/features/spaces/use-spaces'
 
 const RECONNECT_NOTICE_MS = 5_000
 

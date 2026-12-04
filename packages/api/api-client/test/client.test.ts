@@ -34,12 +34,12 @@ function fakeFetch(handler: (request: Request) => Response | Promise<Response>):
 }
 
 describe('Clara API client', () => {
-  it('lists projects with query parameters', async () => {
-    const fake = fakeFetch(() => json([{ id: 'p1' }]))
+  it('lists spaces with query parameters', async () => {
+    const fake = fakeFetch(() => json([{ id: 's1' }]))
     const client = createClaraClient({ fetch: fake.fetch })
 
-    await expect(client.project.list({ archived: true })).resolves.toEqual([{ id: 'p1' }])
-    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/projects?archived=true')
+    await expect(client.space.list({ archived: true })).resolves.toEqual([{ id: 's1' }])
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/spaces?archived=true')
   })
 
   it('reads inbox and outbox activity across paired harnesses', async () => {
@@ -50,12 +50,12 @@ describe('Clara API client', () => {
     expect(fake.requests[0]?.method).toBe('GET')
     expect(fake.requests[0]?.url).toBe('http://clara.api/v1/activity/sessions')
 
-    await client.activity.sessions({ project: 'p1' })
-    expect(fake.requests[1]?.url).toBe('http://clara.api/v1/activity/sessions?project=p1')
+    await client.activity.sessions({ space: 's1' })
+    expect(fake.requests[1]?.url).toBe('http://clara.api/v1/activity/sessions?space=s1')
 
-    await client.activity.sessions({ project: 'p1', refresh: true })
+    await client.activity.sessions({ space: 's1', refresh: true })
     expect(fake.requests[2]?.url).toBe(
-      'http://clara.api/v1/activity/sessions?project=p1&refresh=true'
+      'http://clara.api/v1/activity/sessions?space=s1&refresh=true'
     )
   })
 

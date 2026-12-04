@@ -740,7 +740,7 @@ describe('panel server', () => {
           harnessKind: 'opencode',
           title: 'Fix parser',
           state: 'running',
-          directory: '/workspace/demo',
+          directory: '/repo/demo',
           archived: false,
           snoozed: false,
           createdAt: new Date(0).toISOString(),

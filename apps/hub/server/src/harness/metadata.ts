@@ -1,6 +1,6 @@
 import type { ClaraSession } from '@clara/api-contract'
 import type { ClaraDatabase } from '../store/database.ts'
-import type { ProjectStore } from '../projects/store.ts'
+import type { SpaceStore } from '../spaces/store.ts'
 
 export type ClaraSessionState = {
   titleOverride?: string
@@ -21,17 +21,17 @@ type SessionRow = {
 }
 
 /**
- * Clara-owned session metadata. Projects and workspaces live in ProjectStore;
- * this store only remembers per-session overrides such as snooze, archive and
- * title.
+ * Clara-owned session metadata. Spaces, projects, and locations live in
+ * SpaceStore; this store only remembers per-session overrides such as snooze,
+ * archive, and title.
  */
 export class HarnessMetadataStore {
   private readonly db: ClaraDatabase
-  private readonly projects: ProjectStore
+  private readonly spaces: SpaceStore
 
-  constructor(db: ClaraDatabase, projects: ProjectStore) {
+  constructor(db: ClaraDatabase, spaces: SpaceStore) {
     this.db = db
-    this.projects = projects
+    this.spaces = spaces
   }
 
   /**
@@ -73,24 +73,23 @@ export class HarnessMetadataStore {
   ensureSession(
     harnessId: string,
     sessionId: string,
-    projectId: string,
-    workspaceId?: string
+    spaceId?: string,
+    projectId?: string,
+    locationId?: string
   ): void {
     const now = Date.now()
     this.db
       .prepare(
         `INSERT INTO clara_sessions
-           (harness_id, session_id, project_id, workspace_id, first_seen_at, last_seen_at)
-         VALUES (?, ?, ?, ?, ?, ?)
+           (harness_id, session_id, space_id, project_id, location_id, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, session_id) DO UPDATE SET
-           project_id = CASE
-             WHEN clara_sessions.project_id = 'unknown' THEN excluded.project_id
-             ELSE clara_sessions.project_id
-           END,
-           workspace_id = COALESCE(clara_sessions.workspace_id, excluded.workspace_id),
+           space_id = COALESCE(clara_sessions.space_id, excluded.space_id),
+           project_id = COALESCE(clara_sessions.project_id, excluded.project_id),
+           location_id = COALESCE(clara_sessions.location_id, excluded.location_id),
            last_seen_at = excluded.last_seen_at`
       )
-      .run(harnessId, sessionId, projectId, workspaceId ?? null, now, now)
+      .run(harnessId, sessionId, spaceId ?? null, projectId ?? null, locationId ?? null, now, now)
   }
 
   overlaySession(harnessId: string, session: ClaraSession): ClaraSession {
@@ -99,22 +98,26 @@ export class HarnessMetadataStore {
     // Keep whichever is newer so a lagging clock never resurrects unread.
     const viewed = Math.max(session.time.viewed ?? 0, state.viewedAt ?? 0)
     const canonical = session.location?.directory
+    const harnessProjectID = session.harnessProjectID
     let project =
-      session.projectID && session.projectID !== 'global'
-        ? this.projects.projectForHarnessProject(harnessId, session.projectID)
+      harnessProjectID && harnessProjectID !== 'global'
+        ? this.spaces.projectForHarnessProject(harnessId, harnessProjectID)
         : undefined
-    let workspace =
-      session.projectID && session.projectID !== 'global'
-        ? this.projects.workspaceForHarnessProject(harnessId, session.projectID)
+    let location =
+      harnessProjectID && harnessProjectID !== 'global'
+        ? this.spaces.locationForHarnessProject(harnessId, harnessProjectID)
         : undefined
-    if (!project && canonical && session.projectID && session.projectID !== 'global') {
-      workspace = this.projects.linkMatchingWorkspace(harnessId, session.projectID, canonical)
-      project = workspace
-        ? this.projects.projectForHarnessProject(harnessId, session.projectID)
+    if (!project && canonical && harnessProjectID && harnessProjectID !== 'global') {
+      location = this.spaces.linkMatchingLocation(harnessId, harnessProjectID, canonical)
+      project = location
+        ? this.spaces.projectForHarnessProject(harnessId, harnessProjectID)
         : undefined
     }
-    if (project) this.projects.touchActivity(project.id, session.time.updated)
-    this.ensureSession(harnessId, session.id, project?.id ?? session.projectID, workspace?.id)
+    if (project) {
+      this.spaces.touchProjectActivity(project.id, session.time.updated)
+      this.spaces.touchSpaceActivity(project.spaceID, session.time.updated)
+    }
+    this.ensureSession(harnessId, session.id, project?.spaceID, project?.id, location?.id)
     const metadata: NonNullable<ClaraSession['metadata']> = {
       ...(session.metadata ?? {}),
       ...state.metadata,
@@ -130,8 +133,7 @@ export class HarnessMetadataStore {
     return {
       ...session,
       harnessID: harnessId,
-      ...(project ? { projectID: project.id } : {}),
-      ...(workspace ? { workspaceID: workspace.id } : {}),
+      ...(project ? { spaceID: project.spaceID, projectID: project.id } : {}),
       ...(state.titleOverride ? { title: state.titleOverride } : {}),
       time,
       metadata,
@@ -142,8 +144,8 @@ export class HarnessMetadataStore {
     this.db
       .prepare(
         `INSERT INTO clara_sessions
-           (harness_id, session_id, project_id, snoozed_at, first_seen_at, last_seen_at)
-         VALUES (?, ?, 'unknown', ?, ?, ?)
+           (harness_id, session_id, snoozed_at, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, session_id) DO UPDATE SET snoozed_at = excluded.snoozed_at`
       )
       .run(harnessId, sessionId, snoozed ? Date.now() : null, Date.now(), Date.now())
@@ -153,8 +155,8 @@ export class HarnessMetadataStore {
     this.db
       .prepare(
         `INSERT INTO clara_sessions
-           (harness_id, session_id, project_id, archived_at, first_seen_at, last_seen_at)
-         VALUES (?, ?, 'unknown', ?, ?, ?)
+           (harness_id, session_id, archived_at, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, session_id) DO UPDATE SET archived_at = excluded.archived_at`
       )
       .run(harnessId, sessionId, archived ? Date.now() : null, Date.now(), Date.now())
@@ -171,8 +173,8 @@ export class HarnessMetadataStore {
     this.db
       .prepare(
         `INSERT INTO clara_sessions
-           (harness_id, session_id, project_id, viewed_at, first_seen_at, last_seen_at)
-         VALUES (?, ?, 'unknown', ?, ?, ?)
+           (harness_id, session_id, viewed_at, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, session_id) DO UPDATE SET
            viewed_at = MAX(COALESCE(clara_sessions.viewed_at, 0), excluded.viewed_at),
            unread_at = NULL`
@@ -185,8 +187,8 @@ export class HarnessMetadataStore {
     this.db
       .prepare(
         `INSERT INTO clara_sessions
-           (harness_id, session_id, project_id, unread_at, first_seen_at, last_seen_at)
-         VALUES (?, ?, 'unknown', ?, ?, ?)
+           (harness_id, session_id, unread_at, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, session_id) DO UPDATE SET unread_at = excluded.unread_at`
       )
       .run(harnessId, sessionId, unread ? Date.now() : null, Date.now(), Date.now())
@@ -196,8 +198,8 @@ export class HarnessMetadataStore {
     this.db
       .prepare(
         `INSERT INTO clara_sessions
-           (harness_id, session_id, project_id, title_override, first_seen_at, last_seen_at)
-         VALUES (?, ?, 'unknown', ?, ?, ?)
+           (harness_id, session_id, title_override, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, session_id) DO UPDATE SET title_override = excluded.title_override`
       )
       .run(harnessId, sessionId, title ?? null, Date.now(), Date.now())

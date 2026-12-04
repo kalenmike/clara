@@ -14,7 +14,7 @@ import { cn } from '@clara/ui/lib/utils'
 
 export function SidebarSessionRow({
   session,
-  projectID,
+  spaceID,
   selected,
   bulkSelected,
   status,
@@ -35,7 +35,7 @@ export function SidebarSessionRow({
   supportsHover,
 }: {
   session: ClaraSession
-  projectID: string
+  spaceID: string
   selected: boolean
   bulkSelected: boolean
   status: SessionStatusKind
@@ -84,7 +84,7 @@ export function SidebarSessionRow({
   const link = (
     <Link
       ref={linkRef}
-      to={`/p/${projectID}/s/${session.id}`}
+      to={`/s/${spaceID}/s/${session.id}`}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       onContextMenu={onContextTarget}

@@ -68,7 +68,7 @@ function form(sessionID: string): ClaraForm {
 function session(id: string): ClaraSession {
   return {
     id,
-    projectID: 'p1',
+    harnessProjectID: 'p1',
     agent: 'build',
     cost: 0,
     tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },

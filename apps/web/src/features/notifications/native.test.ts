@@ -56,13 +56,13 @@ describe('native notifications', () => {
       showNativeNotification({
         title: 'Clara · Ready for Review',
         body: 'Agent finished.',
-        extra: { url: '/p/project/s/session', sessionID: 'session' },
+        extra: { url: '/s/project/s/session', sessionID: 'session' },
       })
     ).toBe(true)
     expect(sendNotification).toHaveBeenCalledWith({
       title: 'Clara · Ready for Review',
       body: 'Agent finished.',
-      extra: { url: '/p/project/s/session', sessionID: 'session' },
+      extra: { url: '/s/project/s/session', sessionID: 'session' },
     })
   })
 
@@ -104,9 +104,9 @@ describe('native notifications', () => {
 
     callback?.({
       actionId: 'tap',
-      notification: { extra: { url: '/p/project/s/one', sessionID: 'one' } },
+      notification: { extra: { url: '/s/project/s/one', sessionID: 'one' } },
     })
-    expect(handler).toHaveBeenCalledWith({ url: '/p/project/s/one', sessionID: 'one' })
+    expect(handler).toHaveBeenCalledWith({ url: '/s/project/s/one', sessionID: 'one' })
 
     callback?.({ actionId: 'dismiss', notification: { extra: { url: '/ignored' } } })
     expect(handler).toHaveBeenCalledTimes(1)

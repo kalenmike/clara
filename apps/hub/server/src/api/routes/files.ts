@@ -22,7 +22,7 @@ export function registerFileRoutes(
     describeRoute({
       tags: ['files'],
       operationId: 'listFiles',
-      summary: 'List one directory in a workspace',
+      summary: 'List one directory in a location',
       responses: responses(jsonResponse(resolver(claraFileListOutputSchema), 'Directory entries')),
     }),
     validator(
@@ -53,7 +53,7 @@ export function registerFileRoutes(
     describeRoute({
       tags: ['files'],
       operationId: 'readFile',
-      summary: 'Read a text file in a workspace',
+      summary: 'Read a text file in a location',
       responses: responses(jsonResponse(resolver(claraFileReadOutputSchema), 'File contents')),
     }),
     validator(

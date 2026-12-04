@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import type {
   ClaraModelRef,
-  ClaraProjectWorkspace,
+  ClaraProjectLocation,
   ClaraSession,
   ClaraSessionInboxUser,
   ClaraSessionMessageAssistant,
@@ -73,8 +73,8 @@ import { isModelVisible } from '@/features/models/visibility'
 import { HarnessScopeProvider } from '@/features/harness/harness-scope'
 import { harnessSupports } from '@/features/harness/capabilities'
 import { useInboxMonitor } from '@/features/sessions/inbox-monitor'
-import { resolveProjectWorkspaceTarget } from '@/features/projects/project-workspaces'
-import { useHarnesses, useProject } from '@/features/projects/use-projects'
+import { resolveSpaceLocationTarget } from '@/features/projects/project-locations'
+import { useHarnesses, useSpace } from '@/features/spaces/use-spaces'
 import { discardEmptyDraft } from '@/features/sessions/empty-draft'
 import { planMessageFork } from '@/features/sessions/fork'
 import { isArchivedSession } from '@/features/sessions/session-archive'
@@ -91,13 +91,14 @@ import { useKeybinds } from '@/hooks/use-keybinds'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import {
   CHAT_PATH,
-  projectHomeOrChatPath,
-  SETTINGS_PROJECTS_PATH,
-  settingsProjectPath,
+  spaceHomeOrChatPath,
+  SETTINGS_SPACES_PATH,
+  settingsSpacePath,
 } from '@/lib/routes'
 import {
   readDraft,
-  readLastWorkspace,
+  readLastLocation,
+  readLastProject,
   readSidePanelTab,
   saveDraft,
   saveSidePanelTab,
@@ -115,7 +116,7 @@ export function ChatPage() {
 }
 
 function ChatPageContent() {
-  const { projectId, sessionId } = useParams<{ projectId: string; sessionId: string }>()
+  const { spaceId, sessionId } = useParams<{ spaceId: string; sessionId: string }>()
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -124,39 +125,40 @@ function ChatPageContent() {
   const { singular, lowerSingular, lowerPlural } = useSessionWording()
   const inboxMonitor = useInboxMonitor()
   const { setTheme, resolvedTheme } = useTheme()
-  const projectQuery = useProject(projectId)
-  const project = projectQuery.project
-  /** The container that owns worktrees and the selected workspace. */
-  const owningProject = project
+  const spaceQuery = useSpace(spaceId)
+  const space = spaceQuery.space
+  /** The container that owns worktrees and the selected location. */
+  const owningSpace = space
   const sessionQuery = useSession(sessionId ?? null)
   const session = sessionQuery.data
-  const lastWorkspaceID = project ? readLastWorkspace(project.id) : null
-  const workspaceTarget = useMemo(
+  const lastProjectID = space ? readLastProject(space.id) : null
+  const lastLocationID = lastProjectID ? readLastLocation(lastProjectID) : null
+  const locationTarget = useMemo(
     () =>
-      resolveProjectWorkspaceTarget(project, lastWorkspaceID, {
+      resolveSpaceLocationTarget(space, lastProjectID, lastLocationID, {
         harnessID: session?.harnessID,
       }),
-    [lastWorkspaceID, project, session?.harnessID]
+    [lastLocationID, lastProjectID, space, session?.harnessID]
   )
-  const workspace = workspaceTarget.workspace
-  const harnessID = session?.harnessID ?? workspace?.harnessID
+  const targetLocation = locationTarget.location
+  const harnessID = session?.harnessID ?? targetLocation?.harnessID
   const harnessesQuery = useHarnesses()
   const harness = harnessesQuery.data?.find((item) => item.harnessID === harnessID)
   const harnessInfo = useMemo(() => {
     const paired = harnessesQuery.data?.find((item) => item.harnessID === session?.harnessID)
-    const label = workspace?.harnessLabel?.trim() || paired?.label?.trim()
-    const kind = workspace?.harnessKind || paired?.kind
-    const host = workspace?.harnessHost ?? paired?.host
+    const label = targetLocation?.harnessLabel?.trim() || paired?.label?.trim()
+    const kind = targetLocation?.harnessKind || paired?.kind
+    const host = targetLocation?.harnessHost ?? paired?.host
     if (!label && !kind && !host) return undefined
     return { label: label || 'default', kind: harnessKindLabel(kind) || 'unknown', host }
   }, [
     harnessesQuery.data,
     session?.harnessID,
-    workspace?.harnessHost,
-    workspace?.harnessKind,
-    workspace?.harnessLabel,
+    targetLocation?.harnessHost,
+    targetLocation?.harnessKind,
+    targetLocation?.harnessLabel,
   ])
-  const harnessKind = harness?.kind || workspace?.harnessKind
+  const harnessKind = harness?.kind || targetLocation?.harnessKind
   const canRetract = harnessSupports(harness, 'sessions.retract')
   useMarkSessionViewed(session)
   const snapshot = useChatSnapshot(sessionId ?? '')
@@ -303,11 +305,11 @@ function ChatPageContent() {
   const [pendingEdit, setPendingEdit] = useState<ClaraSessionMessageUser | null>(null)
   const { mutate: forkSession, isPending: forkPending } = useForkSession({
     session,
-    projectID: projectId,
+    spaceID: spaceId,
   })
   const { mutate: forwardMessage, isPending: forwardPending } = useForwardMessage({
     session,
-    projectID: projectId,
+    spaceID: spaceId,
   })
   const serverMessageIDs = useMemo(
     () => new Set(snapshot.messages.map((message) => message.id)),
@@ -334,14 +336,14 @@ function ChatPageContent() {
     (message: ClaraSessionMessageUser) => {
       if (!sessionId) return
       beginEdit({
-        target: { sessionID: sessionId, projectID: projectId },
+        target: { sessionID: sessionId, spaceID: spaceId },
         messageID: message.id,
         text: message.text,
         files: promptFilesFromUserMessage(message),
         laterCount: laterMessageCount(snapshot.messages, message.id),
       })
     },
-    [beginEdit, projectId, sessionId, snapshot.messages]
+    [beginEdit, spaceId, sessionId, snapshot.messages]
   )
 
   const canEditMessage = useCallback(
@@ -388,7 +390,7 @@ function ChatPageContent() {
         const result = await retract.mutateAsync({ messageID: item.id, files: false })
         const files = promptFilesFromAttachments(item.payload.files)
         beginEdit({
-          target: { sessionID: sessionId, projectID: projectId },
+          target: { sessionID: sessionId, spaceID: spaceId },
           messageID: item.id,
           text: item.payload.text,
           files,
@@ -412,7 +414,7 @@ function ChatPageContent() {
         })
       }
     },
-    [beginEdit, projectId, restoreRetracted, retract, sessionId]
+    [beginEdit, spaceId, restoreRetracted, retract, sessionId]
   )
 
   /**
@@ -428,10 +430,12 @@ function ChatPageContent() {
     if (session.agent !== fixedDefaultAgent) setStagedAgent(session.id, fixedDefaultAgent)
   }, [draftCount, fixedDefaultAgent, inboxQuery.isPending, isDraftSession, session, setStagedAgent])
 
-  const directory = session?.location.directory ?? workspace?.canonical ?? workspace?.directory
+  const directory =
+    session?.location.directory ?? targetLocation?.canonical ?? targetLocation?.directory
   const { startSession } = useStartSession({
-    projectID: projectId,
-    workspace,
+    spaceID: spaceId,
+    space: space ?? undefined,
+    location: targetLocation,
     agent: session?.agent,
   })
   const composeState = location.state as ChatComposeState | null
@@ -445,22 +449,21 @@ function ChatPageContent() {
     if (handledCompose.current === location.key) return
     handledCompose.current = location.key
     openComposer({
-      target: { sessionID: sessionId, projectID: projectId },
+      target: { sessionID: sessionId, spaceID: spaceId },
       text: composeState.draftText,
       files: composeState.draftFiles,
     })
     clearComposeState()
-  }, [clearComposeState, composeState, location.key, openComposer, projectId, sessionId])
+  }, [clearComposeState, composeState, location.key, openComposer, spaceId, sessionId])
 
-  const switchDraftWorkspace = useCallback(
+  const switchDraftLocation = useCallback(
     async (
       source: ClaraSession,
-      targetWorkspace: ClaraProjectWorkspace,
+      targetLocation: ClaraProjectLocation,
       selection: HarnessModelSelection
     ) => {
       const draft = draftFor(source.id) ?? { text: readDraft(source.id), files: [] }
-      const created = await startSession(targetWorkspace, {
-        projectID: source.projectID && source.projectID !== 'global' ? source.projectID : projectId,
+      const created = await startSession(targetLocation, {
         model: { id: selection.modelID, providerID: selection.providerID },
         draftText: draft.text,
         draftFiles: draft.files,
@@ -483,7 +486,7 @@ function ChatPageContent() {
         void queryClient.invalidateQueries({ queryKey: ['sessions'] })
       }
     },
-    [client, closeTab, draftFor, projectId, queryClient, setDraft, startSession]
+    [client, closeTab, draftFor, spaceId, queryClient, setDraft, startSession]
   )
 
   const advanceInbox = useCallback(() => {
@@ -495,8 +498,8 @@ function ChatPageContent() {
       inboxMonitor.advance(sessionId)
       return
     }
-    navigate(projectHomeOrChatPath(projectId))
-  }, [inboxMonitor, navigate, projectId, sessionId])
+    navigate(spaceHomeOrChatPath(spaceId))
+  }, [inboxMonitor, navigate, spaceId, sessionId])
 
   /** After a stop, offer the prompt that started the run for correction. */
   const handleStopped = useCallback(() => {
@@ -631,7 +634,7 @@ function ChatPageContent() {
   useKeybinds({
     onNewSession: startSession,
     onSessions: () => {
-      if (project) navigate(settingsProjectPath(project.id))
+      if (space) navigate(settingsSpacePath(space.id))
     },
     onToggleInfo: togglePanel,
     onOpenFiles: () => openFilesPanel('tree'),
@@ -658,7 +661,7 @@ function ChatPageContent() {
   }
 
   if (!sessionId) {
-    return <Navigate to={projectId ? settingsProjectPath(projectId) : CHAT_PATH} replace />
+    return <Navigate to={spaceId ? settingsSpacePath(spaceId) : CHAT_PATH} replace />
   }
 
   return (
@@ -671,8 +674,8 @@ function ChatPageContent() {
               snapshot={snapshot}
               messages={allMessages}
               directory={directory}
-              projectID={owningProject?.id ?? projectId}
-              canonical={workspace?.canonical ?? workspace?.directory}
+              spaceID={owningSpace?.id ?? spaceId}
+              canonical={targetLocation?.canonical ?? targetLocation?.directory}
               harness={harnessInfo}
               draft={isDraftSession}
               tab={panelTab}
@@ -697,7 +700,7 @@ function ChatPageContent() {
                 It may have been deleted or the server is unreachable.
               </p>
               <Button asChild variant="outline" size="sm">
-                <Link to={projectId ? settingsProjectPath(projectId) : SETTINGS_PROJECTS_PATH}>
+                <Link to={spaceId ? settingsSpacePath(spaceId) : SETTINGS_SPACES_PATH}>
                   <ArrowLeft className="size-4" /> Back to {lowerPlural}
                 </Link>
               </Button>
@@ -710,7 +713,7 @@ function ChatPageContent() {
                 onToggleInfo={togglePanel}
                 onFork={handleForkSession}
                 forkPending={forkPending}
-                onDeleted={() => navigate(projectHomeOrChatPath(projectId))}
+                onDeleted={() => navigate(spaceHomeOrChatPath(spaceId))}
                 allCollapsed={allCollapsed}
                 canToggleAll={canToggleAll}
                 onToggleAll={toggleAll}
@@ -813,7 +816,7 @@ function ChatPageContent() {
               harnessID={harnessID}
               historyHovered={historyHovered}
               onDone={handleComposerDone}
-              onSwitchDraftWorkspace={switchDraftWorkspace}
+              onSwitchDraftLocation={switchDraftLocation}
             />
           )}
         </div>
@@ -835,8 +838,8 @@ function ChatPageContent() {
               snapshot={snapshot}
               messages={allMessages}
               directory={directory}
-              projectID={owningProject?.id ?? projectId}
-              canonical={workspace?.canonical ?? workspace?.directory}
+              spaceID={owningSpace?.id ?? spaceId}
+              canonical={targetLocation?.canonical ?? targetLocation?.directory}
               harness={harnessInfo}
               draft={isDraftSession}
               tab={panelTab}

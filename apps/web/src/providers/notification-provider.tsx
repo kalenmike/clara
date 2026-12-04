@@ -18,7 +18,7 @@ import {
 import {
   loadSessionAttention,
   isSubagentRun,
-  resolveProjectID,
+  resolveSpaceID,
 } from '@/features/notifications/session-attention'
 import { isPushActive } from '@clara/sdk/browser'
 import { isAutomationSession } from '@/features/sessions/session-automation'
@@ -112,9 +112,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         if (!settings.desktop || readNotificationPermission() !== 'granted') return
         if (pushActive && !visible) return
 
-        const projectID = await resolveProjectID(client, queryClient, session).catch(() => null)
+        const spaceID = await resolveSpaceID(client, queryClient, session).catch(() => null)
         if (disposed) return
-        const url = projectID ? `/p/${projectID}/s/${session.id}` : '/'
+        const url = spaceID ? `/s/${spaceID}/s/${session.id}` : '/'
 
         await showDesktopNotification({
           kind,
@@ -122,7 +122,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           body: attentionBody(kind, session.title, detail),
           url,
           onOpen: () => {
-            if (projectID) navigate(url)
+            if (spaceID) navigate(url)
           },
         })
       } catch {

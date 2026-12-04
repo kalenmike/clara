@@ -55,13 +55,13 @@ describe('Claude adapter handler', () => {
     expect(await response.json()).toMatchObject({ ok: true, version: '2.1.325' })
   })
 
-  it('resolves a location to its canonical directory and project id', async () => {
+  it('resolves a location to its canonical directory and harness project id', async () => {
     const response = await fixture().app.request('/harness/v1/locations?directory=/tmp')
 
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
       directory: '/tmp',
-      project: { id: '/tmp', directory: '/tmp', canonical: '/tmp' },
+      harnessProject: { id: '/tmp', directory: '/tmp', canonical: '/tmp' },
     })
   })
 
@@ -89,7 +89,7 @@ describe('Claude adapter handler', () => {
 
     const listed = await app.request('/harness/v1/sessions?project=/tmp')
     expect(await listed.json()).toMatchObject({
-      data: [{ id: session.id, title: 'First', projectID: '/tmp' }],
+      data: [{ id: session.id, title: 'First', harnessProjectID: '/tmp' }],
     })
 
     const read = await app.request(`/harness/v1/sessions/${session.id}`)

@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { ClaraProject, ClaraSession } from '@clara/api-contract'
+import type { ClaraSession, ClaraSpace } from '@clara/api-contract'
 import type { ClaraClient } from '@clara/sdk'
 import { queryKeys } from '@clara/sdk'
 import { isSubagentSession } from '@clara/shared-types'
@@ -58,39 +58,45 @@ export async function isSubagentRun(
 }
 
 /**
- * Find the project that owns a session so a notification can open the right
- * route. Prefer the session's project ID, which survives a move to a worktree,
- * then fall back to matching its location against a project directory.
+ * Find the space that owns a session so a notification can open the right
+ * route. Prefer the session's space ID, then its project, then the location's
+ * directory against a project location.
  */
-function projectIDFromList(projects: ClaraProject[], session: ClaraSession): string | null {
-  const direct = projects.find((project) => project.id === session.projectID)
+function spaceIDFromList(spaces: ClaraSpace[], session: ClaraSession): string | null {
+  const direct = session.spaceID ? spaces.find((space) => space.id === session.spaceID) : undefined
   if (direct) return direct.id
+  const byProject = session.projectID
+    ? spaces.find((space) => space.projects.some((project) => project.id === session.projectID))
+    : undefined
+  if (byProject) return byProject.id
   const directory = session.location.directory
   return (
-    projects.find((project) =>
-      project.workspaces.some(
-        (workspace) =>
-          (workspace.canonical === directory || workspace.directory === directory) &&
-          (!session.harnessID || workspace.harnessID === session.harnessID)
+    spaces.find((space) =>
+      space.projects.some((project) =>
+        project.locations.some(
+          (location) =>
+            (location.canonical === directory || location.directory === directory) &&
+            (!session.harnessID || location.harnessID === session.harnessID)
+        )
       )
     )?.id ?? null
   )
 }
 
-export async function resolveProjectID(
+export async function resolveSpaceID(
   client: ClaraClient,
   queryClient: QueryClient,
   session: ClaraSession
 ): Promise<string | null> {
-  const cached = queryClient.getQueryData<ClaraProject[]>(queryKeys.projects)
-  const cachedID = cached ? projectIDFromList(cached, session) : null
+  const cached = queryClient.getQueryData<ClaraSpace[]>(queryKeys.spaces)
+  const cachedID = cached ? spaceIDFromList(cached, session) : null
   if (cachedID) return cachedID
 
   try {
-    const projects = await client.project.list()
-    queryClient.setQueryData(queryKeys.projects, projects)
-    return projectIDFromList(projects, session)
+    const spaces = await client.space.list()
+    queryClient.setQueryData(queryKeys.spaces, spaces)
+    return spaceIDFromList(spaces, session)
   } catch {
-    return session.projectID === 'global' ? null : session.projectID
+    return session.spaceID ?? null
   }
 }

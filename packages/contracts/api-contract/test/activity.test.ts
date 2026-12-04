@@ -3,11 +3,13 @@ import { claraActivitySessionsResponseSchema, claraPlanTodoSchema } from '../src
 
 const session = {
   id: 's1',
+  spaceID: 's1',
   projectID: 'p1',
+  harnessProjectID: 'hp1',
   cost: 0.25,
   tokens: { input: 10, output: 5, reasoning: 0, cache: { read: 0, write: 0 } },
   time: { created: 1, updated: 2 },
-  location: { directory: '/workspace/demo' },
+  location: { directory: '/repo/demo' },
 }
 
 describe('activity contract', () => {

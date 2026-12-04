@@ -8,7 +8,7 @@ import type {
   HostResourceMetrics,
   PanelTransport,
 } from '@clara/shared-types'
-import type { ProjectStore } from '../projects/store.ts'
+import type { SpaceStore } from '../spaces/store.ts'
 import type { HarnessMetadataStore } from './metadata.ts'
 import type { EnrollAdapterInput, EnrollAdapterResult, HarnessStore } from './store.ts'
 import {
@@ -37,16 +37,16 @@ type Fetch = (request: Request) => Promise<Response>
 export class HarnessManager {
   private readonly store: HarnessStore
   readonly metadata: HarnessMetadataStore
-  readonly projects: ProjectStore
+  readonly spaces: SpaceStore
   private readonly listeners = new Set<HarnessChangeListener>()
   private readonly live = new Map<string, Fetch>()
   private error?: string
   private generationValue = 0
 
-  constructor(store: HarnessStore, metadata: HarnessMetadataStore, projects: ProjectStore) {
+  constructor(store: HarnessStore, metadata: HarnessMetadataStore, spaces: SpaceStore) {
     this.store = store
     this.metadata = metadata
-    this.projects = projects
+    this.spaces = spaces
   }
 
   get configured(): boolean {

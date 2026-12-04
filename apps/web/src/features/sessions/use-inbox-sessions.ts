@@ -1,21 +1,21 @@
 import { useMemo } from 'react'
-import type { ClaraProjectWorkspace } from '@clara/api-contract'
-import { useWorkspacePendingPermissions } from '@/features/chat/use-permissions'
+import type { ClaraProjectLocation } from '@clara/api-contract'
+import { useLocationPendingPermissions } from '@/features/chat/use-permissions'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import { groupSessionsByMailbox } from '@/features/sessions/session-sections'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
 import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
 import { useActiveSessions, useSessions } from '@/features/sessions/use-sessions'
 
-/** Inbox sessions for a project, newest first, with the data needed to jump to them. */
+/** Inbox sessions for a space, newest first, with the data needed to jump to them. */
 export function useInboxSessions(
-  projectID: string | null,
-  workspaces: readonly ClaraProjectWorkspace[] | undefined
+  spaceID: string | null,
+  locations: readonly ClaraProjectLocation[] | undefined
 ) {
-  const hasWorkspace = Boolean(workspaces?.some((workspace) => workspace.linked))
-  const sessionsQuery = useSessions(projectID, '', Boolean(projectID && hasWorkspace))
+  const hasLocation = Boolean(locations?.some((location) => location.linked))
+  const sessionsQuery = useSessions(spaceID, '', Boolean(spaceID && hasLocation))
   const activeQuery = useActiveSessions()
-  const permissions = useWorkspacePendingPermissions(workspaces)
+  const permissions = useLocationPendingPermissions(locations)
   const permissionsPending = permissions.pending
 
   const sessions = useMemo(() => sessionsQuery.data?.data ?? [], [sessionsQuery.data])

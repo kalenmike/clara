@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 19
+export const SCHEMA_VERSION = 20
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -687,6 +687,352 @@ const MIGRATIONS: Migration[] = [
     if (!columns.some((column) => column.name === 'unread_at')) {
       db.exec('ALTER TABLE clara_sessions ADD COLUMN unread_at INTEGER')
     }
+  },
+  /**
+   * Clara now separates a space (the user-owned container) from a project (one
+   * directory grouped across harnesses) and a location (one harness binding).
+   * The old project container becomes a space, and its workspaces are grouped
+   * by canonical path into projects with one location per old workspace.
+   */
+  (db) => {
+    type LegacySpace = {
+      id: string
+      name: string | null
+      icon_json: string | null
+      commands_json: string | null
+      startup_script: string | null
+      archived_at: number | null
+      last_active_at: number | null
+      default_workspace_id: string | null
+      created_at: number
+      updated_at: number
+    }
+    type LegacyWorkspace = {
+      id: string
+      project_id: string
+      harness_id: string
+      directory: string
+      canonical: string | null
+      label: string | null
+      snapshot_json: string | null
+      created_at: number
+      updated_at: number
+      last_seen_at: number | null
+    }
+    type LegacyLink = {
+      harness_id: string
+      harness_project_id: string
+      project_id: string
+      workspace_id: string | null
+      last_seen_at: number
+    }
+    type LegacySession = {
+      harness_id: string
+      session_id: string
+      project_id: string
+      workspace_id: string | null
+    }
+
+    const spaces = db
+      .prepare(
+        `SELECT id, name, icon_json, commands_json, startup_script, archived_at,
+                last_active_at, default_workspace_id, created_at, updated_at
+           FROM clara_projects`
+      )
+      .all() as LegacySpace[]
+    const workspaces = db
+      .prepare(
+        `SELECT id, project_id, harness_id, directory, canonical, label, snapshot_json,
+                created_at, updated_at, last_seen_at
+           FROM clara_project_workspaces`
+      )
+      .all() as LegacyWorkspace[]
+    const links = db
+      .prepare(
+        `SELECT harness_id, harness_project_id, project_id, workspace_id, last_seen_at
+           FROM harness_project_links`
+      )
+      .all() as LegacyLink[]
+    const sessions = db
+      .prepare(
+        `SELECT harness_id, session_id, project_id, workspace_id
+           FROM clara_sessions`
+      )
+      .all() as LegacySession[]
+
+    db.exec(`
+      ALTER TABLE clara_projects RENAME TO clara_spaces_legacy;
+      ALTER TABLE clara_project_workspaces RENAME TO clara_project_workspaces_legacy;
+      ALTER TABLE harness_project_links RENAME TO harness_project_links_legacy;
+      ALTER TABLE clara_sessions RENAME TO clara_sessions_legacy;
+
+      CREATE TABLE clara_spaces (
+        id TEXT PRIMARY KEY,
+        name TEXT,
+        icon_json TEXT,
+        commands_json TEXT,
+        startup_script TEXT,
+        archived_at INTEGER,
+        last_active_at INTEGER,
+        default_project_id TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE clara_projects (
+        id TEXT PRIMARY KEY,
+        space_id TEXT NOT NULL REFERENCES clara_spaces(id) ON DELETE CASCADE,
+        canonical TEXT NOT NULL,
+        name TEXT,
+        icon_json TEXT,
+        commands_json TEXT,
+        startup_script TEXT,
+        archived_at INTEGER,
+        last_active_at INTEGER,
+        default_location_id TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        UNIQUE(space_id, canonical)
+      );
+
+      CREATE TABLE clara_project_locations (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES clara_projects(id) ON DELETE CASCADE,
+        harness_id TEXT NOT NULL REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
+        directory TEXT NOT NULL,
+        canonical TEXT,
+        label TEXT,
+        snapshot_json TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        last_seen_at INTEGER,
+        UNIQUE(harness_id, directory)
+      );
+
+      CREATE TABLE harness_project_links (
+        harness_id TEXT NOT NULL REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
+        harness_project_id TEXT NOT NULL,
+        space_id TEXT NOT NULL REFERENCES clara_spaces(id) ON DELETE CASCADE,
+        project_id TEXT REFERENCES clara_projects(id) ON DELETE CASCADE,
+        location_id TEXT REFERENCES clara_project_locations(id) ON DELETE CASCADE,
+        last_seen_at INTEGER NOT NULL,
+        PRIMARY KEY (harness_id, harness_project_id)
+      );
+
+      CREATE TABLE clara_sessions (
+        harness_id TEXT NOT NULL REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
+        session_id TEXT NOT NULL,
+        space_id TEXT REFERENCES clara_spaces(id) ON DELETE CASCADE,
+        project_id TEXT REFERENCES clara_projects(id) ON DELETE CASCADE,
+        location_id TEXT REFERENCES clara_project_locations(id) ON DELETE SET NULL,
+        title_override TEXT,
+        archived_at INTEGER,
+        snoozed_at INTEGER,
+        viewed_at INTEGER,
+        unread_at INTEGER,
+        metadata_json TEXT NOT NULL DEFAULT '{}',
+        first_seen_at INTEGER NOT NULL,
+        last_seen_at INTEGER NOT NULL,
+        PRIMARY KEY (harness_id, session_id)
+      );
+    `)
+
+    const spaceIDs = new Map<string, string>()
+    const insertSpace = db.prepare(
+      `INSERT INTO clara_spaces
+         (id, name, icon_json, commands_json, startup_script, archived_at,
+          last_active_at, default_project_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`
+    )
+    for (const space of spaces) {
+      const id = `s_${randomUUID()}`
+      spaceIDs.set(space.id, id)
+      insertSpace.run(
+        id,
+        space.name,
+        space.icon_json,
+        space.commands_json,
+        space.startup_script,
+        space.archived_at,
+        space.last_active_at,
+        space.created_at,
+        space.updated_at
+      )
+    }
+
+    const projectIDs = new Map<string, string>()
+    const locationIDs = new Map<string, string>()
+    const locationProject = new Map<string, string>()
+    const projectSpace = new Map<string, string>()
+    const insertProject = db.prepare(
+      `INSERT INTO clara_projects
+         (id, space_id, canonical, name, icon_json, commands_json, startup_script,
+          archived_at, last_active_at, default_location_id, created_at, updated_at)
+       VALUES (?, ?, ?, NULL, NULL, NULL, NULL, NULL, ?, NULL, ?, ?)`
+    )
+    const insertLocation = db.prepare(
+      `INSERT INTO clara_project_locations
+         (id, project_id, harness_id, directory, canonical, label, snapshot_json,
+          created_at, updated_at, last_seen_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+
+    const spaceByLegacy = new Map(spaces.map((space) => [space.id, space]))
+    const projectsByGroup = new Map<string, string>()
+    const projectCreated = new Map<string, number>()
+    const projectUpdated = new Map<string, number>()
+    for (const workspace of workspaces) {
+      const spaceID = spaceIDs.get(workspace.project_id)
+      if (!spaceID) continue
+      const canonical = (workspace.canonical ?? workspace.directory).trim()
+      if (!canonical) continue
+      const group = `${workspace.project_id}\u0000${canonical}`
+      let projectID = projectsByGroup.get(group)
+      if (!projectID) {
+        projectID = `p_${randomUUID()}`
+        projectsByGroup.set(group, projectID)
+        projectIDs.set(workspace.id, projectID)
+        projectSpace.set(projectID, spaceID)
+        projectCreated.set(projectID, workspace.created_at)
+        projectUpdated.set(projectID, workspace.updated_at)
+        const space = spaceByLegacy.get(workspace.project_id)
+        insertProject.run(
+          projectID,
+          spaceID,
+          canonical,
+          space?.last_active_at ?? workspace.updated_at,
+          workspace.created_at,
+          workspace.updated_at
+        )
+      } else {
+        projectIDs.set(workspace.id, projectID)
+        projectCreated.set(
+          projectID,
+          Math.min(projectCreated.get(projectID) ?? workspace.created_at, workspace.created_at)
+        )
+        projectUpdated.set(
+          projectID,
+          Math.max(projectUpdated.get(projectID) ?? workspace.updated_at, workspace.updated_at)
+        )
+      }
+
+      const locationID = `l_${randomUUID()}`
+      locationIDs.set(workspace.id, locationID)
+      locationProject.set(locationID, projectID)
+      insertLocation.run(
+        locationID,
+        projectID,
+        workspace.harness_id,
+        workspace.directory,
+        workspace.canonical,
+        workspace.label,
+        workspace.snapshot_json,
+        workspace.created_at,
+        workspace.updated_at,
+        workspace.last_seen_at
+      )
+    }
+
+    const setDefaultProject = db.prepare(
+      'UPDATE clara_spaces SET default_project_id = ? WHERE id = ?'
+    )
+    const projectsBySpace = new Map<string, string[]>()
+    for (const [projectID, spaceID] of projectSpace) {
+      const current = projectsBySpace.get(spaceID) ?? []
+      current.push(projectID)
+      projectsBySpace.set(spaceID, current)
+    }
+    const setDefaultLocation = db.prepare(
+      'UPDATE clara_projects SET default_location_id = ? WHERE id = ?'
+    )
+    const locationsByProject = new Map<string, string[]>()
+    for (const [locationID, projectID] of locationProject) {
+      const current = locationsByProject.get(projectID) ?? []
+      current.push(locationID)
+      locationsByProject.set(projectID, current)
+    }
+    for (const [spaceID, ids] of projectsBySpace) {
+      const first = ids
+        .map((projectID) => ({
+          id: projectID,
+          created: projectCreated.get(projectID) ?? 0,
+        }))
+        .sort((left, right) => left.created - right.created)[0]
+      if (first) setDefaultProject.run(first.id, spaceID)
+    }
+    for (const [projectID, ids] of locationsByProject) {
+      setDefaultLocation.run(ids[0] ?? null, projectID)
+    }
+
+    const insertLink = db.prepare(
+      `INSERT INTO harness_project_links
+         (harness_id, harness_project_id, space_id, project_id, location_id, last_seen_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(harness_id, harness_project_id) DO UPDATE SET
+         space_id = excluded.space_id,
+         project_id = excluded.project_id,
+         location_id = excluded.location_id,
+         last_seen_at = excluded.last_seen_at`
+    )
+    for (const link of links) {
+      const spaceID = spaceIDs.get(link.project_id)
+      if (!spaceID) continue
+      const locationID = link.workspace_id ? locationIDs.get(link.workspace_id) : undefined
+      const projectID =
+        (link.workspace_id ? projectIDs.get(link.workspace_id) : undefined) ??
+        projectsBySpace.get(spaceID)?.[0]
+      insertLink.run(
+        link.harness_id,
+        link.harness_project_id,
+        spaceID,
+        projectID ?? null,
+        locationID ?? null,
+        link.last_seen_at
+      )
+    }
+
+    const insertSession = db.prepare(
+      `INSERT INTO clara_sessions
+         (harness_id, session_id, space_id, project_id, location_id, title_override,
+          archived_at, snoozed_at, viewed_at, unread_at, metadata_json,
+          first_seen_at, last_seen_at)
+       SELECT harness_id, session_id, ?, ?, ?, title_override, archived_at, snoozed_at,
+              viewed_at, unread_at, metadata_json, first_seen_at, last_seen_at
+         FROM clara_sessions_legacy WHERE harness_id = ? AND session_id = ?`
+    )
+    for (const session of sessions) {
+      const locationID = session.workspace_id ? locationIDs.get(session.workspace_id) : undefined
+      const projectID = locationID ? locationProject.get(locationID) : undefined
+      const spaceID = projectID
+        ? projectSpace.get(projectID)
+        : session.project_id !== 'unknown'
+          ? spaceIDs.get(session.project_id)
+          : undefined
+      insertSession.run(
+        spaceID ?? null,
+        projectID ?? null,
+        locationID ?? null,
+        session.harness_id,
+        session.session_id
+      )
+    }
+
+    db.exec(`
+      DROP TABLE clara_project_workspaces_legacy;
+      DROP TABLE harness_project_links_legacy;
+      DROP TABLE clara_sessions_legacy;
+      DROP TABLE clara_spaces_legacy;
+
+      CREATE INDEX clara_projects_space ON clara_projects(space_id);
+      CREATE INDEX clara_project_locations_project ON clara_project_locations(project_id);
+      CREATE INDEX harness_project_links_space ON harness_project_links(space_id);
+      CREATE INDEX harness_project_links_project ON harness_project_links(project_id);
+      CREATE INDEX harness_project_links_location ON harness_project_links(location_id);
+      CREATE INDEX clara_sessions_session ON clara_sessions(session_id);
+      CREATE INDEX clara_sessions_space ON clara_sessions(space_id);
+      CREATE INDEX clara_sessions_project ON clara_sessions(project_id);
+      CREATE INDEX clara_sessions_location ON clara_sessions(location_id);
+    `)
   },
 ]
 
