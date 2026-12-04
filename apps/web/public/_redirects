@@ -1,8 +1,8 @@
-# The registry moved to https://registry.clara.kalenmichael.com/v1.
-# These retired paths must not fall through to the web SPA.
-/install https://registry.clara.kalenmichael.com/install 301
-/install.ps1 https://registry.clara.kalenmichael.com/install.ps1 301
-/release/* https://registry.clara.kalenmichael.com/v1 301
-/adapters/* https://registry.clara.kalenmichael.com/v1 301
+# The registry lives at https://registry.clara.kalenmichael.com.
+# Retired registry paths go to the not-found page, not the web SPA.
+/install /404.html 302
+/install.ps1 /404.html 302
+/release/* /404.html 302
+/adapters/* /404.html 302
 
 /* /index.html 200

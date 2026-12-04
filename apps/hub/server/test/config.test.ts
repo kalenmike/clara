@@ -101,28 +101,6 @@ describe('loadConfig sources', () => {
     expect(config.registryCacheDir).toBe(join(dataHome, 'clara', 'cache', 'registry'))
   })
 
-  it('ignores and removes the legacy adapterRegistryUrl field', () => {
-    const dir = tempDir()
-    writeFileSync(
-      join(dir, 'server.json'),
-      JSON.stringify({
-        adapterRegistryUrl: 'https://clara.kalenmichael.com/adapters',
-        pairingBaseUrl: 'https://clara.example',
-      }),
-      { mode: 0o600 }
-    )
-    process.env.CLARA_CONFIG_DIR = dir
-    process.env.XDG_DATA_HOME = tempDir()
-    process.env.XDG_STATE_HOME = tempDir()
-
-    const config = loadConfig()
-    const saved = JSON.parse(readFileSync(join(dir, 'server.json'), 'utf8'))
-
-    expect('adapterRegistryUrl' in config).toBe(false)
-    expect(saved.adapterRegistryUrl).toBeUndefined()
-    expect(saved.pairingBaseUrl).toBe('https://clara.example')
-  })
-
   it('honours XDG_CONFIG_HOME and XDG_DATA_HOME', () => {
     const configHome = tempDir()
     const dataHome = tempDir()

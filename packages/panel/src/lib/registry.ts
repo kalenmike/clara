@@ -8,7 +8,7 @@ import { getPanel, patchPanel, postPanel, deletePanel } from './panel-api.ts'
 
 /** The hosted source the hub seeds and always keeps enabled. */
 export const OFFICIAL_REGISTRY_SOURCE_ID = 'official'
-/** The source `clara registry dev` writes on the local machine. */
+/** The local development source added with `clara registry add dev`. */
 export const DEV_REGISTRY_SOURCE_ID = 'dev'
 
 const SOURCE_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/

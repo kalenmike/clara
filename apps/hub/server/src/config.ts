@@ -65,8 +65,6 @@ type ConfigFile = {
   /** Retired fields are removed on the next config write. */
   opencode?: unknown
   psk?: unknown
-  /** Retired in favour of `config.json`; kept only so a write drops it. */
-  adapterRegistryUrl?: unknown
   local?: {
     host?: string
     access?: LocalAccessMode
@@ -283,10 +281,7 @@ function persistConfig(path: string, previous: ConfigFile, config: ServerConfig)
   const pairingChanged =
     config.sources.pairingBaseUrl === 'file' && previous.pairingBaseUrl !== config.pairingBaseUrl
   // Drop retired fields from older files when the config is rewritten.
-  const retiredCleared =
-    previous.opencode !== undefined ||
-    previous.psk !== undefined ||
-    previous.adapterRegistryUrl !== undefined
+  const retiredCleared = previous.opencode !== undefined || previous.psk !== undefined
   if (!relayChanged && !pairingChanged && !retiredCleared && existsSync(path)) return
 
   // Rebuild the file without new credentials. Legacy plaintext tokens are kept
