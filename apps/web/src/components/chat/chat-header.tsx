@@ -232,7 +232,7 @@ export function ChatHeader({
             <span className="sr-only">More actions</span>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" className="w-auto max-w-72">
           <DropdownMenuItem onSelect={copyID}>
             <Copy className="size-3.5" /> Copy {lowerSingular} ID
           </DropdownMenuItem>
