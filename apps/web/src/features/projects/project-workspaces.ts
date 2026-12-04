@@ -1,7 +1,7 @@
 import type { ClaraProject, ClaraProjectWorkspace, ClaraSession } from '@clara/api-contract'
 import { harnessHostSummary } from '@clara/shared-types'
 import { latestSessionInDirectory } from '@/features/sessions/session-workspace'
-import { samePath } from '@/lib/path'
+import { pathBasename, samePath } from '@/lib/path'
 
 /**
  * Workspaces on a project that can hold sessions, across every harness. Offline
@@ -88,6 +88,40 @@ export function uniqueWorkspaceDirectories(
     const lastUsed = group.workspaces.find((workspace) => workspace.id === preferredWorkspaceID)
     return { ...group, lastUsed, preferred: lastUsed ?? group.workspaces[0] }
   })
+}
+
+/**
+ * The directory title shown in the New thread menu. A workspace label wins when
+ * one was set; otherwise the final path segment keeps the row compact.
+ */
+export function directoryDisplayName(directory: WorkspaceDirectory): string {
+  const label = directory.preferred.label?.trim()
+  if (label) return label
+  return pathBasename(directory.directory) || directory.directory
+}
+
+/** The VCS chip a directory row shows, e.g. GIT, when a workspace reports one. */
+export function directoryVcsLabel(directory: WorkspaceDirectory): string | undefined {
+  const vcs = [directory.preferred.vcs, ...directory.workspaces.map((workspace) => workspace.vcs)]
+    .map((value) => value?.trim())
+    .find(Boolean)
+  return vcs ? vcs.toUpperCase() : undefined
+}
+
+/**
+ * The machines a directory row can start on, one label per host. The host is
+ * enough to separate identical harness kinds; without a host report the harness
+ * label keeps the row identifiable.
+ */
+export function directoryMachineLabels(directory: WorkspaceDirectory): string[] {
+  const hosts = directory.workspaces
+    .map((workspace) => harnessHostSummary(workspace.harnessHost))
+    .filter((label): label is string => Boolean(label))
+  if (hosts.length > 0) return [...new Set(hosts)]
+  const labels = directory.workspaces
+    .map((workspace) => workspace.harnessLabel.trim())
+    .filter(Boolean)
+  return [...new Set(labels)]
 }
 
 /** A workspace that can open a directory right now. */

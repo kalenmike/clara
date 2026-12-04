@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { ChevronRight, FolderGit2, Inbox, LayoutGrid, Loader2, Plus, Search, X } from 'lucide-react'
+import { ChevronRight, Inbox, LayoutGrid, Loader2, Search, X } from 'lucide-react'
 import type { ClaraProjectWorkspace, ClaraSession } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
@@ -9,20 +9,13 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@clara/ui/components/dropdown-menu'
 import { Input } from '@clara/ui/components/input'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { ConnectionHealth } from '@/components/layout/connection-health'
+import { NewThreadMenu } from '@/components/layout/new-thread-menu'
 import { AddProjectDialog } from '@/components/projects/add-project-dialog'
 import { ActiveProjectsSection } from '@/components/projects/active-projects-section'
 import { NewThreadModelDialog } from '@/components/chat/new-thread-model-dialog'
@@ -388,9 +381,6 @@ export function SidebarContent({
 
   const startableWorkspaces = (directory: WorkspaceDirectory) =>
     directory.workspaces.filter((workspace) => isWorkspaceStartable(workspace))
-  const noStartableDirectory = directoryRows.every(
-    (directory) => startableWorkspaces(directory).length === 0
-  )
 
   const chooseDirectory = (directory: WorkspaceDirectory) => {
     const candidates = startableWorkspaces(directory)
@@ -892,77 +882,13 @@ export function SidebarContent({
           <LayoutGrid className="size-5 md:size-4" />
           <span className="sr-only">Projects</span>
         </Button>
-        {directoryRows.length > 1 ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                size="icon"
-                disabled={!selectedProject || noStartableDirectory || createPending}
-                title={`New ${lowerSingular}`}
-                className="size-11 shrink-0 md:size-8"
-              >
-                {createPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Plus className="size-4" />
-                )}
-                <span className="sr-only">New {lowerSingular}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-72">
-              <DropdownMenuLabel>New {lowerSingular} in</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {directoryRows.map((directory) => {
-                const candidates = startableWorkspaces(directory)
-                const startable = candidates.length > 0
-                const labels = candidates.map(
-                  (workspace) => harnessLabels.get(workspace.id) ?? workspace.harnessLabel
-                )
-                const primary = directory.preferred.label ?? directory.directory
-                const detail =
-                  candidates.length > 1
-                    ? `${candidates.length} harnesses · ${directory.directory}`
-                    : candidates.length === 1
-                      ? `${labels[0] ?? 'Harness'} · ${directory.directory}`
-                      : directory.directory
-                return (
-                  <DropdownMenuItem
-                    key={directory.key}
-                    disabled={!startable}
-                    onSelect={() => chooseDirectory(directory)}
-                    className="gap-2"
-                  >
-                    <FolderGit2 className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs">{primary}</span>
-                      <span className="block truncate font-mono text-[10px] text-muted-foreground">
-                        {detail}
-                      </span>
-                    </span>
-                    {!startable && (
-                      <span className="text-[10px] text-muted-foreground">Offline</span>
-                    )}
-                  </DropdownMenuItem>
-                )
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          <Button
-            size="icon"
-            onClick={() => directoryRows[0] && chooseDirectory(directoryRows[0])}
-            disabled={!selectedProject || noStartableDirectory || createPending}
-            title={`New ${lowerSingular}`}
-            className="size-11 shrink-0 md:size-8"
-          >
-            {createPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Plus className="size-4" />
-            )}
-            <span className="sr-only">New {lowerSingular}</span>
-          </Button>
-        )}
+        <NewThreadMenu
+          directories={directoryRows}
+          noun={lowerSingular}
+          disabled={!selectedProject}
+          pending={createPending}
+          onChoose={chooseDirectory}
+        />
       </div>
 
       <ActiveProjectsSection
