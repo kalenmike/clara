@@ -52,6 +52,7 @@ describe('SessionStatusBar', () => {
 
     expect(html).toContain('Thinking (812 chars) · 1.8K in · 720 out · $0.0070 · 3 tools · 3 turns')
     expect(html).toContain('Stop run')
+    expect(html).toContain('max-md:sticky')
   })
 
   it('shows thinking before the first step has usage', () => {
