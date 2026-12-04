@@ -84,8 +84,8 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
   are disabled; Done, Delete, and Reopen stay available where they apply.
 - **Mobile Enter** — touch keyboards have no Shift key, so Enter inserts a new
   line and Send submits.
-- **Tab strip overflow** — tabs scroll horizontally and titles truncate; the step,
-  go-to, close, pin or collapse, and expand controls stay on the right.
+- **Tab strip overflow** — desktop tabs scroll and truncate; a phone uses a
+  selector. The step, go-to, close, pin or collapse, and expand controls stay right.
 - **Tall question forms** — cards and the editor share one scroll region; it
   shows a scrollbar only when they actually overflow, including during a shape
   change.
