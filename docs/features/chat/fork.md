@@ -63,16 +63,18 @@ source session keeps running in its current direction in every case.
    heading of the same or a higher level, a block click takes only that
    paragraph, list, code fence, table, quote, or divider, and Shift-click unions
    the range with another block. The slice is taken from the original markdown
-   source, so formatting survives. Selection is available only on an expanded
-   assistant text part that is not streaming, and it forwards text only:
-   reasoning, tool calls, and user attachments never travel with it.
+   source, so formatting survives. Selection is available on an expanded
+   assistant text part, and it forwards text only: reasoning, tool calls, and
+   user attachments never travel with it. On a reply that is still streaming,
+   the forwarded slice is the text as it stands when you trigger it.
 
 ## Edge cases
 
 - **Source is running** — the fork copies the last settled messages and may end
   with the prompt that started the current run, without its reply.
-- **Selected message is streaming** — fork and forward are disabled until the
-  reply finishes.
+- **Selected message is streaming** — fork and forward stay available. The fork
+  copies the settled server history without the in-flight reply, a forward of
+  the live reply carries the text as it stands, and the source run keeps going.
 - **Selected message is newest** — a full-history fork is also the inclusive copy
   of that message; when it is the first message, the child contains just it.
 - **Snoozed or archived parent** — the fork's snooze marker is cleared and the

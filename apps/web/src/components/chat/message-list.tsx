@@ -392,8 +392,10 @@ export function MessageList({
                               !collapsedIDs.has(entry.message.id) &&
                               canForwardMessage(entry.message),
                             selecting: selectingID === entry.message.id,
-                            disabled:
-                              actionsDisabled || (streaming && item.index === lastMessageIndex),
+                            // A running session never blocks the rail. Forking
+                            // and forwarding leave the source untouched, and
+                            // editing already interrupts the run when needed.
+                            disabled: actionsDisabled,
                           }
                         : undefined
                     }
