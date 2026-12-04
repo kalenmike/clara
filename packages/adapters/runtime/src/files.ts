@@ -91,10 +91,10 @@ export function findFiles(input: {
  * the harness host layout never reaches the client. Hidden files are included
  * because a file browser needs them; heavy build and cache directories are not.
  */
-export function listDirectory(input: {
-  directory: string
-  path?: string
-}): { entries: ClaraFileEntry[]; truncated: boolean } {
+export function listDirectory(input: { directory: string; path?: string }): {
+  entries: ClaraFileEntry[]
+  truncated: boolean
+} {
   const { root, target } = resolveInside(input.directory, input.path)
   let stat
   try {
