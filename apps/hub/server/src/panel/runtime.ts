@@ -483,10 +483,6 @@ export function panelConfigInfo(config: ServerConfig): PanelConfigInfo {
       value: config.pairingBaseUrl,
       source: sources.pairingBaseUrl,
     },
-    adapterRegistryUrl: {
-      value: config.adapterRegistryUrl,
-      source: sources.adapterRegistryUrl,
-    },
     vapidSubject: readVapidSubject(config.configDir),
   }
 }

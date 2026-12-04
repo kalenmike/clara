@@ -27,6 +27,7 @@ import { PanelAuth } from '../src/panel/auth.ts'
 import { hashPassword } from '../src/panel/password.ts'
 import type { PanelDataSource } from '../src/panel/runtime.ts'
 import { startPanelServer, type PanelServer } from '../src/panel/server.ts'
+import type { RegistryService } from '../src/registry/registry-service.ts'
 import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
 import { PanelUserStore } from '../src/store/panel-users.ts'
 
@@ -68,10 +69,6 @@ function snapshot(): PanelSnapshot {
       relayUrl: { value: null, source: 'none' },
       relayRoom: { value: null, source: 'none' },
       pairingBaseUrl: { value: 'https://clara.example', source: 'default' },
-      adapterRegistryUrl: {
-        value: 'https://clara.example/adapters',
-        source: 'default',
-      },
       vapidSubject: { value: 'https://clara.local', source: 'default' },
     },
     harness: { configured: true, paired: 1, online: 1, desired: true, effective: true },
@@ -232,10 +229,6 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
     relayUrl: { value: null, source: 'none' },
     relayRoom: { value: null, source: 'none' },
     pairingBaseUrl: { value: 'https://clara.example', source: 'default' },
-    adapterRegistryUrl: {
-      value: 'https://clara.example/adapters',
-      source: 'default',
-    },
     vapidSubject: { value: 'https://clara.local', source: 'default' },
   }
   const features: Array<{ feature: string; enabled: boolean }> = []
@@ -442,8 +435,9 @@ function fakeInstall(refreshes: boolean[] = []): InstallService {
         enabled: true,
         available: true,
         registry: {
-          baseUrl: 'https://clara.example/adapters',
-          source: 'default',
+          provider: 'clara',
+          checkedAt: new Date(0).toISOString(),
+          sources: [],
           entries: [],
         },
       }
@@ -455,7 +449,8 @@ async function start(
   assetsDir?: string,
   controls?: PanelControlService,
   sourceOverride?: PanelDataSource,
-  install?: InstallService
+  install?: InstallService,
+  registry?: RegistryService
 ): Promise<PanelServer> {
   const dir = tempDir()
   const db = openDatabase(join(dir, 'clara.db'))
@@ -467,6 +462,7 @@ async function start(
     source: sourceOverride ?? source(),
     controls,
     install,
+    ...(registry ? { registry } : {}),
     auth,
     port: 0,
     assetsDir,
@@ -654,7 +650,7 @@ describe('panel server', () => {
     expect(info.status).toBe(200)
     expect(await info.json()).toMatchObject({
       available: true,
-      registry: { baseUrl: 'https://clara.example/adapters' },
+      registry: { provider: 'clara' },
     })
 
     const refreshed = await get(server, 'panel/api/v1/install?refresh=true')
@@ -696,6 +692,118 @@ describe('panel server', () => {
     const toggle = await post(server, 'install/settings', { enabled: true })
     expect(toggle.status).toBe(200)
     expect(controls.installs).toEqual([true])
+  })
+
+  it('lists and mutates registry sources through the panel', async () => {
+    const calls: string[] = []
+    const registrySource = {
+      id: 'official',
+      url: 'https://registry.test/v1',
+      priority: 100,
+      trusted: true,
+      enabled: true,
+      publicKeyConfigured: false,
+      status: 'unsigned' as const,
+      errors: [],
+    }
+    const registry = {
+      sources: async (force = false) => {
+        calls.push(`list:${force}`)
+        return {
+          path: '/tmp/clara/config.json',
+          provider: 'clara' as const,
+          checkedAt: new Date(0).toISOString(),
+          sources: [registrySource],
+        }
+      },
+      checkSource: async (id: string) => {
+        calls.push(`check:${id}`)
+        return { ...registrySource, id, status: 'ok' as const }
+      },
+      addSource: async (input: { id: string }) => {
+        calls.push(`add:${input.id}`)
+        return {
+          path: '/tmp/clara/config.json',
+          provider: 'clara' as const,
+          checkedAt: new Date(0).toISOString(),
+          sources: [registrySource, { ...registrySource, id: input.id }],
+        }
+      },
+      updateSource: async (id: string, input: { priority?: number }) => {
+        calls.push(`update:${id}:${input.priority}`)
+        return {
+          path: '/tmp/clara/config.json',
+          provider: 'clara' as const,
+          checkedAt: new Date(0).toISOString(),
+          sources: [{ ...registrySource, priority: input.priority ?? 100 }],
+        }
+      },
+      deleteSource: async (id: string) => {
+        calls.push(`delete:${id}`)
+        return {
+          path: '/tmp/clara/config.json',
+          provider: 'clara' as const,
+          checkedAt: new Date(0).toISOString(),
+          sources: [],
+        }
+      },
+    } as unknown as RegistryService
+    const server = await start(undefined, fakeControls(), undefined, undefined, registry)
+
+    const listed = await fetchPanel(server, 'panel/api/v1/registries?refresh=true')
+    expect(listed.status).toBe(200)
+    expect(await listed.json()).toMatchObject({
+      path: '/tmp/clara/config.json',
+      sources: [{ id: 'official', status: 'unsigned' }],
+    })
+
+    const added = await post(server, 'registries', {
+      id: 'dev',
+      url: 'http://127.0.0.1:8799/v1',
+      priority: 1_000,
+    })
+    expect(added.status).toBe(200)
+    const addedBody = (await added.json()) as { sources: Array<{ id: string }> }
+    expect(addedBody.sources.map((entry) => entry.id)).toEqual(['official', 'dev'])
+
+    const checked = await post(server, 'registries/dev/check', {})
+    expect(checked.status).toBe(200)
+    expect(await checked.json()).toMatchObject({ source: { id: 'dev', status: 'ok' } })
+
+    const updated = await fetchPanel(server, 'panel/api/v1/registries/dev', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', 'x-clara-panel': '1' },
+      body: JSON.stringify({ priority: 50 }),
+    })
+    expect(updated.status).toBe(200)
+
+    const deleted = await fetchPanel(server, 'panel/api/v1/registries/dev', {
+      method: 'DELETE',
+      headers: { 'x-clara-panel': '1' },
+    })
+    expect(deleted.status).toBe(200)
+
+    const forbidden = await fetchPanel(server, 'panel/api/v1/registries/dev', {
+      method: 'DELETE',
+    })
+    expect(forbidden.status).toBe(403)
+
+    expect(calls).toEqual(['list:true', 'add:dev', 'check:dev', 'update:dev:50', 'delete:dev'])
+  })
+
+  it('passes the chosen registry source to an install offer', async () => {
+    const controls = fakeControls()
+    const server = await start(undefined, controls, undefined, fakeInstall())
+
+    const created = await post(server, 'install', {
+      kind: 'opencode',
+      transport: 'local',
+      registryId: 'dev',
+    })
+    expect(created.status).toBe(200)
+    expect(controls.adapterOffers).toEqual([
+      { kind: 'opencode', transport: 'local', registryId: 'dev' },
+    ])
   })
 
   it('routes browser pairing through the panel control service', async () => {
@@ -1307,6 +1415,9 @@ describe('panel server', () => {
     expect((await post(server, 'config', { localAccess: 'carrier-pigeon' })).status).toBe(400)
     expect((await post(server, 'config', { localBindHost: 1 })).status).toBe(400)
     expect((await post(server, 'config', { extra: true })).status).toBe(400)
+    expect(
+      (await post(server, 'config', { adapterRegistryUrl: 'https://old.example/adapters' })).status
+    ).toBe(400)
     expect(controls.configs).toEqual([])
   })
 

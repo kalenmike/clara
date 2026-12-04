@@ -35,7 +35,6 @@ import type {
   PanelHarnessSetupMode,
   PanelHarnessTestResult,
   PanelHarnessUpdateResult,
-  PanelInstallManifest,
   PanelLocalAddress,
   PanelOrchestrationControl,
   PanelPushStorage,
@@ -55,17 +54,14 @@ import { HubAccessGate } from '../access/gate.ts'
 import { readAccessLimits } from '../access/limits.ts'
 import { Agent } from '../agent.ts'
 import { createApiApp } from '../api/app.ts'
-import type { ApiApp, LabEndpoint, PanelEndpoint } from '../api/context.ts'
+import type { AdapterManifestResult, ApiApp, LabEndpoint, PanelEndpoint } from '../api/context.ts'
 import {
   createRelayRoom,
-  DEFAULT_ADAPTER_REGISTRY_URL,
   defaultPairingBaseUrl,
   isLocalAccessMode,
-  normalizeAdapterRegistryUrl,
   normalizePairingBaseUrl,
   normalizeRelayUrl,
   readRelayTarget,
-  saveAdapterRegistryUrl,
   saveLocalAccess,
   savePairingBaseUrl,
   saveRelayRoom,
@@ -79,6 +75,7 @@ import { broadcast, LocalTransport } from '../local-server.ts'
 import { PanelControlError } from '../panel/controls.ts'
 import { harnessList, harnessState, toPanelHarnessTest } from '../panel/harness.ts'
 import type { InstallService } from '../panel/install-service.ts'
+import type { RegistryService } from '../registry/registry-service.ts'
 import { createPairingPayload, pairingLinkBase, relayWsUrl } from '../pairing.ts'
 import { panelConfigInfo } from '../panel/runtime.ts'
 import { PushMonitor } from '../push/monitor.ts'
@@ -122,6 +119,7 @@ export type ControllerOptions = {
   info: AgentInfo
   settings: SettingsStore
   install?: InstallService
+  registry?: RegistryService
   sync?: ClientStorageStore
   push?: PushService
   pushError?: string
@@ -225,7 +223,13 @@ export class RuntimeController {
         canAccess: () => this.canProxy(),
         sessionCount: () => this.localAgent.sessionCount,
         createAdapterPairing: (input) => this.createAdapterPairing(input),
-        adapterManifest: (kind) => this.adapterManifest(kind),
+        adapterManifest: (kind, registryId) => this.adapterManifest(kind, registryId),
+        ...(options.registry
+          ? {
+              themeCatalog: () => options.registry!.themeCatalog(),
+              themeFile: (input) => options.registry!.themeFile(input),
+            }
+          : {}),
         ...(options.panel ? { panel: options.panel } : {}),
         ...(options.lab ? { lab: options.lab } : {}),
         log: options.log,
@@ -732,7 +736,6 @@ export class RuntimeController {
   async updateConfig(update: PanelConfigUpdate): Promise<PanelConfigInfo> {
     const { config } = this.options
     const pairingProvided = Object.prototype.hasOwnProperty.call(update, 'pairingBaseUrl')
-    const registryProvided = Object.prototype.hasOwnProperty.call(update, 'adapterRegistryUrl')
     const vapidProvided = Object.prototype.hasOwnProperty.call(update, 'vapidSubject')
     const localAccessProvided = Object.prototype.hasOwnProperty.call(update, 'localAccess')
     const localBindProvided = Object.prototype.hasOwnProperty.call(update, 'localBindHost')
@@ -793,25 +796,6 @@ export class RuntimeController {
       }
     }
 
-    let adapterRegistryUrl: string | undefined
-    if (registryProvided) {
-      if (config.sources.adapterRegistryUrl === 'env') {
-        throw new PanelControlError(
-          409,
-          'env_override',
-          'CLARA_ADAPTER_REGISTRY_URL is set. Remove it and restart the hub service to edit the registry here.'
-        )
-      }
-      const value = update.adapterRegistryUrl
-      if (value !== null && value !== undefined && value.trim()) {
-        try {
-          adapterRegistryUrl = normalizeAdapterRegistryUrl(value)
-        } catch (cause) {
-          throw new PanelControlError(400, 'invalid_adapter_registry_url', errorMessage(cause))
-        }
-      }
-    }
-
     let vapidSubject: string | undefined
     const currentVapidSubject = readVapidSubject(config.configDir)
     if (vapidProvided) {
@@ -850,11 +834,6 @@ export class RuntimeController {
       savePairingBaseUrl(config.configPath, pairingBaseUrl)
       config.pairingBaseUrl = pairingBaseUrl ?? defaultPairingBaseUrl()
       config.sources.pairingBaseUrl = pairingBaseUrl ? 'file' : 'default'
-    }
-    if (registryProvided) {
-      saveAdapterRegistryUrl(config.configPath, adapterRegistryUrl)
-      config.adapterRegistryUrl = adapterRegistryUrl ?? DEFAULT_ADAPTER_REGISTRY_URL
-      config.sources.adapterRegistryUrl = adapterRegistryUrl ? 'file' : 'default'
     }
     if (writeVapidSubject) {
       saveVapidSubject(config.configDir, nextVapidSubject)
@@ -1212,7 +1191,7 @@ export class RuntimeController {
         'Enter the WebSocket URL the remote machine can reach, or configure the relay.'
       )
     }
-    const resolved = await install.manifest(kind)
+    const resolved = await install.manifest(kind, input.registryId)
     const pairing = await this.createHarnessPairing({
       kind,
       label: installLabel(kind),
@@ -1220,22 +1199,36 @@ export class RuntimeController {
       ...(input.method ? { method: input.method } : {}),
       ...(input.wsUrl ? { wsUrl: input.wsUrl } : {}),
     })
-    const command = install.command(resolved.manifest, pairing.pairing.code, opencodeUrl)
+    const command = install.command(
+      resolved.manifest,
+      pairing.pairing.code,
+      opencodeUrl,
+      resolved.sourceUrl
+    )
     return {
       pairing: pairing.pairing,
       manifest: resolved.manifest,
       command,
       deepLink: install.deepLink(pairing.pairing.code, kind),
+      registryId: resolved.registryId,
+      provider: resolved.provider,
+      sourceUrl: resolved.sourceUrl,
     }
   }
 
-  async adapterManifest(kind: string): Promise<PanelInstallManifest> {
+  async adapterManifest(kind: string, registryId?: string): Promise<AdapterManifestResult> {
     const install = this.options.install
     if (!install) {
       throw new PanelControlError(503, 'install_unavailable', 'Adapter setup is not available.')
     }
-    const resolved = await install.manifest(validateKind(kind))
-    return resolved.manifest
+    const resolved = await install.manifest(validateKind(kind), registryId)
+    return {
+      manifest: resolved.manifest,
+      registryId: resolved.registryId,
+      provider: resolved.provider,
+      sourceUrl: resolved.sourceUrl,
+      manifestUrl: resolved.manifestUrl,
+    }
   }
 
   private transportForMethod(method: AdapterInstallMethod | undefined): PanelHarnessSetupMode {
@@ -1273,7 +1266,7 @@ export class RuntimeController {
     if (!install) {
       throw new PanelControlError(503, 'install_unavailable', 'Adapter setup is not available.')
     }
-    const resolved = await install.manifest(connection.kind)
+    const resolved = await install.manifest(connection.kind, connection.adapterRegistryId)
     const to = resolved.manifest.version
     const from = connection.adapterVersion
     if (!from) {

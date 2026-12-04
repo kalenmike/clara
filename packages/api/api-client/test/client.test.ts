@@ -201,6 +201,31 @@ describe('Clara API client', () => {
     expect(fake.requests[2]?.url).toBe('http://clara.api/v1/sessions/s1/retract/commit')
   })
 
+  it('reads the theme catalog and one nested theme file', async () => {
+    const fake = fakeFetch((request) =>
+      request.url.endsWith('/v1/themes')
+        ? json({ provider: 'clara', checkedAt: 'now', sources: [], themes: [] })
+        : json({ schemaVersion: 1, name: 'Aurora' })
+    )
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await expect(client.theme.catalog()).resolves.toMatchObject({ provider: 'clara' })
+    await expect(
+      client.theme.file({
+        registryId: 'official',
+        provider: 'clara',
+        product: 'aurora',
+        version: '1.0.0',
+        file: '1.0.0/themes/aurora.json',
+      })
+    ).resolves.toMatchObject({ name: 'Aurora' })
+
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/themes')
+    expect(fake.requests[1]?.url).toBe(
+      'http://clara.api/v1/themes/official/clara/aurora/1.0.0/1.0.0/themes/aurora.json'
+    )
+  })
+
   it('passes an abort signal to the transport', async () => {
     const controller = new AbortController()
     let seen: AbortSignal | undefined
