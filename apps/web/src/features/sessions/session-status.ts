@@ -31,7 +31,7 @@ export function resolveSessionStatus(input: {
 type SessionStatusMark = {
   /** Unread marks are filled; seen marks are a hollow ring. */
   filled: boolean
-  /** Blocked and running sessions pulse. */
+  /** Blocked, running, and sub-agent-backed sessions pulse. */
   live: boolean
 }
 
@@ -42,9 +42,12 @@ type SessionStatusMark = {
 export function sessionStatusMark(input: {
   status: SessionStatusKind
   unread?: boolean
+  /** Delegated children keep the parent's Inbox hue but add the live pulse. */
+  subagentsRunning?: boolean
 }): SessionStatusMark {
   return {
     filled: input.unread === true,
-    live: input.status === 'question' || input.status === 'active',
+    live:
+      input.status === 'question' || input.status === 'active' || input.subagentsRunning === true,
   }
 }

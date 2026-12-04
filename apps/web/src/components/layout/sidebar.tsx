@@ -79,7 +79,7 @@ import {
   type SelectionState,
 } from '@/features/sessions/session-selection'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
-import { isSubagentSession } from '@/features/sessions/session-subagents'
+import { isSubagentSession, runningSubagentParentIDs } from '@/features/sessions/session-subagents'
 import { isSessionUnread } from '@/features/sessions/session-unread'
 import { useDeleteSessions } from '@/features/sessions/use-delete-sessions'
 import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
@@ -341,6 +341,15 @@ export function SidebarContent({
   )
 
   const activeQuery = useActiveSessions()
+  const runningSubagentParents = useMemo(
+    () =>
+      runningSubagentParentIDs(
+        allSessions,
+        (session) => (session.harnessID ? agentsByHarness.get(session.harnessID)?.data : undefined),
+        activeQuery.data
+      ),
+    [activeQuery.data, agentsByHarness, allSessions]
+  )
   const mailboxSessions = useMemo(
     () =>
       topLevelSessions.filter(
@@ -821,6 +830,7 @@ export function SidebarContent({
           selected={session.id === params.sessionId}
           bulkSelected={selection.selectedIDs.has(session.id)}
           status={status}
+          subagentsRunning={section.id === 'inbox' && runningSubagentParents.has(session.id)}
           unread={unread}
           canMarkUnread={watchUnread && !unread && session.id !== params.sessionId}
           onSelect={() => select(session.id)}

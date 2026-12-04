@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type { ClaraAgent, ClaraSession } from '@clara/api-contract'
 import type { SessionMailboxSignals } from '@clara/shared-types'
 import type { ProjectAgentCatalogs } from './project-attention'
-import { filterProjectAttentionSessions, summarizeProjectAttention } from './project-attention'
+import {
+  countRunningSubagentSessions,
+  filterProjectAttentionSessions,
+  summarizeProjectAttention,
+} from './project-attention'
 
 function session(
   id: string,
@@ -48,6 +52,10 @@ const assistantReply: SessionMailboxSignals = {
   planReply: false,
 }
 
+function running(...ids: string[]) {
+  return Object.fromEntries(ids.map((id) => [id, { type: 'running' as const }]))
+}
+
 describe('filterProjectAttentionSessions', () => {
   it('drops delegated sub-agent runs but keeps forks and primary children', () => {
     const sessions = [
@@ -74,20 +82,34 @@ describe('filterProjectAttentionSessions', () => {
 
     expect(filterProjectAttentionSessions([child], new Map()).map((item) => item.id)).toEqual([])
   })
+})
 
-  it('keeps a running sub-agent out of the project running count', () => {
-    const sessions = filterProjectAttentionSessions(
-      [session('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })],
-      AGENTS
-    )
-    const summary = summarizeProjectAttention({
-      sessions,
-      signals: new Map(),
-      running: { child: { type: 'running' } },
-      awaitingInput: new Set(),
-    })
+describe('countRunningSubagentSessions', () => {
+  it('counts a running delegated child', () => {
+    const child = session('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })
 
-    expect(summary.running).toBe(0)
+    expect(countRunningSubagentSessions([child], AGENTS, running('child'))).toBe(1)
+  })
+
+  it('ignores idle children, forks, and primary-mode children', () => {
+    const sessions = [
+      session('idle', { harnessID: 'h1', parentID: 'parent', agent: 'explore' }),
+      session('fork', {
+        harnessID: 'h1',
+        parentID: 'parent',
+        agent: 'explore',
+        fork: { sessionID: 'parent', boundary: { type: 'before', messageID: 'm1' } },
+      }),
+      session('primary-child', { harnessID: 'h1', parentID: 'parent', agent: 'build' }),
+    ]
+
+    expect(countRunningSubagentSessions(sessions, AGENTS, running('fork', 'primary-child'))).toBe(0)
+  })
+
+  it('holds a running child back until its harness catalog is loaded', () => {
+    const child = session('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })
+
+    expect(countRunningSubagentSessions([child], new Map(), running('child'))).toBe(0)
   })
 })
 
@@ -98,6 +120,7 @@ describe('summarizeProjectAttention', () => {
       signals: new Map([['run', assistantReply]]),
       running: undefined,
       awaitingInput: new Set(),
+      runningSubagents: 0,
     })
 
     expect(summary.kind).toBe('review')
@@ -110,6 +133,7 @@ describe('summarizeProjectAttention', () => {
       signals: new Map([['run', assistantReply]]),
       running: undefined,
       awaitingInput: new Set(),
+      runningSubagents: 0,
     })
 
     expect(summary.kind).toBeNull()
@@ -120,8 +144,9 @@ describe('summarizeProjectAttention', () => {
     const summary = summarizeProjectAttention({
       sessions: [session('ask')],
       signals: new Map([['ask', { ...assistantReply, awaitingInput: true }]]),
-      running: { ask: { type: 'running' } },
+      running: running('ask'),
       awaitingInput: new Set(),
+      runningSubagents: 0,
     })
 
     expect(summary.kind).toBe('question')
@@ -133,8 +158,9 @@ describe('summarizeProjectAttention', () => {
     const summary = summarizeProjectAttention({
       sessions: [session('run')],
       signals: new Map([['run', assistantReply]]),
-      running: { run: { type: 'running' } },
+      running: running('run'),
       awaitingInput: new Set(),
+      runningSubagents: 0,
     })
 
     expect(summary.kind).toBeNull()
@@ -160,9 +186,24 @@ describe('summarizeProjectAttention', () => {
       ]),
       running: undefined,
       awaitingInput: new Set(['question']),
+      runningSubagents: 0,
     })
 
     expect(summary.kind).toBe('question')
     expect(summary.counts).toEqual({ error: 1, question: 1, plan: 1, review: 2 })
+  })
+
+  it('adds running delegated children to the running count only', () => {
+    const child = session('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })
+    const summary = summarizeProjectAttention({
+      sessions: filterProjectAttentionSessions([child], AGENTS),
+      signals: new Map([['child', { ...assistantReply, awaitingInput: true }]]),
+      running: running('child'),
+      awaitingInput: new Set(),
+      runningSubagents: countRunningSubagentSessions([child], AGENTS, running('child')),
+    })
+
+    expect(summary.kind).toBeNull()
+    expect(summary.running).toBe(1)
   })
 })
