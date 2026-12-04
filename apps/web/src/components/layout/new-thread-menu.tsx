@@ -139,7 +139,6 @@ function NewThreadDirectoryItem({
                   key={workspace.id}
                   role="img"
                   aria-label={label}
-                  title={label}
                   className={cn('inline-flex', !workspace.online && 'opacity-40 grayscale')}
                 >
                   <HarnessIcon kind={workspace.harnessKind} className="size-4" />
@@ -147,7 +146,7 @@ function NewThreadDirectoryItem({
               )
             })}
           </div>
-          <p className="break-all font-mono text-[10px] leading-relaxed text-background/80">
+          <p className="break-all font-mono text-[10px] leading-relaxed text-muted-foreground">
             {directory.directory}
           </p>
         </div>
