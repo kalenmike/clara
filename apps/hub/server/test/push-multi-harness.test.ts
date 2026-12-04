@@ -31,11 +31,6 @@ const remoteSession: ClaraSession = {
 
 type HarnessStreams = Map<string, ReadableStreamDefaultController<Uint8Array>>
 
-type AgentSummary = {
-  id: string
-  mode: 'subagent' | 'primary' | 'all'
-}
-
 function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), {
     status,
@@ -47,7 +42,6 @@ function fakeHarness(
   options: {
     online?: () => Set<string>
     session?: ClaraSession
-    agents?: ReadonlyArray<AgentSummary>
   } = {}
 ) {
   const calls: string[] = []
@@ -101,7 +95,6 @@ function fakeHarness(
       })
     }
     if (input.path === `/sessions/${activeSession.id}/forms`) return json([])
-    if (input.path === '/agents') return json({ data: options.agents ?? [] })
     return json({ error: { code: 'not_found', message: 'not found' } }, 404)
   }
 
@@ -172,10 +165,7 @@ describe('PushMonitor across harnesses', () => {
       agent: 'explore',
       title: 'Child run',
     }
-    const fake = fakeHarness({
-      session: child,
-      agents: [{ id: 'explore', mode: 'subagent' }],
-    })
+    const fake = fakeHarness({ session: child })
     const { push, notifications } = fakePush()
     const monitor = new PushMonitor({ harness: fake.harness, push })
 
@@ -191,8 +181,7 @@ describe('PushMonitor across harnesses', () => {
           )
         )
 
-      await vi.waitFor(() => expect(fake.calls).toContain('harness-b:/agents'))
-      expect(fake.calls).toContain('harness-b:/sessions/s-child/messages')
+      await vi.waitFor(() => expect(fake.calls).toContain('harness-b:/sessions/s-child/messages'))
       await new Promise((resolve) => setTimeout(resolve, 50))
       expect(notifications).toHaveLength(0)
     } finally {

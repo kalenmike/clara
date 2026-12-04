@@ -101,9 +101,9 @@ through what needs them. A session is a **Brief** by default.
 - **Open Space outside the selection** — added automatically; full drops the first.
 - **No sessions or search misses** — the list says so and keeps the query.
 - **Monitoring or refresh trouble** — the switch, view, and last list stay put.
-- **Agent catalog or mailbox still loading** — an undecided child or a session
-  awaiting mailbox signals stays hidden until classified; resolved rows keep
-  rendering, and a failed lookup keeps real sessions visible.
+- **Mailbox signals still loading** — a session awaiting its own signals stays
+  hidden until they settle; resolved rows keep rendering. A non-fork child is
+  never a mailbox row, so no harness catalog and no failed lookup can admit one.
 - **Custom wording is blank** — Clara keeps the current or default noun.
 
 ## Out of scope

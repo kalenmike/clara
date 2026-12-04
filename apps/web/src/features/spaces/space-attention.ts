@@ -1,4 +1,4 @@
-import type { ClaraAgent, ClaraSession } from '@clara/api-contract'
+import type { ClaraSession } from '@clara/api-contract'
 import type { SessionMailboxSignals } from '@clara/shared-types'
 import { resolveAttentionKind, type AttentionKind } from '@/features/notifications/attention'
 import { isSubagentSession } from '@/features/sessions/session-subagents'
@@ -13,28 +13,13 @@ export const SPACE_ATTENTION_FETCH_LIMIT = 50
  */
 export const SPACE_ATTENTION_PROBE_LIMIT = 12
 
-export type SpaceAgentCatalogs = ReadonlyMap<
-  string,
-  readonly Pick<ClaraAgent, 'id' | 'mode'>[] | undefined
->
-
 /**
  * A space badge summarizes primary sessions. Delegated sub-agent runs stay in
  * their thread's Sub-agents dock, where the orchestrating agent owns the result,
  * but a running child still lights the space's running mark.
  */
-export function filterSpaceAttentionSessions(
-  sessions: readonly ClaraSession[],
-  agentsByHarness: SpaceAgentCatalogs
-): ClaraSession[] {
-  return sessions.filter((session) => {
-    if (!session.parentID || session.fork) return true
-    const agents = session.harnessID ? agentsByHarness.get(session.harnessID) : undefined
-    // A child run waits for its catalog: delegated runs are the common case,
-    // and the badge must not flash one before the agent mode is known.
-    if (!agents) return false
-    return !isSubagentSession(session, agents)
-  })
+export function filterSpaceAttentionSessions(sessions: readonly ClaraSession[]): ClaraSession[] {
+  return sessions.filter((session) => !isSubagentSession(session))
 }
 
 /**
@@ -44,15 +29,13 @@ export function filterSpaceAttentionSessions(
  */
 export function countRunningSubagentSessions(
   sessions: readonly ClaraSession[],
-  agentsByHarness: SpaceAgentCatalogs,
   running: Readonly<Record<string, unknown>> | undefined
 ): number {
   if (!running) return 0
   let count = 0
   for (const session of sessions) {
-    if (!session.parentID || session.fork || !running[session.id]) continue
-    const agents = session.harnessID ? agentsByHarness.get(session.harnessID) : undefined
-    if (isSubagentSession(session, agents)) count += 1
+    if (!isSubagentSession(session) || !running[session.id]) continue
+    count += 1
   }
   return count
 }
