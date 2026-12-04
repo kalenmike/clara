@@ -91,4 +91,27 @@ describe('harness session metadata', () => {
     expect(overlaid.time.viewed).toBe(50)
     expect(typeof overlaid.time.archived).toBe('number')
   })
+
+  it('keeps a manual unread marker until the session is viewed', () => {
+    metadata.setUnread('harness-a', 's1', true)
+    const unread = metadata.overlaySession('harness-a', {
+      ...session(),
+      time: { created: 1, updated: 20, idle: 20, viewed: 20 },
+    })
+    expect(typeof unread.time.unread).toBe('number')
+
+    metadata.setViewed('harness-a', 's1', 20)
+    expect(metadata.session('harness-a', 's1').unreadAt).toBeUndefined()
+    const read = metadata.overlaySession('harness-a', {
+      ...session(),
+      time: { created: 1, updated: 20, idle: 20, viewed: 20 },
+    })
+    expect(read.time.unread).toBeUndefined()
+  })
+
+  it('clears an unread marker explicitly', () => {
+    metadata.setUnread('harness-a', 's1', true)
+    metadata.setUnread('harness-a', 's1', false)
+    expect(metadata.session('harness-a', 's1').unreadAt).toBeUndefined()
+  })
 })

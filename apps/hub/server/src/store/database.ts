@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 18
+export const SCHEMA_VERSION = 19
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -669,6 +669,23 @@ const MIGRATIONS: Migration[] = [
     }
     if (!names.has('forgotten_at')) {
       db.exec('ALTER TABLE harness_connections ADD COLUMN forgotten_at INTEGER')
+    }
+  },
+  /**
+   * A person can mark an Inbox session unread after opening it. The harness only
+   * tracks the newest viewed idle transition, so the manual marker belongs to
+   * the hub until the session is opened again.
+   */
+  (db) => {
+    const sessions = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'clara_sessions'")
+      .get()
+    if (!sessions) return
+    const columns = db.prepare('PRAGMA table_info(clara_sessions)').all() as Array<{
+      name: string
+    }>
+    if (!columns.some((column) => column.name === 'unread_at')) {
+      db.exec('ALTER TABLE clara_sessions ADD COLUMN unread_at INTEGER')
     }
   },
 ]
