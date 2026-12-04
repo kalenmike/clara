@@ -6,6 +6,7 @@ import {
   type ComposerRequestSelection,
 } from '@/features/chat/composer-requests'
 import type { FormAnswerValue } from '@/features/chat/use-forms'
+import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
 import { cn } from '@clara/ui/lib/utils'
 
 /**
@@ -52,7 +53,7 @@ export function ComposerRequestList({
               key={form.id}
               className={cn(
                 'overflow-hidden rounded-lg border bg-card',
-                selected && 'ring-1 ring-sky-500/40'
+                selected && cn('ring-1', ATTENTION_TONE.question.ring)
               )}
             >
               <button
@@ -63,7 +64,10 @@ export function ComposerRequestList({
                 }
                 className="flex w-full items-center gap-2 px-2.5 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11"
               >
-                <CircleHelp className="size-4 shrink-0 text-sky-500" aria-hidden="true" />
+                <CircleHelp
+                  className={cn('size-4 shrink-0', ATTENTION_TONE.question.text)}
+                  aria-hidden="true"
+                />
                 <span className="min-w-0 flex-1 truncate text-xs font-medium">{form.title}</span>
                 {!selected && (
                   <span className="shrink-0 text-[10px] text-muted-foreground">

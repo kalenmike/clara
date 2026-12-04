@@ -16,6 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/to
 import { cn } from '@clara/ui/lib/utils'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
 import { ATTENTION_LABELS, type AttentionKind } from '@/features/notifications/attention'
+import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
 import { projectLabel } from '@/features/projects/project-list'
 import { useProjectAttention } from '@/features/projects/use-project-attention'
 import { ACTIVE_PROJECT_LIMIT } from '@/lib/storage'
@@ -25,13 +26,6 @@ const KIND_ICONS: Record<AttentionKind, typeof Eye> = {
   question: MessageCircleQuestion,
   plan: ClipboardCheck,
   review: Eye,
-}
-
-const KIND_CLASSES: Record<AttentionKind, string> = {
-  error: 'text-destructive',
-  question: 'text-sky-500',
-  plan: 'text-amber-500',
-  review: 'text-emerald-500',
 }
 
 /**
@@ -124,7 +118,7 @@ function ActiveProjectRow({
         <Tooltip>
           <TooltipTrigger asChild>
             <span className="flex shrink-0 items-center gap-1">
-              <Icon className={cn('size-3.5', KIND_CLASSES[kind])} aria-hidden="true" />
+              <Icon className={cn('size-3.5', ATTENTION_TONE[kind].text)} aria-hidden="true" />
               {count > 1 && <span className="text-[10px] tabular-nums">{count}</span>}
               <span className="sr-only">{ATTENTION_LABELS[kind]}</span>
             </span>
