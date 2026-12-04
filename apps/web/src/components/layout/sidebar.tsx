@@ -282,11 +282,11 @@ export function SidebarContent({
   )
   const sessionLocationTarget = locationTarget.location
 
-  const { spaceIDs: activeSpaceIDs, toggle: toggleActiveSpace } = useActiveSpaces(
-    spaceOptions,
-    selectedSpace?.id ?? null,
-    spacesQuery.isSuccess
-  )
+  const {
+    spaceIDs: activeSpaceIDs,
+    toggle: toggleActiveSpace,
+    move: moveActiveSpace,
+  } = useActiveSpaces(spaceOptions, selectedSpace?.id ?? null, spacesQuery.isSuccess)
   const displayedSpaceIDs = useMemo(
     () => (selectedSpace ? addActiveSpace(activeSpaceIDs, selectedSpace.id) : activeSpaceIDs),
     [activeSpaceIDs, selectedSpace]
@@ -984,6 +984,7 @@ export function SidebarContent({
         activeSpaceID={selectedSpace?.id ?? null}
         onActivate={selectSpace}
         onOpenSelector={() => setSpaceSelectorOpen(true)}
+        onMove={moveActiveSpace}
         open={openSections.spaces}
         onOpenChange={(open) => setSectionOpen('spaces', open)}
       />
