@@ -142,6 +142,10 @@ export type PanelHarness = {
   /** When the installed adapter recorded its install, when it reports one. */
   adapterInstalledAt?: string
   protocolVersion?: number
+  /** The harness protocol this hub requires; always the current contract. */
+  requiredProtocolVersion: number
+  /** The adapter reports an older protocol and should be upgraded. */
+  outdated: boolean
   harnessVersion?: string
   capabilities?: Record<string, unknown>
   /** Live host sample; absent while the adapter is offline or does not report it. */

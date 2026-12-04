@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { HARNESS_PROTOCOL_VERSION } from '@clara/harness-protocol'
 import { adapterPaths } from '../src/paths.ts'
 import { readState, removeState, writeState } from '../src/state.ts'
 import type { AdapterLiveState } from '../src/types.ts'
@@ -24,6 +25,7 @@ function sample(): AdapterLiveState {
     startedAt: 1_000,
     updatedAt: 2_000,
     harnessId: 'harness-a',
+    protocolVersion: HARNESS_PROTOCOL_VERSION,
     hubInfo: {
       version: '0.1.0',
       protocol: 1,
@@ -59,6 +61,15 @@ describe('adapter live state', () => {
     const state = sample()
     writeState(path, state)
     expect(readState(path)).toEqual(state)
+  })
+
+  it('reads an older state file without a protocol version', () => {
+    const path = adapterPaths('opencode', { CLARA_ADAPTER_DATA_DIR: dataDir() }).statePath
+    const state = sample()
+    delete state.protocolVersion
+    writeState(path, state)
+    expect(readState(path)).toEqual(state)
+    expect(readState(path)).not.toHaveProperty('protocolVersion')
   })
 
   it('ignores a malformed state file', () => {

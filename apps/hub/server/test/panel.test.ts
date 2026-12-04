@@ -3,6 +3,7 @@ import { request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { HARNESS_PROTOCOL_VERSION } from '@clara/harness-protocol'
 import {
   MAX_DEVICE_ALIAS_LENGTH,
   PANEL_API_VERSION,
@@ -84,6 +85,9 @@ function snapshot(): PanelSnapshot {
         transport: 'local',
         online: true,
         capabilities: {},
+        protocolVersion: HARNESS_PROTOCOL_VERSION,
+        requiredProtocolVersion: HARNESS_PROTOCOL_VERSION,
+        outdated: false,
         credentialConfigured: true,
         createdAt: new Date(0).toISOString(),
         updatedAt: new Date(0).toISOString(),

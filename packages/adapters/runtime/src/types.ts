@@ -69,6 +69,8 @@ export type AdapterLiveState = {
   startedAt: number
   updatedAt: number
   harnessId: string
+  /** The Clara Harness Protocol this adapter speaks; absent in older state files. */
+  protocolVersion?: number
   /** Controller-side service endpoints reported by the hub. */
   hubInfo?: AdapterHubInfo
   hub: {
@@ -93,6 +95,8 @@ export type AdapterProbe = {
 }
 
 export type AdapterInfo = {
+  /** The Clara Harness Protocol this adapter speaks. */
+  protocol: number
   adapter: { name: string; version: string; installedAt?: string }
   harness: { kind: string; version?: string }
   capabilities: Record<string, unknown>

@@ -14,6 +14,7 @@ import {
   type V4SessionKeys,
   type V4EphemeralKeyPair,
 } from '@clara/crypto'
+import { HARNESS_PROTOCOL_VERSION } from '@clara/harness-protocol'
 import {
   PROTOCOL_VERSION,
   RELAY_AUTH_PREFIX,
@@ -461,7 +462,7 @@ function createTransport(
     label: 'OpenCode',
     info: {
       adapterVersion: 'test',
-      protocolVersion: 1,
+      protocolVersion: HARNESS_PROTOCOL_VERSION,
       capabilities: {},
       ...(options.host ? { host: options.host } : {}),
     },

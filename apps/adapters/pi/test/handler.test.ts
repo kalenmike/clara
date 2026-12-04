@@ -50,6 +50,7 @@ async function fixture() {
     events: bus,
     probe: async () => probe,
     info: {
+      protocol: 2,
       adapter: { name: 'pi', version: '0.1.0' },
       harness: { kind: 'pi', version: probe.version ?? 'unknown' },
       capabilities: PI_CAPABILITIES,
@@ -64,7 +65,7 @@ describe('Pi adapter HTTP surface', () => {
     const info = await app.request('/harness/v1/info')
     expect(info.status).toBe(200)
     expect(await info.json()).toMatchObject({
-      protocol: 1,
+      protocol: 2,
       adapter: { name: 'pi', version: '0.1.0' },
       harness: { kind: 'pi', version: '1.5.2' },
       capabilities: { sessions: { move: false } },

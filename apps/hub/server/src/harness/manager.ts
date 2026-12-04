@@ -1,5 +1,5 @@
 import type { ClaraSession } from '@clara/api-contract'
-import { HarnessClient } from '@clara/harness-protocol'
+import { HarnessClient, isHarnessProtocolOutdated } from '@clara/harness-protocol'
 import type { HarnessInfo } from '@clara/harness-protocol'
 import type {
   AdapterEnrollAction,
@@ -40,6 +40,8 @@ export class HarnessManager {
   readonly spaces: SpaceStore
   private readonly listeners = new Set<HarnessChangeListener>()
   private readonly live = new Map<string, Fetch>()
+  /** Last outdated protocol version logged per harness, so reconnects stay quiet. */
+  private readonly protocolWarnings = new Map<string, string>()
   private error?: string
   private generationValue = 0
 
@@ -268,7 +270,10 @@ export class HarnessManager {
   async remove(id: string): Promise<void> {
     const connection = this.store.get(id)
     this.store.remove(id)
-    if (connection) this.live.delete(connection.harnessId)
+    if (connection) {
+      this.live.delete(connection.harnessId)
+      this.protocolWarnings.delete(connection.harnessId)
+    }
     this.bump()
     await this.notify()
   }
@@ -276,7 +281,10 @@ export class HarnessManager {
   async forget(id: string): Promise<void> {
     const connection = this.store.get(id)
     this.store.forget(id)
-    if (connection) this.live.delete(connection.harnessId)
+    if (connection) {
+      this.live.delete(connection.harnessId)
+      this.protocolWarnings.delete(connection.harnessId)
+    }
     this.bump()
     await this.notify()
   }
@@ -358,12 +366,40 @@ export class HarnessManager {
         () => {}
       )
       if (this.live.get(harnessId) !== fetch) return
-      if (this.store.setAdapterInfo(harnessId, adapterInfo(info))) {
+      const changed = this.store.setAdapterInfo(harnessId, adapterInfo(info))
+      this.warnOutdatedProtocol(harnessId)
+      if (changed) {
         this.bump()
         await this.notify()
       }
     } catch {
       // An older adapter may not expose /info; enrollment data still applies.
+      this.warnOutdatedProtocol(harnessId)
+    }
+  }
+
+  /**
+   * Log once per adapter and protocol version. A reconnect with the same
+   * outdated version stays quiet; a version change logs again, and an upgraded
+   * adapter clears the warning.
+   */
+  private warnOutdatedProtocol(harnessId: string): void {
+    try {
+      const connection = this.connection(harnessId)
+      if (!connection) return
+      if (!isHarnessProtocolOutdated(connection.protocolVersion)) {
+        this.protocolWarnings.delete(harnessId)
+        return
+      }
+      const version =
+        connection.protocolVersion === undefined ? 'unknown' : String(connection.protocolVersion)
+      if (this.protocolWarnings.get(harnessId) === version) return
+      this.protocolWarnings.set(harnessId, version)
+      console.warn(
+        `adapter ${connection.kind} reports harness protocol ${version}; update it for Clara's current contract`
+      )
+    } catch {
+      // Status logging must never break a live adapter session or shutdown.
     }
   }
 
