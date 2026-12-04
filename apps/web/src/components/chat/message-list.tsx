@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowDown, ArrowUp } from 'lucide-react'
-import type { ClaraSessionMessage } from '@clara/api-contract'
+import type { ClaraModelRef, ClaraSessionMessage } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { Separator } from '@clara/ui/components/separator'
 import { HiddenActivityRow } from '@/components/chat/hidden-activity-row'
@@ -49,6 +49,7 @@ export function MessageList({
   canEditMessage,
   canFork,
   actionsDisabled,
+  modelName,
 }: {
   sessionID: string
   items: TimelineItem[]
@@ -71,6 +72,8 @@ export function MessageList({
   canEditMessage: (message: ClaraSessionMessage) => boolean
   canFork: boolean
   actionsDisabled: boolean
+  /** Resolve a message's model reference to its catalog display name. */
+  modelName?: (model: ClaraModelRef) => string
 }) {
   const parentRef = useRef<HTMLDivElement>(null)
   const navSlot = useMessageNavSlot()
@@ -356,6 +359,7 @@ export function MessageList({
                     displayCost={entry.displayCost}
                     pending={pendingMessageIDs.has(entry.message.id)}
                     collapsed={collapsedIDs.has(entry.message.id)}
+                    modelName={modelName}
                     actions={
                       canActOnMessage(entry.message)
                         ? {
