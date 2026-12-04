@@ -30,7 +30,6 @@ import {
 } from '@/components/layout/sidebar-sections'
 import { SidebarSessionRow } from '@/components/layout/sidebar-session-row'
 import { SessionActionDialog } from '@/components/sessions/session-action-dialog'
-import { useAgentsForHarnessDetails } from '@/features/catalog/use-catalog'
 import { useLocationPendingPermissions } from '@/features/chat/use-permissions'
 import { usePruneEmptyDrafts } from '@/features/chat/use-prune-empty-drafts'
 import { resolveAttentionKind } from '@/features/notifications/attention'
@@ -79,8 +78,7 @@ import {
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
 import {
   runningSubagentParentIDs,
-  sessionAgents,
-  sessionListPending,
+  sessionListState,
   sessionRows,
 } from '@/features/sessions/session-subagents'
 import { isSessionUnread } from '@/features/sessions/session-unread'
@@ -348,36 +346,17 @@ export function SidebarContent({
     () => mergeSessionLists(filteredSessions, filteredArchivedSessions),
     [filteredArchivedSessions, filteredSessions]
   )
-  const childHarnessIDs = useMemo(
-    () =>
-      allSessions.flatMap((session) =>
-        session.parentID && session.harnessID ? [session.harnessID] : []
-      ),
-    [allSessions]
-  )
-  const agentsByHarness = useAgentsForHarnessDetails(childHarnessIDs)
   /**
-   * A child waits for its harness catalog before it can be classified. A failed
-   * catalog resolves as an empty list so real child sessions stay visible; only
-   * a pending lookup leaves the decision open.
+   * Roots and forks pass the gate; every other child is a delegated run that
+   * belongs in its thread's Sub-agents dock. The decision never waits on a
+   * harness catalog, so a failed or stale lookup cannot admit a sub-agent.
    */
-  const agentsFor = useMemo(
-    () => (session: ClaraSession) =>
-      sessionAgents(
-        session,
-        session.harnessID ? agentsByHarness.get(session.harnessID) : undefined
-      ),
-    [agentsByHarness]
-  )
-  const { primary: topLevelSessions, pending: delegationPending } = useMemo(
-    () => sessionRows(allSessions, agentsFor),
-    [agentsFor, allSessions]
-  )
+  const topLevelSessions = useMemo(() => sessionRows(allSessions), [allSessions])
 
   const activeQuery = useActiveSessions()
   const runningSubagentParents = useMemo(
-    () => runningSubagentParentIDs(allSessions, agentsFor, activeQuery.data),
-    [activeQuery.data, agentsFor, allSessions]
+    () => runningSubagentParentIDs(allSessions, activeQuery.data),
+    [activeQuery.data, allSessions]
   )
   const mailboxSessions = useMemo(
     () =>
@@ -518,12 +497,14 @@ export function SidebarContent({
   const sessionsErrorDetail = sessionsError
     ? errorMessage(sessionsQuery.error ?? archivedQuery.error)
     : null
-  const listPending = sessionListPending({
+  const listState = sessionListState({
     sessionsLoading,
     rowCount: renderableSessions.length,
-    delegationPending,
+    totalCount: allSessions.length,
     mailboxPending: mailboxPendingIDs.size > 0,
   })
+  const listPending = listState === 'loading'
+  const listChecking = listState === 'checking'
 
   const projectOrderedIDsRef = useRef(projectOrderedIDs)
   projectOrderedIDsRef.current = projectOrderedIDs
@@ -1077,6 +1058,16 @@ export function SidebarContent({
             </div>
           )}
 
+          {listChecking && (
+            <div
+              role="status"
+              className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground md:text-[11px]"
+            >
+              <Loader2 className="size-3.5 shrink-0 animate-spin" />
+              Checking {lowerPlural}…
+            </div>
+          )}
+
           {!listPending && sessionsError && !sessionsAvailable && (
             <div className="p-3 text-sm text-muted-foreground md:text-xs">
               Could not load {lowerPlural}.{' '}
@@ -1117,7 +1108,7 @@ export function SidebarContent({
             </div>
           )}
 
-          {!listPending && !sessionsError && renderableSessions.length === 0 && (
+          {!listPending && !listChecking && !sessionsError && renderableSessions.length === 0 && (
             <div className="p-3 text-sm text-muted-foreground md:text-xs">
               {search ? (
                 `No ${lowerPlural} match your search.`
@@ -1135,11 +1126,12 @@ export function SidebarContent({
           )}
 
           {!listPending &&
+            !listChecking &&
             (!sessionsError || sessionsAvailable) &&
             sectionGroups.primary.map(renderSection)}
         </div>
 
-        {!listPending && (!sessionsError || sessionsAvailable) && (
+        {!listPending && !listChecking && (!sessionsError || sessionsAvailable) && (
           <div className="mt-auto shrink-0 border-t pt-1">
             {sectionGroups.pinned.map(renderSection)}
           </div>

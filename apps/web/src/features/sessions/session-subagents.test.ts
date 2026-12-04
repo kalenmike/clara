@@ -1,25 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraAgent, ClaraSession, ClaraSessionActiveOutput } from '@clara/api-contract'
+import type { ClaraSession, ClaraSessionActiveOutput } from '@clara/api-contract'
 import {
   hasRunningSubagent,
   isSubagentSession,
   runningSubagentParentIDs,
   runningSubagents,
-  sessionAgents,
-  sessionDelegation,
-  sessionListPending,
+  sessionListState,
   sessionRows,
   subagentSessions,
 } from './session-subagents'
 
-const AGENTS = [
-  { id: 'build', mode: 'primary' },
-  { id: 'explore', mode: 'subagent' },
-] as ClaraAgent[]
-
 function session(
   id: string,
-  input: Partial<Pick<ClaraSession, 'parentID' | 'fork' | 'agent'>> = {}
+  input: Partial<Pick<ClaraSession, 'parentID' | 'fork' | 'agent' | 'harnessID'>> = {}
 ): ClaraSession {
   return {
     id,
@@ -27,15 +20,18 @@ function session(
   } as ClaraSession
 }
 
+const running: ClaraSessionActiveOutput[string] = { type: 'running' }
+
 describe('isSubagentSession', () => {
-  it('accepts a child session run by a subagent', () => {
+  it('accepts any non-fork child session', () => {
+    expect(isSubagentSession(session('child', { parentID: 'parent' }))).toBe(true)
     expect(
-      isSubagentSession(session('child', { parentID: 'parent', agent: 'explore' }), AGENTS)
+      isSubagentSession(session('child', { parentID: 'parent', agent: 'explore', harnessID: 'h1' }))
     ).toBe(true)
   })
 
   it('rejects top-level sessions', () => {
-    expect(isSubagentSession(session('root', { agent: 'explore' }), AGENTS)).toBe(false)
+    expect(isSubagentSession(session('root', { agent: 'explore' }))).toBe(false)
   })
 
   it('keeps forks even when they were created from a subagent', () => {
@@ -45,167 +41,91 @@ describe('isSubagentSession', () => {
           parentID: 'parent',
           agent: 'explore',
           fork: { sessionID: 'parent', boundary: { type: 'before', messageID: 'm1' } },
-        }),
-        AGENTS
+        })
       )
     ).toBe(false)
   })
 
-  it('keeps child sessions run by a primary agent', () => {
-    expect(
-      isSubagentSession(session('child', { parentID: 'parent', agent: 'build' }), AGENTS)
-    ).toBe(false)
-  })
-
-  it('keeps unknown children until the agent catalog identifies them', () => {
-    expect(
-      isSubagentSession(session('child', { parentID: 'parent', agent: 'explore' }), undefined)
-    ).toBe(false)
-    expect(isSubagentSession(session('child', { parentID: 'parent' }), AGENTS)).toBe(false)
-  })
-})
-
-describe('sessionDelegation', () => {
-  it('marks a child unknown until its catalog loads', () => {
-    expect(
-      sessionDelegation(session('child', { parentID: 'parent', agent: 'explore' }), undefined)
-    ).toBe('unknown')
-  })
-
-  it('classifies a loaded child by its agent mode', () => {
-    expect(
-      sessionDelegation(session('child', { parentID: 'parent', agent: 'explore' }), AGENTS)
-    ).toBe('subagent')
-    expect(
-      sessionDelegation(session('child', { parentID: 'parent', agent: 'build' }), AGENTS)
-    ).toBe('primary')
-  })
-
-  it('keeps top-level, forked, and agentless children primary', () => {
-    expect(sessionDelegation(session('root', { agent: 'explore' }), undefined)).toBe('primary')
-    expect(
-      sessionDelegation(
-        session('fork', {
-          parentID: 'parent',
-          agent: 'explore',
-          fork: { sessionID: 'parent', boundary: { type: 'before', messageID: 'm1' } },
-        }),
-        undefined
-      )
-    ).toBe('primary')
-    expect(sessionDelegation(session('child', { parentID: 'parent' }), undefined)).toBe('primary')
-  })
-})
-
-describe('sessionAgents', () => {
-  const child = {
-    ...session('child', { parentID: 'parent', agent: 'explore' }),
-    harnessID: 'h1',
-  }
-
-  it('leaves a child open until the catalog settles', () => {
-    expect(sessionAgents(child, { data: undefined, isPending: true })).toBeUndefined()
-    expect(sessionAgents(child, undefined)).toBeUndefined()
-  })
-
-  it('fails open after an error so real children stay visible', () => {
-    expect(sessionAgents(child, { data: undefined, isPending: false })).toEqual([])
-  })
-
-  it('returns the loaded catalog', () => {
-    expect(sessionAgents(child, { data: AGENTS, isPending: false })).toEqual(AGENTS)
-  })
-
-  it('skips the lookup for top-level and agentless sessions', () => {
-    expect(sessionAgents(session('root', { agent: 'explore' }), undefined)).toEqual([])
-    expect(sessionAgents({ ...child, agent: undefined }, undefined)).toEqual([])
-    expect(sessionAgents({ ...child, harnessID: undefined }, undefined)).toEqual([])
+  it('reads the session shape, never a harness catalog', () => {
+    expect(isSubagentSession(session('child', { parentID: 'parent' }))).toBe(true)
+    expect(isSubagentSession(session('child', { parentID: 'parent', agent: 'build' }))).toBe(true)
+    expect(isSubagentSession(session('child', { parentID: 'parent', harnessID: 'h1' }))).toBe(true)
   })
 })
 
 describe('sessionRows', () => {
-  const delegated = session('delegated', { parentID: 'parent', agent: 'explore' })
-  const primaryChild = session('primary-child', { parentID: 'parent', agent: 'build' })
-  const primary = session('primary', { agent: 'build' })
+  it('admits roots and forks and drops every child run', () => {
+    const rows = sessionRows([
+      session('root', { agent: 'build' }),
+      session('fork', {
+        parentID: 'parent',
+        agent: 'explore',
+        fork: { sessionID: 'parent', boundary: { type: 'through', messageID: 'm2' } },
+      }),
+      session('child', { parentID: 'parent', agent: 'explore', harnessID: 'h1' }),
+      session('agentless', { parentID: 'parent' }),
+    ])
 
-  it('hides an undecided child and reports the catalog as pending', () => {
-    const rows = sessionRows([primary, delegated], () => undefined)
-
-    expect(rows.primary.map((item) => item.id)).toEqual(['primary'])
-    expect(rows.pending).toBe(true)
-  })
-
-  it('keeps a primary child once the catalog settles', () => {
-    const rows = sessionRows([primary, primaryChild, delegated], () => AGENTS)
-
-    expect(rows.primary.map((item) => item.id)).toEqual(['primary', 'primary-child'])
-    expect(rows.pending).toBe(false)
-  })
-
-  it('excludes a delegated child once the catalog settles', () => {
-    const rows = sessionRows([primary, delegated], () => AGENTS)
-
-    expect(rows.primary.map((item) => item.id)).toEqual(['primary'])
-    expect(rows.pending).toBe(false)
+    expect(rows.map((item) => item.id)).toEqual(['root', 'fork'])
   })
 })
 
-describe('sessionListPending', () => {
-  it('waits for the first page', () => {
+describe('sessionListState', () => {
+  it('shows placeholders only while the first page loads', () => {
     expect(
-      sessionListPending({
+      sessionListState({
         sessionsLoading: true,
         rowCount: 0,
-        delegationPending: false,
+        totalCount: 0,
         mailboxPending: false,
       })
-    ).toBe(true)
+    ).toBe('loading')
   })
 
-  it('waits before any row passes the gate', () => {
+  it('shows a compact checking state when every row still settles', () => {
     expect(
-      sessionListPending({
+      sessionListState({
         sessionsLoading: false,
         rowCount: 0,
-        delegationPending: true,
-        mailboxPending: false,
-      })
-    ).toBe(true)
-    expect(
-      sessionListPending({
-        sessionsLoading: false,
-        rowCount: 0,
-        delegationPending: false,
+        totalCount: 2,
         mailboxPending: true,
       })
-    ).toBe(true)
+    ).toBe('checking')
   })
 
-  it('keeps known rows while a newer child is classified', () => {
+  it('keeps rendering as soon as one row is approved', () => {
     expect(
-      sessionListPending({
+      sessionListState({
         sessionsLoading: false,
         rowCount: 1,
-        delegationPending: true,
+        totalCount: 3,
         mailboxPending: true,
       })
-    ).toBe(false)
+    ).toBe('ready')
   })
 
-  it('renders a settled list without a pending catalog', () => {
+  it('is ready for an empty or fully filtered list', () => {
     expect(
-      sessionListPending({
+      sessionListState({
         sessionsLoading: false,
         rowCount: 0,
-        delegationPending: false,
+        totalCount: 0,
         mailboxPending: false,
       })
-    ).toBe(false)
+    ).toBe('ready')
+    expect(
+      sessionListState({
+        sessionsLoading: false,
+        rowCount: 0,
+        totalCount: 2,
+        mailboxPending: false,
+      })
+    ).toBe('ready')
   })
 })
 
 describe('subagentSessions', () => {
-  it('filters a child list to delegated runs', () => {
+  it('filters a child list to non-fork runs', () => {
     const child = session('child', { parentID: 'parent', agent: 'explore' })
     const fork = session('fork', {
       parentID: 'parent',
@@ -214,16 +134,15 @@ describe('subagentSessions', () => {
     })
     const primary = session('primary', { parentID: 'parent', agent: 'build' })
 
-    expect(subagentSessions([child, fork, primary], AGENTS).map((item) => item.id)).toEqual([
+    expect(subagentSessions([child, fork, primary]).map((item) => item.id)).toEqual([
       'child',
+      'primary',
     ])
   })
 })
 
 describe('runningSubagents', () => {
-  const running: ClaraSessionActiveOutput[string] = { type: 'running' }
-
-  it('keeps only running delegated children', () => {
+  it('keeps every running non-fork child', () => {
     const idle = session('idle', { parentID: 'parent', agent: 'explore' })
     const active = session('active', { parentID: 'parent', agent: 'explore' })
     const fork = session('fork', {
@@ -231,97 +150,83 @@ describe('runningSubagents', () => {
       agent: 'explore',
       fork: { sessionID: 'parent', boundary: { type: 'through', messageID: 'm2' } },
     })
-    const primary = session('primary', { parentID: 'parent', agent: 'build' })
+    const root = session('root', { agent: 'explore' })
 
     expect(
-      runningSubagents([idle, active, fork, primary], AGENTS, {
+      runningSubagents([idle, active, fork, root], {
         active: running,
         fork: running,
-        primary: running,
+        root: running,
       }).map((item) => item.id)
     ).toEqual(['active'])
   })
 
-  it('ignores unknown agents and a missing active map', () => {
+  it('ignores a missing active map', () => {
     const child = session('child', { parentID: 'parent', agent: 'explore' })
 
-    expect(runningSubagents([child], undefined, { child: running })).toEqual([])
-    expect(runningSubagents([child], AGENTS, undefined)).toEqual([])
+    expect(runningSubagents([child], undefined)).toEqual([])
   })
 })
 
 describe('hasRunningSubagent', () => {
-  const running: ClaraSessionActiveOutput[string] = { type: 'running' }
-
-  it('reports a running delegated child', () => {
+  it('reports a running child run', () => {
     const child = session('child', { parentID: 'parent', agent: 'explore' })
 
-    expect(hasRunningSubagent([child], AGENTS, { child: running })).toBe(true)
+    expect(hasRunningSubagent([child], { child: running })).toBe(true)
   })
 
-  it('ignores idle, fork, and primary-agent children', () => {
+  it('ignores idle, fork, and root sessions', () => {
     const idle = session('idle', { parentID: 'parent', agent: 'explore' })
     const fork = session('fork', {
       parentID: 'parent',
       agent: 'explore',
       fork: { sessionID: 'parent', boundary: { type: 'through', messageID: 'm2' } },
     })
-    const primary = session('primary', { parentID: 'parent', agent: 'build' })
+    const root = session('root', { agent: 'explore' })
 
     expect(
-      hasRunningSubagent([idle, fork, primary], AGENTS, { fork: running, primary: running })
+      hasRunningSubagent([idle, fork, root], {
+        fork: running,
+        root: running,
+      })
     ).toBe(false)
-  })
-
-  it('ignores unknown agents and a missing active map', () => {
-    const child = session('child', { parentID: 'parent', agent: 'explore' })
-
-    expect(hasRunningSubagent([child], undefined, { child: running })).toBe(false)
-    expect(hasRunningSubagent([child], AGENTS, undefined)).toBe(false)
   })
 })
 
 describe('runningSubagentParentIDs', () => {
-  const running: ClaraSessionActiveOutput[string] = { type: 'running' }
-
-  it('adds the parent of a running delegated child', () => {
+  it('adds the parent of a running child run', () => {
     const child = session('child', { parentID: 'parent', agent: 'explore' })
     const root = session('root', { agent: 'explore' })
 
-    expect([...runningSubagentParentIDs([child, root], () => AGENTS, { child: running })]).toEqual([
-      'parent',
-    ])
+    expect([...runningSubagentParentIDs([child, root], { child: running })]).toEqual(['parent'])
   })
 
-  it('ignores idle, forked, primary-agent, and unknown-agent children', () => {
+  it('ignores idle, forked, and top-level sessions', () => {
     const idle = session('idle', { parentID: 'parent', agent: 'explore' })
     const fork = session('fork', {
       parentID: 'parent',
       agent: 'explore',
       fork: { sessionID: 'parent', boundary: { type: 'through', messageID: 'm2' } },
     })
-    const primary = session('primary', { parentID: 'parent', agent: 'build' })
+    const root = session('root', { agent: 'explore' })
 
     expect(
-      runningSubagentParentIDs([idle, fork, primary], () => AGENTS, {
+      runningSubagentParentIDs([idle, fork, root], {
         fork: running,
-        primary: running,
+        root: running,
       })
     ).toEqual(new Set())
-    expect(
-      runningSubagentParentIDs(
-        [session('unknown', { parentID: 'parent', agent: 'explore' })],
-        () => undefined,
-        {
-          unknown: running,
-        }
-      )
-    ).toEqual(new Set())
+  })
+
+  it('counts an agentless child without a catalog lookup', () => {
+    const child = session('unknown', { parentID: 'parent' })
+
+    expect([...runningSubagentParentIDs([child], { unknown: running })]).toEqual(['parent'])
   })
 
   it('returns no parents without an active map', () => {
     const child = session('child', { parentID: 'parent', agent: 'explore' })
 
-    expect(runningSubagentParentIDs([child], () => AGENTS, undefined)).toEqual(new Set())
+    expect(runningSubagentParentIDs([child], undefined)).toEqual(new Set())
   })
 })

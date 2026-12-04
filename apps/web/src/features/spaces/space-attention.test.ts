@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraAgent, ClaraSession } from '@clara/api-contract'
+import type { ClaraSession } from '@clara/api-contract'
 import type { SessionMailboxSignals } from '@clara/shared-types'
-import type { SpaceAgentCatalogs } from './space-attention'
 import {
   countRunningSubagentSessions,
   filterSpaceAttentionSessions,
@@ -35,16 +34,6 @@ function session(
   } as ClaraSession
 }
 
-const AGENTS: SpaceAgentCatalogs = new Map<string, readonly Pick<ClaraAgent, 'id' | 'mode'>[]>([
-  [
-    'h1',
-    [
-      { id: 'build', mode: 'primary' },
-      { id: 'explore', mode: 'subagent' },
-    ],
-  ],
-])
-
 const assistantReply: SessionMailboxSignals = {
   last: 'assistant',
   awaitingInput: false,
@@ -57,7 +46,7 @@ function running(...ids: string[]) {
 }
 
 describe('filterSpaceAttentionSessions', () => {
-  it('drops delegated sub-agent runs but keeps forks and primary children', () => {
+  it('drops every child run but keeps forks and roots', () => {
     const sessions = [
       session('parent', { harnessID: 'h1', agent: 'build' }),
       session('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' }),
@@ -68,30 +57,24 @@ describe('filterSpaceAttentionSessions', () => {
         fork: { sessionID: 'parent', boundary: { type: 'before', messageID: 'm1' } },
       }),
       session('primary-child', { harnessID: 'h1', parentID: 'parent', agent: 'build' }),
+      session('agentless', { parentID: 'parent' }),
     ]
 
-    expect(filterSpaceAttentionSessions(sessions, AGENTS).map((item) => item.id)).toEqual([
+    expect(filterSpaceAttentionSessions(sessions).map((item) => item.id)).toEqual([
       'parent',
       'fork',
-      'primary-child',
     ])
-  })
-
-  it('holds a child run back until its harness catalog is loaded', () => {
-    const child = session('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })
-
-    expect(filterSpaceAttentionSessions([child], new Map()).map((item) => item.id)).toEqual([])
   })
 })
 
 describe('countRunningSubagentSessions', () => {
-  it('counts a running delegated child', () => {
+  it('counts a running child without waiting on a catalog', () => {
     const child = session('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })
 
-    expect(countRunningSubagentSessions([child], AGENTS, running('child'))).toBe(1)
+    expect(countRunningSubagentSessions([child], running('child'))).toBe(1)
   })
 
-  it('ignores idle children, forks, and primary-mode children', () => {
+  it('counts every running non-fork child and ignores forks and roots', () => {
     const sessions = [
       session('idle', { harnessID: 'h1', parentID: 'parent', agent: 'explore' }),
       session('fork', {
@@ -101,15 +84,10 @@ describe('countRunningSubagentSessions', () => {
         fork: { sessionID: 'parent', boundary: { type: 'before', messageID: 'm1' } },
       }),
       session('primary-child', { harnessID: 'h1', parentID: 'parent', agent: 'build' }),
+      session('root', { harnessID: 'h1', agent: 'build' }),
     ]
 
-    expect(countRunningSubagentSessions(sessions, AGENTS, running('fork', 'primary-child'))).toBe(0)
-  })
-
-  it('holds a running child back until its harness catalog is loaded', () => {
-    const child = session('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })
-
-    expect(countRunningSubagentSessions([child], new Map(), running('child'))).toBe(0)
+    expect(countRunningSubagentSessions(sessions, running('fork', 'primary-child', 'root'))).toBe(1)
   })
 })
 
@@ -193,14 +171,14 @@ describe('summarizeSpaceAttention', () => {
     expect(summary.counts).toEqual({ error: 1, question: 1, plan: 1, review: 2 })
   })
 
-  it('adds running delegated children to the running count only', () => {
+  it('lights a space whose only running work is a child run', () => {
     const child = session('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })
     const summary = summarizeSpaceAttention({
-      sessions: filterSpaceAttentionSessions([child], AGENTS),
-      signals: new Map([['child', { ...assistantReply, awaitingInput: true }]]),
+      sessions: filterSpaceAttentionSessions([child]),
+      signals: new Map([]),
       running: running('child'),
       awaitingInput: new Set(),
-      runningSubagents: countRunningSubagentSessions([child], AGENTS, running('child')),
+      runningSubagents: countRunningSubagentSessions([child], running('child')),
     })
 
     expect(summary.kind).toBeNull()

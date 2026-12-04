@@ -33,28 +33,11 @@ export async function loadSessionAttention(
 
 /**
  * Delegated sub-agent runs return to the session that spawned them, so they
- * never raise an alert of their own. The agent catalog is shared with the
- * sidebar through the query cache.
+ * never raise an alert of their own. The rule is structural, so a failed or
+ * stale catalog can never turn a delegated run into an alert.
  */
-export async function isSubagentRun(
-  client: ClaraClient,
-  queryClient: QueryClient,
-  session: ClaraSession
-): Promise<boolean> {
-  const harnessID = session.harnessID
-  if (!session.parentID || session.fork || !session.agent || !harnessID) return false
-
-  try {
-    const agents = await queryClient.fetchQuery({
-      queryKey: queryKeys.agents(harnessID),
-      queryFn: () => client.agent.list({ harnessID }),
-      staleTime: 60_000,
-    })
-    return isSubagentSession(session, agents.data)
-  } catch {
-    // A missing catalog must not silence a real session alert.
-    return false
-  }
+export function isSubagentRun(session: ClaraSession): boolean {
+  return isSubagentSession(session)
 }
 
 /**
