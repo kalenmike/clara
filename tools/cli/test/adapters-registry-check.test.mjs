@@ -190,6 +190,65 @@ test('resolves the newest published adapter tag and skips drafts', async () => {
   assert.equal(tag, 'adapters-v0.1.0-dev+older')
 })
 
+test('orders releases by publication time instead of the API response order', async () => {
+  const fetchImpl = async () => {
+    return new Response(
+      JSON.stringify([
+        {
+          tag_name: 'adapters-v0.1.0-dev+fffffff',
+          draft: false,
+          created_at: '2026-12-04T12:00:00Z',
+          published_at: '2026-12-04T12:10:00Z',
+        },
+        {
+          tag_name: 'adapters-v0.1.0-dev+aaaaaaa',
+          draft: false,
+          created_at: '2026-12-03T12:00:00Z',
+          published_at: '2026-12-04T13:00:00Z',
+        },
+        {
+          tag_name: 'adapters-v0.1.0-dev+eeeeeee',
+          prerelease: true,
+          published_at: '2026-12-04T14:00:00Z',
+        },
+      ]),
+      { status: 200 }
+    )
+  }
+  const tag = await fetchLatestAdapterTag({
+    repo: 'example/clara',
+    apiUrl: 'https://api.github.com',
+    fetchImpl,
+  })
+  assert.equal(tag, 'adapters-v0.1.0-dev+aaaaaaa')
+})
+
+test('falls back to created_at when a release has no published_at', async () => {
+  const fetchImpl = async () => {
+    return new Response(
+      JSON.stringify([
+        {
+          tag_name: 'adapters-v0.1.0-dev+fffffff',
+          draft: false,
+          created_at: '2026-12-04T12:00:00Z',
+        },
+        {
+          tag_name: 'adapters-v0.1.0-dev+aaaaaaa',
+          draft: false,
+          created_at: '2026-12-04T13:00:00Z',
+        },
+      ]),
+      { status: 200 }
+    )
+  }
+  const tag = await fetchLatestAdapterTag({
+    repo: 'example/clara',
+    apiUrl: 'https://api.github.com',
+    fetchImpl,
+  })
+  assert.equal(tag, 'adapters-v0.1.0-dev+aaaaaaa')
+})
+
 test('fails when no adapter release exists', async () => {
   const fetchImpl = async () => new Response(JSON.stringify([]), { status: 200 })
   await assert.rejects(

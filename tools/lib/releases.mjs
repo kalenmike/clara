@@ -37,26 +37,52 @@ export function isCommandTag(value) {
  * The newest published release tag matching `prefix`, or a command tag when
  * `prefix` is empty. Drafts are skipped because their assets are not
  * downloadable and a registry built from one would 404.
+ *
+ * GitHub orders its release list by `created_at`, which is the tagged commit's
+ * date rather than the publication date, and does not guarantee that order. A
+ * release for an older commit can therefore be published later and still sort
+ * first. Development adapter versions carry a commit hash, so they cannot break
+ * the tie either. Select explicitly by `published_at` and fall back to
+ * `created_at`.
  */
 export async function fetchLatestReleaseTag(options) {
   const { repo, apiUrl, token, fetchImpl, prefix = '', label = `${prefix}*` } = options
+  const releases = []
   for (let page = 1; page <= 20; page += 1) {
     const batch = await githubJson(`${apiUrl}/repos/${repo}/releases?per_page=100&page=${page}`, {
       token,
       fetchImpl,
     })
     if (!Array.isArray(batch) || batch.length === 0) break
-    const release = batch.find(
-      (entry) =>
-        entry &&
-        entry.draft !== true &&
-        entry.prerelease !== true &&
-        (prefix ? entry.tag_name?.startsWith(prefix) : isCommandTag(entry.tag_name))
-    )
-    if (release) return release.tag_name
+    for (const entry of batch) {
+      if (!entry || entry.draft === true || entry.prerelease === true) continue
+      if (typeof entry.tag_name !== 'string' || !entry.tag_name) continue
+      if (prefix ? !entry.tag_name.startsWith(prefix) : !isCommandTag(entry.tag_name)) continue
+      releases.push(entry)
+    }
     if (batch.length < 100) break
   }
-  throw new Error(`No published ${label} release was found in ${repo}`)
+  if (releases.length === 0) {
+    throw new Error(`No published ${label} release was found in ${repo}`)
+  }
+  releases.sort(compareReleasesByPublishTime)
+  return releases[0].tag_name
+}
+
+/** Sort the most recently published release first, then the newest commit. */
+function compareReleasesByPublishTime(left, right) {
+  return (
+    releaseTime(right, 'published_at') - releaseTime(left, 'published_at') ||
+    releaseTime(right, 'created_at') - releaseTime(left, 'created_at') ||
+    String(right.tag_name ?? '').localeCompare(String(left.tag_name ?? ''))
+  )
+}
+
+function releaseTime(release, field) {
+  const value = release?.[field]
+  if (typeof value !== 'string') return 0
+  const parsed = Date.parse(value)
+  return Number.isFinite(parsed) ? parsed : 0
 }
 
 export function fetchLatestAdapterTag(options) {
