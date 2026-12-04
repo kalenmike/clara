@@ -92,8 +92,9 @@ errors the caller's stream when an adapter disconnects.
   and restart. It returns `202` before the supervisor stops the old process.
   The adapter refuses containers, local checkout builds, and installs with no
   recorded registry.
-- `/projects` is list and update; `POST /projects/:id/archive`,
-  `.../unarchive`, and `DELETE /projects/:id` are capability-gated.
+- `/projects` is the harness project list and update; `POST /projects/:id/archive`,
+  `.../unarchive`, and `DELETE /projects/:id` are capability-gated. These are
+  harness project records, identified by `harnessProjectID`, not Clara Projects.
 - `/sessions` covers list, create, update, delete, fork, move, view,
   prompt, synthetic, command, interrupt, retract, compact, agent, model,
   context, messages, forms, inbox, and permissions replies. `POST
@@ -101,7 +102,7 @@ errors the caller's stream when an adapter disconnects.
   and stages a rollback; `DELETE .../retract` clears it and `POST
 .../retract/commit` keeps it without sending a replacement.
 - Files, VCS, git, and worktrees are read inside the adapter. `/files/list` and
-  `/files/read` take a flat `directory` and a workspace-relative `path`, return
+  `/files/read` take a flat `directory` and a directory-relative `path`, return
   relative entries, and cap one directory at 500 entries and one read at
   512 KiB. `/events` is a Server-Sent Events stream of Clara events translated
   from the harness.
@@ -113,9 +114,9 @@ again from `/info`. It branches on flags, never on harness kind:
 
 | Flag                                                              | Gates                                                         |
 | ----------------------------------------------------------------- | ------------------------------------------------------------- |
-| `projects.list`, `.update`                                        | Harness project records and workspace linking                 |
-| `projects.archive`, `.unarchive`                                  | Project archive actions; `unarchive` reads `archive`          |
-| `projects.delete`                                                 | Project deletion                                              |
+| `projects.list`, `.update`                                        | Harness project records and Location linking                  |
+| `projects.archive`, `.unarchive`                                  | Harness project archive; `unarchive` reads `archive`          |
+| `projects.delete`                                                 | Harness project deletion                                      |
 | `sessions.*`                                                      | Each session action, including `move`, `agent`, and `retract` |
 | `messages`, `forms`, `inbox`                                      | Message history, forms, and inbox items                       |
 | `permissions`                                                     | Approval cards and replies                                    |
@@ -126,7 +127,7 @@ again from `/info`. It branches on flags, never on harness kind:
 | `maintenance.update`                                              | Remote adapter update in the panel                            |
 
 A missing flag is reported as `unsupported` for that route, not as a failure;
-Clara still applies its own project state. A flag that changes is refreshed
+Clara still applies its own Space and Project state. A flag that changes is refreshed
 from `/info` when the adapter reconnects; an upgraded adapter therefore picks up
 new routes without a new pairing.
 
@@ -180,8 +181,8 @@ code in the reason. The adapter keeps the last close for `adapter status`.
 
 ### OpenCode
 
-Project id is the canonical session directory, session id is the OpenCode
-session, and an assistant step is one OpenCode assistant message. The model is
+The harness project id is the canonical session directory, session id is the
+OpenCode session, and an assistant step is one OpenCode assistant message. The model is
 `{ providerID, id }`; approvals are OpenCode permission requests and clarifying
 questions are form requests. Archive, unarchive, and delete map to bulk session
 actions. Catalogs, commands, skills, agents, and references come from OpenCode;
@@ -189,23 +190,23 @@ files, VCS, and git queries run inside the adapter.
 
 ### Claude Code
 
-| Clara concept        | Claude Code mapping                                                           |
-| -------------------- | ----------------------------------------------------------------------------- |
-| Project id           | Canonical session directory                                                   |
-| Session id           | Claude session UUID                                                           |
-| Assistant step       | Claude API message; transcript blocks sharing a message id are one step       |
-| Model                | `{ providerID: <resolved provider>, id: <model> }`                            |
-| Session list         | Claude transcripts merged with the adapter's sidecar catalog                  |
-| Messages             | Transcript entries grouped by API message id; tool results fold in            |
-| Streaming            | Agent SDK stream events translated to one Clara step per API response         |
-| Approvals            | `canUseTool` → Clara permission cards                                         |
-| Clarifying questions | `AskUserQuestion` → Clara forms                                               |
-| Commands             | Claude slash commands, including plugin commands; terminal-only ones hide     |
-| Skills               | User, project, and plugin `SKILL.md` files; built-ins also appear as commands |
-| Agents               | Subagent definitions listed read-only; Claude's Task tool invokes them        |
-| Usage                | Turn result cost and model usage, cumulative in the sidecar catalog           |
-| Files, VCS, git      | Read-only filesystem and git queries inside the adapter                       |
-| Archive/delete       | Unsupported on the harness; Clara applies its own state                       |
+| Clara concept        | Claude Code mapping                                                                 |
+| -------------------- | ----------------------------------------------------------------------------------- |
+| Harness project id   | Canonical session directory                                                         |
+| Session id           | Claude session UUID                                                                 |
+| Assistant step       | Claude API message; transcript blocks sharing a message id are one step             |
+| Model                | `{ providerID: <resolved provider>, id: <model> }`                                  |
+| Session list         | Claude transcripts merged with the adapter's sidecar catalog                        |
+| Messages             | Transcript entries grouped by API message id; tool results fold in                  |
+| Streaming            | Agent SDK stream events translated to one Clara step per API response               |
+| Approvals            | `canUseTool` → Clara permission cards                                               |
+| Clarifying questions | `AskUserQuestion` → Clara forms                                                     |
+| Commands             | Claude slash commands, including plugin commands; terminal-only ones hide           |
+| Skills               | User, project-level, and plugin `SKILL.md` files; built-ins also appear as commands |
+| Agents               | Subagent definitions listed read-only; Claude's Task tool invokes them              |
+| Usage                | Turn result cost and model usage, cumulative in the sidecar catalog                 |
+| Files, VCS, git      | Read-only filesystem and git queries inside the adapter                             |
+| Archive/delete       | Unsupported on the harness; Clara applies its own state                             |
 
 Claude streams one assistant message per completed content block, each with its
 own wrapper UUID, while frames for one model response share the Anthropic API
@@ -229,20 +230,20 @@ backend.
 
 ### Pi
 
-| Clara concept   | Pi mapping                                                                    |
-| --------------- | ----------------------------------------------------------------------------- |
-| Project id      | Canonical working directory from the session header                           |
-| Session id      | Pi session id; the file is the JSONL file Pi itself uses                      |
-| Assistant step  | One Pi assistant message; the id is derived from its timestamp                |
-| Model           | Pi `provider` and model id, optionally with a thinking-level variant          |
-| Session list    | Stat-indexed scan of the Pi session store                                     |
-| Messages        | Active branch entries; tool results fold into the requesting tool             |
-| Streaming       | RPC session events translated to Clara step, text, reasoning, and tool events |
-| Approvals       | Extension `confirm` dialog → Clara permission card                            |
-| Questions       | Extension `select`, `input`, and `editor` dialogs → Clara forms               |
-| Usage           | Pi message usage and `usage` entries, summed across the session               |
-| Commands/skills | `get_commands`, split by `source`                                             |
-| Archive/delete  | Unsupported on the harness; Clara applies its own archive state               |
+| Clara concept      | Pi mapping                                                                    |
+| ------------------ | ----------------------------------------------------------------------------- |
+| Harness project id | Canonical working directory from the session header                           |
+| Session id         | Pi session id; the file is the JSONL file Pi itself uses                      |
+| Assistant step     | One Pi assistant message; the id is derived from its timestamp                |
+| Model              | Pi `provider` and model id, optionally with a thinking-level variant          |
+| Session list       | Stat-indexed scan of the Pi session store                                     |
+| Messages           | Active branch entries; tool results fold into the requesting tool             |
+| Streaming          | RPC session events translated to Clara step, text, reasoning, and tool events |
+| Approvals          | Extension `confirm` dialog → Clara permission card                            |
+| Questions          | Extension `select`, `input`, and `editor` dialogs → Clara forms               |
+| Usage              | Pi message usage and `usage` entries, summed across the session               |
+| Commands/skills    | `get_commands`, split by `source`                                             |
+| Archive/delete     | Unsupported on the harness; Clara applies its own archive state               |
 
 Sessions are the JSONL files under `~/.pi/agent/sessions/--<cwd>--/` (or a
 configured `sessionDir`); a session created in Clara opens with `pi --resume`.

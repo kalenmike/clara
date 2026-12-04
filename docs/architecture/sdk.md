@@ -13,7 +13,7 @@ Clara's browser runtime is available as two reusable packages:
 ```
 
 The web client is the reference consumer. Any other frontend can pair with a
-hub, list projects and sessions, send prompts, and stream events without
+hub, list spaces, projects, and sessions, send prompts, and stream events without
 importing `apps/web` code.
 
 ## Layers
@@ -58,7 +58,12 @@ const clara = await connectClara({
   onStatus: (status) => {},
 })
 
-await clara.projects.list()
+const spaces = await clara.spaces.list()
+await clara.spaces.project.add({
+  spaceID: spaces[0]?.id ?? '',
+  harnessID,
+  directory,
+})
 const session = await clara.sessions.create({ location: { directory } })
 await clara.sessions.prompt({ sessionID: session.id, text: 'Hello' })
 
@@ -72,9 +77,11 @@ clara.control.fetch('/v1/hub-panel/…')
 ```
 
 The resource namespaces are typed aliases over `@clara/api-client`
-(`projects = client.project`, `sessions = client.session`, and so on). The
-full low-level client stays available as `clara.client` and through
-`@clara/api-client` types re-exported by `@clara/sdk`.
+(`spaces = client.space`, `sessions = client.session`, and so on). A Space owns
+its Projects, so a Project and its Locations are reached through
+`client.space.project` (`add`, `removeLocation`, `update`). The full low-level
+client stays available as `clara.client` and through `@clara/api-client` types
+re-exported by `@clara/sdk`.
 
 `control` preserves the escape hatches the bundled hub panel and typed surfaces
 need:
@@ -130,7 +137,8 @@ backoff. A recovery resets message history and marks the other query roots
 stale.
 
 `@clara/sdk-react` also owns the event-to-query invalidation map because it is
-part of the Clara event vocabulary. The host supplies `onEvent` for UI side
+part of the Clara event vocabulary. A `space.updated` event refreshes the
+`spaces` and `archivedSpaces` query keys. The host supplies `onEvent` for UI side
 effects such as toasts, and `onRecovered` for a reconnect notice.
 
 ## Settings sync
