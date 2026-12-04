@@ -77,17 +77,17 @@ walks a person through what needs them. A session is a **Brief** by default.
    run, red marks a failed latest run, blue a finished Plan awaiting Steer or
    Build, amber an idle reply, green a live run, and grey quiet or snoozed work.
    Filled means unread and a hollow ring means seen, for every state; blocked and
-   running marks also pulse. Composer tabs reuse the same colors one step
-   smaller.
+   running marks also pulse. The line below the title shows only the update time.
+   Hovering on a pointer device previews harness, provider, model, agent or
+   variant, branch, worktree folder, cost, and an archive or reopen shortcut.
 9. In Clara Desktop, right-clicking a row opens Clara's own menu: **Mark as
    unread** on a read Inbox or Outbox row that is not open, **Snooze** (or
    **Remove from Snoozed**), **Archive** (or **Reopen** on an archived row), and
    **Delete**. A manual mark fills the status mark until the session is opened;
    a multi-row menu offers **Snooze N**, **Archive N**, and **Delete N** after
    confirmation, and a browser keeps the native link menu.
-10. The sidebar keeps at most five projects and always includes the open one; a
-    full list drops the oldest other choice. Inactive projects show attention
-    and running marks from their newest sessions.
+10. The sidebar keeps at most five projects and always includes the open one. A
+    full list drops the oldest other choice; inactive projects show their marks.
 
 ## Edge cases
 

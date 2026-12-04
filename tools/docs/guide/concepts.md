@@ -53,6 +53,11 @@ already seen, for every state. In Clara Desktop, right-click a read Inbox or
 Outbox row and choose **Mark as unread** to fill its mark again until you open the
 session.
 
+On a computer, hover a row to preview the harness, provider, model, agent or
+variant, current branch, working folder, and cost. The preview also carries an
+archive icon, which reopens an archived session. The line under each title shows
+only how long ago the session changed.
+
 ## The chat screen
 
 - The app header shows the session title and session controls. The usage bar
