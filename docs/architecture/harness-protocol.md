@@ -1,12 +1,13 @@
 # Clara Harness Protocol
 
-The Clara Harness Protocol is version 1 and lives under `/harness/v1` on the
-adapter's own end-to-end encrypted WebSocket session. The hub sends typed
-requests; the adapter runs them against its harness and streams the response
-back. The relay forwards these frames as ciphertext and never parses them.
-Pairing, install, and user-visible behavior are in
-[harness-adapters.md](../features/harness-adapters.md); the session crypto is in
-[E2EE](e2ee.md).
+The Clara Harness Protocol is version 2 and lives under `/harness/v1` on the
+adapter's own end-to-end encrypted WebSocket session. The URL prefix is the
+transport family and does not change with the protocol version; adapters report
+the version they speak in `/info`. The hub sends typed requests; the adapter runs
+them against its harness and streams the response back. The relay forwards these
+frames as ciphertext and never parses them. Pairing, install, and user-visible
+behavior are in [harness-adapters.md](../features/harness-adapters.md); the
+session crypto is in [E2EE](e2ee.md).
 
 ## Transport and handshake
 
@@ -39,6 +40,33 @@ Pairing, install, and user-visible behavior are in
   closes cannot cause a one-second flap loop.
 - Sealed frames are broadcast to every socket in the room. Each end drops frames
   whose `sid` is not its own before replay checking or decryption.
+
+## Version compatibility
+
+- The current contract is version **2**. Version 1 remains accepted through a
+  one-release compatibility shim in the hub so an existing adapter keeps working
+  while the hub and web client are updated first.
+- The constants live in `@clara/harness-protocol`:
+  `HARNESS_PROTOCOL_VERSION = 2` and
+  `MIN_SUPPORTED_HARNESS_PROTOCOL_VERSION = 1`. An adapter reports its version
+  as `protocol` in `/harness/v1/info` (and again in `adapter.enroll`).
+- The hub records the reported protocol with the adapter. The panel harness DTO
+  carries `protocolVersion`, `requiredProtocolVersion`, and `outdated`; the
+  browser `/v1/harnesses` list carries the same fields, with `protocolVersion`,
+  `requiredProtocolVersion`, and `outdated` optional so a newer web client can
+  still talk to an older hub. Absence means "not known to be outdated".
+- An older or unknown protocol is shown as **Outdated** in the panel with
+  `protocol <reported or unknown> · needs <required>`, and as an amber banner in
+  the web client. The panel's **Update** action upgrades a connected adapter when
+  the registry publishes a newer release; otherwise the operator runs
+  `clara adapter upgrade <kind>` on that harness machine.
+- Upgrade order is hub and CLI first, then every adapter on every machine and
+  container. A web-only update against adapters that still report protocol 1 is
+  not a supported mix; the banner stays until those adapters are upgraded.
+- The shim is temporary. In the release after next, raise
+  `MIN_SUPPORTED_HARNESS_PROTOCOL_VERSION` to 2 and remove the version-1 payload
+  normalization. An adapter that still reports 1 or unknown is then refused with
+  `409 adapter_outdated` and the upgrade command, instead of being served.
 
 ## Frames
 
@@ -81,8 +109,8 @@ errors the caller's stream when an adapter disconnects.
 
 ## Routes
 
-- `/harness/v1/info` returns `protocol`, `adapter` (`name`, `version`, and
-  optional `installedAt`),
+- `/harness/v1/info` returns `protocol` (the Clara Harness Protocol version the
+  adapter speaks), `adapter` (`name`, `version`, and optional `installedAt`),
   `harness` (`kind` and optional `version`), and `capabilities`. `/health` is the
   live harness probe and `/host` is the adapter machine's CPU, memory, and disk
   sample.

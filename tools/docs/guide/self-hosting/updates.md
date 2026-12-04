@@ -19,6 +19,22 @@ checkout, reinstalls the configured harness adapters (the included OpenCode
 adapter in this release), and restarts only the services that were running. It
 then verifies their health and retries a failed restart once.
 
+After the hub and CLI are updated, upgrade every adapter on every harness
+machine and container too:
+
+```bash
+clara adapter upgrade <kind>
+```
+
+`clara rebuild` only reinstalls the adapters configured on the hub host. An
+adapter on another machine, in a container, or on a second hub host upgrades
+itself with `clara adapter upgrade <kind>`, or from **Update** on its row in the
+hub panel when the registry publishes a newer release. The panel shows
+**Outdated** on any adapter that is still behind the current harness protocol. A
+web-only deploy against adapters that still report protocol 1 is not a supported
+mix: it works through a one-release hub shim, and the next release removes that
+shim. The order is hub and CLI first, then every adapter.
+
 For a smaller change, rebuild and restart one target:
 
 ```bash
@@ -96,6 +112,21 @@ clara logs web
 Open the hub panel and confirm the harness, local transport, relay, push, and
 orchestration health. Pair a device again only if the device key or database was
 replaced.
+
+## A harness shows Outdated after an update
+
+Update the hub and CLI first, then run `clara adapter upgrade <kind>` for every
+adapter on every machine and container. The panel row shows an **Outdated** badge
+with `protocol 1 · needs 2` (or `protocol unknown · needs 2`), and the web client
+shows an amber banner until that adapter reconnects with the current protocol.
+
+- Use **Update** on the paired-harness row when the registry publishes a newer
+  release, or run the CLI command on the harness machine when it cannot update
+  itself.
+- A web-only deploy against old adapters is not a supported mix. It works through
+  a one-release hub shim, and the next release refuses protocol 1.
+- Re-pairing is not required; the adapter keeps its credential and Clara
+  metadata.
 
 ## Related
 
