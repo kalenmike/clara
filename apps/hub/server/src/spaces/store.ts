@@ -31,11 +31,6 @@ export type ProjectState = {
   spaceID: string
   canonical: string
   name?: string
-  icon?: ClaraSpace['icon']
-  commands?: ClaraSpace['commands']
-  startupScript?: string
-  archivedAt?: number
-  lastActiveAt?: number
   defaultLocationID?: string
   createdAt: number
   updatedAt: number
@@ -73,11 +68,6 @@ type ProjectRow = {
   space_id: string
   canonical: string
   name: string | null
-  icon_json: string | null
-  commands_json: string | null
-  startup_script: string | null
-  archived_at: number | null
-  last_active_at: number | null
   default_location_id: string | null
   created_at: number
   updated_at: number
@@ -145,8 +135,7 @@ const SPACE_COLUMNS = `
 `
 
 const PROJECT_COLUMNS = `
-  id, space_id, canonical, name, icon_json, commands_json, startup_script,
-  archived_at, last_active_at, default_location_id, created_at, updated_at
+  id, space_id, canonical, name, default_location_id, created_at, updated_at
 `
 
 const LOCATION_COLUMNS = `
@@ -420,11 +409,10 @@ export class SpaceStore {
       this.db
         .prepare(
           `INSERT INTO clara_projects
-             (id, space_id, canonical, name, icon_json, commands_json, startup_script,
-              archived_at, last_active_at, default_location_id, created_at, updated_at)
-           VALUES (?, ?, ?, NULL, NULL, NULL, NULL, NULL, ?, NULL, ?, ?)`
+             (id, space_id, canonical, name, default_location_id, created_at, updated_at)
+           VALUES (?, ?, ?, NULL, NULL, ?, ?)`
         )
-        .run(projectID, spaceID, canonical, now, now, now)
+        .run(projectID, spaceID, canonical, now, now)
       project = this.projectState(projectID) as ProjectState
       const space = this.space(spaceID)
       if (space && !space.defaultProjectID) {
@@ -498,9 +486,6 @@ export class SpaceStore {
     projectID: string,
     patch: {
       name?: string
-      icon?: ClaraSpace['icon']
-      commands?: ClaraSpace['commands']
-      startupScript?: string
       defaultLocationID?: string | null
     }
   ): ProjectState | undefined {
@@ -509,25 +494,11 @@ export class SpaceStore {
     this.db
       .prepare(
         `UPDATE clara_projects
-            SET name = ?, icon_json = ?, commands_json = ?, startup_script = ?,
-                default_location_id = ?, updated_at = ?
+            SET name = ?, default_location_id = ?, updated_at = ?
           WHERE id = ?`
       )
       .run(
         patch.name === undefined ? (current.name ?? null) : patch.name.trim() || null,
-        patch.icon === undefined
-          ? current.icon
-            ? JSON.stringify(current.icon)
-            : null
-          : JSON.stringify(patch.icon),
-        patch.commands === undefined
-          ? current.commands
-            ? JSON.stringify(current.commands)
-            : null
-          : JSON.stringify(patch.commands),
-        patch.startupScript === undefined
-          ? (current.startupScript ?? null)
-          : patch.startupScript.trim() || null,
         patch.defaultLocationID === undefined
           ? (current.defaultLocationID ?? null)
           : patch.defaultLocationID,
@@ -851,17 +822,6 @@ export class SpaceStore {
       .run(at, spaceID)
   }
 
-  touchProjectActivity(projectID: string, at: number): void {
-    if (!Number.isFinite(at)) return
-    this.db
-      .prepare(
-        `UPDATE clara_projects
-            SET last_active_at = MAX(COALESCE(last_active_at, 0), ?)
-          WHERE id = ?`
-      )
-      .run(at, projectID)
-  }
-
   /** Forget Clara-side archive markers so harness state becomes authoritative again. */
   clearSessionArchive(spaceID: string): void {
     this.db.prepare('UPDATE clara_sessions SET archived_at = NULL WHERE space_id = ?').run(spaceID)
@@ -902,13 +862,6 @@ function toProjectState(row: ProjectRow | ProjectState): ProjectState {
     spaceID: row.space_id,
     canonical: row.canonical,
     ...(row.name ? { name: row.name } : {}),
-    ...(row.icon_json ? { icon: parseObject(row.icon_json) as ClaraSpace['icon'] } : {}),
-    ...(row.commands_json
-      ? { commands: parseObject(row.commands_json) as ClaraSpace['commands'] }
-      : {}),
-    ...(row.startup_script ? { startupScript: row.startup_script } : {}),
-    ...(row.archived_at !== null ? { archivedAt: row.archived_at } : {}),
-    ...(row.last_active_at !== null ? { lastActiveAt: row.last_active_at } : {}),
     ...(row.default_location_id ? { defaultLocationID: row.default_location_id } : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,

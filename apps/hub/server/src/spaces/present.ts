@@ -67,26 +67,14 @@ export function toClaraProject(
   const locations = record.locations.map((location) =>
     toLocation(location, byLocation.get(location.id) ?? [], connections)
   )
-  const discoveredIcon = record.locations
-    .map((location) => location.snapshot?.icon)
-    .find((icon) => icon?.url)
-  const icon =
-    discoveredIcon || record.project.icon
-      ? { ...discoveredIcon, ...record.project.icon }
-      : undefined
   return {
     id: record.project.id,
     spaceID: record.project.spaceID,
     canonical: record.project.canonical,
     ...(record.project.name ? { name: record.project.name } : {}),
-    ...(icon ? { icon } : {}),
-    ...(record.project.commands ? { commands: record.project.commands } : {}),
-    ...(record.project.startupScript ? { startupScript: record.project.startupScript } : {}),
     time: {
       created: record.project.createdAt,
       updated: record.project.updatedAt,
-      active: record.project.lastActiveAt ?? record.project.updatedAt,
-      ...(record.project.archivedAt ? { archived: record.project.archivedAt } : {}),
     },
     ...(record.project.defaultLocationID
       ? { defaultLocationID: record.project.defaultLocationID }

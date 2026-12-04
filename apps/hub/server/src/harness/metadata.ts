@@ -114,7 +114,6 @@ export class HarnessMetadataStore {
         : undefined
     }
     if (project) {
-      this.spaces.touchProjectActivity(project.id, session.time.updated)
       this.spaces.touchSpaceActivity(project.spaceID, session.time.updated)
     }
     this.ensureSession(harnessId, session.id, project?.spaceID, project?.id, location?.id)
