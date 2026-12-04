@@ -15,7 +15,11 @@ import {
   focusMainWindow,
   subscribeNativeNotificationActions,
 } from '@/features/notifications/native'
-import { loadSessionAttention, resolveProjectID } from '@/features/notifications/session-attention'
+import {
+  loadSessionAttention,
+  isSubagentRun,
+  resolveProjectID,
+} from '@/features/notifications/session-attention'
 import { isPushActive } from '@clara/sdk/browser'
 import { isAutomationSession } from '@/features/sessions/session-automation'
 import { useOrchestratorMode } from '@/features/orchestration/use-orchestrator-mode'
@@ -82,6 +86,19 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         if (!claimAlert(sessionID, kind)) return
         if (viewingSession(sessionID)) return
 
+        let session = known
+        if (!session) {
+          try {
+            session = await getSessionInfo(client, queryClient, sessionID)
+          } catch {
+            return
+          }
+        }
+        if (disposed || isArchivedSession(session) || isSnoozedSession(session)) return
+        if (orchestratorMode && isAutomationSession(session)) return
+        if (await isSubagentRun(client, queryClient, session)) return
+        if (disposed) return
+
         const settings = readNotificationSettings()
         const pushActive = await isPushActive()
         const visible = document.visibilityState === 'visible'
@@ -94,17 +111,6 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
         if (!settings.desktop || readNotificationPermission() !== 'granted') return
         if (pushActive && !visible) return
-
-        let session = known
-        if (!session) {
-          try {
-            session = await getSessionInfo(client, queryClient, sessionID)
-          } catch {
-            return
-          }
-        }
-        if (disposed || isArchivedSession(session) || isSnoozedSession(session)) return
-        if (orchestratorMode && isAutomationSession(session)) return
 
         const projectID = await resolveProjectID(client, queryClient, session).catch(() => null)
         if (disposed) return

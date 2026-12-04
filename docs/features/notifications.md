@@ -37,8 +37,8 @@ closes, and orchestration delivers run results into the origin session.
    review and Plan debounce 750 ms, an interruption suppresses the next
    evaluation, and the same state is not announced twice within five seconds.
 2. **Open work does not alert.** An open, visible, focused session never alerts,
-   nor do archived or snoozed sessions, sessions whose latest message is from the
-   person, or interrupted runs. The sidebar dot still shows the state.
+   nor do delegated sub-agent sessions, archived or snoozed sessions, sessions
+   whose latest message is from the person, or interrupted runs. The dot stays.
 3. **Sounds are per state; chimes are separate.** Inbox sounds keep one switch per
    state and share the volume with UI sounds. Done and Build are UI chimes.
    Synced preferences cover sounds, UI sounds, volume, per-state switches, and
