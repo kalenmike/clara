@@ -1,4 +1,4 @@
-import type { PreviewResult } from '@clara/pipeline-preview/types'
+import type { CompiledNode, PreviewResult } from '@clara/pipeline-preview/types'
 
 export type { PreviewResult }
 export type { CompiledNode, CompiledRoute } from '@clara/pipeline-preview/types'
@@ -228,6 +228,12 @@ export interface StatusResult {
   alerts: AlertRow[]
   children: RunRow[]
   stepCount?: number
+}
+
+export interface RunSnapshot {
+  run_id: number
+  hash: string
+  root: CompiledNode
 }
 
 export interface ToolEnvelope<T = unknown> {

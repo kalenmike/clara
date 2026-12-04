@@ -6,6 +6,7 @@ import type {
   LabSnapshot,
   PreflightResult,
   RunRow,
+  RunSnapshot,
   StatusResult,
   StepDetail,
   ToolEnvelope,
@@ -166,6 +167,10 @@ export function getRuns(): Promise<ToolEnvelope<RunRow[]>> {
 
 export function getRun(id: number): Promise<ToolEnvelope<StatusResult>> {
   return request<ToolEnvelope<StatusResult>>(`/api/runs/${id}`)
+}
+
+export function getRunSnapshot(id: number): Promise<RunSnapshot> {
+  return request<RunSnapshot>(`/api/runs/${id}/snapshot`)
 }
 
 export function getStep(runID: number, stepPath: string): Promise<StepDetail> {
