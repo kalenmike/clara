@@ -22,15 +22,15 @@ scoping rules.
 
 ## User flow
 
-1. The project icon beside the sidebar search opens the project selector, a
-   searchable multi-select capped at five projects. The sidebar's Projects
-   section lists the chosen projects in the order they were added; the open one
-   is highlighted and the others show an attention or running mark. Choosing a
-   project opens its start view. The current project cannot be removed from the
-   selector; choosing a project that is not yet selected adds it, and a full
-   selection drops the oldest other choice. **New project** sits in the
-   selector, and the settings button beside **New session** on the start view
-   opens the open project's detail in Settings → Projects.
+1. The project icon beside the sidebar search opens a searchable multi-select
+   capped at five projects. The sidebar's Projects section lists the chosen
+   projects in the order they were added; the open one is highlighted and the
+   others show a primary-session attention or running mark. Delegated sub-agent
+   runs never mark the project. Choosing a project opens its start view. The
+   current project cannot be removed from the selector; choosing a project that
+   is not yet selected adds it, and a full selection drops the oldest other
+   choice. **New project** sits in the selector, and the settings button beside
+   **New session** on the start view opens the open project's detail in Settings → Projects.
 2. **New project** creates an empty container that can exist before any
    workspace. **Settings → Projects** shows one Projects card; inside it, each
    non-empty project is a card with its workspace summary, last activity, and

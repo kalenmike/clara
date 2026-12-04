@@ -18,8 +18,10 @@ background or closed. Alerts are optional and can be tuned per device.
 | **Ready for Review** | A finished, error-free Plan reply is waiting.  |
 | **Brief Complete**   | Any other finished agent reply.                |
 
-A session that is open and focused never alerts. Archived and snoozed sessions,
-sessions whose latest message is from you, and interrupted runs do not alert.
+A session that is open and focused never alerts. Delegated sub-agent sessions
+do not alert; their parent session reports the result. Archived and snoozed
+sessions, sessions whose latest message is from you, and interrupted runs do not
+alert.
 
 ## Sounds
 

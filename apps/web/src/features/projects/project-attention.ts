@@ -1,10 +1,37 @@
-import type { ClaraSession } from '@clara/api-contract'
+import type { ClaraAgent, ClaraSession } from '@clara/api-contract'
 import type { SessionMailboxSignals } from '@clara/shared-types'
 import { resolveAttentionKind, type AttentionKind } from '@/features/notifications/attention'
+import { isSubagentSession } from '@/features/sessions/session-subagents'
 import { isSessionUnread } from '@/features/sessions/session-unread'
 
-/** Sessions read for one inactive project's status badge. */
+/** Rows read so delegated runs cannot crowd primary sessions out of a badge. */
+export const PROJECT_ATTENTION_FETCH_LIMIT = 50
+
+/** Primary sessions folded into one inactive project's status badge. */
 export const PROJECT_ATTENTION_PROBE_LIMIT = 12
+
+export type ProjectAgentCatalogs = ReadonlyMap<
+  string,
+  readonly Pick<ClaraAgent, 'id' | 'mode'>[] | undefined
+>
+
+/**
+ * A project badge summarizes primary sessions. Delegated sub-agent runs stay in
+ * their thread's Sub-agents dock, where the orchestrating agent owns the result.
+ */
+export function filterProjectAttentionSessions(
+  sessions: readonly ClaraSession[],
+  agentsByHarness: ProjectAgentCatalogs
+): ClaraSession[] {
+  return sessions.filter((session) => {
+    if (!session.parentID || session.fork) return true
+    const agents = session.harnessID ? agentsByHarness.get(session.harnessID) : undefined
+    // A child run waits for its catalog: delegated runs are the common case,
+    // and the badge must not flash one before the agent mode is known.
+    if (!agents) return false
+    return !isSubagentSession(session, agents)
+  })
+}
 
 /** The order a project's badge picks when several sessions need something. */
 export const ATTENTION_PRIORITY: readonly AttentionKind[] = ['question', 'error', 'plan', 'review']

@@ -1,9 +1,10 @@
-import type { ClaraEvent, ClaraSession } from '@clara/api-contract'
+import type { ClaraAgent, ClaraEvent, ClaraSession } from '@clara/api-contract'
 import type { AttentionKind } from '@clara/shared-types'
+import { isSubagentSession } from '@clara/shared-types'
 import type { HarnessManager } from '../harness/manager.ts'
 import type { HarnessRequest } from '../harness/types.ts'
 import { isArchivedSession, isSnoozedSession, loadSessionAttention } from './attention.ts'
-import { getSession, openEventStream } from './harness.ts'
+import { getSession, listAgents, openEventStream } from './harness.ts'
 import { buildPushPayload } from './payload.ts'
 import type { PushService } from './service.ts'
 import { parseSse } from './sse.ts'
@@ -13,6 +14,7 @@ const ALERT_COOLDOWN_MS = 5_000
 const STALL_MS = 45_000
 const WATCHDOG_MS = 5_000
 const MAX_BACKOFF_MS = 30_000
+const AGENT_CACHE_MS = 60_000
 
 type HarnessStream = {
   harnessID: string
@@ -44,6 +46,7 @@ export class PushMonitor {
   private readonly timers = new Map<string, NodeJS.Timeout>()
   private readonly interrupted = new Set<string>()
   private readonly lastAlert = new Map<string, { kind: AttentionKind; at: number }>()
+  private readonly agentCatalogs = new Map<string, { data: readonly ClaraAgent[]; at: number }>()
   private readonly streams = new Map<string, HarnessStream>()
   private stopped = true
 
@@ -68,6 +71,7 @@ export class PushMonitor {
     this.timers.clear()
     this.interrupted.clear()
     this.lastAlert.clear()
+    this.agentCatalogs.clear()
   }
 
   /**
@@ -227,6 +231,7 @@ export class PushMonitor {
       const loaded = knownSession ?? (await getSession(stream.client, sessionID))
       const session = loaded ? this.overlaySession(harnessID, loaded) : null
       if (!session || isArchivedSession(session) || isSnoozedSession(session)) return
+      if (await this.isSubagentRun(stream, session)) return
 
       const url = this.resolveSessionUrl(harnessID, session)
       await this.push.notify(
@@ -264,6 +269,25 @@ export class PushMonitor {
     return true
   }
 
+  /**
+   * A delegated sub-agent returns to the session that spawned it, so its
+   * completion never reaches a device on its own. The short catalog cache keeps
+   * bursty child completions from re-reading agents over the relay.
+   */
+  private async isSubagentRun(stream: HarnessStream, session: ClaraSession): Promise<boolean> {
+    if (!session.parentID || session.fork || !session.agent) return false
+
+    const cached = this.agentCatalogs.get(stream.harnessID)
+    let agents = cached && Date.now() - cached.at < AGENT_CACHE_MS ? cached.data : undefined
+    if (!agents) {
+      const loaded = await listAgents(stream.client)
+      if (!loaded) return false
+      agents = loaded
+      this.agentCatalogs.set(stream.harnessID, { data: loaded, at: Date.now() })
+    }
+    return isSubagentSession(session, agents)
+  }
+
   private resolveSessionUrl(harnessID: string, session: ClaraSession): string {
     const route = (projectID: string) =>
       `/p/${encodeURIComponent(projectID)}/s/${encodeURIComponent(session.id)}`
@@ -298,6 +322,7 @@ export class PushMonitor {
     for (const key of this.lastAlert.keys()) {
       if (key.startsWith(prefix)) this.lastAlert.delete(key)
     }
+    this.agentCatalogs.delete(harnessID)
   }
 }
 
