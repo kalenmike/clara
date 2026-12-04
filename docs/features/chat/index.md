@@ -22,8 +22,8 @@ name, and timestamp above the content.
 
 1. Open a session from the sidebar or Settings → Projects. The app header hosts
    the title, menus, and side-panel toggle; the status bar below it names the
-   active agent and whether it is thinking, idle, or waiting. Its agent name opens
-   an immediate switch; composer choices wait for the next send.
+   active agent and whether it is thinking, idle, waiting on you, or waiting on
+   its sub-agents. Its agent name switches immediately; composer choices apply on send.
 2. Clara opens the thread at its newest output, below the header, status bar, and
    request panel. New output never moves it; sending or the step arrows move it.
 3. Type in the composer and press Enter. The prompt appears immediately and the
@@ -38,9 +38,9 @@ name, and timestamp above the content.
    the agent works steers it, or the send menu queues the prompt for the next turn.
 7. Click a message header to fold it; the composer header button folds or opens
    every message. The Verbosity menu beside it chooses detail levels.
-8. When the run is idle, the status bar reads **Idle** or **Waiting on User**.
-   Choose **Done** or **Reopen**; prompts and questions pause the thread; see
-   [approvals.md](approvals.md).
+8. When the run is idle, the status bar reads **Idle**, **Waiting on you**, or
+   **Waiting on subagents** while a delegated child run is active. Choose **Done**
+   or **Reopen**; prompts and questions pause the thread; see [approvals.md](approvals.md).
 9. Choose **Undo** on the send toast, or **Edit and resend** on a user message,
    to stop the run and replace a prompt; see [edit.md](edit.md).
 
@@ -85,8 +85,8 @@ name, and timestamp above the content.
    next visible reply absorbs hidden steps and shows one combined footer. A live
    turn that ends on hidden work keeps only three typing dots, even when system
    rows split the steps. The status bar shows the active run's thinking, tokens,
-   cost, tools, and turns, then **Idle** or **Waiting on User**. Whole-session
-   totals stay in the session panel; see [session panel](../session-panel.md).
+   cost, tools, and turns, then **Idle**, **Waiting on you**, or **Waiting on
+   subagents** while a child run is active. Whole-session totals stay in the [session panel](../session-panel.md).
 
 ## Edge cases
 

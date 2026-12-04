@@ -29,3 +29,12 @@ export function subagentSessions<T extends SessionRef>(
 ): T[] {
   return sessions.filter((session) => isSubagentSession(session, agents))
 }
+
+/** True while any direct sub-agent child of the thread is running. */
+export function hasRunningSubagent<T extends SessionRef & { id: string }>(
+  sessions: readonly T[],
+  agents: readonly AgentMode[] | undefined,
+  active: Readonly<Record<string, unknown>> | undefined
+): boolean {
+  return subagentSessions(sessions, agents).some((session) => Boolean(active?.[session.id]))
+}
