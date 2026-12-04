@@ -148,7 +148,8 @@ the run.
   session it shows **Reopen** instead of Archive.
 - In Clara Desktop, right-click a session row for **Snooze** (or **Remove from
   Snoozed**), **Archive** (or **Reopen**), and **Delete**. Delete asks for
-  confirmation first.
+  confirmation first. On a read Inbox row that is not open, the menu also offers
+  **Mark as unread**; opening the session clears that mark.
 - Shift-click rows, or press Shift+Enter on a focused row, to select a range.
   Right-click any selected row to snooze, archive, or delete the whole selection.
   The menu uses plural labels and asks for confirmation before applying the
