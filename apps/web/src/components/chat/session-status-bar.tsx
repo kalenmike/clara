@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@clara/ui/components/dialog'
 import { AgentQuickSwitch } from '@/components/chat/agent-quick-switch'
+import { RunningSubagentsDialog } from '@/components/chat/running-subagents-dialog'
 import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
 import { useInterruptSession } from '@/features/chat/use-chat'
 import { formatThinkingSummary, type UsageSummary } from '@/features/chat/usage-summary'
@@ -50,9 +51,11 @@ export function SessionStatusBar({
   const stopTree = useInterruptSessionTree(session.id)
   const runningSubagents = useRunningSubagentSessions(session)
   const [confirmStop, setConfirmStop] = useState(false)
+  const [subagentsOpen, setSubagentsOpen] = useState(false)
   const agent = session.agent?.trim() || 'build'
   const waiting = status === 'question'
   const subagentsRunning = runningSubagents.length > 0
+  const subagentsWaiting = !waiting && !active && subagentsRunning
   const state = waiting
     ? 'Waiting on you'
     : active
@@ -60,7 +63,9 @@ export function SessionStatusBar({
         ? formatThinkingSummary(summary)
         : 'Thinking'
       : subagentsRunning
-        ? 'Waiting on subagents'
+        ? `Waiting on ${runningSubagents.length} ${
+            runningSubagents.length === 1 ? 'subagent' : 'subagents'
+          }`
         : 'Idle'
 
   return (
@@ -76,7 +81,19 @@ export function SessionStatusBar({
         <span aria-hidden="true" className="text-muted-foreground/60">
           ·
         </span>
-        <span className="font-mono">{state}</span>
+        {subagentsWaiting ? (
+          <button
+            type="button"
+            onClick={() => setSubagentsOpen(true)}
+            aria-haspopup="dialog"
+            title="Show running sub-agents"
+            className="font-mono underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            {state}
+          </button>
+        ) : (
+          <span className="font-mono">{state}</span>
+        )}
         {!waiting && (active || subagentsRunning) ? (
           <span className="ml-1 flex shrink-0 max-md:sticky max-md:right-0 max-md:z-10 max-md:bg-background max-md:pl-1.5">
             <Button
@@ -125,6 +142,13 @@ export function SessionStatusBar({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {subagentsOpen ? (
+        <RunningSubagentsDialog
+          subagents={runningSubagents}
+          spaceID={session.spaceID}
+          onClose={() => setSubagentsOpen(false)}
+        />
+      ) : null}
     </>
   )
 }
