@@ -5,6 +5,7 @@ import { AgentQuickSwitch } from '@/components/chat/agent-quick-switch'
 import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
 import { useInterruptSession } from '@/features/chat/use-chat'
 import { formatThinkingSummary, type UsageSummary } from '@/features/chat/usage-summary'
+import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
 import { cn } from '@clara/ui/lib/utils'
 
 /**
@@ -48,7 +49,7 @@ export function SessionStatusBar({
       aria-label={`Agent ${agent}: ${state}`}
       className={cn(
         'flex shrink-0 items-center gap-1.5 overflow-x-auto border-b bg-background px-3 pt-1.5 pb-1.5 text-[10px] whitespace-nowrap text-muted-foreground [scrollbar-width:none] md:text-xs [&::-webkit-scrollbar]:hidden',
-        waiting && 'text-amber-600 dark:text-amber-400'
+        waiting && ATTENTION_TONE.question.label
       )}
     >
       <AgentQuickSwitch session={session} harnessID={harnessID} onSwitched={onAgentSwitched} />

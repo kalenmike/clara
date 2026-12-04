@@ -34,8 +34,10 @@ The project icon beside the sidebar search opens a searchable list where you
 choose up to five projects to keep close. They appear in the sidebar's
 **Projects** section: the project you are viewing is highlighted, and the others
 show a small mark when they need you, such as a question, a failed run, a ready
-plan, or an unread reply, or while one of their agents is still running. Choose a
-project in that section to switch to it. The project you are viewing always stays
+plan, or an unread reply, or while one of their agents is still running. These
+marks use the same colors as session status: violet for a question, red for a
+failed run, blue for a ready plan, amber for an unread reply, and a muted spinner
+while an agent runs. Choose a project in that section to switch to it. The project you are viewing always stays
 in the list; choosing a sixth project replaces the one you added longest ago.
 **Projects** sits above the session groups, separated from them. With more than
 one project its chevron collapses the list; a single project shows on its own
@@ -44,11 +46,17 @@ Projects without sessions are hidden from the selector by default. Choosing a
 project opens its start view, where you can start a new session or pick up recent
 work. The settings button beside **New session** opens that project's settings.
 
-Open **Settings → Projects** to see every non-empty project. The filter icon at
-the right of the tab header reveals empty and archived projects. A project card
-shows its workspace summary, last activity, and active and archived session
-counts. Choose a card to open its detail with a back arrow to the list. The detail
-covers the project's info and settings; its sessions stay in the sidebar.
+Open **Settings → Projects** to see every non-empty project inside the Projects
+card. The filter icon at the right of its header reveals empty and archived
+projects. A project card shows its workspace summary, last activity, and active
+and archived session counts. Choose a card to open its detail; an **All Projects**
+breadcrumb in the first card returns to the list. The detail covers the project's
+workspaces and settings, plus a details card for its ID and timestamps; its
+sessions stay in the sidebar.
+
+The detail groups its workspace rows by directory across harnesses: the label or
+folder name, a VCS chip when one is detected, the full path, the machine, and one
+harness mark per adapter that can open it. Offline marks stay visible but dimmed.
 
 The harness can keep more than one project record for the same directory, for
 example before and after `git init`. Clara combines the sessions from every
@@ -121,8 +129,7 @@ the harness from its newest session, then the project's remembered workspace
 when it belongs to that directory. If no recent harness is usable, or the newest
 harness is offline, Clara opens the harness picker for another online harness
 instead of silently moving work to a different machine. When no harness can open
-a directory, its menu row is disabled. Set the project's default workspace in
-the project detail under Settings → Projects.
+a directory, its menu row is disabled.
 
 A new session starts on the most recent model used on the chosen harness. If
 that harness has no earlier session, Clara starts on the harness default. A
