@@ -68,6 +68,7 @@ export function SpaceAvatar({
         src={source.src}
         alt=""
         aria-hidden
+        draggable={false}
         className={cn(
           'shrink-0 object-cover ring-foreground/10',
           dimensions.box,

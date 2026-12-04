@@ -52,8 +52,8 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
    history. Only the visible sidebar surface listens: the desktop instance is
    inert below `md` and while the drawer is open, and the drawer responds only
    inside its own open sheet.
-7. `Alt+ArrowUp`/`Alt+ArrowDown` move the focused Space grip, persist the order
-   in `clara.activeSpaces`, and never switch the open Space.
+7. `Alt+ArrowUp`/`Alt+ArrowDown` move the focused Space, persist the order in
+   `clara.activeSpaces`, and never switch the open Space.
 
 ## Edge cases
 
@@ -129,15 +129,15 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 | `escape`                        | Close a menu or dialog, or cancel a part selection         |
 | `shift+enter`                   | Newline in the composer; extend the selected sidebar range |
 | `delete` / `backspace`          | Open bulk delete for selected sidebar sessions             |
-| `alt+arrowup` / `alt+arrowdown` | Move the focused Space grip in the Spaces section          |
+| `alt+arrowup` / `alt+arrowdown` | Move the focused Space in the Spaces section               |
 
 `ctrl+x` only starts the leader when focus is outside a text field; inside one
 it stays the browser's cut. On touch devices Enter inserts a newline because
 those keyboards have no Shift key, and the composer's Send button submits. In
 the sidebar, Shift+Enter extends the range from the anchor; Delete and Backspace
 open the confirmation only outside text-entry targets and open Clara dialogs.
-`Alt+ArrowUp` and `Alt+ArrowDown` reorder a focused Space grip, persist the order
-in `clara.activeSpaces`, and leave the open Space alone.
+`Alt+ArrowUp` and `Alt+ArrowDown` reorder a focused Space, persist the order in
+`clara.activeSpaces`, and leave the open Space alone.
 
 - Hook: `src/hooks/use-keybinds.ts`
 - Text-field check: `src/lib/keyboard.ts` (`isTextEntryTarget`)

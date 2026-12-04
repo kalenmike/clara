@@ -27,7 +27,7 @@ the rules.
    shows **No spaces selected** and keeps the picker reachable. The list uses
    saved order, marking the open Space and the others' attention or running
    state. Choosing one opens its start view. The current Space cannot be removed;
-   at five the selector disables other rows. Drag a grip or press
+   at five the selector disables other rows. Drag the Space icon or press
    `Alt+ArrowUp`/`Alt+ArrowDown` to reorder without switching. **New space** sits
    in the selector.
 2. The filter icon beside the search lists every Project in the open Space. No
@@ -51,8 +51,8 @@ the rules.
 1. Space recency comes from Clara's `last_active_at`, following the newest
    session update seen for the Space's Projects. The selector lists visible
    Spaces newest first; the sidebar keeps up to five chosen Spaces, initially in
-   added order. Dragging a grip or `Alt+ArrowUp`/`Alt+ArrowDown` changes and
-   persists that order without switching the open Space.
+   added order. Dragging the Space icon or `Alt+ArrowUp`/`Alt+ArrowDown` changes
+   and persists that order without switching the open Space.
 2. Spaces with zero total sessions are hidden from the selector and Spaces tab by
    default; a selected Space stays when it becomes empty. The header filter
    reveals empty and archived Spaces and saves the choice on the device.

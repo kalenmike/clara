@@ -20,9 +20,9 @@ through what needs them. A session is a **Brief** by default.
 1. After connecting, Clara opens the start view with the last Space, or the first when none has been used.
 2. The sidebar order is the Spaces section, a separator, the search row, and the
    session list. The Spaces header keeps its picker, always collapses even with
-   one Space, and shows **No spaces selected** when empty. Drag a grip, or press
-   `Alt+ArrowUp`/`Alt+ArrowDown`, to reorder; the order persists and does not
-   switch the open Space.
+   one Space, and shows **No spaces selected** when empty. Drag the Space icon,
+   or press `Alt+ArrowUp`/`Alt+ArrowDown`, to reorder; the order persists and
+   does not switch the open Space.
 3. The filter icon beside the search lists every Project in the open Space. All
    start checked; the last cannot be unchecked, and **Show all projects** clears
    the filter. It changes sessions, counts, and New targets.
@@ -82,7 +82,7 @@ through what needs them. A session is a **Brief** by default.
 8. The sidebar keeps at most five Spaces and always includes the open one. At
    five the selector disables the other rows; opening a Space outside the list
    adds it and drops the first other Space. Inactive Spaces show the same marks
-   as session rows plus a running spinner. Drag a grip or press
+   as session rows plus a running spinner. Drag the Space icon or press
    `Alt+ArrowUp`/`Alt+ArrowDown` to reorder; the order persists without switching.
 9. The project filter lists every Project in the open Space and starts checked.
    No stored filter shows all; the last checked Project cannot be unchecked and
