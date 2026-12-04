@@ -26,6 +26,7 @@ import { ComposerCard } from '@/components/settings/composer-card'
 import { CostCard } from '@/components/settings/cost-card'
 import { ModelsCard } from '@/components/settings/models-card'
 import { NotificationsCard } from '@/components/settings/notifications-card'
+import { ProfileCard } from '@/components/settings/profile-card'
 import { ServerCard } from '@/components/settings/server-card'
 import { SettingsFilter } from '@/components/settings/settings-filter'
 import { SyncCard } from '@/components/settings/sync-card'
@@ -202,6 +203,7 @@ function SettingsScreen() {
         </TabsList>
 
         <TabsContent value="appearance" className="min-w-0 space-y-4">
+          <ProfileCard />
           <ThemeCard />
         </TabsContent>
 

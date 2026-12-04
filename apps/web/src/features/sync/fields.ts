@@ -35,6 +35,11 @@ import {
   saveShowEmptyProjects,
 } from '@/features/projects/show-empty-projects'
 import {
+  USER_PROFILE_KEY,
+  applyUserProfileValue,
+  readUserProfileValue,
+} from '@/features/profile/user-profile'
+import {
   SESSION_WORDING_KEY,
   readSessionWording,
   saveSessionWording,
@@ -114,6 +119,14 @@ function colorThemeField(): SyncField {
     key: COLOR_THEME_KEY,
     read: () => readColorThemeValue(),
     apply: (value) => applyColorThemeValue(value),
+  }
+}
+
+function userProfileField(): SyncField {
+  return {
+    key: USER_PROFILE_KEY,
+    read: () => readUserProfileValue(),
+    apply: (value) => applyUserProfileValue(value),
   }
 }
 
@@ -400,7 +413,7 @@ function orchestratorModeField(): SyncField {
 
 export function buildSyncFields(overrides: SyncFieldOverrides = {}): SyncFieldGroups {
   return {
-    theme: [themeModeField(overrides), customThemesField(), colorThemeField()],
+    theme: [themeModeField(overrides), customThemesField(), colorThemeField(), userProfileField()],
     preferences: [
       defaultAgentField(),
       lastAgentField(),
