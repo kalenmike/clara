@@ -2,15 +2,17 @@
 
 ## Summary
 
-A sent prompt can be taken back. **Undo** on the send toast stops the run and
-puts the prompt back in the composer, and **Edit** on any user message starts
-the same rollback from that point. Sending the replacement removes the old
-message and everything after it. A staged rollback is visible on its own and can
-be undone or discarded, including after a reload or from another device.
+A sent prompt can be taken back. **Undo** beside the sender on the newest prompt
+stops the run and puts the prompt back in the composer for the first 30 seconds
+after it was sent, and **Edit** on any user message starts the same rollback
+from that point. Sending the replacement removes the old message and everything
+after it. A staged rollback is visible on its own and can be undone or
+discarded, including after a reload or from another device.
 
 ## User flow
 
-1. Send a prompt. For the next few seconds the toast offers **Undo**.
+1. Send a prompt. For its first 30 seconds, **Undo** appears beside **You** on
+   that prompt.
 2. Choose Undo. Clara cancels the prompt if it is still queued; otherwise it
    stops the run, waits for it to settle, and rolls the conversation back to
    that message. The text and attachments return to the composer.
@@ -34,9 +36,12 @@ be undone or discarded, including after a reload or from another device.
 1. Editing is available only on a harness that advertises `sessions.retract`.
    OpenCode supports it; Claude Code and Pi are append-only and keep **Fork from
    here** as the way to branch from a message.
-2. Undo cancels a prompt that is still in the inbox without touching the active
-   run. Once the prompt is in the transcript, Clara interrupts the run, waits
-   for it to settle, and stages a rollback at that message.
+2. Inline Undo belongs to the newest prompt and closes 30 seconds after the
+   prompt was created. Sending another prompt moves it; after the window closes,
+   **Edit and resend** remains available. Undo cancels a prompt that is still in
+   the inbox without touching the active run. Once the prompt is in the
+   transcript, Clara interrupts the run, waits for it to settle, and stages a
+   rollback at that message.
 3. The rollback boundary is inclusive: the selected message and every message
    after it are removed from the conversation. The server keeps those rows
    visible to the API until the rollback is committed, so Clara trims them from
@@ -63,6 +68,13 @@ be undone or discarded, including after a reload or from another device.
 ## Edge cases
 
 - **Prompt still queued** — Undo cancels it and leaves the active run alone.
+- **Undo window closes** — after 30 seconds the inline control disappears; **Edit
+  and resend** on the message rail still starts the same rollback.
+- **Not the newest prompt** — an older real prompt never shows inline Undo, even
+  inside its first 30 seconds. Automation rows never show it, so the latest real
+  prompt stays eligible.
+- **Reload inside the window** — the prompt carries its creation time, so the
+  inline Undo returns for the remaining part of the 30 seconds.
 - **Run has already finished** — Undo or Edit stages the rollback directly.
 - **Run does not stop in time** — the retraction fails with a busy message; the
   prompt stays in the composer so it can be tried again.
@@ -116,8 +128,8 @@ be undone or discarded, including after a reload or from another device.
   text back through the normal draft path
 - Store: `chatStore.applyRevert` trims the boundary during `session.revert.*`
   events; `withoutRevertedMessages` repeats the trim from the session DTO
-- Notifications: send Undo, stop-to-edit, retracted, and restored toasts use
-  Sonner actions
+- Notifications: send Undo is inline in the transcript; stop-to-edit, retracted,
+  and restored toasts use Sonner actions
 - Related: [chat](index.md), [composer](composer.md), [fork](fork.md)
 
 </details>
