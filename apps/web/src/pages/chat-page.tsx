@@ -61,7 +61,6 @@ import {
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import {
   laterMessageCount,
-  promptFilesFromAttachments,
   promptFilesFromUserMessage,
   withoutRevertedMessages,
 } from '@/features/chat/session-revert'
@@ -252,6 +251,15 @@ function ChatPageContent() {
     () => timeline.flatMap((item) => (item.type === 'message' ? [item.message] : [])),
     [timeline]
   )
+  /** The newest prompt is the only one that offers Undo beside its sender. */
+  const latestUserMessageID = useMemo(() => {
+    for (let index = allMessages.length - 1; index >= 0; index -= 1) {
+      const message = allMessages[index]
+      if (message?.type === 'user' && !isSyntheticMessage(message)) return message.id
+    }
+    return undefined
+  }, [allMessages])
+  const undoMessageID = canRetract ? latestUserMessageID : undefined
   const activeSummary = useMemo(() => {
     if (!busy) return undefined
     const delivered = allMessages.filter((message) => !pendingMessageIDs.has(message.id))
@@ -381,20 +389,18 @@ function ChatPageContent() {
   }, [endEdit, sessionId, unretract])
 
   const undoMessage = useCallback(
-    async (item: ClaraSessionInboxUser) => {
-      if (!sessionId) return
-      const toastID = `retract-${item.id}`
-      toast.dismiss(`sent-${item.id}`)
+    async (message: ClaraSessionMessage) => {
+      if (!sessionId || message.type !== 'user' || isSyntheticMessage(message)) return
+      const toastID = `retract-${message.id}`
       toast.loading('Retracting…', { id: toastID })
       try {
-        const result = await retract.mutateAsync({ messageID: item.id, files: false })
-        const files = promptFilesFromAttachments(item.payload.files)
+        const result = await retract.mutateAsync({ messageID: message.id, files: false })
         beginEdit({
           target: { sessionID: sessionId, spaceID: spaceId },
-          messageID: item.id,
-          text: item.payload.text,
-          files,
-          laterCount: 0,
+          messageID: message.id,
+          text: message.text,
+          files: promptFilesFromUserMessage(message),
+          laterCount: laterMessageCount(snapshot.messages, message.id),
         })
         toast.success(
           result.kind === 'cancelled' ? 'Queued message cancelled' : 'Message retracted',
@@ -414,7 +420,7 @@ function ChatPageContent() {
         })
       }
     },
-    [beginEdit, spaceId, restoreRetracted, retract, sessionId]
+    [beginEdit, restoreRetracted, retract, sessionId, snapshot.messages, spaceId]
   )
 
   /**
@@ -523,15 +529,7 @@ function ChatPageContent() {
     handledSent.current = lastSent.nonce
     advanceInbox()
     setScrollToEndRequest((value) => value + 1)
-
-    const item = lastSent.item
-    if (!item || !canRetract) return
-    toast('Message sent', {
-      id: `sent-${item.id}`,
-      duration: 8000,
-      action: { label: 'Undo', onClick: () => void undoMessage(item) },
-    })
-  }, [advanceInbox, canRetract, lastSent, sessionId, undoMessage])
+  }, [advanceInbox, lastSent, sessionId])
 
   useEffect(() => {
     saveSidePanelTab(panelTab)
@@ -798,6 +796,9 @@ function ChatPageContent() {
                         onForkMessage={handleForkMessage}
                         onForwardMessage={handleForwardMessage}
                         onEditMessage={requestEdit}
+                        onUndoMessage={undoMessage}
+                        undoMessageID={undoMessageID}
+                        undoPending={retract.isPending}
                         canActOnMessage={canActOnMessage}
                         canEditMessage={canEditMessage}
                         canFork
