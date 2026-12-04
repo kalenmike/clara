@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraProjectLocation, ClaraSession } from '@clara/api-contract'
+import { normalizeProjectFilter } from '@/lib/project-filter'
 import {
   filterSessionsByProject,
   isProjectChecked,
-  normalizeProjectFilter,
   toggleProjectFilter,
   visibleProjects,
 } from './project-filter'

@@ -1,28 +1,14 @@
 import type { ClaraProjectLocation, ClaraSession } from '@clara/api-contract'
 import { sessionLocation } from '@/features/projects/project-locations'
+import type { ProjectFilter } from '@/lib/project-filter'
+
+export type { ProjectFilter } from '@/lib/project-filter'
 
 /**
  * The projects a space shows, or `null` when every project is visible. An empty
  * array is valid storage but the toggle never produces one while projects
  * exist: the last checked project cannot be unchecked.
  */
-export type ProjectFilter = string[] | null
-
-/**
- * Read a stored filter. Anything that is not an array is "all projects"; an
- * array keeps only its distinct, non-empty string IDs in their original order.
- */
-export function normalizeProjectFilter(value: unknown): ProjectFilter {
-  if (!Array.isArray(value)) return null
-  const seen = new Set<string>()
-  const next: string[] = []
-  for (const item of value) {
-    if (typeof item !== 'string' || !item || seen.has(item)) continue
-    seen.add(item)
-    next.push(item)
-  }
-  return next
-}
 
 /** The projects a filter keeps. `null` keeps every project. */
 export function visibleProjects<T extends { id: string }>(
