@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { Hono, type Context } from 'hono'
 import { booleanQuery, jsonBody, numberQuery } from '@clara/adapter-runtime'
 import type { AdapterInfo } from '@clara/adapter-runtime'
-import { AdapterError, findFiles } from '@clara/adapter-runtime'
+import { AdapterError, findFiles, listDirectory, readTextFile } from '@clara/adapter-runtime'
 import { gitLog, vcsBase, vcsDiff, vcsInfo, vcsStatus, worktrees } from '@clara/adapter-runtime'
 import { EventBus } from './events.ts'
 import type { ClaudeGateway } from './sdk.ts'
@@ -231,6 +231,24 @@ export function createAdapterApp(context: AdapterContext): Hono {
         ...(type === 'file' || type === 'directory' ? { type } : {}),
         ...(numberQuery(c, 'limit') !== undefined ? { limit: numberQuery(c, 'limit') } : {}),
       }),
+    })
+  })
+
+  app.get('/harness/v1/files/list', (c) => {
+    const location = requiredDirectory(c)
+    const path = c.req.query('path')
+    const { entries, truncated } = listDirectory({
+      directory: location,
+      ...(path ? { path } : {}),
+    })
+    return c.json({ location: { directory: location }, data: entries, truncated })
+  })
+
+  app.get('/harness/v1/files/read', (c) => {
+    const location = requiredDirectory(c)
+    return c.json({
+      location: { directory: location },
+      data: readTextFile({ directory: location, path: c.req.query('path') ?? '' }),
     })
   })
 

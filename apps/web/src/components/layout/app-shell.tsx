@@ -42,11 +42,11 @@ export function AppShell() {
             <div className="relative flex h-full flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] text-foreground">
               <AppHeader onOpenNav={() => setMobileOpen(true)} />
 
-              <div className="flex min-h-0 flex-1 overflow-hidden">
+              <div className="flex min-h-0 flex-1 overflow-hidden" data-region="body">
                 <Sidebar />
 
                 {/* Full-height sheet: the drawer covers the app header, as the
-                pinned sidebar starts below it. */}
+                  pinned sidebar starts below it. */}
                 <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                   <SheetContent
                     side="left"
@@ -64,7 +64,7 @@ export function AppShell() {
                   </SheetContent>
                 </Sheet>
 
-                <div className="flex min-w-0 flex-1 flex-col">
+                <div className="flex min-w-0 flex-1 flex-col" data-region="workspace">
                   <UpdateBanner />
                   <HarnessBanner />
                   <div className="min-h-0 flex-1">
@@ -76,9 +76,13 @@ export function AppShell() {
                 </div>
               </div>
 
+              {/* The shell reserves a footer region for a future status dock;
+                nothing renders there today, so it takes no height. */}
+              <footer className="hidden" data-region="footer" aria-hidden="true" />
+
               {/* The composer sits on the popover surface, so its safe-area
-              strip must match it instead of leaving the shell background
-              visible as a darker band under the dock. */}
+                strip must match it instead of leaving the shell background
+                visible as a darker band under the dock. */}
               {composerOpen && (
                 <div
                   aria-hidden

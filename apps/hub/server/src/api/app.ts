@@ -8,6 +8,7 @@ import { ApiRequestError, type ApiApp, type ApiDependencies, type ApiVariables }
 import { registerActivityRoutes } from './routes/activity.ts'
 import { registerCatalogRoutes } from './routes/catalog.ts'
 import { registerEventRoutes } from './routes/events.ts'
+import { registerFileRoutes } from './routes/files.ts'
 import { registerGitRoutes } from './routes/git.ts'
 import { registerHarnessRoutes } from './routes/harness.ts'
 import { registerLabBridge } from './routes/lab.ts'
@@ -60,6 +61,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerProjectRoutes(app, deps)
   registerSessionRoutes(app, deps, sessionSignals)
   registerCatalogRoutes(app, deps)
+  registerFileRoutes(app, deps)
   registerGitRoutes(app, deps)
   registerEventRoutes(app, deps)
   registerPanelBridge(app, deps)
@@ -94,6 +96,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
               description: 'Agents, models, providers, commands, skills, and references',
             },
             { name: 'git', description: 'Git history' },
+            { name: 'files', description: 'Workspace file browsing and reads' },
             { name: 'events', description: 'Live harness events' },
           ],
           components: {

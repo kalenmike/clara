@@ -35,6 +35,7 @@ import {
   type ComposerDraft,
   type ComposerTab,
 } from '@/features/chat/composer-tabs'
+import type { ComposerStaging, StagedVariant } from '@/features/chat/composer-staging'
 import type { PromptFile } from '@/features/chat/use-chat'
 import { readComposerTabsRaw, readDraft, saveComposerTabsRaw } from '@/lib/storage'
 
@@ -84,6 +85,10 @@ type ComposerContextValue = {
   currentSessionID: string | undefined
   selectedSessionID: string | null
   draftFor: (sessionID: string) => ComposerDraft | undefined
+  stagedFor: (sessionID: string) => ComposerStaging
+  setStagedAgent: (sessionID: string, agent: string | undefined) => void
+  setStagedVariant: (sessionID: string, variant: StagedVariant | undefined) => void
+  clearStaged: (sessionID: string) => void
   handoff: ComposerHandoff | null
   focusSignal: number
   modelRequest: number
@@ -145,10 +150,65 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
   const [agentRequest, setAgentRequest] = useState(0)
   const [lastSent, setLastSent] = useState<SentSignal | null>(null)
   const [edits, setEdits] = useState<Record<string, ComposerEdit>>({})
+  const [staging, setStaging] = useState<Record<string, ComposerStaging>>({})
   const handoffSeq = useRef(0)
   const sentSeq = useRef(0)
   const draftsRef = useRef<Record<string, ComposerDraft>>({})
   const previousRoute = useRef<ComposerTarget | null>(route)
+
+  const stagedFor = useCallback(
+    (sessionID: string): ComposerStaging => staging[sessionID] ?? {},
+    [staging]
+  )
+
+  const setStagedAgent = useCallback((sessionID: string, agent: string | undefined) => {
+    setStaging((current) => {
+      const existing = current[sessionID]
+      if (!agent) {
+        if (!existing?.agent) return current
+        const next = { ...current }
+        const rest = { ...existing }
+        delete rest.agent
+        if (rest.variant) next[sessionID] = rest
+        else delete next[sessionID]
+        return next
+      }
+      if (existing?.agent === agent) return current
+      return { ...current, [sessionID]: { ...existing, agent } }
+    })
+  }, [])
+
+  const setStagedVariant = useCallback((sessionID: string, variant: StagedVariant | undefined) => {
+    setStaging((current) => {
+      const existing = current[sessionID]
+      if (!variant) {
+        if (!existing?.variant) return current
+        const next = { ...current }
+        const rest = { ...existing }
+        delete rest.variant
+        if (rest.agent) next[sessionID] = rest
+        else delete next[sessionID]
+        return next
+      }
+      if (
+        existing?.variant?.variant === variant.variant &&
+        existing.variant.modelID === variant.modelID &&
+        existing.variant.providerID === variant.providerID
+      ) {
+        return current
+      }
+      return { ...current, [sessionID]: { ...existing, variant } }
+    })
+  }, [])
+
+  const clearStaged = useCallback((sessionID: string) => {
+    setStaging((current) => {
+      if (!current[sessionID]) return current
+      const next = { ...current }
+      delete next[sessionID]
+      return next
+    })
+  }, [])
 
   /**
    * The route owns the session on screen. Leaving a session keeps its tab only
@@ -159,22 +219,24 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
     previousRoute.current = route
 
     if (!route) {
+      if (previous && !hasComposerInput(draftsRef.current[previous.sessionID])) {
+        clearStaged(previous.sessionID)
+      }
       setSelectedSessionID(null)
       return
     }
 
-    setTabs((current) =>
-      previous && previous.sessionID !== route.sessionID
-        ? leaveComposerTab({
-            tabs: current,
-            leaving: previous,
-            hasInput: hasComposerInput(draftsRef.current[previous.sessionID]),
-            next: route,
-          })
-        : ensureComposerTab(current, route)
-    )
+    if (previous && previous.sessionID !== route.sessionID) {
+      const hasInput = hasComposerInput(draftsRef.current[previous.sessionID])
+      if (!hasInput) clearStaged(previous.sessionID)
+      setTabs((current) =>
+        leaveComposerTab({ tabs: current, leaving: previous, hasInput, next: route })
+      )
+    } else {
+      setTabs((current) => ensureComposerTab(current, route))
+    }
     setSelectedSessionID(route.sessionID)
-  }, [route])
+  }, [clearStaged, route])
 
   useEffect(() => {
     const current = route?.sessionID
@@ -255,12 +317,13 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
   const closeTab = useCallback(
     (sessionID: string) => {
       if (sessionID === route?.sessionID) return
+      clearStaged(sessionID)
       setTabs((current) => removeComposerTab(current, sessionID))
       setSelectedSessionID((current) =>
         current === sessionID ? (route?.sessionID ?? null) : current
       )
     },
-    [route?.sessionID]
+    [clearStaged, route?.sessionID]
   )
 
   const toggleExpand = useCallback(() => {
@@ -326,6 +389,10 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       currentSessionID: route?.sessionID,
       selectedSessionID,
       draftFor,
+      stagedFor,
+      setStagedAgent,
+      setStagedVariant,
+      clearStaged,
       handoff,
       focusSignal,
       modelRequest,
@@ -350,6 +417,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
     [
       agentRequest,
       beginEdit,
+      clearStaged,
       closeTab,
       consumeHandoff,
       draftFor,
@@ -371,6 +439,9 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       selectedSessionID,
       setDraft,
       setEditFiles,
+      setStagedAgent,
+      setStagedVariant,
+      stagedFor,
       tabs,
       toggleExpand,
     ]
