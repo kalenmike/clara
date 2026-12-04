@@ -4,8 +4,11 @@ import {
   clampComposerHeight,
   composerHeightMax,
   composerHeightMin,
+  nextComposerHeightOnToggle,
   readComposerHeight,
+  readComposerHeightCustom,
   saveComposerHeight,
+  saveComposerHeightCustom,
 } from '@/lib/storage'
 
 const STEP = 16
@@ -30,12 +33,29 @@ export function useComposerHeight() {
   const maxHeight = useCallback(() => composerHeightMax(window.innerHeight, window.innerWidth), [])
   const minHeight = useCallback(() => composerHeightMin(window.innerWidth), [])
 
-  const applyHeight = useCallback((next: number, persist: boolean) => {
-    const clamped = clampComposerHeight(next, window.innerHeight, window.innerWidth)
-    heightRef.current = clamped
-    setHeight(clamped)
-    if (persist) saveComposerHeight(clamped)
+  // Saving the current height also remembers a custom height so a double-click
+  // from the minimum can restore it. Collapsing from a custom height keeps that
+  // outgoing height, even when the drag began at a different stored value.
+  const persistHeight = useCallback((next: number, previous: number) => {
+    saveComposerHeight(next)
+    const minimum = composerHeightMin(window.innerWidth)
+    if (next > minimum) {
+      saveComposerHeightCustom(next)
+    } else if (previous > minimum) {
+      saveComposerHeightCustom(previous)
+    }
   }, [])
+
+  const applyHeight = useCallback(
+    (next: number, persist: boolean) => {
+      const clamped = clampComposerHeight(next, window.innerHeight, window.innerWidth)
+      const previous = heightRef.current
+      heightRef.current = clamped
+      setHeight(clamped)
+      if (persist) persistHeight(clamped, previous)
+    },
+    [persistHeight]
+  )
 
   useEffect(() => {
     if (!dragging) return
@@ -82,7 +102,7 @@ export function useComposerHeight() {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
-    saveComposerHeight(heightRef.current)
+    persistHeight(heightRef.current, state.startHeight)
   }
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
@@ -102,6 +122,15 @@ export function useComposerHeight() {
     }
   }
 
+  const onDoubleClick = () => {
+    const target = nextComposerHeightOnToggle(
+      heightRef.current,
+      minHeight(),
+      readComposerHeightCustom()
+    )
+    if (target !== null) applyHeight(target, true)
+  }
+
   return {
     height,
     minHeight: minHeight(),
@@ -113,7 +142,7 @@ export function useComposerHeight() {
       onPointerUp: endDrag,
       onPointerCancel: endDrag,
       onKeyDown,
-      onDoubleClick: () => applyHeight(minHeight(), true),
+      onDoubleClick,
     },
   }
 }
