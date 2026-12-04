@@ -10,7 +10,8 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 
 1. Open a session. The composer is docked at the bottom of the thread with a tab
    for the current session. Drag its top edge or use the arrow keys on the handle
-   to change its height; double-click to return to the three-line minimum.
+   to change its height; double-click toggles between the three-line minimum and
+   the last height you set.
 2. Type a prompt and press Enter to steer the active run, or Shift+Enter for a
    new line. Type `/` and `@` for the command and mention palettes; the toolbar
    no longer has commands or files buttons. Attach with the paperclip or paste.
@@ -144,7 +145,8 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
   `delivery: 'queue'`, and Save as draft uses `resume: false`
 - Edit state: `ComposerProvider` keeps one edit per session; send retracts first
 - Storage: `clara.draft.<sessionID>`, `clara.composerTabs`,
-  `clara.composerHeight`, `clara.composerAutoHide`, `clara.composerPinned`
+  `clara.composerHeight`, `clara.composerHeightCustom`, `clara.composerAutoHide`,
+  `clara.composerPinned`
 - Related: [chat](index.md), [approvals](approvals.md), [connection](../connection.md)
 
 </details>

@@ -42,9 +42,9 @@ Expand fades the fullscreen panel in from the edge. With reduced motion turned o
 in your system settings, the shape changes immediately.
 
 Drag the pinned composer's top edge to make it taller or shorter. With the
-resize handle focused, use Up/Down, Home/End, or double-click to reset the
-height to the three-line minimum. The height is remembered; a reload starts
-pinned.
+resize handle focused, use Up/Down or Home/End to change the height, or
+double-click to toggle between the three-line minimum and the height you last
+set. The height is remembered on this device; a reload starts pinned.
 
 If you turn on **Auto-hide the composer** in **Settings → Preferences**, the
 composer rests as its title bar. Point at the composer to expand it. Point at
