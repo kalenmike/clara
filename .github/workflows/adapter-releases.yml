@@ -242,6 +242,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
+          # Adapter releases never take the repository's latest badge; the web
+          # registry chooses the newest adapter release by publication time.
           gh release edit "${{ needs.prepare.outputs.tag }}" --draft=false --latest=false
 
       - name: Summary

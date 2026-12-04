@@ -117,6 +117,7 @@ clara pair adapter --harness <name> # Print an adapter pairing code
 clara rebuild       # Snapshot, rebuild, recover services, inspect, and verify health
 pnpm check:boundaries # Fail if a harness SDK escapes its adapter package
 pnpm adapters:build # Build host adapter artifacts and a local registry under dist/adapters
+pnpm adapters:release # Dispatch the release workflow for the latest commit and fetch the registry
 pnpm adapters:serve # Serve that registry on 127.0.0.1:8799 for the packaged command
 clara-adapter-claude install --pair <code> # Standalone Claude Code adapter install
 clara-adapter-pi install --pair <code> # Standalone Pi adapter install

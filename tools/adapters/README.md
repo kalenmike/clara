@@ -50,6 +50,32 @@ clara-adapter-claude-v0.1.0-dev+abc1234-linux-x64.tar.gz
 clara-adapter-pi-v0.1.0-dev+abc1234-linux-x64.tar.gz
 ```
 
+## Dispatch a release from the latest commit
+
+`pnpm adapters:release` dispatches the workflow for the latest commit on
+`main` (or `--ref`), waits for it, downloads the `adapter-registry` artifact,
+and checks it against the exact release tag:
+
+```bash
+pnpm adapters:release                 # dispatch, wait, download, and check
+pnpm adapters:release --deploy        # also regenerate and deploy the web registry
+pnpm adapters:release --dry-run       # build without publishing a release
+pnpm adapters:release --kinds opencode
+```
+
+The workflow uses its standard version `<package version>-dev+<short commit>`
+unless `--version` is passed. `--deploy` regenerates the web registry from the
+pinned tag, so a release published mid-deploy cannot split the manifest from its
+archives. It refuses to deploy when another adapter release was published later;
+`--allow-stale` overrides that check. `--no-wait` only dispatches, and `--force`
+rebuilds an existing tag.
+
+`latest` always means the most recently published release, not the highest
+version or GitHub's release-list order. Adapter development versions carry a
+commit hash that cannot order releases, and a release for an older commit can be
+published later. The registry tooling sorts GitHub releases by `published_at`
+(then `created_at`) before choosing one.
+
 ## Deploy the web registry
 
 Download the `adapter-registry` artifact from the workflow run and place its
@@ -89,7 +115,7 @@ pnpm adapters:build --from-release adapters-v0.1.0-dev+abc1234 \
 ```
 
 - `--from-release latest` resolves the newest published `adapters-v*` release
-  (drafts are skipped) and prints the tag it used.
+  by publication time (drafts are skipped) and prints the tag it used.
 - The version comes from the tag (`adapters-v0.1.0` → `0.1.0`); pass `--version`
   when the tag does not carry it.
 - `--repo` defaults to `GITHUB_REPOSITORY`, then `kalenmike/clara`.
