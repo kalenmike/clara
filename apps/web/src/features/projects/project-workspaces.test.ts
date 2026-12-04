@@ -179,6 +179,30 @@ describe('uniqueWorkspaceDirectories', () => {
     expect(directories[0]?.lastUsed).toBeUndefined()
     expect(directories[0]?.preferred.id).toBe('linked')
   })
+
+  it('keeps unlinked workspaces for the settings list', () => {
+    const unlinked = makeWorkspace({
+      id: 'unlinked',
+      harnessID: 'harness_a',
+      directory: '/work/shared',
+      linked: false,
+    })
+    const linked = makeWorkspace({
+      id: 'linked',
+      harnessID: 'harness_b',
+      directory: '/work/shared',
+    })
+
+    const directories = uniqueWorkspaceDirectories([unlinked, linked], null, {
+      includeUnlinked: true,
+    })
+
+    expect(directories).toHaveLength(1)
+    expect(directories[0]?.workspaces.map((workspace) => workspace.id)).toEqual([
+      'unlinked',
+      'linked',
+    ])
+  })
 })
 
 describe('directoryStartableWorkspaces', () => {
@@ -425,6 +449,20 @@ describe('directory display helpers', () => {
     expect(directoryDisplayName(unix)).toBe('clara')
     expect(directoryDisplayName(windows)).toBe('clara')
     expect(directoryDisplayName(root)).toBe('/')
+  })
+
+  it('uses a label from any harness in the directory', () => {
+    const [directory] = uniqueWorkspaceDirectories([
+      makeWorkspace({ id: 'unlabeled', harnessID: 'harness-a', directory: '/work/app' }),
+      makeWorkspace({
+        id: 'labeled',
+        harnessID: 'harness-b',
+        directory: '/work/app',
+        label: 'Shared app',
+      }),
+    ])
+
+    expect(directoryDisplayName(directory!)).toBe('Shared app')
   })
 
   it('uppercases a reported VCS and ignores directories without one', () => {

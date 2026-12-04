@@ -57,17 +57,19 @@ export type WorkspaceDirectory = {
 }
 
 /**
- * Collapse a project's linked workspaces to one row per directory. The same
- * path can exist on several harnesses; the New thread menu lists the directory
- * once and lets the harness picker choose the adapter.
+ * Collapse workspaces to one row per directory. The same path can exist on
+ * several harnesses; the New thread menu lists the directory once and lets the
+ * harness picker choose the adapter. Settings adds unlinked rows so a workspace
+ * can still be fixed before its harness resolves the path.
  */
 export function uniqueWorkspaceDirectories(
   workspaces: readonly ClaraProjectWorkspace[],
-  preferredWorkspaceID?: string | null
+  preferredWorkspaceID?: string | null,
+  options: { includeUnlinked?: boolean } = {}
 ): WorkspaceDirectory[] {
   const groups = new Map<string, WorkspaceDirectory>()
   for (const workspace of workspaces) {
-    if (!workspace.linked) continue
+    if (!workspace.linked && !options.includeUnlinked) continue
     const directory = workspace.canonical ?? workspace.directory
     const key = directory.trim() || workspace.id
     const group = groups.get(key)
@@ -95,7 +97,9 @@ export function uniqueWorkspaceDirectories(
  * one was set; otherwise the final path segment keeps the row compact.
  */
 export function directoryDisplayName(directory: WorkspaceDirectory): string {
-  const label = directory.preferred.label?.trim()
+  const label = directory.workspaces
+    .map((workspace) => workspace.label?.trim())
+    .find((value): value is string => Boolean(value))
   if (label) return label
   return pathBasename(directory.directory) || directory.directory
 }
