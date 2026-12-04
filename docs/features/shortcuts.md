@@ -18,9 +18,10 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 4. Press `c` to compact the context, `y` to copy the last reply, `h` to fold or
    open every message, or `t` to toggle light and dark mode without changing the
    selected color theme.
-5. Press Tab or Shift+Tab in the message box to cycle agents without leaving it,
-   or use `ctrl+.` / `ctrl+shift+.` anywhere on the chat page.
-6. Press `ctrl+t` to cycle the current model's variants.
+5. Press Tab or Shift+Tab in the message box to stage the next agent without
+   leaving it, or use `ctrl+.` / `ctrl+shift+.` anywhere on the chat page. The
+   status bar's agent control is the immediate switch.
+6. Press `ctrl+t` to stage the current model's next variant.
 7. Press Escape to close an open menu or dialog.
 8. In the sidebar, Shift+Enter on a focused session extends the selection from
    the anchor; Delete or Backspace opens the delete confirmation for the selected
@@ -33,9 +34,10 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 2. Shortcuts do not fire while typing in an input, textarea, or contenteditable
    element, except agent cycling (`ctrl+.`, Tab in the message box) and `ctrl+t`.
    The leader is not available there, so `ctrl+x` keeps its native cut behavior.
-3. Tab cycles agents while the message box has focus and keeps focus there
-   instead of indenting. Tab elsewhere is normal focus traversal, and `ctrl+.`
-   cycles agents from anywhere on the chat page.
+3. Tab stages the next agent while the message box has focus and keeps focus
+   there instead of indenting. Tab elsewhere is normal focus traversal, and
+   `ctrl+.` stages the next agent from anywhere on the chat page. Staged choices
+   apply with the next send.
 4. Escape is handled by the surface in focus: it closes an open menu or dialog,
    or cancels an active part selection, and it never interrupts a run. Use the
    session header's stop button to interrupt.
@@ -94,8 +96,8 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
   some browsers.
 - The theme shortcut toggles between light and dark, keeps the selected color
   theme, and does not cycle through "system".
-- Tab and Shift+Tab cycle agents inside the message box, so the textarea cannot
-  be left with Tab; click elsewhere to move focus.
+- Tab and Shift+Tab stage the next agent inside the message box, so the textarea
+  cannot be left with Tab; click elsewhere to move focus.
 - Settings lists the shortcut table only on devices with a fine primary pointer.
   A touch device with an attached hardware keyboard can still use the shortcuts,
   but the reference card stays hidden.
@@ -119,9 +121,9 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 | `ctrl+x` `h`              | Collapse messages                                          |
 | `ctrl+x` `t`              | Toggle light/dark mode                                     |
 | `ctrl+x` `y`              | Copy last reply                                            |
-| `tab` / `shift+tab`       | Cycle agent in the message box                             |
-| `ctrl+.` / `ctrl+shift+.` | Cycle agent from anywhere                                  |
-| `ctrl+t`                  | Cycle model variant                                        |
+| `tab` / `shift+tab`       | Stage next agent in the message box                        |
+| `ctrl+.` / `ctrl+shift+.` | Stage next agent from anywhere                             |
+| `ctrl+t`                  | Stage next model variant                                   |
 | `escape`                  | Close a menu or dialog, or cancel a part selection         |
 | `shift+enter`             | Newline in the composer; extend the selected sidebar range |
 | `delete` / `backspace`    | Open bulk delete for selected sidebar sessions             |

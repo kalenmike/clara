@@ -26,6 +26,7 @@ import { ComposerCard } from '@/components/settings/composer-card'
 import { CostCard } from '@/components/settings/cost-card'
 import { ModelsCard } from '@/components/settings/models-card'
 import { NotificationsCard } from '@/components/settings/notifications-card'
+import { ProfileCard } from '@/components/settings/profile-card'
 import { ServerCard } from '@/components/settings/server-card'
 import { SettingsFilter } from '@/components/settings/settings-filter'
 import { SyncCard } from '@/components/settings/sync-card'
@@ -75,9 +76,9 @@ function shortcutList(wording: SessionWording): Array<[string, string]> {
     ['ctrl+x then h', 'Collapse messages'],
     ['ctrl+x then t', 'Toggle light/dark mode'],
     ['ctrl+x then y', 'Copy last reply'],
-    ['tab / shift+tab', 'Cycle agent in the message box'],
-    ['ctrl+. / ctrl+shift+.', 'Cycle agent from anywhere'],
-    ['ctrl+t', 'Cycle model variant'],
+    ['tab / shift+tab', 'Stage next agent in the message box'],
+    ['ctrl+. / ctrl+shift+.', 'Stage next agent from anywhere'],
+    ['ctrl+t', 'Stage next model variant'],
     ['shift+enter', 'New line'],
   ]
 }
@@ -202,6 +203,7 @@ function SettingsScreen() {
         </TabsList>
 
         <TabsContent value="appearance" className="min-w-0 space-y-4">
+          <ProfileCard />
           <ThemeCard />
         </TabsContent>
 

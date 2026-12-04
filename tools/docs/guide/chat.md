@@ -21,7 +21,8 @@ all collapsed it expands them again, and its icon shows which action comes next.
 
 The header shows the session title and session controls. The agent's avatar is
 that harness's own mark. The status bar below the header names the active agent
-and says whether it is thinking, idle, or waiting on you.
+and says whether it is thinking, idle, or waiting on you. Select the agent name
+there to switch the session immediately to another primary agent.
 The arrows in the composer header, just left of the pin, step through messages;
 a press first brings the top of the message at the top edge into view, including
 the newest message when you are at the bottom. Double-press to jump to the
@@ -30,8 +31,10 @@ newest output or the top of the loaded history.
 System notices use the same layout as messages, with a category where the
 sender name usually sits: **Announcement**, **Navigation**, **Plan**, **Skill**,
 **Model**, **Agent**, or **Compaction**. Question answers and confirmation
-handoffs are things you chose, so they use the normal **User** row with a
-category chip beside the name: **Questions** or **Confirmation**. When a session
+handoffs are things you chose, so they use the normal **You** row with a
+category chip beside the name: **Questions** or **Confirmation**. Your chosen
+profile picture and color appear on your rows; set them in **Settings →
+Appearance**. When a session
 moves to another folder, a **Navigation** row names the new folder at the
 **Debug** level. Each row shows its first line and expands to the full text.
 
@@ -74,7 +77,7 @@ Agent questions appear as cards in the composer. Select the card, fill the
 fields, and send. You can answer alone, add a message, or send a message and let
 the form be answered with it. **Skip** cancels the selected form.
 
-Answers appear in the thread as a **User** row with a **Questions** chip, not as
+Answers appear in the thread as a **You** row with a **Questions** chip, not as
 a message you typed. The row previews the count, such as **Answered 2 questions.**,
 and expands to show the questions and answers.
 
@@ -106,7 +109,7 @@ closes open menus and dialogs, but it does not interrupt a run.
 
 When a Plan run finishes, the send button's chevron menu offers **Start work**.
 With an empty editor, Start work switches to the working agent, begins, and logs
-a **User** row with a **Confirmation** chip and the preview **Confirmed. Start
+a **You** row with a **Confirmation** chip and the preview **Confirmed. Start
 Work**. With a message in the editor, Start work sends that message to the
 working agent as the first prompt; Send instead delivers it to the planner as an
 adjustment. Start work is hidden while a question is waiting.

@@ -20,8 +20,8 @@ can recolor the app but cannot inject a stylesheet.
    back to Default.
 6. Reload Clara or return later; the selected palette and custom list are
    restored. `ctrl+x` then `t` toggles light and dark without changing palette.
-7. With **Theme** sync on, the custom list and selection appear on the other
-   paired devices; see [sync](sync.md).
+7. With **Theme** sync on, the custom list, selection, and your chat profile
+   color and avatar appear on the other paired devices; see [sync](sync.md).
 
 ## Core business rules
 
@@ -45,9 +45,10 @@ can recolor the app but cannot inject a stylesheet.
 5. **Local first, sync opt-in.** The selection and custom list are stored in
    `localStorage`. With Theme sync on, the hub stores both keys plaintext and
    wins on a pull; the catalog applies before the selection so a theme that
-   arrived with the id can resolve. Applying sets allowlisted custom properties
-   inline on the document root; a mode observer swaps variants when `.dark`
-   changes.
+   arrived with the id can resolve. The Appearance profile color and avatar are
+   stored in `clara.userProfile` and ride the same category. Applying sets
+   allowlisted custom properties inline on the document root; a mode observer
+   swaps variants when `.dark` changes.
 
 ## Edge cases
 
@@ -123,7 +124,8 @@ can recolor the app but cannot inject a stylesheet.
 
 - Stored catalog: `{ "version": 1, "themes": [{ "id": "custom-…", "name", "light", "dark" }] }`
 - Storage keys: `clara.theme` (mode), `clara.colorTheme` (palette id),
-  `clara.customThemes` (catalog); all three are eligible for settings sync
+  `clara.customThemes` (catalog), and `clara.userProfile` (chat profile color
+  and avatar); all four are eligible for settings sync with Theme
 - Root markers: `class="dark"` (mode), `data-theme="<id>"` (palette marker);
   palette values are inline `--<token>` properties, never a generated stylesheet
 - Tokens: background, foreground, card, popover, primary, secondary, muted,

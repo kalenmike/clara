@@ -166,7 +166,7 @@ function UserMessage({
   return (
     <MessageRow
       avatar={<MessageAvatar role={automation ? 'automation' : 'user'} />}
-      sender={automation ? 'Automation' : 'User'}
+      sender={automation ? 'Automation' : 'You'}
       timestamp={message.time.created}
       pending={pending}
       collapsed={collapsed}
