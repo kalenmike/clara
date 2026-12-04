@@ -10,6 +10,7 @@ import {
   projectSessionWorkspaces,
   projectSpansHarnesses,
   resolveProjectWorkspaceTarget,
+  sessionDirectoryLabel,
   sessionWorkspace,
   uniqueWorkspaceDirectories,
   workspaceHarnessLabels,
@@ -136,6 +137,74 @@ describe('sessionWorkspace', () => {
     })
 
     expect(sessionWorkspace(session, workspaces())).toBeUndefined()
+  })
+})
+
+describe('sessionDirectoryLabel', () => {
+  const workspaces = () => [
+    makeWorkspace({
+      id: 'labeled',
+      harnessID: 'harness_a',
+      directory: '/work/doggyfood',
+      label: 'Dog food',
+    }),
+    makeWorkspace({ id: 'plain', harnessID: 'harness_a', directory: '/work/plain-app' }),
+  ]
+
+  it('uses the workspace label when the session resolves to a workspace', () => {
+    const session = makeSession({
+      id: 'one',
+      updated: 10,
+      harnessID: 'harness_a',
+      workspaceID: 'labeled',
+      directory: '/work/doggyfood',
+    })
+
+    expect(sessionDirectoryLabel(session, workspaces())).toBe('Dog food')
+  })
+
+  it('matches a workspace by canonical directory when its id is missing', () => {
+    const session = makeSession({
+      id: 'one',
+      updated: 10,
+      harnessID: 'harness_a',
+      directory: '/work/plain-app/',
+    })
+
+    expect(sessionDirectoryLabel(session, workspaces())).toBe('plain-app')
+  })
+
+  it('falls back to the folder name without a matching workspace', () => {
+    const session = makeSession({
+      id: 'one',
+      updated: 10,
+      harnessID: 'harness_b',
+      directory: '/work/other-app',
+    })
+
+    expect(sessionDirectoryLabel(session, workspaces())).toBe('other-app')
+  })
+
+  it('normalizes a Windows folder name', () => {
+    const session = makeSession({
+      id: 'one',
+      updated: 10,
+      harnessID: 'harness_a',
+      directory: 'C:\\work\\doggyfood',
+    })
+
+    expect(sessionDirectoryLabel(session, workspaces())).toBe('doggyfood')
+  })
+
+  it('returns undefined while a draft has no directory yet', () => {
+    const session = makeSession({
+      id: 'one',
+      updated: 10,
+      harnessID: 'harness_a',
+      directory: '   ',
+    })
+
+    expect(sessionDirectoryLabel(session, workspaces())).toBeUndefined()
   })
 })
 
