@@ -1,4 +1,4 @@
-import type { ClaraAgent, ClaraSession } from '@clara/api-contract'
+import type { ClaraAgent, ClaraSession, ClaraSessionActiveOutput } from '@clara/api-contract'
 
 type AgentMode = Pick<ClaraAgent, 'id' | 'mode'>
 
@@ -21,4 +21,13 @@ export function subagentSessions(
   agents: readonly AgentMode[] | undefined
 ): ClaraSession[] {
   return sessions.filter((session) => isSubagentSession(session, agents))
+}
+
+/** True while any direct sub-agent child of the thread is running. */
+export function hasRunningSubagent(
+  sessions: readonly ClaraSession[],
+  agents: readonly AgentMode[] | undefined,
+  active: ClaraSessionActiveOutput | undefined
+): boolean {
+  return subagentSessions(sessions, agents).some((session) => Boolean(active?.[session.id]))
 }

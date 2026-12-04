@@ -6,6 +6,7 @@ import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
 import { useInterruptSession } from '@/features/chat/use-chat'
 import { formatThinkingSummary, type UsageSummary } from '@/features/chat/usage-summary'
 import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
+import { useRunningSubagents } from '@/features/sessions/use-subagent-sessions'
 import { cn } from '@clara/ui/lib/utils'
 
 /**
@@ -34,15 +35,18 @@ export function SessionStatusBar({
 }) {
   const status = useComposerTabStatus(session)
   const interrupt = useInterruptSession(session.id)
+  const subagentsRunning = useRunningSubagents(session)
   const agent = session.agent?.trim() || 'build'
   const waiting = status === 'question'
   const state = waiting
-    ? 'Waiting on User'
+    ? 'Waiting on you'
     : active
       ? summary
         ? formatThinkingSummary(summary)
         : 'Thinking'
-      : 'Idle'
+      : subagentsRunning
+        ? 'Waiting on subagents'
+        : 'Idle'
 
   return (
     <footer
