@@ -53,9 +53,12 @@ import {
   useCompactSession,
   useSessionInbox,
   useSessionMessages,
-  useSwitchAgent,
-  useSwitchModel,
 } from '@/features/chat/use-chat'
+import {
+  stageAgent,
+  stageVariant,
+  stagedVariantMatchesModel,
+} from '@/features/chat/composer-staging'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import {
   laterMessageCount,
@@ -186,6 +189,9 @@ function ChatPageContent() {
     closeTab,
     beginEdit,
     endEdit,
+    stagedFor,
+    setStagedAgent,
+    setStagedVariant,
   } = useComposer()
   const storedHasLocalDraft = useMemo(
     () => (sessionId ? readDraft(sessionId).trim().length > 0 : false),
@@ -278,8 +284,6 @@ function ChatPageContent() {
 
   const agentsQuery = useAgents(harnessID)
   const agents = useMemo(() => primaryAgents(agentsQuery.data), [agentsQuery.data])
-  const switchAgent = useSwitchAgent(sessionId ?? '')
-  const switchModel = useSwitchModel(sessionId ?? '')
   const { settings: defaultAgentSettings } = useDefaultAgent(harnessID)
   const fixedDefaultAgent =
     defaultAgentSettings.mode === 'fixed' &&
@@ -417,8 +421,8 @@ function ChatPageContent() {
     if (!session || draftAgentReset.current === session.id) return
 
     draftAgentReset.current = session.id
-    if (session.agent !== fixedDefaultAgent) switchAgent.mutate(fixedDefaultAgent)
-  }, [draftCount, fixedDefaultAgent, inboxQuery.isPending, isDraftSession, session, switchAgent])
+    if (session.agent !== fixedDefaultAgent) setStagedAgent(session.id, fixedDefaultAgent)
+  }, [draftCount, fixedDefaultAgent, inboxQuery.isPending, isDraftSession, session, setStagedAgent])
 
   const directory = session?.location.directory ?? workspace?.canonical ?? workspace?.directory
   const { startSession } = useStartSession({
@@ -580,19 +584,21 @@ function ChatPageContent() {
 
   useEffect(() => {
     const cycle = () => {
-      if (!currentModel || currentModel.variants.length < 2) return
-      const current = session?.model?.variant ?? 'default'
+      if (!sessionId || !currentModel || currentModel.variants.length < 2) return
+      const staged = stagedFor(sessionId).variant
+      const current = stagedVariantMatchesModel(staged, session?.model)
+        ? staged?.variant
+        : (session?.model?.variant ?? 'default')
       const index = currentModel.variants.findIndex((variant) => variant.id === current)
       const next = currentModel.variants[(index + 1) % currentModel.variants.length]
-      switchModel.mutate({
-        id: currentModel.modelID,
-        providerID: currentModel.providerID,
-        variant: next.id === 'default' ? undefined : next.id,
-      })
+      setStagedVariant(
+        sessionId,
+        stageVariant(session?.model, session?.model?.variant ?? 'default', next.id)
+      )
     }
     window.addEventListener('clara:cycle-variant', cycle)
     return () => window.removeEventListener('clara:cycle-variant', cycle)
-  }, [currentModel, session?.model?.variant, switchModel])
+  }, [currentModel, session?.model, sessionId, setStagedVariant, stagedFor])
 
   const copyLastReply = useCallback(() => {
     const last = [...snapshot.messages].reverse().find((message) => message.type === 'assistant')
@@ -609,12 +615,13 @@ function ChatPageContent() {
 
   const cycleAgent = useCallback(
     (direction: 1 | -1) => {
-      if (agents.length === 0) return
-      const index = agents.findIndex((agent) => agent.id === session?.agent)
+      if (!sessionId || agents.length === 0) return
+      const current = stagedFor(sessionId).agent ?? session?.agent
+      const index = agents.findIndex((agent) => agent.id === current)
       const next = agents[(index + direction + agents.length) % agents.length]
-      if (next) switchAgent.mutate(next.id)
+      if (next) setStagedAgent(sessionId, stageAgent(session?.agent, next.id))
     },
-    [agents, session?.agent, switchAgent]
+    [agents, session?.agent, sessionId, setStagedAgent, stagedFor]
   )
 
   useKeybinds({
@@ -708,9 +715,11 @@ function ChatPageContent() {
               />
               <SessionStatusBar
                 session={session}
+                harnessID={harnessID}
                 active={busy}
                 summary={activeSummary}
                 onStopped={handleStopped}
+                onAgentSwitched={() => sessionId && setStagedAgent(sessionId, undefined)}
               />
               {openFilePath && directory ? (
                 <>

@@ -13,8 +13,8 @@ common controls in view and hides the detail rows that most people leave alone.
 1. Open **Settings** from the icon links at the bottom of the project sidebar. It
    opens as a full-window surface: the project sidebar and its banners are not
    shown, and the header's close button returns to chat.
-2. The page opens on **Appearance**, where the light/dark/system mode and color
-   theme live.
+2. The page opens on **Appearance**, where your chat profile color and
+   character avatar sit above the light/dark/system mode and color theme.
 3. Use the sections to reach **Projects** for the former All projects list and a
    selected project's detail, **Preferences** for session wording, the
    per-harness default agent, the auto-hide composer choice, and cost display,
@@ -50,7 +50,8 @@ common controls in view and hides the detail rows that most people leave alone.
 5. The Sync section contains category switches plus an isolated **Single
    setting** section. Each device stores its own choices; enabling a category or
    single setting can pull or push values, but the section itself is never
-   synchronized. See [sync](sync.md).
+   synchronized. Theme includes the chat profile color and avatar. See
+   [sync](sync.md).
 6. The Models section hides providers and models from the composer per harness. It
    lists every paired harness or filters to one; the whole per-harness group is
    stored locally and syncs with the Models category; see [models](models.md).
@@ -62,11 +63,10 @@ common controls in view and hides the detail rows that most people leave alone.
    from model prices. The composer header's **Verbosity** choice is stored under
    `clara.verbosity`, defaults to **Focus** only, and is part of the same
    Preferences sync category.
-9. **Auto-hide the composer** is stored locally under `clara.composerAutoHide`,
-   defaults to off, and is not part of any sync category. The composer's pin is
-   stored separately under `clara.composerPinned`; turning auto-hide off clears
-   it. The card is hidden on touch-first devices because the behavior depends on
-   a hover pointer.
+9. **Auto-hide the composer** is stored under `clara.composerAutoHide`, defaults
+   to off, and is not part of any sync category. The pin lives under
+   `clara.composerPinned`; turning auto-hide off clears it. The card is hidden on
+   touch-first devices because it needs a hover pointer.
 10. The **Projects** section carries the former All projects list and its empty
     and archived filters. Opening a project shows its detail in place with a
     back arrow to the list; old `/projects` links redirect here, and
@@ -121,9 +121,9 @@ common controls in view and hides the detail rows that most people leave alone.
   `/p/:projectId` is the project start view.
 - Projects section: hosts the former All projects list and the project detail
   view; see [projects](sessions/projects.md).
-- Simplify storage: `clara.simplifySettings` (`on` or `off`; missing means on)
-- Simplify module: `src/features/settings/simplify-settings.ts` and
-  `src/features/settings/use-simplify-settings.ts`
+- Simplify: `clara.simplifySettings` (`on`/`off`; missing means on) in
+  `src/features/settings/simplify-settings.ts` and `use-simplify-settings.ts`
+- Profile store: `src/features/profile/user-profile.ts`; `clara.userProfile` (Theme sync)
 - Cost display card: `src/components/settings/cost-card.tsx`
 - Cost display storage: `clara.costDisplay` (`actual` or `estimated`; missing
   means `actual`), module in `src/features/cost/cost-display.ts`

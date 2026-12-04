@@ -33,18 +33,20 @@ The leader expires silently after two seconds. An unknown key resets it.
 
 ## Direct keys
 
-| Key                            | Action                                             |
-| ------------------------------ | -------------------------------------------------- |
-| `Tab` / `Shift+Tab`            | Cycle agents while the message box has focus       |
-| `ctrl+.` / `ctrl+shift+.`      | Cycle agents from anywhere on the chat page        |
-| `ctrl+t`                       | Cycle the current model's variants                 |
-| `Escape`                       | Close a menu or dialog, or cancel a part selection |
-| `Shift+Enter`                  | New line in the composer                           |
-| `Shift+Enter` on a session row | Extend a selection from the anchor                 |
-| `Delete` / `Backspace`         | Delete selected sessions after confirmation        |
+| Key                            | Action                                              |
+| ------------------------------ | --------------------------------------------------- |
+| `Tab` / `Shift+Tab`            | Stage the next agent in the message box             |
+| `ctrl+.` / `ctrl+shift+.`      | Stage the next agent from anywhere on the chat page |
+| `ctrl+t`                       | Stage the current model's next variant              |
+| `Escape`                       | Close a menu or dialog, or cancel a part selection  |
+| `Shift+Enter`                  | New line in the composer                            |
+| `Shift+Enter` on a session row | Extend a selection from the anchor                  |
+| `Delete` / `Backspace`         | Delete selected sessions after confirmation         |
 
-Escape closes an open menu or dialog, then cancels a part selection. It does not
-interrupt a run; use the stop button in the session header.
+Agent and variant keys stage a choice for the next send. The status bar's agent
+control is the immediate switch. Escape closes an open menu or dialog, then
+cancels a part selection. It does not interrupt a run; use the stop button in
+the session header.
 
 `ctrl+x` keeps its native cut behavior while a text field has focus. The browser
 may intercept combinations such as `ctrl+t` depending on platform and focus.

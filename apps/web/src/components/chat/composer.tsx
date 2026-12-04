@@ -70,6 +70,13 @@ import { useReopenSession } from '@/features/sessions/use-sessions'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import type { ComposerDraft } from '@/features/chat/composer-tabs'
 import {
+  selectedVariant,
+  stageAgent,
+  stageVariant,
+  stagedVariantMatchesModel,
+  type StagedVariant,
+} from '@/features/chat/composer-staging'
+import {
   composerCanSend,
   initialFormAnswers,
   resolveComposerSelection,
@@ -84,6 +91,8 @@ import {
   useRunCommand,
   useSaveDraft,
   useSendPrompt,
+  useSwitchAgent,
+  useSwitchModel,
   type PromptFile,
 } from '@/features/chat/use-chat'
 import {
@@ -140,6 +149,10 @@ export function Composer({
   onSent,
   onDone,
   onCycleAgent,
+  stagedAgent,
+  stagedVariant,
+  onStageAgent,
+  onStageVariant,
   onSwitchDraftWorkspace,
 }: {
   session: ClaraSession | undefined
@@ -176,6 +189,12 @@ export function Composer({
   /** Archives or deletes the session and closes its tab. */
   onDone: (sessionID: string) => void
   onCycleAgent: (direction: 1 | -1) => void
+  /** An agent chosen in the composer, applied with the next send. */
+  stagedAgent?: string
+  /** A model variant chosen in the composer, applied with the next send. */
+  stagedVariant?: StagedVariant
+  onStageAgent: (agent: string | undefined) => void
+  onStageVariant: (variant: StagedVariant | undefined) => void
   /** Recreates an unsent draft on another harness in the same directory. */
   onSwitchDraftWorkspace?: (
     workspace: ClaraProjectWorkspace,
@@ -223,6 +242,8 @@ export function Composer({
   const cancelInbox = useCancelInbox(sessionID)
   const formsQuery = useSessionForms(sessionID)
   const startWork = useStartWork(sessionID)
+  const switchAgent = useSwitchAgent(sessionID)
+  const switchModel = useSwitchModel(sessionID)
 
   const commands = useMemo(() => commandsQuery.data ?? [], [commandsQuery.data])
   const agents = useMemo(() => primaryAgents(agentsQuery.data), [agentsQuery.data])
@@ -399,6 +420,21 @@ export function Composer({
   }, [agentRequest])
 
   useEffect(() => {
+    if (stagedAgent && session?.agent === stagedAgent) onStageAgent(undefined)
+  }, [onStageAgent, session?.agent, stagedAgent])
+
+  useEffect(() => {
+    if (!stagedVariant) return
+    if (!stagedVariantMatchesModel(stagedVariant, session?.model)) {
+      onStageVariant(undefined)
+      return
+    }
+    if ((session?.model?.variant ?? 'default') === stagedVariant.variant) {
+      onStageVariant(undefined)
+    }
+  }, [onStageVariant, session?.model, stagedVariant])
+
+  useEffect(() => {
     if (focusSignal === 0) return
     const frame = requestAnimationFrame(() => textareaRef.current?.focus())
     return () => cancelAnimationFrame(frame)
@@ -478,6 +514,44 @@ export function Composer({
     setSubmittingForms(false)
   }
 
+  /** Apply the staged variant before a send, if it still belongs to this model. */
+  const applyStagedVariant = async (): Promise<boolean> => {
+    if (!stagedVariant || !stagedVariantMatchesModel(stagedVariant, session?.model)) return true
+    if ((session?.model?.variant ?? 'default') === stagedVariant.variant) return true
+    try {
+      await switchModel.mutateAsync({
+        id: stagedVariant.modelID,
+        providerID: stagedVariant.providerID,
+        variant: stagedVariant.variant === 'default' ? undefined : stagedVariant.variant,
+      })
+      return true
+    } catch (cause) {
+      if (isLocationRecoveryError(cause)) return false
+      toast.error('Could not switch the model variant', {
+        description: describeConnectionError(cause),
+      })
+      return false
+    }
+  }
+
+  /** Apply the staged agent before a send, if it differs from the session's. */
+  const applyStagedAgent = async (): Promise<boolean> => {
+    if (!stagedAgent || stagedAgent === session?.agent) return true
+    try {
+      await switchAgent.mutateAsync(stagedAgent)
+      return true
+    } catch (cause) {
+      if (isLocationRecoveryError(cause)) return false
+      toast.error('Could not switch agents', {
+        description: describeConnectionError(cause),
+      })
+      return false
+    }
+  }
+
+  const applyStagedSelection = async (): Promise<boolean> =>
+    (await applyStagedVariant()) && (await applyStagedAgent())
+
   const submitActiveForm = async (): Promise<boolean> => {
     if (!activeForm) return true
     try {
@@ -541,6 +615,12 @@ export function Composer({
     if (disabled || sendRef.current || !planReady || activeForm || !modelReady) return
     const value = text.trim()
     sendRef.current = true
+    if (!(await applyStagedVariant())) {
+      releaseSend()
+      return
+    }
+    // Starting work always hands the plan to the working agent.
+    onStageAgent(undefined)
     const started = await startWork.start(value ? { text: value, files } : undefined)
     releaseSend()
     if (started) clear()
@@ -563,6 +643,11 @@ export function Composer({
 
     sendRef.current = true
     setSubmittingForms(true)
+
+    if (!(await applyStagedSelection())) {
+      releaseSend()
+      return
+    }
 
     if (edit) {
       try {
@@ -744,9 +829,10 @@ export function Composer({
     void send('queue')
   }
 
-  const saveDraftMessage = () => {
+  const saveDraftMessage = async () => {
     const value = text.trim()
-    if (!value || disabled) return
+    if (!value || disabled || pending) return
+    if (!(await applyStagedSelection())) return
 
     saveAsDraft.mutate(
       {
@@ -941,6 +1027,8 @@ export function Composer({
     replyForm.isPending ||
     rejectForm.isPending ||
     startWork.pending ||
+    switchAgent.isPending ||
+    switchModel.isPending ||
     done.isPending ||
     reopenSession.isPending ||
     submittingForms
@@ -949,6 +1037,8 @@ export function Composer({
     runCommand.isPending ||
     saveAsDraft.isPending ||
     replyForm.isPending ||
+    switchAgent.isPending ||
+    switchModel.isPending ||
     submittingForms
   const canSend =
     composerCanSend({
@@ -1168,6 +1258,15 @@ export function Composer({
           <AgentPicker
             session={session}
             harnessID={harnessID}
+            selectedAgent={stagedAgent ?? session?.agent}
+            selectedVariant={selectedVariant(stagedVariant, session?.model)}
+            staged={Boolean(stagedAgent || stagedVariant)}
+            onSelectAgent={(agentID) => onStageAgent(stageAgent(session?.agent, agentID))}
+            onSelectVariant={(variantID) =>
+              onStageVariant(
+                stageVariant(session?.model, session?.model?.variant ?? 'default', variantID)
+              )
+            }
             open={agentOpen}
             onOpenChange={setAgentOpen}
           />
