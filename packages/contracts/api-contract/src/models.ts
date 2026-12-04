@@ -182,6 +182,33 @@ export const claraFileFindOutputSchema = passthroughObject({
   data: z.array(claraFileSystemEntrySchema),
 }).meta({ id: 'ClaraFileFindOutput' })
 
+/** One entry in a browsable directory, relative to the workspace root. */
+export const claraFileEntrySchema = passthroughObject({
+  name: z.string(),
+  path: z.string(),
+  type: z.enum(['file', 'directory']),
+  size: z.number().optional(),
+}).meta({ id: 'ClaraFileEntry' })
+
+export const claraFileListOutputSchema = passthroughObject({
+  location: claraLocationRefSchema,
+  data: z.array(claraFileEntrySchema),
+  truncated: z.boolean().optional(),
+}).meta({ id: 'ClaraFileListOutput' })
+
+export const claraFileContentSchema = passthroughObject({
+  path: z.string(),
+  content: z.string(),
+  size: z.number(),
+  truncated: z.boolean(),
+  binary: z.boolean(),
+}).meta({ id: 'ClaraFileContent' })
+
+export const claraFileReadOutputSchema = passthroughObject({
+  location: claraLocationRefSchema,
+  data: claraFileContentSchema,
+}).meta({ id: 'ClaraFileReadOutput' })
+
 export type ClaraTokenUsage = z.infer<typeof claraTokenUsageSchema>
 export type ClaraModelRef = z.infer<typeof claraModelRefSchema>
 export type ClaraModelCost = z.infer<typeof claraModelCostSchema>
@@ -203,3 +230,7 @@ export type ClaraCommandListOutput = z.infer<typeof claraCommandListOutputSchema
 export type ClaraSkillListOutput = z.infer<typeof claraSkillListOutputSchema>
 export type ClaraReferenceListOutput = z.infer<typeof claraReferenceListOutputSchema>
 export type ClaraFileFindOutput = z.infer<typeof claraFileFindOutputSchema>
+export type ClaraFileEntry = z.infer<typeof claraFileEntrySchema>
+export type ClaraFileListOutput = z.infer<typeof claraFileListOutputSchema>
+export type ClaraFileContent = z.infer<typeof claraFileContentSchema>
+export type ClaraFileReadOutput = z.infer<typeof claraFileReadOutputSchema>
