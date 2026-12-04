@@ -22,6 +22,7 @@ import { Skeleton } from '@clara/ui/components/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
+import { ConnectionHealth } from '@/components/layout/connection-health'
 import { AddProjectDialog } from '@/components/projects/add-project-dialog'
 import { ActiveProjectsSection } from '@/components/projects/active-projects-section'
 import { NewThreadModelDialog } from '@/components/chat/new-thread-model-dialog'
@@ -832,6 +833,7 @@ export function SidebarContent({
         <div className="flex h-14 shrink-0 items-center gap-2 px-4">
           <ClaraMark className="size-7" />
           <ClaraWordmark className="text-[1.125rem]" />
+          <ConnectionHealth />
           {onNavigate && (
             <Button
               variant="ghost"
