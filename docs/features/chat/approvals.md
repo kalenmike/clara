@@ -5,8 +5,9 @@
 Some turns cannot finish without the person. A tool may need permission, the
 agent may ask a structured question, or a finished plan may be waiting for a
 start. Clara surfaces each of these as a request card with its own actions, keeps
-the run blocked until it is answered, and records Clara's own actions in the
-thread as system rows rather than fake user prompts.
+the run blocked until it is answered, and records the person's answers and
+handoff confirmations in the thread as user rows with a category chip rather
+than fake prompts.
 
 ## User flow
 
@@ -25,19 +26,20 @@ thread as system rows rather than fake user prompts.
    a message and no answers, Send skips the form and then sends the message; with
    both, the message is admitted first and the form is answered after it. The
    secondary **Skip** button cancels the selected form without sending.
-6. Submitted answers land in the thread as an **Answered N questions** system
-   row, derived from the completed question tool, so the summary survives a
-   reload.
+6. Submitted answers land in the thread as a **User** row with a **Questions**
+   chip and an **Answered N questions.** preview, derived from the completed
+   question tool, so the summary survives a reload.
 7. When a Plan run ends with a final reply, the composer tab carries a request
    badge and the send menu offers **Start work**. With an empty editor, Start
    work switches to the working agent and sends a short synthetic handoff; the
-   thread shows **User confirmed. Starting work.** With text in the editor, Start
-   work sends that text as the first Build prompt instead. Send leaves the agent
-   on Plan and delivers the text as an adjustment.
+   thread shows a **User** row with a **Confirmation** chip and **Confirmed. Start
+   Work**. With text in the editor, Start work sends that text as the first Build
+   prompt instead. Send leaves the agent on Plan and delivers the text as an
+   adjustment.
 8. On a session with a saved draft, the queued message appears in the thread with
    a Start card above it. **Start** sends a short synthetic approval, delivers
-   the draft, and begins the run; the handoff appears as **User confirmed.
-   Starting saved draft.**
+   the draft, and begins the run; the handoff appears as a **User** row with a
+   **Confirmation** chip and **Confirmed. Start saved draft.**
 
 ## Core business rules
 
@@ -111,7 +113,7 @@ thread as system rows rather than fake user prompts.
 ## Known gaps
 
 - Form answers support the common field types but not conditional `when` rules.
-- Question answers appear as system events; answers to non-question forms such
+- Question answers appear as user-input rows; answers to non-question forms such
   as MCP elicitations are not logged in the thread.
 
 ## Technical appendix
@@ -138,7 +140,8 @@ thread as system rows rather than fake user prompts.
   `src/features/chat/use-start-work.ts` switches to `build` and sends the
   synthetic approval or the typed first Build prompt
 - Q&A rows: `src/features/chat/questions.ts` derives them from the completed
-  `question` tool; `src/components/chat/system-event-row.tsx` renders them
+  `question` tool; `src/components/chat/system-event-row.tsx` renders them as
+  user-input rows with a **Questions** chip
 - Related: [chat](index.md), [composer](composer.md), [session panel](../session-panel.md)
 
 </details>
