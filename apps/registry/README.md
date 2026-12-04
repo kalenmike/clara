@@ -101,7 +101,15 @@ signature with the same key as the master index.
 
 `v1/install` and `v1/install.ps1` are rendered from `templates/` with the
 canonical base URL and public key baked in. The version manifest still owns the
-authoritative `install` reference and artifact hashes.
+authoritative `install` reference and artifact hashes. The site exposes the
+stable one-line URLs at the registry root:
+
+```bash
+curl -fsSL https://registry.clara.kalenmichael.com/install | sh
+irm https://registry.clara.kalenmichael.com/install.ps1 | iex
+```
+
+`_redirects` sends those root URLs to the versioned files.
 
 ## Themes
 

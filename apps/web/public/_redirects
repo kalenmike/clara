@@ -1,1 +1,8 @@
+# The registry moved to https://registry.clara.kalenmichael.com/v1.
+# These retired paths must not fall through to the web SPA.
+/install https://registry.clara.kalenmichael.com/install 301
+/install.ps1 https://registry.clara.kalenmichael.com/install.ps1 301
+/release/* https://registry.clara.kalenmichael.com/v1 301
+/adapters/* https://registry.clara.kalenmichael.com/v1 301
+
 /* /index.html 200
