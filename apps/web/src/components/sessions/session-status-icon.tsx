@@ -1,4 +1,5 @@
 import { cn } from '@clara/ui/lib/utils'
+import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
 import {
   SESSION_STATUS_LABELS,
   sessionStatusMark,
@@ -22,10 +23,10 @@ const RING: Record<SessionStatusMarkSize, string> = {
 
 /** Hue says why the session is listed, never whether it is unread. */
 const TONE: Record<SessionStatusKind, string> = {
-  question: 'text-violet-500',
-  error: 'text-red-500',
-  plan: 'text-blue-500',
-  review: 'text-amber-500',
+  question: ATTENTION_TONE.question.text,
+  error: ATTENTION_TONE.error.text,
+  plan: ATTENTION_TONE.plan.text,
+  review: ATTENTION_TONE.review.text,
   active: 'text-emerald-500',
   idle: 'text-muted-foreground/50',
 }

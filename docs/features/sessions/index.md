@@ -87,7 +87,7 @@ walks a person through what needs them. A session is a **Brief** by default.
    a multi-row menu offers **Snooze N**, **Archive N**, and **Delete N** after
    confirmation, and a browser keeps the native link menu.
 10. The sidebar keeps at most five projects and always includes the open one. A
-    full list drops the oldest other choice; inactive projects show their marks.
+    full list drops the oldest other choice; inactive projects show their marks with the same violet, red, blue, and amber hues as session rows, plus a muted spinner while an agent runs.
 
 ## Edge cases
 
