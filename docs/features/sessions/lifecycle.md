@@ -71,10 +71,11 @@ bulk actions from the right-click menu. The mailbox sections are defined in
    Every bulk action opens a confirmation and applies to the snapshotted rows.
 9. Delete or Backspace on a non-empty selection opens a delete confirmation
    unless focus is in a text-entry target or another Clara dialog, menu, popover,
-   select, or sheet is open. Confirming writes once per session, four at a time.
-   Partial failure keeps failed rows selected and names them; success focuses a
-   surviving row. Deleting the open session returns to its project start view;
-   session actions never change the open project.
+   select, or sheet is open. Confirming closes it immediately, then writes once
+   per session, four at a time, in the background. Partial failure keeps failed
+   rows selected and names them; success focuses a surviving row. Deleting the
+   open session returns to its project start view after success; session actions
+   never change the open project.
 10. The mobile drawer keeps and clears its own selection when closed. With no
     Clear control, a normal row click, project or search change, or completed
     action clears the selection.
@@ -99,13 +100,13 @@ bulk actions from the right-click menu. The mailbox sections are defined in
 - **Partial bulk action failure** — successful sessions move or disappear, failed
   rows stay selected with their titles in the toast, and retrying acts only on
   what remains.
-- **Open session deleted in a batch** — Clara shows the result and returns to the
-  project start view unless that session failed.
+- **Open session deleted in a batch** — Clara returns to the project start view
+  on success; a failure leaves the chat open with the session selected.
 - **Shift-click with no anchor** — the clicked row becomes the anchor and the only
   selected row.
 - **Delete or Backspace in search, the composer, or contenteditable text** — the
   shortcut is ignored, as it is for Ctrl, Meta, Alt, key repeat, IME composition,
-  an open dialog or menu, or a deletion already running.
+  or an open dialog or menu.
 
 ## Out of scope
 
@@ -123,7 +124,6 @@ bulk actions from the right-click menu. The mailbox sections are defined in
 
 <details>
 <summary>Routes, data, and references</summary>
-
 - Create: `client.session.create({ location: { directory }, harnessID, agent, model })`;
   `agent` resolves from `clara.defaultAgent` and `clara.lastAgent`.
 - Workspace choice: `resolveProjectWorkspaceTarget` and
@@ -138,13 +138,13 @@ bulk actions from the right-click menu. The mailbox sections are defined in
   `archived` and any snooze metadata.
 - Mailbox state: `client.session.update` with merged `metadata.snoozed` or the
   `archived` flag; `src/features/sessions/engage.ts` clears both on engage.
-- Selection: `selectRange` and `pruneSelection` in
+- Selection: `selectRange`, `pruneSelection`, and `mergeSelectionAfterDelete` in
   `src/features/sessions/session-selection.ts`.
 - Bulk actions: `runSessionAction` in
   `src/features/sessions/session-action.ts` writes four at a time through
   `runWithConcurrencySettled`; `session-action-dialog.tsx` confirms the batch.
-- Delete: `useDeleteSessions` keeps the chat header on the shared delete path.
+- Delete: both entry points dismiss before the write settles; the header uses
+  `useDeleteSession`, the sidebar `useDeleteSessions`.
 - Routes: see the [routing table](../../architecture/overview.md#routing) and
   [chat](../chat/index.md) for the view that opens a session.
-
 </details>

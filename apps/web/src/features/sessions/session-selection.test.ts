@@ -114,3 +114,60 @@ describe('pruneSelection', () => {
     expect(result.selectedIDs.size).toBe(0)
   })
 })
+
+describe('mergeSelectionAfterDelete', () => {
+  it('removes successful rows and clears their anchor', async () => {
+    const { mergeSelectionAfterDelete } = await selectionModule()
+    const current = selection(['inbox-1', 'outbox-1'], 'inbox-1')
+
+    const result = mergeSelectionAfterDelete(
+      current,
+      new Set(['inbox-1', 'outbox-1']),
+      new Set(),
+      null
+    )
+
+    expect(result.anchorID).toBeNull()
+    expect(result.selectedIDs.size).toBe(0)
+  })
+
+  it('keeps failed rows selected and anchors the first failure', async () => {
+    const { mergeSelectionAfterDelete } = await selectionModule()
+    const current = selection(['inbox-1', 'outbox-1'], 'inbox-1')
+
+    const result = mergeSelectionAfterDelete(
+      current,
+      new Set(['inbox-1']),
+      new Set(['outbox-1']),
+      'outbox-1'
+    )
+
+    expect(result.anchorID).toBe('outbox-1')
+    expect(result.selectedIDs).toEqual(new Set(['outbox-1']))
+  })
+
+  it('adds failures to a newer selection without removing unrelated rows', async () => {
+    const { mergeSelectionAfterDelete } = await selectionModule()
+    const current = selection(['drafts-1'], 'drafts-1')
+
+    const result = mergeSelectionAfterDelete(
+      current,
+      new Set(['inbox-1']),
+      new Set(['outbox-1']),
+      'outbox-1'
+    )
+
+    expect(result.anchorID).toBe('drafts-1')
+    expect(result.selectedIDs).toEqual(new Set(['drafts-1', 'outbox-1']))
+  })
+
+  it('anchors the first failure when the previous anchor was already cleared', async () => {
+    const { mergeSelectionAfterDelete } = await selectionModule()
+    const current = selection([], null)
+
+    const result = mergeSelectionAfterDelete(current, new Set(), new Set(['outbox-1']), 'outbox-1')
+
+    expect(result.anchorID).toBe('outbox-1')
+    expect(result.selectedIDs).toEqual(new Set(['outbox-1']))
+  })
+})
