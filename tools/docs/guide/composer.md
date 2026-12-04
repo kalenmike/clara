@@ -71,6 +71,10 @@ mark means unread and a hollow ring means already seen:
 - A reply is waiting for you: amber.
 - Idle or snoozed: grey.
 
+A tab's request badge follows the same palette: violet while a question form
+waits, and blue when only a ready plan is waiting. Question cards use the same
+violet as the waiting mark.
+
 - Leave a session while its composer still has text or attachments, and its tab
   stays so you can come back to the draft.
 - Select another tab to edit that draft without leaving the chat you are reading.
