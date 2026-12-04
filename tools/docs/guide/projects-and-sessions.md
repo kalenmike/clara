@@ -34,8 +34,9 @@ The project icon beside the sidebar search opens a searchable list where you
 choose up to five projects to keep close. They appear in the sidebar's
 **Projects** section: the project you are viewing is highlighted, and the others
 show a small mark when they need you, such as a question, a failed run, a ready
-plan, or an unread reply, or while one of their primary agents is still running.
-Delegated sub-agent runs do not set these marks. These
+plan, or an unread reply, or while one of their agents or sub-agents is still
+running. Delegated sub-agent runs set only the running spinner, never a question,
+plan, failure, or unread mark. These
 marks use the same colors as session status: violet for a question, red for a
 failed run, blue for a ready plan, amber for an unread reply, and a muted spinner
 while an agent runs. Choose a project in that section to switch to it. The project you are viewing always stays
@@ -102,7 +103,8 @@ squeezing the others; when the list is taller than the window, one scrollbar
 moves through all five. When Inbox is empty, it says **Nothing to review** and
 hides its count.
 Each row ends its title line with one status mark that says why it needs you, or
-why it is quiet; [Concepts](concepts.md) explains the colors.
+why it is quiet; [Concepts](concepts.md) explains the colors. An Inbox row keeps
+its hue and pulses while its delegated sub-agents are still running.
 
 Below the title, a row shows when it last changed. When the project has more than
 one directory, the row also shows which directory the session last used, such as
