@@ -25,8 +25,8 @@ bulk actions from the right-click menu. The mailbox sections are defined in
 4. Sending the first prompt moves the session to Outbox as soon as the harness
    accepts it.
 5. **Done** in the composer's send menu archives the session without renaming it
-   and returns to the start view, or opens the next Inbox session while Monitor
-   Inbox is active. An empty draft offers **Delete empty draft** instead.
+   and returns to the project's start view, or opens the next Inbox session while
+   Monitor Inbox is active. An empty draft offers **Delete empty draft** instead.
 6. Snooze postpones a session until it is reopened or engaged. Sending a reply,
    starting work, saving a draft, or answering a request also unarchives it, and
    an archived or snoozed session still offers **Reopen** in the send menu.
@@ -73,7 +73,8 @@ bulk actions from the right-click menu. The mailbox sections are defined in
    unless focus is in a text-entry target or another Clara dialog, menu, popover,
    select, or sheet is open. Confirming writes once per session, four at a time.
    Partial failure keeps failed rows selected and names them; success focuses a
-   surviving row. Deleting the open session returns to the chat start view.
+   surviving row. Deleting the open session returns to its project start view;
+   session actions never change the open project.
 10. The mobile drawer keeps and clears its own selection when closed. With no
     Clear control, a normal row click, project or search change, or completed
     action clears the selection.
@@ -99,7 +100,7 @@ bulk actions from the right-click menu. The mailbox sections are defined in
   rows stay selected with their titles in the toast, and retrying acts only on
   what remains.
 - **Open session deleted in a batch** — Clara shows the result and returns to the
-  chat start view unless that session failed.
+  project start view unless that session failed.
 - **Shift-click with no anchor** — the clicked row becomes the anchor and the only
   selected row.
 - **Delete or Backspace in search, the composer, or contenteditable text** — the

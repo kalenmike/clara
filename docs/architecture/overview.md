@@ -247,6 +247,12 @@ The start view is reused inside `/p/:projectId/s/:sessionId` when the session ha
 no messages. Its action opens the composer pinned below the thread instead of
 creating another session.
 
+The active project is the one named by the route. The root start view resolves
+the last project opened on the device, then the first project when none has been
+used. Session actions such as snooze, archive, Done, or delete never change the
+active project, and a route that names a project never falls back to another
+project when that ID cannot be resolved.
+
 ## Project and directory scoping
 
 Sessions belong to a Clara project. A project is a container, not a directory:
