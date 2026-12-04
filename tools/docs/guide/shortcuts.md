@@ -33,15 +33,16 @@ The leader expires silently after two seconds. An unknown key resets it.
 
 ## Direct keys
 
-| Key                            | Action                                              |
-| ------------------------------ | --------------------------------------------------- |
-| `Tab` / `Shift+Tab`            | Stage the next agent in the message box             |
-| `ctrl+.` / `ctrl+shift+.`      | Stage the next agent from anywhere on the chat page |
-| `ctrl+t`                       | Stage the current model's next variant              |
-| `Escape`                       | Close a menu or dialog, or cancel a part selection  |
-| `Shift+Enter`                  | New line in the composer                            |
-| `Shift+Enter` on a session row | Extend a selection from the anchor                  |
-| `Delete` / `Backspace`         | Delete selected sessions after confirmation         |
+| Key                             | Action                                              |
+| ------------------------------- | --------------------------------------------------- |
+| `Tab` / `Shift+Tab`             | Stage the next agent in the message box             |
+| `ctrl+.` / `ctrl+shift+.`       | Stage the next agent from anywhere on the chat page |
+| `ctrl+t`                        | Stage the current model's next variant              |
+| `Escape`                        | Close a menu or dialog, or cancel a part selection  |
+| `Shift+Enter`                   | New line in the composer                            |
+| `Shift+Enter` on a session row  | Extend a selection from the anchor                  |
+| `Alt+ArrowUp` / `Alt+ArrowDown` | Move the focused Space grip up or down              |
+| `Delete` / `Backspace`          | Delete selected sessions after confirmation         |
 
 Agent and variant keys stage a choice for the next send. The status bar's agent
 control is the immediate switch. Escape closes an open menu or dialog, then
@@ -56,7 +57,9 @@ may intercept combinations such as `ctrl+t` depending on platform and focus.
 A normal click opens a session and sets the selection anchor. Shift-click another
 row selects the range between them. Shift+Enter extends the selection from a
 focused row. With a selection, Delete or Backspace opens the confirmation dialog.
-The shortcut is ignored while typing or while another dialog is open.
+The shortcut is ignored while typing or while another dialog is open. In the
+**Spaces** section, focus a Space's grip and press `Alt+ArrowUp` or
+`Alt+ArrowDown` to reorder it without switching the open Space.
 
 ## Related
 

@@ -14,7 +14,7 @@ directory. A session is one conversation in a Location. Clara calls sessions
 
 ## Create a Space
 
-Choose **New space** in the sidebar Space selector or in Settings → Spaces. Give
+Choose **New space** in the sidebar Spaces picker or in Settings → Spaces. Give
 it a name; it starts with no Projects.
 
 Open the Space and choose **Add project**. Pick a paired harness, then enter a
@@ -30,24 +30,35 @@ saves the Project and links its Location when the harness reconnects. Use
 
 ## Find a Space
 
-The Space icon beside the sidebar search opens a searchable list where you
-choose up to five Spaces to keep close. They appear in the sidebar's **Spaces**
-section: the Space you are viewing is highlighted, and the others show a small
-mark when they need you, such as a question, a failed run, a ready plan, or an
-unread reply, or while one of their agents or sub-agents is still running.
+The Spaces picker sits in the **Spaces** header, to the right of the title, and
+opens a searchable list where you choose up to five Spaces to keep close. The
+header always shows and always collapses: with one Space or none, the chevron
+still closes the list, and an empty section shows **No spaces selected** so the
+picker stays reachable. Kept Spaces appear in the sidebar's **Spaces** section in the
+order you set: the Space you are viewing is highlighted, and the others show a
+small mark when they need you, such as a question, a failed run, a ready plan, or
+an unread reply, or while one of their agents or sub-agents is still running.
 Delegated sub-agent runs set only the running spinner, never a question, plan,
-failure, or unread mark. These
-marks use the same colors as session status: violet for a question, red for a
-failed run, blue for a ready plan, amber for an unread reply, and a muted spinner
-while an agent runs. Choose a Space in that section to switch to it. The Space
-you are viewing always stays
-in the list; choosing a sixth Space replaces the one you added longest ago.
-**Spaces** sits above the session groups, separated from them. With more than
-one Space its chevron collapses the list; a single Space shows on its own
-without the header.
-Spaces without sessions are hidden from the selector by default. Choosing a
+failure, or unread mark. These marks use the same colors as session status:
+violet for a question, red for a failed run, blue for a ready plan, amber for an
+unread reply, and a muted spinner while an agent runs. Choose a Space in that
+section to switch to it. Drag a Space by its grip handle to reorder the list, or
+focus the grip and press `Alt+ArrowUp` or `Alt+ArrowDown`; reordering does not
+switch the Space you are viewing. The Space you are viewing always stays in the
+list. At five, the picker disables the other Spaces; opening a Space outside the
+kept list adds it and drops the first one. **Spaces** sits above the session
+groups, with a divider and then the search row between them. Spaces without
+sessions are hidden from the selector by default. Choosing a
 Space opens its start view, where you can start a new session or pick up recent
 work. The settings button beside **New session** opens that Space's settings.
+
+The filter icon beside the sidebar search opens a list of the open Space's
+Projects. Every Project is checked until you uncheck one; the last checked
+Project stays checked, and **Show all projects** clears the filter. The filter
+changes which sessions and section counts you see, and where **New** starts: one
+checked Project starts a new session there, while several open the usual
+directory menu. Clara remembers the filter for each Space on this device, so
+another Space or browser keeps its own.
 
 Open **Settings → Spaces** to see every non-empty Space inside the Spaces card.
 The filter icon at the right of its header reveals empty and archived Spaces. A
@@ -125,10 +136,11 @@ the section fetches older ones.
 
 ## Start a session
 
-1. Choose the plus button beside the sidebar search. When the Space has more
-   than one Project directory, a menu lists each directory once; directories
-   with no online harness are shown disabled. Otherwise Clara starts in the
-   directory the Space last used.
+1. Choose the plus button beside the sidebar search. With the Project filter set
+   to one Project, Clara starts there immediately. Otherwise, when the visible
+   Projects have more than one directory, a menu lists each directory once;
+   directories with no online harness are shown disabled. Otherwise Clara starts
+   in the directory the Space last used.
 2. If more than one connected harness can open that directory, Clara starts on
    the harness from the newest session there and the last model used on that
    harness. If there is no usable recent harness, choose one and a model first.
@@ -157,11 +169,11 @@ harness. Hidden models are not inherited.
 
 If you leave a new session before sending or saving anything, Clara removes it
 so it does not pile up under **Drafts**. If an empty untitled draft is already
-waiting in the Space, **New** opens that one instead of adding another, and any
-extra empty drafts are cleaned up. Notes about an agent or model change do not
-count as content; typed text, attachments, and saved drafts keep the session.
-Old empty sessions are also cleaned up when you return to the start or Space
-view.
+waiting in the target Project, **New** opens that one instead of adding another,
+and any extra empty drafts are cleaned up. A filtered new thread never reuses a
+draft from a hidden Project. Notes about an agent or model change do not count as
+content; typed text, attachments, and saved drafts keep the session. Old empty
+sessions are also cleaned up when you return to the start or Space view.
 
 ## Save a first prompt as a draft
 

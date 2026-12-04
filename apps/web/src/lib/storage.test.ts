@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   clampComposerHeight,
   composerHeightMax,
@@ -8,6 +8,8 @@ import {
   COMPOSER_HEIGHT_MIN_COMPACT,
   nextComposerHeightOnToggle,
   normalizeActiveSpaceIDs,
+  readProjectFilter,
+  saveProjectFilter,
 } from './storage'
 
 const DESKTOP_WIDTH = 1200
@@ -94,5 +96,78 @@ describe('composer height double-click toggle', () => {
     expect(
       nextComposerHeightOnToggle(COMPOSER_HEIGHT_MIN, COMPOSER_HEIGHT_MIN, COMPOSER_HEIGHT_MIN)
     ).toBeNull()
+  })
+})
+
+describe('project filter storage', () => {
+  const store = new Map<string, string>()
+  const key = 'clara.projectFilter:space_1'
+
+  beforeEach(() => {
+    store.clear()
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (name: string) => store.get(name) ?? null,
+        setItem: (name: string, value: string) => {
+          store.set(name, value)
+        },
+        removeItem: (name: string) => {
+          store.delete(name)
+        },
+      },
+    })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('round-trips a filter per space', () => {
+    saveProjectFilter('space_1', ['project_a', 'project_b'])
+
+    expect(store.get(key)).toBe('["project_a","project_b"]')
+    expect(readProjectFilter('space_1')).toEqual(['project_a', 'project_b'])
+  })
+
+  it('reads a malformed or non-array value as all projects', () => {
+    store.set(key, 'not json')
+    expect(readProjectFilter('space_1')).toBeNull()
+
+    store.set(key, 'null')
+    expect(readProjectFilter('space_1')).toBeNull()
+
+    store.set(key, '"project_a"')
+    expect(readProjectFilter('space_1')).toBeNull()
+
+    store.set(key, '{"id":"project_a"}')
+    expect(readProjectFilter('space_1')).toBeNull()
+  })
+
+  it('dedupes and drops empty IDs when reading', () => {
+    store.set(key, '["a","a","","b",3,null]')
+
+    expect(readProjectFilter('space_1')).toEqual(['a', 'b'])
+  })
+
+  it('keeps an empty array distinct from all projects', () => {
+    store.set(key, '[]')
+
+    expect(readProjectFilter('space_1')).toEqual([])
+  })
+
+  it('removes the key when saving null', () => {
+    saveProjectFilter('space_1', ['project_a'])
+    expect(store.has(key)).toBe(true)
+
+    saveProjectFilter('space_1', null)
+
+    expect(store.has(key)).toBe(false)
+    expect(readProjectFilter('space_1')).toBeNull()
+  })
+
+  it('keeps spaces independent', () => {
+    saveProjectFilter('space_1', ['project_a'])
+
+    expect(readProjectFilter('space_2')).toBeNull()
   })
 })

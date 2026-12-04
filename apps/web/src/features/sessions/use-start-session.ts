@@ -20,7 +20,11 @@ import {
   resolveInheritedModel,
 } from '@/features/models/visibility'
 import { isLocationStartable } from '@/features/projects/project-locations'
-import { inspectEmptyDraft, selectEmptyDraftCandidates } from '@/features/sessions/empty-draft'
+import {
+  inspectEmptyDraft,
+  selectDraftScopeSessions,
+  selectEmptyDraftCandidates,
+} from '@/features/sessions/empty-draft'
 import { latestSessionForHarness } from '@/features/projects/project-locations'
 import {
   useCreateSession,
@@ -195,7 +199,12 @@ export function useStartSession({
               .catch(() => undefined)
           }
 
-          const reused = await findReusableDraft(client, spaceSessions ?? [])
+          // Only drafts in the target project may be reused. The list still
+          // covers the whole space, so scope it before the empty check.
+          const reused = await findReusableDraft(
+            client,
+            selectDraftScopeSessions(spaceSessions ?? [], target)
+          )
           if (reused) {
             saveLastProject(targetSpaceID, target.projectID)
             saveLastLocation(target.projectID, target.id)
