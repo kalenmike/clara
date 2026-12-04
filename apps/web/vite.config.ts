@@ -96,7 +96,8 @@ export default defineConfig(({ command, mode }) => {
                 id: '/',
                 name: 'Clara',
                 short_name: 'Clara',
-                description: 'A secure web client for your coding harness.',
+                description:
+                  'Clara brings clarity and order to your agent sessions, wherever you work.',
                 theme_color: '#0a0a0a',
                 background_color: '#0a0a0a',
                 display: 'standalone',
