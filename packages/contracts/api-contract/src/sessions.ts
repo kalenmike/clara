@@ -150,6 +150,8 @@ export const claraSessionSchema = passthroughObject({
     updated: z.number(),
     idle: z.number().optional(),
     viewed: z.number().optional(),
+    /** Hub-owned marker set when a person marks the session unread. */
+    unread: z.number().optional(),
     archived: z.number().optional(),
   }),
   title: z.string().optional(),

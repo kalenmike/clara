@@ -6,6 +6,7 @@ import type { ClaraSession } from '@clara/api-contract'
  * client reports that it saw that transition.
  */
 export function isSessionUnread(session: Pick<ClaraSession, 'time'>): boolean {
-  const { idle, viewed } = session.time
+  const { idle, viewed, unread } = session.time
+  if (unread !== undefined) return true
   return idle !== undefined && (viewed === undefined || idle > viewed)
 }
