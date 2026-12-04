@@ -1,16 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraSession } from '@clara/api-contract'
+import type { ClaraAgent, ClaraSession } from '@clara/api-contract'
 import type { SessionMailboxSignals } from '@clara/shared-types'
-import { summarizeProjectAttention } from './project-attention'
+import type { ProjectAgentCatalogs } from './project-attention'
+import { filterProjectAttentionSessions, summarizeProjectAttention } from './project-attention'
 
 function session(
   id: string,
-  input: { idle?: number; viewed?: number; agent?: string } = {}
+  input: {
+    idle?: number
+    viewed?: number
+    agent?: string
+    harnessID?: string
+    parentID?: string
+    fork?: ClaraSession['fork']
+  } = {}
 ): ClaraSession {
   const idle = input.idle ?? 10
   return {
     id,
     agent: input.agent,
+    harnessID: input.harnessID,
+    parentID: input.parentID,
+    fork: input.fork,
     time: {
       created: 1,
       updated: idle,
@@ -20,12 +31,65 @@ function session(
   } as ClaraSession
 }
 
+const AGENTS: ProjectAgentCatalogs = new Map<string, readonly Pick<ClaraAgent, 'id' | 'mode'>[]>([
+  [
+    'h1',
+    [
+      { id: 'build', mode: 'primary' },
+      { id: 'explore', mode: 'subagent' },
+    ],
+  ],
+])
+
 const assistantReply: SessionMailboxSignals = {
   last: 'assistant',
   awaitingInput: false,
   lastError: false,
   planReply: false,
 }
+
+describe('filterProjectAttentionSessions', () => {
+  it('drops delegated sub-agent runs but keeps forks and primary children', () => {
+    const sessions = [
+      session('parent', { harnessID: 'h1', agent: 'build' }),
+      session('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' }),
+      session('fork', {
+        harnessID: 'h1',
+        parentID: 'parent',
+        agent: 'explore',
+        fork: { sessionID: 'parent', boundary: { type: 'before', messageID: 'm1' } },
+      }),
+      session('primary-child', { harnessID: 'h1', parentID: 'parent', agent: 'build' }),
+    ]
+
+    expect(filterProjectAttentionSessions(sessions, AGENTS).map((item) => item.id)).toEqual([
+      'parent',
+      'fork',
+      'primary-child',
+    ])
+  })
+
+  it('holds a child run back until its harness catalog is loaded', () => {
+    const child = session('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })
+
+    expect(filterProjectAttentionSessions([child], new Map()).map((item) => item.id)).toEqual([])
+  })
+
+  it('keeps a running sub-agent out of the project running count', () => {
+    const sessions = filterProjectAttentionSessions(
+      [session('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })],
+      AGENTS
+    )
+    const summary = summarizeProjectAttention({
+      sessions,
+      signals: new Map(),
+      running: { child: { type: 'running' } },
+      awaitingInput: new Set(),
+    })
+
+    expect(summary.running).toBe(0)
+  })
+})
 
 describe('summarizeProjectAttention', () => {
   it('counts an unread finished reply as review', () => {
