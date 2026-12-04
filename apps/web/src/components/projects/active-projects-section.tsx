@@ -53,31 +53,40 @@ export function ActiveProjectsSection({
 }) {
   if (projects.length === 0) return null
 
+  const rows = (
+    <div className="space-y-0.5">
+      {projects.map((project) => (
+        <ActiveProjectRow
+          key={project.id}
+          project={project}
+          active={project.id === activeProjectID}
+          onActivate={() => onActivate(project.id)}
+        />
+      ))}
+    </div>
+  )
+
   return (
     <div className="shrink-0 px-2.5 pb-1 md:px-2">
-      <Collapsible open={open} onOpenChange={onOpenChange}>
-        <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
-          <ChevronRight
-            className={cn('size-3.5 shrink-0 transition-transform md:size-3', open && 'rotate-90')}
-          />
-          <span>Projects</span>
-          <span className="ml-auto min-w-4 pr-1 text-right tabular-nums">
-            {projects.length}/{ACTIVE_PROJECT_LIMIT}
-          </span>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <div className="space-y-0.5">
-            {projects.map((project) => (
-              <ActiveProjectRow
-                key={project.id}
-                project={project}
-                active={project.id === activeProjectID}
-                onActivate={() => onActivate(project.id)}
-              />
-            ))}
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
+      {projects.length === 1 ? (
+        rows
+      ) : (
+        <Collapsible open={open} onOpenChange={onOpenChange}>
+          <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
+            <ChevronRight
+              className={cn(
+                'size-3.5 shrink-0 transition-transform md:size-3',
+                open && 'rotate-90'
+              )}
+            />
+            <span>Projects</span>
+            <span className="ml-auto min-w-4 pr-1 text-right tabular-nums">
+              {projects.length}/{ACTIVE_PROJECT_LIMIT}
+            </span>
+          </CollapsibleTrigger>
+          <CollapsibleContent>{rows}</CollapsibleContent>
+        </Collapsible>
+      )}
     </div>
   )
 }

@@ -34,8 +34,9 @@ show a small mark when they need you, such as a question, a failed run, a ready
 plan, or an unread reply, or while one of their agents is still running. Choose a
 project in that section to switch to it. The project you are viewing always stays
 in the list; choosing a sixth project replaces the one you added longest ago.
-**Projects** sits above the session groups, separated from them, and its chevron
-collapses the list.
+**Projects** sits above the session groups, separated from them. With more than
+one project its chevron collapses the list; a single project shows on its own
+without the header.
 Projects without sessions are hidden from the selector by default. Choosing a
 project opens its start view, where you can start a new session or pick up recent
 work. The settings button beside **New session** opens that project's settings.
