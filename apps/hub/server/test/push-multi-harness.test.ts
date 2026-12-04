@@ -31,6 +31,11 @@ const remoteSession: ClaraSession = {
 
 type HarnessStreams = Map<string, ReadableStreamDefaultController<Uint8Array>>
 
+type AgentSummary = {
+  id: string
+  mode: 'subagent' | 'primary' | 'all'
+}
+
 function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), {
     status,
@@ -38,12 +43,19 @@ function json(value: unknown, status = 200): Response {
   })
 }
 
-function fakeHarness(options: { online?: () => Set<string> } = {}) {
+function fakeHarness(
+  options: {
+    online?: () => Set<string>
+    session?: ClaraSession
+    agents?: ReadonlyArray<AgentSummary>
+  } = {}
+) {
   const calls: string[] = []
   const streams: HarnessStreams = new Map()
   const cancelled = new Set<string>()
   const encoder = new TextEncoder()
   const online = options.online ?? (() => new Set(['harness-a', 'harness-b']))
+  const activeSession = options.session ?? remoteSession
 
   const requestFor = async (
     harnessID: string,
@@ -77,8 +89,8 @@ function fakeHarness(options: { online?: () => Set<string> } = {}) {
       })
     }
     // Adapters answer with the bare session and a bare forms array, not envelopes.
-    if (input.path === '/sessions/s-b') return json(remoteSession)
-    if (input.path === '/sessions/s-b/messages') {
+    if (input.path === `/sessions/${activeSession.id}`) return json(activeSession)
+    if (input.path === `/sessions/${activeSession.id}/messages`) {
       const type = new URLSearchParams(input.search).get('type')
       return json({
         data: [
@@ -88,7 +100,8 @@ function fakeHarness(options: { online?: () => Set<string> } = {}) {
         ],
       })
     }
-    if (input.path === '/sessions/s-b/forms') return json([])
+    if (input.path === `/sessions/${activeSession.id}/forms`) return json([])
+    if (input.path === '/agents') return json({ data: options.agents ?? [] })
     return json({ error: { code: 'not_found', message: 'not found' } }, 404)
   }
 
@@ -147,6 +160,42 @@ describe('PushMonitor across harnesses', () => {
       })
       expect(fake.calls).toContain('harness-b:/sessions/s-b')
       expect(fake.calls).not.toContain('harness-a:/sessions/s-b')
+    } finally {
+      monitor.close()
+    }
+  })
+
+  it('skips a delegated sub-agent session', async () => {
+    const child: ClaraSession = {
+      ...remoteSession,
+      id: 's-child',
+      parentID: 's-b',
+      agent: 'explore',
+      title: 'Child run',
+    }
+    const fake = fakeHarness({
+      session: child,
+      agents: [{ id: 'explore', mode: 'subagent' }],
+    })
+    const { push, notifications } = fakePush()
+    const monitor = new PushMonitor({ harness: fake.harness, push })
+
+    try {
+      monitor.start()
+      await vi.waitFor(() => expect(fake.streams.size).toBe(2))
+
+      fake.streams
+        .get('harness-b')
+        ?.enqueue(
+          fake.encoder.encode(
+            `data: ${JSON.stringify({ type: 'session.idle', data: { sessionID: 's-child' } })}\n\n`
+          )
+        )
+
+      await vi.waitFor(() => expect(fake.calls).toContain('harness-b:/agents'))
+      expect(fake.calls).toContain('harness-b:/sessions/s-child/messages')
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(notifications).toHaveLength(0)
     } finally {
       monitor.close()
     }
