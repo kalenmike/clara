@@ -103,7 +103,7 @@ closes open menus and dialogs, but it does not interrupt a run.
 
 - Type in the composer to continue the session. Sending clears an archive
   automatically, so the session leaves Archived without a separate reopen step.
-- The send menu's **Done** archives the session and returns to the project's
+- The send menu's **Done** archives the session and returns to the Space's
   start view.
 - **Reopen** in the send menu clears an archive or snooze without sending a
   message. The header's more menu also offers Reopen instead of Archive once the
@@ -131,7 +131,7 @@ paragraph, list, code block, table, quote, or heading section before forwarding.
 ## Browse files
 
 The session panel's **Files** tab has two views. **Tree** shows the session's
-workspace and loads each directory as you expand it; the search box finds a file
+directory and loads each directory as you expand it; the search box finds a file
 anywhere below that directory. Selecting a file replaces the conversation with a
 read-only source view, and **Back to conversation** returns to the live chat with
 your draft untouched.
@@ -159,5 +159,5 @@ Whole-session totals and context detail stay in the session panel. See
 ## Related
 
 - [The reply composer](composer.md)
-- [Projects and sessions](projects-and-sessions.md)
+- [Spaces and sessions](spaces-and-sessions.md)
 - [Notifications](notifications.md)

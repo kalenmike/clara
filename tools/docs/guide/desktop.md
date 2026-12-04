@@ -7,8 +7,8 @@ sidebar_position: 11.5
 # Desktop app
 
 Clara can run in its own native window as well as in the browser. The desktop
-app is the same client: your hub, projects, sessions, chat, and settings are
-unchanged. It is an extra way to open Clara, not a replacement for the web app
+app is the same client: your hub, Spaces, Projects, sessions, chat, and settings
+are unchanged. It is an extra way to open Clara, not a replacement for the web app
 or the home-screen install.
 
 Clara Desktop is the single GUI install for using Clara: the chat client and the

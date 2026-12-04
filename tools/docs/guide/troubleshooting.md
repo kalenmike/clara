@@ -44,14 +44,15 @@ a generic error.
 - If the terminal says the QR is too wide, widen the window or open the printed
   link; a wrapped QR cannot be scanned.
 
-## Clara connects but shows no projects
+## Clara connects but shows no Spaces
 
 Clara can reach the hub while the harness is unavailable. A banner names the
 problem and offers **Retry**.
 
 - No harness is answering. Ask the host to open the hub panel and check that at
-  least one adapter says **Online** under **Connected adapters**. A project that
-  uses a workspace on an offline harness keeps working on the other harnesses.
+  least one adapter says **Online** under **Connected adapters**. A Space whose
+  Project has a Location on an offline harness keeps working on the other
+  harnesses.
 - If it says **Paired · Offline**, start the adapter service on the harness
   machine.
 - If the hub returns `harness_unconfigured`, no adapter is paired.
@@ -59,21 +60,21 @@ problem and offers **Retry**.
 - A containerized adapter connects to the hub on the `clara` network, not to
   `127.0.0.1`.
 
-## One project spans several harnesses
+## One Project spans several harnesses
 
-A project can hold a workspace on more than one harness, of any kind, on any
+A Project can hold a Location on more than one harness, of any kind, on any
 machine. When one of them is offline:
 
-- Session lists keep the rows from the harnesses that answered. The project page
-  shows which workspace is offline.
-- Counts on project cards and the project page stay visible but are marked
-  partial and name the missing harness. **Counts unavailable** means no linked
-  harness answered.
+- Session lists keep the rows from the harnesses that answered. The Space page
+  shows which Location is offline.
+- Counts on Space cards and the Space page stay visible but are marked partial
+  and name the missing harness. **Counts unavailable** means no linked harness
+  answered.
 - **New session** disables a directory when none of its harnesses are online.
   Start in another directory, or reconnect the harness and try again.
 - If the same path exists on two machines, Clara lists the directory once and
   asks which harness and model to use. If you are starting from a stored
-  workspace instead, Clara refuses to guess and reports that the path matches
+  Location instead, Clara refuses to guess and reports that the path matches
   more than one harness.
 
 ## The relay is offline
@@ -178,7 +179,7 @@ jar can exceed the proxy's header buffer. Open `http://localhost:8080` instead o
 
 The sidebar keeps the last list visible when a background refresh fails and shows
 a compact notice. Use the refresh action, or reconnect from Settings. The session
-list is scoped to the selected project, which can draw sessions from several
+list is scoped to the selected Space, which can draw sessions from several
 harnesses; a failed lookup for one harness does not empty the list.
 
 ## Orchestration is not available

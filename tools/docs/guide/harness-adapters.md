@@ -69,8 +69,8 @@ code starts with `clara1_`.
 
 ### Which machine is this harness on?
 
-Each adapter reports the machine it runs on. The panel and the workspace picker
-show that hostname beside the harness name, and add **SSH** or **Docker** when
+Each adapter reports the machine it runs on. The panel and the new-session
+directory picker show that hostname beside the harness name, and add **SSH** or **Docker** when
 the adapter was installed that way. An adapter inside a container reports the
 container hostname and is marked as a container. This tells two adapters of the
 same kind on different machines apart. An offline adapter keeps the last
@@ -193,8 +193,8 @@ approval. Approvals and clarifying questions appear in Clara while a session is
 open.
 
 Clara lists the slash commands, skills, and subagents your Claude Code
-installation already has. User, project, and plugin skills are read from their
-`SKILL.md` files; built-in skills also appear as slash commands. Subagents are
+installation already has. User, project-level, and plugin skills are read from
+their `SKILL.md` files; built-in skills also appear as slash commands. Subagents are
 listed read-only in the agent picker because Claude invokes them through its
 delegation tool. Commands that belong to the local terminal are hidden.
 
@@ -257,21 +257,21 @@ clara adapter logs pi
 ## Pair more than one harness
 
 Repeat the same flow for every machine or harness you want to reach. Clara keeps
-each adapter separate: a project can hold a workspace on each one, and a session
-always runs on the harness that owns its workspace.
+each adapter separate: a Project can hold a Location on each one, and a session
+always runs on the harness that owns its Location.
 
 - **Labels follow the harness type.** Two adapters of the same kind both read
-  OpenCode, so Clara appends a short id to tell their workspaces apart. Give each
-  workspace its own label when you add it and menus stay easy to read.
+  OpenCode, so Clara appends a short id to tell their Locations apart. Give each
+  Location its own label when you add it and menus stay easy to read.
 - **No harness is the default.** Paired harnesses are peers, and every session
-  runs on the harness that owns its workspace. Settings shows all of them, so
-  you do not switch back and forth.
+  runs on the harness that owns its Location. Settings shows all of them, so you
+  do not switch back and forth.
 - **One offline harness does not stop the others.** Lists keep the rows from
   harnesses that answered and mark the rest; count cards say the counts are
   partial.
 - **A path that exists on two machines is ambiguous.** Clara refuses to guess: the
-  request says the path matches more than one harness. Pick the workspace you
-  mean, and label the workspaces clearly.
+  request says the path matches more than one harness. Pick the Location you
+  mean, and label the Locations clearly.
 
 ## Host resources
 
@@ -282,14 +282,14 @@ adapter runs in a container and the CPU and memory figures use that container's
 limits.
 
 Samples describe the machine or container that runs the adapter. They do not
-measure the disk where your workspaces live. An adapter that is offline, has
+measure the disk where your Project directories live. An adapter that is offline, has
 harness access turned off, or predates the feature shows an empty state.
 
 ## Verify native access
 
 Run `clara adapter verify opencode` (or `claude`, or `pi`) to check an installed
 adapter against the harness on its machine. Add `--directory <path>` to inspect
-native sessions for a specific workspace. The
+native sessions for a specific directory. The
 report probes the harness, lists its models, agents, commands, and skills, and
 reads an existing session, so you can confirm that Clara is using the same
 harness as your terminal. For OpenCode it also checks that the Clara policy
@@ -318,7 +318,7 @@ When a newer adapter is published, **Harness → Paired harnesses** shows the
 installed and published versions and an **Update** action. The adapter
 downloads the release from the registry it was installed from, verifies it,
 restarts its service or background process, and reconnects with the same
-pairing. Your sessions and projects stay attached.
+pairing. Your sessions and Spaces stay attached.
 
 An adapter installed before Clara recorded its registry or a failed update
 cannot use the action. The panel then shows a one-line repair command that
@@ -394,4 +394,4 @@ For relay and container adapter installs, see
 [Remote access](self-hosting/relay.md) and
 [Configuration](self-hosting/configuration.md). Clara does not ship a Claude
 Code container image; install the adapter inside the container that runs Claude
-Code and give it the Claude config directory and workspace mounts.
+Code and give it the Claude config directory and directory mounts.

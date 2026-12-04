@@ -143,7 +143,7 @@ The send button's chevron menu holds everything that is not the primary send:
   message in the editor becomes the first Build prompt.
 - **Save as draft** before the first reply stores the prompt without starting.
 - **Send as queued** while the agent works waits for the current run to settle.
-- **Done** archives an idle session and returns to the project's start view.
+- **Done** archives an idle session and returns to the Space's start view.
 - **Delete empty draft** removes an empty draft.
 - **Reopen** brings an archived or snoozed session back without sending a
   message; sending already clears the archive.
