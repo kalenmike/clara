@@ -3,9 +3,6 @@ import { SessionActionDialog } from './session-action-dialog'
 
 type SessionActionDialogProps = ComponentProps<typeof SessionActionDialog>
 
-export function DeleteSessionDialog({
-  deleting,
-  ...props
-}: Omit<SessionActionDialogProps, 'action' | 'pending'> & { deleting: boolean }) {
-  return <SessionActionDialog action="delete" pending={deleting} {...props} />
+export function DeleteSessionDialog(props: Omit<SessionActionDialogProps, 'action' | 'pending'>) {
+  return <SessionActionDialog action="delete" pending={false} {...props} />
 }

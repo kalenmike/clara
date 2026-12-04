@@ -179,9 +179,11 @@ the harness session underneath is unchanged.
 
 To delete one session, use the header menu and confirm the dialog. To delete
 several, select rows with Shift-click or Shift+Enter, then press Delete or
-Backspace. A confirmation lists the count. Partial failures keep the failed rows
-selected; deleting the open session returns to the project's start view, leaving
-the open project unchanged.
+Backspace. A confirmation lists the count. The dialog closes as soon as you
+confirm while Clara finishes deleting in the background, then reports the
+result. Partial failures keep the failed rows selected; deleting the open session
+returns to the project's start view once it succeeds, leaving the open project
+unchanged.
 
 ## Monitor the Inbox
 
