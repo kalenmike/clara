@@ -13,6 +13,8 @@ decision. You can read at your own pace; a running session keeps filling in.
 
 Each message is full width with a sender, timestamp, and fold control. Prompts
 and replies render as Markdown, and single line breaks in prompts are preserved.
+Wide tables scroll horizontally inside the message instead of squeezing their
+columns.
 Older messages start collapsed so the newest reply is visible. A chat opens at
 its newest output and stays where you leave it while you read. New output does
 not move the view; sending a prompt or using the message arrows brings you back.
