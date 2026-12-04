@@ -8,6 +8,7 @@ import { useGitWorktrees } from '@/features/git/use-git'
 import { useClaraConnection } from '@clara/sdk-react'
 import { cn } from '@clara/ui/lib/utils'
 import { errorMessage } from '@/lib/errors'
+import { pathBasename } from '@/lib/path'
 import { GitPanelMessage } from './git-panel-parts'
 
 /**
@@ -115,7 +116,7 @@ export function GitWorktreeList({
               <div className="flex min-w-0 items-center gap-1.5">
                 <FolderGit2 className="size-3 shrink-0 text-muted-foreground" />
                 <span className="truncate font-mono text-[10px]" title={worktree.directory}>
-                  {basename(worktree.directory)}
+                  {pathBasename(worktree.directory)}
                 </span>
                 {worktree.isCurrent && (
                   <Badge variant="secondary" className="shrink-0 text-[9px]">
@@ -141,10 +142,4 @@ export function GitWorktreeList({
       )}
     </div>
   )
-}
-
-function basename(value: string): string {
-  const trimmed = value.replace(/\/+$/, '')
-  const slash = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'))
-  return slash >= 0 ? trimmed.slice(slash + 1) : trimmed
 }

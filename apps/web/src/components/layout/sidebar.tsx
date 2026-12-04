@@ -48,6 +48,7 @@ import {
   preferredDirectoryWorkspace,
   projectSessionWorkspaces,
   resolveProjectWorkspaceTarget,
+  sessionWorkspace as findSessionWorkspace,
   uniqueWorkspaceDirectories,
   workspaceHarnessLabels,
   type WorkspaceDirectory,
@@ -85,6 +86,7 @@ import {
 import { useStartSession } from '@/features/sessions/use-start-session'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { errorMessage } from '@/lib/errors'
 import { isTextEntryTarget } from '@/lib/keyboard'
 import { isDesktop } from '@/lib/runtime'
@@ -226,6 +228,7 @@ export function SidebarContent({
   const lastWorkspaceID = selectedProject ? readLastWorkspace(selectedProject.id) : null
   const harnessesQuery = useHarnesses()
   const harnesses = useMemo(() => harnessesQuery.data ?? [], [harnessesQuery.data])
+  const supportsHover = useMediaQuery('(hover: hover) and (pointer: fine)')
   const directoryRows = useMemo(
     () => uniqueWorkspaceDirectories(sessionWorkspaces, lastWorkspaceID),
     [lastWorkspaceID, sessionWorkspaces]
@@ -673,7 +676,7 @@ export function SidebarContent({
 
       if (
         document.querySelector(
-          '[data-slot="dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"]'
+          '[data-slot="dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"], [data-slot="hover-card-content"]'
         )
       ) {
         return
@@ -719,6 +722,10 @@ export function SidebarContent({
       })
       const watchUnread = section.id === 'inbox' || section.id === 'outbox'
       const unread = watchUnread && isSessionUnread(session)
+      const workspace = findSessionWorkspace(session, sessionWorkspaces)
+      const harnessLabel = workspace
+        ? harnessLabels.get(workspace.id)
+        : harnesses.find((harness) => harness.harnessID === session.harnessID)?.label
       return (
         <SidebarSessionRow
           key={session.id}
@@ -740,6 +747,9 @@ export function SidebarContent({
           onNavigate={onNavigate}
           onRequestAction={requestAction}
           onRequestDelete={requestDelete}
+          harnessLabel={harnessLabel}
+          canonicalDirectory={workspace?.canonical ?? workspace?.directory}
+          supportsHover={supportsHover}
           linkRef={(element) => {
             if (element) rowRefs.current.set(session.id, element)
             else rowRefs.current.delete(session.id)

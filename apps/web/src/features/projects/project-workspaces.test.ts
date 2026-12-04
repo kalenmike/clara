@@ -7,6 +7,7 @@ import {
   projectSessionWorkspaces,
   projectSpansHarnesses,
   resolveProjectWorkspaceTarget,
+  sessionWorkspace,
   uniqueWorkspaceDirectories,
   workspaceHarnessLabels,
 } from './project-workspaces'
@@ -81,6 +82,59 @@ describe('projectSessionWorkspaces', () => {
         (workspace) => workspace.id
       )
     ).toEqual(['offline', 'online'])
+  })
+})
+
+describe('sessionWorkspace', () => {
+  const workspaces = () => [
+    makeWorkspace({ id: 'main', harnessID: 'harness_a', directory: '/work/clara' }),
+    makeWorkspace({ id: 'task', harnessID: 'harness_a', directory: '/work/clara-task' }),
+    makeWorkspace({ id: 'other', harnessID: 'harness_b', directory: '/work/other' }),
+  ]
+
+  it('prefers the workspace id recorded on the session', () => {
+    const session = makeSession({
+      id: 'one',
+      updated: 10,
+      harnessID: 'harness_a',
+      workspaceID: 'task',
+      directory: '/work/clara-task',
+    })
+
+    expect(sessionWorkspace(session, workspaces())?.id).toBe('task')
+  })
+
+  it('matches the harness and directory when the workspace id is missing', () => {
+    const session = makeSession({
+      id: 'one',
+      updated: 10,
+      harnessID: 'harness_a',
+      directory: '/work/clara-task/',
+    })
+
+    expect(sessionWorkspace(session, workspaces())?.id).toBe('task')
+  })
+
+  it('falls back to the harness so older payloads still get a label', () => {
+    const session = makeSession({
+      id: 'one',
+      updated: 10,
+      harnessID: 'harness_b',
+      directory: '/work/unknown',
+    })
+
+    expect(sessionWorkspace(session, workspaces())?.id).toBe('other')
+  })
+
+  it('returns undefined when no workspace belongs to the harness', () => {
+    const session = makeSession({
+      id: 'one',
+      updated: 10,
+      harnessID: 'harness_c',
+      directory: '/work/clara',
+    })
+
+    expect(sessionWorkspace(session, workspaces())).toBeUndefined()
   })
 })
 
