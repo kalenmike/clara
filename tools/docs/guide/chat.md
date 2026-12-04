@@ -120,6 +120,18 @@ never have to scroll back up to reach it. On a phone, the same actions live in
 the message's overflow menu. **Select part** on a long reply lets you pick one
 paragraph, list, code block, table, quote, or heading section before forwarding.
 
+## Browse files
+
+The session panel's **Files** tab has two views. **Tree** shows the session's
+workspace and loads each directory as you expand it; the search box finds a file
+anywhere below that directory. Selecting a file replaces the conversation with a
+read-only source view, and **Back to conversation** returns to the live chat with
+your draft untouched.
+
+**Git** lives in the same dock and shows changes, commits, and worktrees. Files
+are read-only: Clara opens text files up to a size limit, shows a note when a
+file is truncated, and refuses binary files. Nothing is saved from the browser.
+
 ## Status and usage
 
 While a run is active, the bar just below the chat header shows the current
