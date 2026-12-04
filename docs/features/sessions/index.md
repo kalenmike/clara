@@ -1,6 +1,6 @@
 ---
 title: Sessions
-description: Find work in the project switcher and the five mailbox sections.
+description: Find work in the project selector and the five mailbox sections.
 sidebar_position: 1
 ---
 
@@ -8,11 +8,10 @@ sidebar_position: 1
 
 ## Summary
 
-The sidebar switches projects and sorts every session into five mailbox sections
-so waiting work, running work, drafts, and closed work stay apart. Search and
-collapse controls keep long lists usable, Inbox always stays expanded, Monitor
-Inbox walks a person through what needs them, and the interface calls a session a
-**Brief** by default.
+The sidebar keeps up to five projects close and sorts every session into five
+mailbox sections so waiting, running, draft, and closed work stay apart. The open
+project is highlighted, the others show what needs attention, and Monitor Inbox
+walks a person through what needs them. A session is a **Brief** by default.
 
 ## Read when
 
@@ -24,19 +23,16 @@ Inbox walks a person through what needs them, and the interface calls a session 
 
 ## User flow
 
-1. After connecting, Clara opens the start view with the last project selected,
-   or the first project when none has been used.
-2. The sidebar project button opens the seven most recently active projects,
-   skipping empty ones, plus the current project when it falls outside that
-   window. Choosing one opens its start view; **New project** ends the menu.
+1. After connecting, Clara opens the start view with the last project, or the first when none has been used.
+2. The project icon beside the search box opens a five-project multi-select.
+   The sidebar's Projects section lists them with the open project highlighted
+   and the others marked. Choosing one opens its start view.
 3. Choosing a project loads five sections. Inbox is always expanded; the other
-   four collapse. Inbox and Drafts lead; Outbox, Snoozed, and Archived sit below
-   a spacer. Empty Drafts, Snoozed, and Archived stay hidden; Outbox always shows.
+   four collapse. Empty Drafts, Snoozed, and Archived stay hidden; Outbox always shows.
 4. The person reads Inbox for work that needs them, Outbox for work an agent
-   still owes, Drafts for sessions with nothing sent, Snoozed for postponed
-   sessions, and Archived for closed ones.
+   owes, Drafts for unsent sessions, Snoozed for postponed ones, and Archived for closed ones.
 5. The search box filters by title and temporarily opens every collapsible
-   section; the toggle beside it opens or closes them, and New session has settings.
+   section.
 6. The plus button beside the search box creates a new session and opens its
    composer. Multi-harness directories use their newest harness and last model.
 7. Opening a session loads the chat, or the New message view when there is no
@@ -65,8 +61,7 @@ Inbox walks a person through what needs them, and the interface calls a session 
    apply. Title text, including a legacy `[DONE]` suffix, never moves a session
    between sections on its own.
 5. Search matches titles and opens every collapsible section without overwriting
-   saved collapse state, while Inbox stays expanded. The toggle opens or closes
-   the others, and counts stay visible.
+   saved collapse state, while Inbox stays expanded. Counts stay visible.
 6. Monitor Inbox targets the newest Inbox session by update time, independent of
    the sidebar search. It jumps when turned on, after Done, Send, Build, or
    saving a draft, and when a session newly enters the Inbox while the start view
@@ -90,11 +85,15 @@ Inbox walks a person through what needs them, and the interface calls a session 
    **Archive N**, and **Delete N**; each opens a confirmation before writing.
    Delete uses the same confirmation dialog as multi-session delete. A browser
    keeps the native link menu.
+10. The sidebar keeps at most five projects and always includes the open one; a
+    full list drops the oldest other choice. Inactive projects show attention
+    and running marks from their newest sessions.
 
 ## Edge cases
 
-- **No projects** — the start view offers **New project**; a project can exist
-  before any workspace.
+- **No projects** — the selector offers **New project**.
+- **Open project outside the selection** — it is added automatically, dropping
+  the oldest other choice. At five, the selector disables the other unchecked rows.
 - **No sessions** — the list invites the person to create one; an empty Inbox
   says **Nothing to review**.
 - **Search with no matches** — the list says so without clearing the query.
@@ -132,13 +131,13 @@ Inbox walks a person through what needs them, and the interface calls a session 
 
 - Routes: see the [routing table](../../architecture/overview.md#routing).
 - List: `client.session.list({ project, search, archived, limit })`; the active
-  list requests the newest 50 and the archived list reads 20 at a time with a
-  cursor and **Load more**.
+  list reads 50 and archived pages read 20 with a cursor and **Load more**.
 - Mailbox signals load in one batched request per screen: each session's latest
-  `user` and `assistant` message plus pending forms, sent with `time.updated`
-  and fanned out by the hub.
+  `user` and `assistant` message plus pending forms, keyed by `time.updated`.
 - Section state: `clara.sidebarSections` in local storage; Inbox never stores a
   collapsed state; monitor `clara.monitorInbox`; wording `clara.sessionWording`.
+- Active projects: `clara.activeProjects` (max five) in local storage. Inactive
+  probes read the newest 12 sessions and share the `sessions` invalidation root.
 - Inbox monitor: `src/features/sessions/inbox-monitor.tsx` and
   `use-inbox-sessions.ts`.
 - Unread: `isSessionUnread` compares `time.idle` with `time.viewed`;
