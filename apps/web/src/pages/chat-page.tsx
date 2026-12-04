@@ -192,6 +192,12 @@ function ChatPageContent() {
       (inboxQuery.data ?? []).filter((item): item is ClaraSessionInboxUser => item.type === 'user'),
     [inboxQuery.data]
   )
+  const pendingMessageIDs = useMemo(() => {
+    const ids = new Set<string>()
+    for (const message of snapshot.sent) ids.add(message.id)
+    for (const draft of pendingDrafts) ids.add(draft.id)
+    return ids
+  }, [pendingDrafts, snapshot.sent])
   const drafts = useMemo(
     () => [...snapshot.sent, ...pendingDrafts.map(inboxDraftToMessage)],
     [pendingDrafts, snapshot.sent]
@@ -691,6 +697,7 @@ function ChatPageContent() {
                       revision={snapshot.revision}
                       historyRevision={snapshot.historyRevision}
                       collapsedIDs={collapsedIDs}
+                      pendingMessageIDs={pendingMessageIDs}
                       hasOlder={snapshot.hasOlder}
                       loadingOlder={messagesQuery.loadingOlder}
                       onLoadOlder={() => void messagesQuery.loadOlder()}
