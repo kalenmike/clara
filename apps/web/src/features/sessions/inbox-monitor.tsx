@@ -10,9 +10,11 @@ import {
   type ReactNode,
 } from 'react'
 import { useLocation, useMatches, useNavigate } from 'react-router'
-import { findProject, useProjects } from '@/features/projects/use-projects'
+import { resolveActiveProject } from '@/features/projects/active-project'
+import { useArchivedProjects, useProjects } from '@/features/projects/use-projects'
 import { useInboxSessions } from '@/features/sessions/use-inbox-sessions'
 import { useSessionWording } from '@/features/sessions/use-wording'
+import { projectHomePath } from '@/lib/routes'
 import { readInboxMonitor, readLastProject, saveInboxMonitor } from '@/lib/storage'
 
 type InboxMonitorContextValue = {
@@ -41,7 +43,11 @@ export function InboxMonitorProvider({ children }: { children: ReactNode }) {
   const matches = useMatches()
   const { lowerSingular } = useSessionWording()
   const projectsQuery = useProjects()
-  const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data])
+  const archivedProjectsQuery = useArchivedProjects()
+  const projects = useMemo(
+    () => [...(projectsQuery.data ?? []), ...(archivedProjectsQuery.data ?? [])],
+    [archivedProjectsQuery.data, projectsQuery.data]
+  )
 
   const routeParams = useMemo(() => {
     let projectID: string | undefined
@@ -53,11 +59,10 @@ export function InboxMonitorProvider({ children }: { children: ReactNode }) {
     return { projectID, sessionID }
   }, [matches])
 
-  const project = useMemo(() => {
-    const fromRoute = findProject(projects, routeParams.projectID)
-    if (fromRoute) return fromRoute
-    return findProject(projects, readLastProject()) ?? projects[0] ?? null
-  }, [projects, routeParams.projectID])
+  const project = useMemo(
+    () => resolveActiveProject(projects, routeParams.projectID, readLastProject()),
+    [projects, routeParams.projectID]
+  )
   const { inbox, outboxCount, top, pending, isError } = useInboxSessions(
     project?.id ?? null,
     project?.workspaces
@@ -71,7 +76,8 @@ export function InboxMonitorProvider({ children }: { children: ReactNode }) {
 
   const goTo = useCallback(
     (sessionID: string | undefined) => {
-      const target = project && sessionID ? `/p/${project.id}/s/${sessionID}` : '/'
+      if (!project) return
+      const target = sessionID ? `/p/${project.id}/s/${sessionID}` : projectHomePath(project.id)
       if (location.pathname !== target) navigate(target, { replace: true })
     },
     [location.pathname, navigate, project]
