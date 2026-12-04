@@ -1,18 +1,19 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { Link, useParams } from 'react-router'
 import { Loader2, Plus, Settings } from 'lucide-react'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import { EmptySessionView } from '@/components/chat/empty-session-view'
 import { InboxMonitorToggle } from '@/components/chat/inbox-monitor-toggle'
+import { resolveActiveProject } from '@/features/projects/active-project'
 import { projectLabel } from '@/features/projects/project-list'
 import { resolveProjectWorkspaceTarget } from '@/features/projects/project-workspaces'
-import { findProject, useProjects } from '@/features/projects/use-projects'
+import { useArchivedProjects, useProjects } from '@/features/projects/use-projects'
 import { useSessions } from '@/features/sessions/use-sessions'
 import { useStartSession } from '@/features/sessions/use-start-session'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { settingsProjectPath } from '@/lib/routes'
-import { readLastProject, readLastWorkspace, saveLastProject } from '@/lib/storage'
+import { readLastProject, readLastWorkspace } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
 
 export function HomePage() {
@@ -20,14 +21,16 @@ export function HomePage() {
   const { projectId } = useParams<{ projectId?: string }>()
   const { lowerSingular } = useSessionWording()
   const projectsQuery = useProjects()
+  const archivedProjectsQuery = useArchivedProjects()
   const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data])
+  const resolutionProjects = useMemo(
+    () => [...projects, ...(archivedProjectsQuery.data ?? [])],
+    [archivedProjectsQuery.data, projects]
+  )
   const last = readLastProject()
   const project = useMemo(
-    () =>
-      projectId
-        ? findProject(projects, projectId)
-        : (findProject(projects, last) ?? projects[0] ?? null),
-    [last, projectId, projects]
+    () => resolveActiveProject(resolutionProjects, projectId, last),
+    [last, projectId, resolutionProjects]
   )
   const lastWorkspaceID = project ? readLastWorkspace(project.id) : null
   const workspaceTarget = useMemo(
@@ -43,11 +46,7 @@ export function HomePage() {
     agent: latest?.agent,
   })
 
-  useEffect(() => {
-    if (project) saveLastProject(project.id)
-  }, [project])
-
-  if (status !== 'connected' || projectsQuery.isLoading) {
+  if (status !== 'connected' || projectsQuery.isLoading || archivedProjectsQuery.isLoading) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
         <Loader2 className="mr-2 size-4 animate-spin" />
