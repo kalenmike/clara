@@ -99,7 +99,7 @@ function UserEventRow({ event }: { event: SystemEvent }) {
   return (
     <MessageRow
       avatar={<MessageAvatar role="user" />}
-      sender="User"
+      sender="You"
       senderSuffix={
         <Badge
           variant="secondary"
