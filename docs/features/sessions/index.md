@@ -25,8 +25,8 @@ walks a person through what needs them. A session is a **Brief** by default.
 
 1. After connecting, Clara opens the start view with the last project, or the first when none has been used.
 2. The project icon beside the search box opens a five-project multi-select.
-   The sidebar's Projects section lists them with the open project highlighted
-   and the others marked. Choosing one opens its start view.
+   The sidebar's Projects section lists them with the open project highlighted and the others marked; a header collapses it with more than one, while a single project shows without the header.
+   Choosing one opens its start view.
 3. Choosing a project loads five sections. Inbox is always expanded; the other
    four collapse. Empty Drafts, Snoozed, and Archived stay hidden; Outbox always shows.
 4. The person reads Inbox for work that needs them, Outbox for work an agent
