@@ -949,7 +949,13 @@ export function SidebarContent({
         projects={activeProjects}
         activeProjectID={selectedProject?.id ?? null}
         onActivate={selectProject}
+        open={openSections.projects}
+        onOpenChange={(open) => setSectionOpen('projects', open)}
       />
+
+      {activeProjects.length > 0 && (
+        <div className="mx-2.5 shrink-0 border-t md:mx-2" aria-hidden="true" />
+      )}
 
       {selection.selectedIDs.size > 0 && (
         <span role="status" aria-live="polite" className="sr-only">

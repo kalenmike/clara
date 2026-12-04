@@ -1,5 +1,17 @@
-import { CircleAlert, ClipboardCheck, Eye, Loader2, MessageCircleQuestion } from 'lucide-react'
+import {
+  ChevronRight,
+  CircleAlert,
+  ClipboardCheck,
+  Eye,
+  Loader2,
+  MessageCircleQuestion,
+} from 'lucide-react'
 import type { ClaraProject } from '@clara/api-contract'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@clara/ui/components/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { cn } from '@clara/ui/lib/utils'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
@@ -30,31 +42,42 @@ export function ActiveProjectsSection({
   projects,
   activeProjectID,
   onActivate,
+  open,
+  onOpenChange,
 }: {
   projects: readonly ClaraProject[]
   activeProjectID: string | null
   onActivate: (projectID: string) => void
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }) {
   if (projects.length === 0) return null
 
   return (
     <div className="shrink-0 px-2.5 pb-1 md:px-2">
-      <div className="flex items-center justify-between px-2 py-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-        <span>Projects</span>
-        <span className="tabular-nums">
-          {projects.length}/{ACTIVE_PROJECT_LIMIT}
-        </span>
-      </div>
-      <div className="space-y-0.5">
-        {projects.map((project) => (
-          <ActiveProjectRow
-            key={project.id}
-            project={project}
-            active={project.id === activeProjectID}
-            onActivate={() => onActivate(project.id)}
+      <Collapsible open={open} onOpenChange={onOpenChange}>
+        <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
+          <ChevronRight
+            className={cn('size-3.5 shrink-0 transition-transform md:size-3', open && 'rotate-90')}
           />
-        ))}
-      </div>
+          <span>Projects</span>
+          <span className="ml-auto min-w-4 pr-1 text-right tabular-nums">
+            {projects.length}/{ACTIVE_PROJECT_LIMIT}
+          </span>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="space-y-0.5">
+            {projects.map((project) => (
+              <ActiveProjectRow
+                key={project.id}
+                project={project}
+                active={project.id === activeProjectID}
+                onActivate={() => onActivate(project.id)}
+              />
+            ))}
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
     </div>
   )
 }
