@@ -54,11 +54,7 @@ export function SpaceView({ spaceID }: { spaceID: string }) {
           statsPending={statsQuery.isPending}
           statsFailed={statsQuery.isError}
         />
-        <SpaceMetaCard
-          project={space}
-          stats={statsQuery.data}
-          statsPending={statsQuery.isPending}
-        />
+        <SpaceMetaCard space={space} stats={statsQuery.data} statsPending={statsQuery.isPending} />
       </div>
     </HarnessScopeProvider>
   )

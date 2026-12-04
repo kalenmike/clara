@@ -17,7 +17,7 @@ const project = {
   spaceID: 's1',
   canonical: '/repo/demo',
   name: 'Demo',
-  time: { created: 1, updated: 2, active: 3 },
+  time: { created: 1, updated: 2 },
   defaultLocationID: 'l1',
   locations: [
     {

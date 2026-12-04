@@ -8,27 +8,27 @@ import {
 } from '@/features/spaces/active-spaces-store'
 
 /**
- * The projects kept within reach in the sidebar. The project open in the view
- * is always part of the set; deleted and archived projects are dropped.
+ * The spaces kept within reach in the sidebar. The space open in the view is
+ * always part of the set; deleted and archived spaces are dropped.
  */
 export function useActiveSpaces(
-  projects: readonly ClaraSpace[],
-  activeProjectID: string | null,
+  spaces: readonly ClaraSpace[],
+  activeSpaceID: string | null,
   ready: boolean
 ) {
   const spaceIDs = useSyncExternalStore(subscribeActiveSpaces, getActiveSpaces, getActiveSpaces)
-  const available = useMemo(() => new Set(projects.map((project) => project.id)), [projects])
+  const available = useMemo(() => new Set(spaces.map((space) => space.id)), [spaces])
 
   useEffect(() => {
     if (!ready) return
-    setActiveSpaces(pruneActiveSpaces(spaceIDs, available, activeProjectID))
-  }, [activeProjectID, available, spaceIDs, ready])
+    setActiveSpaces(pruneActiveSpaces(spaceIDs, available, activeSpaceID))
+  }, [activeSpaceID, available, spaceIDs, ready])
 
   const toggle = useCallback(
-    (projectID: string) => {
-      setActiveSpaces(toggleActiveSpace(getActiveSpaces(), projectID, activeProjectID))
+    (spaceID: string) => {
+      setActiveSpaces(toggleActiveSpace(getActiveSpaces(), spaceID, activeSpaceID))
     },
-    [activeProjectID]
+    [activeSpaceID]
   )
 
   return { spaceIDs, toggle }

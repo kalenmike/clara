@@ -112,7 +112,7 @@ function ActiveSpaceRow({
           : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground'
       )}
     >
-      <SpaceAvatar project={space} size="xs" />
+      <SpaceAvatar space={space} size="xs" />
       <span className="min-w-0 flex-1 truncate text-xs font-medium">{spaceLabel(space)}</span>
       {kind && Icon ? (
         <Tooltip>

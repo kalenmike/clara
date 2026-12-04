@@ -97,6 +97,13 @@ describe('space, project, and location migration', () => {
       expect(space.id).toMatch(/^s_/)
       expect(space.default_project_id).toMatch(/^p_/)
 
+      const spaceColumns = db.prepare('PRAGMA table_info(clara_spaces)').all() as Array<{
+        name: string
+      }>
+      const spaceColumnNames = spaceColumns.map((column) => column.name)
+      expect(spaceColumnNames).toContain('startup_script')
+      expect(spaceColumnNames).not.toContain('commands_json')
+
       const project = db
         .prepare('SELECT id, space_id, canonical, default_location_id FROM clara_projects')
         .get() as {
@@ -108,6 +115,20 @@ describe('space, project, and location migration', () => {
       expect(project).toMatchObject({ space_id: space.id, canonical: '/repo/demo' })
       expect(project.id).toMatch(/^p_/)
       expect(project.id).toBe(space.default_project_id)
+
+      const projectColumns = db.prepare('PRAGMA table_info(clara_projects)').all() as Array<{
+        name: string
+      }>
+      const projectColumnNames = projectColumns.map((column) => column.name)
+      for (const column of [
+        'icon_json',
+        'commands_json',
+        'startup_script',
+        'archived_at',
+        'last_active_at',
+      ]) {
+        expect(projectColumnNames).not.toContain(column)
+      }
 
       const location = db
         .prepare(
