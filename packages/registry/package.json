@@ -1,0 +1,28 @@
+{
+  "name": "@clara/registry",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Clara registry config, signed document schemas, source client, and resolver.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./config": "./src/config.ts",
+    "./schema": "./src/schema.ts",
+    "./client": "./src/client.ts",
+    "./resolver": "./src/resolver.ts",
+    "./version": "./src/version.ts",
+    "./platform": "./src/platform.ts",
+    "./types": "./src/types.ts",
+    "./verify": "./src/verify.ts",
+    "./query": "./src/query.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.5"
+  }
+}

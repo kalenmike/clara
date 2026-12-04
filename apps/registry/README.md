@@ -1,0 +1,157 @@
+# `@clara/registry-site`
+
+Static Cloudflare Pages deployment for the Clara registry. It generates the
+canonical `v1` tree from published GitHub releases and is the `official` source
+for the CLI, hub, and web client.
+
+- Registry sources: `official` (hosted) and `dev` (local).
+- Provider: `clara` (display name Clara). Core is provider-less.
+- Registry host: `registry.clara.kalenmichael.com`.
+- Canonical source base: `https://registry.clara.kalenmichael.com/v1`.
+- Legacy endpoints (`/install` under the web app, `/release`, `/adapters`) are
+  not emitted.
+
+## Build
+
+```bash
+pnpm --filter @clara/registry-site build          # deterministic fixture, no network
+pnpm --filter @clara/registry-site build:release  # latest published GitHub releases
+pnpm --filter @clara/registry-site check          # validate dist
+pnpm --filter @clara/registry-site test
+```
+
+`build` uses `src/fixtures.ts` so a checkout can build without GitHub or a
+signing key. It still produces a fully signed tree with an ephemeral Ed25519
+key. Never deploy that output.
+
+`build:release` reads the latest (`latest`) or pinned command, desktop, and
+adapter tags:
+
+```bash
+CLARA_RELEASE_SIGNING_KEY="$(cat release-key.pem)" \
+  pnpm --filter @clara/registry-site build:release \
+  --cli-tag v0.2.0 \
+  --desktop-tag desktop-v0.2.0 \
+  --adapter-tag adapters-v0.1.0
+```
+
+The generator reads asset names, sizes, and GitHub SHA-256 digests without
+downloading archives. A required asset without a digest fails the build. Set
+`GITHUB_TOKEN` for rate limits and private repositories.
+
+`build` writes `dist/`; `check` validates `dist/`; `deploy` runs:
+
+```bash
+wrangler pages deploy dist --project-name clara-registry
+```
+
+## Generated tree
+
+```text
+dist/
+  index.html                              static package index, no JavaScript
+  _headers
+  _redirects
+  v1/
+    index.json                            signed master index
+    index.json.sig
+    public-key.txt
+    install                               shell installer (signed projection)
+    install.ps1
+    core/
+      index.json                          signed core section index
+      index.json.sig
+      install.json                         signed installer projection
+      install.json.sig
+      clara/index.json
+      clara/<version>.json
+    interfaces/index.json
+    adapters/index.json
+    plugins/index.json
+    themes/index.json
+    providers/clara/index.json
+    providers/clara/interfaces/index.json
+    providers/clara/interfaces/desktop/index.json
+    providers/clara/interfaces/desktop/<version>.json
+    providers/clara/adapters/<product>/index.json
+    providers/clara/adapters/<product>/<version>.json
+    providers/clara/adapters/<product>/<version>/install.sh
+    providers/clara/themes/<product>/index.json
+    providers/clara/themes/<product>/<version>.json
+    providers/clara/themes/<product>/<version>/themes/<file>.json
+```
+
+Core is provider-less. Every other section uses provider `clara`. Every parent
+reference is `{ url, sha256 }` over the exact child bytes. Master and core
+indexes carry detached Ed25519 signatures; the installer projection has its own
+signature because installers read it directly.
+
+Release archives stay on GitHub and use absolute `browser_download_url` values.
+Theme files, plugin files, and install scripts are stored in the registry and
+referenced relative to their version manifest. Local builds copy archives under
+`v1/artifacts` so the source is self-contained.
+
+## Installer projection
+
+`v1/core/install.json` is an installer convenience, not a separate source of
+truth. It contains the latest core version and its platform artifacts so the
+shell installer does not need to follow master → core → version. `check`
+compares it field-for-field with `core/clara/<version>.json`, and verifies its
+signature with the same key as the master index.
+
+`v1/install` and `v1/install.ps1` are rendered from `templates/` with the
+canonical base URL and public key baked in. The version manifest still owns the
+authoritative `install` reference and artifact hashes. The site exposes the
+stable one-line URLs at the registry root:
+
+```bash
+curl -fsSL https://registry.clara.kalenmichael.com/install | sh
+irm https://registry.clara.kalenmichael.com/install.ps1 | iex
+```
+
+`_redirects` sends those root URLs to the versioned files.
+
+## Themes
+
+Registry themes are additional to the built-in palettes in `@clara/theme`.
+Author them under `themes/clara/<id>.json`; see
+[`themes/README.md`](themes/README.md). Each file is validated with
+`@clara/theme`, hashed, and published as an immutable versioned theme file.
+
+## Local `dev` source
+
+```bash
+pnpm adapters:build                         # writes dist/adapters/<kind>/*.tar.gz
+pnpm --filter @clara/registry-site dev      # build and serve on :8799
+```
+
+The local build is partial and unsigned: interfaces is omitted, the core section
+is present but empty (the master schema requires it), and only adapters (found
+in `dist/adapters`) and themes are published. Local adapter archives are copied
+under `v1/artifacts` and referenced with loopback URLs. It serves at
+`http://127.0.0.1:8799/v1`:
+
+```bash
+clara registry add dev http://127.0.0.1:8799/v1 --trusted
+```
+
+Use `--adapters <dir>`, `--themes <dir>`, `--out <dir>`, `--host`, and `--port`
+to override paths. `--build-only` writes the tree without serving it.
+
+## Cloudflare prerequisites
+
+- A Pages project named `clara-registry` with the custom domain
+  `registry.clara.kalenmichael.com`.
+- `CLOUDFLARE_API_TOKEN` with Pages edit permission for the account.
+- `CLOUDFLARE_ACCOUNT_ID` for that account.
+- `CLARA_RELEASE_SIGNING_KEY`, the Ed25519 private key in PEM form. The public
+  key is derived and written to `v1/public-key.txt`.
+
+`build:release` requires the signing key. `check` verifies the full hash chain,
+both index signatures, the installer projection, installer substitutions,
+artifact metadata, required sections, cache headers, and the absence of legacy
+root paths.
+
+The release workflow lives in
+[`.github/workflows/registry-releases.yml`](../../.github/workflows/registry-releases.yml)
+and can be called by the existing release workflows.

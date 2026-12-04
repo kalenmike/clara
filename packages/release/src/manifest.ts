@@ -6,157 +6,114 @@ export type ReleaseArtifact = {
   size: number
 }
 
-export type DesktopArtifactType = 'dmg' | 'appimage' | 'nsis' | 'msi'
-
-export type DesktopArtifact = ReleaseArtifact & {
-  type: DesktopArtifactType
-}
-
-export type DesktopRelease = {
+/**
+ * The signed `v1/core/install.json` projection from the official registry.
+ * The core version manifest still owns the authoritative artifact list; this
+ * document lets the CLI and shell installer avoid walking the whole tree.
+ */
+export type CoreReleaseManifest = {
+  schemaVersion: 1
+  generatedAt?: string
   version: string
   tag?: string
-  publishedAt: string
-  notes?: string
-  artifacts: Record<string, DesktopArtifact>
-}
-
-export type ReleaseManifest = {
-  schemaVersion: 2
-  version: string
-  channel: 'stable' | 'beta'
-  publishedAt: string
-  notes?: string
+  publishedAt?: string
   artifacts: Record<string, ReleaseArtifact>
-  desktop?: DesktopRelease
-  adapters?: { registry?: string }
 }
 
-export type FetchedManifest = {
-  manifest: ReleaseManifest
+export type FetchedCoreRelease = {
+  manifest: CoreReleaseManifest
   bytes: Buffer
   signature: Buffer
 }
 
+export const CORE_RELEASE_PATH = 'core/install.json'
+export const DEFAULT_REGISTRY_BASE_URL = 'https://registry.clara.kalenmichael.com/v1'
+
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/
 const SHA256 = /^[a-f0-9]{64}$/i
 const PLATFORM = /^[a-z0-9][a-z0-9_-]{0,31}$/
-const DESKTOP_TYPES = new Set<DesktopArtifactType>(['dmg', 'appimage', 'nsis', 'msi'])
 
-export const DEFAULT_RELEASE_BASE_URL = 'https://clara.kalenmichael.com/release'
-export const GITHUB_RELEASE_BASE_URL = 'https://github.com/kalenmike/clara/releases/latest/download'
-
+/**
+ * The official registry base. A checkout or test may override it, but there is
+ * no fallback host: an unavailable registry is an error the caller reports.
+ */
 export function releaseBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
-  return (env.CLARA_RELEASE_BASE_URL?.trim() || DEFAULT_RELEASE_BASE_URL).replace(/\/+$/, '')
+  const configured = env.CLARA_REGISTRY_URL?.trim() || env.CLARA_RELEASE_BASE_URL?.trim()
+  return (configured || DEFAULT_REGISTRY_BASE_URL).replace(/\/+$/, '')
 }
 
-/** Parse and validate a nested component manifest from JSON bytes. */
-export function parseManifest(
+/** Parse and validate the signed core installer projection. */
+export function parseCoreReleaseManifest(
   bytes: Buffer,
   options: { allowInsecure?: boolean } = {}
-): ReleaseManifest {
-  const value = JSON.parse(bytes.toString('utf8')) as Partial<ReleaseManifest> & {
-    cli?: Partial<ReleaseManifest>
+): CoreReleaseManifest {
+  let value: Partial<CoreReleaseManifest>
+  try {
+    value = JSON.parse(bytes.toString('utf8')) as Partial<CoreReleaseManifest>
+  } catch {
+    throw new Error('The core release manifest is not valid JSON.')
   }
-  if (value.schemaVersion !== 2) {
-    throw new Error('The release manifest has an unknown schema version.')
+  if (value.schemaVersion !== 1) {
+    throw new Error('The core release manifest has an unknown schema version.')
   }
-  if (value.channel !== 'stable' && value.channel !== 'beta') {
-    throw new Error('The release manifest has an invalid channel.')
-  }
-  if (!value.cli || typeof value.cli !== 'object') {
-    throw new Error('The release manifest has no CLI release.')
-  }
-  const cli = value.cli
-  if (typeof cli.version !== 'string' || !VERSION.test(cli.version)) {
-    throw new Error('The release manifest has an invalid CLI version.')
-  }
-  if (typeof cli.publishedAt !== 'string' || Number.isNaN(Date.parse(cli.publishedAt))) {
-    throw new Error('The release manifest has an invalid CLI publication date.')
-  }
-  const artifacts = parseArtifacts(cli.artifacts, 'CLI', options)
-  if (Object.keys(artifacts).length === 0) {
-    throw new Error('The release manifest has no CLI artifacts.')
-  }
-
-  const desktop = value.desktop ? parseDesktop(value.desktop, options) : undefined
-  const adapters = value.adapters && typeof value.adapters === 'object' ? value.adapters : undefined
-
-  return {
-    schemaVersion: 2,
-    version: cli.version,
-    channel: value.channel,
-    publishedAt: cli.publishedAt,
-    ...(typeof cli.notes === 'string' ? { notes: cli.notes } : {}),
-    artifacts,
-    ...(desktop ? { desktop } : {}),
-    ...(adapters ? { adapters } : {}),
-  }
-}
-
-function parseDesktop(
-  value: Partial<DesktopRelease>,
-  options: { allowInsecure?: boolean }
-): DesktopRelease {
   if (typeof value.version !== 'string' || !VERSION.test(value.version)) {
-    throw new Error('The release manifest has an invalid desktop version.')
+    throw new Error('The core release manifest has an invalid version.')
   }
-  if (typeof value.publishedAt !== 'string' || Number.isNaN(Date.parse(value.publishedAt))) {
-    throw new Error('The release manifest has an invalid desktop publication date.')
+  if (
+    value.generatedAt !== undefined &&
+    (typeof value.generatedAt !== 'string' || Number.isNaN(Date.parse(value.generatedAt)))
+  ) {
+    throw new Error('The core release manifest has an invalid generation date.')
+  }
+  if (
+    value.publishedAt !== undefined &&
+    (typeof value.publishedAt !== 'string' || Number.isNaN(Date.parse(value.publishedAt)))
+  ) {
+    throw new Error('The core release manifest has an invalid publication date.')
   }
   if (value.tag !== undefined && typeof value.tag !== 'string') {
-    throw new Error('The release manifest has an invalid desktop tag.')
+    throw new Error('The core release manifest has an invalid tag.')
   }
-  const artifacts = parseArtifacts(value.artifacts, 'desktop', options, true)
+  const artifacts = parseArtifacts(value.artifacts, options)
   if (Object.keys(artifacts).length === 0) {
-    throw new Error('The release manifest has no desktop artifacts.')
+    throw new Error('The core release manifest has no artifacts.')
   }
   return {
+    schemaVersion: 1,
+    ...(value.generatedAt ? { generatedAt: value.generatedAt } : {}),
     version: value.version,
-    ...(typeof value.tag === 'string' ? { tag: value.tag } : {}),
-    publishedAt: value.publishedAt,
-    ...(typeof value.notes === 'string' ? { notes: value.notes } : {}),
-    artifacts: artifacts as Record<string, DesktopArtifact>,
+    ...(value.tag ? { tag: value.tag } : {}),
+    ...(value.publishedAt ? { publishedAt: value.publishedAt } : {}),
+    artifacts,
   }
 }
 
 function parseArtifacts(
   value: Record<string, ReleaseArtifact> | undefined,
-  label: string,
-  options: { allowInsecure?: boolean },
-  desktop = false
+  options: { allowInsecure?: boolean }
 ): Record<string, ReleaseArtifact> {
   if (!value || typeof value !== 'object') {
-    throw new Error(`The release manifest has no ${label} artifacts.`)
+    throw new Error('The core release manifest has no artifacts.')
   }
   const artifacts: Record<string, ReleaseArtifact> = {}
   for (const [platform, artifact] of Object.entries(value)) {
     if (!PLATFORM.test(platform)) {
-      throw new Error(`The release manifest has an invalid ${label} platform: ${platform}`)
+      throw new Error(`The core release manifest has an invalid platform: ${platform}`)
     }
     if (!artifact || typeof artifact !== 'object') {
-      throw new Error(`The release manifest has no ${label} artifact for ${platform}.`)
+      throw new Error(`The core release manifest has no artifact for ${platform}.`)
     }
-    const { url, sha256, size } = artifact as Partial<DesktopArtifact>
+    const { url, sha256, size } = artifact as Partial<ReleaseArtifact>
     if (typeof url !== 'string' || !isAllowedUrl(url, options.allowInsecure)) {
-      throw new Error(`The ${label} artifact URL for ${platform} must use https.`)
+      throw new Error(`The core artifact URL for ${platform} must use https.`)
     }
     if (typeof sha256 !== 'string' || !SHA256.test(sha256)) {
-      throw new Error(`The ${label} artifact for ${platform} has an invalid checksum.`)
+      throw new Error(`The core artifact for ${platform} has an invalid checksum.`)
     }
     if (typeof size !== 'number' || !Number.isInteger(size) || size <= 0) {
-      throw new Error(`The ${label} artifact for ${platform} has an invalid size.`)
-    }
-    if (desktop) {
-      const type = (artifact as Partial<DesktopArtifact>).type
-      if (typeof type !== 'string' || !DESKTOP_TYPES.has(type as DesktopArtifactType)) {
-        throw new Error(`The desktop artifact for ${platform} has an invalid type.`)
-      }
+      throw new Error(`The core artifact for ${platform} has an invalid size.`)
     }
     artifacts[platform] = { url, sha256: sha256.toLowerCase(), size }
-    if (desktop) {
-      const type = (artifact as Partial<DesktopArtifact>).type as DesktopArtifactType
-      artifacts[platform] = { ...artifacts[platform], type } as DesktopArtifact
-    }
   }
   return artifacts
 }
@@ -178,50 +135,34 @@ export function verifyManifestSignature(
   }
 }
 
-export async function fetchManifest(options: {
+export async function fetchCoreRelease(options: {
   baseUrl?: string
   publicKey?: string
   allowInsecure?: boolean
-  fallbackBaseUrl?: string
   fetchImpl?: typeof fetch
-}): Promise<FetchedManifest> {
-  const primary = (options.baseUrl ?? releaseBaseUrl()).replace(/\/+$/, '')
-  try {
-    return await fetchFrom(primary, options)
-  } catch (cause) {
-    const explicit = Boolean(options.baseUrl || process.env.CLARA_RELEASE_BASE_URL?.trim())
-    if (explicit || !options.fallbackBaseUrl) throw cause
-    return fetchFrom(options.fallbackBaseUrl.replace(/\/+$/, ''), options)
-  }
-}
-
-async function fetchFrom(
-  base: string,
-  options: {
-    publicKey?: string
-    allowInsecure?: boolean
-    fetchImpl?: typeof fetch
-  }
-): Promise<FetchedManifest> {
+}): Promise<FetchedCoreRelease> {
+  const base = (options.baseUrl ?? releaseBaseUrl()).replace(/\/+$/, '')
   const fetchImpl = options.fetchImpl ?? fetch
+  const manifestUrl = `${base}/${CORE_RELEASE_PATH}`
   const [manifestResponse, signatureResponse] = await Promise.all([
-    fetchImpl(`${base}/manifest.json`, { signal: AbortSignal.timeout(20_000) }),
-    fetchImpl(`${base}/manifest.json.sig`, { signal: AbortSignal.timeout(20_000) }),
+    fetchImpl(manifestUrl, { signal: AbortSignal.timeout(20_000) }),
+    fetchImpl(`${manifestUrl}.sig`, { signal: AbortSignal.timeout(20_000) }),
   ])
   if (!manifestResponse.ok) {
-    throw new Error(`Could not read the release manifest (HTTP ${manifestResponse.status}).`)
+    throw new Error(`Could not read the core release manifest (HTTP ${manifestResponse.status}).`)
   }
   if (!signatureResponse.ok) {
-    throw new Error(`Could not read the release signature (HTTP ${signatureResponse.status}).`)
+    throw new Error(`Could not read the core release signature (HTTP ${signatureResponse.status}).`)
   }
   const bytes = Buffer.from(await manifestResponse.arrayBuffer())
   const signature = Buffer.from((await signatureResponse.text()).trim(), 'base64')
-  const manifest = parseManifest(bytes, { allowInsecure: options.allowInsecure })
-  const publicKey = options.publicKey ?? process.env.CLARA_RELEASE_PUBLIC_KEY?.trim()
-  if (!publicKey)
+  const manifest = parseCoreReleaseManifest(bytes, { allowInsecure: options.allowInsecure })
+  const publicKey = (options.publicKey ?? process.env.CLARA_RELEASE_PUBLIC_KEY)?.trim()
+  if (!publicKey) {
     throw new Error('This build has no release public key, so it cannot verify updates.')
+  }
   if (!verifyManifestSignature(bytes, signature, publicKey)) {
-    throw new Error('The release manifest signature did not match.')
+    throw new Error('The core release manifest signature did not match.')
   }
   return { manifest, bytes, signature }
 }

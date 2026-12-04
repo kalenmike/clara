@@ -201,7 +201,7 @@ working.
    clara adapter upgrade <kind>
    ```
 
-   Or use **Update** on the paired-harness row when the registry publishes a
+   Or use **Update** on the paired-harness row when its source publishes a
    newer release.
 
 2. Wait for the adapter to reconnect. It keeps its pairing and Clara metadata, so
@@ -213,6 +213,41 @@ working.
 Upgrade the hub and CLI before the adapters. A web-only update against adapters
 that still report protocol 1 is not a supported long-term mix: it works through a
 one-release hub shim, but the next release drops that shim.
+
+## A registry source is unavailable
+
+The hub panel's **Registry sources** card shows a status for every source; the CLI
+shows the same with `clara registry list`.
+
+- **Unreachable** — the host or URL did not answer. Check the URL, the network,
+  and a local `dev` server on `127.0.0.1:8799`. Choose **Check** to retry.
+- **Invalid** — a document, hash, or signature failed. Fix or republish the
+  source, or remove it. A source with a configured public key must be signed.
+- **Unsigned** — the hash chain verified but no key is configured. That is
+  expected for the local `dev` source; add a key only if you control it.
+- **Untrusted** — an untrusted source cannot publish the `clara` provider, so its
+  packages are ignored. Add it with `--trusted` only if you trust it.
+- **Shadowed** — a trusted source with a higher priority wins the same package.
+  Raise this source's priority or remove the other source.
+
+```bash
+clara registry list
+clara registry check dev
+clara registry set-priority dev 1000
+clara registry remove dev
+```
+
+## A theme is missing from the gallery
+
+- The gallery only lists themes the hub can verify. Choose **Refresh** and check
+  the **Registry sources** card.
+- An empty gallery means no enabled source publishes a theme. Add a source in the
+  hub panel, or import a theme file instead.
+- A **shadowed** theme was beaten by a higher-priority source. It cannot be
+  imported; raise the other source or remove it.
+- An **unsigned** theme can still be imported, but the hub verified only its hash
+  chain. An **invalid** theme lists the failing paths and is refused.
+- If the gallery says it cannot reach the hub, reconnect Clara and try again.
 
 ## Orchestration is not available
 

@@ -1,20 +1,46 @@
-import { join } from 'node:path'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { describe, expect, it } from 'vitest'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import {
+  defaultRegistryConfig,
+  writeRegistryConfig,
+  type RegistrySourceConfig,
+} from '@clara/registry'
 import type { ServerConfig } from '../src/config.ts'
-import { InstallRegistry, validateManifest } from '../src/panel/install-registry.ts'
+import { RegistryService } from '../src/registry/registry-service.ts'
+import { RegistryFixture, publishRegistry } from '../../../../packages/registry/test/fixture.ts'
 
-const SHA = 'a'.repeat(64)
+const tempDirs: string[] = []
 
-function config(overrides: Partial<ServerConfig> = {}): ServerConfig {
+function tempDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'clara-registry-'))
+  tempDirs.push(dir)
+  return dir
+}
+
+afterEach(() => {
+  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
+
+function config(
+  dir = tempDir(),
+  registries: Record<string, RegistrySourceConfig> = {}
+): ServerConfig {
+  const registriesPath = join(dir, 'config.json')
+  const registryConfig = defaultRegistryConfig()
+  registryConfig.registries = registries
+  writeRegistryConfig(registryConfig, { path: registriesPath })
   return {
     local: { host: '127.0.0.1', bindHost: '127.0.0.1', port: 8788 },
     pairingBaseUrl: 'https://clara.example',
-    adapterRegistryUrl: 'https://clara.example/adapters',
-    configDir: join(tmpdir(), 'clara-registry'),
-    configPath: join(tmpdir(), 'clara-registry', 'server.json'),
-    dataDir: join(tmpdir(), 'clara-registry'),
-    dbPath: join(tmpdir(), 'clara-registry', 'clara.db'),
+    configDir: dir,
+    configPath: join(dir, 'server.json'),
+    dataDir: dir,
+    dbPath: join(dir, 'clara.db'),
+    registriesPath,
+    registries: [],
+    registryCacheDir: join(dir, 'cache', 'registry'),
     sources: {
       localHost: 'default',
       localBindHost: 'default',
@@ -23,126 +49,298 @@ function config(overrides: Partial<ServerConfig> = {}): ServerConfig {
       relayRoom: 'none',
       agentToken: 'none',
       pairingBaseUrl: 'default',
-      adapterRegistryUrl: 'file',
     },
+  }
+}
+
+function source(url: string, overrides: Partial<RegistrySourceConfig> = {}): RegistrySourceConfig {
+  return {
+    url,
+    priority: 100,
+    trusted: true,
+    enabled: true,
     ...overrides,
   }
 }
 
-function manifest(kind: string, version = '0.1.0-dev+abc1234') {
-  return {
-    schemaVersion: 1,
-    harness: kind,
-    version,
-    install: 'install.sh',
-    installSha256: SHA,
-    artifacts: {
-      'linux-x64': {
-        url: `https://github.com/example/clara/releases/download/v${version}/adapter-${kind}-linux-x64.tar.gz`,
-        sha256: SHA,
-        size: 1_024,
-      },
+function adapterFixture(version = '1.2.3', baseUrl = 'https://registry.test/v1'): RegistryFixture {
+  const fixture = new RegistryFixture(baseUrl)
+  publishRegistry(fixture, [
+    {
+      section: 'adapters',
+      provider: 'clara',
+      product: 'opencode',
+      version,
+      artifacts: { 'linux-x64': 'adapter-binary' },
+      install: '#!/bin/sh\necho install\n',
     },
+  ])
+  return fixture
+}
+
+describe('registry service adapters', () => {
+  it('maps a verified adapter manifest and install script', async () => {
+    const fixture = adapterFixture()
+    const service = new RegistryService({
+      config: config(tempDir(), { official: source(fixture.baseUrl) }),
+      fetchImpl: fixture.fetch,
+      kinds: ['opencode'],
+      env: {},
+    })
+
+    const catalog = await service.adapterCatalog()
+    expect(catalog.provider).toBe('clara')
+    expect(catalog.sources[0]).toMatchObject({
+      id: 'official',
+      status: 'unsigned',
+      signed: false,
+    })
+    const entry = catalog.entries[0]!
+    expect(entry).toMatchObject({
+      kind: 'opencode',
+      ok: true,
+      registryId: 'official',
+      provider: 'clara',
+      priority: 100,
+      trusted: true,
+      manifest: { schemaVersion: 1, harness: 'opencode', version: '1.2.3' },
+    })
+    expect(entry.manifest?.install).toBe(
+      `${fixture.baseUrl}/providers/clara/adapters/opencode/1.2.3/install.sh`
+    )
+    expect(entry.manifest?.artifacts['linux-x64']?.url).toBe(
+      `${fixture.baseUrl}/providers/clara/adapters/opencode/1.2.3/linux-x64`
+    )
+    expect(entry.candidates).toHaveLength(1)
+  })
+
+  it('reports an invalid signature and an unreachable source', async () => {
+    const fixture = adapterFixture()
+    const other = new RegistryFixture('https://other.test/v1')
+    const invalid = new RegistryService({
+      config: config(tempDir(), {
+        official: source(fixture.baseUrl, { publicKey: other.publicBase64 }),
+      }),
+      fetchImpl: fixture.fetch,
+      kinds: ['opencode'],
+      env: {},
+    })
+    const invalidStatus = await invalid.sources()
+    expect(invalidStatus.sources[0]).toMatchObject({ status: 'invalid' })
+    expect(invalidStatus.sources[0]?.errors.length).toBeGreaterThan(0)
+
+    const unreachable = new RegistryService({
+      config: config(tempDir(), { official: source('https://unreachable.test/v1') }),
+      fetchImpl: (async () => {
+        throw new TypeError('fetch failed')
+      }) as typeof fetch,
+      kinds: ['opencode'],
+      env: {},
+    })
+    const down = await unreachable.adapterCatalog()
+    expect(down.sources[0]).toMatchObject({ status: 'unreachable' })
+    expect(down.entries[0]?.ok).toBe(false)
+  })
+
+  it('prefers higher priority and exposes shadowed candidates', async () => {
+    const official = adapterFixture('1.0.0', 'https://official.test/v1')
+    const dev = adapterFixture('2.0.0', 'https://dev.test/v1')
+    const service = new RegistryService({
+      config: config(tempDir(), {
+        official: source(official.baseUrl, { priority: 100 }),
+        dev: source(dev.baseUrl, { priority: 1_000 }),
+      }),
+      fetchImpl: (input, init) => {
+        const url = String(input)
+        return url.startsWith(dev.baseUrl) ? dev.fetch(input, init) : official.fetch(input, init)
+      },
+      kinds: ['opencode'],
+      env: {},
+    })
+
+    const catalog = await service.adapterCatalog()
+    const entry = catalog.entries[0]!
+    expect(entry.registryId).toBe('dev')
+    expect(entry.manifest?.version).toBe('2.0.0')
+    expect(entry.candidates.map((candidate) => candidate.registryId)).toEqual(['dev', 'official'])
+    const shadowed = entry.candidates.find((candidate) => candidate.registryId === 'official')
+    expect(shadowed?.selected).toBe(false)
+    expect(shadowed?.shadowedBy).toEqual({ registryId: 'dev', version: '2.0.0' })
+
+    const chosen = await service.resolveAdapter('opencode', 'official')
+    expect(chosen.registryId).toBe('official')
+    expect(chosen.manifest.version).toBe('1.0.0')
+  })
+
+  it('ignores clara packages from an untrusted source', async () => {
+    const official = adapterFixture('1.0.0', 'https://official.test/v1')
+    const dev = adapterFixture('2.0.0', 'https://dev.test/v1')
+    const service = new RegistryService({
+      config: config(tempDir(), {
+        official: source(official.baseUrl, { priority: 100, trusted: true }),
+        dev: source(dev.baseUrl, { priority: 1_000, trusted: false }),
+      }),
+      fetchImpl: (input, init) => {
+        const url = String(input)
+        return url.startsWith(dev.baseUrl) ? dev.fetch(input, init) : official.fetch(input, init)
+      },
+      kinds: ['opencode'],
+      env: {},
+    })
+
+    const catalog = await service.adapterCatalog()
+    const entry = catalog.entries[0]!
+    expect(entry.registryId).toBe('official')
+    expect(entry.manifest?.version).toBe('1.0.0')
+    expect(entry.ignored).toEqual([
+      expect.objectContaining({
+        registryId: 'dev',
+        provider: 'clara',
+        reason: 'untrusted-provider-owner',
+      }),
+    ])
+    await expect(service.resolveAdapter('opencode', 'dev')).rejects.toMatchObject({
+      status: 409,
+      code: 'registry_source_untrusted',
+    })
+  })
+})
+
+describe('registry service sources', () => {
+  it('adds, checks, updates, and deletes a source through the shared config', async () => {
+    const fixture = adapterFixture()
+    const dir = tempDir()
+    const service = new RegistryService({
+      config: config(dir, { official: source(fixture.baseUrl) }),
+      fetchImpl: fixture.fetch,
+      kinds: ['opencode'],
+      env: {},
+    })
+
+    const added = await service.addSource({
+      id: 'dev',
+      url: fixture.baseUrl,
+      priority: 1_000,
+      trusted: true,
+    })
+    expect(added.sources.map((entry) => entry.id)).toEqual(['official', 'dev'])
+    expect(added.sources[1]).toMatchObject({ id: 'dev', priority: 1_000, enabled: true })
+
+    const checked = await service.checkSource('dev')
+    expect(checked).toMatchObject({ id: 'dev', status: 'unsigned' })
+
+    const updated = await service.updateSource('dev', { priority: 50, trusted: false })
+    expect(updated.sources[1]).toMatchObject({ priority: 50, trusted: false })
+
+    const deleted = await service.deleteSource('dev')
+    expect(deleted.sources.map((entry) => entry.id)).toEqual(['official'])
+  })
+
+  it('reloads the source list when config.json changes', async () => {
+    const first = adapterFixture('1.0.0', 'https://first.test/v1')
+    const second = adapterFixture('2.0.0', 'https://second.test/v1')
+    const dir = tempDir()
+    const serviceConfig = config(dir, { official: source(first.baseUrl) })
+    const service = new RegistryService({
+      config: serviceConfig,
+      fetchImpl: (input, init) => {
+        const url = String(input)
+        return url.startsWith(second.baseUrl) ? second.fetch(input, init) : first.fetch(input, init)
+      },
+      kinds: ['opencode'],
+      env: {},
+    })
+
+    expect((await service.adapterCatalog()).entries[0]?.manifest?.version).toBe('1.0.0')
+
+    const next = defaultRegistryConfig()
+    next.registries = { official: source(second.baseUrl) }
+    writeRegistryConfig(next, { path: serviceConfig.registriesPath })
+
+    expect((await service.adapterCatalog()).entries[0]?.manifest?.version).toBe('2.0.0')
+  })
+
+  it('injects the official public key from the environment and reports a signed source', async () => {
+    const fixture = adapterFixture()
+    const service = new RegistryService({
+      config: config(tempDir(), { official: source(fixture.baseUrl) }),
+      fetchImpl: fixture.fetch,
+      kinds: ['opencode'],
+      env: { CLARA_RELEASE_PUBLIC_KEY: fixture.publicBase64 },
+    })
+
+    const catalog = await service.adapterCatalog()
+    expect(catalog.sources[0]).toMatchObject({
+      id: 'official',
+      status: 'ok',
+      signed: true,
+      publicKeyConfigured: true,
+    })
+  })
+
+  it('rejects adding a duplicate or deleting the last source', async () => {
+    const fixture = adapterFixture()
+    const service = new RegistryService({
+      config: config(tempDir(), { official: source(fixture.baseUrl) }),
+      fetchImpl: fixture.fetch,
+      kinds: ['opencode'],
+      env: {},
+    })
+
+    await expect(service.addSource({ id: 'official', url: fixture.baseUrl })).rejects.toMatchObject(
+      {
+        status: 409,
+      }
+    )
+    await expect(service.deleteSource('official')).rejects.toMatchObject({ status: 400 })
+  })
+})
+
+describe('registry service themes', () => {
+  const theme = JSON.stringify({ id: 'aurora', name: 'Aurora', colors: { background: '#000' } })
+
+  function themeFixture(): RegistryFixture {
+    const fixture = new RegistryFixture()
+    publishRegistry(fixture, [
+      {
+        section: 'themes',
+        provider: 'clara',
+        product: 'aurora',
+        version: '1.0.0',
+        themes: [{ file: 'aurora.json', content: theme, id: 'aurora', name: 'Aurora' }],
+      },
+    ])
+    return fixture
   }
-}
 
-function fetchFor(versions: Record<string, string> = {}): {
-  fetchImpl: typeof fetch
-  calls: string[]
-} {
-  const calls: string[] = []
-  const fetchImpl = (async (input: RequestInfo | URL) => {
-    const url = String(input)
-    calls.push(url)
-    const kind = url.includes('/opencode/') ? 'opencode' : 'claude'
-    const body = manifest(kind, versions[kind] ?? '0.1.0-dev+abc1234')
-    return new Response(JSON.stringify(body), {
-      status: 200,
-      headers: { 'content-type': 'application/json' },
-    })
-  }) as typeof fetch
-  return { fetchImpl, calls }
-}
-
-describe('adapter registry manifests', () => {
-  it('resolves relative install and artifact URLs', () => {
-    const parsed = validateManifest(
-      'opencode',
-      manifest('opencode'),
-      'https://clara.example/adapters/opencode/manifest.json'
-    )
-    expect(parsed.install).toBe('https://clara.example/adapters/opencode/install.sh')
-    expect(parsed.artifacts['linux-x64']?.url).toBe(
-      'https://github.com/example/clara/releases/download/v0.1.0-dev+abc1234/adapter-opencode-linux-x64.tar.gz'
-    )
-    expect(parsed.installSha256).toBe(SHA)
-  })
-
-  it('rejects a manifest for another harness or an insecure artifact', () => {
-    expect(() =>
-      validateManifest('opencode', manifest('claude'), 'https://clara.example/manifest.json')
-    ).toThrow('not opencode')
-    expect(() =>
-      validateManifest(
-        'opencode',
-        {
-          ...manifest('opencode'),
-          artifacts: { 'linux-x64': { url: 'http://example.com/a.tar.gz', sha256: SHA } },
-        },
-        'https://clara.example/manifest.json'
-      )
-    ).toThrow('must use HTTPS')
-    expect(() =>
-      validateManifest(
-        'opencode',
-        { ...manifest('opencode'), installSha256: 'nope' },
-        'https://clara.example/manifest.json'
-      )
-    ).toThrow('SHA-256')
-  })
-
-  it('reads and caches both manifests', async () => {
-    const { fetchImpl, calls } = fetchFor()
-    const registry = new InstallRegistry({
-      config: config(),
-      fetchImpl,
-      kinds: ['opencode', 'claude'],
-    })
-
-    const first = await registry.info()
-    expect(first.entries.map((entry) => entry.ok)).toEqual([true, true])
-    expect(first.entries[0]?.manifest?.version).toBe('0.1.0-dev+abc1234')
-    expect(calls).toHaveLength(2)
-
-    await registry.info()
-    expect(calls).toHaveLength(2)
-
-    await registry.info(true)
-    expect(calls).toHaveLength(4)
-  })
-
-  it('returns an error entry when a manifest is missing', async () => {
-    const fetchImpl = (async () => new Response('missing', { status: 404 })) as typeof fetch
-    const registry = new InstallRegistry({
-      config: config(),
-      fetchImpl,
+  it('lists verified theme files and serves the chosen bytes', async () => {
+    const fixture = themeFixture()
+    const service = new RegistryService({
+      config: config(tempDir(), { official: source(fixture.baseUrl) }),
+      fetchImpl: fixture.fetch,
       kinds: ['opencode'],
+      env: {},
     })
-    const info = await registry.info()
-    expect(info.entries[0]?.ok).toBe(false)
-    expect(info.entries[0]?.error).toContain('404')
-    await expect(registry.resolved('opencode')).rejects.toThrow('404')
-  })
 
-  it('resolves the install URL for a valid manifest', async () => {
-    const { fetchImpl } = fetchFor()
-    const registry = new InstallRegistry({
-      config: config(),
-      fetchImpl,
-      kinds: ['opencode'],
+    const catalog = await service.themeCatalog()
+    expect(catalog.themes).toHaveLength(1)
+    expect(catalog.themes[0]).toMatchObject({
+      registryId: 'official',
+      provider: 'clara',
+      product: 'aurora',
+      version: '1.0.0',
+      id: 'aurora',
+      selected: true,
     })
-    const resolved = await registry.resolved('opencode')
-    expect(resolved.installUrl).toBe('https://clara.example/adapters/opencode/install.sh')
-    expect(resolved.manifest.version).toBe('0.1.0-dev+abc1234')
+
+    const file = await service.themeFile({
+      registryId: 'official',
+      provider: 'clara',
+      product: 'aurora',
+      version: '1.0.0',
+      file: catalog.themes[0]!.file,
+    })
+    expect(file.contentType).toBe('application/json; charset=utf-8')
+    expect(file.bytes.toString('utf8')).toBe(theme)
   })
 })

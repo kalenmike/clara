@@ -34,8 +34,8 @@ import { HarnessMetadataStore } from './harness/metadata.ts'
 import { HarnessStore } from './harness/store.ts'
 import { SpaceStore } from './spaces/store.ts'
 import { PanelAuth } from './panel/auth.ts'
-import { InstallRegistry } from './panel/install-registry.ts'
 import { InstallService } from './panel/install-service.ts'
+import { RegistryService } from './registry/registry-service.ts'
 import { PanelLog } from './panel/log.ts'
 import { PanelRuntime } from './panel/runtime.ts'
 import { startPanelServer, type PanelServer } from './panel/server.ts'
@@ -340,12 +340,21 @@ async function runServe(
     }
   }
 
-  const installRegistry = new InstallRegistry({ config, log })
+  const registry = new RegistryService({ config, log })
   const install = new InstallService({
     config,
-    registry: installRegistry,
+    registry,
     isEnabled: () => settings.getInstall(),
-    installedVersion: (kind) => newestAdapterVersion(harness.list(), kind),
+    installedAdapter: (kind) => {
+      const connection = newestAdapterConnection(harness.list(), kind)
+      if (!connection?.adapterVersion) return undefined
+      return {
+        version: connection.adapterVersion,
+        ...(connection.adapterRegistryId ? { registryId: connection.adapterRegistryId } : {}),
+        ...(connection.adapterProvider ? { provider: connection.adapterProvider } : {}),
+        ...(connection.adapterSourceUrl ? { sourceUrl: connection.adapterSourceUrl } : {}),
+      }
+    },
     log,
   })
 
@@ -355,6 +364,7 @@ async function runServe(
     info,
     settings,
     install,
+    registry,
     sync: clientStorage,
     push,
     pushError,
@@ -435,6 +445,7 @@ async function runServe(
         source: runtime,
         controls: controller,
         install,
+        registry,
         feature: cloudflare?.panel,
         auth,
         host: panelBindHost,
@@ -951,17 +962,38 @@ function advertisedHost(configured: string, bindHost: string): string {
  * kind. A re-paired adapter can leave an older connection row offline, so the
  * panel compares against the newest one instead of any match.
  */
-function newestAdapterVersion(
-  connections: ReadonlyArray<{ kind: string; adapterVersion?: string; lastSeenAt?: number }>,
+function newestAdapterConnection(
+  connections: ReadonlyArray<{
+    kind: string
+    adapterVersion?: string
+    adapterRegistryId?: string
+    adapterProvider?: string
+    adapterSourceUrl?: string
+    lastSeenAt?: number
+  }>,
   kind: string
-): string | undefined {
-  let newest: { version: string; seen: number } | undefined
+):
+  | {
+      adapterVersion: string
+      adapterRegistryId?: string
+      adapterProvider?: string
+      adapterSourceUrl?: string
+    }
+  | undefined {
+  let newest:
+    | {
+        connection: (typeof connections)[number] & { adapterVersion: string }
+        seen: number
+      }
+    | undefined
   for (const connection of connections) {
     if (connection.kind !== kind || !connection.adapterVersion) continue
     const seen = connection.lastSeenAt ?? 0
-    if (!newest || seen > newest.seen) newest = { version: connection.adapterVersion, seen }
+    if (!newest || seen > newest.seen) {
+      newest = { connection: { ...connection, adapterVersion: connection.adapterVersion }, seen }
+    }
   }
-  return newest?.version
+  return newest?.connection
 }
 
 function formatHost(host: string): string {

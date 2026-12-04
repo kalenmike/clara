@@ -13,7 +13,7 @@ own. The checkout workflow still works for development.
 ## Install
 
 ```bash
-curl -fsSL https://clara.kalenmichael.com/install | sh
+curl -fsSL https://registry.clara.kalenmichael.com/install | sh
 ```
 
 The installer detects your platform, verifies the signed release manifest and
@@ -23,28 +23,25 @@ it also installs the Clara desktop app. Pass `--no-desktop` to install only the
 command, or `--desktop` to try the desktop app on a headless host:
 
 ```bash
-curl -fsSL https://clara.kalenmichael.com/install | sh -s -- --no-desktop
+curl -fsSL https://registry.clara.kalenmichael.com/install | sh -s -- --no-desktop
 ```
 
 On Windows, use PowerShell:
 
 ```powershell
-irm https://clara.kalenmichael.com/install.ps1 | iex
+irm https://registry.clara.kalenmichael.com/install.ps1 | iex
 ```
 
 Download `install.ps1` first when you need `-NoDesktop`:
 
 ```powershell
-irm https://clara.kalenmichael.com/install.ps1 -OutFile install.ps1
+irm https://registry.clara.kalenmichael.com/install.ps1 -OutFile install.ps1
 ./install.ps1 -NoDesktop
 ```
 
-The stable registry names the command and desktop releases separately, so the
-installer can take the newest of each:
-
-```bash
-curl -fsSL https://clara.kalenmichael.com/release/manifest.json
-```
+The registry stores the command and desktop releases as separate packages and
+serves a signed installer projection. The root `/install` and `/install.ps1`
+URLs redirect to the current versioned files.
 
 Every platform archive also lives on the matching GitHub release. You can point
 the installer at a release directly with `--base-url`, or download the archive
@@ -76,6 +73,31 @@ printf '%s\n' "$CLARA_PASSWORD" | clara setup --non-interactive --username admin
 ```
 
 Re-running setup repairs missing pieces without duplicating them.
+
+## Registry sources
+
+Clara installs the desktop interface, harness adapters, and themes from
+**registry sources**. Two are built in:
+
+- **official** — the hosted source at
+  `https://registry.clara.kalenmichael.com/v1`. It is always present and cannot
+  be removed or disabled.
+- **dev** — an optional local source for development. It is partial and
+  unsigned, and is never used by a normal install.
+
+```bash
+clara registry list
+clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
+clara registry check dev
+clara registry remove dev
+```
+
+Every package is published by the `clara` provider, except the core command. Use
+`clara install [<registry>/]<provider>/<section>/<product>[@<version>]` to
+resolve one by coordinate, for example `clara install clara/adapters/opencode` or
+`clara install themes/aurora`. The hub panel's **Registry sources** card manages
+the same list, and **Settings → Appearance → Browse themes** reads verified
+themes through the hub.
 
 ## Everyday commands
 
@@ -134,11 +156,15 @@ Adapters are downloaded when you ask for them; none ship in the command.
 clara adapter search                 # kinds, latest version, size, platforms
 clara adapter list                   # what is installed on this machine
 clara adapter install opencode       # pull, verify, install, pair, and start
+clara install clara/adapters/opencode # resolve the winning registry source
 clara adapter install claude --pair ABC-123
 clara adapter remove pi --purge
 ```
 
-The hub still prints a copy command for adapters you install on another machine.
+`clara install` resolves a registry coordinate across your sources and delegates
+to the adapter installer; `clara adapter install <kind>` uses the winning
+adapter source unless you pass `--registry <id>`. The hub still prints a copy
+command for adapters you install on another machine.
 
 ## Run adapters only
 
@@ -225,8 +251,8 @@ clara desktop status     # show the installed desktop version
 
 Updates verify an Ed25519 signature over the release manifest and the archive
 checksum before replacing anything. The running stack restarts on the new
-version. The command reads the stable registry by default and falls back to the
-GitHub release when the registry is unreachable.
+version. The command reads the official registry source and reports an error
+when it is unreachable; there is no separate fallback host.
 
 ## Autostart
 

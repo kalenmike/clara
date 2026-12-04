@@ -37,6 +37,7 @@ session's owner, the Location that holds the directory, an explicit
 | VCS         | `GET /v1/vcs`, `/v1/vcs/base`, `/v1/vcs/status`, `/v1/vcs/diff`                                                                                                                                                                                                                                                                                                                                                    |
 | Worktrees   | `GET /v1/worktrees`, `POST /v1/worktrees/refresh`                                                                                                                                                                                                                                                                                                                                                                  |
 | Clara       | `GET /v1/git/log`, `GET /v1/events`                                                                                                                                                                                                                                                                                                                                                                                |
+| Themes      | `GET /v1/themes`, `GET /v1/themes/:registryId/:provider/:product/:version/:file`                                                                                                                                                                                                                                                                                                                                   |
 | Lab         | `ALL /v1/lab/*` (authenticated bridge to the lab service next to the engine)                                                                                                                                                                                                                                                                                                                                       |
 
 `GET /v1/events` streams one harness and requires `?harnessID=`. A client that
@@ -62,7 +63,28 @@ runs it through its loopback adapter host.
 `GET /v1/harness/adapters/:kind` returns the registry manifest for one adapter.
 The desktop client uses it when a `clara://` link carries a code but no manifest.
 Both routes are device-authenticated like every other `/v1` call. The hub reads
-the registry and never downloads the artifact.
+the resolved registry package and never downloads the artifact. Pass
+`?registryId=<id>` to choose one configured source; otherwise the winning
+candidate is used. See [registry.md](registry.md).
+
+### Themes
+
+`GET /v1/themes` returns the verified theme catalog from every enabled registry
+source: each entry names its `registryId`, `provider`, `product`, `version`,
+`id`, `file`, `sha256`, `selected`, `shadowedBy`, priority, trust, signature,
+and stale state. `GET /v1/themes/:registryId/:provider/:product/:version/:file`
+returns the exact theme bytes after the hub re-verifies them against the hash
+chain. Segments are URL-encoded and `..`, `.`, backslashes, and NUL are
+rejected. The browser never fetches a registry source directly, and a custom
+registry URL never reaches the client.
+
+The panel registry endpoints are outside `/v1`, on the loopback panel listener:
+`GET|POST /panel/api/v1/registries` lists or adds a source,
+`GET|PATCH|DELETE /panel/api/v1/registries/:id` reads or changes one, and
+`POST .../:id/check` re-verifies it. The panel writes the same
+`~/.config/clara/config.json` the CLI uses. See
+[registry behavior](../features/registry.md) and
+[panel access](../features/panel/access.md).
 
 ### Lab bridge
 
@@ -290,7 +312,9 @@ Common codes are `unauthorized`, `read_only`, `disabled`,
 
 `packages/api/mcp` is a stdio MCP bridge to the loopback API. It exposes only read
 tools, sends `x-clara-readonly: 1`, and is intended for agents testing frontend
-code against live data.
+code against live data. It bridges `/v1` only: it has no registry-source tools,
+and the panel registry endpoints are outside its scope. The theme catalog and
+theme-file routes are `/v1` reads but are not currently exposed as MCP tools.
 
 ```bash
 clara-dev mcp install --api

@@ -1,18 +1,18 @@
 #!/bin/sh
 # Clara installer.
 #
-#   curl -fsSL https://clara.kalenmichael.com/install | sh
-#   curl -fsSL https://clara.kalenmichael.com/install | sh -s -- --no-desktop
+#   curl -fsSL https://registry.clara.kalenmichael.com/v1/install | sh
+#   curl -fsSL https://registry.clara.kalenmichael.com/v1/install | sh -s -- --no-desktop
 #
-# Downloads the signed release manifest, verifies it, installs the matching
-# command archive under ~/.local/share/clara/versions, links `clara` into
-# ~/.local/bin, and installs the Clara desktop app when this machine has a GUI.
+# Reads the signed installer projection from core/install.json, verifies the
+# Ed25519 signature, downloads the matching core archive, and installs the
+# `clara` command under ~/.local/share/clara/versions.
 set -eu
 
-BASE_URL="${CLARA_RELEASE_BASE_URL:-__CLARA_RELEASE_BASE_URL__}"
+BASE_URL="${CLARA_RELEASE_BASE_URL:-${CLARA_REGISTRY_BASE_URL:-__CLARA_REGISTRY_BASE_URL__}}"
 BASE_URL_EXPLICIT=0
-if [ -n "${CLARA_RELEASE_BASE_URL:-}" ]; then BASE_URL_EXPLICIT=1; fi
-FALLBACK_BASE_URL='https://github.com/kalenmike/clara/releases/latest/download'
+if [ -n "${CLARA_RELEASE_BASE_URL:-}" ] || [ -n "${CLARA_REGISTRY_BASE_URL:-}" ]; then BASE_URL_EXPLICIT=1; fi
+BASE_URL="${BASE_URL%/}"
 REQUESTED_VERSION=""
 BIN_DIR="${CLARA_BIN_DIR:-$HOME/.local/bin}"
 PUBLIC_KEY='__CLARA_RELEASE_PUBLIC_KEY__'
@@ -28,7 +28,7 @@ fail() {
 while [ $# -gt 0 ]; do
   case "$1" in
     --version) REQUESTED_VERSION="${2:-}"; shift 2 ;;
-    --base-url) BASE_URL="${2:-}"; BASE_URL_EXPLICIT=1; shift 2 ;;
+    --base-url) BASE_URL="${2:-}"; BASE_URL_EXPLICIT=1; BASE_URL="${BASE_URL%/}"; shift 2 ;;
     --bin-dir) BIN_DIR="${2:-}"; shift 2 ;;
     --desktop) DESKTOP_MODE='yes'; shift ;;
     --no-desktop) DESKTOP_MODE='no'; shift ;;
@@ -40,10 +40,18 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-BASE_URL="${BASE_URL%/}"
 command -v curl >/dev/null 2>&1 || fail "Clara needs curl to download the release."
 command -v tar >/dev/null 2>&1 || fail "Clara needs tar to extract the release."
-command -v awk >/dev/null 2>&1 || fail "Clara needs awk to read the release manifest."
+command -v awk >/dev/null 2>&1 || fail "Clara needs awk to read the installer projection."
+
+proto='=https'
+case "$BASE_URL" in
+  http://127.0.0.1:* | http://localhost:* | http://\[::1\]:*) proto='=https,http' ;;
+esac
+
+download() {
+  curl -fsSL --proto "$proto" --tlsv1.2 --connect-timeout 10 --max-time "${3:-60}" "$1" -o "$2"
+}
 
 os=$(uname -s 2>/dev/null || true)
 arch=$(uname -m 2>/dev/null || true)
@@ -86,32 +94,24 @@ esac
 tmp=$(mktemp -d 2>/dev/null || echo "${TMPDIR:-/tmp}/clara-install-$$")
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
-fetch_manifest() {
-  curl -fsSL --proto '=https' --tlsv1.2 --connect-timeout 10 --max-time 60 \
-    "$1/manifest.json" -o "$tmp/manifest.json" || return 1
-  curl -fsSL --proto '=https' --tlsv1.2 --connect-timeout 10 --max-time 60 \
-    "$1/manifest.json.sig" -o "$tmp/manifest.json.sig" || return 1
-  return 0
-}
-
 say "Clara installer for $platform"
-if ! fetch_manifest "$BASE_URL"; then
-  if [ "$BASE_URL_EXPLICIT" = "1" ] || [ "$BASE_URL" = "$FALLBACK_BASE_URL" ]; then
-    fail "Could not read the Clara release manifest from $BASE_URL."
-  fi
-  say "The registry is unavailable; using the GitHub release."
-  BASE_URL="$FALLBACK_BASE_URL"
-  fetch_manifest "$BASE_URL" || fail "Could not read the Clara release manifest."
-fi
+download "$BASE_URL/core/install.json" "$tmp/install.json" 30 ||
+  fail "Could not read $BASE_URL/core/install.json."
+download "$BASE_URL/core/install.json.sig" "$tmp/install.json.sig" 30 ||
+  fail "Could not read the installer signature."
 
 verify_signature() {
-  if [ "$PUBLIC_KEY" = "__CLARA_RELEASE_PUBLIC_KEY__" ] || [ -z "$PUBLIC_KEY" ]; then
-    if [ "${CLARA_REQUIRE_SIGNATURE:-}" = "1" ]; then
-      fail "This installer was not built with a release public key."
-    fi
-    say "warning: this installer was not built with a release public key; verifying the checksum only."
-    return 0
-  fi
+  # The compiled key is base64; the template placeholder contains underscores.
+  # Do not compare against the placeholder literal: rendering replaces it too.
+  case "$PUBLIC_KEY" in
+    '' | *_*)
+      if [ "${CLARA_REQUIRE_SIGNATURE:-}" = "1" ]; then
+        fail "This installer was not built with a release public key."
+      fi
+      say "warning: this installer was not built with a release public key; verifying the checksum only."
+      return 0
+      ;;
+  esac
 
   verifier=''
   for candidate in /opt/homebrew/bin/openssl /usr/local/bin/openssl openssl; do
@@ -122,7 +122,6 @@ verify_signature() {
       break
     fi
   done
-
   if [ -z "$verifier" ]; then
     if [ "${CLARA_REQUIRE_SIGNATURE:-}" = "1" ]; then
       fail "Clara needs an Ed25519-capable openssl to verify this release."
@@ -136,35 +135,38 @@ verify_signature() {
     printf '%s\n' "$PUBLIC_KEY" | fold -w 64
     printf '%s\n' '-----END PUBLIC KEY-----'
   } > "$tmp/public.pem"
-  if ! base64 -d "$tmp/manifest.json.sig" > "$tmp/manifest.sig" 2>/dev/null; then
-    if ! base64 -D "$tmp/manifest.json.sig" > "$tmp/manifest.sig" 2>/dev/null; then
-      "$verifier" base64 -d -A -in "$tmp/manifest.json.sig" -out "$tmp/manifest.sig" ||
-        fail "Could not decode the release signature."
+  if ! base64 -d "$tmp/install.json.sig" > "$tmp/install.sig" 2>/dev/null; then
+    if ! base64 -D "$tmp/install.json.sig" > "$tmp/install.sig" 2>/dev/null; then
+      "$verifier" base64 -d -A -in "$tmp/install.json.sig" -out "$tmp/install.sig" ||
+        fail "Could not decode the installer signature."
     fi
   fi
   "$verifier" pkeyutl -verify -pubin -inkey "$tmp/public.pem" -rawin \
-    -in "$tmp/manifest.json" -sigfile "$tmp/manifest.sig" >/dev/null 2>&1 ||
-    fail "The release signature did not match."
-  say "Verified the release signature."
+    -in "$tmp/install.json" -sigfile "$tmp/install.sig" >/dev/null 2>&1 ||
+    fail "The installer signature did not match."
+  say "Verified the installer signature."
 }
 
 verify_signature
 
-cli_manifest=$(awk '
-  /^  "cli": \{/ { inside = 1 }
+version=$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$tmp/install.json" | head -n 1)
+[ -n "$version" ] || fail "The installer projection has no version."
+if [ -n "$REQUESTED_VERSION" ] && [ "$REQUESTED_VERSION" != "$version" ]; then
+  fail "The official registry only publishes Clara $version, not $REQUESTED_VERSION."
+fi
+
+block=$(awk -v key="\"$platform\":" '
+  $0 ~ ("^[[:space:]]*" key "[[:space:]]*\\{") { inside = 1 }
   inside { print }
-  inside && /^  \}[,]?$/ { exit }
-' "$tmp/manifest.json")
-[ -n "$cli_manifest" ] || fail "The release manifest has no CLI section."
+  inside && /^[[:space:]]*}[,]?[[:space:]]*$/ { exit }
+' "$tmp/install.json")
+url=$(printf '%s\n' "$block" | sed -n 's/.*"url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+sha=$(printf '%s\n' "$block" | sed -n 's/.*"sha256"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+[ -n "$url" ] || fail "The installer has no build for $platform."
+[ -n "$sha" ] || fail "The installer has no checksum for $platform."
 
-flat=$(printf '%s' "$cli_manifest" | tr -d '\n')
-artifact=$(printf '%s' "$flat" | sed -n "s/.*\"$platform\"[[:space:]]*:[[:space:]]*{[^}]*\"url\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p")
-sha=$(printf '%s' "$flat" | sed -n "s/.*\"$platform\"[[:space:]]*:[[:space:]]*{[^}]*\"sha256\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p")
-[ -n "$artifact" ] || fail "The release has no build for $platform."
-[ -n "$sha" ] || fail "The release has no checksum for $platform."
-
-say "Downloading Clara"
-curl -fsSL --proto '=https' --tlsv1.2 --connect-timeout 10 --max-time 300 "$artifact" -o "$tmp/clara.tar.gz"
+say "Downloading Clara $version"
+download "$url" "$tmp/clara.tar.gz" 300 || fail "Could not download $url."
 
 if command -v sha256sum >/dev/null 2>&1; then
   actual=$(sha256sum "$tmp/clara.tar.gz" | awk '{print $1}')
@@ -181,10 +183,7 @@ chmod 755 "$tmp/unpack/clara"
 version_output=$("$tmp/unpack/clara" --version 2>/dev/null) ||
   fail "The downloaded Clara binary could not run on this machine."
 VERSION=$(printf '%s\n' "$version_output" | sed -n 's/^\([0-9][0-9A-Za-z.+-]*\).*/\1/p' | head -n 1)
-if [ -z "$VERSION" ]; then
-  VERSION=$(printf '%s' "$cli_manifest" | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
-fi
-[ -n "$VERSION" ] || fail "Could not read the release version."
+[ -n "$VERSION" ] || VERSION="$version"
 if [ -n "$REQUESTED_VERSION" ] && [ "$REQUESTED_VERSION" != "$VERSION" ]; then
   fail "The release contains Clara $VERSION, not $REQUESTED_VERSION."
 fi
@@ -201,7 +200,7 @@ say "Linked $BIN_DIR/clara"
 
 if [ "$DESKTOP_MODE" = 'yes' ]; then
   say "Installing the Clara desktop app"
-  if "$BIN_DIR/clara" desktop install --base-url "$BASE_URL" --bin-dir "$BIN_DIR" --optional; then
+  if "$BIN_DIR/clara" desktop install --optional; then
     :
   else
     say "warning: the desktop app was not installed. Run \`clara desktop install\` later."

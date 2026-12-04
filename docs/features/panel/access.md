@@ -135,16 +135,15 @@ and editing a label all take effect from this surface.
   `DELETE .../pairings/:id` cancels it. `POST /panel/api/v1/harnesses/:id/test`,
   `/update`, and `/forget` act on one adapter; `DELETE /panel/api/v1/harnesses/:id`
   deletes the connection.
-- Install entry: `GET /panel/api/v1/install` returns registry manifests and
-  availability, and accepts `?refresh=true` to bypass the cache. A `POST` to the
-  same path returns the offer without running it; `POST .../install/settings`
-  toggles it.
+- Install entry: `GET /panel/api/v1/install` returns registry manifests; pass
+  `?refresh=true` to bypass the cache or `registryId` to resolve one source. A
+  `POST` returns the offer without running it; `POST .../install/settings`
+  toggles it. Sources live under `/panel/api/v1/registries`; see [registry](../registry.md).
 - Sessions: `GET /panel/api/v1/sessions` accepts `harnessID`, `running`,
   `archived`, `q`, and `limit` (1–500) and returns one status per paired harness.
 - QR rendering uses `qrcode.react` at the lowest error-correction level; the
   dialog reads the same five-second status snapshot as the rest of the panel.
-- Related: [index.md](index.md), [controls.md](controls.md),
-  [network.md](network.md), [connection.md](../connection.md), and
-  [harness-adapters.md](../harness-adapters.md)
+- Related: [index.md](index.md), [controls.md](controls.md), [network.md](network.md),
+  [connection.md](../connection.md), [harness-adapters.md](../harness-adapters.md)
 
 </details>

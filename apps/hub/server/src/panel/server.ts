@@ -12,6 +12,7 @@ import {
   type PanelFeatureName,
   type PanelHarnessSetupMode,
   type PanelMutationResponse,
+  type PanelRegistrySourceInput,
   type PanelRelayUpdate,
   type PanelSessionsQuery,
 } from '@clara/shared-types'
@@ -22,6 +23,7 @@ import { checkPanelRequest } from './security.ts'
 import type { PanelDataSource } from './runtime.ts'
 import type { PanelFeature } from './feature.ts'
 import type { InstallService } from './install-service.ts'
+import type { RegistryService } from '../registry/registry-service.ts'
 
 const API_PATH = '/panel/api/v1/status'
 const SESSION_PATH = '/panel/api/v1/session'
@@ -40,6 +42,7 @@ const PUSH_PATH = '/panel/api/v1/push'
 const HARNESSES_PREFIX = '/panel/api/v1/harnesses'
 const DEVICES_PREFIX = '/panel/api/v1/devices'
 const INSTALL_PATH = '/panel/api/v1/install'
+const REGISTRIES_PATH = '/panel/api/v1/registries'
 const HEALTH_PATH = '/health'
 const ASSETS_PREFIX = '/assets/'
 const PANEL_HEADER = 'x-clara-panel'
@@ -75,6 +78,7 @@ export type PanelServerOptions = {
   source: PanelDataSource
   controls?: PanelControlService
   install?: InstallService
+  registry?: RegistryService
   feature?: PanelFeature
   auth: PanelAuth
   port: number
@@ -105,6 +109,7 @@ export async function startPanelServer(options: PanelServerOptions): Promise<Pan
       source: options.source,
       controls: options.controls,
       install: options.install,
+      registry: options.registry,
       feature: options.feature,
       auth: options.auth,
       port,
@@ -160,6 +165,7 @@ type RequestContext = {
   source: PanelDataSource
   controls?: PanelControlService
   install?: InstallService
+  registry?: RegistryService
   feature?: PanelFeature
   auth: PanelAuth
   port: number
@@ -267,6 +273,11 @@ async function handleRequest(
 
     if (pathname === INSTALL_PATH || pathname.startsWith(`${INSTALL_PATH}/`)) {
       await handleInstall(request, response, context, method, pathname)
+      return
+    }
+
+    if (pathname === REGISTRIES_PATH || pathname.startsWith(`${REGISTRIES_PATH}/`)) {
+      await handleRegistries(request, response, context, method, pathname)
       return
     }
 
@@ -755,6 +766,200 @@ async function handleInstall(
   }
 }
 
+async function handleRegistries(
+  request: IncomingMessage,
+  response: ServerResponse,
+  context: RequestContext,
+  method: string,
+  pathname: string
+): Promise<void> {
+  const registry = context.registry
+  if (!registry) {
+    sendJson(response, method, 503, {
+      error: { code: 'registry_unavailable', message: 'The registry service is not available' },
+    })
+    return
+  }
+
+  const rest = pathname.slice(REGISTRIES_PATH.length)
+  const parts = rest.split('/').filter(Boolean).map(decodeSegment)
+  if (parts.some((part) => part === undefined)) {
+    sendJson(response, method, 400, {
+      error: { code: 'bad_request', message: 'Invalid registry source id' },
+    })
+    return
+  }
+  const [id, action] = parts as string[]
+
+  try {
+    if (!id) {
+      if (method === 'GET' || method === 'HEAD') {
+        const refresh = booleanParam(
+          new URL(request.url ?? '/', 'http://localhost').searchParams,
+          'refresh'
+        )
+        if (refresh === 'invalid') {
+          sendJson(response, method, 400, {
+            error: { code: 'invalid_query', message: 'The refresh value must be true or false' },
+          })
+          return
+        }
+        sendJson(response, method, 200, await registry.sources(refresh === true))
+        return
+      }
+      if (method !== 'POST') {
+        response.setHeader('allow', 'GET, HEAD, POST')
+        sendJson(response, method, 405, {
+          error: {
+            code: 'method_not_allowed',
+            message: 'Use GET to list sources or POST to add one',
+          },
+        })
+        return
+      }
+      if (!requireMutationHeader(request, response, method, true)) return
+      const body = await readJsonBody(request)
+      if (!body.ok) return sendBodyFailure(response, method, body)
+      if (!isRecord(body.value)) {
+        return sendJson(response, method, 400, {
+          error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
+        })
+      }
+      const unknown = unknownFields(body.value, [
+        'id',
+        'url',
+        'priority',
+        'trusted',
+        'enabled',
+        'publicKey',
+      ])
+      if (unknown) return invalidField(response, method, unknown)
+      const input = registrySourceInput(body.value, true)
+      if (typeof input === 'string') return invalidField(response, method, input)
+      sendJson(response, method, 200, await registry.addSource(input as PanelRegistrySourceInput))
+      return
+    }
+
+    if (action === 'check') {
+      if (method !== 'POST') {
+        response.setHeader('allow', 'POST')
+        sendJson(response, method, 405, {
+          error: { code: 'method_not_allowed', message: 'Use POST to check a registry source' },
+        })
+        return
+      }
+      if (!requireMutationHeader(request, response, method, true)) return
+      sendJson(response, method, 200, { source: await registry.checkSource(id, true) })
+      return
+    }
+
+    if (!action && method === 'GET') {
+      const result = await registry.sources(false)
+      const source = result.sources.find((entry) => entry.id === id)
+      if (!source) {
+        sendJson(response, method, 404, {
+          error: { code: 'registry_source_not_found', message: `No registry source named ${id}` },
+        })
+        return
+      }
+      sendJson(response, method, 200, { source, path: result.path })
+      return
+    }
+
+    if (!action && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
+      if (!requireMutationHeader(request, response, method, true)) return
+      const body = await readJsonBody(request)
+      if (!body.ok) return sendBodyFailure(response, method, body)
+      if (!isRecord(body.value)) {
+        return sendJson(response, method, 400, {
+          error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
+        })
+      }
+      const unknown = unknownFields(body.value, [
+        'url',
+        'priority',
+        'trusted',
+        'enabled',
+        'publicKey',
+      ])
+      if (unknown) return invalidField(response, method, unknown)
+      const input = registrySourceInput(body.value, false)
+      if (typeof input === 'string') return invalidField(response, method, input)
+      sendJson(response, method, 200, await registry.updateSource(id, input))
+      return
+    }
+
+    if (!action && method === 'DELETE') {
+      if (!requireMutationHeader(request, response, method, false)) return
+      sendJson(response, method, 200, await registry.deleteSource(id))
+      return
+    }
+
+    sendJson(response, method, 404, {
+      error: { code: 'not_found', message: 'Unknown registry endpoint' },
+    })
+  } catch (cause) {
+    const failure = readControlFailure(cause)
+    if (failure) {
+      sendJson(response, method, failure.status, {
+        error: { code: failure.code, message: failure.message },
+      })
+      return
+    }
+    context.log?.('registry source request failed', cause)
+    sendJson(response, method, 500, {
+      error: { code: 'registry_failed', message: 'Could not update the registry sources' },
+    })
+  }
+}
+
+type RegistrySourceInput = PanelRegistrySourceInput | Partial<PanelRegistrySourceInput>
+
+/** Return the field name when a value is invalid. */
+function registrySourceInput(
+  value: Record<string, unknown>,
+  requireId: boolean
+): RegistrySourceInput | string {
+  let id: string | undefined
+  if (requireId) {
+    if (typeof value.id !== 'string' || !value.id.trim()) return 'id'
+    id = value.id.trim()
+  }
+  let url: string | undefined
+  if (requireId || value.url !== undefined) {
+    if (typeof value.url !== 'string' || !value.url.trim()) return 'url'
+    url = value.url.trim()
+  }
+  let priority: number | undefined
+  if (value.priority !== undefined) {
+    if (typeof value.priority !== 'number' || !Number.isSafeInteger(value.priority)) {
+      return 'priority'
+    }
+    priority = value.priority
+  }
+  for (const field of ['trusted', 'enabled'] as const) {
+    if (value[field] !== undefined && typeof value[field] !== 'boolean') return field
+  }
+  if (
+    value.publicKey !== undefined &&
+    value.publicKey !== null &&
+    typeof value.publicKey !== 'string'
+  ) {
+    return 'publicKey'
+  }
+  const source = {
+    ...(requireId && id ? { id } : {}),
+    ...(url !== undefined ? { url } : {}),
+    ...(priority !== undefined ? { priority } : {}),
+    ...(typeof value.trusted === 'boolean' ? { trusted: value.trusted } : {}),
+    ...(typeof value.enabled === 'boolean' ? { enabled: value.enabled } : {}),
+    ...(value.publicKey === null ? { publicKey: null } : {}),
+    ...(typeof value.publicKey === 'string' ? { publicKey: value.publicKey } : {}),
+  }
+  if (!requireId && Object.keys(source).length === 0) return 'url or a registry setting'
+  return source as RegistrySourceInput
+}
+
 async function startInstall(
   request: IncomingMessage,
   response: ServerResponse,
@@ -777,7 +982,14 @@ async function startInstall(
     })
     return
   }
-  const unknown = unknownFields(body.value, ['kind', 'method', 'transport', 'wsUrl', 'opencodeUrl'])
+  const unknown = unknownFields(body.value, [
+    'kind',
+    'method',
+    'transport',
+    'wsUrl',
+    'opencodeUrl',
+    'registryId',
+  ])
   if (unknown) return invalidField(response, method, unknown)
 
   const kind = validateKind(body.value.kind)
@@ -793,6 +1005,10 @@ async function startInstall(
   if (wsUrl !== undefined && typeof wsUrl !== 'string') {
     return invalidField(response, method, 'wsUrl')
   }
+  const registryId = body.value.registryId
+  if (registryId !== undefined && typeof registryId !== 'string') {
+    return invalidField(response, method, 'registryId')
+  }
   const opencodeUrl = validateOpencodeUrl(body.value.opencodeUrl)
   const offer = await controls.createAdapterPairing({
     kind,
@@ -800,6 +1016,9 @@ async function startInstall(
     ...(transport !== undefined ? { transport } : {}),
     ...(typeof wsUrl === 'string' && wsUrl.trim() ? { wsUrl: wsUrl.trim() } : {}),
     ...(opencodeUrl ? { opencodeUrl } : {}),
+    ...(typeof registryId === 'string' && registryId.trim()
+      ? { registryId: registryId.trim() }
+      : {}),
   })
   sendJson(response, method, 200, offer)
 }
@@ -1303,7 +1522,6 @@ async function handleMutation(
         'localAccess',
         'localBindHost',
         'pairingBaseUrl',
-        'adapterRegistryUrl',
         'vapidSubject',
       ])
       if (unknown) return invalidField(response, method, unknown)
@@ -1330,13 +1548,6 @@ async function handleMutation(
         }
         update.pairingBaseUrl = value
       }
-      if ('adapterRegistryUrl' in body.value) {
-        const value = body.value.adapterRegistryUrl
-        if (value !== null && typeof value !== 'string') {
-          return invalidField(response, method, 'adapterRegistryUrl')
-        }
-        update.adapterRegistryUrl = value
-      }
       if ('vapidSubject' in body.value) {
         const value = body.value.vapidSubject
         if (value !== null && typeof value !== 'string') {
@@ -1348,7 +1559,7 @@ async function handleMutation(
         return invalidField(
           response,
           method,
-          'localAccess, localBindHost, pairingBaseUrl, adapterRegistryUrl, or vapidSubject'
+          'localAccess, localBindHost, pairingBaseUrl, or vapidSubject'
         )
       }
 

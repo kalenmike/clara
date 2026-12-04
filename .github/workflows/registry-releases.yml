@@ -1,0 +1,114 @@
+name: registry-releases
+
+# Build the canonical signed registry from published releases and deploy it to
+# Cloudflare Pages. This workflow is serialized because the master index and
+# installer projection always describe one consistent set of releases.
+
+on:
+  workflow_dispatch:
+    inputs:
+      cli_tag:
+        description: 'Command release tag or latest'
+        required: false
+        type: string
+        default: latest
+      desktop_tag:
+        description: 'Desktop release tag or latest'
+        required: false
+        type: string
+        default: latest
+      adapter_tag:
+        description: 'Adapter release tag or latest'
+        required: false
+        type: string
+        default: latest
+  workflow_call:
+    inputs:
+      cli_tag:
+        description: 'Command release tag or latest'
+        required: false
+        type: string
+        default: latest
+      desktop_tag:
+        description: 'Desktop release tag or latest'
+        required: false
+        type: string
+        default: latest
+      adapter_tag:
+        description: 'Adapter release tag or latest'
+        required: false
+        type: string
+        default: latest
+    secrets:
+      CLARA_RELEASE_SIGNING_KEY:
+        required: true
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: registry-releases
+  cancel-in-progress: false
+
+jobs:
+  registry:
+    name: build and deploy
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.1.1
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the registry
+        env:
+          CLARA_RELEASE_SIGNING_KEY: ${{ secrets.CLARA_RELEASE_SIGNING_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          pnpm --filter @clara/registry-site exec tsx src/cli.ts build
+          --repo "${{ github.repository }}"
+          --cli-tag "${{ inputs.cli_tag }}"
+          --desktop-tag "${{ inputs.desktop_tag }}"
+          --adapter-tag "${{ inputs.adapter_tag }}"
+
+      - name: Check the registry
+        run: pnpm --filter @clara/registry-site check
+
+      - name: Upload the generated tree
+        uses: actions/upload-artifact@v6
+        with:
+          name: registry-site
+          if-no-files-found: error
+          path: apps/registry/dist
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/registry
+          command: pages deploy dist --project-name clara-registry
+
+      - name: Summary
+        run: |
+          {
+            echo "## Clara registry"
+            echo ""
+            echo "- Command: \`${{ inputs.cli_tag }}\`"
+            echo "- Desktop: \`${{ inputs.desktop_tag }}\`"
+            echo "- Adapters: \`${{ inputs.adapter_tag }}\`"
+            echo "- Source base: https://registry.clara.kalenmichael.com/v1"
+            echo "- Deployed: https://registry.clara.kalenmichael.com/"
+          } >> "$GITHUB_STEP_SUMMARY"

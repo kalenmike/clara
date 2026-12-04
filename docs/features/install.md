@@ -42,6 +42,15 @@ need a relay pairing: set **Web URL** in the hub panel for the deployment
 the browser must use a different relay endpoint than the hub. Pairing rules live
 in [connection.md](connection.md).
 
+### Command and package installs
+
+The packaged `clara` command, Clara Desktop, harness adapters, and themes install
+from registry sources rather than a web-app path. The hosted `official` source is
+the default; a local `dev` source is for development. See [registry.md](registry.md)
+for the source model and [registry behavior](registry.md) for the commands. The
+browser app update flow on this page is separate from `clara update` and adapter
+updates.
+
 ## Core business rules
 
 1. App documents come from the network first and fall back to the cached shell
@@ -135,6 +144,7 @@ in [connection.md](connection.md).
 - Route chunks: `apps/web/src/router.tsx` lazy-loads every screen; the build
   fails a chunk that carries harness SDK markers or exceeds the size budget.
 - Related: [capabilities](capabilities.md), [desktop](desktop.md),
-  [hub service](hub-service.md), [connection](connection.md).
+  [hub service](hub-service.md), [connection](connection.md),
+  [registry](registry.md).
 
 </details>

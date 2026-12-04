@@ -245,8 +245,9 @@ jobs:
     name: registry
     needs: [prepare, publish]
     if: ${{ !inputs.dry_run }}
-    uses: ./.github/workflows/release-registry.yml
+    uses: ./.github/workflows/registry-releases.yml
     with:
       cli_tag: latest
       desktop_tag: ${{ needs.prepare.outputs.tag }}
+      adapter_tag: latest
     secrets: inherit

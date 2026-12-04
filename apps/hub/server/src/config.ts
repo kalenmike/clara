@@ -1,6 +1,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import {
+  defaultRegistryConfig,
+  readRegistryConfig,
+  registrySources,
+  type RegistrySource,
+} from '@clara/registry'
 import type { LocalAccessMode } from '@clara/shared-types'
 import { bytesToBase64Url, randomBytes } from '@clara/crypto'
 import { isWildcardHost, localBindHosts as computeLocalBindHosts } from './runtime/addresses.ts'
@@ -22,7 +28,6 @@ export type ServerConfigSources = {
   relayRoom: ConfigSource
   agentToken: ConfigSource
   pairingBaseUrl: ConfigSource
-  adapterRegistryUrl: ConfigSource
 }
 
 export type ServerConfig = {
@@ -41,12 +46,18 @@ export type ServerConfig = {
   localCustomHost?: string
   relay?: RelayConfig
   pairingBaseUrl: string
-  /** Base URL for adapter registry manifests and install scripts. */
-  adapterRegistryUrl: string
   configDir: string
   configPath: string
   dataDir: string
   dbPath: string
+  /** `~/.config/clara/config.json`, shared with the CLI and registry tooling. */
+  registriesPath: string
+  /** Sources resolved at startup; the registry service reloads them on change. */
+  registries: RegistrySource[]
+  /** The last registry config read error, when the file is invalid. */
+  registryConfigError?: string
+  /** Hub-owned cache for verified registry documents. */
+  registryCacheDir: string
   sources: ServerConfigSources
 }
 
@@ -66,13 +77,13 @@ type ConfigFile = {
     agentToken?: string
   }
   pairingBaseUrl?: string
-  adapterRegistryUrl?: string
 }
 
 const DEFAULT_LOCAL_HOST = '127.0.0.1'
 const DEFAULT_LOCAL_PORT = 8788
 const DEFAULT_WEB_PORT = 8080
-export const DEFAULT_ADAPTER_REGISTRY_URL = 'https://clara.kalenmichael.com/adapters'
+
+const REGISTRY_CACHE_DIR = 'registry'
 
 const RELAY_TOKEN_MIN_LENGTH = 32
 const RELAY_TOKEN_MAX_LENGTH = 512
@@ -206,18 +217,8 @@ export function loadConfig(
       ? configuredPairingBaseUrl(filePairingBaseUrl, 'file', configPath)
       : defaultPairingBaseUrl()
 
-  const envAdapterRegistryUrl = readEnv('CLARA_ADAPTER_REGISTRY_URL')
-  const fileAdapterRegistryUrl = nonEmpty(file.adapterRegistryUrl)
-  const adapterRegistryUrlSource: ConfigSource = envAdapterRegistryUrl
-    ? 'env'
-    : fileAdapterRegistryUrl
-      ? 'file'
-      : 'default'
-  const adapterRegistryUrl = envAdapterRegistryUrl
-    ? configuredAdapterRegistryUrl(envAdapterRegistryUrl, 'env', configPath)
-    : fileAdapterRegistryUrl
-      ? configuredAdapterRegistryUrl(fileAdapterRegistryUrl, 'file', configPath)
-      : DEFAULT_ADAPTER_REGISTRY_URL
+  const registriesPath = join(configDir, 'config.json')
+  const registry = readServerRegistryConfig(registriesPath)
 
   const config: ServerConfig = {
     local: { host: localHost, bindHost: localBindHost, port: localPort },
@@ -226,11 +227,14 @@ export function loadConfig(
     ...(localCustomHost ? { localCustomHost } : {}),
     relay,
     pairingBaseUrl,
-    adapterRegistryUrl,
     configDir,
     configPath,
     dataDir,
     dbPath: resolveDatabasePath(dataDir),
+    registriesPath,
+    registries: registry.sources,
+    ...(registry.error ? { registryConfigError: registry.error } : {}),
+    registryCacheDir: resolveRegistryCacheDir(dataDir),
     sources: {
       localHost: localHostSource,
       localAccess: localAccessSource,
@@ -240,7 +244,6 @@ export function loadConfig(
       relayRoom: relay ? relayRoomSource : 'none',
       agentToken: relay ? agentTokenSource : 'none',
       pairingBaseUrl: pairingBaseUrlSource,
-      adapterRegistryUrl: adapterRegistryUrlSource,
     },
   }
 
@@ -277,23 +280,9 @@ function persistConfig(path: string, previous: ConfigFile, config: ServerConfig)
       : nonEmpty(previous.pairingBaseUrl)
   const pairingChanged =
     config.sources.pairingBaseUrl === 'file' && previous.pairingBaseUrl !== config.pairingBaseUrl
-  const storedAdapterRegistryUrl =
-    config.sources.adapterRegistryUrl === 'file'
-      ? config.adapterRegistryUrl
-      : nonEmpty(previous.adapterRegistryUrl)
-  const adapterRegistryChanged =
-    config.sources.adapterRegistryUrl === 'file' &&
-    previous.adapterRegistryUrl !== config.adapterRegistryUrl
   // Drop retired fields from older files when the config is rewritten.
   const retiredCleared = previous.opencode !== undefined || previous.psk !== undefined
-  if (
-    !relayChanged &&
-    !pairingChanged &&
-    !adapterRegistryChanged &&
-    !retiredCleared &&
-    existsSync(path)
-  )
-    return
+  if (!relayChanged && !pairingChanged && !retiredCleared && existsSync(path)) return
 
   // Rebuild the file without new credentials. Legacy plaintext tokens are kept
   // so an upgrade cannot lose them before the sealed relay store takes over;
@@ -302,9 +291,6 @@ function persistConfig(path: string, previous: ConfigFile, config: ServerConfig)
     ...(previous.local ? { local: previous.local } : {}),
   }
   if (storedPairingBaseUrl !== undefined) next.pairingBaseUrl = storedPairingBaseUrl
-  if (storedAdapterRegistryUrl !== undefined) {
-    next.adapterRegistryUrl = storedAdapterRegistryUrl
-  }
   if (storedRelayUrl !== undefined || storedRelayRoom !== undefined) {
     next.relay = {
       ...(storedRelayUrl !== undefined ? { url: storedRelayUrl } : {}),
@@ -370,23 +356,6 @@ export function savePairingBaseUrl(configPath: string, value: string | undefined
   writeConfigFile(configPath, next)
 }
 
-/**
- * Persist a panel-edited adapter registry URL. Clearing the value removes the
- * key so the next load falls back to the built-in default.
- */
-export function saveAdapterRegistryUrl(configPath: string, value: string | undefined): void {
-  const previous = readConfig(configPath)
-  const nextValue = value?.trim() ? normalizeAdapterRegistryUrl(value) : undefined
-  if (previous.adapterRegistryUrl === nextValue && previous.opencode === undefined) return
-
-  const next: ConfigFile = { ...previous }
-  delete next.opencode
-  delete next.psk
-  if (nextValue !== undefined) next.adapterRegistryUrl = nextValue
-  else delete next.adapterRegistryUrl
-  writeConfigFile(configPath, next)
-}
-
 export function localWebPort(env: NodeJS.ProcessEnv = process.env): number {
   const parsed = Number.parseInt(env.CLARA_WEB_PORT?.trim() ?? '', 10)
   return Number.isInteger(parsed) && parsed > 0 && parsed <= 65_535 ? parsed : DEFAULT_WEB_PORT
@@ -431,43 +400,6 @@ function configuredPairingBaseUrl(
   }
 }
 
-export function normalizeAdapterRegistryUrl(value: string): string {
-  const trimmed = value.trim()
-  if (!trimmed) throw new Error('The adapter registry URL is required')
-
-  let url: URL
-  try {
-    url = new URL(trimmed)
-  } catch {
-    throw new Error('The adapter registry URL must be a valid HTTP(S) URL')
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error('The adapter registry URL must start with http:// or https://')
-  }
-  if (url.username || url.password) {
-    throw new Error('The adapter registry URL must not contain credentials')
-  }
-  if (url.search || url.hash) {
-    throw new Error('The adapter registry URL must not contain a query or fragment')
-  }
-  return url.toString().replace(/\/+$/, '')
-}
-
-function configuredAdapterRegistryUrl(
-  value: string,
-  source: 'env' | 'file',
-  configPath: string
-): string {
-  try {
-    return normalizeAdapterRegistryUrl(value)
-  } catch (cause) {
-    const label = source === 'env' ? 'CLARA_ADAPTER_REGISTRY_URL' : configPath
-    throw new Error(`Invalid adapter registry URL in ${label}: ${errorMessage(cause)}`, {
-      cause,
-    })
-  }
-}
-
 function writeConfigFile(path: string, file: ConfigFile): void {
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
   writeFileSync(path, `${JSON.stringify(file, null, 2)}\n`, { mode: 0o600 })
@@ -495,6 +427,26 @@ function resolveDataDir(): string {
 
 function resolveDatabasePath(dataDir: string): string {
   return process.env.CLARA_DB_PATH?.trim() || join(dataDir, 'clara.db')
+}
+
+function resolveRegistryCacheDir(dataDir: string): string {
+  return process.env.CLARA_REGISTRY_CACHE_DIR?.trim() || join(dataDir, 'cache', REGISTRY_CACHE_DIR)
+}
+
+/**
+ * Read the shared registry config without making the hub unstartable. A broken
+ * file leaves the defaults in place and the panel reports the read error; the
+ * registry service retries on every change.
+ */
+function readServerRegistryConfig(path: string): { sources: RegistrySource[]; error?: string } {
+  try {
+    return { sources: registrySources(readRegistryConfig({ path })) }
+  } catch (cause) {
+    return {
+      sources: registrySources(defaultRegistryConfig()),
+      error: errorMessage(cause),
+    }
+  }
 }
 
 export function normalizeRelayUrl(value: string): string {

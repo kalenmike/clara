@@ -15,6 +15,10 @@ const WITH_VALUE = new Set([
   'channel',
   'target',
   'tail',
+  'registry',
+  'provider',
+  'section',
+  'priority',
 ])
 
 export function parseFlags(args: readonly string[]): Flags {

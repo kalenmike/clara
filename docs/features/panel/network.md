@@ -49,8 +49,10 @@ sync, local orchestration, and adapter setup.
    clients pull only when the server revision changes.
 9. **Orchestration** starts or stops a local service and reports local, Docker,
    external, or stopped state. External instances stay under their own management.
-10. **Adapter setup** sets the registry URL and allows install actions. The hub
-    reads the manifest and never runs the adapter; **Check registry** re-reads it.
+10. **Registry sources** manages the shared `config.json` (add, edit, check,
+    enable, disable, remove) with status, trust, signature, and priority badges.
+    **Adapter setup** is the separate install switch; the hub never runs an
+    adapter. See [registry](../registry.md).
 11. **Traffic** reports minute rates, two sparklines, totals, the
     local-versus-relay split, the peak minute, and errors. An amber **Spike**
     badge compares the last minute with the previous half hour.
@@ -142,9 +144,7 @@ sync, local orchestration, and adapter setup.
   `CLARA_AGENT_TOKEN`, `CLARA_PAIRING_BASE_URL`, `CLARA_VAPID_SUBJECT`, `CLARA_ACCESS_LIMITS`.
 - Settings files: `server.json` (Web URL and relay URL/room), `vapid.json`
   (VAPID contact), and encrypted `relay-credentials.json` (relay token).
-- Related: [index.md](index.md), [controls.md](controls.md),
-  [access.md](access.md), [hub-service.md](../hub-service.md),
-  [relay.md](../../architecture/relay.md), and
-  [overview.md](../../architecture/overview.md)
+- Related: [index.md](index.md), [controls.md](controls.md), [access.md](access.md),
+  [hub-service.md](../hub-service.md), [relay.md](../../architecture/relay.md), [overview.md](../../architecture/overview.md)
 
 </details>

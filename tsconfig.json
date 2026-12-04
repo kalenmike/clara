@@ -17,6 +17,9 @@
       "path": "./apps/web"
     },
     {
+      "path": "./apps/registry"
+    },
+    {
       "path": "./apps/desktop/host"
     },
     {
@@ -81,6 +84,9 @@
     },
     {
       "path": "./packages/theme"
+    },
+    {
+      "path": "./packages/registry"
     },
     {
       "path": "./packages/client/sdk"

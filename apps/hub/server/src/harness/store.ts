@@ -38,6 +38,9 @@ type ConnectionRow = {
   install_method: string | null
   adapter_version: string | null
   adapter_installed_at: number | null
+  adapter_registry_id: string | null
+  adapter_provider: string | null
+  adapter_source_url: string | null
   protocol_version: number | null
   harness_version: string | null
   capabilities_json: string | null
@@ -279,6 +282,9 @@ export class HarnessStore {
     info: {
       adapterVersion: string
       adapterInstalledAt?: number
+      adapterRegistryId?: string
+      adapterProvider?: string
+      adapterSourceUrl?: string
       protocolVersion: number
       harnessVersion?: string
       capabilities: Record<string, unknown>
@@ -286,7 +292,8 @@ export class HarnessStore {
   ): boolean {
     const row = this.db
       .prepare(
-        `SELECT adapter_version, adapter_installed_at, protocol_version,
+        `SELECT adapter_version, adapter_installed_at, adapter_registry_id,
+                adapter_provider, adapter_source_url, protocol_version,
                 harness_version, capabilities_json
            FROM harness_connections WHERE harness_id = ?`
       )
@@ -294,6 +301,9 @@ export class HarnessStore {
       | {
           adapter_version: string | null
           adapter_installed_at: number | null
+          adapter_registry_id: string | null
+          adapter_provider: string | null
+          adapter_source_url: string | null
           protocol_version: number | null
           harness_version: string | null
           capabilities_json: string | null
@@ -304,6 +314,9 @@ export class HarnessStore {
     if (
       row.adapter_version === info.adapterVersion &&
       row.adapter_installed_at === (info.adapterInstalledAt ?? null) &&
+      row.adapter_registry_id === (info.adapterRegistryId ?? null) &&
+      row.adapter_provider === (info.adapterProvider ?? null) &&
+      row.adapter_source_url === (info.adapterSourceUrl ?? null) &&
       row.protocol_version === info.protocolVersion &&
       row.harness_version === (info.harnessVersion ?? null) &&
       row.capabilities_json === capabilities
@@ -313,13 +326,18 @@ export class HarnessStore {
     this.db
       .prepare(
         `UPDATE harness_connections
-            SET adapter_version = ?, adapter_installed_at = ?, protocol_version = ?,
-                harness_version = ?, capabilities_json = ?, updated_at = ?
+            SET adapter_version = ?, adapter_installed_at = ?,
+                adapter_registry_id = ?, adapter_provider = ?, adapter_source_url = ?,
+                protocol_version = ?, harness_version = ?, capabilities_json = ?,
+                updated_at = ?
           WHERE harness_id = ?`
       )
       .run(
         info.adapterVersion,
         info.adapterInstalledAt ?? null,
+        info.adapterRegistryId ?? null,
+        info.adapterProvider ?? null,
+        info.adapterSourceUrl ?? null,
         info.protocolVersion,
         info.harnessVersion ?? null,
         capabilities,
@@ -546,6 +564,8 @@ export class HarnessStore {
             `UPDATE harness_connections
                 SET harness_id = ?, kind = ?, label = ?, transport = ?, online = 0,
                     adapter_version = ?, adapter_installed_at = NULL,
+                    adapter_registry_id = NULL, adapter_provider = NULL,
+                    adapter_source_url = NULL,
                     protocol_version = ?, harness_version = ?,
                     capabilities_json = ?, credential_id = ?, host_json = COALESCE(?, host_json),
                     install_method = COALESCE(?, install_method),
@@ -636,7 +656,8 @@ export class HarnessStore {
 
 const selectConnection = `
   SELECT c.id, c.harness_id, c.kind, c.label, c.transport, c.online,
-         c.adapter_version, c.adapter_installed_at, c.protocol_version,
+         c.adapter_version, c.adapter_installed_at, c.adapter_registry_id,
+         c.adapter_provider, c.adapter_source_url, c.protocol_version,
          c.harness_version, c.capabilities_json,
          c.host_json, c.install_method,
          c.last_test_at, c.last_test_ok, c.last_test_error,
@@ -662,6 +683,9 @@ function toConnection(row: ConnectionRow): HarnessConnection {
     ...(row.credential_fingerprint ? { fingerprint: row.credential_fingerprint } : {}),
     ...(row.adapter_version ? { adapterVersion: row.adapter_version } : {}),
     ...(row.adapter_installed_at !== null ? { adapterInstalledAt: row.adapter_installed_at } : {}),
+    ...(row.adapter_registry_id ? { adapterRegistryId: row.adapter_registry_id } : {}),
+    ...(row.adapter_provider ? { adapterProvider: row.adapter_provider } : {}),
+    ...(row.adapter_source_url ? { adapterSourceUrl: row.adapter_source_url } : {}),
     ...(row.protocol_version !== null ? { protocolVersion: row.protocol_version } : {}),
     ...(row.harness_version ? { harnessVersion: row.harness_version } : {}),
     capabilities: parseObject(row.capabilities_json),

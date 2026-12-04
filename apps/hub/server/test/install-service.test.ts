@@ -2,10 +2,11 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { describe, expect, it } from 'vitest'
 import type { ServerConfig } from '../src/config.ts'
-import { InstallRegistry } from '../src/panel/install-registry.ts'
+import type { RegistryService } from '../src/registry/registry-service.ts'
 import { InstallService } from '../src/panel/install-service.ts'
 
 const SHA = 'a'.repeat(64)
+const REGISTRY = 'https://registry.test/v1'
 
 function config(relay = true): ServerConfig {
   return {
@@ -20,11 +21,13 @@ function config(relay = true): ServerConfig {
         }
       : {}),
     pairingBaseUrl: 'https://clara.example',
-    adapterRegistryUrl: 'https://clara.example/adapters',
     configDir: join(tmpdir(), 'clara-install'),
     configPath: join(tmpdir(), 'clara-install', 'server.json'),
     dataDir: join(tmpdir(), 'clara-install'),
     dbPath: join(tmpdir(), 'clara-install', 'clara.db'),
+    registriesPath: join(tmpdir(), 'clara-install', 'config.json'),
+    registries: [],
+    registryCacheDir: join(tmpdir(), 'clara-install', 'cache', 'registry'),
     sources: {
       localHost: 'default',
       localBindHost: 'default',
@@ -33,32 +36,62 @@ function config(relay = true): ServerConfig {
       relayRoom: relay ? 'file' : 'none',
       agentToken: relay ? 'file' : 'none',
       pairingBaseUrl: 'default',
-      adapterRegistryUrl: 'file',
     },
   }
 }
 
 const manifest = {
-  schemaVersion: 1,
+  schemaVersion: 1 as const,
   harness: 'opencode',
   version: '0.1.0-dev+abc1234',
-  install: 'install.sh',
+  install: `${REGISTRY}/providers/clara/adapters/opencode/0.1.0/install.sh`,
   installSha256: SHA,
   artifacts: {
     'linux-x64': {
-      url: 'https://github.com/example/clara/releases/download/v0.1.0-dev+abc1234/adapter.tar.gz',
+      url: `${REGISTRY}/providers/clara/adapters/opencode/0.1.0/linux-x64`,
       sha256: SHA,
     },
   },
 }
 
-function registry(): InstallRegistry {
-  const fetchImpl = (async () =>
-    new Response(JSON.stringify(manifest), {
-      status: 200,
-      headers: { 'content-type': 'application/json' },
-    })) as typeof fetch
-  return new InstallRegistry({ config: config(), fetchImpl, kinds: ['opencode'] })
+function registry(overrides: Partial<RegistryService> = {}): RegistryService {
+  return {
+    adapterCatalog: async () => ({
+      provider: 'clara' as const,
+      checkedAt: new Date(0).toISOString(),
+      sources: [],
+      entries: [
+        {
+          kind: 'opencode',
+          ok: true,
+          checkedAt: new Date(0).toISOString(),
+          registryId: 'official',
+          provider: 'clara',
+          sourceUrl: REGISTRY,
+          priority: 100,
+          trusted: true,
+          signed: true,
+          stale: false,
+          manifestUrl: `${REGISTRY}/providers/clara/adapters/opencode/index.json`,
+          manifest,
+          candidates: [],
+          shadowed: [],
+          ignored: [],
+        },
+      ],
+    }),
+    resolveAdapter: async (kind: string, registryId?: string) => ({
+      kind,
+      registryId: registryId ?? 'official',
+      provider: 'clara',
+      sourceUrl: REGISTRY,
+      manifestUrl: `${REGISTRY}/providers/clara/adapters/${kind}/index.json`,
+      installUrl: manifest.install,
+      manifest,
+      candidate: {} as never,
+    }),
+    ...overrides,
+  } as unknown as RegistryService
 }
 
 function service(
@@ -85,27 +118,46 @@ describe('install service', () => {
     expect(disabled.registry.entries[0]?.ok).toBe(true)
   })
 
-  it('resolves a manifest and builds the one-line command', async () => {
+  it('resolves a chosen source manifest and builds the one-line command', async () => {
     const install = service()
-    const resolved = await install.manifest('opencode')
+    const resolved = await install.manifest('opencode', 'dev')
+    expect(resolved.registryId).toBe('dev')
     expect(resolved.manifest.version).toBe(manifest.version)
-    expect(install.command(resolved.manifest, 'clara-harness1_code')).toBe(
-      "curl -fsSL https://clara.example/adapters/opencode/install.sh | CLARA_ADAPTER_REGISTRY_URL='https://clara.example/adapters' sh -s -- --pair clara-harness1_code"
+    expect(install.command(resolved.manifest, 'clara-harness1_code', undefined, REGISTRY)).toBe(
+      `curl -fsSL ${manifest.install} | CLARA_ADAPTER_REGISTRY_URL='${REGISTRY}' sh -s -- --pair clara-harness1_code`
     )
-    expect(install.command(resolved.manifest, 'clara-harness1_code', 'http://127.0.0.1:4096')).toBe(
-      "curl -fsSL https://clara.example/adapters/opencode/install.sh | CLARA_ADAPTER_REGISTRY_URL='https://clara.example/adapters' sh -s -- --pair clara-harness1_code '--opencode-url' 'http://127.0.0.1:4096'"
+    expect(
+      install.command(resolved.manifest, 'clara-harness1_code', 'http://127.0.0.1:4096', REGISTRY)
+    ).toBe(
+      `curl -fsSL ${manifest.install} | CLARA_ADAPTER_REGISTRY_URL='${REGISTRY}' sh -s -- --pair clara-harness1_code '--opencode-url' 'http://127.0.0.1:4096'`
     )
     expect(install.deepLink('clara-harness1_code')).toBe('clara://adapter?code=clara-harness1_code')
   })
 
-  it('reports the installed adapter version next to the registry version', async () => {
+  it('reports the installed adapter version and provenance next to the registry version', async () => {
     const info = await service({
-      installedVersion: (kind) => (kind === 'opencode' ? '0.0.9' : undefined),
+      installedAdapter: (kind) =>
+        kind === 'opencode'
+          ? {
+              version: '0.0.9',
+              registryId: 'dev',
+              provider: 'clara',
+              sourceUrl: 'https://dev.test/v1',
+            }
+          : undefined,
     }).info()
     expect(info.registry.entries[0]?.installedVersion).toBe('0.0.9')
+    expect(info.registry.entries[0]?.installedRegistryId).toBe('dev')
+    expect(info.registry.entries[0]?.installedSourceUrl).toBe('https://dev.test/v1')
     expect(info.registry.entries[0]?.manifest?.version).toBe(manifest.version)
 
-    const offline = await service({ installedVersion: () => undefined }).info()
+    const fallback = await service({
+      installedAdapter: () => ({ version: '0.0.9' }),
+    }).info()
+    expect(fallback.registry.entries[0]?.installedRegistryId).toBe('official')
+    expect(fallback.registry.entries[0]?.installedProvider).toBe('clara')
+
+    const offline = await service({ installedAdapter: () => undefined }).info()
     expect(offline.registry.entries[0]?.installedVersion).toBeUndefined()
   })
 

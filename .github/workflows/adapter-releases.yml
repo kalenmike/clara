@@ -1,9 +1,8 @@
 name: adapter-releases
 
 # Build every supported adapter on its own OS runner and upload the archives to
-# a GitHub release. The publish job also writes the registry manifest and
-# install script as the `adapter-registry` workflow artifact; the web registry
-# is deployed manually from that artifact.
+# a GitHub release. After publishing, the workflow calls the registry workflow
+# so the canonical signed registry points at the new assets.
 #
 # Use the workflow_dispatch form to run a release. The workflow is deliberately
 # not tag-triggered so the hub-installers `v*` workflow stays independent.
@@ -151,7 +150,6 @@ jobs:
           CLARA_RELEASE_PUBLIC_KEY: ${{ needs.prepare.outputs.public_key }}
         run: >-
           node tools/adapters/build.mjs
-          --artifacts-only
           --no-adapter-build
           --kind "${{ needs.prepare.outputs.kinds }}"
           --targets "${{ matrix.targets }}"
@@ -173,43 +171,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11.1.1
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
       - uses: actions/download-artifact@v7
         with:
           pattern: adapter-*
           path: dist/adapters
           merge-multiple: true
-
-      - name: Generate registry files
-        run: >-
-          node tools/adapters/build.mjs
-          --skip-build
-          --no-adapter-build
-          --kind "${{ needs.prepare.outputs.kinds }}"
-          --targets all
-          --version "${{ needs.prepare.outputs.version }}"
-          --tag "${{ needs.prepare.outputs.tag }}"
-          --artifact-base "${{ needs.prepare.outputs.artifact_base }}"
-          --build dist/adapters
-          --out apps/web/public/adapters
-
-      # The web registry is deployed by the maintainer. This artifact contains
-      # apps/web/public/adapters/<harness>/manifest.json and the install script.
-      - uses: actions/upload-artifact@v6
-        with:
-          name: adapter-registry
-          if-no-files-found: error
-          path: apps/web/public/adapters/**
 
       - name: Create draft release
         if: ${{ !inputs.dry_run }}
@@ -224,7 +190,7 @@ jobs:
             gh release create "$tag" \
               --draft \
               --title "$tag" \
-              --notes "Clara adapter release ${{ needs.prepare.outputs.version }}. Adapter archives for every supported platform are attached. The web registry is published separately from the adapter-registry workflow artifact."
+              --notes "Clara adapter release ${{ needs.prepare.outputs.version }}. Adapter archives for every supported platform are attached. The signed registry is rebuilt and deployed after this release is published."
           fi
 
       - name: Upload adapter archives
@@ -253,10 +219,21 @@ jobs:
             echo ""
             echo "- Tag: \`${{ needs.prepare.outputs.tag }}\`"
             echo "- Artifact base: ${{ needs.prepare.outputs.artifact_base }}"
-            echo "- Registry artifact: \`adapter-registry\` (\`apps/web/public/adapters\`)"
             if [ "${{ inputs.dry_run }}" = "true" ]; then
               echo "- Dry run: no release assets were uploaded."
             else
               echo "- Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/${{ needs.prepare.outputs.tag }}"
+              echo "- Registry: rebuilt by the registry job below."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+  registry:
+    name: registry
+    needs: [prepare, publish]
+    if: ${{ !inputs.dry_run }}
+    uses: ./.github/workflows/registry-releases.yml
+    with:
+      cli_tag: latest
+      desktop_tag: latest
+      adapter_tag: ${{ needs.prepare.outputs.tag }}
+    secrets: inherit

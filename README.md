@@ -16,7 +16,7 @@ The included adapters target OpenCode 2.1.x, Claude Code 2.1.325, and Pi 1.5.x.
 ## Install
 
 ```bash
-curl -fsSL https://clara.kalenmichael.com/install | sh
+curl -fsSL https://registry.clara.kalenmichael.com/install | sh
 ```
 
 The installer detects your platform, verifies the signed release manifest and
@@ -25,13 +25,13 @@ Windows with a desktop session, it also installs Clara Desktop. Use
 `--no-desktop` for a terminal-only install:
 
 ```bash
-curl -fsSL https://clara.kalenmichael.com/install | sh -s -- --no-desktop
+curl -fsSL https://registry.clara.kalenmichael.com/install | sh -s -- --no-desktop
 ```
 
 On Windows, use PowerShell:
 
 ```powershell
-irm https://clara.kalenmichael.com/install.ps1 | iex
+irm https://registry.clara.kalenmichael.com/install.ps1 | iex
 ```
 
 See [Install the Clara command](tools/docs/guide/get-clara.md) for the Windows
@@ -75,11 +75,20 @@ Self-hosting details, relay setup, and headless installs are in the
 | `clara logs -f`                | Follow every service log                  |
 | `clara pair hub`               | Print a browser pairing code              |
 | `clara adapter install <kind>` | Install and pair a harness adapter        |
+| `clara install <package>`      | Install a package from a registry source  |
+| `clara registry list`          | Show the configured registry sources      |
 | `clara desktop install`        | Install or update Clara Desktop           |
 | `clara update`                 | Verify and install a newer signed release |
 
 `clara doctor` prints paths, versions, login service state, and the installed
 desktop version.
+
+Adapters, the desktop interface, and themes come from **registry sources**: the
+hosted `official` source, plus a local `dev` source for development. The CLI, hub,
+and panel share `~/.config/clara/config.json`. Use
+`clara install [<registry>/]<provider>/<section>/<product>[@<version>]` to resolve
+a package by coordinate, and `clara registry` to add or check a source. See the
+[registry guide](docs/features/registry.md).
 
 ## What Clara does
 

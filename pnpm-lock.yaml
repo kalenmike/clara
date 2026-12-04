@@ -182,6 +182,9 @@ importers:
       '@clara/lab-server':
         specifier: workspace:*
         version: link:../../packages/lab-server
+      '@clara/registry':
+        specifier: workspace:*
+        version: link:../../packages/registry
       '@clara/release':
         specifier: workspace:*
         version: link:../../packages/release
@@ -197,6 +200,9 @@ importers:
       '@clara/shared-types':
         specifier: workspace:*
         version: link:../../packages/contracts/shared-types
+      '@clara/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -333,6 +339,9 @@ importers:
       '@clara/harness-protocol':
         specifier: workspace:*
         version: link:../../../packages/contracts/harness-protocol
+      '@clara/registry':
+        specifier: workspace:*
+        version: link:../../../packages/registry
       '@clara/runtime-state':
         specifier: workspace:*
         version: link:../../../packages/runtime-state
@@ -406,6 +415,31 @@ importers:
       vitest:
         specifier: ^5.0.5
         version: 5.0.5(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  apps/registry:
+    dependencies:
+      '@clara/registry':
+        specifier: workspace:*
+        version: link:../../packages/registry
+      '@clara/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.0.5
+        version: 5.0.5(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      wrangler:
+        specifier: ^4.156.0
+        version: 4.156.0(@cloudflare/workers-types@5.20261031.1)(@types/node@24.19.2)
 
   apps/web:
     dependencies:
@@ -666,6 +700,9 @@ importers:
       '@clara/harness-protocol':
         specifier: workspace:*
         version: link:../../contracts/harness-protocol
+      '@clara/registry':
+        specifier: workspace:*
+        version: link:../../registry
       '@clara/release':
         specifier: workspace:*
         version: link:../../release
@@ -1087,6 +1124,18 @@ importers:
       '@clara/policy':
         specifier: workspace:*
         version: link:../orchestration/policy
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.0.5
+        version: 5.0.5(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/registry:
     devDependencies:
       '@types/node':
         specifier: ^24.19.2

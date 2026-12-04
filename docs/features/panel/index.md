@@ -75,10 +75,10 @@ first-run, headless, and emergency surface.
    key outside SQLite. Peek masks the rendered panel only, never the JSON.
 4. **Settings are durable, presentation is local.** Feature choices, the stopped
    flag, monitoring, orchestration, sync, adapter setup, users, and harness
-   connections live in SQLite and load before any transport. Web URL and relay
-   target live in `server.json`, the VAPID contact in `vapid.json`, and the relay
-   token in encrypted `relay-credentials.json`. Appearance and peek are
-   browser-local. A panel failure never stops the hub.
+   connections live in SQLite. Web URL and relay target live in `server.json`,
+   the VAPID contact in `vapid.json`, and the relay token in encrypted
+   `relay-credentials.json`; registry sources live in `~/.config/clara/config.json`
+   with the CLI. Appearance and peek are browser-local. A panel failure never stops the hub.
 5. **Guided setup is derived, and hosts differ.** Completion comes from the
    snapshot: a local path, or an online relay with an HTTPS Web URL; one paired
    harness; and one non-revoked device. Path, dismissal, completion, and
@@ -133,18 +133,16 @@ first-run, headless, and emergency surface.
   session `GET|POST|DELETE /panel/api/v1/session`; setup
   `POST /panel/api/v1/setup` with `username`, `password`, and an optional token.
 - Mutations `POST` features, agent stop, orchestration, monitoring, sync,
-  config, relay, relay room, and password. Device and harness routes are in
-  [access.md](access.md); transport and storage routes in
-  [network.md](network.md). Every mutation sends `x-clara-panel: 1`; JSON bodies
-  also send `content-type: application/json`. Bodies are capped at 8 KB, unknown
-  fields are rejected, and no CORS headers are sent.
+  config, relay, relay room, and password; registry sources use
+  `GET|POST /panel/api/v1/registries` and `GET|PATCH|DELETE .../:id`.
+  Device and harness routes are in [access.md](access.md); transport and storage
+  routes in [network.md](network.md). Every mutation sends `x-clara-panel: 1`;
+  JSON bodies also send `content-type: application/json`; bodies are capped at
+  8 KB, unknown fields are rejected, and no CORS headers are sent.
 - Bundled panel `/hub` renders `packages/panel`; `/v1/hub-panel` forwards typed
   panel API requests without adding a listener. Assets live in
   `apps/hub/server/dist/panel`.
-- Related: [controls.md](controls.md), [access.md](access.md),
-  [network.md](network.md), [hub-service.md](../hub-service.md),
-  [capabilities.md](../capabilities.md),
-  [overview.md](../../architecture/overview.md), and
-  [relay.md](../../architecture/relay.md)
+- Related: [controls.md](controls.md), [access.md](access.md), [network.md](network.md),
+  [hub-service.md](../hub-service.md), [capabilities.md](../capabilities.md), [overview.md](../../architecture/overview.md), [relay.md](../../architecture/relay.md)
 
 </details>

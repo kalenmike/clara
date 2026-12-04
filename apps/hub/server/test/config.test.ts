@@ -32,6 +32,7 @@ const ENV_KEYS = [
   'CLARA_AGENT_TOKEN',
   'CLARA_PAIRING_BASE_URL',
   'CLARA_WEB_PORT',
+  'CLARA_REGISTRY_CACHE_DIR',
   'XDG_CONFIG_HOME',
   'XDG_DATA_HOME',
   'XDG_STATE_HOME',
@@ -85,8 +86,19 @@ describe('loadConfig sources', () => {
     expect(config.sources.relayUrl).toBe('none')
     expect(config.sources.pairingBaseUrl).toBe('default')
     expect(config.pairingBaseUrl).toBe('http://127.0.0.1:8080')
+    expect(config.registriesPath).toBe(join(dir, 'config.json'))
+    expect(config.registries).toMatchObject([
+      {
+        id: 'official',
+        url: 'https://registry.clara.kalenmichael.com/v1',
+        priority: 100,
+        trusted: true,
+        enabled: true,
+      },
+    ])
     expect(config.dataDir).toBe(join(dataHome, 'clara'))
     expect(config.dbPath).toBe(join(dataHome, 'clara', 'clara.db'))
+    expect(config.registryCacheDir).toBe(join(dataHome, 'clara', 'cache', 'registry'))
   })
 
   it('honours XDG_CONFIG_HOME and XDG_DATA_HOME', () => {

@@ -486,15 +486,32 @@ function timeoutError(timeoutMs: number): Error {
 function adapterInfo(info: HarnessInfo): {
   adapterVersion: string
   adapterInstalledAt?: number
+  adapterRegistryId?: string
+  adapterProvider?: string
+  adapterSourceUrl?: string
   protocolVersion: number
   harnessVersion?: string
   capabilities: Record<string, unknown>
 } {
+  const adapter = info.adapter as HarnessInfo['adapter'] & {
+    registryId?: unknown
+    provider?: unknown
+    sourceUrl?: unknown
+  }
   const installedAt =
     typeof info.adapter.installedAt === 'string' ? Date.parse(info.adapter.installedAt) : NaN
   return {
     adapterVersion: info.adapter.version,
     ...(Number.isFinite(installedAt) ? { adapterInstalledAt: installedAt } : {}),
+    ...(typeof adapter.registryId === 'string' && adapter.registryId.trim()
+      ? { adapterRegistryId: adapter.registryId.trim() }
+      : {}),
+    ...(typeof adapter.provider === 'string' && adapter.provider.trim()
+      ? { adapterProvider: adapter.provider.trim() }
+      : {}),
+    ...(typeof adapter.sourceUrl === 'string' && adapter.sourceUrl.trim()
+      ? { adapterSourceUrl: adapter.sourceUrl.trim() }
+      : {}),
     protocolVersion: info.protocol,
     ...(info.harness.version ? { harnessVersion: info.harness.version } : {}),
     capabilities: info.capabilities,

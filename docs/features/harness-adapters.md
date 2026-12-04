@@ -60,10 +60,10 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    actions, while Claude Code and Pi report unsupported and Clara applies its
    own state. A harness bump changes only that adapter.
 7. Adapters are pulled, never shipped. The hub embeds no artifact and runs no
-   install script; it verifies the manifest and returns its digest and command.
-   Adapter setup stays off until enabled in **Network → Adapter setup**. A
-   connected adapter may be told to update, but it pulls and verifies the
-   release from its own recorded registry.
+   install script; it resolves the adapter's registry package, verifies the
+   manifest and hash chain, and returns its command and digest. Adapter setup
+   stays off until enabled in **Network → Adapter setup**. A connected adapter
+   pulls and verifies updates from the registry source it recorded at install.
 8. Pi runs the user's own `pi` binary over `pi --mode rpc`, never the SDK, so
    Clara follows its version, auth, `models.json`, extensions, skills, packages,
    MCP servers, and project-level trust. It has one built-in agent, no session move,
@@ -75,10 +75,10 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 10. The adapter reports its hostname, platform, architecture, container state,
     and install time; the hub keeps the latest report and install path so
     identical harness kinds stay distinguishable, refreshing it from `/info`.
-11. An adapter updates only itself: it pins its registry in `install.json`,
+11. An adapter updates only itself: it pins its registry source in `install.json`,
     verifies a newer artifact, and hands restart to a detached supervisor that
     restores the old version if the new one fails. For `-dev+<hash>` builds the
-    registry timestamp decides which release is newer, never the hash.
+    registry publish time decides which release is newer, never the hash.
 12. A standalone install writes the host record and launcher and can download the signed CLI.
 13. Clara Harness Protocol version 2 is current; version 1 is accepted through a one-release hub shim. Upgrade the hub and CLI first, then every adapter on every machine and container. A web-only update against adapters that still report protocol 1 is not a supported mix: the panel and web mark them **Outdated** until each adapter is upgraded, and the shim is removed in the next release. Re-pairing is not required for a protocol upgrade.
 
@@ -92,8 +92,9 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
   `harness_offline`, and the adapter reconnects with backoff; an install that
   leaves no authenticated process fails with its state and log.
 - **Harness access off** — cards show **Off**; the hub stops proxying until enabled.
-- **Adapter setup off or registry unreachable** — the panel cannot read the
-  manifest or issue a code and names the error; checkout commands still work.
+- **Adapter setup off or a source unreachable** — the panel cannot read the
+  manifest or issue a code and names the error. Turn on **Network → Adapter
+  setup**, check **Registry sources**, or use the checkout install path.
 - **Adapter behind the registry** — the paired-harness row offers **Update**;
   an adapter without recorded provenance or a failed update names a no-CLI
   repair command. The hub never downloads or runs the artifact. A container can
@@ -133,17 +134,17 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 <summary>Commands, data, and references</summary>
 
 - Config: `<config>/clara/adapters/<kind>/config.json`; data: `<data>/clara/adapters/<kind>/{identity.json,adapter.log,adapter.pid,state.json,update.json,update.log,runner-control.json}`. The device runner keeps `{machine.lock,workspaces.json,runner.pid,runner.log,disabled.json,hub.json,hub-manager.pid}` under `<data>/clara/runner-managed/`, with one heartbeat file per consumer under `consumers/<id>.json`; `hub.json` belongs to the hub consumer. `runner-control.json` holds `{ auto, workspaces }`. Old per-workspace `runner-*.pid` children are stopped on first start, and the legacy machine `state.json` seeds the adapter control and device-disabled list once. Claude keeps `catalog.json`; Pi keeps `prompt-ids.json`.
-- Commands: `clara-adapter-<kind> install --pair <code>` (plus `--no-service`), `runner status|start|stop [--workspace <path>]`, `upgrade [--check]`, and `clara <command…>`. For the adapter, `runner start` without a workspace enables automatic discovery, `runner start --workspace` adds an explicit entry and clears its device-disabled mark, `runner stop --workspace` makes that path stay stopped on the device, and `runner stop` without a workspace disables discovery and releases this adapter's consumers. Hub-facing: `clara adapter install|list|status|start|stop|logs|verify|upgrade|remove <kind>`. `clara adapter list` adds a **PROTOCOL** column from the adapter's recorded `state.json` and warns when an adapter reports a protocol below 2 or no protocol at all; `clara adapter upgrade <kind>` fixes it.
+- Commands: `clara-adapter-<kind> install --pair <code>` (plus `--no-service`), `runner status|start|stop [--workspace <path>]`, `upgrade [--check]`, and `clara <command…>`. For the adapter, `runner start` without a workspace enables automatic discovery, `runner start --workspace` adds an explicit entry and clears its device-disabled mark, `runner stop --workspace` makes that path stay stopped on the device, and `runner stop` without a workspace disables discovery and releases this adapter's consumers. Hub-facing: `clara install clara/adapters/<kind>`, `clara registry add|list|remove|check|enable|disable|set-priority`, `clara adapter install|list|status|start|stop|logs|verify|upgrade|remove <kind>`. `clara adapter list` adds a **PROTOCOL** column from the adapter's recorded `state.json` and warns when an adapter reports a protocol below 2 or no protocol at all; `clara adapter upgrade <kind>` fixes it.
   The panel update posts to `/harness/v1/maintenance/update`; the hidden
   `apply-update --plan <path>` supervisor performs the switch.
-- Registry: `<registry>/<kind>/manifest.json` and `v<version>-install.sh`;
-  `CLARA_ADAPTER_REGISTRY_URL` overrides. `pnpm adapters:build` and
-  `pnpm adapters:serve` provide a local registry. The panel waits for an
-  authenticated `state.json` before reporting success.
+- Registry: a source base (`…/v1`) resolves `provider/section/product`; adapters
+  publish `providers/clara/adapters/<kind>/<version>/install.sh`. Config is
+  `~/.config/clara/config.json`; `clara registry` manages sources.
+  `pnpm adapters:build` plus `pnpm registry:dev` serves a local `dev` source on
+  `127.0.0.1:8799`; see [registry](../architecture/registry.md).
 - Protocol frames, capabilities, and limits:
-  [harness-protocol.md](../architecture/harness-protocol.md). Identity:
-  [E2EE](../architecture/e2ee.md). Routing: [overview](../architecture/overview.md).
-  Client pairing: [connection.md](connection.md). Panel:
-  [panel/access.md](panel/access.md).
+  [harness-protocol.md](../architecture/harness-protocol.md); identity
+  [E2EE](../architecture/e2ee.md); routing [overview](../architecture/overview.md);
+  client pairing [connection.md](connection.md); panel [panel/access.md](panel/access.md).
 
 </details>

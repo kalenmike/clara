@@ -18,6 +18,10 @@ export type HarnessConnection = {
   fingerprint?: string
   adapterVersion?: string
   adapterInstalledAt?: number
+  /** Registry provenance the adapter reports, when it was recorded at install. */
+  adapterRegistryId?: string
+  adapterProvider?: string
+  adapterSourceUrl?: string
   protocolVersion?: number
   harnessVersion?: string
   capabilities: Record<string, unknown>

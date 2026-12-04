@@ -10,6 +10,7 @@ import {
   type PanelHarnessPairing,
   type PanelInstallDockerContainer,
   type PanelInstallInfo,
+  type PanelInstallRegistryCandidate,
   type PanelInstallSshHost,
   type PanelLocalAddress,
   type PanelSnapshot,
@@ -31,6 +32,8 @@ import { findFeature } from './feature-control.ts'
 import {
   createAdapterOffer,
   fetchInstallInfo,
+  installCandidate,
+  installCandidates,
   installManifest,
   registryCommand,
   registryError,
@@ -66,6 +69,8 @@ export type HarnessPairingFlow = {
   dockerError?: string
   installEnabled: boolean
   installAvailable: boolean
+  registryId?: string
+  registryCandidates: PanelInstallRegistryCandidate[]
   autoInstall: boolean
   canContinue: boolean
   canInstall: boolean
@@ -90,6 +95,7 @@ export type HarnessPairingFlow = {
   setMachine: (machine: HarnessMachine) => void
   setTarget: (target: HarnessTarget) => void
   setKind: (kind: string) => void
+  setRegistryId: (registryId: string) => void
   setConnectionMode: (mode: HarnessConnectionMode) => void
   setSshHost: (host: string) => void
   setSshHostname: (value: string) => void
@@ -142,6 +148,7 @@ export function useHarnessPairing({
   const [machine, setMachine] = useState<HarnessMachine>('remote')
   const [target, setTarget] = useState<HarnessTarget>(initialTarget)
   const [kind, setKind] = useState<string>(HARNESS_KINDS[0].kind)
+  const [registryId, setRegistryIdState] = useState<string>()
   const [connectionMode, setConnectionModeState] = useState<HarnessConnectionMode>(() =>
     defaultHarnessConnectionMode({
       machine: 'remote',
@@ -300,7 +307,23 @@ export function useHarnessPairing({
   const pairing = offer?.pairing
   const step: 1 | 2 = pairing ? 2 : 1
   const installAvailable = installEnabled && info?.available === true
-  const manifest = installManifest(info, kind)
+  const registryCandidates = installCandidates(info, kind)
+
+  useEffect(() => {
+    if (!open) return
+    const candidates = installCandidates(info, kind)
+    setRegistryIdState((current) => {
+      if (current && candidates.some((candidate) => candidate.registryId === current)) {
+        return current
+      }
+      return (
+        candidates.find((candidate) => candidate.selected)?.registryId ?? candidates[0]?.registryId
+      )
+    })
+  }, [info, kind, open])
+
+  const setRegistryId = (next: string) => setRegistryIdState(next)
+  const manifest = installManifest(info, kind, registryId)
   const transportUsable = directMode ? localUsable : relayUsable
   const directProtocolInvalid = directMode && directUrl.length > 0 && !/^ws:\/\//i.test(directUrl)
   const directLoopback =
@@ -514,10 +537,12 @@ export function useHarnessPairing({
     setPending('create')
     setError(undefined)
     try {
+      const selected = installCandidate(info, kind, registryId)
       const next = await createAdapterOffer({
         kind,
         method,
         transport,
+        ...(selected ? { registryId: selected.registryId } : {}),
         ...(directMode && directUrl ? { wsUrl: directUrl } : {}),
         ...(kind === 'opencode' && opencodeUrl.trim() ? { opencodeUrl: opencodeUrl.trim() } : {}),
       })
@@ -604,6 +629,8 @@ export function useHarnessPairing({
     ...(dockerError ? { dockerError } : {}),
     installEnabled,
     installAvailable,
+    ...(registryId ? { registryId } : {}),
+    registryCandidates,
     autoInstall,
     canContinue,
     canInstall,
@@ -631,6 +658,7 @@ export function useHarnessPairing({
     setMachine,
     setTarget,
     setKind,
+    setRegistryId,
     setConnectionMode,
     setSshHost,
     setSshHostname,

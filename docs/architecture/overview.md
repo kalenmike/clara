@@ -60,6 +60,10 @@ Other terms:
 - **Client** / **device** — the browser, installed PWA, or desktop app.
 - **Relay** — the Cloudflare Worker and Durable Object that forward encrypted
   frames from browsers and adapters.
+- **Registry source** — a base URL that serves a signed registry `v1` tree. The
+  built-in sources are `official` (hosted) and `dev` (local).
+- **Provider** — the publisher of registry packages. The only provider today is
+  `clara` (display name **Clara**); the core command is provider-less.
 
 Wire and configuration names keep the historical `agent` role: the relay
 authenticates the hub as `clara.role.agent` with `CLARA_AGENT_TOKEN`, frames use
@@ -108,6 +112,7 @@ browser-safe, so Clara uses the browser client from the same family.
 ```text
 apps/
   web/                 React SPA, deployed to Cloudflare Pages or the local stack
+  registry/            Static registry site that generates the signed v1 tree
   hub/
     server/            Node hub service, outbound relay client, local WS listener, /v1 API
     panel/             Loopback dashboard and admin controls served by the hub service
@@ -127,6 +132,7 @@ packages/
   preview/             Pipeline preview, diagnostics, and snapshot diff SDK
   ui/                  Shared web, panel, and lab component library
   theme/               Shared palette and type tokens
+  registry/            Registry config, schemas, verified client, and resolver
   crypto/              device-key derivation, AES-GCM envelopes, replay guard
 infra/
   relay/               Cloudflare Worker + RelayRoom Durable Object
@@ -165,6 +171,30 @@ WebSocket; local tools and the read-only MCP reach it over a bearer-token
 loopback listener. OpenAPI is at `/openapi.json` and Swagger UI at `/docs`. See
 [api.md](api.md), [relay.md](relay.md), [e2ee.md](e2ee.md), and
 [notifications.md](../features/notifications.md).
+
+## Registry
+
+The CLI, hub, and registry site share `@clara/registry` for config, schemas, the
+hash chain, the verified client, and resolution. A **registry source** is a base URL under `/v1`; the built-in sources are
+`official` (hosted at `https://registry.clara.kalenmichael.com/v1`) and `dev`
+(a local checkout build). Packages are grouped into `core`, `interfaces`,
+`adapters`, `plugins`, and `themes`, and every package is owned by the `clara`
+provider except the provider-less core command.
+
+```text
+~/.config/clara/config.json
+  └─ registries: official (always on), dev, or another trusted id
+       └─ RegistrySet ──▶ CLI install / hub panel / Settings theme gallery
+            ├─ master index → section → provider → package → version → artifact
+            └─ SHA-256 chain + detached Ed25519 signatures
+```
+
+The browser never contacts a registry directly. The hub loads every enabled
+source, isolates failures, verifies each document, and serves adapter manifests
+and theme files over `/v1`. The panel manages the same `config.json` that
+`clara registry` writes. Priority and trust decide which trusted source wins when
+two publish the same package; an untrusted source's `clara` packages are ignored.
+See [registry.md](registry.md) and [registry behavior](../features/registry.md).
 
 ## Connecting
 

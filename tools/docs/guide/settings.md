@@ -34,6 +34,14 @@ Choose **Light**, **Dark**, or **System** mode, then pick a palette: Default,
 Solarized, Tokyo Night, Gruvbox, Nord, Rose Pine, Catppuccin, or Clara. Every
 palette has light and dark variants.
 
+Choose **Browse themes** to open the registry gallery. It reads the verified
+themes your hub can serve, filters by source and provider, and previews the light
+and dark result. **Import theme** stores the theme on this device and selects it.
+A theme that a higher-priority source shadows is shown but cannot be imported, and
+an unsigned theme is marked because the hub verified its hash chain but not a
+signature. If the gallery is empty, add a registry source in the hub panel or
+import a file instead.
+
 To add your own, choose **Import theme**, then upload a theme file or paste its
 JSON. Clara checks the document, shows the problems it finds, and previews the
 light and dark result before you add it. Only the known color tokens are

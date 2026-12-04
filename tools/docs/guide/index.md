@@ -36,6 +36,7 @@ Someone gave you a Clara URL and a pairing code.
 You run a harness and want to reach it from your own devices.
 
 - [Harness adapters](harness-adapters.md) — pair an adapter with the hub.
+- [Registry sources](get-clara.md#registry-sources) — official and dev sources, installs, and themes.
 - [Self-hosting overview](self-hosting/index.md) — requirements and architecture.
 - [Install the Clara command](get-clara.md) — one signed command for the whole stack.
 - [Hub CLI](hub-cli.md) — run the hub and panel from a single executable.

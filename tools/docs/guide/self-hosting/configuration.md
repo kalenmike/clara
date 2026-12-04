@@ -81,18 +81,39 @@ and password stay in the adapter's own config on the harness machine.
 In a container, the adapter connects to `ws://server:8788/ws` on the `clara`
 network. `127.0.0.1` means the adapter container itself.
 
-## Adapter setup
+## Registry sources
 
-**Network → Adapter setup** sets the registry URL and turns SSH/Docker
-installs on or off. The registry publishes one manifest per harness at
-`<registry>/<harness>/manifest.json`; the default registry is
-`https://clara.kalenmichael.com/adapters`. The hub reads the manifest, verifies
-the install script, and runs it on the target. It never downloads the adapter
-itself, and the panel lets the target download the platform build.
+Adapters, the desktop interface, and themes come from **registry sources**. The
+CLI, hub, and panel share one file at `~/.config/clara/config.json` (or
+`$CLARA_CONFIG_DIR/config.json`), so `clara registry` and the panel's
+**Registry sources** card show the same list.
 
-`CLARA_ADAPTER_REGISTRY_URL` overrides the panel value. Installs are off by
-default and are available only when the panel is loopback-only. A
-remote-exposed panel uses the manual command instead.
+- **official** — the hosted source at
+  `https://registry.clara.kalenmichael.com/v1`. It is always present and cannot
+  be removed or disabled, though its priority and trust may change.
+- **dev** — an optional local source for development. Build and serve it from a
+  checkout with `pnpm adapters:build` and `pnpm registry:dev`, then add it:
+
+  ```bash
+  clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
+  ```
+
+  The dev source is partial and unsigned. Never deploy it or point a normal
+  install at it.
+
+Higher priority wins when two trusted sources publish the same package. An
+untrusted source cannot publish the `clara` provider, so its packages are
+ignored; a trusted source may shadow official. A source with a configured
+Ed25519 public key must carry valid signatures, and a source without one is
+reported as unsigned. See [Install the Clara command](../get-clara.md#registry-sources)
+for the commands.
+
+**Network → Adapter setup** is a separate switch that allows install actions.
+The hub reads each resolved adapter manifest and never runs the adapter.
+
+Do not set `CLARA_ADAPTER_REGISTRY_URL`; add a `dev` source with
+`clara registry add` instead. The adapter installer records the resolved source
+internally so updates can find it again.
 
 ## Set the Web URL
 
@@ -190,6 +211,7 @@ panel has saved it, so startup warns instead of blocking.
 - The hub database (`CLARA_DB_PATH` or `clara.db`).
 - `secrets.key` (or `CLARA_SECRET_KEY`).
 - `server.json` and `vapid.json`.
+- `config.json` (registry sources).
 - `relay-credentials.json` when the relay is configured in the panel.
 - `subscriptions.json`.
 

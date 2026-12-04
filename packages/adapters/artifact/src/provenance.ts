@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 
-/** The public adapter registry. Adapters use it when no override is recorded. */
-export const DEFAULT_ADAPTER_REGISTRY_URL = 'https://clara.kalenmichael.com/adapters'
+/** The public registry base. Adapters use it when no source is recorded. */
+export const DEFAULT_ADAPTER_REGISTRY_URL = 'https://registry.clara.kalenmichael.com/v1'
 
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/
 const KIND = /^[a-z0-9][a-z0-9_-]{0,31}$/
@@ -24,6 +24,10 @@ export type AdapterInstallProvenance = {
   source: 'registry' | 'local'
   /** Present for registry installs. */
   registryUrl?: string
+  /** The configured source id, provider, and section that supplied the build. */
+  registryId?: string
+  provider?: string
+  section?: string
   artifactUrl?: string
   artifactSha256?: string
   /** Install flags replayed by a reinstall or self-update. */
@@ -55,6 +59,9 @@ export function readAdapterProvenance(root: string): AdapterInstallProvenance | 
     }
     const registryUrl = optionalText(value.registryUrl)
     if (value.source === 'registry' && !registryUrl) return undefined
+    const registryId = optionalText(value.registryId)
+    const provider = optionalText(value.provider)
+    const section = optionalText(value.section)
     const artifactUrl = optionalText(value.artifactUrl)
     const artifactSha256 =
       typeof value.artifactSha256 === 'string' && SHA256.test(value.artifactSha256)
@@ -70,6 +77,9 @@ export function readAdapterProvenance(root: string): AdapterInstallProvenance | 
       platform: value.platform,
       source: value.source,
       ...(registryUrl ? { registryUrl } : {}),
+      ...(registryId ? { registryId } : {}),
+      ...(provider ? { provider } : {}),
+      ...(section ? { section } : {}),
       ...(artifactUrl ? { artifactUrl } : {}),
       ...(artifactSha256 ? { artifactSha256 } : {}),
       ...(installArgs && installArgs.length > 0 ? { installArgs } : {}),
