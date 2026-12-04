@@ -14,9 +14,8 @@ what is it planning?" on every session, including a draft.
    you used last.
 2. On wide screens the panel docks on the right; drag its left edge to resize, or
    double-click the handle to reset. On narrow screens it opens as a sheet.
-3. **Info** shows context usage, cost, token totals, message counts, timing, the
-   model's limits, and the harness's label, kind, and host details, and keeps
-   updating as usage events arrive.
+3. **Info** shows context usage, cost, token totals, message counts, timing, model
+   limits, harness label, kind, and host details, and live usage updates.
 4. Read the **Plan** dock on every tab: the agent's checklist and progress, or a
    **Request Plan** button when no list exists. A long list scrolls inside it.
 5. Press **Request Plan**, or **Request Update** when a list exists, to steer the
@@ -41,9 +40,6 @@ what is it planning?" on every session, including a draft.
    tokens plus cache reads and writes, against the model's context limit and
    clamped to 100. Totals prefer live usage events, then the session record. Counts
    cover the full context, and synthetic messages count under **from automation**.
-   The harness section reads the session's workspace and falls back to the paired
-   harness, showing the label, human-readable kind, and any known hostname,
-   platform, architecture, container runtime, or install method.
 3. **Cost follows the Cost display setting.** **Actual** shows the reported
    amount; **estimated** multiplies input, output, reasoning (at the output rate),
    cache-read, and cache-write tokens by the model's price tier, marks the value
@@ -141,8 +137,7 @@ what is it planning?" on every session, including a draft.
   `src/features/chat/plan-request.ts`
 - Info: `src/components/layout/session-info-panel.tsx`, `client.session.get`,
   `client.session.context`, `client.model.list({ harnessID })`,
-  `client.harness.list`, `src/features/cost/*` (`clara.costDisplay`),
-  `session.usage.updated`
+  `client.harness.list`, `src/features/cost/*`, `session.usage.updated`
 - Git: `src/components/layout/git-panel.tsx`; `src/features/git/use-git.ts`;
   `client.vcs.get/base/status/diff`, `client.worktree.list/refresh`,
   `client.git.log` over `GET /v1/git/log` (`apps/hub/server/src/api/git.ts`)
