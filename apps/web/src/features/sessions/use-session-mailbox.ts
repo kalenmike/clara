@@ -36,6 +36,9 @@ export function useSessionMailboxSignals(sessions: ClaraSession[]) {
         })
       ),
       pending: results.some((result) => result.isPending),
+      pendingIDs: new Set(
+        sessions.flatMap((session, index) => (results[index]?.isPending ? [session.id] : []))
+      ),
     }),
   })
 }
