@@ -32,7 +32,8 @@ export function usePendingPermissions(
  * list must not miss an approval that is waiting on another harness.
  */
 export function useWorkspacePendingPermissions(
-  workspaces: readonly ClaraProjectWorkspace[] | undefined
+  workspaces: readonly ClaraProjectWorkspace[] | undefined,
+  options?: { refetchInterval?: number | false }
 ) {
   const { client } = useClaraConnection()
   const targets = useMemo(() => {
@@ -55,7 +56,7 @@ export function useWorkspacePendingPermissions(
       queryFn: () => client!.permission.request.list({ location: { directory }, harnessID }),
       enabled: Boolean(client),
       select: (result: ClaraPermissionRequestListOutput) => result.data,
-      refetchInterval: 15_000,
+      refetchInterval: options?.refetchInterval ?? 15_000,
     })),
     combine: (
       results: ReadonlyArray<{ data?: readonly ClaraPermissionRequest[]; isPending: boolean }>

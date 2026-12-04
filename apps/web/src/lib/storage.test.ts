@@ -6,10 +6,33 @@ import {
   COMPOSER_HEIGHT_MAX,
   COMPOSER_HEIGHT_MIN,
   COMPOSER_HEIGHT_MIN_COMPACT,
+  normalizeActiveProjectIDs,
 } from './storage'
 
 const DESKTOP_WIDTH = 1200
 const COMPACT_WIDTH = 500
+
+describe('active project normalization', () => {
+  it('drops empty and repeated IDs', () => {
+    expect(normalizeActiveProjectIDs(['a', '', 'a', 'b', 3, null])).toEqual(['a', 'b'])
+  })
+
+  it('keeps at most five projects', () => {
+    expect(normalizeActiveProjectIDs(['a', 'b', 'c', 'd', 'e', 'f'])).toEqual([
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+    ])
+  })
+
+  it('treats a missing or malformed value as empty', () => {
+    expect(normalizeActiveProjectIDs(undefined)).toEqual([])
+    expect(normalizeActiveProjectIDs('a')).toEqual([])
+    expect(normalizeActiveProjectIDs({ id: 'a' })).toEqual([])
+  })
+})
 
 describe('composer height clamping', () => {
   it('starts at the three-line minimum', () => {
