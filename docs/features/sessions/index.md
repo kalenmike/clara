@@ -106,8 +106,8 @@ walks a person through what needs them. A session is a **Brief** by default.
   starting a new session, or opening Settings stays put.
 - **Inbox still loading on activation** — Clara waits for sessions and mailbox
   signals, then jumps once; navigating first cancels the jump.
-- **Inbox request fails** — the current view stays and the switch keeps its saved
-  state.
+- **Agent catalog still loading** — the list waits for each child's harness catalog so a delegated run never appears first; a failed catalog keeps real child sessions visible.
+- **Inbox request fails** — the current view stays and the switch keeps its saved state.
 - **Refresh fails** — the last list stays visible with a compact notice; the full
   retry state appears only when nothing is cached.
 - **Custom wording is blank** — Clara keeps the current or default noun instead
