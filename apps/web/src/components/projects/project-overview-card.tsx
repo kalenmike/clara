@@ -1,13 +1,13 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeft, FolderPlus, Loader2, RefreshCw, Trash2 } from 'lucide-react'
+import { ArrowLeft, FolderPlus, Loader2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ClaraProject, ClaraProjectWorkspace } from '@clara/api-contract'
-import { harnessHostSummary } from '@clara/shared-types'
 import { AddWorkspaceDialog } from '@/components/projects/add-workspace-dialog'
 import { ProjectActionsMenu } from '@/components/projects/project-actions'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
 import { ProjectSettingsFields } from '@/components/projects/project-settings-fields'
+import { WorkspaceRow } from '@/components/projects/workspace-row'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
@@ -23,10 +23,10 @@ import { Separator } from '@clara/ui/components/separator'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { projectLabel, projectWorkspaceSummary } from '@/features/projects/project-list'
 import { describePartialHarnesses, type ProjectStats } from '@/features/projects/project-stats'
+import { uniqueWorkspaceDirectories } from '@/features/projects/project-workspaces'
 import { useRemoveProjectWorkspace, useSyncProject } from '@/features/projects/use-projects'
 import { formatCount } from '@/lib/format'
 import { SETTINGS_PROJECTS_PATH } from '@/lib/routes'
-import { cn } from '@clara/ui/lib/utils'
 
 export function ProjectOverviewCard({
   project,
@@ -46,6 +46,10 @@ export function ProjectOverviewCard({
   const pending = sync.isPending || removeWorkspace.isPending
   const label = projectLabel(project)
   const archived = project.time.archived !== undefined
+  const workspaceDirectories = useMemo(
+    () => uniqueWorkspaceDirectories(project.workspaces, null, { includeUnlinked: true }),
+    [project.workspaces]
+  )
 
   const confirmRemove = () => {
     if (!removing) return
@@ -122,7 +126,7 @@ export function ProjectOverviewCard({
               <div>
                 <p className="text-sm font-medium">Workspaces</p>
                 <p className="text-xs text-muted-foreground">
-                  Each workspace is a directory on one harness.
+                  Each workspace is a directory on one or more harnesses.
                 </p>
               </div>
               <div className="flex items-center gap-1">
@@ -162,12 +166,12 @@ export function ProjectOverviewCard({
               </div>
             ) : (
               <div className="space-y-2">
-                {project.workspaces.map((workspace) => (
+                {workspaceDirectories.map((directory) => (
                   <WorkspaceRow
-                    key={workspace.id}
-                    workspace={workspace}
+                    key={directory.key}
+                    directory={directory}
                     disabled={pending}
-                    onRemove={() => setRemoving(workspace)}
+                    onRemove={setRemoving}
                   />
                 ))}
               </div>
@@ -190,8 +194,9 @@ export function ProjectOverviewCard({
           <DialogHeader>
             <DialogTitle>Remove this workspace?</DialogTitle>
             <DialogDescription>
-              {removing?.directory} is removed from this Clara project. The harness project and its
-              sessions stay untouched.
+              {removing?.canonical ?? removing?.directory} on{' '}
+              {removing?.harnessLabel || removing?.harnessKind || 'its harness'} is removed from
+              this Clara project. The harness project and its sessions stay untouched.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -214,62 +219,5 @@ export function ProjectOverviewCard({
         </DialogContent>
       </Dialog>
     </>
-  )
-}
-
-function WorkspaceRow({
-  workspace,
-  disabled,
-  onRemove,
-}: {
-  workspace: ClaraProjectWorkspace
-  disabled: boolean
-  onRemove: () => void
-}) {
-  const host = harnessHostSummary(workspace.harnessHost)
-  return (
-    <div className="flex items-start gap-2 rounded-lg border px-3 py-2">
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="secondary" className="text-[10px]">
-            {workspace.harnessLabel || workspace.harnessKind || 'Harness'}
-          </Badge>
-          {host && <span className="truncate text-[10px] text-muted-foreground">{host}</span>}
-          <Badge
-            variant={workspace.online ? 'outline' : 'secondary'}
-            className={cn('text-[10px]', !workspace.online && 'text-muted-foreground')}
-          >
-            {workspace.online ? 'online' : 'offline'}
-          </Badge>
-          {!workspace.linked && (
-            <Badge variant="secondary" className="text-[10px]">
-              unresolved
-            </Badge>
-          )}
-        </div>
-        <p
-          className="truncate font-mono text-[11px]"
-          title={workspace.canonical ?? workspace.directory}
-        >
-          {workspace.canonical ?? workspace.directory}
-        </p>
-        {workspace.label && (
-          <p className="truncate text-[11px] text-muted-foreground">{workspace.label}</p>
-        )}
-      </div>
-      <div className="flex shrink-0 items-center gap-1">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-8 text-muted-foreground hover:text-destructive"
-          disabled={disabled}
-          onClick={onRemove}
-          aria-label="Remove workspace"
-          title="Remove workspace from Clara"
-        >
-          <Trash2 className="size-3.5" />
-        </Button>
-      </div>
-    </div>
   )
 }
