@@ -2,26 +2,16 @@ import { cn } from '@clara/ui/lib/utils'
 import { useClaraConnection, useClaraEvents } from '@clara/sdk-react'
 
 /**
- * Compact live-stream indicator for the app header. A healthy stream is a single
- * emerald dot; a dropped one becomes a Retry button so recovery is one tap away
- * from any surface.
+ * Stream-health control for the app header. A healthy stream renders nothing, so
+ * the chrome assumes the normal case; a stream that is still opening, has
+ * dropped, or is offline becomes a Retry button so recovery is one tap away from
+ * any surface.
  */
 export function ConnectionHealth({ className }: { className?: string }) {
   const { reconnect, reconnecting } = useClaraConnection()
   const { state } = useClaraEvents()
 
-  if (state === 'live') {
-    return (
-      <span
-        role="status"
-        title="Connected"
-        aria-label="Connected"
-        className={cn('flex size-6 shrink-0 items-center justify-center', className)}
-      >
-        <span aria-hidden="true" className="size-2 rounded-full bg-emerald-500" />
-      </span>
-    )
-  }
+  if (state === 'live') return null
 
   const pending = reconnecting || state === 'connecting'
   const label = pending ? 'Reconnecting' : 'Retry'
