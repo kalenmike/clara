@@ -77,7 +77,7 @@ walks a person through what needs them. A session is a **Brief** by default.
    run, red marks a failed latest run, blue a finished Plan awaiting Steer or
    Build, amber an idle reply, green a live run, and grey quiet or snoozed work.
    Filled means unread and a hollow ring means seen, for every state; blocked and
-   running marks also pulse. The line below the title shows only the update time.
+   running marks also pulse. The subtitle adds the last directory when the project has several.
    Hovering on a pointer device previews harness, provider, model, agent or
    variant, branch, worktree folder, cost, and an archive or reopen shortcut.
 9. In Clara Desktop, right-clicking a row opens Clara's own menu: **Mark as
