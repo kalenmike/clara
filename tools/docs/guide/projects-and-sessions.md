@@ -104,6 +104,12 @@ hides its count.
 Each row ends its title line with one status mark that says why it needs you, or
 why it is quiet; [Concepts](concepts.md) explains the colors.
 
+Below the title, a row shows when it last changed. When the project has more than
+one directory, the row also shows which directory the session last used, such as
+`doggyfood · this minute`. The directory name is the workspace label when one is
+set, otherwise the folder name. Drafts and sessions whose directory is not known
+yet keep just the time.
+
 Delegated sub-agent runs do not appear as separate mailbox rows. Open the thread
 that started them to see its **Sub-agents** dock in the right panel.
 
