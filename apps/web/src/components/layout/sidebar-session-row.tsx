@@ -18,6 +18,7 @@ export function SidebarSessionRow({
   selected,
   bulkSelected,
   status,
+  subagentsRunning,
   unread,
   canMarkUnread,
   onSelect,
@@ -38,6 +39,7 @@ export function SidebarSessionRow({
   selected: boolean
   bulkSelected: boolean
   status: SessionStatusKind
+  subagentsRunning?: boolean
   unread: boolean
   canMarkUnread: boolean
   onSelect: () => void
@@ -99,7 +101,12 @@ export function SidebarSessionRow({
           <span className="min-w-0 flex-1 truncate text-sm font-medium md:text-xs">
             {session.title || `Untitled ${lowerSingular}`}
           </span>
-          <SessionStatusIcon status={status} unread={unread} size="sm" />
+          <SessionStatusIcon
+            status={status}
+            unread={unread}
+            size="sm"
+            subagentsRunning={subagentsRunning}
+          />
         </span>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground md:text-[10px]">
           {directoryLabel && (

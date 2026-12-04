@@ -50,9 +50,10 @@ A violet pulsing mark means a run is blocked on an approval or question, and a
 green pulsing mark means it is running. Red marks a failed run, blue a finished
 Plan waiting for **Steer** or **Build**, amber a reply to review, and grey a quiet
 session, including snoozed ones. A filled mark is unread and a hollow ring is
-already seen, for every state. In Clara Desktop, right-click a read Inbox or
-Outbox row and choose **Mark as unread** to fill its mark again until you open the
-session.
+already seen, for every state. An Inbox row keeps its own hue and pulses while
+its delegated sub-agents are still running. In Clara Desktop, right-click a read
+Inbox or Outbox row and choose **Mark as unread** to fill its mark again until
+you open the session.
 
 On a computer, hover a row to preview the harness, provider, model, agent or
 variant, current branch, working folder, and cost. The preview also carries an
