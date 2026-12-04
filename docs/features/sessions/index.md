@@ -25,8 +25,8 @@ walks a person through what needs them. A session is a **Brief** by default.
 
 1. After connecting, Clara opens the start view with the last project, or the first when none has been used.
 2. The project icon beside the search box opens a five-project multi-select.
-   The sidebar's Projects section lists them with the open project highlighted
-   and the others marked. Choosing one opens its start view.
+   The sidebar's Projects section lists them with the open project highlighted and the others marked; a header collapses it with more than one, while a single project shows without the header.
+   Choosing one opens its start view.
 3. Choosing a project loads five sections. Inbox is always expanded; the other
    four collapse. Empty Drafts, Snoozed, and Archived stay hidden; Outbox always shows.
 4. The person reads Inbox for work that needs them, Outbox for work an agent
@@ -51,7 +51,7 @@ walks a person through what needs them. A session is a **Brief** by default.
    live run state. Once a session is idle, the latest message author decides;
    internal messages such as `idle`, `system`, and model switches are ignored. A
    follow-up queued while a run is active is a pending Inbox item. An unread Inbox
-   reply fills its status dot and names it unread until the session is opened.
+   or Outbox turn fills its dot and is named unread until the session is opened.
 3. **Drafts** holds sessions with no projected user or assistant message that are
    not running, including sessions whose first message was saved with the
    harness's no-reply mode. A saved draft is shown in the chat and can be
@@ -76,15 +76,15 @@ walks a person through what needs them. A session is a **Brief** by default.
 8. Every row ends its title line with one status mark. Violet pulses for a blocked
    run, red marks a failed latest run, blue a finished Plan awaiting Steer or
    Build, amber an idle reply, green a live run, and grey quiet or snoozed work.
-   A filled dot is unread and a hollow ring is seen; live and blocked sessions
-   always stay filled. Composer tabs reuse the same colors at a larger size.
+   Filled means unread and a hollow ring means seen, for every state; blocked and
+   running marks also pulse. Composer tabs reuse the same colors one step
+   smaller.
 9. In Clara Desktop, right-clicking a row opens Clara's own menu: **Mark as
-   unread** on a read Inbox row that is not open, **Snooze** (or **Remove from
-   Snoozed**), **Archive** (or **Reopen** on an archived row), and **Delete**.
-   A manual mark fills the status dot until the session is opened. With more than
-   one row selected, the menu offers **Snooze N**, **Archive N**, and **Delete N**, each after confirmation.
-   Delete uses the same confirmation dialog as multi-session delete. A browser
-   keeps the native link menu.
+   unread** on a read Inbox or Outbox row that is not open, **Snooze** (or
+   **Remove from Snoozed**), **Archive** (or **Reopen** on an archived row), and
+   **Delete**. A manual mark fills the status mark until the session is opened;
+   a multi-row menu offers **Snooze N**, **Archive N**, and **Delete N** after
+   confirmation, and a browser keeps the native link menu.
 10. The sidebar keeps at most five projects and always includes the open one; a
     full list drops the oldest other choice. Inactive projects show attention
     and running marks from their newest sessions.
