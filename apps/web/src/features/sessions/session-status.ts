@@ -1,30 +1,27 @@
 import { ATTENTION_LABELS, type AttentionKind } from '@/features/notifications/attention'
 
 /** Every mark a session row or composer tab can show. */
-export type SessionStatusKind =
-  'snoozed' | 'question' | 'active' | 'error' | 'plan' | 'review' | 'idle'
+export type SessionStatusKind = 'question' | 'error' | 'plan' | 'review' | 'active' | 'idle'
 
 export const SESSION_STATUS_LABELS: Record<SessionStatusKind, string> = {
-  snoozed: 'Snoozed',
   question: ATTENTION_LABELS.question,
-  active: 'Running',
   error: ATTENTION_LABELS.error,
   plan: ATTENTION_LABELS.plan,
   review: ATTENTION_LABELS.review,
+  active: 'Running',
   idle: 'Idle',
 }
 
 /**
- * Pick the single mark a session shows. A snooze hides everything else, a
- * waiting question beats a running turn, a running turn beats every finished
- * state, and an idle session falls back to its review mark or a plain dot.
+ * Pick the single mark a session shows. A waiting question beats a running
+ * turn, a running turn beats every finished state, and a session with nothing
+ * to report falls back to a quiet dot. Snoozed sessions are parked by their
+ * section, so they read as quiet too.
  */
 export function resolveSessionStatus(input: {
-  snoozed: boolean
   active: boolean
   attention: AttentionKind | null
 }): SessionStatusKind {
-  if (input.snoozed) return 'snoozed'
   if (input.attention === 'question') return 'question'
   if (input.active) return 'active'
   if (input.attention) return input.attention
