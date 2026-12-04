@@ -89,7 +89,12 @@ import { useVerbosity } from '@/features/chat/use-verbosity'
 import { useCollapsedMessages } from '@/hooks/use-collapsed-messages'
 import { useKeybinds } from '@/hooks/use-keybinds'
 import { useMediaQuery } from '@/hooks/use-media-query'
-import { CHAT_PATH, SETTINGS_PROJECTS_PATH, settingsProjectPath } from '@/lib/routes'
+import {
+  CHAT_PATH,
+  projectHomeOrChatPath,
+  SETTINGS_PROJECTS_PATH,
+  settingsProjectPath,
+} from '@/lib/routes'
 import {
   readDraft,
   readLastWorkspace,
@@ -490,8 +495,8 @@ function ChatPageContent() {
       inboxMonitor.advance(sessionId)
       return
     }
-    navigate('/')
-  }, [inboxMonitor, navigate, sessionId])
+    navigate(projectHomeOrChatPath(projectId))
+  }, [inboxMonitor, navigate, projectId, sessionId])
 
   /** After a stop, offer the prompt that started the run for correction. */
   const handleStopped = useCallback(() => {
@@ -705,7 +710,7 @@ function ChatPageContent() {
                 onToggleInfo={togglePanel}
                 onFork={handleForkSession}
                 forkPending={forkPending}
-                onDeleted={() => navigate(CHAT_PATH)}
+                onDeleted={() => navigate(projectHomeOrChatPath(projectId ?? session?.projectID))}
                 allCollapsed={allCollapsed}
                 canToggleAll={canToggleAll}
                 onToggleAll={toggleAll}
