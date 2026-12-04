@@ -5,6 +5,7 @@ import {
   listDirectory,
   numberQuery,
   readTextFile,
+  type AdapterInfo,
 } from '@clara/adapter-runtime'
 import type {
   FileFindInput,
@@ -37,11 +38,7 @@ import { retractMessage } from './retract.ts'
 
 export type AdapterContext = {
   opencode: OpenCodeGateway
-  info: {
-    adapter: { name: string; version: string }
-    harness: { kind: string; version?: string }
-    capabilities: Record<string, unknown>
-  }
+  info: AdapterInfo
 }
 
 type LocationInput = { location?: { directory?: string } }
@@ -54,7 +51,7 @@ export function createAdapterApp(context: AdapterContext): Hono {
 
   app.get('/harness/v1/info', (c) =>
     c.json({
-      protocol: 1,
+      protocol: context.info.protocol,
       adapter: context.info.adapter,
       harness: context.info.harness,
       capabilities: context.info.capabilities,

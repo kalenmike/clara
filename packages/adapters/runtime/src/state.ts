@@ -17,7 +17,13 @@ export function readState(path: string): AdapterLiveState | undefined {
     ) {
       return undefined
     }
-    return { ...(value as AdapterLiveState), harness }
+    const protocolVersion =
+      typeof value.protocolVersion === 'number' ? value.protocolVersion : undefined
+    return {
+      ...(value as AdapterLiveState),
+      ...(protocolVersion !== undefined ? { protocolVersion } : {}),
+      harness,
+    }
   } catch {
     return undefined
   }

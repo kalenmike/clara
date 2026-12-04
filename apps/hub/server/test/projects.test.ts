@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { ClaraSpace } from '@clara/api-contract'
+import { HARNESS_PROTOCOL_VERSION } from '@clara/harness-protocol'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
@@ -14,19 +15,27 @@ let db: ClaraDatabase
 let spaces: SpaceStore
 let calls: Array<{ harnessID: string; path: string; search?: string }>
 
-const connection = {
-  id: 'h1',
-  harnessId: 'harness-a',
-  kind: 'opencode',
-  label: 'Test harness',
-  transport: 'local' as const,
-  online: true,
-  host: { hostname: 'build-box', platform: 'linux', arch: 'x64', installMethod: 'ssh' as const },
-  capabilities: { projects: { list: true, archive: true, unarchive: true, delete: true } },
-  isActive: true,
-  credentialConfigured: true,
-  createdAt: 1,
-  updatedAt: 1,
+function harnessConnection(protocolVersion?: number) {
+  return {
+    id: 'h1',
+    harnessId: 'harness-a',
+    kind: 'opencode',
+    label: 'Test harness',
+    transport: 'local' as const,
+    online: true,
+    host: {
+      hostname: 'build-box',
+      platform: 'linux',
+      arch: 'x64',
+      installMethod: 'ssh' as const,
+    },
+    capabilities: { projects: { list: true, archive: true, unarchive: true, delete: true } },
+    isActive: true,
+    credentialConfigured: true,
+    createdAt: 1,
+    updatedAt: 1,
+    ...(protocolVersion === undefined ? {} : { protocolVersion }),
+  }
 }
 
 function json(value: unknown, status = 200): Response {
@@ -36,7 +45,8 @@ function json(value: unknown, status = 200): Response {
   })
 }
 
-function fakeHarness(): HarnessManager {
+function fakeHarness(protocolVersion?: number): HarnessManager {
+  const connection = harnessConnection(protocolVersion)
   return {
     configured: true,
     generation: 1,
@@ -79,9 +89,9 @@ function fakeHarness(): HarnessManager {
   } as unknown as HarnessManager
 }
 
-function createTestApi() {
+function createTestApi(protocolVersion?: number) {
   const deps: ApiDependencies = {
-    harness: fakeHarness(),
+    harness: fakeHarness(protocolVersion),
     info: { version: '0.1.0', protocol: 1 },
     startedAt: 1000,
     canAccess: () => true,
@@ -222,7 +232,7 @@ describe('space store', () => {
 
 describe('space routes', () => {
   it('lists paired harnesses with the host they report', async () => {
-    const api = createTestApi()
+    const api = createTestApi(1)
     const response = await api.fetch(request('/v1/harnesses'))
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual([
@@ -235,6 +245,23 @@ describe('space routes', () => {
           arch: 'x64',
           installMethod: 'ssh',
         },
+        protocolVersion: 1,
+        requiredProtocolVersion: HARNESS_PROTOCOL_VERSION,
+        outdated: true,
+      }),
+    ])
+  })
+
+  it('marks a harness on the current protocol as current', async () => {
+    const api = createTestApi(HARNESS_PROTOCOL_VERSION)
+    const response = await api.fetch(request('/v1/harnesses'))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual([
+      expect.objectContaining({
+        harnessID: 'harness-a',
+        protocolVersion: HARNESS_PROTOCOL_VERSION,
+        requiredProtocolVersion: HARNESS_PROTOCOL_VERSION,
+        outdated: false,
       }),
     ])
   })

@@ -280,6 +280,7 @@ async function serve<THarness>(
   if (recorded?.warning) console.error(`[adapter] ${recorded.warning}`)
   const provenance = readInstallProvenance()
   const info: AdapterInfo = {
+    protocol: HARNESS_PROTOCOL_VERSION,
     adapter: {
       name: definition.name,
       version: definition.version,
@@ -387,6 +388,7 @@ async function serve<THarness>(
       startedAt,
       updatedAt: Date.now(),
       harnessId: config.harnessId,
+      protocolVersion: HARNESS_PROTOCOL_VERSION,
       ...(hubInfo ? { hubInfo } : {}),
       hub: {
         url: wsUrl,

@@ -1,8 +1,34 @@
 import type { ClaraEvent } from '@clara/api-contract'
 import type { HttpMethod } from '@clara/shared-types'
 
-export const HARNESS_PROTOCOL_VERSION = 1
+/**
+ * The current Clara Harness Protocol.
+ *
+ * Version 2 is the spaces payload: a session names `harnessProjectID` instead
+ * of `projectID`, `/locations` returns `harnessProject` instead of `project`,
+ * and a location no longer carries `workspaceID`. Version 1 stays supported for
+ * one release through the hub's compatibility shim.
+ */
+export const HARNESS_PROTOCOL_VERSION = 2
+
+/** The oldest protocol Clara still accepts; version 1 is shimmed for one release. */
+export const MIN_SUPPORTED_HARNESS_PROTOCOL_VERSION = 1
+
 export const HARNESS_API_PREFIX = '/harness/v1'
+
+/** True when an adapter reports a protocol older than Clara's current contract. */
+export function isHarnessProtocolOutdated(version: number | undefined): boolean {
+  return version === undefined || !Number.isFinite(version) || version < HARNESS_PROTOCOL_VERSION
+}
+
+/** True when Clara can still serve an adapter that reports this protocol. */
+export function isHarnessProtocolSupported(version: number | undefined): boolean {
+  return (
+    version !== undefined &&
+    Number.isFinite(version) &&
+    version >= MIN_SUPPORTED_HARNESS_PROTOCOL_VERSION
+  )
+}
 
 export type HarnessInfo = {
   protocol: number

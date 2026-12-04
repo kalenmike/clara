@@ -43,7 +43,7 @@ export function createAdapterApp(context: AdapterContext): Hono {
 
   app.get('/harness/v1/info', (c) =>
     c.json({
-      protocol: 1,
+      protocol: context.info.protocol,
       adapter: context.info.adapter,
       harness: context.info.harness,
       capabilities: context.info.capabilities,
