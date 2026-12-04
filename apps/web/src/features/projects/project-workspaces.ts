@@ -1,6 +1,7 @@
 import type { ClaraProject, ClaraProjectWorkspace, ClaraSession } from '@clara/api-contract'
 import { harnessHostSummary } from '@clara/shared-types'
 import { latestSessionInDirectory } from '@/features/sessions/session-workspace'
+import { samePath } from '@/lib/path'
 
 /**
  * Workspaces on a project that can hold sessions, across every harness. Offline
@@ -17,6 +18,31 @@ export function projectSessionWorkspaces(
 /** A session can only start where the harness has linked and is reachable. */
 export function isWorkspaceStartable(workspace: ClaraProjectWorkspace): boolean {
   return workspace.linked && workspace.online
+}
+
+/**
+ * The project workspace a session came from. Its own workspace id wins, then
+ * the harness and directory pair, and finally the harness alone so older
+ * payloads still resolve a label.
+ */
+export function sessionWorkspace(
+  session: ClaraSession,
+  workspaces: readonly ClaraProjectWorkspace[]
+): ClaraProjectWorkspace | undefined {
+  const workspaceID = session.workspaceID ?? session.location.workspaceID
+  if (workspaceID) {
+    const match = workspaces.find((workspace) => workspace.id === workspaceID)
+    if (match) return match
+  }
+
+  const sameDirectory = workspaces.find(
+    (workspace) =>
+      workspace.harnessID === session.harnessID &&
+      samePath(workspace.canonical ?? workspace.directory, session.location.directory)
+  )
+  if (sameDirectory) return sameDirectory
+
+  return workspaces.find((workspace) => workspace.harnessID === session.harnessID)
 }
 
 export type WorkspaceDirectory = {
