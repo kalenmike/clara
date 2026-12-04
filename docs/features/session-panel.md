@@ -3,15 +3,18 @@
 ## Summary
 
 The session panel is the right-hand column of a session: one shell with **Info**,
-**Git**, and **Terminal** tabs and a **Plan** dock pinned below them. It answers
-"how big is this conversation, what has changed, what is the agent running, and
-what is it planning?" on every session, including a draft.
+**Files**, and **Terminal** tabs and a **Plan** dock pinned below them. It answers
+"how big is this conversation, what is in the workspace, how has it changed, what
+is the agent running, and what is it planning?" on every session, including a
+draft. **Files** is a shared dock: a lazy file tree and the Git views live in the
+same narrow column. Opening a file replaces the transcript and composer, and
+closing it returns to the live session.
 
 ## User flow
 
 1. Open a session and press the panel button in the chat header, or `ctrl+x` then
-   `s` for Info, `g` for Git, or `` ` `` for Terminal. The panel remembers the tab
-   you used last.
+   `s` for Info, `f` for the Files tree, `g` for Files on the Git view, or `` ` ``
+   for Terminal. The panel remembers the tab you used last.
 2. On wide screens the panel docks on the right; drag its left edge to resize, or
    double-click the handle to reset. On narrow screens it opens as a sheet.
 3. **Info** shows context usage, cost, token totals, message counts, timing, model
@@ -21,12 +24,16 @@ what is it planning?" on every session, including a draft.
 5. Press **Request Plan**, or **Request Update** when a list exists, to steer the
    agent toward writing or refreshing its todos. The button stays pending until
    the request is answered.
-6. **Git → Changes** shows the branch, totals, and per-file rows for the selected
-   range; the refresh button re-reads git without reloading the page.
-7. **Git → Commits** lists this session's commits and expands a row for author,
+6. **Files → Tree** expands directories on demand, searches the workspace for a
+   file, and marks the file that is open. Selecting a file replaces the transcript
+   and composer with a read-only source view; **Back to conversation** closes it.
+   The tree stays where it was in the dock.
+7. **Files → Git → Changes** shows the branch, totals, and per-file rows for the
+   selected range; the refresh button re-reads git without reloading the page.
+8. **Git → Commits** lists this session's commits and expands a row for author,
    date, co-authors, and body. **Git → Worktrees** marks `default` and `current`
    and rescans on demand.
-8. **Terminal** lists the agent's commands with one-line entries for other tools.
+9. **Terminal** lists the agent's commands with one-line entries for other tools.
    Select a command to open its output and error; press **Jump to live** after
    scrolling up to resume following.
 
@@ -56,17 +63,24 @@ what is it planning?" on every session, including a draft.
    unanswered the button is disabled with a spinner; it unlocks on a later
    `todowrite`, after five assistant messages and tool calls without one, or when
    the run stops. Pending state lives in the transcript and survives a reload.
-6. **Git is scoped to the session directory and read-only.** **Working tree** (the
+6. **Files is read-only and workspace-scoped.** The tree lists one directory per
+   request, lazily, and keeps hidden files while skipping heavy build and cache
+   directories; a directory is capped at 500 entries and the search reuses the
+   composer's file find. Paths are workspace-relative, and a symlink that escapes
+   the workspace is hidden. The viewer opens text files only, reads at most
+   512 KiB with a truncation note, refuses binary files, and never watches or
+   writes. A file that changed on disk is re-read with the reload control.
+7. **Git is scoped to the session directory and read-only.** **Working tree** (the
    default), **Last 3 commits** (`HEAD~3..HEAD`), and **Base branch** compare at
    the session's `location.directory`, not the project, and files are sorted by
    churn. The panel never writes to the repository; git runs on the harness host
    only, per [Host command policy](../architecture/overview.md#host-command-policy).
-7. **Commits use one fixed command.** The hub builds
+8. **Commits use one fixed command.** The hub builds
    `git log --since=<session start> --until=<latest activity> -n 10` from
    validated timestamps, forwards it to the harness that owns the directory, and
    leaves the bound open until idle. Conventional headers split into type, scope,
    and description. **Worktrees** are project-wide, canonical as `default`.
-8. **The terminal is read-only.** Shell commands show the command line, status,
+9. **The terminal is read-only.** Shell commands show the command line, status,
    and duration with output folded behind a toggle that starts closed; other
    tools are one-line activity. The event stream is authoritative and backfills
    completed commands; output is text only with ANSI escapes stripped, carriage
@@ -84,7 +98,16 @@ what is it planning?" on every session, including a draft.
   until the session stops or five messages arrive.
 - **Draft session** — the Plan dock asks the person to send their brief and shows
   no request button.
-- **Not a repository, or short history** — the Git tab says so, and **Last 3
+- **No workspace directory** — Files says the session is not attached to a
+  directory, and the viewer shows the same message instead of loading.
+- **Large, binary, or changed file** — the viewer shows the first 512 KiB with a
+  truncation note, explains that a binary file is not text, and offers a reload
+  instead of pretending to watch the file.
+- **File search with no matches** — the tree says so and keeps the query; clearing
+  it restores the tree.
+- **Deep link to a file** — `?file=` survives a reload, but switching to another
+  session clears it so a path from the previous workspace never lingers.
+- **Not a repository, or short history** — the Git view says so, and **Last 3
   commits** offers **Show last commit** instead.
 - **No commits in this session** — the list says so even when older history
   exists, and a non-conventional subject renders as written.
@@ -96,7 +119,7 @@ what is it planning?" on every session, including a draft.
   error and exit status, opening it shows the message, and the log keeps the
   newest lines with a truncation notice.
 - **Switching sessions with the panel open** — the panel re-reads the new session;
-  numbers, commits, worktree markers, and commands never linger.
+  numbers, commits, worktree markers, commands, and an open file never linger.
 
 ## Out of scope
 
@@ -106,6 +129,9 @@ what is it planning?" on every session, including a draft.
   todos from Clara
 - Staging, committing, discarding, pushing, resetting, reviewing patches, blame,
   per-file history, pagination, and diff-level commit views
+- Editing, saving, creating, deleting, renaming, or watching files; binary and
+  image previews, multi-file tabs, and a diff viewer
+- Language servers, diagnostics, autocomplete, and any Git write from the client
 - Interactive shells, PTYs, stdin, full terminal emulation, running or approving
   commands from the terminal, and persisting or searching terminal output
 
@@ -124,6 +150,11 @@ what is it planning?" on every session, including a draft.
   by the harness, and can lag until a rescan.
 - The terminal only backfills messages the chat has loaded, and the server may
   truncate command output before it arrives.
+- Files has no watcher: a file edited by the agent on disk is only re-read when
+  the viewer's reload control is pressed, and the tree only refreshes when a
+  directory is reopened or the panel is refreshed.
+- The tree caps one directory at 500 entries and the viewer caps a file at
+  512 KiB, so a generated or vendored directory is browsed in pages, not in full.
 
 ## Technical appendix
 
@@ -132,12 +163,21 @@ what is it planning?" on every session, including a draft.
 
 - Panel shell and tabs: `src/components/layout/side-panel.tsx`; width from
   `src/hooks/use-side-panel-width.ts` over `src/hooks/use-panel-width.ts`
+- Session dock and shell regions: `src/components/layout/session-dock.tsx`,
+  `src/components/layout/app-shell.tsx` (`body`, `workspace`, and reserved
+  `footer` regions)
 - Plan: `src/components/layout/session-plan-dock.tsx` and `session-plan.tsx`;
   parsing in `src/features/chat/session-plan.ts`; pending state in
   `src/features/chat/plan-request.ts`
 - Info: `src/components/layout/session-info-panel.tsx`, `client.session.get`,
   `client.session.context`, `client.model.list({ harnessID })`,
   `client.harness.list`, `src/features/cost/*`, `session.usage.updated`
+- Files: `src/components/layout/files-panel.tsx`, `file-tree.tsx`;
+  `src/features/files/use-files.ts`; `client.file.list/read/find` over
+  `GET /v1/files/list` and `GET /v1/files/read`
+  (`apps/hub/server/src/api/routes/files.ts`); the plan step's `?file=` opens
+  `src/components/files/file-viewer.tsx`, whose lazy `code-viewer.tsx` mounts
+  CodeMirror read-only
 - Git: `src/components/layout/git-panel.tsx`; `src/features/git/use-git.ts`;
   `client.vcs.get/base/status/diff`, `client.worktree.list/refresh`,
   `client.git.log` over `GET /v1/git/log` (`apps/hub/server/src/api/git.ts`)
