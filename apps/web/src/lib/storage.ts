@@ -1,3 +1,4 @@
+import { normalizeProjectFilter, type ProjectFilter } from '@/lib/project-filter'
 import { notifySettingChanged } from '@/lib/setting-events'
 
 export const LAST_SPACE_KEY = 'clara.lastSpace'
@@ -69,6 +70,32 @@ export function readLastLocation(projectID: string): string | null {
 export function saveLastLocation(projectID: string, locationID: string): void {
   if (typeof window === 'undefined') return
   window.localStorage.setItem(`${LAST_LOCATION_PREFIX}${projectID}`, locationID)
+}
+
+const PROJECT_FILTER_PREFIX = 'clara.projectFilter:'
+
+/** The project filter for one space. `null` means every project is visible. */
+export function readProjectFilter(spaceID: string): ProjectFilter {
+  if (typeof window === 'undefined') return null
+  const raw = window.localStorage.getItem(`${PROJECT_FILTER_PREFIX}${spaceID}`)
+  if (!raw) return null
+  try {
+    return normalizeProjectFilter(JSON.parse(raw) as unknown)
+  } catch {
+    return null
+  }
+}
+
+export function saveProjectFilter(spaceID: string, filter: ProjectFilter): void {
+  if (typeof window === 'undefined') return
+  const key = `${PROJECT_FILTER_PREFIX}${spaceID}`
+  const normalized = filter === null ? null : normalizeProjectFilter(filter)
+  if (normalized === null) {
+    window.localStorage.removeItem(key)
+  } else {
+    window.localStorage.setItem(key, JSON.stringify(normalized))
+  }
+  notifySettingChanged(key)
 }
 
 export function readSidebarCollapsed(): boolean {
