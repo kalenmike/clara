@@ -298,7 +298,6 @@ function ConnectedComposer({
           pinned={pinned}
           currentSessionID={currentSessionID}
           selectedSessionID={sessionID}
-          selectedPlanReady={planReady}
           onSelect={selectTab}
           onClose={closeTab}
           onToggleExpand={toggleExpand}
