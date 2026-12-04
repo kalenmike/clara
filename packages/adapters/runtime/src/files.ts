@@ -121,7 +121,6 @@ export function listDirectory(input: { directory: string; path?: string }): {
       truncated = true
       break
     }
-    if (dirent.isDirectory() && SKIPPED.has(dirent.name)) continue
 
     const path = join(target, dirent.name)
     let info
