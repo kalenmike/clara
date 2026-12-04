@@ -92,7 +92,7 @@ class RegistryChecker {
     for (const file of ['index.html', '_headers', '_redirects']) {
       if (!existsSync(join(this.dir, file))) this.problem(`missing ${file}`)
     }
-    for (const file of ['install', 'install.ps1', 'release', 'adapters']) {
+    for (const file of ['release', 'adapters']) {
       if (existsSync(join(this.dir, file))) {
         this.problem(`legacy path ${file} exists at the site root`)
       }
@@ -438,8 +438,16 @@ class RegistryChecker {
     }
     const redirects = this.readSite('_redirects')
     if (!redirects) this.problem('missing _redirects')
-    else if (/(?:^|\n)\S+\s+\S+\s+200\b/.test(redirects) || redirects.includes('index.html')) {
-      this.problem('_redirects contains an SPA fallback')
+    else {
+      if (/(?:^|\n)\S+\s+\S+\s+200\b/.test(redirects) || redirects.includes('index.html')) {
+        this.problem('_redirects contains an SPA fallback')
+      }
+      if (!/(?:^|\n)\/install\s+\/v1\/install(?:\s|$)/.test(redirects)) {
+        this.problem('_redirects does not expose the root /install URL')
+      }
+      if (!/(?:^|\n)\/install\.ps1\s+\/v1\/install\.ps1(?:\s|$)/.test(redirects)) {
+        this.problem('_redirects does not expose the root /install.ps1 URL')
+      }
     }
   }
 
@@ -450,7 +458,8 @@ class RegistryChecker {
       return
     }
     if (/<script\b/i.test(html)) this.problem('index.html must not contain JavaScript')
-    if (!this.local && !html.includes(`${this.baseUrl}/install`)) {
+    const rootUrl = this.baseUrl.replace(/\/v1\/?$/, '')
+    if (!this.local && !html.includes(`${rootUrl}/install`)) {
       this.problem('index.html does not show the install command')
     }
     const sections = this.local
@@ -467,9 +476,9 @@ class RegistryChecker {
       const text = this.readSite(file)
       if (!text) continue
       const legacy =
-        /(?:registry\.)?clara\.kalenmichael\.com\/(install|release|adapters)(?![a-z-])/i.exec(text)
+        /(?<!registry\.)clara\.kalenmichael\.com\/(install|release|adapters)(?![a-z-])/i.exec(text)
       if (legacy) this.problem(`${file} references legacy ${legacy[0]}`)
-      if (/(?:^|\n)\/(release|adapters|install)(?:\s|$)/.test(text)) {
+      if (/(?:^|\n)\/(release|adapters)(?:\s|$)/.test(text)) {
         this.problem(`${file} references a legacy root path`)
       }
     }
@@ -477,7 +486,7 @@ class RegistryChecker {
       const text = this.readText(file.slice(3))
       if (!text) continue
       if (
-        /(?:registry\.)?clara\.kalenmichael\.com\/(install|release|adapters)(?![a-z-])/i.test(text)
+        /(?<!registry\.)clara\.kalenmichael\.com\/(install|release|adapters)(?![a-z-])/i.test(text)
       ) {
         this.problem(`${file} references a legacy registry URL`)
       }

@@ -116,8 +116,9 @@ describe('registry generation', () => {
     const fixture = buildFixtureRegistry()
     try {
       const html = readFileSync(join(fixture.dir, 'index.html'), 'utf8')
+      const rootUrl = TEST_BASE_URL.replace(/\/v1$/, '')
       expect(html).not.toContain('<script')
-      expect(html).toContain(`${TEST_BASE_URL}/install`)
+      expect(html).toContain(`${rootUrl}/install`)
       for (const section of ['Core', 'Interfaces', 'Harness adapters', 'Plugins', 'Themes']) {
         expect(html).toContain(section)
       }
@@ -128,6 +129,8 @@ describe('registry generation', () => {
       expect(headers).toContain('/v1/core/clara/0.2.0.json')
       expect(headers).toContain('immutable')
       const redirects = readFileSync(join(fixture.dir, '_redirects'), 'utf8')
+      expect(redirects).toContain('/install /v1/install')
+      expect(redirects).toContain('/install.ps1 /v1/install.ps1')
       expect(redirects).not.toContain('/release')
       expect(redirects).not.toContain('/adapters')
     } finally {

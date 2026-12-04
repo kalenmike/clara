@@ -29,6 +29,9 @@ export function writeSite(
     [
       '# Static registry. Document and artifact URLs resolve on their own;',
       '# there is no SPA fallback and there are no legacy registry paths.',
+      '# Keep the one-line install URLs at the registry root.',
+      '/install /v1/install 302',
+      '/install.ps1 /v1/install.ps1 302',
       '',
     ].join('\n')
   )
@@ -68,10 +71,11 @@ ${rows}
 }
 
 function renderInstall(baseUrl: string): string {
+  const rootUrl = baseUrl.replace(/\/v1\/?$/, '')
   return `<section><h2>Install Clara</h2>
-<pre><code>curl -fsSL ${escapeHtml(baseUrl)}/install | sh</code></pre>
+<pre><code>curl -fsSL ${escapeHtml(rootUrl)}/install | sh</code></pre>
 <p>Windows PowerShell:</p>
-<pre><code>irm ${escapeHtml(baseUrl)}/install.ps1 | iex</code></pre>
+<pre><code>irm ${escapeHtml(rootUrl)}/install.ps1 | iex</code></pre>
 </section>`
 }
 
