@@ -11,6 +11,43 @@ export function saveLastProject(projectID: string): void {
   notifySettingChanged(LAST_PROJECT_KEY)
 }
 
+export const ACTIVE_PROJECT_LIMIT = 5
+export const ACTIVE_PROJECTS_KEY = 'clara.activeProjects'
+
+/** The distinct projects kept in the sidebar, in the order they were chosen. */
+export function readActiveProjects(): string[] {
+  if (typeof window === 'undefined') return []
+  const raw = window.localStorage.getItem(ACTIVE_PROJECTS_KEY)
+  if (!raw) return []
+  try {
+    return normalizeActiveProjectIDs(JSON.parse(raw) as unknown)
+  } catch {
+    return []
+  }
+}
+
+export function saveActiveProjects(projectIDs: readonly string[]): void {
+  if (typeof window === 'undefined') return
+  window.localStorage.setItem(
+    ACTIVE_PROJECTS_KEY,
+    JSON.stringify(normalizeActiveProjectIDs(projectIDs))
+  )
+}
+
+/** Drop empty and repeated IDs and stop at the selection limit. */
+export function normalizeActiveProjectIDs(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const seen = new Set<string>()
+  const next: string[] = []
+  for (const item of value) {
+    if (typeof item !== 'string' || !item || seen.has(item)) continue
+    seen.add(item)
+    next.push(item)
+    if (next.length === ACTIVE_PROJECT_LIMIT) break
+  }
+  return next
+}
+
 const LAST_WORKSPACE_PREFIX = 'clara:last-workspace:'
 
 /** The workspace most recently used to start work on a project. */
