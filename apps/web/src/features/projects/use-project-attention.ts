@@ -1,13 +1,16 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { ClaraProject } from '@clara/api-contract'
+import type { ClaraAgent, ClaraProject } from '@clara/api-contract'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
+import { useAgentsForHarnessDetails } from '@/features/catalog/use-catalog'
 import { useWorkspacePendingPermissions } from '@/features/chat/use-permissions'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
 import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
 import { useActiveSessions } from '@/features/sessions/use-sessions'
 import {
+  filterProjectAttentionSessions,
+  PROJECT_ATTENTION_FETCH_LIMIT,
   PROJECT_ATTENTION_PROBE_LIMIT,
   summarizeProjectAttention,
 } from '@/features/projects/project-attention'
@@ -27,17 +30,34 @@ export function useProjectAttention(project: ClaraProject, enabled: boolean) {
       client!.session.list({
         project: project.id,
         archived: false,
-        limit: PROJECT_ATTENTION_PROBE_LIMIT,
+        limit: PROJECT_ATTENTION_FETCH_LIMIT,
       }),
     enabled: Boolean(client) && enabled && hasWorkspace,
     staleTime: 10_000,
   })
+  const fetchedSessions = useMemo(() => sessionsQuery.data?.data ?? [], [sessionsQuery.data])
+  const childHarnessIDs = useMemo(
+    () =>
+      fetchedSessions.flatMap((session) =>
+        session.parentID && session.harnessID ? [session.harnessID] : []
+      ),
+    [fetchedSessions]
+  )
+  const agentsByHarness = useAgentsForHarnessDetails(childHarnessIDs)
+  const agentCatalogs = useMemo(() => {
+    const catalogs = new Map<string, readonly ClaraAgent[] | undefined>()
+    for (const [harnessID, catalog] of agentsByHarness) {
+      catalogs.set(harnessID, catalog.data)
+    }
+    return catalogs
+  }, [agentsByHarness])
   const sessions = useMemo(
     () =>
-      (sessionsQuery.data?.data ?? [])
-        .filter((session) => !isSnoozedSession(session))
-        .slice(0, PROJECT_ATTENTION_PROBE_LIMIT),
-    [sessionsQuery.data]
+      filterProjectAttentionSessions(
+        fetchedSessions.filter((session) => !isSnoozedSession(session)),
+        agentCatalogs
+      ).slice(0, PROJECT_ATTENTION_PROBE_LIMIT),
+    [agentCatalogs, fetchedSessions]
   )
   const activeQuery = useActiveSessions()
   const permissions = useWorkspacePendingPermissions(project.workspaces, {

@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { ClaraProject, ClaraSession } from '@clara/api-contract'
 import type { ClaraClient } from '@clara/sdk'
 import { queryKeys } from '@clara/sdk'
+import { isSubagentSession } from '@clara/shared-types'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import { getSessionInfo } from '@/features/sessions/session-cache'
 import { loadSessionMailboxSignals } from '@/features/sessions/session-mailbox-signals'
@@ -28,6 +29,32 @@ export async function loadSessionAttention(
   const signals = await loadSessionMailboxSignals(client, sessionID, session.time.updated)
   const kind = resolveAttentionKind(signals ?? undefined, session.agent, false)
   return kind ? { kind, session } : null
+}
+
+/**
+ * Delegated sub-agent runs return to the session that spawned them, so they
+ * never raise an alert of their own. The agent catalog is shared with the
+ * sidebar through the query cache.
+ */
+export async function isSubagentRun(
+  client: ClaraClient,
+  queryClient: QueryClient,
+  session: ClaraSession
+): Promise<boolean> {
+  const harnessID = session.harnessID
+  if (!session.parentID || session.fork || !session.agent || !harnessID) return false
+
+  try {
+    const agents = await queryClient.fetchQuery({
+      queryKey: queryKeys.agents(harnessID),
+      queryFn: () => client.agent.list({ harnessID }),
+      staleTime: 60_000,
+    })
+    return isSubagentSession(session, agents.data)
+  } catch {
+    // A missing catalog must not silence a real session alert.
+    return false
+  }
 }
 
 /**
