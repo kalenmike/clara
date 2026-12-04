@@ -101,8 +101,9 @@ through what needs them. A session is a **Brief** by default.
 - **Open Space outside the selection** — added automatically; full drops the first.
 - **No sessions or search misses** — the list says so and keeps the query.
 - **Monitoring or refresh trouble** — the switch, view, and last list stay put.
-- **Agent catalog still loading** — the list waits for each child's harness
-  catalog; a failed catalog keeps real child sessions visible.
+- **Agent catalog or mailbox still loading** — an undecided child or a session
+  awaiting mailbox signals stays hidden until classified; resolved rows keep
+  rendering, and a failed lookup keeps real sessions visible.
 - **Custom wording is blank** — Clara keeps the current or default noun.
 
 ## Out of scope
