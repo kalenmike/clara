@@ -715,6 +715,7 @@ export function SidebarContent({
         attention: section.id === 'inbox' || attention === 'question' ? attention : null,
       })
       const watchUnread = section.id === 'inbox' || section.id === 'outbox'
+      const unread = watchUnread && isSessionUnread(session)
       return (
         <SidebarSessionRow
           key={session.id}
@@ -723,7 +724,8 @@ export function SidebarContent({
           selected={session.id === params.sessionId}
           bulkSelected={selection.selectedIDs.has(session.id)}
           status={status}
-          unread={watchUnread && isSessionUnread(session)}
+          unread={unread}
+          canMarkUnread={watchUnread && !unread && session.id !== params.sessionId}
           onSelect={() => select(session.id)}
           onExtend={() => extendTo(session.id)}
           onContextTarget={() => targetRow(session.id)}

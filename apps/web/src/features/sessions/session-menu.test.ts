@@ -46,6 +46,15 @@ describe('sessionMenuEntries', () => {
       label: 'Snooze task',
     })
   })
+
+  it('prepends mark as unread when the row can be marked', () => {
+    expect(sessionMenuEntries(session(), wording, { canMarkUnread: true })).toEqual([
+      { action: 'mark-unread', label: 'Mark as unread' },
+      { action: 'snooze', label: 'Snooze brief' },
+      { action: 'archive', label: 'Archive brief' },
+      { action: 'delete', label: 'Delete brief', destructive: true },
+    ])
+  })
 })
 
 describe('sessionBatchMenuEntries', () => {

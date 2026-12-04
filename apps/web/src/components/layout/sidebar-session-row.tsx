@@ -17,6 +17,7 @@ export function SidebarSessionRow({
   bulkSelected,
   status,
   unread,
+  canMarkUnread,
   onSelect,
   onExtend,
   onContextTarget,
@@ -32,6 +33,7 @@ export function SidebarSessionRow({
   bulkSelected: boolean
   status: SessionStatusKind
   unread: boolean
+  canMarkUnread: boolean
   onSelect: () => void
   onExtend: () => void
   onContextTarget: () => void
@@ -106,6 +108,7 @@ export function SidebarSessionRow({
     <SidebarSessionContextMenu
       session={session}
       targets={contextSessions}
+      canMarkUnread={canMarkUnread && contextSessions.length === 1}
       onRequestAction={onRequestAction}
       onRequestDelete={onRequestDelete}
     >

@@ -91,6 +91,7 @@ const updateBody = z
     metadata: z.record(z.string(), z.unknown()).optional(),
     permissions: z.unknown().optional(),
     archived: z.boolean().optional(),
+    unread: z.boolean().optional(),
   })
   .passthrough()
 
@@ -411,19 +412,23 @@ export function registerSessionRoutes(
     validator('json', updateBody),
     async (c) => {
       const { sessionID } = c.req.valid('param')
-      const body = c.req.valid('json')
+      const { unread, ...body } = c.req.valid('json')
       const harnessID = resolveHarnessForSession(deps, sessionID)
-      await forwardScopedResult(
-        deps,
-        harnessID,
-        {
-          method: 'PATCH',
-          path: `/sessions/${encodeURIComponent(sessionID)}`,
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(body),
-        },
-        c.req.raw.signal
-      )
+      // The unread marker is hub-owned, so a lone mark never needs the harness
+      // and still works while that harness is offline.
+      if (Object.keys(body).length > 0) {
+        await forwardScopedResult(
+          deps,
+          harnessID,
+          {
+            method: 'PATCH',
+            path: `/sessions/${encodeURIComponent(sessionID)}`,
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+          },
+          c.req.raw.signal
+        )
+      }
       if (harnessID) {
         if (typeof body.archived === 'boolean') {
           deps.harness.metadata.setArchived(harnessID, sessionID, body.archived)
@@ -433,6 +438,9 @@ export function registerSessionRoutes(
         }
         if (typeof body.title === 'string') {
           deps.harness.metadata.setTitle(harnessID, sessionID, body.title)
+        }
+        if (typeof unread === 'boolean') {
+          deps.harness.metadata.setUnread(harnessID, sessionID, unread)
         }
       }
       return c.body(null, 204)

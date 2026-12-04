@@ -17,4 +17,10 @@ describe('isSessionUnread', () => {
   it('treats a session without an idle transition as read', () => {
     expect(isSessionUnread({ time: { created: 1, updated: 1 } })).toBe(false)
   })
+
+  it('treats a manual unread marker as unread even after a view', () => {
+    expect(
+      isSessionUnread({ time: { created: 1, updated: 2, idle: 2, viewed: 2, unread: 3 } })
+    ).toBe(true)
+  })
 })
