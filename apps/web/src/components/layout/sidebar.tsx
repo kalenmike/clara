@@ -29,6 +29,7 @@ import { ProjectSelectorDialog } from '@/components/projects/project-selector-di
 import { isSidebarNavItemActive, visibleSidebarNavItems } from '@/components/layout/sidebar-nav'
 import {
   isSidebarSectionAlwaysExpanded,
+  sidebarSectionCountLabel,
   splitSidebarSections,
   visibleSidebarSections,
 } from '@/components/layout/sidebar-sections'
@@ -749,15 +750,17 @@ export function SidebarContent({
   }
 
   const renderSection = (section: SidebarSectionView) => {
+    const count = sidebarSectionCountLabel(section, { hideEmpty: section.id === 'inbox' })
+
     if (isSidebarSectionAlwaysExpanded(section.id)) {
       return (
         <div key={section.id} className="pb-2">
           <div className="flex items-center gap-1.5 px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground md:px-2 md:py-1.5 md:text-[10px]">
             <Inbox className="size-3.5 shrink-0 md:size-3" aria-hidden="true" />
             <span>{section.label}</span>
-            <span className="ml-auto min-w-4 pr-1 text-right tabular-nums">
-              {section.hasMore ? `${section.sessions.length}+` : section.sessions.length}
-            </span>
+            {count !== null && (
+              <span className="ml-auto min-w-4 pr-1 text-right tabular-nums">{count}</span>
+            )}
           </div>
           {renderSessionRows(section)}
         </div>
@@ -781,9 +784,9 @@ export function SidebarContent({
               )}
             />
             <span>{section.label}</span>
-            <span className="ml-auto min-w-4 pr-1 text-right tabular-nums">
-              {section.hasMore ? `${section.sessions.length}+` : section.sessions.length}
-            </span>
+            {count !== null && (
+              <span className="ml-auto min-w-4 pr-1 text-right tabular-nums">{count}</span>
+            )}
           </CollapsibleTrigger>
           <CollapsibleContent>
             {renderSessionRows(section)}

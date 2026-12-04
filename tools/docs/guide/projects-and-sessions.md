@@ -87,7 +87,8 @@ at the bottom of the sidebar, below a spacer that shrinks as sections open.
 Inbox and Outbox always show; Drafts, Snoozed, and Archived appear only while
 they hold sessions. Expanding a section gives it its full height without
 squeezing the others; when the list is taller than the window, one scrollbar
-moves through all five. When Inbox is empty, it says **Nothing to review**.
+moves through all five. When Inbox is empty, it says **Nothing to review** and
+hides its count.
 Each row ends its title line with one status mark that says why it needs you, or
 why it is quiet; [Concepts](concepts.md) explains the colors.
 
