@@ -29,6 +29,7 @@ import {
 } from '@/components/layout/sidebar-sections'
 import { SidebarSessionRow } from '@/components/layout/sidebar-session-row'
 import { SessionActionDialog } from '@/components/sessions/session-action-dialog'
+import { useAgentsForHarnessDetails } from '@/features/catalog/use-catalog'
 import { useWorkspacePendingPermissions } from '@/features/chat/use-permissions'
 import { usePruneEmptyDrafts } from '@/features/chat/use-prune-empty-drafts'
 import { resolveAttentionKind } from '@/features/notifications/attention'
@@ -76,6 +77,7 @@ import {
   type SelectionState,
 } from '@/features/sessions/session-selection'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
+import { isSubagentSession } from '@/features/sessions/session-subagents'
 import { isSessionUnread } from '@/features/sessions/session-unread'
 import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
 import {
@@ -306,12 +308,30 @@ export function SidebarContent({
     () => mergeSessionLists(sessions, archivedSessions),
     [sessions, archivedSessions]
   )
+  const childHarnessIDs = useMemo(
+    () =>
+      allSessions.flatMap((session) =>
+        session.parentID && session.harnessID ? [session.harnessID] : []
+      ),
+    [allSessions]
+  )
+  const agentsByHarness = useAgentsForHarnessDetails(childHarnessIDs)
+  const topLevelSessions = useMemo(
+    () =>
+      allSessions.filter((session) => {
+        const agents = session.harnessID ? agentsByHarness.get(session.harnessID)?.data : undefined
+        return !isSubagentSession(session, agents)
+      }),
+    [agentsByHarness, allSessions]
+  )
 
   const activeQuery = useActiveSessions()
   const mailboxSessions = useMemo(
     () =>
-      allSessions.filter((session) => !isArchivedSession(session) && !isSnoozedSession(session)),
-    [allSessions]
+      topLevelSessions.filter(
+        (session) => !isArchivedSession(session) && !isSnoozedSession(session)
+      ),
+    [topLevelSessions]
   )
   const { signals: mailboxSignals, pending: mailboxesPending } =
     useSessionMailboxSignals(mailboxSessions)
@@ -332,8 +352,8 @@ export function SidebarContent({
   const grouped = useMemo(
     // Group the full list: archived and snoozed sessions are filtered out of the
     // mailbox pool above, but they still need their own sections.
-    () => groupSessionsByMailbox(allSessions, mailboxSignals, activeQuery.data, awaitingInput),
-    [allSessions, mailboxSignals, activeQuery.data, awaitingInput]
+    () => groupSessionsByMailbox(topLevelSessions, mailboxSignals, activeQuery.data, awaitingInput),
+    [topLevelSessions, mailboxSignals, activeQuery.data, awaitingInput]
   )
 
   const sections = useMemo<SidebarSectionView[]>(
@@ -371,8 +391,8 @@ export function SidebarContent({
   )
 
   const sessionByID = useMemo(
-    () => new Map(allSessions.map((session) => [session.id, session])),
-    [allSessions]
+    () => new Map(topLevelSessions.map((session) => [session.id, session])),
+    [topLevelSessions]
   )
 
   const selectedSessions = useMemo(
@@ -390,7 +410,7 @@ export function SidebarContent({
   const selectionRef = useRef(selection)
   selectionRef.current = selection
 
-  const latest = sessions[0]
+  const latest = topLevelSessions[0]
   const { startSession: newSession, pending: createPending } = useStartSession({
     projectID: selectedProject?.id,
     workspace: sessionWorkspace,
@@ -671,12 +691,12 @@ export function SidebarContent({
 
   useEffect(() => {
     if (!sessionsSucceeded || !archivedSucceeded) return
-    const availableIDs = new Set(allSessions.map((session) => session.id))
+    const availableIDs = new Set(topLevelSessions.map((session) => session.id))
     const current = selectionRef.current
     const next = pruneSelection(current, availableIDs)
     if (next === current) return
     setSelection(next)
-  }, [allSessions, archivedSucceeded, sessionsSucceeded])
+  }, [topLevelSessions, archivedSucceeded, sessionsSucceeded])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -995,7 +1015,7 @@ export function SidebarContent({
             </div>
           )}
 
-          {!listPending && !sessionsError && allSessions.length === 0 && (
+          {!listPending && !sessionsError && topLevelSessions.length === 0 && (
             <div className="p-3 text-sm text-muted-foreground md:text-xs">
               {search
                 ? `No ${lowerPlural} match your search.`
