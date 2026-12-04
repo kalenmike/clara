@@ -50,6 +50,8 @@ describe('readClaraEvent', () => {
       kind: 'draft-start',
       title: 'Confirmation',
       message: 'Started saved draft',
+      actor: 'user',
+      preview: 'Confirmed. Start saved draft.',
     })
   })
 
@@ -61,6 +63,30 @@ describe('readClaraEvent', () => {
     )
 
     expect(event?.message).toBe('User confirmed. Starting saved draft.')
+    expect(event?.preview).toBe('Confirmed. Start saved draft.')
+  })
+
+  it('uses a persisted preview for counted confirmations', () => {
+    const event = readClaraEvent(
+      synthetic('Start the drafts', 1, 'User confirmed. Starting 3 saved drafts.', {
+        clara: { kind: 'draft-start', preview: 'Confirmed. Start 3 saved drafts.' },
+      })
+    )
+
+    expect(event).toMatchObject({
+      actor: 'user',
+      preview: 'Confirmed. Start 3 saved drafts.',
+    })
+  })
+
+  it('leaves Clara plan requests as system notices', () => {
+    const event = readClaraEvent(
+      synthetic('Requested a plan', 1, undefined, { clara: { kind: 'plan-request' } })
+    )
+
+    expect(event).toMatchObject({ kind: 'plan-request', title: 'Plan' })
+    expect(event?.actor).toBeUndefined()
+    expect(event?.preview).toBeUndefined()
   })
 })
 

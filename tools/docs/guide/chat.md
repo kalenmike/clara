@@ -28,11 +28,12 @@ the newest message when you are at the bottom. Double-press to jump to the
 newest output or the top of the loaded history.
 
 System notices use the same layout as messages, with a category where the
-sender name usually sits: **Announcement**, **Navigation**, **Confirmation**,
-**Plan**, **Questions**, **Skill**, **Model**, **Agent**, or **Compaction**.
-When a session moves to another folder, a **Navigation** row names the new
-folder at the **Debug** level. Each row shows the first line of its message and
-expands to the full text.
+sender name usually sits: **Announcement**, **Navigation**, **Plan**, **Skill**,
+**Model**, **Agent**, or **Compaction**. Question answers and confirmation
+handoffs are things you chose, so they use the normal **User** row with a
+category chip beside the name: **Questions** or **Confirmation**. When a session
+moves to another folder, a **Navigation** row names the new folder at the
+**Debug** level. Each row shows its first line and expands to the full text.
 
 ## Choose what the thread shows
 
@@ -70,8 +71,9 @@ Agent questions appear as cards in the composer. Select the card, fill the
 fields, and send. You can answer alone, add a message, or send a message and let
 the form be answered with it. **Skip** cancels the selected form.
 
-Answers appear in the thread as a **Questions** system row, not as a message you
-typed. Expand it to read the questions and answers.
+Answers appear in the thread as a **User** row with a **Questions** chip, not as
+a message you typed. The row previews the count, such as **Answered 2 questions.**,
+and expands to show the questions and answers.
 
 ## Steer, queue, or save
 
@@ -99,10 +101,11 @@ dialogs, but it does not interrupt a run.
 ## Plan handoff
 
 When a Plan run finishes, the send button's chevron menu offers **Start work**.
-With an empty editor, Start work switches to the working agent and begins. With
-a message in the editor, Start work sends that message to the working agent as
-the first prompt; Send instead delivers it to the planner as an adjustment. Start
-work is hidden while a question is waiting.
+With an empty editor, Start work switches to the working agent, begins, and logs
+a **User** row with a **Confirmation** chip and the preview **Confirmed. Start
+Work**. With a message in the editor, Start work sends that message to the
+working agent as the first prompt; Send instead delivers it to the planner as an
+adjustment. Start work is hidden while a question is waiting.
 
 ## Fork and forward
 

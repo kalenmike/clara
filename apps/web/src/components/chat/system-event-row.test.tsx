@@ -46,7 +46,7 @@ describe('SystemEventRow', () => {
     expect(html).not.toContain('Wait for the plan handoff.')
   })
 
-  it('leaves a short one-line event visible without a fold control', () => {
+  it('renders a confirmation as user input with a category chip', () => {
     const html = renderToStaticMarkup(
       <SystemEventRow
         event={event({
@@ -54,11 +54,40 @@ describe('SystemEventRow', () => {
           kind: 'build-start',
           title: 'Confirmation',
           message: 'User confirmed. Starting work.',
+          actor: 'user',
+          preview: 'Confirmed. Start Work',
         })}
       />
     )
 
-    expect(html).toContain('User confirmed. Starting work.')
+    expect(html).toContain('User')
+    expect(html).toContain('Confirmation')
+    expect(html).toContain('Confirmed. Start Work')
+    expect(html).toContain('bg-primary')
+    expect(html).not.toContain('User confirmed. Starting work.')
     expect(html).not.toContain('aria-label="Expand')
+  })
+
+  it('renders a question answer as user input and folds its detail', () => {
+    const html = renderToStaticMarkup(
+      <SystemEventRow
+        event={event({
+          id: 'question-1',
+          kind: 'question-answer',
+          title: 'Questions',
+          message: 'Answered 2 questions.',
+          actor: 'user',
+          preview: 'Answered 2 questions.',
+          detail: 'Q: Which runtime?\nA: Bun',
+        })}
+      />
+    )
+
+    expect(html).toContain('User')
+    expect(html).toContain('Questions')
+    expect(html).toContain('Answered 2 questions.')
+    expect(html).toContain('bg-primary')
+    expect(html).toContain('aria-label="Expand User message"')
+    expect(html).not.toContain('Q: Which runtime?')
   })
 })
