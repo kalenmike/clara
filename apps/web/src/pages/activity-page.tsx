@@ -16,7 +16,8 @@ import {
 } from '@/features/activity/activity-sessions'
 import { useActivitySessions } from '@/features/activity/use-activity-sessions'
 import { projectLabel } from '@/features/projects/project-list'
-import { findProject, useArchivedProjects, useProjects } from '@/features/projects/use-projects'
+import { resolveActiveProject } from '@/features/projects/active-project'
+import { useArchivedProjects, useProjects } from '@/features/projects/use-projects'
 import { errorMessage } from '@/lib/errors'
 import { formatCost, formatCount, formatRelativeTime, formatTokens } from '@/lib/format'
 import { SETTINGS_PROJECTS_PATH, settingsProjectPath } from '@/lib/routes'
@@ -39,9 +40,13 @@ function ActivityScreen() {
   const projectsQuery = useProjects()
   const archivedQuery = useArchivedProjects()
   const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data])
+  const resolutionProjects = useMemo(
+    () => [...projects, ...(archivedQuery.data ?? [])],
+    [archivedQuery.data, projects]
+  )
   const project = useMemo(
-    () => findProject(projects, readLastProject()) ?? projects[0] ?? null,
-    [projects]
+    () => resolveActiveProject(resolutionProjects, undefined, readLastProject()),
+    [resolutionProjects]
   )
   const activityQuery = useActivitySessions(project?.id ?? null)
 

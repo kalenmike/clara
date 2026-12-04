@@ -33,6 +33,7 @@ import { useWorkspacePendingPermissions } from '@/features/chat/use-permissions'
 import { usePruneEmptyDrafts } from '@/features/chat/use-prune-empty-drafts'
 import { resolveAttentionKind } from '@/features/notifications/attention'
 import { addActiveProject } from '@/features/projects/active-projects'
+import { resolveActiveProject, resolveRouteProject } from '@/features/projects/active-project'
 import { filterVisibleProjects, sortProjectsByRecency } from '@/features/projects/project-list'
 import { useActiveProjects } from '@/features/projects/use-active-projects'
 import { useProjectSessionPresence } from '@/features/projects/use-project-presence'
@@ -47,7 +48,12 @@ import {
   workspaceHarnessLabels,
   type WorkspaceDirectory,
 } from '@/features/projects/project-workspaces'
-import { findProject, useHarnesses, useProjects } from '@/features/projects/use-projects'
+import {
+  findProject,
+  useArchivedProjects,
+  useHarnesses,
+  useProjects,
+} from '@/features/projects/use-projects'
 import { resolveDeleteFocusTarget } from '@/features/sessions/delete-focus'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import {
@@ -84,7 +90,7 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 import { errorMessage } from '@/lib/errors'
 import { isTextEntryTarget } from '@/lib/keyboard'
 import { isDesktop } from '@/lib/runtime'
-import { CHAT_PATH, projectHomePath } from '@/lib/routes'
+import { projectHomeOrChatPath, projectHomePath } from '@/lib/routes'
 import {
   SIDEBAR_WIDTH_MAX,
   SIDEBAR_WIDTH_MIN,
@@ -156,7 +162,12 @@ export function SidebarContent({
   const params = useParams<{ projectId: string; sessionId?: string }>()
   const { lowerSingular, lowerPlural } = useSessionWording()
   const projectsQuery = useProjects()
+  const archivedProjectsQuery = useArchivedProjects()
   const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data])
+  const resolutionProjects = useMemo(
+    () => [...projects, ...(archivedProjectsQuery.data ?? [])],
+    [archivedProjectsQuery.data, projects]
+  )
   const { showEmpty } = useShowEmptyProjects()
   const [search, setSearch] = useState('')
   const [openSections, setOpenSections] = useState(readSidebarSections)
@@ -206,11 +217,15 @@ export function SidebarContent({
     [hasSessions, presenceIncomplete, projectOptions, showEmpty]
   )
 
-  const selectedProject = useMemo(() => {
-    const fromUrl = findProject(projects, params.projectId)
-    if (fromUrl) return fromUrl
-    return findProject(projects, readLastProject()) ?? projectOptions[0] ?? null
-  }, [params.projectId, projectOptions, projects])
+  const selectedProject = useMemo(
+    () => resolveActiveProject(resolutionProjects, params.projectId, readLastProject()),
+    [params.projectId, resolutionProjects]
+  )
+  /** The project the route names, or null on the root start view. */
+  const routeProjectID = useMemo(
+    () => resolveRouteProject(resolutionProjects, params.projectId)?.id ?? null,
+    [params.projectId, resolutionProjects]
+  )
   const sessionWorkspaces = useMemo(
     () => projectSessionWorkspaces(selectedProject),
     [selectedProject]
@@ -243,14 +258,15 @@ export function SidebarContent({
       selectedProject ? addActiveProject(activeProjectIDs, selectedProject.id) : activeProjectIDs,
     [activeProjectIDs, selectedProject]
   )
-  const activeProjects = useMemo(
-    () =>
-      displayedProjectIDs.flatMap((projectID) => {
-        const project = findProject(projectOptions, projectID)
-        return project ? [project] : []
-      }),
-    [displayedProjectIDs, projectOptions]
-  )
+  const activeProjects = useMemo(() => {
+    const byID = new Map(projectOptions.map((project) => [project.id, project] as const))
+    // The open project stays visible even when it is archived or newly empty.
+    if (selectedProject) byID.set(selectedProject.id, selectedProject)
+    return displayedProjectIDs.flatMap((projectID) => {
+      const project = byID.get(projectID)
+      return project ? [project] : []
+    })
+  }, [displayedProjectIDs, projectOptions, selectedProject])
   const selectorProjects = useMemo(() => {
     const byID = new Map(visibleProjectOptions.map((project) => [project.id, project] as const))
     if (selectedProject) byID.set(selectedProject.id, selectedProject)
@@ -271,9 +287,11 @@ export function SidebarContent({
     projectHasWorkspaces
   )
 
+  // Only a project named by the route or chosen in the sidebar is remembered.
+  // A derived fallback must never overwrite the person's last project.
   useEffect(() => {
-    if (selectedProject) saveLastProject(selectedProject.id)
-  }, [selectedProject])
+    if (routeProjectID) saveLastProject(routeProjectID)
+  }, [routeProjectID])
 
   const sessions = useMemo(() => sessionsQuery.data?.data ?? [], [sessionsQuery.data])
   const recentSessions = useMemo(
@@ -519,12 +537,13 @@ export function SidebarContent({
             setSelection({ anchorID: firstFailed, selectedIDs: failedIDs })
           }
 
+          const projectID = params.projectId ?? selectedProject?.id ?? targets[0]?.projectID
           if (
             nextAction === 'delete' &&
             params.sessionId &&
             result.completed.includes(params.sessionId)
           ) {
-            pendingNavigationRef.current = CHAT_PATH
+            pendingNavigationRef.current = projectHomeOrChatPath(projectID)
           }
 
           setDialogOpen(false)
@@ -541,7 +560,17 @@ export function SidebarContent({
         },
       }
     )
-  }, [action, batch, lowerPlural, lowerSingular, params.sessionId, projectOrderedIDs, snapshot])
+  }, [
+    action,
+    batch,
+    lowerPlural,
+    lowerSingular,
+    params.projectId,
+    params.sessionId,
+    projectOrderedIDs,
+    selectedProject?.id,
+    snapshot,
+  ])
 
   const handleCloseAutoFocus = useCallback(
     (event: Event) => {
