@@ -383,7 +383,7 @@ export function MessageList({
                     onToggle={() => onToggleMessage(entry.message.id)}
                   />
                 ) : entry.type === 'hidden-activity' ? (
-                  <HiddenActivityRow summary={entry.summary} streaming={entry.streaming} />
+                  <HiddenActivityRow />
                 ) : (
                   <SystemEventRow event={entry.event} />
                 )}

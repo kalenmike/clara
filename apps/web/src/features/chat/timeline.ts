@@ -9,7 +9,7 @@ import {
 } from '@/features/chat/message-visibility'
 import type { SystemEvent } from '@/features/chat/system-events'
 import { locationEvent, readClaraEvent, readSystemReminder } from '@/features/chat/system-events'
-import { hasUsage, summarizeSteps, type UsageSummary } from '@/features/chat/usage-summary'
+import { summarizeSteps, type UsageSummary } from '@/features/chat/usage-summary'
 
 export type TimelineItem =
   | {
@@ -20,7 +20,7 @@ export type TimelineItem =
       displayCost?: DisplayCost
     }
   | { type: 'event'; key: string; event: SystemEvent }
-  | { type: 'hidden-activity'; key: string; summary: UsageSummary; streaming: boolean }
+  | { type: 'hidden-activity'; key: string }
 
 export type TimelineOptions = {
   verbosity: Verbosity
@@ -36,7 +36,7 @@ export type TimelineOptions = {
  *
  * Hidden assistant steps do not disappear entirely. Their usage rolls into the
  * next visible assistant reply so a tool-heavy turn still accounts for what it
- * spent. A trailing batch with no reply keeps a thinking row.
+ * spent. A live trailing batch with no reply keeps only the typing dots.
  */
 export function buildTimeline(
   messages: ClaraSessionMessage[],
@@ -61,23 +61,18 @@ export function buildTimeline(
     return resolveDisplayCost(message.cost, options.estimateCost(message), 'estimated')
   }
 
-  const pushSummary = (summary: UsageSummary | undefined, key: string, streaming: boolean) => {
-    // The summary stands in for hidden activity while Focus is on. With
-    // Activity enabled the real steps render instead, and with Focus off there
-    // is no reply for the summary to belong to.
-    if (!summary || options.verbosity.activity || !options.verbosity.focus) return
-    if (!hasUsage(summary) && !streaming) return
-    items.push({ type: 'hidden-activity', key: `hidden:${key}`, summary, streaming })
+  const pushThinking = (key: string) => {
+    // The dots stand in for hidden activity while Focus is on. With Activity
+    // enabled the real steps render instead, and with Focus off there is no
+    // live thinking row.
+    if (options.verbosity.activity || !options.verbosity.focus) return
+    items.push({ type: 'hidden-activity', key: `hidden:${key}` })
   }
 
   const flushHidden = (streaming = false) => {
     const steps = takeHidden()
-    if (steps.length === 0) return
-    pushSummary(
-      summarizeSteps(steps, { estimateCost: options.estimateCost }),
-      steps[0]!.id,
-      streaming
-    )
+    if (steps.length === 0 || !streaming) return
+    pushThinking(steps[0]!.id)
   }
 
   const summaryFor = (message: ClaraSessionMessageAssistant): UsageSummary | undefined => {
@@ -153,8 +148,8 @@ export function buildTimeline(
         usageSummary,
         displayCost: displayCostFor(message),
       })
-    } else if (usageSummary) {
-      pushSummary(usageSummary, message.id, false)
+    } else if (usageSummary && options.streaming && message.id === lastAssistantID) {
+      pushThinking(message.id)
     }
 
     if (options.verbosity.focus) {

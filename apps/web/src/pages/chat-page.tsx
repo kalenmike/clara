@@ -31,7 +31,7 @@ import { MessageList } from '@/components/chat/message-list'
 import { PermissionPanel } from '@/components/chat/permission-panel'
 import { ComposerPanel } from '@/components/chat/composer-panel'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
-import { SessionStatsBar } from '@/components/chat/session-stats-bar'
+import { SessionStatusBar } from '@/components/chat/session-status-bar'
 import { MobileActionsRow } from '@/components/layout/mobile-actions'
 import { SidePanel } from '@/components/layout/side-panel'
 import { useDefaultAgent } from '@/features/agents/use-default-agent'
@@ -40,6 +40,7 @@ import { useAgents, useModels } from '@/features/catalog/use-catalog'
 import { ComposerProvider, useComposer } from '@/features/chat/composer-provider'
 import { inboxDraftToMessage, mergeSessionMessages } from '@/features/chat/session-messages'
 import { buildTimeline } from '@/features/chat/timeline'
+import { summarizeLatestTurn } from '@/features/chat/usage-summary'
 import { useDiscardEmptyDraft } from '@/features/chat/use-discard-empty-draft'
 import { estimateStepCost } from '@/features/cost/estimate'
 import { useCostDisplay } from '@/features/cost/use-cost-display'
@@ -229,6 +230,13 @@ function ChatPageContent() {
     () => timeline.flatMap((item) => (item.type === 'message' ? [item.message] : [])),
     [timeline]
   )
+  const activeSummary = useMemo(() => {
+    if (!busy) return undefined
+    const delivered = allMessages.filter((message) => !pendingMessageIDs.has(message.id))
+    return summarizeLatestTurn(delivered, {
+      estimateCost: costSource === 'estimated' ? estimateMessageCost : undefined,
+    })
+  }, [allMessages, busy, costSource, estimateMessageCost, pendingMessageIDs])
   const messagesPending =
     (messagesQuery.isPending || inboxQuery.isPending) && allMessages.length === 0
   const messagesReady = snapshot.messages.length > 0 || messagesQuery.isSuccess
@@ -632,7 +640,6 @@ function ChatPageContent() {
               <>
                 <ChatHeader
                   session={session}
-                  snapshot={snapshot}
                   infoOpen={infoOpen}
                   onToggleInfo={togglePanel}
                   onFork={handleForkSession}
@@ -643,9 +650,13 @@ function ChatPageContent() {
                   onToggleAll={toggleAll}
                   verbosity={verbosity}
                   onSetVerbosity={setVerbosityLevel}
+                />
+                <SessionStatusBar
+                  session={session}
+                  active={busy}
+                  summary={activeSummary}
                   onStopped={handleStopped}
                 />
-                <SessionStatsBar session={session} snapshot={snapshot} harnessID={harnessID} />
                 <MobileActionsRow />
 
                 {draftCount > 0 && !busy && !isArchivedSession(session) && (
