@@ -13,8 +13,8 @@ common controls in view and hides the detail rows that most people leave alone.
 1. Open **Settings** from the icon links at the bottom of the project sidebar. It
    opens as a full-window surface: the project sidebar and its banners are not
    shown, and the header's close button returns to chat.
-2. The page opens on **Appearance**, where the light/dark/system mode and color
-   theme live.
+2. The page opens on **Appearance**, where your chat profile color and
+   character avatar sit above the light/dark/system mode and color theme.
 3. Use the sections to reach **Projects** for the former All projects list and a
    selected project's detail, **Preferences** for session wording, the
    per-harness default agent, the auto-hide composer choice, and cost display,
@@ -73,6 +73,11 @@ common controls in view and hides the detail rows that most people leave alone.
     `/p/:projectId` opens the project's start view. The settings button beside
     New session on the start view opens the selected project's detail directly.
     See [projects](sessions/projects.md).
+11. **Your profile** is stored locally under `clara.userProfile` as a versioned
+    `{ color, avatar }` record. It defaults to the theme color and the
+    **Astronaut** character, changes immediately, and is part of the **Theme**
+    sync category. A custom color applies to the avatar only; the **You** label
+    keeps the normal foreground.
 
 ## Edge cases
 
@@ -122,6 +127,10 @@ common controls in view and hides the detail rows that most people leave alone.
 - Projects section: hosts the former All projects list and the project detail
   view; see [projects](sessions/projects.md).
 - Simplify storage: `clara.simplifySettings` (`on` or `off`; missing means on)
+- Profile card: `src/components/settings/profile-card.tsx`
+- Profile store: `src/features/profile/user-profile.ts`; storage
+  `clara.userProfile` (`{ version: 1, color, avatar }`; a null color uses the
+  theme color, a null avatar uses Astronaut), synced with the Theme category
 - Simplify module: `src/features/settings/simplify-settings.ts` and
   `src/features/settings/use-simplify-settings.ts`
 - Cost display card: `src/components/settings/cost-card.tsx`

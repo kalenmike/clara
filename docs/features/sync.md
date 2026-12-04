@@ -15,8 +15,9 @@ synchronized. See [connection](connection.md) for pairing and
 1. Pair Clara with a hub over the relay or its local WebSocket; direct HTTP mode
    has no sync because there is no hub to store the values.
 2. Open **Settings** and choose the **Sync** tab; see [settings](settings.md).
-3. Turn on the categories this device should share: **Theme**, **Preferences**,
-   **Models**, **Notifications**, **Project**, or **Inbox monitor**. The separate
+3. Turn on the categories this device should share: **Theme** (including your
+   chat profile color and avatar), **Preferences**, **Models**,
+   **Notifications**, **Project**, or **Inbox monitor**. The separate
    **Single setting** section can share **Orchestrator mode** on its own.
 4. The first time a category is turned on, Clara pulls the hub's copy: existing
    hub values win and keys the hub lacks are filled from this device.
@@ -60,12 +61,13 @@ synchronized. See [connection](connection.md) for pairing and
    never applies to another. Notifications sync only sounds, UI sounds, volume,
    per-state switches, and the desk idle window, while permission, the desktop
    switch, and push subscriptions stay local; see [notifications](notifications.md).
-5. **Themes move as one catalog plus a selection.** The **Theme** category
-   carries `clara.theme`, `clara.colorTheme`, and `clara.customThemes`; the list
-   is one versioned document that a pull replaces whole, with the hub's copy
-   winning. The catalog applies before the selected id, so a theme that arrived
-   with the selection resolves; a missing id falls back to Default and repairs on
-   the next push.
+5. **Themes and the profile move as one catalog plus a selection.** The
+   **Theme** category carries `clara.theme`, `clara.colorTheme`,
+   `clara.customThemes`, and `clara.userProfile`; the list and profile are each
+   one value that a pull replaces whole, with the hub's copy winning. The
+   catalog applies before the selected id, so a theme that arrived with the
+   selection resolves; a missing id falls back to Default and repairs on the
+   next push. A malformed profile value is ignored so the local choice can heal.
 6. **Saved state and isolated choices.** A remote last project updates the
    remembered value and never moves the current screen; the device's next project
    selection can overwrite it normally. The isolated **Orchestrator mode** setting
@@ -95,6 +97,9 @@ synchronized. See [connection](connection.md) for pairing and
   theme removed elsewhere makes the selected id fall back to Default and the
   next push repairs it; two simultaneous additions keep the hub's list, and the
   losing theme can be imported again.
+- **Profile conflict** — the profile is one value, so a pull replaces the color
+  and avatar together. A malformed value is not applied, and the local usable
+  value is pushed so the namespace can heal.
 - **Theme catalog over the limit** — the hub rejects a value over 64 KB and the
   client refuses a catalog over 60 KB before storage; local themes stay in place.
 - **Missing or extra keys in a choice** — a key the hub lacks is filled from the
@@ -122,7 +127,8 @@ synchronized. See [connection](connection.md) for pairing and
   `{ namespace, revision, entries: [{ key, value, updatedAt }] }`
 - Categories and keys:
   - Theme: `clara.theme`, `clara.colorTheme`, `clara.customThemes` (v1 catalog
-    with generated `custom-` ids); see [theme](theme.md)
+    with generated `custom-` ids), and `clara.userProfile` (v1 color and avatar);
+    see [theme](theme.md)
   - Preferences: `clara.defaultAgent`, `clara.lastAgent` (both v2, per harness),
     `clara.sessionWording`, `clara.costDisplay`, `clara.verbosity`
   - Models: `clara.hiddenModels` (v2, per harness); see [models](models.md)
