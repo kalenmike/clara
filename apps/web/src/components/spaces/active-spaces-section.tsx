@@ -5,7 +5,6 @@ import {
   CircleAlert,
   ClipboardCheck,
   Eye,
-  GripVertical,
   LayoutGrid,
   Loader2,
   MessageCircleQuestion,
@@ -82,7 +81,7 @@ export function ActiveSpacesSection({
   function handlePointerDown(
     spaceID: string,
     index: number,
-    event: ReactPointerEvent<HTMLButtonElement>
+    event: ReactPointerEvent<HTMLSpanElement>
   ) {
     if (event.pointerType === 'mouse' && event.button !== 0) return
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -95,7 +94,7 @@ export function ActiveSpacesSection({
     setDrag({ spaceID, startIndex: index, insertionIndex: index })
   }
 
-  function handlePointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
+  function handlePointerMove(event: ReactPointerEvent<HTMLSpanElement>) {
     const current = dragRef.current
     if (!current || current.pointerID !== event.pointerId) return
     const insertionIndex = insertionIndexAt(event.clientY)
@@ -108,7 +107,7 @@ export function ActiveSpacesSection({
     })
   }
 
-  function finishDrag(event: ReactPointerEvent<HTMLButtonElement>, commit: boolean) {
+  function finishDrag(event: ReactPointerEvent<HTMLSpanElement>, commit: boolean) {
     const current = dragRef.current
     if (!current || current.pointerID !== event.pointerId) return
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
@@ -125,11 +124,7 @@ export function ActiveSpacesSection({
     if (targetIndex !== current.startIndex) onMove(current.spaceID, targetIndex)
   }
 
-  function handleKeyDown(
-    spaceID: string,
-    index: number,
-    event: ReactKeyboardEvent<HTMLButtonElement>
-  ) {
+  function handleKeyDown(spaceID: string, index: number, event: ReactKeyboardEvent<HTMLElement>) {
     if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
     const targetIndex = event.key === 'ArrowUp' ? index - 1 : index + 1
     if (targetIndex < 0 || targetIndex >= spaces.length) return
@@ -187,11 +182,11 @@ export function ActiveSpacesSection({
                     if (element) rowElements.current.set(space.id, element)
                     else rowElements.current.delete(space.id)
                   }}
-                  onGripPointerDown={(event) => handlePointerDown(space.id, index, event)}
-                  onGripPointerMove={handlePointerMove}
-                  onGripPointerUp={(event) => finishDrag(event, true)}
-                  onGripPointerCancel={(event) => finishDrag(event, false)}
-                  onGripKeyDown={(event) => handleKeyDown(space.id, index, event)}
+                  onDragPointerDown={(event) => handlePointerDown(space.id, index, event)}
+                  onDragPointerMove={handlePointerMove}
+                  onDragPointerUp={(event) => finishDrag(event, true)}
+                  onDragPointerCancel={(event) => finishDrag(event, false)}
+                  onDragKeyDown={(event) => handleKeyDown(space.id, index, event)}
                 />
               ))}
             </div>
@@ -209,11 +204,11 @@ function ActiveSpaceRow({
   dropTarget,
   onActivate,
   rowRef,
-  onGripPointerDown,
-  onGripPointerMove,
-  onGripPointerUp,
-  onGripPointerCancel,
-  onGripKeyDown,
+  onDragPointerDown,
+  onDragPointerMove,
+  onDragPointerUp,
+  onDragPointerCancel,
+  onDragKeyDown,
 }: {
   space: ClaraSpace
   active: boolean
@@ -221,17 +216,19 @@ function ActiveSpaceRow({
   dropTarget: boolean
   onActivate: () => void
   rowRef: (element: HTMLDivElement | null) => void
-  onGripPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void
-  onGripPointerMove: (event: ReactPointerEvent<HTMLButtonElement>) => void
-  onGripPointerUp: (event: ReactPointerEvent<HTMLButtonElement>) => void
-  onGripPointerCancel: (event: ReactPointerEvent<HTMLButtonElement>) => void
-  onGripKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => void
+  onDragPointerDown: (event: ReactPointerEvent<HTMLSpanElement>) => void
+  onDragPointerMove: (event: ReactPointerEvent<HTMLSpanElement>) => void
+  onDragPointerUp: (event: ReactPointerEvent<HTMLSpanElement>) => void
+  onDragPointerCancel: (event: ReactPointerEvent<HTMLSpanElement>) => void
+  onDragKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => void
 }) {
   const attention = useSpaceAttention(space, !active)
   const kind = active ? null : attention.kind
   const Icon = kind ? KIND_ICONS[kind] : null
   const count = kind ? attention.counts[kind] : 0
   const label = spaceLabel(space)
+  const pointerStartY = useRef<number | null>(null)
+  const dragMoved = useRef(false)
 
   return (
     <div
@@ -248,11 +245,46 @@ function ActiveSpaceRow({
     >
       <button
         type="button"
-        onClick={onActivate}
+        onClick={(event) => {
+          if (dragMoved.current) {
+            dragMoved.current = false
+            event.preventDefault()
+            return
+          }
+          onActivate()
+        }}
+        onKeyDown={onDragKeyDown}
         aria-current={active ? 'page' : undefined}
+        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
         className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <SpaceAvatar space={space} size="xs" />
+        <span
+          className="-m-1 flex shrink-0 cursor-grab touch-none rounded p-1 active:cursor-grabbing"
+          onPointerDown={(event) => {
+            pointerStartY.current = event.clientY
+            dragMoved.current = false
+            onDragPointerDown(event)
+          }}
+          onPointerMove={(event) => {
+            if (
+              pointerStartY.current !== null &&
+              Math.abs(event.clientY - pointerStartY.current) > 4
+            ) {
+              dragMoved.current = true
+            }
+            onDragPointerMove(event)
+          }}
+          onPointerUp={(event) => {
+            pointerStartY.current = null
+            onDragPointerUp(event)
+          }}
+          onPointerCancel={(event) => {
+            pointerStartY.current = null
+            onDragPointerCancel(event)
+          }}
+        >
+          <SpaceAvatar space={space} size="xs" />
+        </span>
         <span className="min-w-0 flex-1 truncate text-xs font-medium">{label}</span>
         {kind && Icon ? (
           <Tooltip>
@@ -282,19 +314,6 @@ function ActiveSpaceRow({
             <TooltipContent side="right">Running</TooltipContent>
           </Tooltip>
         ) : null}
-      </button>
-      <button
-        type="button"
-        aria-label={`Reorder ${label}`}
-        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-        onPointerDown={onGripPointerDown}
-        onPointerMove={onGripPointerMove}
-        onPointerUp={onGripPointerUp}
-        onPointerCancel={onGripPointerCancel}
-        onKeyDown={onGripKeyDown}
-        className="mr-0.5 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing md:size-6"
-      >
-        <GripVertical className="size-3.5" aria-hidden="true" />
       </button>
     </div>
   )
