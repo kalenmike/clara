@@ -182,6 +182,9 @@ importers:
       '@clara/lab-server':
         specifier: workspace:*
         version: link:../../packages/lab-server
+      '@clara/registry':
+        specifier: workspace:*
+        version: link:../../packages/registry
       '@clara/release':
         specifier: workspace:*
         version: link:../../packages/release
@@ -333,6 +336,9 @@ importers:
       '@clara/harness-protocol':
         specifier: workspace:*
         version: link:../../../packages/contracts/harness-protocol
+      '@clara/registry':
+        specifier: workspace:*
+        version: link:../../../packages/registry
       '@clara/runtime-state':
         specifier: workspace:*
         version: link:../../../packages/runtime-state
