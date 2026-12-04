@@ -185,7 +185,7 @@ export function Composer({
   onDraftChange: (draft: ComposerDraft) => void
   onEditComplete: () => void
   onEditFilesChange: (files: boolean) => void
-  onSent: (item?: ClaraSessionInboxUser) => void
+  onSent: () => void
   /** Archives or deletes the session and closes its tab. */
   onDone: (sessionID: string) => void
   onCycleAgent: (direction: 1 | -1) => void
@@ -490,13 +490,13 @@ export function Composer({
     requestAnimationFrame(() => textareaRef.current?.focus())
   }
 
-  const clear = (sent?: ClaraSessionInboxUser) => {
+  const clear = () => {
     setText('')
     textRef.current = ''
     setFiles([])
     saveDraft(sessionID, '')
     onDraftChange({ text: '', files: [] })
-    onSent(sent)
+    onSent()
   }
 
   const storedModelHidden = Boolean(
@@ -701,9 +701,9 @@ export function Composer({
       sendPrompt.mutate(
         { text: value, files, delivery: mode },
         {
-          onSuccess: (sent) => {
+          onSuccess: () => {
             releaseSend()
-            clear(sent)
+            clear()
             if (edit) onEditComplete()
           },
           onError: (cause) => {
@@ -724,9 +724,9 @@ export function Composer({
       sendPrompt.mutate(
         { text: value, files, delivery: mode },
         {
-          onSuccess: (sent) => {
+          onSuccess: () => {
             releaseSend()
-            clear(sent)
+            clear()
             if (edit) onEditComplete()
           },
           onError: (cause) => {

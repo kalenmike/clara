@@ -41,8 +41,8 @@ name, and timestamp above the content.
 8. When the run is idle, the status bar reads **Idle**, **Waiting on you**, or
    **Waiting on subagents** while a delegated child run is active. Choose **Done**
    or **Reopen**; prompts and questions pause the thread; see [approvals.md](approvals.md).
-9. Choose **Undo** on the send toast, or **Edit and resend** on a user message,
-   to stop the run and replace a prompt; see [edit.md](edit.md).
+9. Choose **Undo** beside **You** on a new prompt, or **Edit and resend** on any
+   user message, to stop the run and replace it; see [edit.md](edit.md).
 
 ## Core business rules
 

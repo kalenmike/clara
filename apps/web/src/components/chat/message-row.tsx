@@ -35,6 +35,7 @@ export function MessageRow({
   avatar,
   sender,
   senderSuffix,
+  senderAction,
   timestamp,
   meta,
   pending = false,
@@ -48,6 +49,8 @@ export function MessageRow({
   avatar: React.ReactNode
   sender: string
   senderSuffix?: React.ReactNode
+  /** A control beside the sender name, such as undo on a just-sent prompt. */
+  senderAction?: React.ReactNode
   timestamp: number
   meta?: string
   /** A prompt this client sent that the agent has not picked up yet. */
@@ -68,6 +71,9 @@ export function MessageRow({
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="truncate text-sm font-medium">{sender}</span>
             {senderSuffix}
+            {senderAction ? (
+              <span className="pointer-events-auto relative z-10">{senderAction}</span>
+            ) : null}
           </div>
           <time
             className="text-xs text-muted-foreground"
@@ -117,15 +123,21 @@ export function MessageRow({
       >
         <div className="min-w-0">
           {collapsible ? (
-            <CollapsibleTrigger asChild>
-              <button
-                type="button"
-                aria-label={collapsed ? `Expand ${sender} message` : `Collapse ${sender} message`}
-                className={headerClassName}
-              >
+            // The trigger sits behind the header so the whole row stays
+            // clickable while an inline control beside the sender can receive
+            // its own clicks. A button cannot legally wrap another button.
+            <div className="relative">
+              <CollapsibleTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={collapsed ? `Expand ${sender} message` : `Collapse ${sender} message`}
+                  className={cn(headerClassName, 'absolute inset-0 z-0')}
+                />
+              </CollapsibleTrigger>
+              <div className={cn(headerClassName, 'pointer-events-none relative z-10')}>
                 {header}
-              </button>
-            </CollapsibleTrigger>
+              </div>
+            </div>
           ) : (
             <div className={headerClassName}>{header}</div>
           )}

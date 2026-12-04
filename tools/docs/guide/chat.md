@@ -93,6 +93,9 @@ While a run is active:
 - The send menu's **Send as queued** waits for the active run to settle.
 - A prompt the agent has not received yet gently pulses in the thread.
 - Before the first reply, **Save as draft** stores the prompt without starting.
+- For the first 30 seconds after you send the newest prompt, **Undo** appears
+  beside **You** on that row. Choosing it cancels a queued send or rolls the
+  conversation back and returns the text and files to the composer.
 
 ## Stop a run
 
