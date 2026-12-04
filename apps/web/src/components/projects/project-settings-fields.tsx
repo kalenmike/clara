@@ -4,13 +4,6 @@ import { toast } from 'sonner'
 import type { ClaraProject } from '@clara/api-contract'
 import { ProjectAvatar } from '@/components/projects/project-avatar'
 import { Button } from '@clara/ui/components/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@clara/ui/components/card'
 import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
 import {
@@ -33,7 +26,7 @@ const COLOR_SWATCHES: Record<ProjectAvatarColor, string> = {
 
 type BusyAction = 'icon' | 'color' | 'command' | null
 
-export function ProjectSettingsCard({ project }: { project: ClaraProject }) {
+export function ProjectSettingsFields({ project }: { project: ClaraProject }) {
   const update = useUpdateProject(project.id)
   const fileInput = useRef<HTMLInputElement>(null)
   const commandID = useId()
@@ -137,16 +130,16 @@ export function ProjectSettingsCard({ project }: { project: ClaraProject }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
+    <section className="space-y-4">
+      <div>
+        <p className="flex items-center gap-2 text-sm font-medium">
           <Settings2 className="size-4" /> Project settings
-        </CardTitle>
-        <CardDescription>
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
           Saved in Clara and shared with every client connected to this hub.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
+        </p>
+      </div>
+      <div className="space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
           <ProjectAvatar project={avatarProject} size="lg" />
           <div className="min-w-0 flex-1 space-y-2">
@@ -277,7 +270,7 @@ export function ProjectSettingsCard({ project }: { project: ClaraProject }) {
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   )
 }
