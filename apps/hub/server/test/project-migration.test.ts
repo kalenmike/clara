@@ -109,6 +109,20 @@ describe('space, project, and location migration', () => {
       expect(project.id).toMatch(/^p_/)
       expect(project.id).toBe(space.default_project_id)
 
+      const projectColumns = db.prepare('PRAGMA table_info(clara_projects)').all() as Array<{
+        name: string
+      }>
+      const projectColumnNames = projectColumns.map((column) => column.name)
+      for (const column of [
+        'icon_json',
+        'commands_json',
+        'startup_script',
+        'archived_at',
+        'last_active_at',
+      ]) {
+        expect(projectColumnNames).not.toContain(column)
+      }
+
       const location = db
         .prepare(
           `SELECT id, project_id, harness_id, directory, canonical

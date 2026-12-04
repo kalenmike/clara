@@ -122,9 +122,6 @@ export type ClaraProjectUpdateInput = {
   readonly spaceID: string
   readonly projectID: string
   readonly name?: string
-  readonly icon?: Record<string, unknown>
-  readonly commands?: Record<string, unknown>
-  readonly startupScript?: string
   readonly defaultLocationID?: string | null
 }
 

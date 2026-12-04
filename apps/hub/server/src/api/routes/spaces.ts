@@ -77,9 +77,6 @@ const projectCreateBody = z.object({
 
 const projectUpdateBody = z.object({
   name: z.string().optional(),
-  icon: z.unknown().optional(),
-  commands: z.unknown().optional(),
-  startupScript: z.string().optional(),
   defaultLocationID: z.string().nullable().optional(),
 })
 
@@ -413,11 +410,6 @@ export function registerSpaceRoutes(
       }
       spaces.updateProject(projectID, {
         ...(body.name !== undefined ? { name: body.name } : {}),
-        ...(body.icon !== undefined ? { icon: body.icon as ClaraSpace['icon'] } : {}),
-        ...(body.commands !== undefined
-          ? { commands: body.commands as ClaraSpace['commands'] }
-          : {}),
-        ...(body.startupScript !== undefined ? { startupScript: body.startupScript } : {}),
         ...(body.defaultLocationID !== undefined
           ? { defaultLocationID: body.defaultLocationID }
           : {}),
