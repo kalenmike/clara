@@ -139,6 +139,12 @@ your draft untouched.
 are read-only: Clara opens text files up to a size limit, shows a note when a
 file is truncated, and refuses binary files. Nothing is saved from the browser.
 
+## Sub-agents
+
+When an agent delegates work, the child runs appear in the **Sub-agents** dock
+above **Plan** in the right panel, whichever tab is open. Each row carries the
+same status mark as the sidebar. Select a row to open that run's transcript.
+
 ## Status and usage
 
 While a run is active, the bar just below the chat header shows the current
