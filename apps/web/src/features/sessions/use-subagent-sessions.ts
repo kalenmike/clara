@@ -4,7 +4,6 @@ import type { ClaraSession, ClaraSessionActiveOutput } from '@clara/api-contract
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 import { toast } from 'sonner'
-import { useAgents } from '@/features/catalog/use-catalog'
 import {
   collectSessionDescendants,
   SESSION_CHILD_PAGE_SIZE,
@@ -33,11 +32,10 @@ export function useSubagentSessions(parentID: string | null | undefined) {
  */
 export function useRunningSubagentSessions(session: ClaraSession | undefined): ClaraSession[] {
   const children = useSubagentSessions(session?.id)
-  const agents = useAgents(session?.harnessID)
   const active = useActiveSessions()
   return useMemo(
-    () => runningSubagents(children.data?.data ?? [], agents.data, active.data),
-    [active.data, agents.data, children.data]
+    () => runningSubagents(children.data?.data ?? [], active.data),
+    [active.data, children.data]
   )
 }
 

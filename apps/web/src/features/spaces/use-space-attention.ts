@@ -1,9 +1,8 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { ClaraAgent, ClaraSpace } from '@clara/api-contract'
+import type { ClaraSpace } from '@clara/api-contract'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
-import { useAgentsForHarnessDetails } from '@/features/catalog/use-catalog'
 import { useLocationPendingPermissions } from '@/features/chat/use-permissions'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
 import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
@@ -41,32 +40,13 @@ export function useSpaceAttention(space: ClaraSpace, enabled: boolean) {
     staleTime: 10_000,
   })
   const fetchedSessions = useMemo(() => sessionsQuery.data?.data ?? [], [sessionsQuery.data])
-  const childHarnessIDs = useMemo(
-    () =>
-      fetchedSessions.flatMap((session) =>
-        session.parentID && session.harnessID ? [session.harnessID] : []
-      ),
-    [fetchedSessions]
-  )
-  const agentsByHarness = useAgentsForHarnessDetails(childHarnessIDs)
-  const agentCatalogs = useMemo(() => {
-    const catalogs = new Map<string, readonly ClaraAgent[] | undefined>()
-    for (const [harnessID, catalog] of agentsByHarness) {
-      catalogs.set(harnessID, catalog.data)
-    }
-    return catalogs
-  }, [agentsByHarness])
   const liveSessions = useMemo(
     () => fetchedSessions.filter((session) => !isSnoozedSession(session)),
     [fetchedSessions]
   )
   const sessions = useMemo(
-    () =>
-      filterSpaceAttentionSessions(liveSessions, agentCatalogs).slice(
-        0,
-        SPACE_ATTENTION_PROBE_LIMIT
-      ),
-    [agentCatalogs, liveSessions]
+    () => filterSpaceAttentionSessions(liveSessions).slice(0, SPACE_ATTENTION_PROBE_LIMIT),
+    [liveSessions]
   )
   const activeQuery = useActiveSessions()
   const permissions = useLocationPendingPermissions(locations, {
@@ -84,13 +64,9 @@ export function useSpaceAttention(space: ClaraSpace, enabled: boolean) {
         signals,
         running: activeQuery.data,
         awaitingInput,
-        runningSubagents: countRunningSubagentSessions(
-          liveSessions,
-          agentCatalogs,
-          activeQuery.data
-        ),
+        runningSubagents: countRunningSubagentSessions(liveSessions, activeQuery.data),
       }),
-    [activeQuery.data, agentCatalogs, awaitingInput, liveSessions, sessions, signals]
+    [activeQuery.data, awaitingInput, liveSessions, sessions, signals]
   )
 
   return {
