@@ -20,7 +20,7 @@ name, and timestamp above the content.
 
 ## User flow
 
-1. Open a session from the sidebar or Settings → Projects. The app header hosts
+1. Open a session from the sidebar or Settings → Spaces. The app header hosts
    the title, menus, and side-panel toggle; the status bar below it names the
    active agent and whether it is thinking, idle, waiting on you, or waiting on
    its sub-agents. Its agent name switches immediately; composer choices apply on send.
@@ -95,8 +95,8 @@ name, and timestamp above the content.
   even while **Activity** is off. The error stays attached after a reload.
 - **Stream disconnect** — the header health indicator becomes **Retry**, the
   provider reconnects with backoff, and missed queries refetch.
-- **Session missing** — a "Session not found" state returns to the project view
-  in Settings.
+- **Session missing** — a "Session not found" state returns to the Space view in
+  Settings.
 - **Empty draft** — the New message view replaces the message list; the composer
   stays open and the send menu offers **Delete empty draft**.
 - **Running session opened mid-run** — the stop button appears from the active
@@ -128,7 +128,7 @@ name, and timestamp above the content.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Route: `/p/:projectId/s/:sessionId`; start views `/` and `/p/:projectId`
+- Route: `/s/:spaceId/s/:sessionId`; start views `/` and `/s/:spaceId`
 - History: `message.list` loads the newest 100 in reverse; older pages use the
   cursor form and merge by ID into `chatStore`
 - Stream: `client.event.subscribe()` through `EventProvider`

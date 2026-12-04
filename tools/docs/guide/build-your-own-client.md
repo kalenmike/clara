@@ -41,13 +41,14 @@ not match.
 ## List, create, and prompt
 
 ```ts
-const projects = await clara.projects.list()
-const project = projects.find((item) => item.workspaces.length > 0)
-const workspace = project.workspaces[0]
+const spaces = await clara.spaces.list()
+const project = spaces.flatMap((space) => space.projects)[0]
+const location = project?.locations[0]
+if (!location) throw new Error('Add a Project and Location first')
 
 const session = await clara.sessions.create({
-  location: { directory: workspace.directory },
-  harnessID: workspace.harnessID,
+  location: { directory: location.directory },
+  harnessID: location.harnessID,
 })
 
 await clara.sessions.prompt({
@@ -110,14 +111,14 @@ import { ClaraProvider, useClara } from '@clara/sdk-react'
 export function App() {
   return (
     <ClaraProvider relayWsUrl={import.meta.env.VITE_CLARA_WS_URL}>
-      <Projects />
+      <Spaces />
     </ClaraProvider>
   )
 }
 
-function Projects() {
+function Spaces() {
   const clara = useClara()
-  // query with clara.client, or call clara.projects.list()
+  // query with clara.client, or call clara.spaces.list()
 }
 ```
 

@@ -88,7 +88,7 @@ closes, and orchestration delivers run results into the origin session.
 
 ## Out of scope
 
-- Per-project or per-kind push filters; all four attention states share one push
+- Per-Space or per-kind push filters; all four attention states share one push
   switch and one sound switch each. Browser permission, the desktop switch, and a
   device's push subscription never sync.
 - Cross-tab de-duplication beyond the visible-window rule, and a manual

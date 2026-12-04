@@ -1,88 +1,91 @@
 ---
-title: Projects and sessions
-description: Find projects, work the mailbox, and manage sessions.
+title: Spaces and sessions
+description: Find Spaces, work the mailbox, and manage sessions.
 sidebar_position: 4
 ---
 
-# Projects and sessions
+# Spaces and sessions
 
-A Clara project is a container for your work. It is not a directory. Each
-workspace inside a project links it to a directory on one paired harness, so one
-project can group several harnesses or several folders. A session is one
-conversation in a workspace. Clara calls sessions **Briefs** by default; the noun
-is yours to change.
+A Clara Space is a container for your work. It is not a directory. A Space holds
+Projects, and a Project is one directory or repository grouped across harnesses.
+Each Project has one or more Locations, one per harness that can run work in its
+directory. A session is one conversation in a Location. Clara calls sessions
+**Briefs** by default; the noun is yours to change.
 
-## Create a project
+## Create a Space
 
-Choose **New project** in the sidebar project selector or in Settings → Projects.
-Give it a name; it starts with no workspaces.
+Choose **New space** in the sidebar Space selector or in Settings → Spaces. Give
+it a name; it starts with no Projects.
 
-Open the project and choose **Add workspace**. Pick a paired harness, then enter
-a directory and an optional label, or import an existing harness project. The
-same project can hold workspaces on several harnesses, of any kind, on different
-machines. Labels are what menus and project rows show, so name a workspace when
-its folder name would not say which machine it is on. When a project has several
-directories, **New session** lists each by label or folder name, adds a VCS chip
-when one is detected, and shows the machine below it; hover a row to see its
-harness marks, their online state, and the full path. If a harness is offline,
-Clara still saves the workspace and links it when the harness reconnects. Use
+Open the Space and choose **Add project**. Pick a paired harness, then enter a
+directory and an optional label, or import an existing harness project. The same
+directory on another harness becomes another Location of the same Project.
+Labels are what menus and Project rows show, so name a Location when its folder
+name would not say which machine it is on. When a Space has several Projects,
+**New session** lists each by label or folder name, adds a VCS chip when one is
+detected, and shows the machine below it; hover a row to see its harness marks,
+their online state, and the full path. If a harness is offline, Clara still
+saves the Project and links its Location when the harness reconnects. Use
 **Sync** after a directory moves or a harness comes online again.
 
-## Find a project
+## Find a Space
 
-The project icon beside the sidebar search opens a searchable list where you
-choose up to five projects to keep close. They appear in the sidebar's
-**Projects** section: the project you are viewing is highlighted, and the others
-show a small mark when they need you, such as a question, a failed run, a ready
-plan, or an unread reply, or while one of their agents or sub-agents is still
-running. Delegated sub-agent runs set only the running spinner, never a question,
-plan, failure, or unread mark. These
+The Space icon beside the sidebar search opens a searchable list where you
+choose up to five Spaces to keep close. They appear in the sidebar's **Spaces**
+section: the Space you are viewing is highlighted, and the others show a small
+mark when they need you, such as a question, a failed run, a ready plan, or an
+unread reply, or while one of their agents or sub-agents is still running.
+Delegated sub-agent runs set only the running spinner, never a question, plan,
+failure, or unread mark. These
 marks use the same colors as session status: violet for a question, red for a
 failed run, blue for a ready plan, amber for an unread reply, and a muted spinner
-while an agent runs. Choose a project in that section to switch to it. The project you are viewing always stays
-in the list; choosing a sixth project replaces the one you added longest ago.
-**Projects** sits above the session groups, separated from them. With more than
-one project its chevron collapses the list; a single project shows on its own
+while an agent runs. Choose a Space in that section to switch to it. The Space
+you are viewing always stays
+in the list; choosing a sixth Space replaces the one you added longest ago.
+**Spaces** sits above the session groups, separated from them. With more than
+one Space its chevron collapses the list; a single Space shows on its own
 without the header.
-Projects without sessions are hidden from the selector by default. Choosing a
-project opens its start view, where you can start a new session or pick up recent
-work. The settings button beside **New session** opens that project's settings.
+Spaces without sessions are hidden from the selector by default. Choosing a
+Space opens its start view, where you can start a new session or pick up recent
+work. The settings button beside **New session** opens that Space's settings.
 
-Open **Settings → Projects** to see every non-empty project inside the Projects
-card. The filter icon at the right of its header reveals empty and archived
-projects. A project card shows its workspace summary, last activity, and active
-and archived session counts. Choose a card to open its detail; an **All Projects**
-breadcrumb in the first card returns to the list. The detail covers the project's
-workspaces and settings, plus a details card for its ID and timestamps; its
-sessions stay in the sidebar.
+Open **Settings → Spaces** to see every non-empty Space inside the Spaces card.
+The filter icon at the right of its header reveals empty and archived Spaces. A
+Space card shows its Project summary, last activity, and active and archived
+session counts. Choose a card to open its detail; an **All Spaces** breadcrumb in
+the first card returns to the list. The detail covers the Space's Projects and
+settings, plus a details card for its ID and timestamps; its sessions stay in
+the sidebar.
 
-The detail groups its workspace rows by directory across harnesses: the label or
-folder name, a VCS chip when one is detected, the full path, the machine, and one
-harness mark per adapter that can open it. Offline marks stay visible but dimmed.
+The detail groups its Project rows by directory across harnesses: the Location
+label or folder name, a VCS chip when one is detected, the full path, the
+machine, and one harness mark per adapter that can open it. Offline marks stay
+visible but dimmed. Each Project carries its own name, icon, color, and startup
+script.
 
-The harness can keep more than one project record for the same directory, for
-example before and after `git init`. Clara combines the sessions from every
-linked record, so the project shows all of its work. A project that spans
+The harness can keep more than one harness project record for the same
+directory, for example before and after `git init`. Clara combines the sessions from every
+linked record, so the Project shows all of its work. A Space that spans
 harnesses keeps showing the sessions it can read: counts from an offline harness
 are left out and marked partial, and the card names the harness that is missing.
 **Counts unavailable** means no linked harness answered.
 
 ## Archive, delete, or remove
 
-The project menu offers three different actions:
+The Space menu offers three different actions:
 
-- **Archive project** hides the project and asks every linked harness to archive
-  its project data. Restore reverses that.
-- **Delete project** deletes the Clara project and asks every linked harness to
-  delete its project data. With the included OpenCode adapter, this permanently
-  deletes every session in the linked project records; the harness project
-  record may remain.
-- **Remove from Clara** deletes only the Clara project and its workspace links.
-  Harness projects and sessions stay untouched.
+- **Archive space** hides the Space and asks every linked harness to archive its
+  harness project data. Restore reverses that.
+- **Delete space** deletes the Clara Space and asks every linked harness to
+  delete its harness project data. With the included OpenCode adapter, this
+  permanently deletes every session in the linked harness project records; the
+  harness project record may remain.
+- **Remove from Clara** deletes only the Clara Space, its Projects, and their
+  Locations. Harness project records and sessions stay untouched.
 
 Clara always applies its own change and reports any harness that was offline or
-does not support the action. Removing a workspace from the project detail only
-unlinks it from Clara.
+does not support the action. Removing a Location from the Space detail only
+unlinks it from Clara, and removing the last Location removes that Project.
 
 ## Work the mailbox
 
@@ -106,9 +109,9 @@ Each row ends its title line with one status mark that says why it needs you, or
 why it is quiet; [Concepts](concepts.md) explains the colors. An Inbox row keeps
 its hue and pulses while its delegated sub-agents are still running.
 
-Below the title, a row shows when it last changed. When the project has more than
-one directory, the row also shows which directory the session last used, such as
-`doggyfood · this minute`. The directory name is the workspace label when one is
+Below the title, a row shows when it last changed. When the Space has more than
+one Project, the row also shows which directory the session last used, such as
+`doggyfood · this minute`. The directory name is the Location label when one is
 set, otherwise the folder name. Drafts and sessions whose directory is not known
 yet keep just the time.
 
@@ -121,10 +124,10 @@ the section fetches older ones.
 
 ## Start a session
 
-1. Choose the plus button beside the sidebar search. When the project has more
-   than one workspace directory, a menu lists each directory once; directories
+1. Choose the plus button beside the sidebar search. When the Space has more
+   than one Project directory, a menu lists each directory once; directories
    with no online harness are shown disabled. Otherwise Clara starts in the
-   directory the project last used.
+   directory the Space last used.
 2. If more than one connected harness can open that directory, Clara starts on
    the harness from the newest session there and the last model used on that
    harness. If there is no usable recent harness, choose one and a model first.
@@ -135,9 +138,9 @@ the section fetches older ones.
 5. Continue in the composer, or choose **Done** from its send menu to archive
    the session.
 
-Clara remembers the workspace you chose for each project. A directory that only
+Clara remembers the Location you chose for each Project. A directory that only
 one harness can open still starts immediately. A multi-harness directory uses
-the harness from its newest session, then the project's remembered workspace
+the harness from its newest session, then the Project's remembered Location
 when it belongs to that directory. If no recent harness is usable, or the newest
 harness is offline, Clara opens the harness picker for another online harness
 instead of silently moving work to a different machine. When no harness can open
@@ -153,10 +156,10 @@ harness. Hidden models are not inherited.
 
 If you leave a new session before sending or saving anything, Clara removes it
 so it does not pile up under **Drafts**. If an empty untitled draft is already
-waiting in the project, **New** opens that one instead of adding another, and any
+waiting in the Space, **New** opens that one instead of adding another, and any
 extra empty drafts are cleaned up. Notes about an agent or model change do not
 count as content; typed text, attachments, and saved drafts keep the session.
-Old empty sessions are also cleaned up when you return to the start or project
+Old empty sessions are also cleaned up when you return to the start or Space
 view.
 
 ## Save a first prompt as a draft
@@ -194,7 +197,7 @@ several, select rows with Shift-click or Shift+Enter, then press Delete or
 Backspace. A confirmation lists the count. The dialog closes as soon as you
 confirm while Clara finishes deleting in the background, then reports the
 result. Partial failures keep the failed rows selected; deleting the open session
-returns to the project's start view once it succeeds, leaving the open project
+returns to the Space's start view once it succeeds, leaving the open Space
 unchanged.
 
 ## Monitor the Inbox
@@ -203,27 +206,27 @@ unchanged.
 is on, Clara advances after Done, Send, Build, or saving a draft. It also opens a
 session that newly enters the Inbox while the start view is open.
 
-The switch reports how many agents are working in the project's Outbox.
+The switch reports how many agents are working in the Space's Outbox.
 
 ## See agent activity
 
 Choose **Activity** in the icon links at the bottom of the sidebar. Activity
-opens full-window, so the project sidebar is not shown and the header's close
+opens full-window, so the Space sidebar is not shown and the header's close
 button returns to chat; it shows every session in the Inbox or Outbox
-for the project you opened last, across all of that project's workspaces and
-harnesses. To switch projects, open another one from **Chat** and return to
+for the Space you opened last, across all of that Space's Projects and
+harnesses. To switch Spaces, open another one from **Chat** and return to
 Activity. Archived and snoozed sessions stay hidden.
 
-Each card shows whether the session is in the Inbox or Outbox, plus its project,
-harness, agent, model, token total, reported spend, and current plan. Plans load
-for the most recently active sessions; other cards say **Plan not loaded** and
-still open normally. Cards keep their position while you watch, and new sessions
-appear at the end of their harness section. Harness sections keep offline or
-partially unavailable harnesses visible when they belong to the project. The
-page refreshes every ten seconds. Choose **Refresh** to update plans and session
-state immediately.
+Each card shows whether the session is in the Inbox or Outbox, plus its Space,
+Project, harness, agent, model, token total, reported spend, and current plan.
+Plans load for the most recently active sessions; other cards say **Plan not
+loaded** and still open normally. Cards keep their position while you watch, and
+new sessions appear at the end of their harness section. Harness sections keep
+offline or partially unavailable harnesses visible when they belong to the
+Space. The page refreshes every ten seconds. Choose **Refresh** to update plans
+and session state immediately.
 
-You can open a session from any card, whichever harness in the project runs it.
+You can open a session from any card, whichever harness in the Space runs it.
 
 ## Related
 
