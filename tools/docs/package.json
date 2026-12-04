@@ -17,6 +17,7 @@
     "@docusaurus/preset-classic": "3.10.2",
     "@docusaurus/theme-mermaid": "3.10.2",
     "@easyops-cn/docusaurus-search-local": "^0.55.3",
+    "@fontsource-variable/fraunces": "^5.3.0",
     "@mdx-js/react": "^3.1.1",
     "d3-transition": "^3.0.2",
     "react": "^19.3.1",
