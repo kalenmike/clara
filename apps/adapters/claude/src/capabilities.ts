@@ -30,7 +30,7 @@ export const CLAUDE_CAPABILITIES = {
     skills: true,
     references: true,
   },
-  files: true,
+  files: { find: true, list: true, read: true },
   vcs: true,
   worktrees: true,
   git: true,
