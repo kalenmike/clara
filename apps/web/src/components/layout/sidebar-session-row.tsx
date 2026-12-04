@@ -1,6 +1,8 @@
-import type { KeyboardEvent, MouseEvent, Ref } from 'react'
+import type { KeyboardEvent, MouseEvent, ReactElement, Ref } from 'react'
 import { Link } from 'react-router'
 import type { ClaraSession } from '@clara/api-contract'
+import { HoverCard, HoverCardTrigger } from '@clara/ui/components/hover-card'
+import { SidebarSessionCard } from '@/components/layout/sidebar-session-card'
 import { SidebarSessionContextMenu } from '@/components/layout/sidebar-session-context-menu'
 import { SessionStatusIcon } from '@/components/sessions/session-status-icon'
 import type { SessionBatchAction } from '@/features/sessions/session-menu'
@@ -26,6 +28,9 @@ export function SidebarSessionRow({
   onRequestDelete,
   onNavigate,
   linkRef,
+  harnessLabel,
+  canonicalDirectory,
+  supportsHover,
 }: {
   session: ClaraSession
   projectID: string
@@ -42,6 +47,9 @@ export function SidebarSessionRow({
   onRequestDelete: (session: ClaraSession) => void
   onNavigate?: () => void
   linkRef?: Ref<HTMLAnchorElement>
+  harnessLabel?: string
+  canonicalDirectory?: string
+  supportsHover?: boolean
 }) {
   const { lowerSingular } = useSessionWording()
 
@@ -68,7 +76,7 @@ export function SidebarSessionRow({
     }
   }
 
-  const row = (
+  const link = (
     <Link
       ref={linkRef}
       to={`/p/${projectID}/s/${session.id}`}
@@ -91,10 +99,6 @@ export function SidebarSessionRow({
           <SessionStatusIcon status={status} unread={unread} size="sm" />
         </span>
         <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground md:text-[10px]">
-          <span className="truncate">{session.agent ?? 'build'}</span>
-          <span>·</span>
-          <span className="truncate">{session.model?.id ?? 'default'}</span>
-          <span>·</span>
           <span className="shrink-0">{formatRelativeTime(session.time.updated)}</span>
         </span>
       </span>
@@ -102,17 +106,31 @@ export function SidebarSessionRow({
     </Link>
   )
 
-  if (!isDesktop) return row
+  const contextMenu = (child: ReactElement) =>
+    isDesktop ? (
+      <SidebarSessionContextMenu
+        session={session}
+        targets={contextSessions}
+        canMarkUnread={canMarkUnread && contextSessions.length === 1}
+        onRequestAction={onRequestAction}
+        onRequestDelete={onRequestDelete}
+      >
+        {child}
+      </SidebarSessionContextMenu>
+    ) : (
+      child
+    )
+
+  if (!supportsHover) return contextMenu(link)
 
   return (
-    <SidebarSessionContextMenu
-      session={session}
-      targets={contextSessions}
-      canMarkUnread={canMarkUnread && contextSessions.length === 1}
-      onRequestAction={onRequestAction}
-      onRequestDelete={onRequestDelete}
-    >
-      {row}
-    </SidebarSessionContextMenu>
+    <HoverCard openDelay={350} closeDelay={80}>
+      {contextMenu(<HoverCardTrigger asChild>{link}</HoverCardTrigger>)}
+      <SidebarSessionCard
+        session={session}
+        harnessLabel={harnessLabel}
+        canonicalDirectory={canonicalDirectory}
+      />
+    </HoverCard>
   )
 }
