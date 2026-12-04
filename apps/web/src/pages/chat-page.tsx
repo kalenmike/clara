@@ -710,7 +710,7 @@ function ChatPageContent() {
                 onToggleInfo={togglePanel}
                 onFork={handleForkSession}
                 forkPending={forkPending}
-                onDeleted={() => navigate(projectHomeOrChatPath(projectId ?? session?.projectID))}
+                onDeleted={() => navigate(projectHomeOrChatPath(projectId))}
                 allCollapsed={allCollapsed}
                 canToggleAll={canToggleAll}
                 onToggleAll={toggleAll}
