@@ -9,8 +9,8 @@ prices, and variants so people can decide what to keep.
 ## User flow
 
 1. Open **Settings → Models**.
-2. Choose **All harnesses** or one paired harness. Settings has no workspace,
-   so this is a catalog filter, not a default harness.
+2. Choose **All harnesses** or one paired harness. Settings is not scoped to a
+   Project or Location, so this is a catalog filter, not a default harness.
 3. Filter the list between **All**, **Free**, and **Paid** models.
 4. Provider sections start collapsed. Click a provider name or chevron to see
    its models.

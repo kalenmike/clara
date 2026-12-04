@@ -16,7 +16,7 @@ synchronized. See [connection](connection.md) for pairing and
    has no sync because there is no hub to store the values.
 2. Open **Settings** and choose the **Sync** tab; see [settings](settings.md).
 3. Turn on the categories this device should share: **Theme** (with your chat
-   profile), **Preferences**, **Models**, **Notifications**, **Project**, or
+   profile), **Preferences**, **Models**, **Notifications**, **Space**, or
    **Inbox monitor**. The separate **Single setting** section can share
    **Orchestrator mode** on its own.
 4. The first time a category is turned on, Clara pulls the hub's copy: existing
@@ -66,8 +66,8 @@ synchronized. See [connection](connection.md) for pairing and
    each list or profile is one value that a pull replaces whole, with the hub's
    copy winning. The catalog applies before the selection so an arrived theme
    resolves; a missing id falls back to Default and repairs on the next push.
-6. **Saved state and isolated choices.** A remote last project updates the
-   remembered value and never moves the current screen; the device's next project
+6. **Saved state and isolated choices.** A remote last Space updates the
+   remembered value and never moves the current screen; the device's next Space
    selection can overwrite it normally. The isolated **Orchestrator mode** setting
    is outside every category and shares only `clara.orchestratorMode`, the
    per-client choice to use the engine surface; enabling it enables no category,
@@ -128,8 +128,8 @@ synchronized. See [connection](connection.md) for pairing and
   - Models: `clara.hiddenModels` (v2, per harness); see [models](models.md)
   - Notifications: `clara.notifications` (sounds, UI sounds, volume,
     `soundKinds`, `deskIdleMs` only)
-  - Project: `clara.lastProject`, `clara.showEmptyProjects`,
-    `clara.showArchivedProjects`
+  - Space: `clara.lastSpace`, `clara.showEmptySpaces`,
+    `clara.showArchivedSpaces`
   - Inbox: `clara.monitorInbox`
   - Single setting: Orchestrator mode: `clara.orchestratorMode`
 - Per-client state: `clara.sync` with `{ categories, standalone, revision, dirty }`;

@@ -3,8 +3,8 @@
 ## Summary
 
 Clara runs as a native desktop app as well as a web PWA: the same web client in
-a Tauri window, so projects, sessions, chat, approvals, and settings behave the
-same. It is a second build target, not a replacement — the web deploy keeps its
+a Tauri window, so spaces, projects, sessions, chat, approvals, and settings
+behave the same. It is a second build target, not a replacement — the web deploy keeps its
 service worker and ships unchanged. See [install.md](install.md).
 
 The app also bundles the **adapter host**, a loopback sidecar that runs adapter
@@ -20,7 +20,7 @@ paired hub's bridge; the app runs neither service.
 2. Launch Clara. The window opens on the same connect screen as the web client.
 3. Paste a browser pairing code from the hub panel (or from `clara pair`) and
    connect.
-4. Use Clara as usual: browse projects, start and steer sessions, answer
+4. Use Clara as usual: browse Spaces and Projects, start and steer sessions, answer
    approvals, and read usage. A message link opens in the system browser.
 5. Run `clara desktop install` to update; Settings → Advanced shows the version.
 6. Open **Hub** and use **Harness → Pair Harness**. Choose an **SSH host**, or
