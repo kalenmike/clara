@@ -43,6 +43,10 @@ label, popover, scroll area, select, separator, sheet, skeleton, slider, sonner,
 switch, tabs, textarea, and tooltip. The style is the `radix-nova` preset and the
 components use the web client's sizes.
 
+Tooltips paint the `--popover` surface (`bg-popover text-popover-foreground`)
+with the same ring and shadow as popovers and dropdowns, so they follow the
+active palette and mode instead of inverting to a light chip in dark mode.
+
 The one theme-coupled component is `sonner`. The shared surface takes a `theme`
 prop; the web client maps next-themes to it in
 `apps/web/src/components/sonner.tsx`. Panel and lab hosts pass their own mode if
