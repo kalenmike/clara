@@ -130,6 +130,7 @@ export function listDirectory(input: {
     } catch {
       continue
     }
+    if (info.isDirectory() && SKIPPED.has(dirent.name)) continue
     // Follow symlinks only when the target stays in the workspace.
     if (dirent.isSymbolicLink() && !within(root, realpathSync(path))) continue
     if (!info.isFile() && !info.isDirectory()) continue
