@@ -32,8 +32,13 @@ It is for people writing custom pipelines, not an end-user surface.
 4. Press **Run this pipeline** to open the Debug dock. Start a run there and step
    through one current-step card at a time, typing a result and choosing
    **Complete and continue**, or **Choose route** for a router.
-5. Open **Runs** to observe owned runs, read events, inspect prompts, results,
-   inputs, policy, step errors, and the engine/worker workspaces; start nothing.
+5. Open **Runs** to observe owned runs and read events. The selected run renders
+   its pinned compiled pipeline as the same node graph as Review, with a
+   running, failed, done, skipped, or waiting icon on each node. Select a node
+   for the bottom Detail panel's Prompt, Result, Inputs, Policy, Limits, Routes,
+   Source, and Raw tabs, with its attempt, usage, lease, and error above them.
+   The run list, alerts, **Show debug runs**, **Cancel run**, **Kill all runs**,
+   child runs, events, and **Watchdog tick** stay here; start and step nothing.
 6. Open **Console** to call the engine's MCP tools through a schema-driven form,
    or run `clara-dev status lab --check` from a checkout in CI to compile a
    target and fail on errors.
@@ -81,7 +86,9 @@ config order (explicit, workspace `orchestration/index.yml`, bundled).
    never writes YAML, Markdown, or prompts, never publishes packages to the
    engine, and reloads when its files change.
 5. **Runs is observation-only.** Starting, pausing, pulling, completing, routing,
-   and spawning live in the Review Debug dock. Debug runs carry
+   and spawning live in the Review Debug dock. The selected run draws its pinned
+   snapshot as a node graph, and the bottom panel shows each node's prompt,
+   result, inputs, policy, and usage. Debug runs carry
    `origin_harness: "clara-lab"` and are hidden behind a persisted **Show debug
    runs** toggle; **Cancel run** and **Kill all runs** sit on the run header.
 
@@ -138,8 +145,9 @@ config order (explicit, workspace `orchestration/index.yml`, bundled).
 - Hub environment: `CLARA_LAB_URL` and `CLARA_LAB_TOKEN` (must match).
 - Service routes: `GET /api/health`, `GET /api/state`, `GET /api/stream`,
   `POST /api/preview`, `POST /api/preflight`, `POST /api/diff`,
-  `POST /api/tools/:name`, `GET /api/runs`, `POST /api/runs/cancel-all`,
-  `GET /api/inbox`, `GET /api/source`, `POST /api/heartbeat`.
+  `POST /api/tools/:name`, `GET /api/runs`, `GET /api/runs/:id/snapshot`,
+  `POST /api/runs/cancel-all`, `GET /api/inbox`, `GET /api/source`,
+  `POST /api/heartbeat`.
 - Assets: `GET /v1/packages/assets` returns `{ hash, version, files }`; the lab
   caches it under `CLARA_CACHE_DIR/lab/assets/<hash>`.
 - Packages: UI `@clara/lab`, service `@clara/lab-server`, preview SDK
