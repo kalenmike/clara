@@ -19,7 +19,7 @@ in the composer header collapses every message; once they are all collapsed it
 expands them again, and its icon shows which action comes next.
 
 The header shows the session title, busy or idle state, the active agent, and the
-harness that owns the session.
+harness that owns the session. The agent's avatar is that harness's own mark.
 The arrows in the composer header, just left of the pin, step through messages;
 a press first brings the top of the message at the top edge into view, including
 the newest message when you are at the bottom. Double-press to jump to the
