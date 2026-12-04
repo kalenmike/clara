@@ -24,6 +24,7 @@ function render(spaces: readonly ClaraSpace[], open = true) {
       activeSpaceID={null}
       onActivate={vi.fn()}
       onOpenSelector={vi.fn()}
+      onMove={vi.fn()}
       open={open}
       onOpenChange={vi.fn()}
     />
@@ -36,7 +37,7 @@ describe('ActiveSpacesSection', () => {
 
     expect(html).toContain('Spaces')
     expect(html).toContain('Choose spaces')
-    expect(html).toContain('No spaces yet')
+    expect(html).toContain('No spaces selected')
   })
 
   it('renders a single space inside the collapsible body', () => {
@@ -44,6 +45,7 @@ describe('ActiveSpacesSection', () => {
 
     expect(html).toContain('Choose spaces')
     expect(html).toContain('Clara')
-    expect(html).not.toContain('No spaces yet')
+    expect(html).toContain('Reorder Clara')
+    expect(html).not.toContain('No spaces selected')
   })
 })
