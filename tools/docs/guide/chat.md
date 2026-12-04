@@ -21,7 +21,8 @@ all collapsed it expands them again, and its icon shows which action comes next.
 
 The header shows the session title and session controls. The agent's avatar is
 that harness's own mark. The status bar below the header names the active agent
-and says whether it is thinking, idle, or waiting on you.
+and says whether it is thinking, idle, or waiting on you. Select the agent name
+there to switch the session immediately to another primary agent.
 The arrows in the composer header, just left of the pin, step through messages;
 a press first brings the top of the message at the top edge into view, including
 the newest message when you are at the bottom. Double-press to jump to the
