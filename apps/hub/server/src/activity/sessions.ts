@@ -45,15 +45,15 @@ type HarnessResult = {
 type ActivityOptions = {
   refresh?: boolean
   runningOnly?: boolean
-  /** Restrict the fan-out and results to one Clara project. */
-  projectID?: string
+  /** Restrict the fan-out and results to one Clara space. */
+  spaceID?: string
 }
 
 /**
  * Read Inbox and Outbox sessions from paired harnesses. The hub API is normally
  * scoped to every paired harness; this service is the deliberate exception for
- * the read-only activity view. Callers can scope the fan-out to one project,
- * across every workspace and harness that project uses.
+ * the read-only activity view. Callers can scope the fan-out to one space,
+ * across every project, location, and harness that space uses.
  */
 export class ActivitySessionsService {
   private readonly deps: ApiDependencies
@@ -77,13 +77,15 @@ export class ActivitySessionsService {
       (left, right) =>
         left.createdAt - right.createdAt || left.harnessId.localeCompare(right.harnessId)
     )
-    if (options.projectID) {
-      const project = this.deps.harness.projects.get(options.projectID)
-      if (!project) {
-        throw new ApiRequestError(404, 'not_found', 'That project no longer exists')
+    if (options.spaceID) {
+      const space = this.deps.harness.spaces.get(options.spaceID)
+      if (!space) {
+        throw new ApiRequestError(404, 'not_found', 'That space no longer exists')
       }
-      const projectHarnessIDs = new Set(project.workspaces.map((workspace) => workspace.harnessID))
-      connections = connections.filter((connection) => projectHarnessIDs.has(connection.harnessId))
+      const spaceHarnessIDs = new Set(
+        space.projects.flatMap((project) => project.locations.map((location) => location.harnessID))
+      )
+      connections = connections.filter((connection) => spaceHarnessIDs.has(connection.harnessId))
     }
 
     const results = await Promise.all(
@@ -172,8 +174,8 @@ export class ActivitySessionsService {
       .map((session) => this.deps.harness.overlaySession(connection.harnessId, session))
       .filter((session) => session.time.archived == null && session.metadata?.snoozed !== true)
     if (!options.runningOnly) this.pruneCaches(connection.harnessId, visible)
-    const scoped = options.projectID
-      ? visible.filter((session) => session.projectID === options.projectID)
+    const scoped = options.spaceID
+      ? visible.filter((session) => session.spaceID === options.spaceID)
       : visible
     const candidates = scoped.filter((session) => !options.runningOnly || running.has(session.id))
 

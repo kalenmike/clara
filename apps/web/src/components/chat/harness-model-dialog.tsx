@@ -152,7 +152,7 @@ export function HarnessModelDialog({
                     ? lockKind
                       ? `This session stays on ${harnessKindLabel(lockKind)}`
                       : activeElsewhere
-                        ? `No ${option.label} workspace can open this directory`
+                        ? `No ${option.label} location can open this directory`
                         : `No active ${option.label} adapter`
                     : option.active
                       ? `${option.label}${option.connections.length > 1 ? ` · ${option.connections.length} adapters` : ''}`

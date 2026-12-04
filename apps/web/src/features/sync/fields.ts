@@ -27,13 +27,10 @@ import {
   saveHiddenModels,
 } from '@/features/models/visibility'
 import {
-  SHOW_ARCHIVED_PROJECTS_KEY,
-  saveShowArchivedProjects,
-} from '@/features/projects/show-archived-projects'
-import {
-  SHOW_EMPTY_PROJECTS_KEY,
-  saveShowEmptyProjects,
-} from '@/features/projects/show-empty-projects'
+  SHOW_ARCHIVED_SPACES_KEY,
+  saveShowArchivedSpaces,
+} from '@/features/spaces/show-archived-spaces'
+import { SHOW_EMPTY_SPACES_KEY, saveShowEmptySpaces } from '@/features/spaces/show-empty-spaces'
 import {
   USER_PROFILE_KEY,
   applyUserProfileValue,
@@ -53,12 +50,12 @@ import {
   readCustomThemesValue,
 } from '@/features/theme/color-theme'
 import {
-  LAST_PROJECT_KEY,
+  LAST_SPACE_KEY,
   MONITOR_INBOX_KEY,
   THEME_KEY,
   isThemeMode,
   saveInboxMonitor,
-  saveLastProject,
+  saveLastSpace,
   saveTheme,
 } from '@/lib/storage'
 import type { ClaraSyncField } from '@clara/sdk'
@@ -336,14 +333,14 @@ function notificationsField(): SyncField {
 
 function lastProjectField(): SyncField {
   return {
-    key: LAST_PROJECT_KEY,
+    key: LAST_SPACE_KEY,
     read: () => {
-      const raw = readRaw(LAST_PROJECT_KEY)
+      const raw = readRaw(LAST_SPACE_KEY)
       return raw && raw.trim() ? raw : null
     },
     apply: (value) => {
       if (!value.trim()) return false
-      saveLastProject(value)
+      saveLastSpace(value)
       return true
     },
   }
@@ -351,14 +348,14 @@ function lastProjectField(): SyncField {
 
 function showEmptyProjectsField(): SyncField {
   return {
-    key: SHOW_EMPTY_PROJECTS_KEY,
+    key: SHOW_EMPTY_SPACES_KEY,
     read: () => {
-      const raw = readRaw(SHOW_EMPTY_PROJECTS_KEY)
+      const raw = readRaw(SHOW_EMPTY_SPACES_KEY)
       return raw === 'shown' || raw === 'hidden' ? raw : null
     },
     apply: (value) => {
       if (value !== 'shown' && value !== 'hidden') return false
-      saveShowEmptyProjects(value === 'shown')
+      saveShowEmptySpaces(value === 'shown')
       return true
     },
   }
@@ -366,14 +363,14 @@ function showEmptyProjectsField(): SyncField {
 
 function showArchivedProjectsField(): SyncField {
   return {
-    key: SHOW_ARCHIVED_PROJECTS_KEY,
+    key: SHOW_ARCHIVED_SPACES_KEY,
     read: () => {
-      const raw = readRaw(SHOW_ARCHIVED_PROJECTS_KEY)
+      const raw = readRaw(SHOW_ARCHIVED_SPACES_KEY)
       return raw === 'shown' || raw === 'hidden' ? raw : null
     },
     apply: (value) => {
       if (value !== 'shown' && value !== 'hidden') return false
-      saveShowArchivedProjects(value === 'shown')
+      saveShowArchivedSpaces(value === 'shown')
       return true
     },
   }

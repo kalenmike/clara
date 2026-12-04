@@ -182,7 +182,7 @@ export const claraFileFindOutputSchema = passthroughObject({
   data: z.array(claraFileSystemEntrySchema),
 }).meta({ id: 'ClaraFileFindOutput' })
 
-/** One entry in a browsable directory, relative to the workspace root. */
+/** One entry in a browsable directory, relative to the location root. */
 export const claraFileEntrySchema = passthroughObject({
   name: z.string(),
   path: z.string(),

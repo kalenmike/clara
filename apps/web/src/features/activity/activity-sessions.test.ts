@@ -22,11 +22,13 @@ const activity = (
   mailbox,
   session: {
     id: sessionID,
+    spaceID: 's1',
     projectID: 'p1',
+    harnessProjectID: 'hp1',
     cost: 0.25,
     tokens: { input: 100, output: 20, reasoning: 5, cache: { read: 7, write: 3 } },
     time: { created, updated: created },
-    location: { directory: '/workspace/demo' },
+    location: { directory: '/repo/demo' },
   } satisfies ClaraSession,
 })
 
@@ -80,9 +82,8 @@ describe('activity helpers', () => {
 
   it('links sessions that map to a Clara project regardless of harness activity', () => {
     const item = activity('a', 's1')
-    expect(activitySessionPath(item, harness('a', 1, true), new Set(['p1']))).toBe('/p/p1/s/s1')
-    expect(activitySessionPath(item, harness('a', 1, false), new Set(['p1']))).toBe('/p/p1/s/s1')
-    expect(activitySessionPath(item, harness('a', 1, true), new Set(['p2']))).toBeNull()
-    expect(activitySessionPath(item, undefined, new Set(['p1']))).toBeNull()
+    expect(activitySessionPath(item, harness('a', 1, true))).toBe('/s/s1/s/s1')
+    expect(activitySessionPath(item, harness('a', 1, false))).toBe('/s/s1/s/s1')
+    expect(activitySessionPath(item, undefined)).toBeNull()
   })
 })

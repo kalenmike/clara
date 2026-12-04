@@ -1,25 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraHarnessConnection, ClaraModel, ClaraProjectWorkspace } from '@clara/api-contract'
+import type { ClaraHarnessConnection, ClaraModel, ClaraProjectLocation } from '@clara/api-contract'
 import {
   buildHarnessModelOptions,
-  harnessConnectionsForWorkspaces,
+  harnessConnectionsForLocations,
   harnessKindOptions,
   harnessModelSearchValue,
   modelDisplayName,
 } from './harness-models'
 import type { HiddenModelsState } from './visibility'
 
-function workspace(overrides: Partial<ClaraProjectWorkspace>): ClaraProjectWorkspace {
+function location(overrides: Partial<ClaraProjectLocation>): ClaraProjectLocation {
   return {
-    id: 'workspace',
+    id: 'location',
+    projectID: 'project',
     harnessID: 'harness-a',
     harnessKind: 'opencode',
     harnessLabel: 'OpenCode',
     online: true,
-    active: false,
     directory: '/work/shared',
     canonical: '/work/shared',
-    projectIDs: ['project'],
+    harnessProjectIDs: ['project'],
     linked: true,
     ...overrides,
   }
@@ -191,13 +191,13 @@ describe('modelDisplayName', () => {
   })
 })
 
-describe('harnessConnectionsForWorkspaces', () => {
+describe('harnessConnectionsForLocations', () => {
   it('reuses paired connections and synthesizes missing ones per workspace', () => {
     const paired = harness({ harnessID: 'harness-a', label: 'OpenCode' })
-    const connections = harnessConnectionsForWorkspaces(
+    const connections = harnessConnectionsForLocations(
       [
-        workspace({ id: 'a', harnessID: 'harness-a' }),
-        workspace({
+        location({ id: 'a', harnessID: 'harness-a' }),
+        location({
           id: 'b',
           harnessID: 'harness-b',
           harnessKind: 'claude',

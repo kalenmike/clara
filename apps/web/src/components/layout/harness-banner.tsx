@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
-import { useHarnesses } from '@/features/projects/use-projects'
+import { useHarnesses } from '@/features/spaces/use-spaces'
 import { useClaraConnection } from '@clara/sdk-react'
 
 /**

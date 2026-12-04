@@ -30,14 +30,14 @@ export function registerActivityRoutes(
     }),
     validator(
       'query',
-      z.object({ refresh: optionalBooleanQuery, project: z.string().min(1).optional() })
+      z.object({ refresh: optionalBooleanQuery, space: z.string().min(1).optional() })
     ),
     async (c) => {
-      const { refresh, project } = c.req.valid('query')
+      const { refresh, space } = c.req.valid('query')
       return c.json(
         await service.load(c.req.raw.signal, {
           refresh: refresh === true,
-          ...(project ? { projectID: project } : {}),
+          ...(space ? { spaceID: space } : {}),
         })
       )
     }
@@ -59,15 +59,15 @@ export function registerActivityRoutes(
     }),
     validator(
       'query',
-      z.object({ refresh: optionalBooleanQuery, project: z.string().min(1).optional() })
+      z.object({ refresh: optionalBooleanQuery, space: z.string().min(1).optional() })
     ),
     async (c) => {
-      const { refresh, project } = c.req.valid('query')
+      const { refresh, space } = c.req.valid('query')
       return c.json(
         await service.load(c.req.raw.signal, {
           refresh: refresh === true,
           runningOnly: true,
-          ...(project ? { projectID: project } : {}),
+          ...(space ? { spaceID: space } : {}),
         })
       )
     }

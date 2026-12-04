@@ -27,7 +27,7 @@ type SessionOptions = {
 function session(id: string, options: SessionOptions = {}): ClaraSession {
   return {
     id,
-    projectID: 'hp1',
+    harnessProjectID: 'hp1',
     cost: 0.5,
     tokens: { input: 100, output: 20, reasoning: 0, cache: { read: 10, write: 2 } },
     time: {
@@ -43,7 +43,7 @@ function session(id: string, options: SessionOptions = {}): ClaraSession {
           },
         }
       : {}),
-    location: { directory: '/workspace/demo' },
+    location: { directory: '/repo/demo' },
   }
 }
 
@@ -199,26 +199,35 @@ function fakeHarness(
     lastError: undefined,
     harnessId: 'harness-a',
     list: () => connections,
-    projects: {
-      get: (projectID: string) =>
-        projectID === 'p_demo'
+    spaces: {
+      get: (spaceID: string) =>
+        spaceID === 's_demo'
           ? {
-              project: { id: 'p_demo', createdAt: 1, updatedAt: 1 },
-              workspaces: (options.projectHarnesses ?? ['harness-a']).map((harnessID, index) => ({
-                id: `workspace-${harnessID}`,
-                projectID: 'p_demo',
-                harnessID,
-                directory: '/workspace/demo',
-                createdAt: index + 1,
-                updatedAt: index + 1,
-              })),
+              space: { id: 's_demo', createdAt: 1, updatedAt: 1 },
+              projects: [
+                {
+                  project: { id: 'p_demo', spaceID: 's_demo', createdAt: 1, updatedAt: 1 },
+                  locations: (options.projectHarnesses ?? ['harness-a']).map(
+                    (harnessID, index) => ({
+                      id: `location-${harnessID}`,
+                      projectID: 'p_demo',
+                      harnessID,
+                      directory: '/repo/demo',
+                      createdAt: index + 1,
+                      updatedAt: index + 1,
+                    })
+                  ),
+                },
+              ],
             }
           : undefined,
     },
     overlaySession: (harnessID: string, value: ClaraSession): ClaraSession => {
+      const inSpace = harnessID === 'harness-a' || options.sessionProjects?.[value.id] !== undefined
       const defaultProjectID = harnessID === 'harness-a' ? 'p_demo' : value.projectID
       return {
         ...value,
+        ...(inSpace || options.sessionProjects?.[value.id] ? { spaceID: 's_demo' } : {}),
         projectID: options.sessionProjects?.[value.id] ?? defaultProjectID,
       }
     },
@@ -232,7 +241,7 @@ function fakeHarness(
           return json({ data: { s1: { type: 'running' }, s7: { type: 'running' } } })
         }
         if (input.path === '/permissions') {
-          return json({ location: { directory: '/workspace/demo' }, data: permissions })
+          return json({ location: { directory: '/repo/demo' }, data: permissions })
         }
         if (input.path === '/sessions') {
           const list = sessions.get(harnessID) ?? []
@@ -281,7 +290,7 @@ function fakeHarness(
       if (harnessID === 'harness-b') {
         if (input.path === '/sessions/active') return json({ data: {} })
         if (input.path === '/permissions') {
-          return json({ location: { directory: '/workspace/demo' }, data: [] })
+          return json({ location: { directory: '/repo/demo' }, data: [] })
         }
         if (input.path === '/sessions') {
           return json({
@@ -403,7 +412,7 @@ describe('activity sessions', () => {
       's7:outbox',
       's10:outbox',
     ])
-    expect(body.data[0]?.session.projectID).toBe('hp1')
+    expect(body.data[0]?.session.harnessProjectID).toBe('hp1')
     expect(body.data.find((item) => item.session.id === 's1')?.session.projectID).toBe('p_demo')
     expect(body.data.find((item) => item.session.id === 's1')?.todos).toEqual([
       { content: 'Ship it', status: 'in_progress' },
@@ -422,7 +431,7 @@ describe('activity sessions', () => {
     expect(fake.calls.some((call) => call.startsWith('harness-c:'))).toBe(false)
   })
 
-  it('scopes activity to one project across all of its harnesses and workspaces', async () => {
+  it('scopes activity to one space across all of its projects, locations, and harnesses', async () => {
     const fake = fakeHarness({
       projectHarnesses: ['harness-a', 'harness-b'],
       sessionProjects: { s8: 'p_demo' },
@@ -430,7 +439,7 @@ describe('activity sessions', () => {
     const api = createTestApi(fake.harness)
 
     const body = (await (
-      await api.fetch(request('/v1/activity/sessions?project=p_demo'))
+      await api.fetch(request('/v1/activity/sessions?space=s_demo'))
     ).json()) as ActivityBody
 
     expect(body.data.map((item) => `${item.harnessID}:${item.session.id}`)).toEqual([
@@ -445,12 +454,12 @@ describe('activity sessions', () => {
     expect(fake.calls.some((call) => call.startsWith('harness-c:'))).toBe(false)
   })
 
-  it('reports offline harnesses that belong to the project', async () => {
+  it('reports offline harnesses that belong to the space', async () => {
     const fake = fakeHarness({ projectHarnesses: ['harness-a', 'harness-c'] })
     const api = createTestApi(fake.harness)
 
     const body = (await (
-      await api.fetch(request('/v1/activity/sessions?project=p_demo'))
+      await api.fetch(request('/v1/activity/sessions?space=s_demo'))
     ).json()) as ActivityBody
 
     expect(body.data.every((item) => item.harnessID === 'harness-a')).toBe(true)
@@ -460,34 +469,34 @@ describe('activity sessions', () => {
     ])
   })
 
-  it('returns no activity when the project has no workspaces', async () => {
+  it('returns no activity when the space has no projects', async () => {
     const fake = fakeHarness({ projectHarnesses: [] })
     const api = createTestApi(fake.harness)
 
     const body = (await (
-      await api.fetch(request('/v1/activity/sessions?project=p_demo'))
+      await api.fetch(request('/v1/activity/sessions?space=s_demo'))
     ).json()) as ActivityBody
 
     expect(body).toEqual({ data: [], harnesses: [] })
   })
 
-  it('rejects activity for an unknown project', async () => {
+  it('rejects activity for an unknown space', async () => {
     const fake = fakeHarness()
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(request('/v1/activity/sessions?project=missing'))
+    const response = await api.fetch(request('/v1/activity/sessions?space=missing'))
 
     expect(response.status).toBe(404)
     const body = (await response.json()) as { error: { code: string } }
     expect(body.error.code).toBe('not_found')
   })
 
-  it('scopes the deprecated running route to the project too', async () => {
+  it('scopes the deprecated running route to the space too', async () => {
     const fake = fakeHarness({ projectHarnesses: ['harness-a'] })
     const api = createTestApi(fake.harness)
 
     const body = (await (
-      await api.fetch(request('/v1/activity/running?project=p_demo'))
+      await api.fetch(request('/v1/activity/running?space=s_demo'))
     ).json()) as ActivityBody
 
     expect(body.data.map((item) => item.session.id)).toEqual(['s1', 's7'])

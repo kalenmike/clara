@@ -289,20 +289,22 @@ export class PushMonitor {
   }
 
   private resolveSessionUrl(harnessID: string, session: ClaraSession): string {
-    const route = (projectID: string) =>
-      `/p/${encodeURIComponent(projectID)}/s/${encodeURIComponent(session.id)}`
-    const projects = this.harness.projects
+    const route = (spaceID: string) =>
+      `/s/${encodeURIComponent(spaceID)}/s/${encodeURIComponent(session.id)}`
+    const spaces = this.harness.spaces
 
-    if (session.projectID && session.projectID !== 'global') {
-      const linked = projects.projectForHarnessProject(harnessID, session.projectID)
-      return route(linked?.id ?? session.projectID)
+    if (session.spaceID) return route(session.spaceID)
+    if (session.harnessProjectID && session.harnessProjectID !== 'global') {
+      const space = spaces.spaceForHarnessProject(harnessID, session.harnessProjectID)
+      if (space) return route(space.id)
     }
 
     const directory = session.location.directory
-    const workspace = projects
-      .workspacesForDirectory(directory)
+    const location = spaces
+      .locationsForDirectory(directory)
       .find((item) => item.harnessID === harnessID)
-    return workspace ? route(workspace.projectID) : '/'
+    const project = location ? spaces.projectState(location.projectID) : undefined
+    return project ? route(project.spaceID) : '/'
   }
 
   private overlaySession(harnessID: string, session: ClaraSession): ClaraSession {

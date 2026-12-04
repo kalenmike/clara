@@ -383,7 +383,7 @@ function location(c: Context) {
   }
   return {
     directory: requested,
-    project: {
+    harnessProject: {
       id: canonical,
       directory: canonical,
       canonical,

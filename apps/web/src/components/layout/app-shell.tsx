@@ -64,7 +64,7 @@ export function AppShell() {
                   </SheetContent>
                 </Sheet>
 
-                <div className="flex min-w-0 flex-1 flex-col" data-region="workspace">
+                <div className="flex min-w-0 flex-1 flex-col" data-region="session">
                   <UpdateBanner />
                   <HarnessBanner />
                   <div className="min-h-0 flex-1">

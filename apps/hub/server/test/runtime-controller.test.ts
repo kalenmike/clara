@@ -10,7 +10,7 @@ import type { ServerConfig } from '../src/config.ts'
 import { HarnessManager } from '../src/harness/manager.ts'
 import { HarnessMetadataStore } from '../src/harness/metadata.ts'
 import { HarnessStore } from '../src/harness/store.ts'
-import { ProjectStore } from '../src/projects/store.ts'
+import { SpaceStore } from '../src/spaces/store.ts'
 import type { PushService } from '../src/push/service.ts'
 import type { InstallService } from '../src/panel/install-service.ts'
 import { AgentStoppedError, RuntimeController } from '../src/runtime/controller.ts'
@@ -135,7 +135,7 @@ async function createController(
     transport: 'local',
   })
   void options.openCodeUrl
-  const projects = new ProjectStore(db)
+  const projects = new SpaceStore(db)
   const harness = new HarnessManager(harnessStore, new HarnessMetadataStore(db, projects), projects)
   await harness.load()
   const controller = new RuntimeController({

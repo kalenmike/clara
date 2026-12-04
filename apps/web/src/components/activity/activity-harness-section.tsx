@@ -3,18 +3,16 @@ import type { ClaraActivityHarness, ClaraActivitySession, ClaraProject } from '@
 import { ActivityCard } from '@/components/activity/activity-card'
 import { Badge } from '@clara/ui/components/badge'
 import { activitySessionPath } from '@/features/activity/activity-sessions'
-import { projectLabel } from '@/features/projects/project-list'
+import { projectLabel } from '@/features/projects/project-locations'
 
 export function ActivityHarnessSection({
   harness,
   sessions,
   projectByID,
-  projectIDs,
 }: {
   harness: ClaraActivityHarness
   sessions: ClaraActivitySession[]
   projectByID: ReadonlyMap<string, ClaraProject>
-  projectIDs: ReadonlySet<string>
 }) {
   return (
     <section className="space-y-3" aria-label={harness.label}>
@@ -41,14 +39,16 @@ export function ActivityHarnessSection({
 
       <div className="grid gap-3 sm:grid-cols-2">
         {sessions.map((item) => {
-          const project = projectByID.get(item.session.projectID)
+          const project = item.session.projectID
+            ? projectByID.get(item.session.projectID)
+            : undefined
           return (
             <ActivityCard
               key={`${item.harnessID}:${item.session.id}`}
               item={item}
               harness={harness}
-              projectName={project ? projectLabel(project) : item.session.projectID}
-              href={activitySessionPath(item, harness, projectIDs)}
+              projectName={project ? projectLabel(project) : (item.session.projectID ?? 'Project')}
+              href={activitySessionPath(item, harness)}
             />
           )
         })}

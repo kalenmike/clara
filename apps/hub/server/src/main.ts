@@ -32,7 +32,7 @@ import { loadCloudflareDeploymentFeature } from './features/cloudflare-deploymen
 import { HarnessManager } from './harness/manager.ts'
 import { HarnessMetadataStore } from './harness/metadata.ts'
 import { HarnessStore } from './harness/store.ts'
-import { ProjectStore } from './projects/store.ts'
+import { SpaceStore } from './spaces/store.ts'
 import { PanelAuth } from './panel/auth.ts'
 import { InstallRegistry } from './panel/install-registry.ts'
 import { InstallService } from './panel/install-service.ts'
@@ -222,9 +222,9 @@ async function runServe(
     key: secretKey.key,
     keyVersion: secretKey.version,
   })
-  const projects = new ProjectStore(database)
-  const harnessMetadata = new HarnessMetadataStore(database, projects)
-  const harness = new HarnessManager(harnessStore, harnessMetadata, projects)
+  const spaces = new SpaceStore(database)
+  const harnessMetadata = new HarnessMetadataStore(database, spaces)
+  const harness = new HarnessManager(harnessStore, harnessMetadata, spaces)
   await harness.load()
 
   const panelEnabled = !args.includes('--no-panel') && process.env.CLARA_PANEL_DISABLED !== '1'

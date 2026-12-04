@@ -7,7 +7,7 @@ import { claraPermissionRequestSchema, claraPermissionRuleSchema } from './permi
 import { passthroughObject } from './schema.ts'
 import { claraLocationRefSchema } from './server.ts'
 import {
-  claraProjectSchema,
+  claraSpaceSchema,
   claraSessionForkBoundarySchema,
   claraSessionInboxDeliverySchema,
   claraSessionInboxInfoSchema,
@@ -69,12 +69,14 @@ const shellOutputSchema = passthroughObject({
 
 export const claraEventSchema = z
   .discriminatedUnion('type', [
-    event('project.updated', claraProjectSchema),
+    event('space.updated', claraSpaceSchema),
     event(
       'session.created',
       passthroughObject({
         ...sessionIDShape,
-        projectID: z.string(),
+        harnessProjectID: z.string(),
+        spaceID: z.string().optional(),
+        projectID: z.string().optional(),
         location: claraLocationRefSchema,
         subpath: z.string().optional(),
         parentID: z.string().optional(),
@@ -108,7 +110,7 @@ export const claraEventSchema = z
       passthroughObject({
         ...sessionIDShape,
         location: claraLocationRefSchema,
-        projectID: z.string(),
+        harnessProjectID: z.string(),
         subpath: z.string().optional(),
       })
     ),

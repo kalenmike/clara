@@ -35,16 +35,16 @@ import { WordingCard } from '@/components/settings/wording-card'
 import { useSimplifySettings } from '@/features/settings/use-simplify-settings'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import type { SessionWording } from '@/features/sessions/wording'
-import { SETTINGS_PATH, SETTINGS_PROJECTS_PATH } from '@/lib/routes'
-import { ProjectsView } from '@/pages/projects-page'
-import { ProjectView } from '@/pages/sessions-page'
+import { SETTINGS_PATH, SETTINGS_SPACES_PATH } from '@/lib/routes'
+import { SpacesView } from '@/pages/spaces-page'
+import { SpaceView } from '@/pages/space-page'
 import { ConnectedProviders } from '@/providers/connected-providers'
 import { useSettingsSync } from '@/providers/settings-sync-provider'
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
 
 type SettingsTab =
   | 'appearance'
-  | 'projects'
+  | 'spaces'
   | 'preferences'
   | 'models'
   | 'notifications'
@@ -54,7 +54,7 @@ type SettingsTab =
 
 const SETTINGS_TABS: Array<{ value: SettingsTab; label: string }> = [
   { value: 'appearance', label: 'Appearance' },
-  { value: 'projects', label: 'Projects' },
+  { value: 'spaces', label: 'Spaces' },
   { value: 'preferences', label: 'Preferences' },
   { value: 'models', label: 'Models' },
   { value: 'notifications', label: 'Notifications' },
@@ -83,9 +83,9 @@ function shortcutList(wording: SessionWording): Array<[string, string]> {
   ]
 }
 
-function projectIDFromPath(pathname: string): string | null {
-  if (!pathname.startsWith(`${SETTINGS_PROJECTS_PATH}/`)) return null
-  const raw = pathname.slice(SETTINGS_PROJECTS_PATH.length + 1).replace(/\/+$/, '')
+function spaceIDFromPath(pathname: string): string | null {
+  if (!pathname.startsWith(`${SETTINGS_SPACES_PATH}/`)) return null
+  const raw = pathname.slice(SETTINGS_SPACES_PATH.length + 1).replace(/\/+$/, '')
   if (!raw) return null
   try {
     return decodeURIComponent(raw)
@@ -121,13 +121,13 @@ function SettingsScreen() {
     if (item.value === 'sync') return showSync
     return true
   })
-  const projectsActive =
-    location.pathname === SETTINGS_PROJECTS_PATH ||
-    location.pathname.startsWith(`${SETTINGS_PROJECTS_PATH}/`)
-  const projectID = projectIDFromPath(location.pathname)
-  const projectsTab = SETTINGS_TABS.find((item) => item.value === 'projects') ?? SETTINGS_TABS[0]
-  const activeTab = projectsActive
-    ? projectsTab
+  const spacesActive =
+    location.pathname === SETTINGS_SPACES_PATH ||
+    location.pathname.startsWith(`${SETTINGS_SPACES_PATH}/`)
+  const spaceID = spaceIDFromPath(location.pathname)
+  const spacesTab = SETTINGS_TABS.find((item) => item.value === 'spaces') ?? SETTINGS_TABS[0]
+  const activeTab = spacesActive
+    ? spacesTab
     : (tabs.find((item) => item.value === tab) ?? tabs[0] ?? SETTINGS_TABS[0])
 
   useEffect(() => {
@@ -135,23 +135,23 @@ function SettingsScreen() {
   }, [showSync, tab])
 
   const selectTab = (value: SettingsTab) => {
-    if (value === 'projects') {
-      navigate(SETTINGS_PROJECTS_PATH)
+    if (value === 'spaces') {
+      navigate(SETTINGS_SPACES_PATH)
       return
     }
     setTab(value)
-    if (projectsActive) navigate(SETTINGS_PATH)
+    if (spacesActive) navigate(SETTINGS_PATH)
   }
 
   return (
     <PageShell
-      // A new key on a project/list change resets the page scroll, so a card
+      // A new key on a space/list change resets the page scroll, so a card
       // opened from deep in the list starts at its own header rather than
       // halfway down the previous view.
       key={location.pathname}
       title="Settings"
-      description={`Projects, appearance, preferences, models, notifications,${showSync ? ' sync,' : ''}${isTouchDevice ? '' : ' shortcuts,'} and advanced options.`}
-      actions={projectsActive ? undefined : <SettingsFilter />}
+      description={`Spaces, appearance, preferences, models, notifications,${showSync ? ' sync,' : ''}${isTouchDevice ? '' : ' shortcuts,'} and advanced options.`}
+      actions={spacesActive ? undefined : <SettingsFilter />}
       contentClassName="max-w-6xl"
     >
       <DropdownMenu>
@@ -207,8 +207,8 @@ function SettingsScreen() {
           <ThemeCard />
         </TabsContent>
 
-        <TabsContent value="projects" className="min-w-0 space-y-4">
-          {projectID ? <ProjectView projectID={projectID} /> : <ProjectsView />}
+        <TabsContent value="spaces" className="min-w-0 space-y-4">
+          {spaceID ? <SpaceView spaceID={spaceID} /> : <SpacesView />}
         </TabsContent>
 
         <TabsContent value="preferences" className="min-w-0 space-y-4">

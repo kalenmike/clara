@@ -10,12 +10,12 @@ import {
   type ReactNode,
 } from 'react'
 import { useLocation, useMatches, useNavigate } from 'react-router'
-import { resolveActiveProject } from '@/features/projects/active-project'
-import { useArchivedProjects, useProjects } from '@/features/projects/use-projects'
+import { resolveActiveSpace } from '@/features/spaces/active-space'
+import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
 import { useInboxSessions } from '@/features/sessions/use-inbox-sessions'
 import { useSessionWording } from '@/features/sessions/use-wording'
-import { projectHomePath } from '@/lib/routes'
-import { readInboxMonitor, readLastProject, saveInboxMonitor } from '@/lib/storage'
+import { spaceHomePath } from '@/lib/routes'
+import { readInboxMonitor, readLastSpace, saveInboxMonitor } from '@/lib/storage'
 
 type InboxMonitorContextValue = {
   active: boolean
@@ -27,7 +27,7 @@ type InboxMonitorContextValue = {
   topTitle: string | undefined
   pending: boolean
   isError: boolean
-  projectID: string | undefined
+  spaceID: string | undefined
 }
 
 const InboxMonitorContext = createContext<InboxMonitorContextValue | null>(null)
@@ -42,30 +42,30 @@ export function InboxMonitorProvider({ children }: { children: ReactNode }) {
   const location = useLocation()
   const matches = useMatches()
   const { lowerSingular } = useSessionWording()
-  const projectsQuery = useProjects()
-  const archivedProjectsQuery = useArchivedProjects()
-  const projects = useMemo(
-    () => [...(projectsQuery.data ?? []), ...(archivedProjectsQuery.data ?? [])],
-    [archivedProjectsQuery.data, projectsQuery.data]
+  const spacesQuery = useSpaces()
+  const archivedSpacesQuery = useArchivedSpaces()
+  const spaces = useMemo(
+    () => [...(spacesQuery.data ?? []), ...(archivedSpacesQuery.data ?? [])],
+    [archivedSpacesQuery.data, spacesQuery.data]
   )
 
   const routeParams = useMemo(() => {
-    let projectID: string | undefined
+    let spaceID: string | undefined
     let sessionID: string | undefined
     for (const match of matches) {
-      if (match.params.projectId) projectID = match.params.projectId
+      if (match.params.spaceId) spaceID = match.params.spaceId
       if (match.params.sessionId) sessionID = match.params.sessionId
     }
-    return { projectID, sessionID }
+    return { spaceID, sessionID }
   }, [matches])
 
-  const project = useMemo(
-    () => resolveActiveProject(projects, routeParams.projectID, readLastProject()),
-    [projects, routeParams.projectID]
+  const space = useMemo(
+    () => resolveActiveSpace(spaces, routeParams.spaceID, readLastSpace()),
+    [spaces, routeParams.spaceID]
   )
   const { inbox, outboxCount, top, pending, isError } = useInboxSessions(
-    project?.id ?? null,
-    project?.workspaces
+    space?.id ?? null,
+    space ? space.projects.flatMap((project) => project.locations) : []
   )
   const [active, setActiveState] = useState(readInboxMonitor)
   /** A one-shot jump requested while the Inbox was still loading. */
@@ -76,11 +76,11 @@ export function InboxMonitorProvider({ children }: { children: ReactNode }) {
 
   const goTo = useCallback(
     (sessionID: string | undefined) => {
-      if (!project) return
-      const target = sessionID ? `/p/${project.id}/s/${sessionID}` : projectHomePath(project.id)
+      if (!space) return
+      const target = sessionID ? `/s/${space.id}/s/${sessionID}` : spaceHomePath(space.id)
       if (location.pathname !== target) navigate(target, { replace: true })
     },
-    [location.pathname, navigate, project]
+    [location.pathname, navigate, space]
   )
 
   const jumpToFirst = useCallback(() => {
@@ -169,7 +169,7 @@ export function InboxMonitorProvider({ children }: { children: ReactNode }) {
       topTitle,
       pending,
       isError,
-      projectID: project?.id,
+      spaceID: space?.id,
     }),
     [
       active,
@@ -178,7 +178,7 @@ export function InboxMonitorProvider({ children }: { children: ReactNode }) {
       isError,
       outboxCount,
       pending,
-      project?.id,
+      space?.id,
       setActive,
       toggle,
       topTitle,

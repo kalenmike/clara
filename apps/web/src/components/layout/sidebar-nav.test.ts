@@ -29,7 +29,7 @@ describe('sidebar navigation', () => {
   })
 
   it('produces no active footer item for chat paths', () => {
-    for (const pathname of ['/', '/p/project-1', '/p/project-1/s/session-1']) {
+    for (const pathname of ['/', '/s/project-1', '/s/project-1/s/session-1']) {
       expect(activeLabels(pathname)).toEqual([])
     }
   })
@@ -43,10 +43,10 @@ describe('sidebar navigation', () => {
 describe('isChatPath', () => {
   it('matches chat home and session routes', () => {
     expect(isChatPath('/')).toBe(true)
-    expect(isChatPath('/p/project-1')).toBe(true)
-    expect(isChatPath('/p/project-1/')).toBe(true)
-    expect(isChatPath('/p/project-1/s/session-1')).toBe(true)
-    expect(isChatPath('/p/project-1/s/session-1/')).toBe(true)
+    expect(isChatPath('/s/project-1')).toBe(true)
+    expect(isChatPath('/s/project-1/')).toBe(true)
+    expect(isChatPath('/s/project-1/s/session-1')).toBe(true)
+    expect(isChatPath('/s/project-1/s/session-1/')).toBe(true)
   })
 
   it('does not match other surfaces', () => {
@@ -58,14 +58,14 @@ describe('isChatPath', () => {
 
 describe('isSessionPath', () => {
   it('matches session routes with their composer dock', () => {
-    expect(isSessionPath('/p/project-1/s/session-1')).toBe(true)
-    expect(isSessionPath('/p/project-1/s/session-1/')).toBe(true)
+    expect(isSessionPath('/s/project-1/s/session-1')).toBe(true)
+    expect(isSessionPath('/s/project-1/s/session-1/')).toBe(true)
   })
 
   it('does not match chat screens without a composer', () => {
     expect(isSessionPath('/')).toBe(false)
-    expect(isSessionPath('/p/project-1')).toBe(false)
-    expect(isSessionPath('/p/project-1/')).toBe(false)
+    expect(isSessionPath('/s/project-1')).toBe(false)
+    expect(isSessionPath('/s/project-1/')).toBe(false)
     expect(isSessionPath('/settings')).toBe(false)
   })
 })

@@ -78,11 +78,11 @@ export function sumActivityUsage(data: readonly ClaraActivitySession[]): Activit
 
 export function activitySessionPath(
   item: ClaraActivitySession,
-  harness: ClaraActivityHarness | undefined,
-  projectIDs: ReadonlySet<string>
+  harness: ClaraActivityHarness | undefined
 ): string | null {
-  if (!harness || !projectIDs.has(item.session.projectID)) return null
-  return `/p/${item.session.projectID}/s/${item.session.id}`
+  const spaceID = item.session.spaceID
+  if (!harness || !spaceID) return null
+  return `/s/${spaceID}/s/${item.session.id}`
 }
 
 /** Cards keep their position: oldest first, then new sessions append. */

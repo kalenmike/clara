@@ -42,8 +42,8 @@ export class ClaraRuntime {
     return client
   }
 
-  get projects() {
-    return this.client.project
+  get spaces() {
+    return this.client.space
   }
 
   get sessions() {

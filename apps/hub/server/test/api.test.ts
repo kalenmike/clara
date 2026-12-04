@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { HarnessManager } from '../src/harness/manager.ts'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
-import type { ProjectStore } from '../src/projects/store.ts'
+import type { SpaceStore } from '../src/spaces/store.ts'
 
 function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), {
@@ -24,23 +24,23 @@ const connection = {
   updatedAt: 1,
 }
 
-function fakeProjects(): ProjectStore {
+function fakeSpaces(): SpaceStore {
   const record = {
-    project: {
-      id: 'p1',
+    space: {
+      id: 's1',
       name: 'Demo',
       createdAt: 1,
       updatedAt: 2,
       lastActiveAt: 3,
     },
-    workspaces: [],
+    projects: [],
   }
   return {
     list: () => [record],
-    get: (projectID: string) => (projectID === 'p1' ? record : undefined),
-    linksForProject: () => [],
-    workspacesForDirectory: () => [],
-  } as unknown as ProjectStore
+    get: (spaceID: string) => (spaceID === 's1' ? record : undefined),
+    linksForSpace: () => [],
+    locationsForDirectory: () => [],
+  } as unknown as SpaceStore
 }
 
 function fakeHarness(): HarnessManager {
@@ -50,7 +50,7 @@ function fakeHarness(): HarnessManager {
     active: connection,
     lastError: undefined,
     harnessId: 'harness-a',
-    projects: fakeProjects(),
+    spaces: fakeSpaces(),
     list: () => [connection],
     connection: () => connection,
     overlaySessionList: (value: { data: unknown[]; cursor: unknown }) => value,
@@ -62,7 +62,7 @@ function fakeHarness(): HarnessManager {
         return json([
           {
             id: 'p1',
-            canonical: '/workspace/demo',
+            canonical: '/repo/demo',
             name: 'Demo',
             time: { created: 1, updated: 2, active: 3 },
             sandboxes: [],
@@ -124,26 +124,27 @@ describe('hub API', () => {
       paths: Record<string, unknown>
       components: { schemas: Record<string, unknown> }
     }
-    expect(document.paths['/v1/projects']).toBeDefined()
+    expect(document.paths['/v1/spaces']).toBeDefined()
     expect(document.paths['/v1/sessions/{sessionID}/messages']).toBeDefined()
     expect(document.components.schemas.ClaraSession).toBeDefined()
+    expect(document.components.schemas.ClaraSpace).toBeDefined()
     expect(document.components.schemas.ClaraProject).toBeDefined()
   })
 
   it('rejects local HTTP requests without a bearer token', async () => {
     const api = createTestApi()
-    const response = await api.fetch(request('/v1/projects'))
+    const response = await api.fetch(request('/v1/spaces'))
     expect(response.status).toBe(401)
   })
 
   it('accepts a bearer token on the loopback API', async () => {
     const api = createTestApi()
     const response = await api.fetch(
-      request('/v1/projects', { headers: { authorization: 'Bearer secret' } })
+      request('/v1/spaces', { headers: { authorization: 'Bearer secret' } })
     )
     expect(response.status).toBe(200)
-    const projects = (await response.json()) as Array<{ id: string }>
-    expect(projects[0]?.id).toBe('p1')
+    const spaces = (await response.json()) as Array<{ id: string }>
+    expect(spaces[0]?.id).toBe('s1')
   })
 
   it('rejects an invalid upstream payload with upstream_invalid', async () => {
@@ -152,7 +153,7 @@ describe('hub API', () => {
       json({ id: 'incomplete-location' })
     const api = createTestApi(harness)
     const response = await api.fetch(
-      request('/v1/locations?directory=/workspace/demo&harnessID=harness-a', {
+      request('/v1/locations?directory=/repo/demo&harnessID=harness-a', {
         headers: { authorization: 'Bearer secret' },
       })
     )

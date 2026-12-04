@@ -17,11 +17,11 @@ const text = (value: unknown) => {
 
 export const SERVER_INSTRUCTIONS = `You are connected to a running Clara hub through a read-only MCP server.
 
-Use these tools to inspect the live Clara projects and workspaces, sessions, messages, catalog, VCS
+Use these tools to inspect the live Clara spaces, projects, and locations, sessions, messages, catalog, VCS
 state, and Git history that the Clara web client displays. You cannot send
 prompts, answer permissions, change sessions, or modify anything.
 
-Start with clara_api_info, then clara_projects_list and clara_sessions_list.
+Start with clara_api_info, then clara_spaces_list and clara_sessions_list.
 Use clara_api_openapi when you need the full API surface or request shapes.
 The hub must be running and reachable at the configured local API URL.`
 
@@ -63,24 +63,21 @@ export function createClaraApiServer(backend: ClaraApiReadBackend, version = '0.
   )
 
   server.registerTool(
-    'clara_projects_list',
+    'clara_spaces_list',
     {
-      description: 'List Clara projects and their harness workspaces.',
+      description: 'List Clara spaces with their projects and locations.',
       inputSchema: {
-        archived: z
-          .boolean()
-          .optional()
-          .describe('List archived projects instead of active projects'),
+        archived: z.boolean().optional().describe('List archived spaces instead of active spaces'),
       },
     },
-    async (args) => text(await backend.projects(args))
+    async (args) => text(await backend.spaces(args))
   )
 
   server.registerTool(
     'clara_sessions_list',
     {
       description:
-        'List sessions. Filter by project, directory, search text, archived state, or parent session.',
+        'List sessions. Filter by space, project, directory, search text, archived state, or parent session.',
       inputSchema: {
         limit: z.number().int().positive().optional(),
         order: z.enum(['asc', 'desc']).optional(),
@@ -89,6 +86,7 @@ export function createClaraApiServer(backend: ClaraApiReadBackend, version = '0.
         archived: z.boolean().optional(),
         directory: z.string().optional(),
         project: z.string().optional(),
+        space: z.string().optional(),
         subpath: z.string().optional(),
         cursor: z.string().optional(),
       },
@@ -103,6 +101,7 @@ export function createClaraApiServer(backend: ClaraApiReadBackend, version = '0.
           ...(args.archived === undefined ? {} : { archived: args.archived }),
           ...(args.directory === undefined ? {} : { directory: args.directory }),
           ...(args.project === undefined ? {} : { project: args.project }),
+          ...(args.space === undefined ? {} : { space: args.space }),
           ...(args.subpath === undefined ? {} : { subpath: args.subpath }),
           ...(args.cursor === undefined ? {} : { cursor: args.cursor }),
         })
@@ -345,8 +344,8 @@ export function createClaraApiServer(backend: ClaraApiReadBackend, version = '0.
   server.registerTool(
     'clara_worktrees_list',
     {
-      description: 'List worktrees for a project.',
-      inputSchema: { project: z.string().optional() },
+      description: 'List worktrees for a space or project.',
+      inputSchema: { space: z.string().optional(), project: z.string().optional() },
     },
     async (args) => text(await backend.worktrees(args))
   )

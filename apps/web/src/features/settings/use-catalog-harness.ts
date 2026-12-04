@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { useHarnesses } from '@/features/projects/use-projects'
+import { useHarnesses } from '@/features/spaces/use-spaces'
 
 export const CATALOG_HARNESS_KEY = 'clara.settingsHarnessFilter'
 export const ALL_HARNESSES = 'all'
@@ -16,7 +16,7 @@ function readFilter(): CatalogHarnessFilter {
 }
 
 /**
- * Settings has no workspace, so its catalogs are not tied to one harness. This
+ * Settings has no location, so its catalogs are not tied to one harness. This
  * filter is a view choice, never a hub-wide default.
  */
 export function useCatalogHarness() {

@@ -21,6 +21,15 @@ const SESSION = {
   location: { directory: '/repo' },
 }
 
+const HARNESS_SESSION = {
+  id: 's1',
+  harnessProjectID: 'p1',
+  cost: 0,
+  tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+  time: { created: 1, updated: 2 },
+  location: { directory: '/repo' },
+}
+
 describe('adapter handler', () => {
   it('archives every session in a project record', async () => {
     const { fetch, requests } = createFakeFetch((request) => {
@@ -205,7 +214,7 @@ describe('adapter handler', () => {
     const response = await app.request('/harness/v1/sessions?project=p1&limit=5&archived=true')
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ data: [SESSION], cursor: {} })
+    expect(await response.json()).toEqual({ data: [HARNESS_SESSION], cursor: {} })
     expect(requests[0]?.url.pathname).toBe('/api/session')
     expect(requests[0]?.url.searchParams.get('project')).toBe('p1')
     expect(requests[0]?.url.searchParams.get('limit')).toBe('5')
@@ -229,6 +238,9 @@ describe('adapter handler', () => {
     const { fetch, requests } = createFakeFetch((request) => {
       if (request.url.pathname === '/api/model/default') {
         return jsonResponse({ location: { directory: '/repo' }, data: defaultModel })
+      }
+      if (request.method === 'POST' && request.url.pathname === '/api/session') {
+        return jsonResponse({ data: SESSION })
       }
       return jsonResponse(SESSION)
     })
@@ -254,7 +266,11 @@ describe('adapter handler', () => {
   })
 
   it('keeps a requested model instead of asking for the default', async () => {
-    const { fetch, requests } = createFakeFetch(() => jsonResponse(SESSION))
+    const { fetch, requests } = createFakeFetch((request) =>
+      request.method === 'POST' && request.url.pathname === '/api/session'
+        ? jsonResponse({ data: SESSION })
+        : jsonResponse(SESSION)
+    )
     const app = createApp(fetch)
 
     const response = await app.request('/harness/v1/sessions', {
@@ -282,13 +298,17 @@ describe('adapter handler', () => {
       directory: '/repo',
       project: { id: 'p1', directory: '/repo', canonical: '/repo' },
     }
+    const expected = {
+      directory: '/repo',
+      harnessProject: { id: 'p1', directory: '/repo', canonical: '/repo' },
+    }
     const { fetch, requests } = createFakeFetch(() => jsonResponse(location))
     const app = createApp(fetch)
 
     const response = await app.request('/harness/v1/locations?directory=%2Frepo')
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual(location)
+    expect(await response.json()).toEqual(expected)
     expect(requests[0]?.url.pathname).toBe('/api/location')
     expect(requests[0]?.url.searchParams.get('location[directory]')).toBe('/repo')
   })
@@ -298,6 +318,14 @@ describe('adapter handler', () => {
       directory: '/workspace/clara',
       project: { id: 'p1', directory: '/workspace/clara', canonical: '/workspace/clara' },
     }
+    const expected = {
+      directory: '/workspace/clara',
+      harnessProject: {
+        id: 'p1',
+        directory: '/workspace/clara',
+        canonical: '/workspace/clara',
+      },
+    }
     const { fetch, requests } = createFakeFetch(() => jsonResponse(location))
     const app = createApp(fetch)
 
@@ -306,7 +334,7 @@ describe('adapter handler', () => {
     )
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual(location)
+    expect(await response.json()).toEqual(expected)
     expect(requests[0]?.url.pathname).toBe('/api/location')
     expect(requests[0]?.url.searchParams.get('location[directory]')).toBe('/workspace/clara')
   })

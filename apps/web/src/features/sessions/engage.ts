@@ -42,7 +42,7 @@ export async function clearSessionMailboxOnEngage(
     void queryClient.invalidateQueries({ queryKey: queryKeys.archivedSessionsRoot })
     void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
   } catch (error) {
-    // The message send that follows moves a deleted workspace and retries the
+    // The message send that follows moves a deleted location and retries the
     // write later; warning about the mailbox state here would be misleading.
     if (isMissingDirectoryError(error)) return
     toast.warning(`The ${readSessionWording().lowerSingular} is still ${remaining}`)
