@@ -8,21 +8,21 @@ import {
 } from './active-spaces'
 
 describe('active space selection', () => {
-  it('appends a project and drops the oldest choice at the limit', () => {
+  it('appends a space and drops the oldest choice at the limit', () => {
     expect(addActiveSpace(['a', 'b'], 'c')).toEqual(['a', 'b', 'c'])
     expect(addActiveSpace(['a', 'b', 'c', 'd', 'e'], 'f')).toEqual(['b', 'c', 'd', 'e', 'f'])
   })
 
-  it('does not duplicate a project that is already selected', () => {
+  it('does not duplicate a space that is already selected', () => {
     expect(addActiveSpace(['a', 'b'], 'a')).toEqual(['a', 'b'])
   })
 
-  it('removes a selected project', () => {
+  it('removes a selected space', () => {
     expect(removeActiveSpace(['a', 'b', 'c'], 'b')).toEqual(['a', 'c'])
     expect(removeActiveSpace(['a'], 'missing')).toEqual(['a'])
   })
 
-  it('toggles a choice without dropping the open project', () => {
+  it('toggles a choice without dropping the open space', () => {
     expect(toggleActiveSpace(['a', 'b'], 'c', 'a')).toEqual(['a', 'b', 'c'])
     expect(toggleActiveSpace(['a', 'b', 'c'], 'b', 'a')).toEqual(['a', 'c'])
     expect(toggleActiveSpace(['a', 'b'], 'a', 'a')).toEqual(['a', 'b'])
@@ -38,11 +38,11 @@ describe('active space selection', () => {
     ])
   })
 
-  it('drops projects that no longer exist', () => {
+  it('drops spaces that no longer exist', () => {
     expect(pruneActiveSpaces(['a', 'gone', 'b'], new Set(['a', 'b']), 'a')).toEqual(['a', 'b'])
   })
 
-  it('always keeps the open project, evicting the oldest other choice when full', () => {
+  it('always keeps the open space, evicting the oldest other choice when full', () => {
     const next = pruneActiveSpaces(
       ['a', 'b', 'c', 'd', 'e'],
       new Set(['a', 'b', 'c', 'd', 'e', 'f']),

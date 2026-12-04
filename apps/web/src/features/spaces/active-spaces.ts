@@ -4,49 +4,45 @@ export function sameSpaceIDs(a: readonly string[], b: readonly string[]): boolea
   return a.length === b.length && a.every((id, index) => id === b[index])
 }
 
-/** Append a project, dropping the oldest one once the selection is full. */
-export function addActiveSpace(projectIDs: readonly string[], projectID: string): string[] {
-  if (projectIDs.includes(projectID)) return [...projectIDs]
-  const next = [...projectIDs, projectID]
+/** Append a space, dropping the oldest one once the selection is full. */
+export function addActiveSpace(spaceIDs: readonly string[], spaceID: string): string[] {
+  if (spaceIDs.includes(spaceID)) return [...spaceIDs]
+  const next = [...spaceIDs, spaceID]
   return next.length > ACTIVE_SPACE_LIMIT ? next.slice(next.length - ACTIVE_SPACE_LIMIT) : next
 }
 
-export function removeActiveSpace(projectIDs: readonly string[], projectID: string): string[] {
-  if (!projectIDs.includes(projectID)) return [...projectIDs]
-  return projectIDs.filter((id) => id !== projectID)
+export function removeActiveSpace(spaceIDs: readonly string[], spaceID: string): string[] {
+  if (!spaceIDs.includes(spaceID)) return [...spaceIDs]
+  return spaceIDs.filter((id) => id !== spaceID)
 }
 
 /**
- * Toggle a choice in the project selector. The project currently open in the
- * view always stays selected, and the list never grows past the limit.
+ * Toggle a choice in the space selector. The space currently open in the view
+ * always stays selected, and the list never grows past the limit.
  */
 export function toggleActiveSpace(
-  projectIDs: readonly string[],
-  projectID: string,
-  activeProjectID: string | null
+  spaceIDs: readonly string[],
+  spaceID: string,
+  activeSpaceID: string | null
 ): string[] {
-  if (projectID === activeProjectID) return [...projectIDs]
-  if (projectIDs.includes(projectID)) return removeActiveSpace(projectIDs, projectID)
-  if (projectIDs.length >= ACTIVE_SPACE_LIMIT) return [...projectIDs]
-  return [...projectIDs, projectID]
+  if (spaceID === activeSpaceID) return [...spaceIDs]
+  if (spaceIDs.includes(spaceID)) return removeActiveSpace(spaceIDs, spaceID)
+  if (spaceIDs.length >= ACTIVE_SPACE_LIMIT) return [...spaceIDs]
+  return [...spaceIDs, spaceID]
 }
 
 /**
- * Drop projects that no longer exist and keep the open project in the list.
- * The active project is added last so a full list loses its oldest choice.
+ * Drop spaces that no longer exist and keep the open space in the list. The
+ * active space is added last so a full list loses its oldest choice.
  */
 export function pruneActiveSpaces(
-  projectIDs: readonly string[],
-  availableProjectIDs: ReadonlySet<string>,
-  activeProjectID: string | null
+  spaceIDs: readonly string[],
+  availableSpaceIDs: ReadonlySet<string>,
+  activeSpaceID: string | null
 ): string[] {
-  const kept = projectIDs.filter((id) => availableProjectIDs.has(id))
-  if (
-    !activeProjectID ||
-    !availableProjectIDs.has(activeProjectID) ||
-    kept.includes(activeProjectID)
-  ) {
+  const kept = spaceIDs.filter((id) => availableSpaceIDs.has(id))
+  if (!activeSpaceID || !availableSpaceIDs.has(activeSpaceID) || kept.includes(activeSpaceID)) {
     return kept
   }
-  return addActiveSpace(kept, activeProjectID)
+  return addActiveSpace(kept, activeSpaceID)
 }

@@ -27,16 +27,16 @@ const COLOR_CLASSES: Record<SpaceAvatarColor, string> = {
   lime: 'bg-lime-100 text-lime-800 dark:bg-lime-950/70 dark:text-lime-200',
 }
 
-function withOverrideRemoved(project: ClaraSpace): ClaraSpace {
-  return { ...project, icon: { ...project.icon, override: '' } }
+function withOverrideRemoved(space: ClaraSpace): ClaraSpace {
+  return { ...space, icon: { ...space.icon, override: '' } }
 }
 
 /**
  * Pick the first renderable source. If a custom image fails to load, try the
  * color or discovered favicon behind it before falling back to the folder.
  */
-function resolveSource(project: ClaraSpace, failed: ReadonlySet<string>): SpaceAvatarSource {
-  const candidates = [spaceAvatarSource(project), spaceAvatarSource(withOverrideRemoved(project))]
+function resolveSource(space: ClaraSpace, failed: ReadonlySet<string>): SpaceAvatarSource {
+  const candidates = [spaceAvatarSource(space), spaceAvatarSource(withOverrideRemoved(space))]
   const seen = new Set<string>()
 
   for (const candidate of candidates) {
@@ -50,16 +50,16 @@ function resolveSource(project: ClaraSpace, failed: ReadonlySet<string>): SpaceA
 }
 
 export function SpaceAvatar({
-  project,
+  space,
   size = 'md',
   className,
 }: {
-  project: ClaraSpace
+  space: ClaraSpace
   size?: SpaceAvatarSize
   className?: string
 }) {
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set())
-  const source = resolveSource(project, failed)
+  const source = resolveSource(space, failed)
   const dimensions = SIZES[size]
 
   if (source.kind === 'image') {
@@ -95,7 +95,7 @@ export function SpaceAvatar({
           className
         )}
       >
-        {spaceInitial(project)}
+        {spaceInitial(space)}
       </span>
     )
   }

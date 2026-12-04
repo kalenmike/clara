@@ -116,7 +116,7 @@ export function SpaceSelectorDialog({
                     disabled={disabled}
                     onCheckedChange={() => onToggle(space.id)}
                   />
-                  <SpaceAvatar project={space} size="sm" />
+                  <SpaceAvatar space={space} size="sm" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{spaceLabel(space)}</span>
                     <span className="block truncate text-xs text-muted-foreground">
