@@ -79,7 +79,7 @@ export function ServerCard({ simplified }: { simplified: boolean }) {
                 <Row
                   key={harness.harnessID}
                   label={host ? `${harness.label} · ${host}` : harness.label}
-                  value={harness.online ? 'online' : 'offline'}
+                  value={harnessValue(harness)}
                 />
               )
             })}
@@ -119,4 +119,18 @@ function Row({ label, value }: { label: string; value: string }) {
       <span className="max-w-[70%] truncate text-right font-mono text-xs">{value}</span>
     </div>
   )
+}
+
+function harnessValue(harness: {
+  online: boolean
+  outdated?: boolean
+  protocolVersion?: number
+  requiredProtocolVersion?: number
+}): string {
+  const state = harness.online ? 'online' : 'offline'
+  if (harness.outdated !== true) return state
+  if (harness.protocolVersion !== undefined && harness.requiredProtocolVersion !== undefined) {
+    return `${state} · protocol ${harness.protocolVersion} (needs ${harness.requiredProtocolVersion})`
+  }
+  return `${state} · adapter outdated`
 }
