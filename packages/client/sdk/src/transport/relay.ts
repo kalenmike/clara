@@ -65,12 +65,23 @@ const SYNC_TIMEOUT_MS = 30_000
  */
 export const RELAY_FRAME_RATE = 25
 export const RELAY_FRAME_BURST = 10
+
+/**
+ * The hub charges one identity 120 frames a second on every transport, and a
+ * local pairing carries no relay grant. Pace a local client below that budget
+ * too: the hub refuses the whole session on a frame above the limit, so a query
+ * burst must queue locally instead of tripping the burst and reconnecting.
+ */
+export const LOCAL_FRAME_RATE = 60
+export const LOCAL_FRAME_BURST = 30
+
 /** A throttled connection halves its rate down to this floor. */
 const MIN_FRAME_RATE = 5
 
 /** Room close codes that mean the connection was refused for volume, not lost. */
 const THROTTLE_CLOSE_CODES = new Set([4008, 4009])
 const THROTTLE_MESSAGE = 'The relay is throttling this device'
+const LOCAL_THROTTLE_MESSAGE = 'The hub is throttling this device'
 const THROTTLE_RECONNECT_MS = 5_000
 /** A connection must hold this long before a throttled rate climbs back. */
 const THROTTLE_STABLE_MS = 45_000
@@ -267,9 +278,11 @@ class RelayFetchTransport implements RelayTransport {
   private lastReceivedAt = 0
   private retry = 0
   private closed = false
-  /** Frames per second the pacer allows on a relay connection. */
-  private frameRate = RELAY_FRAME_RATE
-  private frameTokens = RELAY_FRAME_BURST
+  /** The pacer budget for this transport; a throttle halves the live rate. */
+  private readonly frameBaseRate: number
+  private readonly frameBaseBurst: number
+  private frameRate: number
+  private frameTokens: number
   private frameRefilledAt = 0
   private readonly frameWaiters: Array<() => void> = []
   private frameTimer: ClaraTimerHandle | null = null
@@ -279,6 +292,13 @@ class RelayFetchTransport implements RelayTransport {
     this.config = config
     this.platform = createPlatform(config.platform)
     this.fetch = this.doFetch.bind(this) as typeof globalThis.fetch
+    // A relay connection is metered by the room's tighter budget; every other
+    // transport has no relay grant and is paced against the hub's own limit.
+    const metered = config.grant !== ''
+    this.frameBaseRate = metered ? RELAY_FRAME_RATE : LOCAL_FRAME_RATE
+    this.frameBaseBurst = metered ? RELAY_FRAME_BURST : LOCAL_FRAME_BURST
+    this.frameRate = this.frameBaseRate
+    this.frameTokens = this.frameBaseBurst
   }
 
   close(): void {
@@ -404,11 +424,6 @@ class RelayFetchTransport implements RelayTransport {
 
   status(): RelayTransportStatus {
     return this.statusValue
-  }
-
-  /** Only a relay connection presents a grant and is metered by the room. */
-  private get metered(): boolean {
-    return this.config.grant !== ''
   }
 
   private async doFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
@@ -832,6 +847,17 @@ class RelayFetchTransport implements RelayTransport {
     const cause = new Error(message)
     this.failEnrollment(cause)
 
+    if (code === 'rate_limited') {
+      // The hub refused a sealed frame above its per-identity budget. That is a
+      // throttle signal, not a dead credential: close with the same volume code
+      // a relay refusal uses so the close handler halves the pacer and retries
+      // once after five seconds. Calling throttled() here and then closing with
+      // 4001 would double-throttle or lose the throttle state.
+      this.rejectHandshake(cause)
+      this.socket?.close(4008, closeReason(message))
+      return
+    }
+
     if (isCredentialDeadCode(code)) {
       this.deadCount = code === this.deadCode ? this.deadCount + 1 : 1
       this.deadCode = code
@@ -1106,12 +1132,12 @@ class RelayFetchTransport implements RelayTransport {
   }
 
   /**
-   * Wait for one frame of the room's per-device budget. A query burst is
-   * spread out on the client so the room never has to refuse a frame: a
-   * refusal closes the socket and drops every request still in flight.
+   * Wait for one frame of this transport's budget. A query burst is spread out
+   * on the client so the room or the hub never has to refuse a frame: a refusal
+   * ends the session and drops every request still in flight.
    */
   private paceFrame(): Promise<void> {
-    if (!this.metered || this.closed) return Promise.resolve()
+    if (this.closed) return Promise.resolve()
     this.refillFrames(Date.now())
     if (this.frameTokens >= 1) {
       this.frameTokens -= 1
@@ -1132,7 +1158,7 @@ class RelayFetchTransport implements RelayTransport {
     if (elapsed <= 0) return
     this.frameRefilledAt = now
     this.frameTokens = Math.min(
-      RELAY_FRAME_BURST,
+      this.frameBaseBurst,
       this.frameTokens + (elapsed / 1000) * this.frameRate
     )
   }
@@ -1165,15 +1191,17 @@ class RelayFetchTransport implements RelayTransport {
   }
 
   /**
-   * The room refused this connection for volume. Dial again after a pause long
-   * enough for its bucket to refill, and halve the local rate so a second tab or
-   * a heavier screen converges instead of tripping the same limit forever.
+   * The room or the hub refused this connection for volume. Dial again after a
+   * pause long enough for the bucket to refill, and halve the local rate so a
+   * second tab or a heavier screen converges instead of tripping the same limit
+   * forever.
    */
   private throttled(): void {
     this.frameRate = Math.max(MIN_FRAME_RATE, Math.floor(this.frameRate / 2))
     this.frameTokens = 0
     this.frameRefilledAt = Date.now()
-    this.setState('reconnecting', `${THROTTLE_MESSAGE}. Retrying shortly.`)
+    const message = this.config.grant === '' ? LOCAL_THROTTLE_MESSAGE : THROTTLE_MESSAGE
+    this.setState('reconnecting', `${message}. Retrying shortly.`)
     this.scheduleReconnect(THROTTLE_RECONNECT_MS)
   }
 
@@ -1190,13 +1218,13 @@ class RelayFetchTransport implements RelayTransport {
     }, delay)
   }
 
-  /** One stable connection lets a throttled rate climb back to the budget. */
+  /** One stable connection lets a throttled rate climb back to its budget. */
   private scheduleFrameRecovery(): void {
-    if (this.frameRate >= RELAY_FRAME_RATE) return
+    if (this.frameRate >= this.frameBaseRate) return
     if (this.frameRecoverTimer !== null) this.platform.timers.clearTimeout(this.frameRecoverTimer)
     this.frameRecoverTimer = this.platform.timers.setTimeout(() => {
       this.frameRecoverTimer = null
-      this.frameRate = RELAY_FRAME_RATE
+      this.frameRate = this.frameBaseRate
     }, THROTTLE_STABLE_MS)
   }
 
