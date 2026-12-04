@@ -1,4 +1,4 @@
-import { Bot, ChevronRight, Info, User, Zap } from 'lucide-react'
+import { Bot, ChevronRight, Info, Zap } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@clara/ui/components/avatar'
 import {
   Collapsible,
@@ -6,8 +6,10 @@ import {
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { MessageActions } from '@/components/chat/message-actions'
+import { UserAvatar } from '@/components/profile/user-avatar'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import { useHarnessKind } from '@/features/harness/harness-scope'
+import { useUserProfile } from '@/features/profile/use-user-profile'
 import { formatDateTime, formatRelativeTime } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -147,22 +149,21 @@ export function MessageRow({
 
 export function MessageAvatar({ role }: { role: 'user' | 'agent' | 'automation' | 'system' }) {
   const harnessKind = useHarnessKind()
+  const profile = useUserProfile()
+
+  if (role === 'user') {
+    return <UserAvatar avatar={profile.avatar} color={profile.color} className="size-9" />
+  }
 
   return (
     <Avatar aria-hidden="true" className="size-9">
       <AvatarFallback
         className={cn(
           'font-medium',
-          role === 'user'
-            ? 'bg-primary text-primary-foreground'
-            : role === 'system'
-              ? 'bg-muted text-muted-foreground'
-              : 'bg-muted text-foreground'
+          role === 'system' ? 'bg-muted text-muted-foreground' : 'bg-muted text-foreground'
         )}
       >
-        {role === 'user' ? (
-          <User className="size-4" aria-hidden="true" />
-        ) : role === 'automation' ? (
+        {role === 'automation' ? (
           <Zap className="size-4" aria-hidden="true" />
         ) : role === 'system' ? (
           <Info className="size-4" aria-hidden="true" />
