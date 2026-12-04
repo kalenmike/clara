@@ -58,19 +58,30 @@ describe('SessionStatusBar', () => {
     const html = render(false)
 
     expect(html).toContain('Waiting on you')
-    expect(html).not.toContain('Waiting on subagents')
+    expect(html).not.toContain('Waiting on 1 subagent')
+    expect(html).not.toContain('aria-haspopup="dialog"')
     expect(html).not.toContain('Stop run')
     expect(html).not.toContain('Stop all sub-agents')
   })
 
-  it('shows a stop control while waiting on subagents', () => {
+  it('shows a stop control and a clickable count while waiting on subagents', () => {
     STATUS.mockReturnValue('idle')
     RUNNING.mockReturnValue([CHILD])
     const html = render(false)
 
-    expect(html).toContain('Waiting on subagents')
+    expect(html).toContain('Waiting on 1 subagent')
+    expect(html).toContain('aria-haspopup="dialog"')
+    expect(html).toContain('Show running sub-agents')
     expect(html).toContain('Stop all sub-agents')
     expect(html).not.toContain('Stop run')
+  })
+
+  it('counts every running subagent', () => {
+    STATUS.mockReturnValue('idle')
+    RUNNING.mockReturnValue([CHILD, { id: 'child-2', parentID: 'session-1' } as ClaraSession])
+    const html = render(false)
+
+    expect(html).toContain('Waiting on 2 subagents')
   })
 
   it('keeps the live thinking summary above running subagents', () => {
@@ -79,7 +90,8 @@ describe('SessionStatusBar', () => {
     const html = render(true)
 
     expect(html).toContain('Thinking')
-    expect(html).not.toContain('Waiting on subagents')
+    expect(html).not.toContain('Waiting on 1 subagent')
+    expect(html).not.toContain('aria-haspopup="dialog"')
     expect(html).toContain('Stop run')
     expect(html).not.toContain('Stop all sub-agents')
   })
