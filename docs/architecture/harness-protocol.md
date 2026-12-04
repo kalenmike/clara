@@ -58,8 +58,8 @@ session crypto is in [E2EE](e2ee.md).
 - An older or unknown protocol is shown as **Outdated** in the panel with
   `protocol <reported or unknown> · needs <required>`, and as an amber banner in
   the web client. The panel's **Update** action upgrades a connected adapter when
-  the registry publishes a newer release; otherwise the operator runs
-  `clara adapter upgrade <kind>` on that harness machine.
+  its recorded registry source publishes a newer release; otherwise the operator
+  runs `clara adapter upgrade <kind>` on that harness machine.
 - Upgrade order is hub and CLI first, then every adapter on every machine and
   container. A web-only update against adapters that still report protocol 1 is
   not a supported mix; the banner stays until those adapters are upgraded.
@@ -116,10 +116,10 @@ errors the caller's stream when an adapter disconnects.
   sample.
 - `/maintenance/update` is adapter maintenance, not harness traffic. `GET`
   returns the last update state; `POST` with `{ version? }` asks the adapter to
-  pull its pinned registry, stage a strictly newer release, verify the digest,
-  and restart. It returns `202` before the supervisor stops the old process.
-  The adapter refuses containers, local checkout builds, and installs with no
-  recorded registry.
+  pull its recorded registry source, stage a strictly newer release, verify the
+  digest, and restart. It returns `202` before the supervisor stops the old
+  process. The adapter refuses containers, local checkout builds, and installs
+  with no recorded registry source.
 - `/projects` is the harness project list and update; `POST /projects/:id/archive`,
   `.../unarchive`, and `DELETE /projects/:id` are capability-gated. These are
   harness project records, identified by `harnessProjectID`, not Clara Projects.

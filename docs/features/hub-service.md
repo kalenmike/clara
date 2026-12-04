@@ -60,11 +60,11 @@ Both use the same database, transports, pairing, and adapter routing.
 9. Autostart is per-user, never root: a systemd user unit, a launchd LaunchAgent,
    a Windows logon task, or XDG autostart. `clara setup` installs it on request,
    and a login service runs the same supervisor in the foreground.
-10. Adapters are pulled, not bundled. The command reads the adapter registry,
-    verifies the artifact SHA-256 before extraction, installs under the data
-    directory, and runs the adapter's own installer with a code from the hub.
-    The hub issues the code and command but never executes an install; adapter
-    setup is off until the owner enables **Network → Adapter setup**.
+10. Adapters are pulled, not bundled. The command resolves the adapter package
+    from the registry sources, verifies the artifact SHA-256, installs it, and
+    runs the adapter's own installer with a code from the hub. The hub never
+    executes an install; adapter setup is off until enabled. The CLI and hub
+    share `~/.config/clara/config.json`; see [registry](../architecture/registry.md).
 11. `clara start` detaches one supervisor that starts engine → Lab → hub → web and restarts crashed children. It also accepts per-service requests: named `start`, `stop`, and `restart` change only those services, bare `start` adds every missing default service, bare `stop` stops the set, and stopping the last service stops the supervisor.
     `status`/`ps` reads live state and `logs` follows one service.
 12. The hub bridges the Lab; it does not host it. `/v1/lab/*` is forwarded to `CLARA_LAB_URL` with the shared `CLARA_LAB_TOKEN`;
@@ -129,13 +129,13 @@ clara start|stop|restart [default|hub|web|engine|lab] [--build]
 clara update [--check|--rollback]
 clara service install|uninstall|status|print
 clara adapter search|install <kind>|list|upgrade|verify|remove
+clara registry add|list|remove|check|enable|disable|set-priority · clara install [<registry>/]<provider>/<section>/<product>[@<version>]
 clara runner start|stop|status|logs
 clara uninstall [--purge]
 ```
 
 - The hub runner commands manage the hub consumer and device state: `start` needs a reachable engine and uses the live supervisor or a detached manager; `stop` makes the hub consumer sticky-disabled and `stop --workspace` adds a device-disabled path; `status` reports the child, consumers, lock, disabled paths, and engine registrations.
-- Default ports: panel `8790`, hub local WebSocket `8788`, engine `8789`, Lab
-  `8791`, web `8080`; config `~/.config/clara`, data `~/.local/share/clara`, cache `~/.cache/clara`, each with an environment override.
+- Default ports: panel `8790`, hub local WebSocket `8788`, engine `8789`, Lab `8791`, web `8080`; config `~/.config/clara`, data `~/.local/share/clara`, cache `~/.cache/clara`; registry sources are in `~/.config/clara/config.json`.
 - Runtime file: `$XDG_RUNTIME_DIR/clara/runtime.json` on Linux,
   `~/Library/Application Support/Clara/runtime.json` on macOS, `%LOCALAPPDATA%\Clara\runtime.json` on Windows; `CLARA_RUNTIME_FILE` overrides.
 - Device runner: `<data>/clara/runner-managed/{machine.lock,workspaces.json,runner.pid,runner.log,disabled.json,hub.json,hub-manager.pid}`, with one heartbeat file per consumer under `consumers/`;
@@ -144,7 +144,7 @@ clara uninstall [--purge]
   `<package version>-dev+<7-character commit>`. `--json` output is stable and never colored.
 - Build: `pnpm hub:binary` embeds the panel and compiles one executable; `pnpm hub:headless` adds a service definition and install helper under
   `dist/headless`; `pnpm cli:build` builds the packaged command.
-- See [installation](install.md), [adapters](harness-adapters.md), [architecture overview](../architecture/overview.md), and
-  [panel access](panel/access.md).
+- See [installation](install.md), [adapters](harness-adapters.md), [registry](registry.md),
+  [architecture overview](../architecture/overview.md), and [panel access](panel/access.md).
 
 </details>

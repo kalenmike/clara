@@ -120,7 +120,8 @@ paired hub's bridge; the app runs neither service.
   release, and install commands are in [../development.md](../development.md).
   The release workflow runs one platform per host; artifacts include
   `clara-desktop` and the `clara-adapter-host` sidecar. The registry maps DMG,
-  AppImage, and NSIS installers onto `desktop` artifacts.
+  AppImage, and NSIS installers onto `desktop` interface artifacts;
+  `clara install clara/interfaces/desktop` reads that package. See [registry](registry.md).
 - Vite's `desktop` mode disables `vite-plugin-pwa`, sets
   `build.outDir = dist-desktop`, and defines `CLARA_DESKTOP`; the web build is
   the default. `apps/web/scripts/check-bundle.mjs` asserts the split: `sw.js`
@@ -144,7 +145,6 @@ paired hub's bridge; the app runs neither service.
   `PanelRuntimeProvider`, so the Harness view issues the pairing and runs the
   install; the hub never runs an install. The shell's `adapter_host_runtime` and
   `adapter_take_link` commands are the only bridge.
-- Related: [hub service](hub-service.md), [harness adapters](harness-adapters.md),
-  [panel](panel/index.md), [lab](orchestration/lab.md), [install](install.md).
+- Related: [hub service](hub-service.md) · [harness adapters](harness-adapters.md) · [panel](panel/index.md) · [lab](orchestration/lab.md) · [install](install.md).
 
 </details>
