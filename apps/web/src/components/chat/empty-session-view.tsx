@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
+import { ClaraMark } from '@/components/brand/clara-mark'
 import { Button } from '@clara/ui/components/button'
 
 export function EmptySessionView({
@@ -24,7 +25,7 @@ export function EmptySessionView({
 }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
-      <img src="/clara-mark.png" alt="" className="size-12 shrink-0" />
+      <ClaraMark className="size-12" />
       <div className="max-w-sm">
         <p className="text-sm font-medium">{title}</p>
         <p className="mt-1 text-xs text-muted-foreground">{description}</p>
