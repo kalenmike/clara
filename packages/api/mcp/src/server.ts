@@ -270,6 +270,30 @@ export function createClaraApiServer(backend: ClaraApiReadBackend, version = '0.
   )
 
   server.registerTool(
+    'clara_files_list',
+    {
+      description: 'List one directory under a location.',
+      inputSchema: {
+        directory: z.string().optional(),
+        path: z.string().optional(),
+      },
+    },
+    async (args) => text(await backend.fileList(args))
+  )
+
+  server.registerTool(
+    'clara_files_read',
+    {
+      description: 'Read a UTF-8 text file under a location.',
+      inputSchema: {
+        directory: z.string().optional(),
+        path: z.string().min(1),
+      },
+    },
+    async (args) => text(await backend.fileRead(args))
+  )
+
+  server.registerTool(
     'clara_vcs_get',
     {
       description: 'Read repository information for a directory.',
