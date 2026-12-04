@@ -48,4 +48,19 @@ describe('sessionStatusMark', () => {
       expect(sessionStatusMark({ status }).live).toBe(status === 'question' || status === 'active')
     }
   })
+
+  it('pulses an Inbox mark while its delegated sub-agents run', () => {
+    for (const status of STATUSES) {
+      expect(sessionStatusMark({ status, subagentsRunning: true }).live).toBe(true)
+    }
+  })
+
+  it('keeps the fill when delegated sub-agents run', () => {
+    expect(
+      sessionStatusMark({ status: 'review', unread: false, subagentsRunning: true }).filled
+    ).toBe(false)
+    expect(
+      sessionStatusMark({ status: 'review', unread: true, subagentsRunning: true }).filled
+    ).toBe(true)
+  })
 })
