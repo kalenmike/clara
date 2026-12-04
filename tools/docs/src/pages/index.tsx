@@ -13,13 +13,13 @@ export default function Home(): ReactNode {
         <section className={styles.hero}>
           <p className={styles.eyebrow}>Clara documentation</p>
           <h1 className={styles.title}>
-            Your OpenCode sessions,
+            Clarity and order,
             <br />
-            securely in the browser.
+            wherever you work.
           </h1>
           <p className={styles.lead}>
-            Clara is a browser and home-screen client for one OpenCode server. Pair a device, open a
-            project, and work with your agents from anywhere through an end-to-end encrypted
+            Clara is a browser, home-screen, and desktop client for agent harnesses. Pair a device,
+            open a project, and work with your agents from anywhere through an end-to-end encrypted
             connection.
           </p>
           <div className={styles.actions}>

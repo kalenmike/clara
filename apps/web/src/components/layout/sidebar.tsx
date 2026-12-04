@@ -20,6 +20,8 @@ import {
 import { Input } from '@clara/ui/components/input'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
+import { ClaraMark } from '@/components/brand/clara-mark'
+import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { AddProjectDialog } from '@/components/projects/add-project-dialog'
 import { ActiveProjectsSection } from '@/components/projects/active-projects-section'
 import { NewThreadModelDialog } from '@/components/chat/new-thread-model-dialog'
@@ -815,8 +817,8 @@ export function SidebarContent({
     <>
       {scope === 'drawer' && (
         <div className="flex h-14 shrink-0 items-center gap-2 px-4">
-          <img src="/clara-mark.png" alt="" className="size-7 shrink-0" />
-          <img src="/clara-type.png" alt="Clara" className="h-4 w-auto" />
+          <ClaraMark className="size-7" />
+          <ClaraWordmark className="text-[1.125rem]" />
           {onNavigate && (
             <Button
               variant="ghost"
