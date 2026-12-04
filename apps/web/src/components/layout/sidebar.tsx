@@ -711,7 +711,6 @@ export function SidebarContent({
       const signals = mailboxSignals.get(session.id)
       const attention = resolveAttentionKind(signals, session.agent, awaitingInput.has(session.id))
       const status = resolveSessionStatus({
-        snoozed: section.id === 'snoozed',
         active: Boolean(activeQuery.data?.[session.id]),
         attention: section.id === 'inbox' || attention === 'question' ? attention : null,
       })

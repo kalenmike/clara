@@ -81,28 +81,12 @@ export function SidebarSessionRow({
         bulkSelected && 'bg-primary/10 ring-1 ring-inset ring-primary/40 hover:bg-primary/15'
       )}
     >
-      <span className="flex h-5 w-4 shrink-0 items-center justify-center md:h-4 md:w-3">
-        <SessionStatusIcon status={status} />
-      </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
-          <span
-            className={cn(
-              'min-w-0 flex-1 truncate text-sm md:text-xs',
-              unread ? 'font-semibold' : 'font-medium'
-            )}
-          >
+          <span className="min-w-0 flex-1 truncate text-sm font-medium md:text-xs">
             {session.title || `Untitled ${lowerSingular}`}
           </span>
-          {unread && (
-            <>
-              <span
-                aria-hidden="true"
-                className="size-2 shrink-0 rounded-full bg-sky-500 md:size-1.5"
-              />
-              <span className="sr-only">Unread</span>
-            </>
-          )}
+          <SessionStatusIcon status={status} unread={unread} size="sm" />
         </span>
         <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground md:text-[10px]">
           <span className="truncate">{session.agent ?? 'build'}</span>
