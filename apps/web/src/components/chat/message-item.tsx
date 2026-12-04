@@ -11,6 +11,7 @@ import {
   Terminal,
 } from 'lucide-react'
 import type {
+  ClaraModelRef,
   ClaraSessionMessageAssistant,
   ClaraSessionMessage,
   ClaraSessionMessageShell,
@@ -46,6 +47,7 @@ export function MessageItem({
   collapsed = false,
   actions,
   onToggle,
+  modelName,
 }: {
   message: ClaraSessionMessage
   streaming: boolean
@@ -57,6 +59,8 @@ export function MessageItem({
   collapsed?: boolean
   actions?: MessageItemActions
   onToggle?: () => void
+  /** Resolve a message's model reference to its catalog display name. */
+  modelName?: (model: ClaraModelRef) => string
 }) {
   switch (message.type) {
     case 'user':
@@ -80,6 +84,7 @@ export function MessageItem({
           collapsed={collapsed}
           actions={actions}
           onToggle={onToggle}
+          modelName={modelName}
         />
       )
     case 'shell':
@@ -111,7 +116,7 @@ export function MessageItem({
           icon={Bot}
           tone="muted"
           time={message.time.created}
-          message={`Model switched to ${message.model.id}`}
+          message={`Model switched to ${modelName?.(message.model) ?? message.model.id}`}
         />
       )
     case 'compaction':
@@ -211,6 +216,7 @@ function AssistantMessage({
   collapsed,
   actions,
   onToggle,
+  modelName,
 }: {
   message: ClaraSessionMessageAssistant
   streaming: boolean
@@ -220,6 +226,7 @@ function AssistantMessage({
   collapsed: boolean
   actions?: MessageItemActions
   onToggle?: () => void
+  modelName?: (model: ClaraModelRef) => string
 }) {
   const hasContent = assistantHasContent(message, verbosity)
   const thinking = !hasContent && streaming
@@ -252,7 +259,7 @@ function AssistantMessage({
   return (
     <MessageRow
       avatar={<MessageAvatar role="agent" />}
-      sender={message.model.id}
+      sender={modelName?.(message.model) ?? message.model.id}
       senderSuffix={
         message.agent ? (
           <Badge

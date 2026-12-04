@@ -5,6 +5,7 @@ import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import type {
+  ClaraModelRef,
   ClaraProjectWorkspace,
   ClaraSession,
   ClaraSessionInboxUser,
@@ -62,6 +63,7 @@ import {
 import { useRetractMessage, useUnretractMessage } from '@/features/chat/use-retract-message'
 import { useActiveSessionStatus } from '@/features/chat/use-session-status'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
+import { modelDisplayName } from '@/features/models/harness-models'
 import { isModelVisible } from '@/features/models/visibility'
 import { HarnessScopeProvider } from '@/features/harness/harness-scope'
 import { harnessSupports } from '@/features/harness/capabilities'
@@ -212,6 +214,10 @@ function ChatPageContent() {
     [drafts, messagesQuery.data?.messages, session?.revert, snapshot.messages]
   )
   const modelsQuery = useModels(harnessID)
+  const modelName = useCallback(
+    (model: ClaraModelRef) => modelDisplayName(modelsQuery.data, model),
+    [modelsQuery.data]
+  )
   const { source: costSource } = useCostDisplay()
   const estimateMessageCost = useCallback(
     (step: ClaraSessionMessageAssistant) => estimateStepCost(step, modelsQuery.data),
@@ -720,6 +726,7 @@ function ChatPageContent() {
                       canEditMessage={canEditMessage}
                       canFork
                       actionsDisabled={forkPending || forwardPending}
+                      modelName={modelName}
                     />
                   </div>
                 )}

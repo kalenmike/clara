@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type {
   ClaraSessionMessageAssistant,
+  ClaraSessionMessageModelSelected,
   ClaraSessionMessageSkill,
   ClaraSessionMessageUser,
 } from '@clara/api-contract'
@@ -122,6 +123,49 @@ describe('system notices', () => {
     expect(html).toContain('Skill')
     expect(html).toContain('Skill review activated')
     expect(html).not.toContain('italic')
+  })
+})
+
+describe('model names', () => {
+  it('shows the catalog model name in the assistant header', () => {
+    const html = renderToStaticMarkup(
+      <MessageItem
+        message={assistantMessage()}
+        streaming={false}
+        verbosity={FOCUS_ONLY}
+        modelName={() => 'GPT-5'}
+      />
+    )
+
+    expect(html).toContain('GPT-5')
+    expect(html).not.toContain('openai/gpt-5')
+  })
+
+  it('keeps the model id in the assistant header when no catalog name is available', () => {
+    const html = renderToStaticMarkup(
+      <MessageItem message={assistantMessage()} streaming={false} verbosity={FOCUS_ONLY} />
+    )
+
+    expect(html).toContain('openai/gpt-5')
+  })
+
+  it('shows the catalog model name in a model-switched row', () => {
+    const message: ClaraSessionMessageModelSelected = {
+      id: 'model-1',
+      type: 'model-switched',
+      time: { created: 1 },
+      model: { id: 'gpt-5', providerID: 'openai' },
+    }
+    const html = renderToStaticMarkup(
+      <MessageItem
+        message={message}
+        streaming={false}
+        verbosity={ACTIVITY_ON}
+        modelName={(model) => (model.id === 'gpt-5' ? 'GPT-5' : model.id)}
+      />
+    )
+
+    expect(html).toContain('Model switched to GPT-5')
   })
 })
 
