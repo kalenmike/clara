@@ -49,7 +49,9 @@ A violet pulsing mark means a run is blocked on an approval or question, and a
 green pulsing mark means it is running. Red marks a failed run, blue a finished
 Plan waiting for **Steer** or **Build**, amber a reply to review, and grey a quiet
 session, including snoozed ones. For failed runs, plans, and replies, a filled
-mark is unread and a hollow ring is already seen.
+mark is unread and a hollow ring is already seen. In Clara Desktop, right-click a
+read Inbox row and choose **Mark as unread** to fill its mark again until you open
+the session.
 
 ## The chat screen
 
