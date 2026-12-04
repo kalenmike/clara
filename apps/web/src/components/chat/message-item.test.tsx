@@ -62,6 +62,12 @@ function renderUser(text: string, pending = false) {
 }
 
 describe('user message markdown', () => {
+  it('labels the person as You', () => {
+    const html = renderUser('hello')
+
+    expect(html).toContain('>You<')
+  })
+
   it('renders markdown in a saved prompt', () => {
     const html = renderUser('**bold** and `code` with [a link](https://example.com)')
 

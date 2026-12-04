@@ -60,7 +60,7 @@ describe('SystemEventRow', () => {
       />
     )
 
-    expect(html).toContain('User')
+    expect(html).toContain('You')
     expect(html).toContain('Confirmation')
     expect(html).toContain('Confirmed. Start Work')
     expect(html).toContain('bg-primary')
@@ -83,11 +83,11 @@ describe('SystemEventRow', () => {
       />
     )
 
-    expect(html).toContain('User')
+    expect(html).toContain('You')
     expect(html).toContain('Questions')
     expect(html).toContain('Answered 2 questions.')
     expect(html).toContain('bg-primary')
-    expect(html).toContain('aria-label="Expand User message"')
+    expect(html).toContain('aria-label="Expand You message"')
     expect(html).not.toContain('Q: Which runtime?')
   })
 })
