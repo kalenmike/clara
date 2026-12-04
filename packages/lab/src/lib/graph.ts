@@ -36,6 +36,15 @@ export interface ReviewLayout {
   parentByPath: Map<string, string>
 }
 
+export interface ReviewLayoutOptions {
+  /**
+   * Step paths that have actually run. When set, route and failure branches
+   * without an executed node at or below their path are left out of the layout,
+   * so a run graph only shows the path it took from each decision.
+   */
+  executedPaths?: ReadonlySet<string>
+}
+
 export type ModelMissing = 'none' | 'both' | 'model' | 'provider'
 
 export interface NodeModelInfo {
@@ -66,12 +75,14 @@ export function classifyNode(node: CompiledNode): ReviewNodeKind {
 
 export function buildReviewLayout(
   root: CompiledNode,
-  packages: PackageEntryInfo[] = []
+  packages: PackageEntryInfo[] = [],
+  options: ReviewLayoutOptions = {}
 ): ReviewLayout {
   const nodes: Array<Omit<ReviewNode, 'layer' | 'x' | 'y'>> = []
   const edges: ReviewEdge[] = []
   const parentByPath = new Map<string, string>()
   const byPath = new Map<string, CompiledNode>()
+  const activeBranches = branchPaths(options.executedPaths)
   let order = 0
 
   const addNode = (node: CompiledNode, parent?: string): void => {
@@ -114,11 +125,14 @@ export function buildReviewLayout(
     for (const child of children) walk(child, node.path)
     for (const route of node.routes ?? []) {
       if (!route.target) continue
+      if (activeBranches && !activeBranches.has(route.target.path)) continue
       addEdge(node.path, route.target.path, 'route', route.when)
       walk(route.target, node.path)
     }
     if (node.onFailure) {
-      const recovery = node.onFailure.children
+      const recovery = node.onFailure.children.filter(
+        (child) => !activeBranches || activeBranches.has(child.path)
+      )
       if (recovery.length) {
         addEdge(node.path, recovery[0].path, 'failure', 'on failure')
         for (let index = 1; index < recovery.length; index++) {
@@ -279,6 +293,26 @@ function placeNodes(
     y += layerHeight + LAYER_GAP_Y
   }
   return placed
+}
+
+/**
+ * Every executed path plus its ancestors. A route or failure branch is shown
+ * when its own path is in this set, which happens once the engine creates a
+ * step for it or for a descendant.
+ */
+function branchPaths(executedPaths: ReadonlySet<string> | undefined): Set<string> | undefined {
+  if (!executedPaths) return undefined
+  const branches = new Set<string>()
+  for (const path of executedPaths) {
+    let current = path
+    while (current) {
+      branches.add(current)
+      const separator = current.lastIndexOf('/')
+      if (separator <= 0) break
+      current = current.slice(0, separator)
+    }
+  }
+  return branches
 }
 
 function describeNodeModel(

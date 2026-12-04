@@ -238,6 +238,10 @@ export function Runs({
     () => new Map((selectedStatus?.steps ?? []).map((step) => [step.path, step.status] as const)),
     [selectedStatus]
   )
+  const executedPaths = useMemo(
+    () => new Set((selectedStatus?.steps ?? []).map((step) => step.path)),
+    [selectedStatus]
+  )
   const summary = useMemo(() => statusCounts(selectedStatus?.steps ?? []), [selectedStatus])
   const isDebug = selectedRun ? isDebugRun(selectedRun) : false
   const friendly = error ? friendlyError(error, 'runtime') : null
@@ -314,8 +318,8 @@ export function Runs({
   }
 
   return (
-    <div className="view runs-view">
-      <header className="view-head">
+    <div className="view runs-view flex h-full min-h-0 max-w-none flex-col overflow-hidden">
+      <header className="view-head shrink-0">
         <div>
           <div className="view-kicker">Operations</div>
           <h1>Runs</h1>
@@ -356,13 +360,13 @@ export function Runs({
       </header>
 
       {friendly ? (
-        <Notice tone="danger" title={`${friendly.title}.`}>
+        <Notice tone="danger" title={`${friendly.title}.`} className="mb-2 shrink-0">
           {friendly.detail}
           {friendly.hint ? <div className="mt-1 text-xs">{friendly.hint}</div> : null}
         </Notice>
       ) : null}
 
-      <div className="runs-grid">
+      <div className="runs-grid min-h-0 flex-1">
         <Card asChild>
           <aside className="run-list">
             <div className="mb-2 flex items-start justify-between gap-2.5">
@@ -437,198 +441,187 @@ export function Runs({
           <section className="run-main">
             {selectedStatus && selectedRun ? (
               <>
-                <div className="run-head">
-                  <div>
-                    <div className="work-title">
-                      <Badge tone={statusTone(selectedRun.state)}>{selectedRun.state}</Badge>
-                      {isDebug ? <Badge tone="warn">debug</Badge> : null}
-                      <h2>Run #{selectedRun.id}</h2>
-                      <span className="muted">{selectedRun.target}</span>
-                    </div>
-                    <div className="muted">{short(selectedRun.prompt, 180)}</div>
-                  </div>
-                  <div className="run-head-actions">
-                    <div className="chips">
-                      {selectedStatus.stepCount ? (
-                        <span className="chip">
-                          {doneStepCount(selectedStatus.steps)}/{selectedStatus.stepCount} steps
-                        </span>
-                      ) : null}
-                      {summary.running ? (
-                        <Badge tone="live">{summary.running} running</Badge>
-                      ) : null}
-                      {summary.failed ? <Badge tone="bad">{summary.failed} failed</Badge> : null}
-                      {summary.done ? <Badge tone="ok">{summary.done} done</Badge> : null}
-                      <span className="chip">{selectedRun.pipeline_ref}</span>
-                      {selectedRun.enforcement === 'strict' ? (
-                        <span className="chip chip-warn">strict</span>
-                      ) : null}
-                    </div>
-                    {isDebug ? (
-                      <Button
-                        type="button"
-                        onClick={() => onOpenReview(selectedRun.id)}
-                        variant="ghost"
-                        size="xs"
-                      >
-                        Continue on Review
-                      </Button>
-                    ) : null}
-                    <Button
-                      type="button"
-                      onClick={() => void cancel()}
-                      disabled={busy || !isActiveRun(selectedRun)}
-                      variant="destructive"
-                    >
-                      <Icon name="stop" size={14} />
-                      Cancel run
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="grid three">
-                  <Field label="Host files" value={hostWorkspace || '—'} />
-                  <Field label="Engine workspace" value={selectedRun.workspace} />
-                  {selectedRun.origin_workspace ? (
-                    <Field label="Worker workspace" value={selectedRun.origin_workspace} />
-                  ) : null}
-                  {selectedRun.origin_machine ? (
-                    <Field label="Origin machine" value={selectedRun.origin_machine} />
-                  ) : null}
-                  <Field label="Origin" value={originText(selectedRun)} />
-                  <Field label="Created" value={dateTime(selectedRun.created_at)} />
-                  <Field
-                    label="Finished"
-                    value={selectedRun.finished_at ? dateTime(selectedRun.finished_at) : '—'}
-                  />
-                  <Field label="Hash" value={selectedRun.hash.slice(0, 20)} />
-                  <Field label="Tokens" value={formatTokens(totals.tokens)} />
-                  <Field label="Calls" value={totals.calls} />
-                </div>
-                {selectedRun.error ? <Notice tone="danger">{selectedRun.error}</Notice> : null}
-
-                {snapshotError ? (
-                  <>
-                    <Notice tone="warning" title="Pinned pipeline unavailable.">
-                      {snapshotError} Showing the recorded step list instead.
-                    </Notice>
-                    <div className="mb-2 flex items-start justify-between gap-2.5">
-                      <h3>Steps</h3>
-                      <span className="muted">click a step for its result, lease, and usage</span>
-                    </div>
-                    <RunTree
-                      steps={selectedStatus.steps}
-                      selected={selectedPath}
-                      onSelect={(entry: StepSummary) => setSelectedPath(entry.path)}
-                    />
-                    <RunStepDetail step={activeStep ?? undefined} />
-                  </>
-                ) : (
-                  <>
-                    <div className="rounded-xl border bg-card">
-                      <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-                        <h3>Pipeline graph</h3>
-                        <span className="muted">read-only</span>
-                        <div className="ml-auto flex flex-wrap items-center gap-1.5">
-                          {summary.running ? (
-                            <Badge tone="live">{summary.running} running</Badge>
-                          ) : null}
-                          {summary.failed ? (
-                            <Badge tone="bad">{summary.failed} failed</Badge>
-                          ) : null}
-                          {summary.done ? <Badge tone="ok">{summary.done} done</Badge> : null}
-                        </div>
+                <div className="run-main-body min-h-0 flex-1 overflow-auto">
+                  <div className="run-head">
+                    <div>
+                      <div className="work-title">
+                        <Badge tone={statusTone(selectedRun.state)}>{selectedRun.state}</Badge>
+                        {isDebug ? <Badge tone="warn">debug</Badge> : null}
+                        <h2>Run #{selectedRun.id}</h2>
+                        <span className="muted">{selectedRun.target}</span>
                       </div>
-                      <div className="run-graph">
-                        {activeSnapshot ? (
-                          <PipelineGraph
-                            root={activeSnapshot.root}
-                            packages={NO_PACKAGES}
-                            selected={selectedNode}
-                            onSelect={(node) => {
-                              setSelectedPath(node.path)
-                              setDetailOpen(true)
-                            }}
-                            rootBadge={`#${activeSnapshot.run_id}`}
-                            statusByPath={statusByPath}
-                          />
-                        ) : (
-                          <div className="grid h-full place-items-center p-6 text-sm text-muted-foreground">
-                            Loading pinned pipeline…
-                          </div>
-                        )}
+                      <div className="muted">{short(selectedRun.prompt, 180)}</div>
+                    </div>
+                    <div className="run-head-actions">
+                      <div className="chips">
+                        {selectedStatus.stepCount ? (
+                          <span className="chip">
+                            {doneStepCount(selectedStatus.steps)}/{selectedStatus.stepCount} steps
+                          </span>
+                        ) : null}
+                        {summary.running ? (
+                          <Badge tone="live">{summary.running} running</Badge>
+                        ) : null}
+                        {summary.failed ? <Badge tone="bad">{summary.failed} failed</Badge> : null}
+                        {summary.done ? <Badge tone="ok">{summary.done} done</Badge> : null}
+                        <span className="chip">{selectedRun.pipeline_ref}</span>
+                        {selectedRun.enforcement === 'strict' ? (
+                          <span className="chip chip-warn">strict</span>
+                        ) : null}
                       </div>
-                    </div>
-                    {activeSnapshot ? (
-                      <DetailPanel
-                        node={selectedNode}
-                        root={activeSnapshot.root}
-                        step={activeStep ?? undefined}
-                        stepLoading={stepLoading && !activeStep}
-                        collapsed={!detailOpen}
-                        onToggle={() => setDetailOpen((value) => !value)}
-                        onSelectNode={(node) => {
-                          setSelectedPath(node.path)
-                          setDetailOpen(true)
-                        }}
-                      />
-                    ) : null}
-                  </>
-                )}
-
-                {selectedStatus.children.length ? (
-                  <>
-                    <div className="mb-2 flex items-start justify-between gap-2.5">
-                      <h3>Child runs</h3>
-                    </div>
-                    <div className="children">
-                      {selectedStatus.children.map((child) => (
+                      {isDebug ? (
                         <Button
-                          key={child.id}
                           type="button"
-                          onClick={() => setSelectedID(child.id)}
+                          onClick={() => onOpenReview(selectedRun.id)}
                           variant="ghost"
                           size="xs"
                         >
-                          #{child.id} {child.target} · {child.state}
+                          Continue on Review
                         </Button>
-                      ))}
+                      ) : null}
+                      <Button
+                        type="button"
+                        onClick={() => void cancel()}
+                        disabled={busy || !isActiveRun(selectedRun)}
+                        variant="destructive"
+                      >
+                        <Icon name="stop" size={14} />
+                        Cancel run
+                      </Button>
                     </div>
-                  </>
-                ) : null}
+                  </div>
 
-                <SectionCard
-                  title={
+                  <div className="grid three">
+                    <Field label="Host files" value={hostWorkspace || '—'} />
+                    <Field label="Engine workspace" value={selectedRun.workspace} />
+                    {selectedRun.origin_workspace ? (
+                      <Field label="Worker workspace" value={selectedRun.origin_workspace} />
+                    ) : null}
+                    {selectedRun.origin_machine ? (
+                      <Field label="Origin machine" value={selectedRun.origin_machine} />
+                    ) : null}
+                    <Field label="Origin" value={originText(selectedRun)} />
+                    <Field label="Created" value={dateTime(selectedRun.created_at)} />
+                    <Field
+                      label="Finished"
+                      value={selectedRun.finished_at ? dateTime(selectedRun.finished_at) : '—'}
+                    />
+                    <Field label="Hash" value={selectedRun.hash.slice(0, 20)} />
+                    <Field label="Tokens" value={formatTokens(totals.tokens)} />
+                    <Field label="Calls" value={totals.calls} />
+                  </div>
+                  {selectedRun.error ? <Notice tone="danger">{selectedRun.error}</Notice> : null}
+
+                  {snapshotError ? (
                     <>
-                      Events{' '}
-                      <span className="text-xs text-muted-foreground">
-                        ({stream.events.filter((event) => event.run_id === selectedID).length})
-                      </span>
+                      <Notice tone="warning" title="Pinned pipeline unavailable.">
+                        {snapshotError} Showing the recorded step list instead.
+                      </Notice>
+                      <div className="mb-2 flex items-start justify-between gap-2.5">
+                        <h3>Steps</h3>
+                        <span className="muted">click a step for its result, lease, and usage</span>
+                      </div>
+                      <RunTree
+                        steps={selectedStatus.steps}
+                        selected={selectedPath}
+                        onSelect={(entry: StepSummary) => setSelectedPath(entry.path)}
+                      />
+                      <RunStepDetail step={activeStep ?? undefined} />
                     </>
-                  }
-                  collapsible
-                >
-                  <RunEvents
-                    events={stream.events.filter((event) => event.run_id === selectedID)}
-                  />
-                </SectionCard>
+                  ) : (
+                    <>
+                      <div className="rounded-xl border bg-card">
+                        <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+                          <h3>Pipeline graph</h3>
+                          <span className="muted">read-only</span>
+                          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+                            {summary.running ? (
+                              <Badge tone="live">{summary.running} running</Badge>
+                            ) : null}
+                            {summary.failed ? (
+                              <Badge tone="bad">{summary.failed} failed</Badge>
+                            ) : null}
+                            {summary.done ? <Badge tone="ok">{summary.done} done</Badge> : null}
+                          </div>
+                        </div>
+                        <div className="run-graph">
+                          {activeSnapshot ? (
+                            <PipelineGraph
+                              root={activeSnapshot.root}
+                              packages={NO_PACKAGES}
+                              selected={selectedNode}
+                              onSelect={(node) => {
+                                setSelectedPath(node.path)
+                                setDetailOpen(true)
+                              }}
+                              rootBadge={`#${activeSnapshot.run_id}`}
+                              statusByPath={statusByPath}
+                              executedPaths={executedPaths}
+                            />
+                          ) : (
+                            <div className="grid h-full place-items-center p-6 text-sm text-muted-foreground">
+                              Loading pinned pipeline…
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  )}
 
-                <SectionCard title="Recovery controls" collapsible>
-                  <div className="actions">
-                    <Button
-                      type="button"
-                      onClick={() => void tick()}
-                      disabled={busy}
-                      variant="outline"
-                    >
-                      Watchdog tick
-                    </Button>
-                  </div>
-                  <div className="text-muted-foreground">
-                    Repairs stalled steps and expired leases. Heartbeat and lease controls live in
-                    the Debug dock on Review.
-                  </div>
-                </SectionCard>
+                  {selectedStatus.children.length ? (
+                    <>
+                      <div className="mb-2 flex items-start justify-between gap-2.5">
+                        <h3>Child runs</h3>
+                      </div>
+                      <div className="children">
+                        {selectedStatus.children.map((child) => (
+                          <Button
+                            key={child.id}
+                            type="button"
+                            onClick={() => setSelectedID(child.id)}
+                            variant="ghost"
+                            size="xs"
+                          >
+                            #{child.id} {child.target} · {child.state}
+                          </Button>
+                        ))}
+                      </div>
+                    </>
+                  ) : null}
+
+                  <SectionCard
+                    title={
+                      <>
+                        Events{' '}
+                        <span className="text-xs text-muted-foreground">
+                          ({stream.events.filter((event) => event.run_id === selectedID).length})
+                        </span>
+                      </>
+                    }
+                    collapsible
+                  >
+                    <RunEvents
+                      events={stream.events.filter((event) => event.run_id === selectedID)}
+                    />
+                  </SectionCard>
+
+                  <SectionCard title="Recovery controls" collapsible>
+                    <div className="actions">
+                      <Button
+                        type="button"
+                        onClick={() => void tick()}
+                        disabled={busy}
+                        variant="outline"
+                      >
+                        Watchdog tick
+                      </Button>
+                    </div>
+                    <div className="text-muted-foreground">
+                      Repairs stalled steps and expired leases. Heartbeat and lease controls live in
+                      the Debug dock on Review.
+                    </div>
+                  </SectionCard>
+                </div>
               </>
             ) : (
               <div className="run-empty">
@@ -661,6 +654,21 @@ export function Runs({
           </section>
         </Card>
       </div>
+
+      {activeSnapshot ? (
+        <DetailPanel
+          node={selectedNode}
+          root={activeSnapshot.root}
+          step={activeStep ?? undefined}
+          stepLoading={stepLoading && !activeStep}
+          collapsed={!detailOpen}
+          onToggle={() => setDetailOpen((value) => !value)}
+          onSelectNode={(node) => {
+            setSelectedPath(node.path)
+            setDetailOpen(true)
+          }}
+        />
+      ) : null}
     </div>
   )
 }

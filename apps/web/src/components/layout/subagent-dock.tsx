@@ -1,24 +1,18 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
 import { Bot, ChevronRight, Loader2 } from 'lucide-react'
 import type { ClaraSession } from '@clara/api-contract'
-import type { SessionMailboxSignals } from '@clara/shared-types'
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { cn } from '@clara/ui/lib/utils'
-import { SessionStatusIcon } from '@/components/sessions/session-status-icon'
+import { SubagentRow } from '@/components/sessions/subagent-row'
 import { useAgents } from '@/features/catalog/use-catalog'
-import { resolveAttentionKind } from '@/features/notifications/attention'
 import { subagentSessions } from '@/features/sessions/session-subagents'
-import { resolveSessionStatus } from '@/features/sessions/session-status'
-import { isSessionUnread } from '@/features/sessions/session-unread'
 import { useActiveSessions } from '@/features/sessions/use-sessions'
 import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
 import { useSubagentSessions } from '@/features/sessions/use-subagent-sessions'
-import { formatRelativeTime } from '@/lib/format'
 
 /**
  * The open thread's delegated runs. A dock rather than a tab: it stays visible
@@ -106,47 +100,5 @@ export function SubagentDock({
         </CollapsibleContent>
       </Collapsible>
     </section>
-  )
-}
-
-function SubagentRow({
-  session,
-  spaceID,
-  active,
-  signals,
-}: {
-  session: ClaraSession
-  spaceID: string | undefined
-  active: boolean
-  signals: SessionMailboxSignals | undefined
-}) {
-  const attention = resolveAttentionKind(signals, session.agent, false)
-  const status = resolveSessionStatus({ active, attention })
-  const unread = isSessionUnread(session)
-  const title = session.title || session.agent || 'Sub-agent'
-  const content = (
-    <span className="min-w-0 flex-1">
-      <span className="flex items-center gap-1.5">
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">{title}</span>
-        <SessionStatusIcon status={status} unread={unread} size="sm" />
-      </span>
-      <span className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
-        <span className="shrink-0">{formatRelativeTime(session.time.updated)}</span>
-        {session.agent && <span className="truncate">{session.agent}</span>}
-      </span>
-    </span>
-  )
-
-  if (!spaceID) {
-    return <div className="px-2 py-1.5">{content}</div>
-  }
-
-  return (
-    <Link
-      to={`/s/${encodeURIComponent(spaceID)}/s/${encodeURIComponent(session.id)}`}
-      className="group flex items-start gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    >
-      {content}
-    </Link>
   )
 }
