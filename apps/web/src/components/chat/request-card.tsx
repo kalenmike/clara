@@ -1,13 +1,16 @@
 import { useId, useState, type ReactNode } from 'react'
 import { ChevronDown, type LucideIcon } from 'lucide-react'
+import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
 import { cn } from '@clara/ui/lib/utils'
 
-export type RequestCardTone = 'primary' | 'sky' | 'amber'
+export type RequestCardTone = 'primary' | 'violet'
 
 const toneStyles: Record<RequestCardTone, { border: string; icon: string }> = {
   primary: { border: 'border-primary/30', icon: 'text-primary' },
-  sky: { border: 'border-sky-500/30', icon: 'text-sky-500' },
-  amber: { border: 'border-amber-500/30', icon: 'text-amber-500' },
+  violet: {
+    border: ATTENTION_TONE.question.border,
+    icon: ATTENTION_TONE.question.text,
+  },
 }
 
 /**
@@ -18,7 +21,7 @@ const toneStyles: Record<RequestCardTone, { border: string; icon: string }> = {
 export function RequestCard({
   title,
   icon: Icon,
-  tone = 'sky',
+  tone = 'violet',
   badge,
   children,
 }: {
