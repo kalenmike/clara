@@ -83,12 +83,12 @@ The rename is complete. Old names remain only in the append-only database
 migration history and in harness-native code such as OpenCode's own project
 client. Do not use them in new prose, code, or UI copy.
 
-| Deprecated term           | Replacement                          | Since      | Notes                                                                                                        |
-| ------------------------- | ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------ |
-| Clara Project (container) | **Space**                            | 2026-12-04 | The old top-level container became a Space. The database and API now use the Space name with no alias.       |
-| Clara Workspace           | **Project** (its link is a Location) | 2026-12-04 | An old workspace was a directory on one harness. That concept is now a Project plus a Location.              |
-| `session.workspaceID`     | `session.projectID`                  | 2026-12-04 | The wire and database field were renamed in schema version 20; the old name survives only in migration code. |
-| adapter `projectID`       | adapter `harnessProjectID`           | 2026-12-04 | The harness's own project id. It is never a Clara Project id.                                                |
+| Deprecated term           | Replacement                          | Since      | Notes                                                                                                                                 |
+| ------------------------- | ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Clara Project (container) | **Space**                            | 2026-12-04 | The old top-level container became a Space. The database and API now use the Space name with no alias.                                |
+| Clara Workspace           | **Project** (its link is a Location) | 2026-12-04 | An old workspace was a directory on one harness. That concept is now a Project plus a Location.                                       |
+| `session.workspaceID`     | `session.projectID`                  | 2026-12-04 | The wire and database field were renamed in schema version 20; the old name survives only in migration code and harness-native types. |
+| adapter `projectID`       | adapter `harnessProjectID`           | 2026-12-04 | The harness's own project id. It is never a Clara Project id.                                                                         |
 
 ## Naming rules
 
