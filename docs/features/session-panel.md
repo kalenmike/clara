@@ -3,11 +3,11 @@
 ## Summary
 
 The session panel is the right-hand column of a session: **Info**, **Files**, and
-**Terminal** tabs with a **Plan** dock pinned below them. It answers how big the
-conversation is, what the workspace holds, what changed, what the agent is
-running, and what it plans. **Files** is one dock for a lazy file tree and the Git
-views. Opening a file replaces the transcript and composer; closing it returns to
-the live session.
+**Terminal** tabs, a **Sub-agents** dock, and a **Plan** dock pinned below them.
+It answers how big the conversation is, what the workspace holds, what changed,
+which delegated runs are active, and what the agent plans. **Files** is one dock
+for a lazy file tree and the Git views. Opening a file replaces the transcript
+and composer; closing it returns to the live session.
 
 ## User flow
 
@@ -17,17 +17,18 @@ the live session.
    a sheet.
 3. **Info** shows context, cost, tokens, counts, timing, model limits, harness,
    and host, and updates live.
-4. The **Plan** dock shows the agent's todo list, or **Request Plan** when there
+4. The **Sub-agents** dock lists the open thread's child runs with the sidebar's status marks and opens one when selected.
+5. The **Plan** dock shows the agent's todo list, or **Request Plan** when there
    is none. Requests steer the agent to write or refresh it and stay pending
    until answered.
-5. **Files → Tree** expands directories on demand and searches the workspace.
+6. **Files → Tree** expands directories on demand and searches the workspace.
    Selecting a file opens a read-only view with **Back to conversation**; the
    dock keeps its place.
-6. **Files → Git → Changes** shows branch, totals, and per-file rows for the
+7. **Files → Git → Changes** shows branch, totals, and per-file rows for the
    selected range, with a refresh control.
-7. **Git → Commits** lists this session's commits and expands author, date,
+8. **Git → Commits** lists this session's commits and expands author, date,
    co-authors, and body. **Git → Worktrees** marks `default` and `current`.
-8. **Terminal** lists commands with folded output; **Jump to live** resumes
+9. **Terminal** lists commands with folded output; **Jump to live** resumes
    following after scrolling up.
 
 ## Core business rules
@@ -69,11 +70,15 @@ the live session.
    output folded closed; other tools are one line. The event stream backfills
    completed commands, strips ANSI, keeps the last 400 lines, and pauses
    following on scroll.
+10. **Sub-agents are delegated child sessions.** The dock lists direct children
+    run by a subagent-mode agent, newest first, excluding forks, with the sidebar
+    status marks; a row opens the child by its owning project.
 
 ## Edge cases
 
 - **No usage, unknown or free model** — context falls back to session input with
   a 0% bar and a dash, and a free model estimates `$0.00`.
+- **No sub-agents or an unloaded agent catalog** — the dock shows an empty or loading state.
 - **Tiered or switched model** — totals use the latest tier and current model,
   so they are approximate while per-message footers stay exact.
 - **No todo tool, or an unanswered request** — the list stays empty without
@@ -126,24 +131,20 @@ the live session.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Panel and tabs: `src/components/layout/side-panel.tsx`; width from
-  `src/hooks/use-side-panel-width.ts` over `src/hooks/use-panel-width.ts`
-- Dock and shell regions: `src/components/layout/session-dock.tsx`,
-  `src/components/layout/app-shell.tsx`
-- Plan: `session-plan-dock.tsx`, `src/features/chat/session-plan.ts`,
-  `plan-request.ts`
-- Info: `session-info-panel.tsx`, `client.session.get/context`,
-  `client.model.list({ harnessID })`, `src/features/cost/*`
+- Panel and tabs: `side-panel.tsx`; width from `use-side-panel-width.ts` over `use-panel-width.ts`
+- Dock and shell regions: `session-dock.tsx`, `app-shell.tsx`
+- Plan and Sub-agents: `session-plan-dock.tsx`, `subagent-dock.tsx`,
+  `src/features/chat/session-plan.ts`, `src/features/sessions/session-subagents.ts`,
+  `use-subagent-sessions.ts`, `client.session.list({ parentID })`
+- Info: `session-info-panel.tsx`, `client.session.get/context`, `client.model.list`, `src/features/cost/*`
 - Files: `files-panel.tsx`, `file-tree.tsx`, `src/features/files/use-files.ts`;
   `client.file.list/read/find` over `GET /v1/files/list` and `/v1/files/read`
   (`apps/hub/server/src/api/routes/files.ts`); `?file=` opens
   `src/components/files/file-viewer.tsx` with a lazy read-only CodeMirror
   `code-viewer.tsx`
-- Git: `git-panel.tsx`, `src/features/git/use-git.ts`, `client.vcs.*`,
-  `client.worktree.*`, `client.git.log` over `GET /v1/git/log`
+- Git: `git-panel.tsx`, `src/features/git/use-git.ts`, `client.vcs.*`, `client.worktree.*`, `client.git.log`
 - Terminal: `src/components/chat/pair-terminal.tsx`,
   `src/features/chat/terminal-log.ts`, `chat-store.ts`, `session.tool.*`
-- Related: [chat](chat/index.md), [composer](chat/composer.md),
-  [sessions](sessions/index.md), [capabilities](capabilities.md)
+- Related: [chat](chat/index.md), [composer](chat/composer.md), [sessions](sessions/index.md), [capabilities](capabilities.md)
 
 </details>
