@@ -102,7 +102,8 @@ closes open menus and dialogs, but it does not interrupt a run.
 
 - Type in the composer to continue the session. Sending clears an archive
   automatically, so the session leaves Archived without a separate reopen step.
-- The send menu's **Done** archives the session and returns to the start view.
+- The send menu's **Done** archives the session and returns to the project's
+  start view.
 - **Reopen** in the send menu clears an archive or snooze without sending a
   message. The header's more menu also offers Reopen instead of Archive once the
   session is archived.

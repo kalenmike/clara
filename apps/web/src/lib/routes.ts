@@ -7,6 +7,14 @@ export function projectHomePath(projectID: string): string {
   return `/p/${encodeURIComponent(projectID)}`
 }
 
+/**
+ * Where to go after closing a session: its project start view when known, so
+ * the open project stays explicit and never re-resolves from ambient state.
+ */
+export function projectHomeOrChatPath(projectID: string | null | undefined): string {
+  return projectID && projectID !== 'global' ? projectHomePath(projectID) : CHAT_PATH
+}
+
 export function settingsProjectPath(projectID: string): string {
   return `${SETTINGS_PROJECTS_PATH}/${encodeURIComponent(projectID)}`
 }
