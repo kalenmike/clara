@@ -1,0 +1,156 @@
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import {
+  isValidPublicKey,
+  parseRegistryMasterIndex,
+  verifyDetachedSignature,
+} from '@clara/registry'
+import { checkRegistry } from '../src/check.ts'
+import { coreReleaseFrom } from '../src/materials.ts'
+import { parseInstallerProjection } from '../src/installers.ts'
+import { buildFixtureRegistry, TEST_BASE_URL, THEMES_DIR } from './helpers.ts'
+import { createFixtureReleases } from '../src/fixtures.ts'
+
+describe('registry generation', () => {
+  it('writes the complete v1 tree', () => {
+    const fixture = buildFixtureRegistry()
+    try {
+      for (const file of [
+        'index.html',
+        '_headers',
+        '_redirects',
+        'v1/index.json',
+        'v1/index.json.sig',
+        'v1/public-key.txt',
+        'v1/core/index.json',
+        'v1/core/index.json.sig',
+        'v1/core/install.json',
+        'v1/core/install.json.sig',
+        'v1/install',
+        'v1/install.ps1',
+        'v1/core/clara/index.json',
+        'v1/core/clara/0.2.0.json',
+        'v1/interfaces/index.json',
+        'v1/adapters/index.json',
+        'v1/plugins/index.json',
+        'v1/themes/index.json',
+        'v1/providers/clara/index.json',
+        'v1/providers/clara/interfaces/index.json',
+        'v1/providers/clara/adapters/opencode/index.json',
+        'v1/providers/clara/themes/aurora/index.json',
+      ]) {
+        expect(existsSync(join(fixture.dir, file)), file).toBe(true)
+      }
+    } finally {
+      fixture.cleanup()
+    }
+  })
+
+  it('signs the master, core index, and installer projection', () => {
+    const fixture = buildFixtureRegistry()
+    try {
+      const publicKey = readFileSync(join(fixture.dir, 'v1/public-key.txt'), 'utf8').trim()
+      expect(isValidPublicKey(publicKey)).toBe(true)
+      for (const rel of ['index.json', 'core/index.json', 'core/install.json']) {
+        const bytes = readFileSync(join(fixture.dir, 'v1', rel))
+        const signature = readFileSync(join(fixture.dir, 'v1', `${rel}.sig`), 'utf8')
+        expect(verifyDetachedSignature(bytes, signature, publicKey), rel).toBe(true)
+      }
+    } finally {
+      fixture.cleanup()
+    }
+  })
+
+  it('builds a valid hash chain', () => {
+    const fixture = buildFixtureRegistry()
+    try {
+      const result = checkRegistry({ dir: fixture.dir, baseUrl: TEST_BASE_URL })
+      expect(result.problems).toEqual([])
+      expect(result.packageCount).toBe(6)
+      expect(result.versionCount).toBe(6)
+    } finally {
+      fixture.cleanup()
+    }
+  })
+
+  it('projects the latest core artifacts into the installer document', () => {
+    const fixture = buildFixtureRegistry()
+    try {
+      const projection = parseInstallerProjection(
+        JSON.parse(readFileSync(join(fixture.dir, 'v1/core/install.json'), 'utf8'))
+      )
+      expect(projection.version).toBe('0.2.0')
+      expect(Object.keys(projection.artifacts)).toHaveLength(8)
+      const shell = readFileSync(join(fixture.dir, 'v1/install'), 'utf8')
+      const powershell = readFileSync(join(fixture.dir, 'v1/install.ps1'), 'utf8')
+      expect(shell).toContain('core/install.json')
+      expect(shell).toContain(TEST_BASE_URL)
+      expect(shell).not.toContain('__CLARA_')
+      expect(powershell).toContain(TEST_BASE_URL)
+      expect(powershell).not.toContain('__CLARA_')
+    } finally {
+      fixture.cleanup()
+    }
+  })
+
+  it('publishes the sample theme with a hashed file reference', () => {
+    const fixture = buildFixtureRegistry()
+    try {
+      const version = JSON.parse(
+        readFileSync(join(fixture.dir, 'v1/providers/clara/themes/aurora/1.0.0.json'), 'utf8')
+      ) as { themes: Array<{ file: string; sha256: string }> }
+      expect(version.themes).toHaveLength(1)
+      const file = version.themes[0]!
+      expect(file.file).toBe('1.0.0/themes/aurora.json')
+      const bytes = readFileSync(join(fixture.dir, 'v1/providers/clara/themes/aurora', file.file))
+      expect(createHash('sha256').update(bytes).digest('hex')).toBe(file.sha256)
+      expect(readFileSync(join(THEMES_DIR, 'aurora.json')).equals(bytes)).toBe(true)
+    } finally {
+      fixture.cleanup()
+    }
+  })
+
+  it('writes a readable package index and cache headers', () => {
+    const fixture = buildFixtureRegistry()
+    try {
+      const html = readFileSync(join(fixture.dir, 'index.html'), 'utf8')
+      expect(html).not.toContain('<script')
+      expect(html).toContain(`${TEST_BASE_URL}/install`)
+      for (const section of ['Core', 'Interfaces', 'Harness adapters', 'Plugins', 'Themes']) {
+        expect(html).toContain(section)
+      }
+      const headers = readFileSync(join(fixture.dir, '_headers'), 'utf8')
+      expect(headers).toContain('/v1/index.json')
+      expect(headers).toContain('Cache-Control: no-cache')
+      expect(headers).toContain('Content-Type: application/json')
+      expect(headers).toContain('/v1/core/clara/0.2.0.json')
+      expect(headers).toContain('immutable')
+      const redirects = readFileSync(join(fixture.dir, '_redirects'), 'utf8')
+      expect(redirects).not.toContain('/release')
+      expect(redirects).not.toContain('/adapters')
+    } finally {
+      fixture.cleanup()
+    }
+  })
+
+  it('rejects an asset without a digest', () => {
+    const releases = createFixtureReleases()
+    const asset = releases.core.assets[0]!
+    releases.core.assets[0] = { ...asset, digest: undefined }
+    expect(() => coreReleaseFrom(releases.core)).toThrow(/SHA-256 digest/)
+  })
+
+  it('accepts a minimal master index parse', () => {
+    const fixture = buildFixtureRegistry()
+    try {
+      const master = parseRegistryMasterIndex(
+        JSON.parse(readFileSync(join(fixture.dir, 'v1/index.json'), 'utf8'))
+      )
+      expect(Object.keys(master.sections)).toHaveLength(5)
+    } finally {
+      fixture.cleanup()
+    }
+  })
+})
