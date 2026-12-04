@@ -608,7 +608,7 @@ describe.each(transports)('$name access conformance', (transport) => {
     const frameError = await waitFor(() =>
       harness.frames.find((frame) => frame.t === 'error' && frame.sid === first.sid)
     )
-    expect(frameError).toMatchObject({ code: 'not_allowed' })
+    expect(frameError).toMatchObject({ code: 'rate_limited' })
   })
 })
 

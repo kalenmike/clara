@@ -27,6 +27,7 @@ import {
   type HubHelloFrameV4,
   type WireFrame,
 } from '@clara/shared-types'
+import { mergeAccessLimits } from '../src/access/limits.ts'
 import {
   Agent,
   MAX_HELLOS_PER_WINDOW,
@@ -776,6 +777,68 @@ describe('agent', () => {
         tested: true,
         error: 'Push notifications are disabled by an admin setting',
       })
+    } finally {
+      await fake.close()
+    }
+  })
+})
+
+describe('agent access limits', () => {
+  it('refuses a frame above the access limit as rate_limited and logs once', async () => {
+    const fake = await startFakeOpenCode()
+    try {
+      const key = generateKey()
+      const frames: WireFrame[] = []
+      const logs: Array<{ message: string; detail?: unknown }> = []
+      const limits = mergeAccessLimits({
+        client: { framesPerSecond: 1, frameBurst: 1, bytesPerSecond: 1024, byteBurst: 1024 },
+        helloWindowMs: 60_000,
+        maxHellosPerWindow: 100,
+        maxIdentityHellosPerWindow: 100,
+      })
+      const agent = new Agent({
+        api: fakeApi(fake),
+        devices: testDevices(key),
+        info: { version: 'test', protocol: PROTOCOL_VERSION },
+        send: (frame) => frames.push(frame),
+        transport: 'local',
+        limits,
+        log: (message, detail) => logs.push({ message, detail }),
+      })
+      agents.push(agent)
+
+      const client = await openClient(
+        agent,
+        frames,
+        key,
+        { deviceId: DEVICE_ID },
+        { sid: 'limited-frame-session' }
+      )
+      // The first sealed frame fits the one-frame burst; the next one is over
+      // the limit and must end the session as a throttle, not a dead credential.
+      await send(client, agent, {
+        type: 'ready.ack',
+        agent: { version: 'web', protocol: PROTOCOL_VERSION },
+      })
+      await send(client, agent, { type: 'ping', at: Date.now() })
+
+      const error = await waitFor(() =>
+        frames.find((frame) => frame.t === 'error' && frame.sid === client.sid)
+      )
+      expect(error).toMatchObject({
+        t: 'error',
+        code: 'rate_limited',
+        message: 'The hub rate limit refused this frame',
+      })
+      expect(agent.sessionCount).toBe(0)
+
+      const refusals = logs.filter((entry) => entry.message.includes('above the access limit'))
+      expect(refusals).toHaveLength(1)
+      const detail = String(refusals[0]?.detail ?? '')
+      expect(detail).toContain(`sid=${client.sid}`)
+      expect(detail).toContain('kind=device')
+      expect(detail).toContain('transport=local')
+      expect(detail).toMatch(/bytes=\d+/)
     } finally {
       await fake.close()
     }

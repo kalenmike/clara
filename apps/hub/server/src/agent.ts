@@ -381,7 +381,11 @@ export class Agent {
         return
       }
       if (!this.access.admit(source, session.identity, bytes)) {
-        this.failSession(session, 'not_allowed', 'The hub rate limit refused this frame')
+        this.options.log?.(
+          'refused a frame above the access limit',
+          `sid=${session.sid} kind=${session.kind} transport=${this.transport} bytes=${bytes}`
+        )
+        this.failSession(session, 'rate_limited', 'The hub rate limit refused this frame')
         return
       }
       if (this.monitoring) session.bytesIn += bytes
@@ -1721,6 +1725,7 @@ function toDeviceErrorCode(code: string): DeviceErrorCode {
     case 'enrollment_invalid':
     case 'device_limit':
     case 'not_allowed':
+    case 'rate_limited':
       return code
     default:
       return 'invalid_device'
