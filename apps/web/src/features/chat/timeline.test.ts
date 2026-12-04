@@ -158,6 +158,8 @@ describe('buildTimeline', () => {
         kind: 'draft-start',
         title: 'Confirmation',
         message: 'User confirmed. Starting saved draft.',
+        actor: 'user',
+        preview: 'Confirmed. Start saved draft.',
         time: 2,
       },
     })
@@ -223,7 +225,9 @@ describe('buildTimeline', () => {
       event: {
         kind: 'question-answer',
         title: 'Questions',
-        message: 'Answered 2 questions',
+        message: 'Answered 2 questions.',
+        actor: 'user',
+        preview: 'Answered 2 questions.',
         time: 4,
       },
     })
@@ -245,7 +249,11 @@ describe('buildTimeline', () => {
     }
     expect(items[1]).toMatchObject({
       type: 'event',
-      event: { title: 'Questions', message: 'Answered 1 question' },
+      event: {
+        title: 'Questions',
+        message: 'Answered 1 question.',
+        preview: 'Answered 1 question.',
+      },
     })
     expect(items[1]?.type === 'event' ? items[1].event.detail : '').toContain(
       'Q: Which features?\nA: Unanswered'
@@ -258,7 +266,12 @@ describe('buildTimeline', () => {
     expect(items).toHaveLength(1)
     expect(items[0]).toMatchObject({
       type: 'event',
-      event: { kind: 'question-dismissed', title: 'Questions', message: 'Question dismissed' },
+      event: {
+        kind: 'question-dismissed',
+        title: 'Questions',
+        message: 'Question dismissed.',
+        preview: 'Question dismissed.',
+      },
     })
   })
 

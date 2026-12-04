@@ -25,7 +25,10 @@ export function DraftStartPanel({ sessionID, count }: { sessionID: string; count
           count === 1
             ? 'User confirmed. Starting saved draft.'
             : `User confirmed. Starting ${count} saved drafts.`,
-        metadata: claraEventMetadata('draft-start'),
+        metadata: claraEventMetadata(
+          'draft-start',
+          count === 1 ? 'Confirmed. Start saved draft.' : `Confirmed. Start ${count} saved drafts.`
+        ),
         delivery: 'steer',
         resume: true,
       })

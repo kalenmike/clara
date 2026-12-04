@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import {
   CircleHelp,
-  CircleSlash,
   FolderSymlink,
   Hammer,
   Info,
@@ -11,7 +10,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@clara/ui/components/avatar'
-import { MessageRow } from '@/components/chat/message-row'
+import { Badge } from '@clara/ui/components/badge'
+import { MessageAvatar, MessageRow } from '@/components/chat/message-row'
 import { firstLine } from '@/features/chat/message-preview'
 import type { SystemEvent, SystemEventKind } from '@/features/chat/system-events'
 import { cn } from '@clara/ui/lib/utils'
@@ -71,6 +71,8 @@ export function SystemRow({
 }
 
 export function SystemEventRow({ event }: { event: SystemEvent }) {
+  if (event.actor === 'user') return <UserEventRow event={event} />
+
   return (
     <SystemRow
       title={event.title}
@@ -80,6 +82,42 @@ export function SystemEventRow({ event }: { event: SystemEvent }) {
       message={event.message}
       detail={event.detail}
     />
+  )
+}
+
+/**
+ * A user-input event is something the person did, such as answering a question
+ * or confirming a handoff. It keeps the user avatar and sender, with the event
+ * category as a chip so it is not mistaken for a typed prompt.
+ */
+function UserEventRow({ event }: { event: SystemEvent }) {
+  const [open, setOpen] = useState(false)
+  const Icon = iconFor(event.kind)
+  const preview = event.preview ?? firstLine(event.message)
+  const hasMore = Boolean(event.detail)
+
+  return (
+    <MessageRow
+      avatar={<MessageAvatar role="user" />}
+      sender="User"
+      senderSuffix={
+        <Badge
+          variant="secondary"
+          className="h-4 shrink-0 gap-1 px-1.5 text-[10px] font-normal text-muted-foreground"
+          title={event.title}
+        >
+          <Icon className="size-3" aria-hidden="true" />
+          {event.title}
+        </Badge>
+      }
+      timestamp={event.time}
+      collapsed={!hasMore || !open}
+      preview={preview}
+      collapsible={hasMore}
+      onToggle={() => setOpen((value) => !value)}
+    >
+      {event.detail ? <p className="break-words whitespace-pre-wrap">{event.detail}</p> : null}
+    </MessageRow>
   )
 }
 
@@ -106,9 +144,8 @@ function iconFor(kind: SystemEventKind): LucideIcon {
     case 'location-switched':
       return FolderSymlink
     case 'question-answer':
-      return CircleHelp
     case 'question-dismissed':
-      return CircleSlash
+      return CircleHelp
     case 'system-reminder':
       return Info
     default:
