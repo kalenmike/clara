@@ -36,6 +36,7 @@ export function MessageList({
   revision,
   historyRevision,
   collapsedIDs,
+  pendingMessageIDs,
   hasOlder,
   loadingOlder,
   scrollToEndRequest,
@@ -56,6 +57,8 @@ export function MessageList({
   revision: number
   historyRevision: number
   collapsedIDs: ReadonlySet<string>
+  /** User messages the agent has not received yet. */
+  pendingMessageIDs: ReadonlySet<string>
   hasOlder: boolean
   loadingOlder: boolean
   scrollToEndRequest: number
@@ -351,6 +354,7 @@ export function MessageList({
                     verbosity={verbosity}
                     usageSummary={entry.usageSummary}
                     displayCost={entry.displayCost}
+                    pending={pendingMessageIDs.has(entry.message.id)}
                     collapsed={collapsedIDs.has(entry.message.id)}
                     actions={
                       canActOnMessage(entry.message)
@@ -379,7 +383,7 @@ export function MessageList({
                     onToggle={() => onToggleMessage(entry.message.id)}
                   />
                 ) : entry.type === 'hidden-activity' ? (
-                  <HiddenActivityRow summary={entry.summary} streaming={entry.streaming} />
+                  <HiddenActivityRow />
                 ) : (
                   <SystemEventRow event={entry.event} />
                 )}

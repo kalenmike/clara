@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type {
+  ClaraSessionMessage,
   ClaraSessionMessageAssistant,
   ClaraSessionMessageAssistantTool,
 } from '@clara/api-contract'
-import { formatUsageDetail, formatUsageSummary, hasUsage, summarizeSteps } from './usage-summary'
+import {
+  formatThinkingSummary,
+  formatUsageSummary,
+  summarizeLatestTurn,
+  summarizeSteps,
+} from './usage-summary'
 
 function step(
   content: ClaraSessionMessageAssistant['content'],
@@ -20,6 +26,10 @@ function step(
     tokens,
     cost,
   }
+}
+
+function user(text: string, created = 1): ClaraSessionMessage {
+  return { id: `user-${created}`, type: 'user', time: { created }, text }
 }
 
 function tool(): ClaraSessionMessageAssistantTool {
@@ -112,7 +122,39 @@ describe('summarizeSteps', () => {
       turns: 1,
       hasTokens: false,
     })
-    expect(hasUsage(summary)).toBe(true)
+  })
+})
+
+describe('summarizeLatestTurn', () => {
+  it('sums only the steps after the newest user prompt', () => {
+    const summary = summarizeLatestTurn([
+      user('First', 1),
+      step([{ type: 'reasoning', text: 'old' }], {
+        input: 100,
+        output: 10,
+        reasoning: 0,
+        cache: { read: 0, write: 0 },
+      }),
+      user('Again', 4),
+      step([{ type: 'reasoning', text: 'new' }, tool()], {
+        input: 50,
+        output: 5,
+        reasoning: 0,
+        cache: { read: 0, write: 0 },
+      }),
+    ])
+
+    expect(summary).toMatchObject({
+      chars: 3,
+      input: 50,
+      output: 5,
+      tools: 1,
+      turns: 1,
+    })
+  })
+
+  it('returns nothing before the first step', () => {
+    expect(summarizeLatestTurn([user('Go')])).toBeUndefined()
   })
 })
 
@@ -153,9 +195,9 @@ describe('formatUsageSummary', () => {
   })
 })
 
-describe('formatUsageDetail', () => {
-  it('leaves the thinking character count out of the footer detail', () => {
-    const text = formatUsageDetail({
+describe('formatThinkingSummary', () => {
+  it('puts the character count after the label and keeps usage order', () => {
+    const text = formatThinkingSummary({
       chars: 812,
       input: 1_800,
       output: 720,
@@ -166,11 +208,21 @@ describe('formatUsageDetail', () => {
       hasTokens: true,
     })
 
-    expect(text).toContain('1.8K in')
-    expect(text).toContain('720 out')
-    expect(text).toContain('$0.007')
-    expect(text).toContain('3 tools')
-    expect(text).toContain('3 turns')
-    expect(text).not.toContain('chars')
+    expect(text).toBe('Thinking (812 chars) · 1.8K in · 720 out · $0.0070 · 3 tools · 3 turns')
+  })
+
+  it('omits an empty character count', () => {
+    const text = formatThinkingSummary({
+      chars: 0,
+      input: 0,
+      output: 0,
+      cost: 0,
+      costEstimated: false,
+      tools: 1,
+      turns: 1,
+      hasTokens: false,
+    })
+
+    expect(text).toBe('Thinking · 1 tool · 1 turn')
   })
 })

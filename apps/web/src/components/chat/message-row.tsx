@@ -35,6 +35,7 @@ export function MessageRow({
   senderSuffix,
   timestamp,
   meta,
+  pending = false,
   collapsed,
   preview,
   collapsible = true,
@@ -47,6 +48,8 @@ export function MessageRow({
   senderSuffix?: React.ReactNode
   timestamp: number
   meta?: string
+  /** A prompt this client sent that the agent has not picked up yet. */
+  pending?: boolean
   collapsed: boolean
   preview: string
   /** Static rows keep their preview visible without a fold control. */
@@ -106,7 +109,10 @@ export function MessageRow({
         if (collapsible && open === collapsed) onToggle?.()
       }}
     >
-      <article className="group/row relative px-2 py-1 sm:px-4">
+      <article
+        aria-busy={pending || undefined}
+        className={cn('group/row relative px-2 py-1 sm:px-4', pending && 'clara-pending-message')}
+      >
         <div className="min-w-0">
           {collapsible ? (
             <CollapsibleTrigger asChild>

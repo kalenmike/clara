@@ -310,6 +310,24 @@ body {
 }
 
 /*
+ * A prompt the agent has not received yet stays fully readable but breathes
+ * gently, so it reads as pending rather than as part of the settled thread.
+ */
+@keyframes clara-pending-message {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.clara-pending-message {
+  animation: clara-pending-message 2.4s ease-in-out infinite;
+}
+
+/*
  * The pinned dock and the fullscreen panel are different boxes, so their shape
  * change fades the new one in from the edge instead of morphing.
  */
@@ -336,6 +354,11 @@ body {
   .clara-typing-dot {
     animation: none;
     opacity: 0.6;
+  }
+
+  .clara-pending-message {
+    animation: none;
+    opacity: 0.82;
   }
 
   .clara-composer-enter {
