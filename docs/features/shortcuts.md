@@ -26,9 +26,6 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 8. In the sidebar, Shift+Enter on a focused session extends the selection from
    the anchor; Delete or Backspace opens the delete confirmation for the selected
    range.
-9. Focus a Space's grip handle in the Spaces section and press `Alt+ArrowUp` or
-   `Alt+ArrowDown` to move it. The order persists and the open Space does not
-   change.
 
 ## Core business rules
 
@@ -55,10 +52,8 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
    history. Only the visible sidebar surface listens: the desktop instance is
    inert below `md` and while the drawer is open, and the drawer responds only
    inside its own open sheet.
-7. `Alt+ArrowUp` and `Alt+ArrowDown` move the focused Space grip within the
-   Spaces section. The shortcut writes the new order to `clara.activeSpaces` and
-   never switches the open Space. The list caps at five Spaces, so a move never
-   scrolls it.
+7. `Alt+ArrowUp`/`Alt+ArrowDown` move the focused Space grip, persist the order
+   in `clara.activeSpaces`, and never switch the open Space.
 
 ## Edge cases
 
@@ -89,8 +84,6 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
   dialog is busy.
 - **Viewport below `md` with a desktop selection** — the desktop instance is
   inert; the mobile drawer owns its own selection.
-- **Space grip at the top or bottom** — the arrow presses that would move it
-  past the first or last Space are no-ops.
 
 ## Out of scope
 
