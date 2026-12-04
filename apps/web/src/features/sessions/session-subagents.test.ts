@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraAgent, ClaraSession } from '@clara/api-contract'
-import { isSubagentSession, subagentSessions } from './session-subagents'
+import type { ClaraAgent, ClaraSession, ClaraSessionActiveOutput } from '@clara/api-contract'
+import { hasRunningSubagent, isSubagentSession, subagentSessions } from './session-subagents'
 
 const AGENTS = [
   { id: 'build', mode: 'primary' },
@@ -68,5 +68,36 @@ describe('subagentSessions', () => {
     expect(subagentSessions([child, fork, primary], AGENTS).map((item) => item.id)).toEqual([
       'child',
     ])
+  })
+})
+
+describe('hasRunningSubagent', () => {
+  const running: ClaraSessionActiveOutput[string] = { type: 'running' }
+
+  it('reports a running delegated child', () => {
+    const child = session('child', { parentID: 'parent', agent: 'explore' })
+
+    expect(hasRunningSubagent([child], AGENTS, { child: running })).toBe(true)
+  })
+
+  it('ignores idle, fork, and primary-agent children', () => {
+    const idle = session('idle', { parentID: 'parent', agent: 'explore' })
+    const fork = session('fork', {
+      parentID: 'parent',
+      agent: 'explore',
+      fork: { sessionID: 'parent', boundary: { type: 'through', messageID: 'm2' } },
+    })
+    const primary = session('primary', { parentID: 'parent', agent: 'build' })
+
+    expect(
+      hasRunningSubagent([idle, fork, primary], AGENTS, { fork: running, primary: running })
+    ).toBe(false)
+  })
+
+  it('ignores unknown agents and a missing active map', () => {
+    const child = session('child', { parentID: 'parent', agent: 'explore' })
+
+    expect(hasRunningSubagent([child], undefined, { child: running })).toBe(false)
+    expect(hasRunningSubagent([child], AGENTS, undefined)).toBe(false)
   })
 })
