@@ -103,6 +103,9 @@ hides its count.
 Each row ends its title line with one status mark that says why it needs you, or
 why it is quiet; [Concepts](concepts.md) explains the colors.
 
+Delegated sub-agent runs do not appear as separate mailbox rows. Open the thread
+that started them to see its **Sub-agents** dock in the right panel.
+
 The search box filters by title and expands every collapsible section while it
 is active. Archived loads 20 sessions at a time; **Load more** at the bottom of
 the section fetches older ones.
