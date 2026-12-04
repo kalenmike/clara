@@ -52,7 +52,8 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    moving the chat; a send from another tab targets and removes that tab.
 3. Every tab carries its sidebar status mark — snoozed, waiting, running, failed,
    plan ready, finished, or idle — so another session's state is visible without
-   opening it. A form's request badge is violet, a ready plan's is blue. See [sessions](../sessions/index.md) for the shared precedence.
+   opening it. A waiting question form adds a violet request badge with its
+   count; a ready plan shows only its blue status mark, with no number. See [sessions](../sessions/index.md) for the shared precedence.
 4. The send chevron holds every action that is not the primary Send. Start work
    appears while a plan waits and no question form is pending; it switches to the
    working agent, and a typed message becomes the first Build prompt. Done archives
@@ -122,8 +123,6 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 - Saved drafts cannot be edited or cancelled from Clara yet; start the draft or
   delete the session.
 - Mentions insert a path string rather than attaching the referenced file.
-- A tab's request badge counts pending forms; the ready-plan count is shown for
-  the selected tab only, though every tab's status mark shows a ready plan.
 
 ## Technical appendix
 
