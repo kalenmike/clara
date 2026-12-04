@@ -78,13 +78,11 @@ walks a person through what needs them. A session is a **Brief** by default.
    Build, amber an idle reply, green a live run, and grey quiet or snoozed work.
    A filled dot is unread and a hollow ring is seen; live and blocked sessions
    always stay filled. Composer tabs reuse the same colors at a larger size.
-9. In Clara Desktop, right-clicking a row opens Clara's own menu instead of the
-   webview's link menu: **Mark as unread** on a read Inbox row that is not open,
-   **Snooze** (or **Remove from Snoozed**), **Archive** (or **Reopen** on an
-   archived row), and **Delete**. A manual unread mark fills the status dot until
-   the session is opened again. With more than one row selected, the menu acts on
-   the whole selection and offers **Snooze N**, **Archive N**, and **Delete N**;
-   each opens a confirmation before writing.
+9. In Clara Desktop, right-clicking a row opens Clara's own menu: **Mark as
+   unread** on a read Inbox row that is not open, **Snooze** (or **Remove from
+   Snoozed**), **Archive** (or **Reopen** on an archived row), and **Delete**.
+   A manual mark fills the status dot until the session is opened. With more than
+   one row selected, the menu offers **Snooze N**, **Archive N**, and **Delete N**, each after confirmation.
    Delete uses the same confirmation dialog as multi-session delete. A browser
    keeps the native link menu.
 10. The sidebar keeps at most five projects and always includes the open one; a
@@ -143,9 +141,8 @@ walks a person through what needs them. A session is a **Brief** by default.
 - Inbox monitor: `src/features/sessions/inbox-monitor.tsx` and
   `use-inbox-sessions.ts`.
 - Unread: `isSessionUnread` honors a manual `time.unread` marker, then compares
-  `time.idle` with `time.viewed`; `useMarkSessionViewed` reports the newest
-  `time.idle` watermark through `client.session.view` while the chat is visible,
-  which also clears a manual mark. The row menu writes the hub-owned marker with
+  `time.idle` with `time.viewed`; `useMarkSessionViewed` reports the newest idle
+  watermark, clearing the marker too. The row menu writes it through
   `client.session.update({ unread: true })`.
 - Related: [lifecycle](lifecycle.md), [projects](projects.md),
   [activity](activity.md), [chat](../chat/index.md).
