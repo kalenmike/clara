@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraSession } from '@clara/api-contract'
 import { SessionStatusBar } from '@/components/chat/session-status-bar'
 import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
-import { useRunningSubagents } from '@/features/sessions/use-subagent-sessions'
+import { useRunningSubagentSessions } from '@/features/sessions/use-subagent-sessions'
 
 vi.mock('@/features/chat/use-composer-tab-status', () => ({
   useComposerTabStatus: vi.fn(),
@@ -22,12 +22,14 @@ vi.mock('@/features/catalog/use-catalog', () => ({
   }),
 }))
 vi.mock('@/features/sessions/use-subagent-sessions', () => ({
-  useRunningSubagents: vi.fn(() => false),
+  useRunningSubagentSessions: vi.fn(() => []),
+  useInterruptSessionTree: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
 const SESSION = { id: 'session-1', agent: 'build' } as ClaraSession
+const CHILD = { id: 'child-1', parentID: 'session-1' } as ClaraSession
 const STATUS = vi.mocked(useComposerTabStatus)
-const RUNNING = vi.mocked(useRunningSubagents)
+const RUNNING = vi.mocked(useRunningSubagentSessions)
 
 function render(active: boolean, summary?: Parameters<typeof SessionStatusBar>[0]['summary']) {
   return renderToStaticMarkup(
@@ -37,7 +39,7 @@ function render(active: boolean, summary?: Parameters<typeof SessionStatusBar>[0
 
 describe('SessionStatusBar', () => {
   beforeEach(() => {
-    RUNNING.mockReturnValue(false)
+    RUNNING.mockReturnValue([])
   })
 
   it('shows an idle session without a stop control', () => {
@@ -47,35 +49,39 @@ describe('SessionStatusBar', () => {
     expect(html).toContain('Idle')
     expect(html).toContain('Active agent: build. Switch agent')
     expect(html).not.toContain('Stop run')
+    expect(html).not.toContain('Stop all sub-agents')
   })
 
   it('shows a pending question as waiting on the user', () => {
     STATUS.mockReturnValue('question')
-    RUNNING.mockReturnValue(true)
+    RUNNING.mockReturnValue([CHILD])
     const html = render(false)
 
     expect(html).toContain('Waiting on you')
     expect(html).not.toContain('Waiting on subagents')
     expect(html).not.toContain('Stop run')
+    expect(html).not.toContain('Stop all sub-agents')
   })
 
-  it('shows waiting on subagents while a child run is active', () => {
+  it('shows a stop control while waiting on subagents', () => {
     STATUS.mockReturnValue('idle')
-    RUNNING.mockReturnValue(true)
+    RUNNING.mockReturnValue([CHILD])
     const html = render(false)
 
     expect(html).toContain('Waiting on subagents')
+    expect(html).toContain('Stop all sub-agents')
     expect(html).not.toContain('Stop run')
   })
 
   it('keeps the live thinking summary above running subagents', () => {
     STATUS.mockReturnValue('active')
-    RUNNING.mockReturnValue(true)
+    RUNNING.mockReturnValue([CHILD])
     const html = render(true)
 
     expect(html).toContain('Thinking')
     expect(html).not.toContain('Waiting on subagents')
     expect(html).toContain('Stop run')
+    expect(html).not.toContain('Stop all sub-agents')
   })
 
   it('shows the live thinking summary with a stop control', () => {

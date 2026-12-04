@@ -1,7 +1,12 @@
 import type { ClaraAgent, ClaraSession, ClaraSessionActiveOutput } from '@clara/api-contract'
 import { isSubagentSession } from '@clara/shared-types'
 
-export { hasRunningSubagent, isSubagentSession, subagentSessions } from '@clara/shared-types'
+export {
+  hasRunningSubagent,
+  isSubagentSession,
+  runningSubagents,
+  subagentSessions,
+} from '@clara/shared-types'
 
 /**
  * Parent sessions with a delegated child run still active. Sub-agent rows stay

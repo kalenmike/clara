@@ -30,11 +30,20 @@ export function subagentSessions<T extends SessionRef>(
   return sessions.filter((session) => isSubagentSession(session, agents))
 }
 
+/** Direct sub-agent children that are currently running. */
+export function runningSubagents<T extends SessionRef & { id: string }>(
+  sessions: readonly T[],
+  agents: readonly AgentMode[] | undefined,
+  active: Readonly<Record<string, unknown>> | undefined
+): T[] {
+  return subagentSessions(sessions, agents).filter((session) => Boolean(active?.[session.id]))
+}
+
 /** True while any direct sub-agent child of the thread is running. */
 export function hasRunningSubagent<T extends SessionRef & { id: string }>(
   sessions: readonly T[],
   agents: readonly AgentMode[] | undefined,
   active: Readonly<Record<string, unknown>> | undefined
 ): boolean {
-  return subagentSessions(sessions, agents).some((session) => Boolean(active?.[session.id]))
+  return runningSubagents(sessions, agents, active).length > 0
 }
