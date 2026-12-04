@@ -3,10 +3,12 @@ import {
   CircleAlert,
   ClipboardCheck,
   Eye,
+  LayoutGrid,
   Loader2,
   MessageCircleQuestion,
 } from 'lucide-react'
 import type { ClaraSpace } from '@clara/api-contract'
+import { Button } from '@clara/ui/components/button'
 import {
   Collapsible,
   CollapsibleContent,
@@ -19,7 +21,6 @@ import { ATTENTION_LABELS, type AttentionKind } from '@/features/notifications/a
 import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { useSpaceAttention } from '@/features/spaces/use-space-attention'
-import { ACTIVE_SPACE_LIMIT } from '@/lib/storage'
 
 const KIND_ICONS: Record<AttentionKind, typeof Eye> = {
   error: CircleAlert,
@@ -36,37 +37,22 @@ export function ActiveSpacesSection({
   spaces,
   activeSpaceID,
   onActivate,
+  onOpenSelector,
   open,
   onOpenChange,
 }: {
   spaces: readonly ClaraSpace[]
   activeSpaceID: string | null
   onActivate: (spaceID: string) => void
+  onOpenSelector: () => void
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  if (spaces.length === 0) return null
-
-  const rows = (
-    <div className="space-y-0.5">
-      {spaces.map((space) => (
-        <ActiveSpaceRow
-          key={space.id}
-          space={space}
-          active={space.id === activeSpaceID}
-          onActivate={() => onActivate(space.id)}
-        />
-      ))}
-    </div>
-  )
-
   return (
     <div className="shrink-0 px-2.5 pb-1 md:px-2">
-      {spaces.length === 1 ? (
-        rows
-      ) : (
-        <Collapsible open={open} onOpenChange={onOpenChange}>
-          <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
+      <Collapsible open={open} onOpenChange={onOpenChange}>
+        <div className="flex items-center gap-0.5">
+          <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
             <ChevronRight
               className={cn(
                 'size-3.5 shrink-0 transition-transform md:size-3',
@@ -74,13 +60,37 @@ export function ActiveSpacesSection({
               )}
             />
             <span>Spaces</span>
-            <span className="ml-auto min-w-4 pr-1 text-right tabular-nums">
-              {spaces.length}/{ACTIVE_SPACE_LIMIT}
-            </span>
           </CollapsibleTrigger>
-          <CollapsibleContent>{rows}</CollapsibleContent>
-        </Collapsible>
-      )}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onOpenSelector}
+            title="Choose spaces"
+            className="size-11 shrink-0 text-muted-foreground hover:text-foreground md:size-8"
+          >
+            <LayoutGrid className="size-5 md:size-4" />
+            <span className="sr-only">Choose spaces</span>
+          </Button>
+        </div>
+        <CollapsibleContent>
+          {spaces.length === 0 ? (
+            <p className="px-2.5 pb-2 pt-1 text-xs text-muted-foreground md:px-2 md:text-[11px]">
+              No spaces yet
+            </p>
+          ) : (
+            <div className="space-y-0.5">
+              {spaces.map((space) => (
+                <ActiveSpaceRow
+                  key={space.id}
+                  space={space}
+                  active={space.id === activeSpaceID}
+                  onActivate={() => onActivate(space.id)}
+                />
+              ))}
+            </div>
+          )}
+        </CollapsibleContent>
+      </Collapsible>
     </div>
   )
 }

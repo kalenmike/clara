@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { ChevronRight, Inbox, LayoutGrid, Loader2, Search, X } from 'lucide-react'
+import { ChevronRight, Inbox, Loader2, Search, X } from 'lucide-react'
 import type { ClaraProjectLocation, ClaraSession } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
@@ -16,6 +16,7 @@ import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { ConnectionHealth } from '@/components/layout/connection-health'
 import { NewThreadMenu } from '@/components/layout/new-thread-menu'
+import { ProjectFilterPopover } from '@/components/layout/project-filter-popover'
 import { AddSpaceDialog } from '@/components/spaces/add-space-dialog'
 import { ActiveSpacesSection } from '@/components/spaces/active-spaces-section'
 import { NewThreadModelDialog } from '@/components/chat/new-thread-model-dialog'
@@ -35,8 +36,10 @@ import { usePruneEmptyDrafts } from '@/features/chat/use-prune-empty-drafts'
 import { resolveAttentionKind } from '@/features/notifications/attention'
 import { addActiveSpace } from '@/features/spaces/active-spaces'
 import { resolveActiveSpace, resolveRouteSpace } from '@/features/spaces/active-space'
+import { filterSessionsByProject, visibleProjects } from '@/features/spaces/project-filter'
 import { filterVisibleSpaces, sortSpacesByRecency } from '@/features/spaces/space-list'
 import { useActiveSpaces } from '@/features/spaces/use-active-spaces'
+import { useProjectFilter } from '@/features/spaces/use-project-filter'
 import { useSpaceSessionPresence } from '@/features/spaces/use-space-presence'
 import { useShowEmptySpaces } from '@/features/spaces/use-show-empty-spaces'
 import {
@@ -240,19 +243,42 @@ export function SidebarContent({
     () => locationHarnessLabels(spaceLocationList),
     [spaceLocationList]
   )
+  const projectIDs = useMemo(
+    () => selectedSpace?.projects.map((project) => project.id) ?? [],
+    [selectedSpace]
+  )
+  const { filter: projectFilter, setFilter: setProjectFilter } = useProjectFilter(
+    selectedSpace?.id ?? null,
+    projectIDs
+  )
+  const shownProjects = useMemo(
+    () => visibleProjects(selectedSpace?.projects ?? [], projectFilter),
+    [projectFilter, selectedSpace]
+  )
+  const filteredProjectIDs = useMemo(
+    () => (projectFilter === null ? null : new Set(projectFilter)),
+    [projectFilter]
+  )
+  const filteredLocationList = useMemo(
+    () => shownProjects.flatMap((project) => project.locations),
+    [shownProjects]
+  )
   const lastProjectID = selectedSpace ? readLastProject(selectedSpace.id) : null
   const harnessesQuery = useHarnesses()
   const harnesses = useMemo(() => harnessesQuery.data ?? [], [harnessesQuery.data])
   const supportsHover = useMediaQuery('(hover: hover) and (pointer: fine)')
   const lastLocationID = lastProjectID ? readLastLocation(lastProjectID) : null
   const directoryRows = useMemo(
-    () => uniqueLocationDirectories(spaceLocationList, lastLocationID),
-    [lastLocationID, spaceLocationList]
+    () => uniqueLocationDirectories(filteredLocationList, lastLocationID),
+    [filteredLocationList, lastLocationID]
   )
   const showDirectoryLabels = directoryRows.length > 1
   const locationTarget = useMemo(
-    () => resolveSpaceLocationTarget(selectedSpace, lastProjectID, lastLocationID),
-    [lastLocationID, lastProjectID, selectedSpace]
+    () =>
+      resolveSpaceLocationTarget(selectedSpace, lastProjectID, lastLocationID, {
+        projectIDs: filteredProjectIDs,
+      }),
+    [filteredProjectIDs, lastLocationID, lastProjectID, selectedSpace]
   )
   const sessionLocationTarget = locationTarget.location
 
@@ -284,7 +310,7 @@ export function SidebarContent({
     return sortSpacesByRecency([...byID.values()])
   }, [activeSpaceIDs, spaceOptions, selectedSpace, visibleSpaceOptions])
 
-  const spaceHasLocations = Boolean(spaceLocationList.length)
+  const spaceHasLocations = Boolean(filteredLocationList.length)
   const sessionsQuery = useSessions(selectedSpace?.id ?? null, search, spaceHasLocations)
   /** New-thread defaults must not follow the search filter. */
   const recentSessionsQuery = useSessions(selectedSpace?.id ?? null, '', spaceHasLocations)
@@ -305,9 +331,17 @@ export function SidebarContent({
     () => mergeSessionPages(archivedQuery.data?.pages.map((page) => page.data) ?? []),
     [archivedQuery.data]
   )
+  const filteredSessions = useMemo(
+    () => filterSessionsByProject(sessions, projectFilter, spaceLocationList),
+    [projectFilter, sessions, spaceLocationList]
+  )
+  const filteredArchivedSessions = useMemo(
+    () => filterSessionsByProject(archivedSessions, projectFilter, spaceLocationList),
+    [archivedSessions, projectFilter, spaceLocationList]
+  )
   const allSessions = useMemo(
-    () => mergeSessionLists(sessions, archivedSessions),
-    [sessions, archivedSessions]
+    () => mergeSessionLists(filteredSessions, filteredArchivedSessions),
+    [filteredArchivedSessions, filteredSessions]
   )
   const childHarnessIDs = useMemo(
     () =>
@@ -353,7 +387,7 @@ export function SidebarContent({
     enabled: !mailboxesPending && !params.sessionId,
   })
 
-  const { requests: permissions } = useLocationPendingPermissions(spaceLocationList)
+  const { requests: permissions } = useLocationPendingPermissions(filteredLocationList)
   const awaitingInput = useMemo(
     () => new Set(permissions.map((request) => request.sessionID)),
     [permissions]
@@ -945,6 +979,17 @@ export function SidebarContent({
         onStart={startChosenThread}
       />
 
+      <ActiveSpacesSection
+        spaces={activeSpaces}
+        activeSpaceID={selectedSpace?.id ?? null}
+        onActivate={selectSpace}
+        onOpenSelector={() => setSpaceSelectorOpen(true)}
+        open={openSections.spaces}
+        onOpenChange={(open) => setSectionOpen('spaces', open)}
+      />
+
+      <div className="mx-2.5 shrink-0 border-t md:mx-2" aria-hidden="true" />
+
       <div className="flex items-center gap-1.5 px-3 pb-2 pt-2 md:pt-3">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground md:left-2.5 md:size-3.5" />
@@ -966,36 +1011,20 @@ export function SidebarContent({
             </button>
           )}
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => setSpaceSelectorOpen(true)}
-          title="Spaces"
-          className="size-11 shrink-0 md:size-8"
-        >
-          <LayoutGrid className="size-5 md:size-4" />
-          <span className="sr-only">Spaces</span>
-        </Button>
+        <ProjectFilterPopover
+          projects={selectedSpace?.projects ?? []}
+          filter={projectFilter}
+          onChange={setProjectFilter}
+          disabled={!selectedSpace}
+        />
         <NewThreadMenu
           directories={directoryRows}
           noun={lowerSingular}
-          disabled={!selectedSpace}
+          disabled={!selectedSpace || shownProjects.length === 0}
           pending={createPending}
           onChoose={chooseDirectory}
         />
       </div>
-
-      <ActiveSpacesSection
-        spaces={activeSpaces}
-        activeSpaceID={selectedSpace?.id ?? null}
-        onActivate={selectSpace}
-        open={openSections.spaces}
-        onOpenChange={(open) => setSectionOpen('spaces', open)}
-      />
-
-      {activeSpaces.length > 0 && (
-        <div className="mx-2.5 shrink-0 border-t md:mx-2" aria-hidden="true" />
-      )}
 
       {selection.selectedIDs.size > 0 && (
         <span role="status" aria-live="polite" className="sr-only">
@@ -1062,9 +1091,18 @@ export function SidebarContent({
 
           {!listPending && !sessionsError && topLevelSessions.length === 0 && (
             <div className="p-3 text-sm text-muted-foreground md:text-xs">
-              {search
-                ? `No ${lowerPlural} match your search.`
-                : `No ${lowerPlural} yet. Start a new one.`}
+              {search ? (
+                `No ${lowerPlural} match your search.`
+              ) : projectFilter !== null ? (
+                <>
+                  No {lowerPlural} in the selected projects.{' '}
+                  <button className="underline" onClick={() => setProjectFilter(null)}>
+                    Show all projects
+                  </button>
+                </>
+              ) : (
+                `No ${lowerPlural} yet. Start a new one.`
+              )}
             </div>
           )}
 
