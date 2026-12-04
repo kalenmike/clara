@@ -1,14 +1,22 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Empty, Field } from './Badge'
 import { Card } from '@clara/ui/components/card'
 import { SectionCard } from '@clara/ui/patterns/section-card'
 import { Checkbox } from '@clara/ui/components/checkbox'
 import { Notice } from '@clara/ui/patterns/notice'
 import { Button } from '@clara/ui/components/button'
-import { callTool, cancelAllRuns, getRun, getRuns, getStep } from '../api'
+import { callTool, cancelAllRuns, getRun, getRuns, getRunSnapshot, getStep } from '../api'
 import type { LabStream } from '../useLab'
-import type { RunRow, StatusResult, StepDetail, StepSummary } from '../types'
-import { dateTime, formatTokens, modelLabel, short, statusTone } from '../lib/format'
+import type {
+  CompiledNode,
+  PackageEntryInfo,
+  RunRow,
+  RunSnapshot,
+  StatusResult,
+  StepDetail,
+  StepSummary,
+} from '../types'
+import { dateTime, formatTokens, short, statusTone } from '../lib/format'
 import { friendlyError } from '../lib/errors'
 import {
   debugRuns as onlyDebugRuns,
@@ -17,10 +25,16 @@ import {
   sortRuns,
   visibleRuns,
 } from '../lib/runs'
+import { currentStepPath, statusCounts } from '../lib/run-graph'
+import { findCompiledNode } from '../lib/tree'
 import { Icon } from './Icon'
 import { totalUsage } from '../lib/usage'
+import { DetailPanel } from './DetailPanel'
+import { PipelineGraph } from './PipelineGraph'
 import { RunEvents, RunStepDetail } from './RunDetail'
 import { RunTree } from './StepTree'
+
+const NO_PACKAGES: PackageEntryInfo[] = []
 
 function message(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
@@ -30,14 +44,6 @@ function originText(run: RunRow): string {
   const harness = run.origin_harness ?? 'no harness'
   const agent = run.origin_agent ? ` / ${run.origin_agent}` : ''
   return `${harness}${agent} · ${run.origin_kind}`
-}
-
-function currentStep(steps: StepSummary[] | undefined): StepSummary | undefined {
-  return (
-    steps?.find((step) => step.status === 'running') ??
-    steps?.find((step) => step.status === 'waiting') ??
-    steps?.find((step) => step.type === 'agent' || step.type === 'router' || step.type === 'script')
-  )
 }
 
 export function Runs({
@@ -64,10 +70,15 @@ export function Runs({
   const [runs, setRuns] = useState<RunRow[]>([])
   const [selectedID, setSelectedID] = useState<number | undefined>()
   const [status, setStatus] = useState<StatusResult | null>(null)
-  const [selectedStep, setSelectedStep] = useState<string | undefined>()
+  const [snapshot, setSnapshot] = useState<RunSnapshot | null>(null)
+  const [snapshotError, setSnapshotError] = useState<string | null>(null)
+  const [selectedPath, setSelectedPath] = useState<string | undefined>()
   const [stepDetail, setStepDetail] = useState<StepDetail | null>(null)
+  const [stepLoading, setStepLoading] = useState(false)
+  const [detailOpen, setDetailOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const snapshotCache = useRef(new Map<number, RunSnapshot>())
 
   const refreshRuns = useCallback(async () => {
     try {
@@ -85,19 +96,10 @@ export function Runs({
       if (!result.value || typeof result.value !== 'object') return
       const value = result.value as StatusResult
       setStatus(value)
-      setSelectedStep((current) =>
+      setSelectedPath((current) =>
         current && value.steps.some((step) => step.path === current)
           ? current
-          : (value.steps.find(
-              (step) =>
-                step.status === 'running' &&
-                (step.type === 'agent' || step.type === 'router' || step.type === 'script')
-            )?.path ??
-            value.steps.find(
-              (step) => step.type === 'agent' || step.type === 'router' || step.type === 'script'
-            )?.path ??
-            value.steps.find((step) => step.status === 'running')?.path ??
-            value.steps[0]?.path)
+          : currentStepPath(value.steps)
       )
     } catch (cause) {
       setError(message(cause))
@@ -118,6 +120,10 @@ export function Runs({
 
   useEffect(() => {
     setError(null)
+    setSelectedPath(undefined)
+    setStepDetail(null)
+    setStepLoading(false)
+    setDetailOpen(false)
   }, [selectedID])
 
   useEffect(() => {
@@ -130,6 +136,35 @@ export function Runs({
   }, [active, selectedID, refreshStatus])
 
   useEffect(() => {
+    if (!active || !selectedID) {
+      setSnapshot(null)
+      setSnapshotError(null)
+      return
+    }
+    const cached = snapshotCache.current.get(selectedID)
+    if (cached) {
+      setSnapshot(cached)
+      setSnapshotError(null)
+      return
+    }
+    let cancelled = false
+    setSnapshot(null)
+    setSnapshotError(null)
+    getRunSnapshot(selectedID)
+      .then((value) => {
+        if (cancelled) return
+        snapshotCache.current.set(selectedID, value)
+        setSnapshot(value)
+      })
+      .catch((cause) => {
+        if (!cancelled) setSnapshotError(message(cause))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [active, selectedID])
+
+  useEffect(() => {
     if (!active) return
     const timer = window.setTimeout(() => {
       void refreshRuns()
@@ -139,20 +174,23 @@ export function Runs({
   }, [active, stream.eventRevision, selectedID, refreshRuns, refreshStatus])
 
   useEffect(() => {
-    if (!active || !selectedID || !selectedStep) {
+    if (!active || !selectedID || !selectedPath) {
       setStepDetail(null)
+      setStepLoading(false)
       return
     }
     if (
       !status ||
       status.run.id !== selectedID ||
-      !status.steps.some((entry) => entry.path === selectedStep)
+      !status.steps.some((entry) => entry.path === selectedPath)
     ) {
       setStepDetail(null)
+      setStepLoading(false)
       return
     }
     let cancelled = false
-    getStep(selectedID, selectedStep)
+    setStepLoading(true)
+    getStep(selectedID, selectedPath)
       .then((value) => {
         if (!cancelled) setStepDetail(value)
       })
@@ -162,10 +200,13 @@ export function Runs({
           setError(message(cause))
         }
       })
+      .finally(() => {
+        if (!cancelled) setStepLoading(false)
+      })
     return () => {
       cancelled = true
     }
-  }, [active, selectedID, selectedStep, status])
+  }, [active, selectedID, selectedPath, status])
 
   useEffect(() => {
     if (!focusRunID || !runs.length) return
@@ -189,11 +230,15 @@ export function Runs({
   const selectedStatus = status && status.run.id === selectedID ? status : null
   const selectedRun = selectedStatus?.run ?? visible.find((run) => run.id === selectedID)
   const totals = totalUsage(selectedStatus?.steps ?? [])
-  const currentWork = (stream.snapshot?.work ?? []).find(
-    (record) => record.order.run_id === selectedID
+  const activeSnapshot = snapshot && snapshot.run_id === selectedID ? snapshot : null
+  const selectedNode: CompiledNode | undefined =
+    activeSnapshot && selectedPath ? findCompiledNode(activeSnapshot.root, selectedPath) : undefined
+  const activeStep = stepDetail && stepDetail.path === selectedPath ? stepDetail : null
+  const statusByPath = useMemo(
+    () => new Map((selectedStatus?.steps ?? []).map((step) => [step.path, step.status] as const)),
+    [selectedStatus]
   )
-  const step =
-    selectedRun && isActiveRun(selectedRun) ? currentStep(selectedStatus?.steps) : undefined
+  const summary = useMemo(() => statusCounts(selectedStatus?.steps ?? []), [selectedStatus])
   const isDebug = selectedRun ? isDebugRun(selectedRun) : false
   const friendly = error ? friendlyError(error, 'runtime') : null
 
@@ -409,6 +454,11 @@ export function Runs({
                           {doneStepCount(selectedStatus.steps)}/{selectedStatus.stepCount} steps
                         </span>
                       ) : null}
+                      {summary.running ? (
+                        <Badge tone="live">{summary.running} running</Badge>
+                      ) : null}
+                      {summary.failed ? <Badge tone="bad">{summary.failed} failed</Badge> : null}
+                      {summary.done ? <Badge tone="ok">{summary.done} done</Badge> : null}
                       <span className="chip">{selectedRun.pipeline_ref}</span>
                       {selectedRun.enforcement === 'strict' ? (
                         <span className="chip chip-warn">strict</span>
@@ -457,53 +507,74 @@ export function Runs({
                 </div>
                 {selectedRun.error ? <Notice tone="danger">{selectedRun.error}</Notice> : null}
 
-                <div className="mb-2 flex items-start justify-between gap-2.5">
-                  <h3>Current step</h3>
-                  <span className="muted">read-only</span>
-                </div>
-                <div className="run-current">
-                  {step ? (
-                    <>
-                      <div className="work-title">
-                        <Badge tone={statusTone(step.status)}>{step.status}</Badge>
-                        <strong>{step.name}</strong>
-                        <code>{step.path}</code>
-                        <span className="muted">
-                          attempt {step.attempt}/{step.max_attempts} ·{' '}
-                          {modelLabel(step.model, step.provider)}
-                        </span>
+                {snapshotError ? (
+                  <>
+                    <Notice tone="warning" title="Pinned pipeline unavailable.">
+                      {snapshotError} Showing the recorded step list instead.
+                    </Notice>
+                    <div className="mb-2 flex items-start justify-between gap-2.5">
+                      <h3>Steps</h3>
+                      <span className="muted">click a step for its result, lease, and usage</span>
+                    </div>
+                    <RunTree
+                      steps={selectedStatus.steps}
+                      selected={selectedPath}
+                      onSelect={(entry: StepSummary) => setSelectedPath(entry.path)}
+                    />
+                    <RunStepDetail step={activeStep ?? undefined} />
+                  </>
+                ) : (
+                  <>
+                    <div className="rounded-xl border bg-card">
+                      <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+                        <h3>Pipeline graph</h3>
+                        <span className="muted">read-only</span>
+                        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+                          {summary.running ? (
+                            <Badge tone="live">{summary.running} running</Badge>
+                          ) : null}
+                          {summary.failed ? (
+                            <Badge tone="bad">{summary.failed} failed</Badge>
+                          ) : null}
+                          {summary.done ? <Badge tone="ok">{summary.done} done</Badge> : null}
+                        </div>
                       </div>
-                      {step.error ? <Notice tone="danger">{step.error}</Notice> : null}
-                      {currentWork ? (
-                        <pre className="prompt small">{currentWork.order.prompt}</pre>
-                      ) : null}
-                    </>
-                  ) : (
-                    <Empty>
-                      {selectedRun.state === 'completed'
-                        ? 'Run complete.'
-                        : selectedRun.state === 'failed'
-                          ? 'Run failed.'
-                          : 'No current step.'}
-                    </Empty>
-                  )}
-                  <div className="muted">
-                    {isDebug
-                      ? 'Step through and complete this run in the Debug dock on Review.'
-                      : `Owned by ${originText(selectedRun)}. This page only observes it.`}
-                  </div>
-                </div>
-
-                <div className="mb-2 flex items-start justify-between gap-2.5">
-                  <h3>Steps</h3>
-                  <span className="muted">click a step for its result, lease, and usage</span>
-                </div>
-                <RunTree
-                  steps={selectedStatus.steps}
-                  selected={selectedStep}
-                  onSelect={(entry: StepSummary) => setSelectedStep(entry.path)}
-                />
-                <RunStepDetail step={stepDetail ?? undefined} />
+                      <div className="run-graph">
+                        {activeSnapshot ? (
+                          <PipelineGraph
+                            root={activeSnapshot.root}
+                            packages={NO_PACKAGES}
+                            selected={selectedNode}
+                            onSelect={(node) => {
+                              setSelectedPath(node.path)
+                              setDetailOpen(true)
+                            }}
+                            rootBadge={`#${activeSnapshot.run_id}`}
+                            statusByPath={statusByPath}
+                          />
+                        ) : (
+                          <div className="grid h-full place-items-center p-6 text-sm text-muted-foreground">
+                            Loading pinned pipeline…
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    {activeSnapshot ? (
+                      <DetailPanel
+                        node={selectedNode}
+                        root={activeSnapshot.root}
+                        step={activeStep ?? undefined}
+                        stepLoading={stepLoading && !activeStep}
+                        collapsed={!detailOpen}
+                        onToggle={() => setDetailOpen((value) => !value)}
+                        onSelectNode={(node) => {
+                          setSelectedPath(node.path)
+                          setDetailOpen(true)
+                        }}
+                      />
+                    ) : null}
+                  </>
+                )}
 
                 {selectedStatus.children.length ? (
                   <>
