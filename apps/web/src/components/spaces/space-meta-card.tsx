@@ -14,11 +14,11 @@ import { formatCount, formatDateTime } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 
 export function SpaceMetaCard({
-  project,
+  space,
   stats,
   statsPending,
 }: {
-  project: ClaraSpace
+  space: ClaraSpace
   stats: SpaceStats | undefined
   statsPending: boolean
 }) {
@@ -39,13 +39,13 @@ export function SpaceMetaCard({
       </CardHeader>
       <CardContent className="grid gap-x-6 gap-y-4 sm:grid-cols-3">
         <InfoRow label="ID" mono>
-          {project.id}
+          {space.id}
         </InfoRow>
-        <InfoRow label="Created">{formatDateTime(project.time.created)}</InfoRow>
-        <InfoRow label="Updated">{formatDateTime(project.time.updated)}</InfoRow>
-        <InfoRow label="Active">{formatDateTime(project.time.active)}</InfoRow>
+        <InfoRow label="Created">{formatDateTime(space.time.created)}</InfoRow>
+        <InfoRow label="Updated">{formatDateTime(space.time.updated)}</InfoRow>
+        <InfoRow label="Active">{formatDateTime(space.time.active)}</InfoRow>
         <InfoRow label="Archived">
-          {project.time.archived ? formatDateTime(project.time.archived) : 'Not archived'}
+          {space.time.archived ? formatDateTime(space.time.archived) : 'Not archived'}
         </InfoRow>
         <InfoRow label="Sessions">{sessions}</InfoRow>
       </CardContent>

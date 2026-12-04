@@ -172,7 +172,7 @@ export function SpacesView() {
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {visibleSpaces.map((space) => (
-                    <SpaceCard key={space.id} project={space} />
+                    <SpaceCard key={space.id} space={space} />
                   ))}
                 </div>
               )}

@@ -13,38 +13,38 @@ import { useSessionWording } from '@/features/sessions/use-wording'
 import { formatCount, formatRelativeTime } from '@/lib/format'
 import { settingsSpacePath } from '@/lib/routes'
 
-export function SpaceCard({ project }: { project: ClaraSpace }) {
-  const statsQuery = useSpaceStats(project.id)
+export function SpaceCard({ space }: { space: ClaraSpace }) {
+  const statsQuery = useSpaceStats(space.id)
   const { lowerPlural } = useSessionWording()
   const stats = statsQuery.data
-  const label = spaceLabel(project)
+  const label = spaceLabel(space)
 
   return (
     <Card className="group relative h-full gap-3 py-4 transition-colors hover:ring-foreground/25 focus-within:ring-foreground/25">
       <Link
-        to={settingsSpacePath(project.id)}
+        to={settingsSpacePath(space.id)}
         aria-label={`Open ${label}`}
         className="absolute inset-0 z-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
       <CardHeader className="pointer-events-none relative z-10 px-4">
         <div className="flex min-w-0 items-start gap-3">
-          <SpaceAvatar project={project} size="sm" />
+          <SpaceAvatar space={space} size="sm" />
           <CardTitle className="min-w-0 flex-1 text-sm">
             <span className="min-w-0">
               <span className="line-clamp-1">{label}</span>
               <span className="mt-1 block truncate font-mono text-[11px] font-normal text-muted-foreground">
-                {spaceProjectSummary(project)}
+                {spaceProjectSummary(space)}
               </span>
             </span>
           </CardTitle>
         </div>
         <CardAction className="pointer-events-auto">
-          <SpaceActionsMenu project={project} />
+          <SpaceActionsMenu space={space} />
         </CardAction>
       </CardHeader>
       <CardContent className="pointer-events-none relative z-10 space-y-3 px-4">
         <div className="flex flex-wrap items-center gap-1.5">
-          {project.time.archived !== undefined && (
+          {space.time.archived !== undefined && (
             <Badge variant="outline" className="text-[10px]">
               Archived
             </Badge>
@@ -71,7 +71,7 @@ export function SpaceCard({ project }: { project: ClaraSpace }) {
         <div className="flex items-center justify-between gap-3 text-[11px] text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <Activity className="size-3.5" />
-            {formatRelativeTime(project.time.active)}
+            {formatRelativeTime(space.time.active)}
           </span>
           <span
             title={stats?.truncated ? 'Counts are capped at the first 1000 sessions' : undefined}

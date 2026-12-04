@@ -60,8 +60,9 @@ the sidebar.
 The detail groups its Project rows by directory across harnesses: the Location
 label or folder name, a VCS chip when one is detected, the full path, the
 machine, and one harness mark per adapter that can open it. Offline marks stay
-visible but dimmed. Each Project carries its own name, icon, color, and startup
-script.
+visible but dimmed. The Space carries its own name, icon, avatar color, and
+startup script; a Project carries its directory, label, and Locations. Clara
+stores the startup script but does not run it yet.
 
 The harness can keep more than one harness project record for the same
 directory, for example before and after `git init`. Clara combines the sessions from every

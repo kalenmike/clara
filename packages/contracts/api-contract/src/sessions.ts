@@ -72,20 +72,9 @@ export const claraProjectSchema = passthroughObject({
   spaceID: z.string(),
   canonical: z.string(),
   name: z.string().optional(),
-  icon: passthroughObject({
-    url: z.string().optional(),
-    override: z.string().optional(),
-    color: z.string().optional(),
-  }).optional(),
-  commands: passthroughObject({
-    start: z.string().optional(),
-  }).optional(),
-  startupScript: z.string().optional(),
   time: passthroughObject({
     created: z.number(),
     updated: z.number(),
-    active: z.number(),
-    archived: z.number().optional(),
   }),
   defaultLocationID: z.string().optional(),
   locations: z.array(claraProjectLocationSchema),
@@ -102,9 +91,6 @@ export const claraSpaceSchema = passthroughObject({
     url: z.string().optional(),
     override: z.string().optional(),
     color: z.string().optional(),
-  }).optional(),
-  commands: passthroughObject({
-    start: z.string().optional(),
   }).optional(),
   startupScript: z.string().optional(),
   time: passthroughObject({

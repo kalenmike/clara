@@ -699,7 +699,6 @@ const MIGRATIONS: Migration[] = [
       id: string
       name: string | null
       icon_json: string | null
-      commands_json: string | null
       startup_script: string | null
       archived_at: number | null
       last_active_at: number | null
@@ -735,7 +734,7 @@ const MIGRATIONS: Migration[] = [
 
     const spaces = db
       .prepare(
-        `SELECT id, name, icon_json, commands_json, startup_script, archived_at,
+        `SELECT id, name, icon_json, startup_script, archived_at,
                 last_active_at, default_workspace_id, created_at, updated_at
            FROM clara_projects`
       )
@@ -770,7 +769,6 @@ const MIGRATIONS: Migration[] = [
         id TEXT PRIMARY KEY,
         name TEXT,
         icon_json TEXT,
-        commands_json TEXT,
         startup_script TEXT,
         archived_at INTEGER,
         last_active_at INTEGER,
@@ -784,11 +782,6 @@ const MIGRATIONS: Migration[] = [
         space_id TEXT NOT NULL REFERENCES clara_spaces(id) ON DELETE CASCADE,
         canonical TEXT NOT NULL,
         name TEXT,
-        icon_json TEXT,
-        commands_json TEXT,
-        startup_script TEXT,
-        archived_at INTEGER,
-        last_active_at INTEGER,
         default_location_id TEXT,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL,
@@ -840,9 +833,9 @@ const MIGRATIONS: Migration[] = [
     const spaceIDs = new Map<string, string>()
     const insertSpace = db.prepare(
       `INSERT INTO clara_spaces
-         (id, name, icon_json, commands_json, startup_script, archived_at,
+         (id, name, icon_json, startup_script, archived_at,
           last_active_at, default_project_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`
+       VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)`
     )
     for (const space of spaces) {
       const id = `s_${randomUUID()}`
@@ -851,7 +844,6 @@ const MIGRATIONS: Migration[] = [
         id,
         space.name,
         space.icon_json,
-        space.commands_json,
         space.startup_script,
         space.archived_at,
         space.last_active_at,
@@ -866,9 +858,8 @@ const MIGRATIONS: Migration[] = [
     const projectSpace = new Map<string, string>()
     const insertProject = db.prepare(
       `INSERT INTO clara_projects
-         (id, space_id, canonical, name, icon_json, commands_json, startup_script,
-          archived_at, last_active_at, default_location_id, created_at, updated_at)
-       VALUES (?, ?, ?, NULL, NULL, NULL, NULL, NULL, ?, NULL, ?, ?)`
+         (id, space_id, canonical, name, default_location_id, created_at, updated_at)
+       VALUES (?, ?, ?, NULL, NULL, ?, ?)`
     )
     const insertLocation = db.prepare(
       `INSERT INTO clara_project_locations
@@ -877,10 +868,8 @@ const MIGRATIONS: Migration[] = [
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
 
-    const spaceByLegacy = new Map(spaces.map((space) => [space.id, space]))
     const projectsByGroup = new Map<string, string>()
     const projectCreated = new Map<string, number>()
-    const projectUpdated = new Map<string, number>()
     for (const workspace of workspaces) {
       const spaceID = spaceIDs.get(workspace.project_id)
       if (!spaceID) continue
@@ -894,25 +883,12 @@ const MIGRATIONS: Migration[] = [
         projectIDs.set(workspace.id, projectID)
         projectSpace.set(projectID, spaceID)
         projectCreated.set(projectID, workspace.created_at)
-        projectUpdated.set(projectID, workspace.updated_at)
-        const space = spaceByLegacy.get(workspace.project_id)
-        insertProject.run(
-          projectID,
-          spaceID,
-          canonical,
-          space?.last_active_at ?? workspace.updated_at,
-          workspace.created_at,
-          workspace.updated_at
-        )
+        insertProject.run(projectID, spaceID, canonical, workspace.created_at, workspace.updated_at)
       } else {
         projectIDs.set(workspace.id, projectID)
         projectCreated.set(
           projectID,
           Math.min(projectCreated.get(projectID) ?? workspace.created_at, workspace.created_at)
-        )
-        projectUpdated.set(
-          projectID,
-          Math.max(projectUpdated.get(projectID) ?? workspace.updated_at, workspace.updated_at)
         )
       }
 

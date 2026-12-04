@@ -1,28 +1,28 @@
 import type { ClaraSpace } from '@clara/api-contract'
 import { findSpace } from '@/features/spaces/use-spaces'
 
-/** The project named by a route, or null when the route is not project-scoped. */
+/** The space named by a route, or null when the route is not space-scoped. */
 export function resolveRouteSpace(
-  projects: readonly ClaraSpace[],
-  routeProjectID: string | undefined
+  spaces: readonly ClaraSpace[],
+  routeSpaceID: string | undefined
 ): ClaraSpace | null {
-  if (!routeProjectID) return null
-  return findSpace(projects, routeProjectID)
+  if (!routeSpaceID) return null
+  return findSpace(spaces, routeSpaceID)
 }
 
 /**
- * The project a chat surface should show.
+ * The space a chat surface should show.
  *
- * A project named by the route is authoritative: when it does not resolve, the
- * surface shows nothing rather than borrowing another project's sessions.
- * Only the root start view has no route project, and it falls back to the
- * remembered project and then the first project on a fresh install.
+ * A space named by the route is authoritative: when it does not resolve, the
+ * surface shows nothing rather than borrowing another space's sessions. Only
+ * the root start view has no route space, and it falls back to the remembered
+ * space and then the first space on a fresh install.
  */
 export function resolveActiveSpace(
-  projects: readonly ClaraSpace[],
-  routeProjectID: string | undefined,
-  lastProjectID: string | null
+  spaces: readonly ClaraSpace[],
+  routeSpaceID: string | undefined,
+  lastSpaceID: string | null
 ): ClaraSpace | null {
-  if (routeProjectID) return resolveRouteSpace(projects, routeProjectID)
-  return findSpace(projects, lastProjectID) ?? projects[0] ?? null
+  if (routeSpaceID) return resolveRouteSpace(spaces, routeSpaceID)
+  return findSpace(spaces, lastSpaceID) ?? spaces[0] ?? null
 }

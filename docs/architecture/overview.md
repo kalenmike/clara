@@ -23,9 +23,12 @@ The Clara data model has three nested nouns. [glossary.md](../glossary.md) is th
 canonical vocabulary and wins when a page disagrees.
 
 - **Space** — the Clara-owned container. A Space groups Projects and is the
-  top-level unit in the sidebar and its selector.
-- **Project** — one directory or repository, grouped across harnesses. Clara
-  metadata such as name, icon, color, and startup script belongs to the Project.
+  top-level unit in the sidebar and its selector. It owns its name, icon, avatar
+  color, startup script, archive state, and default Project. Clara stores the
+  startup script but does not execute it, and the adapter protocol does not
+  consume it yet.
+- **Project** — one directory or repository, grouped across harnesses. A Project
+  owns its canonical directory, label, and Locations.
 - **Location** — one harness binding under a Project: a `(harness, directory)`
   pair. It is exposed as `project.locations` and is not a top-level UI noun.
 - **Harness project** — the harness's own project record, identified by
@@ -278,9 +281,10 @@ ID cannot be resolved.
 ## Space, Project, and directory scoping
 
 Sessions belong to a Clara Space and, when resolved, a Clara Project. A Space is
-the container; a Project is one directory or repository grouped across harnesses,
-and each of its Locations stores one `(harness, directory)` pair. A Project can
-hold Locations on any number of paired harnesses, of any kind, on any machine.
+the container and owns the container metadata; a Project is one directory or
+repository grouped across harnesses, and each of its Locations stores one
+`(harness, directory)` pair. A Project can hold Locations on any number of paired
+harnesses, of any kind, on any machine.
 Clara lists sessions with `GET /v1/sessions?space=<clara-id>`, which fans out to
 every harness that owns a linked record and merges the pages, so sessions moved
 to a worktree stay in the Space view and sessions on two machines appear
