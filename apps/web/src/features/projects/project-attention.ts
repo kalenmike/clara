@@ -7,7 +7,10 @@ import { isSessionUnread } from '@/features/sessions/session-unread'
 /** Rows read so delegated runs cannot crowd primary sessions out of a badge. */
 export const PROJECT_ATTENTION_FETCH_LIMIT = 50
 
-/** Primary sessions folded into one inactive project's status badge. */
+/**
+ * Primary sessions folded into one inactive project's attention badge. Running
+ * delegated children are counted across the whole fetched window instead.
+ */
 export const PROJECT_ATTENTION_PROBE_LIMIT = 12
 
 export type ProjectAgentCatalogs = ReadonlyMap<
@@ -17,7 +20,8 @@ export type ProjectAgentCatalogs = ReadonlyMap<
 
 /**
  * A project badge summarizes primary sessions. Delegated sub-agent runs stay in
- * their thread's Sub-agents dock, where the orchestrating agent owns the result.
+ * their thread's Sub-agents dock, where the orchestrating agent owns the result,
+ * but a running child still lights the project's running mark.
  */
 export function filterProjectAttentionSessions(
   sessions: readonly ClaraSession[],
@@ -31,6 +35,26 @@ export function filterProjectAttentionSessions(
     if (!agents) return false
     return !isSubagentSession(session, agents)
   })
+}
+
+/**
+ * Count running delegated children across the fetched window. The parent turn
+ * can settle while a child still works, so a project with no primary activity
+ * would otherwise look quiet even though work is happening in it.
+ */
+export function countRunningSubagentSessions(
+  sessions: readonly ClaraSession[],
+  agentsByHarness: ProjectAgentCatalogs,
+  running: Readonly<Record<string, unknown>> | undefined
+): number {
+  if (!running) return 0
+  let count = 0
+  for (const session of sessions) {
+    if (!session.parentID || session.fork || !running[session.id]) continue
+    const agents = session.harnessID ? agentsByHarness.get(session.harnessID) : undefined
+    if (isSubagentSession(session, agents)) count += 1
+  }
+  return count
 }
 
 /** The order a project's badge picks when several sessions need something. */
@@ -53,6 +77,8 @@ export function summarizeProjectAttention(input: {
   signals: ReadonlyMap<string, SessionMailboxSignals>
   running: Readonly<Record<string, unknown>> | undefined
   awaitingInput: ReadonlySet<string>
+  /** Running children counted outside the primary attention window. */
+  runningSubagents: number
 }): ProjectAttentionSummary {
   const counts: Record<AttentionKind, number> = {
     error: 0,
@@ -80,6 +106,6 @@ export function summarizeProjectAttention(input: {
   return {
     kind: ATTENTION_PRIORITY.find((kind) => counts[kind] > 0) ?? null,
     counts,
-    running,
+    running: running + input.runningSubagents,
   }
 }
