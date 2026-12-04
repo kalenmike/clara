@@ -1,6 +1,7 @@
-import { Bot, Square } from 'lucide-react'
+import { Square } from 'lucide-react'
 import type { ClaraSession } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
+import { AgentQuickSwitch } from '@/components/chat/agent-quick-switch'
 import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
 import { useInterruptSession } from '@/features/chat/use-chat'
 import { formatThinkingSummary, type UsageSummary } from '@/features/chat/usage-summary'
@@ -9,19 +10,26 @@ import { cn } from '@clara/ui/lib/utils'
 /**
  * The thin state line below the chat header. A live run shows what the agent
  * is doing and can be stopped here; an idle session names the state instead of
- * repeating whole-session usage, which stays in the side panel.
+ * repeating whole-session usage, which stays in the side panel. The agent name
+ * also opens a quick switch that applies immediately.
  */
 export function SessionStatusBar({
   session,
+  harnessID,
   active,
   summary,
   onStopped,
+  onAgentSwitched,
 }: {
   session: ClaraSession
+  /** The session's harness, so the quick switch lists its agents. */
+  harnessID?: string
   active: boolean
   summary?: UsageSummary
   /** Called after the stop request is accepted, to offer the last prompt for editing. */
   onStopped?: () => void
+  /** Called after an immediate agent switch so the composer can drop its staged choice. */
+  onAgentSwitched?: (agentID: string) => void
 }) {
   const status = useComposerTabStatus(session)
   const interrupt = useInterruptSession(session.id)
@@ -43,10 +51,7 @@ export function SessionStatusBar({
         waiting && 'text-amber-600 dark:text-amber-400'
       )}
     >
-      <span className="flex shrink-0 items-center gap-1" title={`Active agent: ${agent}`}>
-        <Bot className="size-3" aria-hidden="true" />
-        <span className="font-medium text-foreground/80">{agent}</span>
-      </span>
+      <AgentQuickSwitch session={session} harnessID={harnessID} onSwitched={onAgentSwitched} />
       <span aria-hidden="true" className="text-muted-foreground/60">
         ·
       </span>

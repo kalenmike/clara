@@ -110,8 +110,9 @@ you can switch both the harness and model. After that the harness stays fixed an
 later changes only switch the model. A live session stays on its harness. The
 agent's gear menu lists the current model's variants when it has any. Attach is
 on the left; the model, agent, **Skip** when needed, Send, and send-options
-chevron are on the right. Every change applies to the session immediately. There
-is no **To** row.
+chevron are on the right. Model and harness changes apply to the session
+immediately; agent and variant choices wait until you send. There is no **To**
+row.
 
 The agent control always stays visible. While a harness loads its agents the
 menu shows a loading state; if the catalog cannot load or comes back empty, the
@@ -120,11 +121,15 @@ Code), the control lists them read-only under **Subagents** instead of offering
 them as the main agent. A harness without selectable agents (Pi) opens an empty
 menu with a refresh action.
 
-The agent menu also lists the current model's variants under **Variant**, with a
-check mark on the active one. Choosing a variant applies it to the session
-immediately. The section is hidden when the model has no variants.
+Choosing an agent or a variant stages it for the next send; the agent control
+shows a small dot until the choice is applied. Sending applies both choices
+before the prompt, so cancelling an unsent message leaves the session's agent and
+variant unchanged. Tab and `Ctrl+.` stage the next agent, and `Ctrl+T` stages the
+next variant. The section is hidden when the model has no variants.
 
-Models hidden in **Settings → Models** do not appear.
+The status bar's agent name is the immediate shortcut: it opens the primary
+agents for the session, without subagents or variants, and applying one takes
+effect at once. Models hidden in **Settings → Models** do not appear.
 
 ## Save, queue, finish, or steer
 

@@ -2,13 +2,12 @@
 
 ## Summary
 
-The chat view is where people read and steer a harness session. It shows the
-conversation as an email-style thread, streams new output as it arrives, exposes
-tool activity behind a Verbosity menu, and pauses for approval when the agent
-needs permission. Prompt and reply text renders as GitHub-flavored
-Markdown, with single line breaks preserved in prompts; the composer stays plain
-text. Each message is a full-width, left-aligned row with a small avatar, the
-sender name, and a timestamp above the content.
+The chat view reads and steers a harness session as an email-style thread,
+streams new output, exposes tool activity behind a Verbosity menu, and pauses for
+approval when the agent needs permission. Prompt and reply text renders as
+GitHub-flavored Markdown with line breaks preserved; the composer stays plain
+text. Each message is a full-width, left-aligned row with a small avatar, sender
+name, and timestamp above the content.
 
 ## Read when
 
@@ -23,7 +22,8 @@ sender name, and a timestamp above the content.
 
 1. Open a session from the sidebar or Settings → Projects. The app header hosts
    the title, menus, and side-panel toggle; the status bar below it names the
-   active agent and whether it is thinking, idle, or waiting on the user.
+   active agent and whether it is thinking, idle, or waiting. Its agent name opens
+   an immediate switch; composer choices wait for the next send.
 2. Clara opens the thread at its newest output, below the header, status bar, and
    request panel. New output never moves it; sending or the step arrows move it.
 3. Type in the composer and press Enter. The prompt appears immediately and the
@@ -140,8 +140,8 @@ sender name, and a timestamp above the content.
   `chat-header.tsx` and portals into `composer-header-slot.tsx`
 - Verbosity: `src/features/chat/verbosity.ts`, `use-verbosity.ts`,
   `message-visibility.ts`, `usage-summary.ts`, and `hidden-activity-row.tsx`
-- Status bar: `session-status-bar.tsx`; agent, live turn summary, waiting state,
-  and the run stop control
+- Status bar: `session-status-bar.tsx` with `agent-quick-switch.tsx`; active
+  agent, live turn summary, waiting state, and the run stop control
 - System events: `src/features/chat/system-events.ts`,
   `src/features/chat/questions.ts`, and `system-event-row.tsx`
 - Run state: `src/features/chat/use-session-status.ts`

@@ -2,6 +2,8 @@ import { createClaraClient, type ClaraClient } from '@clara/api-client'
 import type {
   ClaraApiReadBackend,
   FileFindQuery,
+  FileListQuery,
+  FileReadQuery,
   GitLogQuery,
   MessageListQuery,
   SessionListQuery,
@@ -109,6 +111,20 @@ export class HttpBackend implements ClaraApiReadBackend {
       query: input.query,
       type: input.type,
       limit: input.limit,
+    })
+  }
+
+  fileList(input: FileListQuery) {
+    return this.client.file.list({
+      location: { directory: input.directory },
+      path: input.path,
+    })
+  }
+
+  fileRead(input: FileReadQuery) {
+    return this.client.file.read({
+      location: { directory: input.directory },
+      path: input.path,
     })
   }
 

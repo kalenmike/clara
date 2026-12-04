@@ -15,7 +15,7 @@ import { useComposerMenuOpen } from '@/features/chat/use-composer-menu-open'
 import { useComposerTarget } from '@/features/chat/use-composer-target'
 import { useAgents } from '@/features/catalog/use-catalog'
 import { primaryAgents } from '@/features/agents/default-agent'
-import { useSwitchAgent } from '@/features/chat/use-chat'
+import { stageAgent, type StagedVariant } from '@/features/chat/composer-staging'
 import { useComposerAutoHide } from '@/features/settings/use-composer-auto-hide'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { useComposerHeight } from '@/hooks/use-composer-height'
@@ -85,6 +85,9 @@ function ConnectedComposer({
     focusSignal,
     modelRequest,
     agentRequest,
+    stagedFor,
+    setStagedAgent,
+    setStagedVariant,
     currentSessionID,
     selectTab,
     closeTab,
@@ -129,8 +132,8 @@ function ConnectedComposer({
     useComposerTarget(sessionID)
   const targetHarnessID = session?.harnessID ?? harnessID
   const agentsQuery = useAgents(targetHarnessID)
-  const switchAgent = useSwitchAgent(sessionID)
   const agents = useMemo(() => primaryAgents(agentsQuery.data), [agentsQuery.data])
+  const staged = stagedFor(sessionID)
   const title = composerSessionTitle(session?.title, lowerSingular)
   const initialDraft: ComposerDraft = draftFor(sessionID) ?? {
     text: readDraft(sessionID),
@@ -166,6 +169,16 @@ function ConnectedComposer({
     [onSwitchDraftWorkspace, session]
   )
 
+  const handleStageAgent = useCallback(
+    (agent: string | undefined) => setStagedAgent(sessionID, agent),
+    [sessionID, setStagedAgent]
+  )
+
+  const handleStageVariant = useCallback(
+    (variant: StagedVariant | undefined) => setStagedVariant(sessionID, variant),
+    [sessionID, setStagedVariant]
+  )
+
   const handleSent = useCallback(
     (item?: ClaraSessionInboxUser) => {
       notifySent(sessionID, item)
@@ -185,11 +198,11 @@ function ConnectedComposer({
   const cycleAgent = useCallback(
     (direction: 1 | -1) => {
       if (agents.length === 0) return
-      const index = agents.findIndex((agent) => agent.id === session?.agent)
+      const index = agents.findIndex((agent) => agent.id === (staged.agent ?? session?.agent))
       const next = agents[(index + direction + agents.length) % agents.length]
-      if (next) switchAgent.mutate(next.id)
+      if (next) setStagedAgent(sessionID, stageAgent(session?.agent, next.id))
     },
-    [agents, session?.agent, switchAgent]
+    [agents, session?.agent, sessionID, setStagedAgent, staged.agent]
   )
 
   /**
@@ -331,6 +344,10 @@ function ConnectedComposer({
           onSent={handleSent}
           onDone={handleDone}
           onCycleAgent={cycleAgent}
+          stagedAgent={staged.agent}
+          stagedVariant={staged.variant}
+          onStageAgent={handleStageAgent}
+          onStageVariant={handleStageVariant}
           onSwitchDraftWorkspace={handleSwitchDraftWorkspace}
         />
       </div>

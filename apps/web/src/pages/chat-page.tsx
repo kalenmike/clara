@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
@@ -29,6 +29,9 @@ import { DraftStartPanel } from '@/components/chat/draft-start-panel'
 import { DraftSessionView } from '@/components/chat/draft-session-view'
 import { EmptySessionView } from '@/components/chat/empty-session-view'
 import { MessageList } from '@/components/chat/message-list'
+import { FileViewer } from '@/components/files/file-viewer'
+import type { FilesView } from '@/components/layout/files-panel'
+import { SessionDock } from '@/components/layout/session-dock'
 import { PermissionPanel } from '@/components/chat/permission-panel'
 import { ComposerPanel } from '@/components/chat/composer-panel'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
@@ -49,9 +52,12 @@ import {
   useCompactSession,
   useSessionInbox,
   useSessionMessages,
-  useSwitchAgent,
-  useSwitchModel,
 } from '@/features/chat/use-chat'
+import {
+  stageAgent,
+  stageVariant,
+  stagedVariantMatchesModel,
+} from '@/features/chat/composer-staging'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import {
   laterMessageCount,
@@ -107,6 +113,7 @@ function ChatPageContent() {
   const { projectId, sessionId } = useParams<{ projectId: string; sessionId: string }>()
   const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
   const { client, status } = useClaraConnection()
   const { singular, lowerSingular, lowerPlural } = useSessionWording()
@@ -181,6 +188,9 @@ function ChatPageContent() {
     closeTab,
     beginEdit,
     endEdit,
+    stagedFor,
+    setStagedAgent,
+    setStagedVariant,
   } = useComposer()
   const storedHasLocalDraft = useMemo(
     () => (sessionId ? readDraft(sessionId).trim().length > 0 : false),
@@ -267,12 +277,12 @@ function ChatPageContent() {
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches
   )
   const [panelTab, setPanelTab] = useState<SidePanelTab>(readSidePanelTab)
+  const [filesView, setFilesView] = useState<FilesView>('tree')
+  const openFilePath = searchParams.get('file') ?? undefined
   const isDesktop = useMediaQuery('(min-width: 1280px)')
 
   const agentsQuery = useAgents(harnessID)
   const agents = useMemo(() => primaryAgents(agentsQuery.data), [agentsQuery.data])
-  const switchAgent = useSwitchAgent(sessionId ?? '')
-  const switchModel = useSwitchModel(sessionId ?? '')
   const { settings: defaultAgentSettings } = useDefaultAgent(harnessID)
   const fixedDefaultAgent =
     defaultAgentSettings.mode === 'fixed' &&
@@ -410,8 +420,8 @@ function ChatPageContent() {
     if (!session || draftAgentReset.current === session.id) return
 
     draftAgentReset.current = session.id
-    if (session.agent !== fixedDefaultAgent) switchAgent.mutate(fixedDefaultAgent)
-  }, [draftCount, fixedDefaultAgent, inboxQuery.isPending, isDraftSession, session, switchAgent])
+    if (session.agent !== fixedDefaultAgent) setStagedAgent(session.id, fixedDefaultAgent)
+  }, [draftCount, fixedDefaultAgent, inboxQuery.isPending, isDraftSession, session, setStagedAgent])
 
   const directory = session?.location.directory ?? workspace?.canonical ?? workspace?.directory
   const { startSession } = useStartSession({
@@ -520,18 +530,40 @@ function ChatPageContent() {
   }, [panelTab])
 
   const togglePanel = useCallback(() => {
-    if (infoOpen) {
-      setInfoOpen(false)
-      return
-    }
-    setPanelTab('info')
-    setInfoOpen(true)
-  }, [infoOpen])
+    setInfoOpen((open) => !open)
+  }, [])
 
-  const openGitPanel = useCallback(() => {
-    setPanelTab('git')
+  const openFilesPanel = useCallback((view: FilesView) => {
+    setPanelTab('files')
+    setFilesView(view)
     setInfoOpen(true)
   }, [])
+
+  const openFile = useCallback(
+    (path: string) => {
+      const next = new URLSearchParams(searchParams)
+      next.set('file', path)
+      setSearchParams(next)
+      if (!isDesktop) setInfoOpen(false)
+    },
+    [isDesktop, searchParams, setSearchParams]
+  )
+
+  const closeFile = useCallback(() => {
+    const next = new URLSearchParams(searchParams)
+    next.delete('file')
+    setSearchParams(next)
+  }, [searchParams, setSearchParams])
+
+  const previousFileSession = useRef(sessionId)
+  useEffect(() => {
+    if (previousFileSession.current === sessionId) return
+    previousFileSession.current = sessionId
+    if (!searchParams.has('file')) return
+    const next = new URLSearchParams(searchParams)
+    next.delete('file')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, sessionId, setSearchParams])
 
   const toggleTerminal = useCallback(() => {
     if (infoOpen && panelTab === 'terminal') {
@@ -551,19 +583,21 @@ function ChatPageContent() {
 
   useEffect(() => {
     const cycle = () => {
-      if (!currentModel || currentModel.variants.length < 2) return
-      const current = session?.model?.variant ?? 'default'
+      if (!sessionId || !currentModel || currentModel.variants.length < 2) return
+      const staged = stagedFor(sessionId).variant
+      const current = stagedVariantMatchesModel(staged, session?.model)
+        ? staged?.variant
+        : (session?.model?.variant ?? 'default')
       const index = currentModel.variants.findIndex((variant) => variant.id === current)
       const next = currentModel.variants[(index + 1) % currentModel.variants.length]
-      switchModel.mutate({
-        id: currentModel.modelID,
-        providerID: currentModel.providerID,
-        variant: next.id === 'default' ? undefined : next.id,
-      })
+      setStagedVariant(
+        sessionId,
+        stageVariant(session?.model, session?.model?.variant ?? 'default', next.id)
+      )
     }
     window.addEventListener('clara:cycle-variant', cycle)
     return () => window.removeEventListener('clara:cycle-variant', cycle)
-  }, [currentModel, session?.model?.variant, switchModel])
+  }, [currentModel, session?.model, sessionId, setStagedVariant, stagedFor])
 
   const copyLastReply = useCallback(() => {
     const last = [...snapshot.messages].reverse().find((message) => message.type === 'assistant')
@@ -580,12 +614,13 @@ function ChatPageContent() {
 
   const cycleAgent = useCallback(
     (direction: 1 | -1) => {
-      if (agents.length === 0) return
-      const index = agents.findIndex((agent) => agent.id === session?.agent)
+      if (!sessionId || agents.length === 0) return
+      const current = stagedFor(sessionId).agent ?? session?.agent
+      const index = agents.findIndex((agent) => agent.id === current)
       const next = agents[(index + direction + agents.length) % agents.length]
-      if (next) switchAgent.mutate(next.id)
+      if (next) setStagedAgent(sessionId, stageAgent(session?.agent, next.id))
     },
-    [agents, session?.agent, switchAgent]
+    [agents, session?.agent, sessionId, setStagedAgent, stagedFor]
   )
 
   useKeybinds({
@@ -594,7 +629,8 @@ function ChatPageContent() {
       if (project) navigate(settingsProjectPath(project.id))
     },
     onToggleInfo: togglePanel,
-    onOpenGit: openGitPanel,
+    onOpenFiles: () => openFilesPanel('tree'),
+    onOpenGit: () => openFilesPanel('git'),
     onToggleTerminal: toggleTerminal,
     onCompact: () => {
       if (sessionId && !busy) compact.mutate()
@@ -622,169 +658,195 @@ function ChatPageContent() {
 
   return (
     <HarnessScopeProvider harnessID={harnessID} kind={harnessKind}>
-      <div className="flex h-full min-h-0">
-        <div className="relative flex min-w-0 flex-1 flex-col">
-          <div className="relative flex min-h-0 flex-1 flex-col">
-            {sessionQuery.isLoading ? (
-              <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                <Loader2 className="mr-2 size-4 animate-spin" /> Loading {lowerSingular}…
-              </div>
-            ) : sessionQuery.isError || !session ? (
-              <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-                <p className="text-sm font-medium">{singular} not found</p>
-                <p className="max-w-sm text-xs text-muted-foreground">
-                  It may have been deleted or the server is unreachable.
-                </p>
-                <Button asChild variant="outline" size="sm">
-                  <Link to={projectId ? settingsProjectPath(projectId) : SETTINGS_PROJECTS_PATH}>
-                    <ArrowLeft className="size-4" /> Back to {lowerPlural}
-                  </Link>
-                </Button>
-              </div>
-            ) : (
-              <>
-                <ChatHeader
-                  session={session}
-                  infoOpen={infoOpen}
-                  onToggleInfo={togglePanel}
-                  onFork={handleForkSession}
-                  forkPending={forkPending}
-                  onDeleted={() => navigate(CHAT_PATH)}
-                  allCollapsed={allCollapsed}
-                  canToggleAll={canToggleAll}
-                  onToggleAll={toggleAll}
-                  verbosity={verbosity}
-                  onSetVerbosity={setVerbosityLevel}
-                />
-                <SessionStatusBar
-                  session={session}
-                  active={busy}
-                  summary={activeSummary}
-                  onStopped={handleStopped}
-                />
+      <SessionDock
+        aside={
+          session && infoOpen && isDesktop ? (
+            <SidePanel
+              session={session}
+              snapshot={snapshot}
+              messages={allMessages}
+              directory={directory}
+              projectID={owningProject?.id ?? projectId}
+              canonical={workspace?.canonical ?? workspace?.directory}
+              harness={harnessInfo}
+              draft={isDraftSession}
+              tab={panelTab}
+              onTabChange={setPanelTab}
+              filesView={filesView}
+              onFilesViewChange={setFilesView}
+              selectedFile={openFilePath}
+              onOpenFile={openFile}
+            />
+          ) : undefined
+        }
+      >
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          {sessionQuery.isLoading ? (
+            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+              <Loader2 className="mr-2 size-4 animate-spin" /> Loading {lowerSingular}…
+            </div>
+          ) : sessionQuery.isError || !session ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+              <p className="text-sm font-medium">{singular} not found</p>
+              <p className="max-w-sm text-xs text-muted-foreground">
+                It may have been deleted or the server is unreachable.
+              </p>
+              <Button asChild variant="outline" size="sm">
+                <Link to={projectId ? settingsProjectPath(projectId) : SETTINGS_PROJECTS_PATH}>
+                  <ArrowLeft className="size-4" /> Back to {lowerPlural}
+                </Link>
+              </Button>
+            </div>
+          ) : (
+            <>
+              <ChatHeader
+                session={session}
+                infoOpen={infoOpen}
+                onToggleInfo={togglePanel}
+                onFork={handleForkSession}
+                forkPending={forkPending}
+                onDeleted={() => navigate(CHAT_PATH)}
+                allCollapsed={allCollapsed}
+                canToggleAll={canToggleAll}
+                onToggleAll={toggleAll}
+                verbosity={verbosity}
+                onSetVerbosity={setVerbosityLevel}
+              />
+              <SessionStatusBar
+                session={session}
+                harnessID={harnessID}
+                active={busy}
+                summary={activeSummary}
+                onStopped={handleStopped}
+                onAgentSwitched={() => sessionId && setStagedAgent(sessionId, undefined)}
+              />
+              {openFilePath && directory ? (
+                <>
+                  <PermissionPanel
+                    sessionID={sessionId}
+                    directory={directory}
+                    harnessID={harnessID}
+                    messages={allMessages}
+                    verbosity={verbosity}
+                  />
+                  <FileViewer directory={directory} path={openFilePath} onClose={closeFile} />
+                </>
+              ) : (
+                <>
+                  {draftCount > 0 && !busy && !isArchivedSession(session) && (
+                    <DraftStartPanel key={sessionId} sessionID={sessionId} count={draftCount} />
+                  )}
+                  <PermissionPanel
+                    sessionID={sessionId}
+                    directory={directory}
+                    harnessID={harnessID}
+                    messages={allMessages}
+                    verbosity={verbosity}
+                  />
 
-                {draftCount > 0 && !busy && !isArchivedSession(session) && (
-                  <DraftStartPanel key={sessionId} sessionID={sessionId} count={draftCount} />
-                )}
-                <PermissionPanel
-                  sessionID={sessionId}
-                  directory={directory}
-                  harnessID={harnessID}
-                  messages={allMessages}
-                  verbosity={verbosity}
-                />
-
-                {messagesPending ? (
-                  <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                    <Loader2 className="mr-2 size-4 animate-spin" /> Loading conversation…
-                  </div>
-                ) : messagesQuery.isError && allMessages.length === 0 ? (
-                  <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-                    <p className="text-sm font-medium">Could not load the conversation</p>
-                    <p className="max-w-sm text-xs text-muted-foreground">
-                      The server did not return this {lowerSingular}&apos;s messages.
-                    </p>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void messagesQuery.refetch()}
-                    >
-                      Retry
-                    </Button>
-                  </div>
-                ) : timeline.length === 0 ? (
-                  isDraftSession ? (
-                    <DraftSessionView hasDraft={hasLocalDraft} />
+                  {messagesPending ? (
+                    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                      <Loader2 className="mr-2 size-4 animate-spin" /> Loading conversation…
+                    </div>
+                  ) : messagesQuery.isError && allMessages.length === 0 ? (
+                    <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+                      <p className="text-sm font-medium">Could not load the conversation</p>
+                      <p className="max-w-sm text-xs text-muted-foreground">
+                        The server did not return this {lowerSingular}&apos;s messages.
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void messagesQuery.refetch()}
+                      >
+                        Retry
+                      </Button>
+                    </div>
+                  ) : timeline.length === 0 ? (
+                    isDraftSession ? (
+                      <DraftSessionView hasDraft={hasLocalDraft} />
+                    ) : (
+                      <EmptySessionView
+                        title="No messages"
+                        description={`This ${lowerSingular} has no messages yet.`}
+                      />
+                    )
                   ) : (
-                    <EmptySessionView
-                      title="No messages"
-                      description={`This ${lowerSingular} has no messages yet.`}
-                    />
-                  )
-                ) : (
-                  <div ref={historyRef} className="flex min-h-0 flex-1 flex-col">
-                    <MessageList
-                      sessionID={sessionId}
-                      items={timeline}
-                      scrollToEndRequest={scrollToEndRequest}
-                      streaming={busy}
-                      verbosity={verbosity}
-                      revision={snapshot.revision}
-                      historyRevision={snapshot.historyRevision}
-                      collapsedIDs={collapsedIDs}
-                      pendingMessageIDs={pendingMessageIDs}
-                      hasOlder={snapshot.hasOlder}
-                      loadingOlder={messagesQuery.loadingOlder}
-                      onLoadOlder={() => void messagesQuery.loadOlder()}
-                      onToggleMessage={toggleMessage}
-                      onForkMessage={handleForkMessage}
-                      onForwardMessage={handleForwardMessage}
-                      onEditMessage={requestEdit}
-                      canActOnMessage={canActOnMessage}
-                      canEditMessage={canEditMessage}
-                      canFork
-                      actionsDisabled={forkPending || forwardPending}
-                      modelName={modelName}
-                    />
-                  </div>
-                )}
-              </>
-            )}
+                    <div ref={historyRef} className="flex min-h-0 flex-1 flex-col">
+                      <MessageList
+                        sessionID={sessionId}
+                        items={timeline}
+                        scrollToEndRequest={scrollToEndRequest}
+                        streaming={busy}
+                        verbosity={verbosity}
+                        revision={snapshot.revision}
+                        historyRevision={snapshot.historyRevision}
+                        collapsedIDs={collapsedIDs}
+                        pendingMessageIDs={pendingMessageIDs}
+                        hasOlder={snapshot.hasOlder}
+                        loadingOlder={messagesQuery.loadingOlder}
+                        onLoadOlder={() => void messagesQuery.loadOlder()}
+                        onToggleMessage={toggleMessage}
+                        onForkMessage={handleForkMessage}
+                        onForwardMessage={handleForwardMessage}
+                        onEditMessage={requestEdit}
+                        canActOnMessage={canActOnMessage}
+                        canEditMessage={canEditMessage}
+                        canFork
+                        actionsDisabled={forkPending || forwardPending}
+                        modelName={modelName}
+                      />
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
 
+          {!(openFilePath && directory) && (
             <ComposerPanel
               harnessID={harnessID}
               historyHovered={historyHovered}
               onDone={handleComposerDone}
               onSwitchDraftWorkspace={switchDraftWorkspace}
             />
-          </div>
+          )}
         </div>
+      </SessionDock>
 
-        {session && infoOpen && isDesktop && (
-          <SidePanel
-            session={session}
-            snapshot={snapshot}
-            messages={allMessages}
-            directory={directory}
-            projectID={owningProject?.id ?? projectId}
-            canonical={workspace?.canonical ?? workspace?.directory}
-            harness={harnessInfo}
-            draft={isDraftSession}
-            tab={panelTab}
-            onTabChange={setPanelTab}
-          />
-        )}
-
-        {session && !isDesktop && (
-          <Sheet open={infoOpen} onOpenChange={setInfoOpen}>
-            <SheetContent
-              side="right"
-              className="p-0 data-[side=right]:w-full sm:max-w-none"
-              showCloseButton={false}
-            >
-              <SheetTitle className="sr-only">{singular} panel</SheetTitle>
-              <SheetDescription className="sr-only">
-                Usage, plan, cost, git changes, and the pair terminal
-              </SheetDescription>
-              <SidePanel
-                session={session}
-                snapshot={snapshot}
-                messages={allMessages}
-                directory={directory}
-                projectID={owningProject?.id ?? projectId}
-                canonical={workspace?.canonical ?? workspace?.directory}
-                harness={harnessInfo}
-                draft={isDraftSession}
-                tab={panelTab}
-                onTabChange={setPanelTab}
-                onClose={() => setInfoOpen(false)}
-                resizable={false}
-                className="w-full"
-              />
-            </SheetContent>
-          </Sheet>
-        )}
-      </div>
+      {session && !isDesktop && (
+        <Sheet open={infoOpen} onOpenChange={setInfoOpen}>
+          <SheetContent
+            side="right"
+            className="p-0 data-[side=right]:w-full sm:max-w-none"
+            showCloseButton={false}
+          >
+            <SheetTitle className="sr-only">{singular} panel</SheetTitle>
+            <SheetDescription className="sr-only">
+              Usage, plan, cost, files, git changes, and the pair terminal
+            </SheetDescription>
+            <SidePanel
+              session={session}
+              snapshot={snapshot}
+              messages={allMessages}
+              directory={directory}
+              projectID={owningProject?.id ?? projectId}
+              canonical={workspace?.canonical ?? workspace?.directory}
+              harness={harnessInfo}
+              draft={isDraftSession}
+              tab={panelTab}
+              onTabChange={setPanelTab}
+              filesView={filesView}
+              onFilesViewChange={setFilesView}
+              selectedFile={openFilePath}
+              onOpenFile={openFile}
+              onClose={() => setInfoOpen(false)}
+              resizable={false}
+              className="w-full"
+            />
+          </SheetContent>
+        </Sheet>
+      )}
 
       <Dialog
         open={pendingEdit !== null}

@@ -100,8 +100,11 @@ errors the caller's stream when an adapter disconnects.
 /sessions/:id/retract` stops the run behind a prompt, waits for it to settle,
   and stages a rollback; `DELETE .../retract` clears it and `POST
 .../retract/commit` keeps it without sending a replacement.
-- Files, VCS, git, and worktrees are read inside the adapter. `/events` is a
-  Server-Sent Events stream of Clara events translated from the harness.
+- Files, VCS, git, and worktrees are read inside the adapter. `/files/list` and
+  `/files/read` take a flat `directory` and a workspace-relative `path`, return
+  relative entries, and cap one directory at 500 entries and one read at
+  512 KiB. `/events` is a Server-Sent Events stream of Clara events translated
+  from the harness.
 
 ## Capability mapping
 
@@ -117,7 +120,7 @@ again from `/info`. It branches on flags, never on harness kind:
 | `messages`, `forms`, `inbox`                                      | Message history, forms, and inbox items                       |
 | `permissions`                                                     | Approval cards and replies                                    |
 | `catalog.agents\|models\|providers\|commands\|skills\|references` | Composer and picker catalogs                                  |
-| `files`, `vcs`, `worktrees`, `git`                                | Read-only host queries                                        |
+| `files.find\|list\|read`, `vcs`, `worktrees`, `git`               | Read-only host queries                                        |
 | `events`                                                          | The event stream                                              |
 | `host.metrics`                                                    | `/host` samples in the panel                                  |
 | `maintenance.update`                                              | Remote adapter update in the panel                            |

@@ -30,7 +30,7 @@ export const PI_CAPABILITIES = {
     skills: true,
     references: false,
   },
-  files: true,
+  files: { find: true, list: true, read: true },
   vcs: true,
   worktrees: true,
   git: true,

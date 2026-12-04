@@ -4,6 +4,8 @@ import {
   claraCommandListOutputSchema,
   claraEventSchema,
   claraFileFindOutputSchema,
+  claraFileListOutputSchema,
+  claraFileReadOutputSchema,
   claraFormSchema,
   claraHarnessProjectSchema,
   claraLocationSchema,
@@ -92,6 +94,8 @@ export const parseClaraCommandList = parser(claraCommandListOutputSchema, 'comma
 export const parseClaraSkillList = parser(claraSkillListOutputSchema, 'skill list')
 export const parseClaraReferenceList = parser(claraReferenceListOutputSchema, 'reference list')
 export const parseClaraFiles = parser(claraFileFindOutputSchema, 'file matches')
+export const parseClaraFileList = parser(claraFileListOutputSchema, 'file list')
+export const parseClaraFileRead = parser(claraFileReadOutputSchema, 'file contents')
 export const parseClaraLocation = parser(claraLocationSchema, 'location')
 export const parseClaraServerInfo = parser(claraServerInfoSchema, 'server information')
 export const parseClaraVcs = parser(claraVcsGetOutputSchema, 'VCS information')
