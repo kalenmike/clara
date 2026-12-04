@@ -10,6 +10,7 @@ import { MessageItem } from '@/components/chat/message-item'
 import { SystemEventRow } from '@/components/chat/system-event-row'
 import { stepMessageIndex, type MessageStepDirection } from '@/features/chat/message-navigation'
 import { useMessageNavSlot } from '@/features/chat/composer-header-slot'
+import { isScrolledToBottom } from '@/features/chat/scroll-position'
 import { canForwardMessage } from '@/features/sessions/forward'
 import type { TimelineItem } from '@/features/chat/timeline'
 import type { Verbosity } from '@/features/chat/verbosity'
@@ -17,6 +18,15 @@ import { cn } from '@clara/ui/lib/utils'
 
 /** A second press inside this window turns a step into an edge jump. */
 const STEP_TAP_WINDOW = 250
+
+/** Keeps the virtualizer pinned while a thread's opening rows measure. */
+const OPEN_SETTLE_THRESHOLD = 80
+
+/**
+ * Distances from the end are never negative, so a negative threshold disables
+ * resize pinning while leaving the virtualizer's edge anchoring intact.
+ */
+const NEVER_AT_END = -1
 
 export function MessageList({
   sessionID,
@@ -61,19 +71,16 @@ export function MessageList({
 }) {
   const parentRef = useRef<HTMLDivElement>(null)
   const navSlot = useMessageNavSlot()
-  const [atBottom, setAtBottom] = useState(true)
   const [showJump, setShowJump] = useState(false)
   const [showUp, setShowUp] = useState(false)
-  const [opened, setOpened] = useState(false)
   const [selectingID, setSelectingID] = useState<string | null>(null)
-  const userScrolled = useRef(false)
+  // Keep the newest edge pinned only until the opening position has painted.
+  const [endAnchored, setEndAnchored] = useState(true)
   const anchorKey = useRef<string | null>(null)
   const anchorOffset = useRef(0)
-  const skipAutoScroll = useRef(false)
   const openedSession = useRef<string | null>(null)
-  // The content the view has already reacted to, so opening a thread or
-  // moving back to the end never starts a scroll of its own.
-  const followedContent = useRef({ length: items.length, revision })
+  const settleFrame = useRef<number | null>(null)
+  const mounted = useRef(true)
   const handledScrollRequest = useRef(scrollToEndRequest)
   const stepTimer = useRef<number | null>(null)
   const stepDirection = useRef<MessageStepDirection | null>(null)
@@ -98,37 +105,48 @@ export function MessageList({
     clearStepTimer()
   }, [sessionID, clearStepTimer])
 
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => 180,
     overscan: 6,
     getItemKey: (index) => items[index]?.key ?? index,
-    // Treat the newest output as the stable edge: the view stays pinned to the
-    // end while rows measure or stream in, and holds its place once the person
-    // scrolls away from it.
+    // Treat the newest output as the stable edge while a thread settles into
+    // place. After that the negative threshold keeps edge anchoring on content
+    // changes but stops row measurement from dragging the viewport to the end.
     anchorTo: 'end',
-    scrollEndThreshold: 80,
+    scrollEndThreshold: endAnchored ? OPEN_SETTLE_THRESHOLD : NEVER_AT_END,
   })
+
+  /** Stop pinning the newest edge; the opening position has been painted. */
+  const releaseEndAnchor = () => {
+    if (settleFrame.current !== null) {
+      cancelAnimationFrame(settleFrame.current)
+      settleFrame.current = null
+    }
+    setEndAnchored(false)
+  }
 
   /** Move to the newest output. */
   const scrollToEnd = () => {
     if (items.length === 0) return
-    setOpened(true)
+    releaseEndAnchor()
     virtualizer.scrollToEnd()
-    setAtBottom(true)
     setShowJump(false)
     const element = parentRef.current
     setShowUp(element ? element.scrollHeight > element.clientHeight + 1 : false)
-    userScrolled.current = false
   }
 
   /** Move to the oldest loaded row; the top edge keeps loading older pages. */
   const scrollToTop = () => {
-    skipAutoScroll.current = false
-    userScrolled.current = true
-    setOpened(true)
-    setAtBottom(false)
+    releaseEndAnchor()
     setShowJump(true)
     setShowUp(false)
     virtualizer.scrollToOffset(0)
@@ -144,10 +162,7 @@ export function MessageList({
 
   const scrollToItemStart = (index: number) => {
     if (index < 0 || index >= items.length) return
-    skipAutoScroll.current = false
-    userScrolled.current = true
-    setOpened(true)
-    setAtBottom(false)
+    releaseEndAnchor()
     setShowJump(true)
     setShowUp(index > 0)
     virtualizer.scrollToIndex(index, { align: 'start' })
@@ -218,7 +233,6 @@ export function MessageList({
     anchorKey.current = null
     const index = items.findIndex((item) => item.key === anchor)
     if (index === -1) return
-    skipAutoScroll.current = true
     const target = virtualizer.getOffsetForIndex(index, 'start')
     if (target) virtualizer.scrollToOffset(target[0] + anchorOffset.current)
     else virtualizer.scrollToIndex(index, { align: 'start' })
@@ -227,46 +241,31 @@ export function MessageList({
 
   /**
    * A newly opened thread shows its newest output. Position once per session,
-   * before the first paint and without animation, so the view never appears to
-   * scroll: from then on it stays where the person puts it and the arrows
-   * handle movement.
+   * before the first paint and without animation, then release the edge so
+   * later measurement and streaming never move the view.
    */
   useLayoutEffect(() => {
     if (items.length === 0) return
     if (openedSession.current === sessionID) return
 
     openedSession.current = sessionID
-    userScrolled.current = false
-    skipAutoScroll.current = false
-    followedContent.current = { length: items.length, revision }
+    setEndAnchored(true)
     // The virtualizer resolves this target against fresh measurements in this
     // same commit, so the end of the thread is on screen when React paints.
     virtualizer.scrollToEnd()
-    setAtBottom(true)
     setShowJump(false)
-    setOpened(true)
     const element = parentRef.current
     setShowUp(element ? element.scrollHeight > element.clientHeight + 1 : false)
+
+    if (settleFrame.current !== null) cancelAnimationFrame(settleFrame.current)
+    settleFrame.current = requestAnimationFrame(() => {
+      settleFrame.current = requestAnimationFrame(() => {
+        settleFrame.current = null
+        if (mounted.current) setEndAnchored(false)
+      })
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionID, items.length])
-
-  useEffect(() => {
-    if (!opened) return
-    // Never follow with another session's state while a new thread is opening.
-    if (openedSession.current !== sessionID) return
-    const previous = followedContent.current
-    followedContent.current = { length: items.length, revision }
-    if (skipAutoScroll.current) {
-      skipAutoScroll.current = false
-      return
-    }
-    // Only new output moves the view, never opening it or returning to the end.
-    if (previous.length === items.length && previous.revision === revision) return
-    if (!atBottom) return
-    const frame = requestAnimationFrame(scrollToEnd)
-    return () => cancelAnimationFrame(frame)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opened, sessionID, items.length, revision, atBottom])
 
   useEffect(() => {
     if (scrollToEndRequest === handledScrollRequest.current) return
@@ -282,14 +281,26 @@ export function MessageList({
     [clearStepTimer]
   )
 
+  /** Refresh the arrow state without moving the viewport. */
+  const syncScrollState = useCallback(() => {
+    const element = parentRef.current
+    if (!element) return
+    const bottom = isScrolledToBottom(element.scrollHeight, element.scrollTop, element.clientHeight)
+    setShowJump(!bottom)
+    setShowUp(element.scrollTop > 0)
+  }, [])
+
+  // Content can grow without a scroll event, so keep the arrows honest after
+  // new output arrives even though the viewport stays where it is.
+  useEffect(() => {
+    syncScrollState()
+  }, [items.length, revision, syncScrollState])
+
   const onScroll = () => {
     const element = parentRef.current
     if (!element) return
     if (element.scrollTop < 240) requestOlder()
-    const bottom = element.scrollHeight - element.scrollTop - element.clientHeight < 80
-    setAtBottom(bottom)
-    setShowJump(!bottom && (userScrolled.current || opened))
-    setShowUp(element.scrollTop > 0)
+    syncScrollState()
   }
 
   return (
@@ -304,11 +315,11 @@ export function MessageList({
         ref={parentRef}
         onScroll={onScroll}
         onWheel={() => {
-          userScrolled.current = true
+          releaseEndAnchor()
           clearStepTimer()
         }}
         onTouchMove={() => {
-          userScrolled.current = true
+          releaseEndAnchor()
           clearStepTimer()
         }}
         className="h-full overflow-x-hidden overflow-y-auto pb-4"
