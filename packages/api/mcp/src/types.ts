@@ -37,6 +37,16 @@ export type FileFindQuery = {
   limit?: number
 }
 
+export type FileListQuery = {
+  directory?: string
+  path?: string
+}
+
+export type FileReadQuery = {
+  directory?: string
+  path: string
+}
+
 export type VcsDiffQuery = {
   directory?: string
   mode: 'working' | 'branch' | 'committed'
@@ -73,6 +83,8 @@ export interface ClaraApiReadBackend {
   references(input: { harnessID: string; directory?: string }): Promise<unknown>
   location(directory?: string): Promise<unknown>
   files(input: FileFindQuery): Promise<unknown>
+  fileList(input: FileListQuery): Promise<unknown>
+  fileRead(input: FileReadQuery): Promise<unknown>
   vcs(directory?: string): Promise<unknown>
   vcsBase(directory?: string): Promise<unknown>
   vcsStatus(directory?: string): Promise<unknown>

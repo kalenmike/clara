@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createAdapterApp } from '../src/handler.ts'
 import { OpenCodeGateway } from '../src/opencode.ts'
 import { createFakeFetch, emptyResponse, jsonResponse } from './fake-opencode.ts'
@@ -327,6 +330,30 @@ describe('adapter handler', () => {
     expect(requests[0]?.url.searchParams.get('query')).toBe('index')
     expect(requests[0]?.url.searchParams.get('type')).toBe('file')
     expect(requests[0]?.url.searchParams.get('limit')).toBe('5')
+  })
+
+  it('lists and reads files through the shared runtime', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'clara-opencode-files-'))
+    writeFileSync(join(directory, 'index.ts'), 'export const index = 1\n')
+    const { fetch } = createFakeFetch(() => jsonResponse({}))
+    const app = createApp(fetch)
+
+    const listResponse = await app.request(
+      `/harness/v1/files/list?directory=${encodeURIComponent(directory)}`
+    )
+    expect(listResponse.status).toBe(200)
+    expect(await listResponse.json()).toMatchObject({
+      location: { directory },
+      data: [{ name: 'index.ts', path: 'index.ts', type: 'file' }],
+    })
+
+    const readResponse = await app.request(
+      `/harness/v1/files/read?directory=${encodeURIComponent(directory)}&path=index.ts`
+    )
+    expect(readResponse.status).toBe(200)
+    expect(await readResponse.json()).toMatchObject({
+      data: { path: 'index.ts', content: 'export const index = 1\n', binary: false },
+    })
   })
 
   it('prompts through the typed session route', async () => {

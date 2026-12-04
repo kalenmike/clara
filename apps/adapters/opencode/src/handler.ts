@@ -1,5 +1,11 @@
 import { Hono, type Context } from 'hono'
-import { booleanQuery, jsonBody, numberQuery } from '@clara/adapter-runtime'
+import {
+  booleanQuery,
+  jsonBody,
+  listDirectory,
+  numberQuery,
+  readTextFile,
+} from '@clara/adapter-runtime'
 import type {
   FileFindInput,
   MessageListInput,
@@ -135,6 +141,24 @@ export function createAdapterApp(context: AdapterContext): Hono {
       ...(numberQuery(c, 'limit') !== undefined ? { limit: numberQuery(c, 'limit') } : {}),
     } satisfies FileFindInput
     return c.json(await run(c, () => client.client.file.find(input, { signal: c.req.raw.signal })))
+  })
+
+  app.get('/harness/v1/files/list', (c) => {
+    const directory = requiredDirectory(c)
+    const path = c.req.query('path')
+    const { entries, truncated } = listDirectory({
+      directory,
+      ...(path ? { path } : {}),
+    })
+    return c.json({ location: { directory }, data: entries, truncated })
+  })
+
+  app.get('/harness/v1/files/read', (c) => {
+    const directory = requiredDirectory(c)
+    return c.json({
+      location: { directory },
+      data: readTextFile({ directory, path: c.req.query('path') ?? '' }),
+    })
   })
 
   app.get('/harness/v1/vcs', async (c) =>
@@ -705,6 +729,12 @@ async function forEachConcurrent<T>(
       }
     })
   )
+}
+
+function requiredDirectory(c: Context): string {
+  const directory = c.req.query('directory') ?? c.req.query('location[directory]')
+  if (!directory) throw new AdapterError(400, 'invalid_request', 'A directory is required')
+  return directory
 }
 
 function locationInput(c: Context): LocationInput | undefined {
