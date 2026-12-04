@@ -71,9 +71,10 @@ mark means unread and a hollow ring means already seen:
 - A reply is waiting for you: amber.
 - Idle or snoozed: grey.
 
-A tab's request badge follows the same palette: violet while a question form
-waits, and blue when only a ready plan is waiting. Question cards use the same
-violet as the waiting mark.
+A tab's request badge counts waiting question forms and uses the same violet as
+the waiting mark. A finished plan does not add a number; its blue status mark
+already shows that it is ready to review. Question cards use the same violet as
+the waiting mark.
 
 - Leave a session while its composer still has text or attachments, and its tab
   stays so you can come back to the draft.
