@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
-import { BarChart3, GitBranch, SquareTerminal, X } from 'lucide-react'
+import { BarChart3, FolderTree, SquareTerminal, X } from 'lucide-react'
 import type { ClaraSession, ClaraSessionMessage } from '@clara/api-contract'
 import { PairTerminal } from '@/components/chat/pair-terminal'
-import { GitPanel } from '@/components/layout/git-panel'
+import { FilesPanel, type FilesView } from '@/components/layout/files-panel'
 import { SessionInfoPanel, type SessionHarnessInfo } from '@/components/layout/session-info-panel'
 import { SessionPlanDock } from '@/components/layout/session-plan-dock'
 import { Button } from '@clara/ui/components/button'
@@ -24,6 +24,10 @@ export function SidePanel({
   draft,
   tab,
   onTabChange,
+  filesView,
+  onFilesViewChange,
+  selectedFile,
+  onOpenFile,
   onClose,
   resizable = true,
   className,
@@ -38,6 +42,10 @@ export function SidePanel({
   draft: boolean
   tab: SidePanelTab
   onTabChange: (tab: SidePanelTab) => void
+  filesView: FilesView
+  onFilesViewChange: (view: FilesView) => void
+  selectedFile?: string
+  onOpenFile: (path: string) => void
   /** Shown as an in-panel close control when the panel is a sheet. */
   onClose?: () => void
   resizable?: boolean
@@ -99,9 +107,9 @@ export function SidePanel({
               <BarChart3 className="size-3.5" />
               Info
             </TabsTrigger>
-            <TabsTrigger value="git" className="text-[11px]">
-              <GitBranch className="size-3.5" />
-              Git
+            <TabsTrigger value="files" className="text-[11px]">
+              <FolderTree className="size-3.5" />
+              Files
             </TabsTrigger>
             <TabsTrigger value="terminal" className="text-[11px]">
               <SquareTerminal className="size-3.5" />
@@ -124,12 +132,16 @@ export function SidePanel({
         <TabsContent value="info" className="min-h-0 flex-1 overflow-y-auto p-3">
           <SessionInfoPanel session={session} snapshot={snapshot} harness={harness} />
         </TabsContent>
-        <TabsContent value="git" className="min-h-0 flex-1 overflow-y-auto p-3">
-          <GitPanel
+        <TabsContent value="files" className="min-h-0 flex-1 overflow-y-auto p-3">
+          <FilesPanel
             directory={directory}
             projectID={projectID}
             canonical={canonical}
             commitWindow={commitWindow}
+            view={filesView}
+            onViewChange={onFilesViewChange}
+            selectedFile={selectedFile}
+            onOpenFile={onOpenFile}
           />
         </TabsContent>
         <TabsContent value="terminal" className="min-h-0 flex-1 overflow-hidden p-0">

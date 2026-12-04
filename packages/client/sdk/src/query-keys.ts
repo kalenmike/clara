@@ -76,6 +76,14 @@ export const queryKeys = {
       directory ?? 'global',
       harnessKey(harnessID),
     ] as const,
+  /** Prefix for invalidating every loaded directory and file. */
+  files: ['files'] as const,
+  fileList: (directory: string | undefined, path: string, harnessID?: string) =>
+    ['files', 'list', directory ?? 'global', path, harnessKey(harnessID)] as const,
+  fileRead: (directory: string | undefined, path: string, harnessID?: string) =>
+    ['files', 'read', directory ?? 'global', path, harnessKey(harnessID)] as const,
+  fileFind: (directory: string | undefined, query: string, harnessID?: string) =>
+    ['file-find', directory ?? 'global', harnessKey(harnessID), query] as const,
   /** Prefix for invalidating pending permissions across every harness. */
   permissions: ['permissions'] as const,
   permissionsFor: (directory: string | undefined, harnessID?: string) =>

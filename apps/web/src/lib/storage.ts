@@ -223,11 +223,13 @@ export function saveTheme(theme: ThemeMode): void {
   window.localStorage.setItem(THEME_KEY, theme)
 }
 
-export type SidePanelTab = 'info' | 'git' | 'terminal'
+export type SidePanelTab = 'info' | 'files' | 'terminal'
 
 export function readSidePanelTab(): SidePanelTab {
   const value = window.localStorage.getItem('clara.sidePanelTab')
-  return value === 'git' || value === 'terminal' ? value : 'info'
+  // `git` became the Files dock, which still contains the Git view.
+  if (value === 'files' || value === 'git') return 'files'
+  return value === 'terminal' ? 'terminal' : 'info'
 }
 
 export function saveSidePanelTab(tab: SidePanelTab): void {

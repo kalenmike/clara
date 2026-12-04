@@ -5,6 +5,7 @@ type KeybindActions = {
   onNewSession?: () => void
   onSessions?: () => void
   onToggleInfo?: () => void
+  onOpenFiles?: () => void
   onOpenGit?: () => void
   onToggleTerminal?: () => void
   onToggleMessages?: () => void
@@ -89,6 +90,10 @@ export function useKeybinds(actions: KeybindActions) {
           case 'g':
             event.preventDefault()
             current.onOpenGit?.()
+            return
+          case 'f':
+            event.preventDefault()
+            current.onOpenFiles?.()
             return
           case '`':
             event.preventDefault()
