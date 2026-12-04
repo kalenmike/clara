@@ -1,3 +1,5 @@
+@import '@fontsource-variable/fraunces/wght.css';
+
 :root {
   --ifm-color-primary: #4f46e5;
   --ifm-color-primary-dark: #4338ca;
@@ -19,6 +21,13 @@
   --ifm-color-primary-light: #bfcbfd;
   --ifm-color-primary-lighter: #ccd5fe;
   --ifm-color-primary-lightest: #f2f5ff;
+}
+
+.navbar__title {
+  font-family: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .internal-doc-banner {

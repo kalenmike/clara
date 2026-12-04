@@ -73,6 +73,25 @@ native modal.
 share the same surface, radius, and spacing. It supports `as="section"` and
 `as="aside"` for semantic wrappers and `collapsible` for disclosure sections.
 
+## Brand assets
+
+The Clara wordmark and mark live with the web client:
+
+- `apps/web/src/components/brand/clara-wordmark.tsx` sets `Clara` in Fraunces
+  through `--font-display`. Only the wordmark uses the display face; UI text
+  stays in Geist.
+- `apps/web/src/components/brand/clara-mark.tsx` is the aperture mark. It draws
+  inline with `currentColor`, so the header, drawer, and empty states follow the
+  active palette.
+- `apps/web/public/clara-mark.svg` and `clara-mark-dark.svg` are the monochrome
+  sources for the docs navbar. `clara-mark-badge.svg` is the gradient badge for
+  installable icons, `clara-mark-badge-maskable.svg` is its full-bleed variant,
+  and `clara-mark-badge-small.svg` is the heavier favicon cut.
+
+Run `pnpm icons` after editing an SVG. It renders the favicon, Apple touch icon,
+PWA 192/512/maskable icons, the 1024px Tauri source, and the docs copies. Run
+`pnpm desktop:icons` after that when the desktop icon set should change.
+
 ## Host requirements
 
 Every host imports `@clara/theme` and scans the package from its Tailwind entry:

@@ -139,6 +139,7 @@ pnpm desktop:build  # Native installer for the host OS (needs Rust + WebView dev
 pnpm desktop:build:app # App bundle without installers
 pnpm desktop:build:docker # Linux bundles in Docker, extracted to dist/desktop
 pnpm desktop:icons  # Regenerate the desktop icons from the web mark
+pnpm icons          # Regenerate the PWA, desktop, and docs icons from SVG
 pnpm hub:binary     # Build the embedded-panel Bun hub executable
 pnpm hub:headless   # Headless hub archive with install helpers, under dist/headless
 ```
