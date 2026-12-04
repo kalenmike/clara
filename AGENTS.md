@@ -188,8 +188,10 @@ create a task worktree outside `../clara-worktrees` (override with
   machine; the hub never reads OpenCode's `service.json`, contacts the harness,
   or stores the harness password. It stores only the adapter identity,
   capability set, versions, and encrypted adapter credential.
-- Session lists are scoped by `directory`, not `project`. Sessions can report
-  `projectID: "global"`; always build links from the selected project ID.
+- Session lists are scoped by Space and Project. A session record names
+  `spaceID`, `projectID`, and `harnessProjectID`; `workspaceID` is gone. A
+  harness can report `harnessProjectID: "global"`; always build links from the
+  selected Space ID and resolve the Clara Project when the record names one.
 
 Read [docs/architecture/overview.md](docs/architecture/overview.md) before
 changing connection, auth, streaming, or version pins. Read
@@ -202,7 +204,11 @@ transport, Worker, Durable Object, or crypto.
 ## Conventions
 
 - Use **hub** for the home-side installation, **hub service** for its process,
-  and **hub panel** for its dashboard. Reserve **agent** for LLM agents. See the
+  and **hub panel** for its dashboard. Reserve **agent** for LLM agents.
+- Use **Space** for the Clara container, **Project** for one directory or
+  repository, and **Location** for the `(harness, directory)` binding. Write
+  **harness project** for a harness record, and never use "workspace" for the
+  Clara domain. See the canonical [glossary](docs/glossary.md) and the
   [vocabulary](docs/architecture/overview.md#vocabulary).
 - Use **engine** for the deterministic pipeline service (`@clara/engine`,
   `clara-engine`, the `clara-engine` container) and **orchestration** for the
@@ -331,8 +337,9 @@ is never published.
 | Before you touch…                     | Read                                                                           |
 | ------------------------------------- | ------------------------------------------------------------------------------ |
 | Writing or updating a feature spec    | [docs/features/GUIDE.md](docs/features/GUIDE.md)                               |
+| Clara vocabulary and naming rules     | [docs/glossary.md](docs/glossary.md)                                           |
 | Developer commands and worktrees      | [docs/development.md](docs/development.md)                                     |
-| Workspace, modes, auth, streaming     | [docs/architecture/overview.md](docs/architecture/overview.md)                 |
+| Repository layout, modes, auth        | [docs/architecture/overview.md](docs/architecture/overview.md)                 |
 | Hub API, OpenAPI, read-only MCP       | [docs/architecture/api.md](docs/architecture/api.md)                           |
 | Relay Worker, DO, remote access       | [docs/architecture/relay.md](docs/architecture/relay.md)                       |
 | E2EE, device keys, envelopes          | [docs/architecture/e2ee.md](docs/architecture/e2ee.md)                         |
@@ -344,7 +351,7 @@ is never published.
 | Harness adapters and adapter install  | [docs/features/harness-adapters.md](docs/features/harness-adapters.md)         |
 | Hub panel, controls, network          | [docs/features/panel/index.md](docs/features/panel/index.md)                   |
 | Session panel, Git, terminal, plan    | [docs/features/session-panel.md](docs/features/session-panel.md)               |
-| Projects, sessions, lifecycle         | [docs/features/sessions/index.md](docs/features/sessions/index.md)             |
+| Spaces, Projects, sessions, lifecycle | [docs/features/sessions/index.md](docs/features/sessions/index.md)             |
 | Messages, tools, approvals, composer  | [docs/features/chat/index.md](docs/features/chat/index.md)                     |
 | Engine, packages, runs, Lab           | [docs/features/orchestration/index.md](docs/features/orchestration/index.md)   |
 | Install, updates, offline caching     | [docs/features/install.md](docs/features/install.md)                           |
