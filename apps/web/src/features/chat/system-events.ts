@@ -26,6 +26,10 @@ export type SystemEvent = {
   message: string
   /** Extra content revealed when the row expands. */
   detail?: string
+  /** Events the person caused read as their own input instead of a notice. */
+  actor?: 'user'
+  /** One-line collapsed preview; defaults to the first line of the message. */
+  preview?: string
   time: number
 }
 
@@ -43,12 +47,20 @@ const CLARA_LABELS: Record<ClaraEventKind, string> = {
   'draft-start': 'Started saved draft',
 }
 
+const CLARA_PREVIEWS: Partial<Record<ClaraEventKind, string>> = {
+  'build-start': 'Confirmed. Start Work',
+  'draft-start': 'Confirmed. Start saved draft.',
+}
+
 /**
  * Metadata written on Clara's synthetic inputs. The server persists this with
  * the message but never sends it to the model.
  */
-export function claraEventMetadata(kind: ClaraEventKind): Record<string, ClaraJsonValue> {
-  return { clara: { kind } }
+export function claraEventMetadata(
+  kind: ClaraEventKind,
+  preview?: string
+): Record<string, ClaraJsonValue> {
+  return preview ? { clara: { kind, preview } } : { clara: { kind } }
 }
 
 /** Whether a synthetic message was written by one of Clara's own actions. */
@@ -62,12 +74,16 @@ export function readClaraEvent(message: ClaraSessionMessageSynthetic): SystemEve
   if (!isClaraKind(kind)) return null
 
   const detail = typeof clara?.detail === 'string' ? clara.detail : undefined
+  const preview = typeof clara?.preview === 'string' ? clara.preview.trim() : ''
   return {
     id: message.id,
     kind,
     title: CLARA_TITLES[kind],
     message: message.description?.trim() || CLARA_LABELS[kind],
     detail,
+    ...(kind === 'build-start' || kind === 'draft-start'
+      ? { actor: 'user' as const, preview: preview || CLARA_PREVIEWS[kind] }
+      : {}),
     time: message.time.created,
   }
 }
