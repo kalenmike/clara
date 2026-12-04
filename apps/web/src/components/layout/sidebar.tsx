@@ -714,6 +714,7 @@ export function SidebarContent({
         active: Boolean(activeQuery.data?.[session.id]),
         attention: section.id === 'inbox' || attention === 'question' ? attention : null,
       })
+      const watchUnread = section.id === 'inbox' || section.id === 'outbox'
       return (
         <SidebarSessionRow
           key={session.id}
@@ -722,7 +723,7 @@ export function SidebarContent({
           selected={session.id === params.sessionId}
           bulkSelected={selection.selectedIDs.has(session.id)}
           status={status}
-          unread={section.id === 'inbox' && isSessionUnread(session)}
+          unread={watchUnread && isSessionUnread(session)}
           onSelect={() => select(session.id)}
           onExtend={() => extendTo(session.id)}
           onContextTarget={() => targetRow(session.id)}

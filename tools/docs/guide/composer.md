@@ -60,14 +60,15 @@ stays visible. Touch devices do not show the setting or use it.
 The header is a tab strip with one tab per session. The session you are viewing
 has a highlighted tab and cannot be closed.
 
-Every tab carries the same status mark and colors as its sidebar row:
+Every tab carries the same status mark and colors as its sidebar row. A filled
+mark means unread and a hollow ring means already seen:
 
-- A pulsing green dot means the agent is running.
-- A pulsing violet dot means it is waiting for an answer or an approval.
-- A red ring means the last run failed.
-- A blue ring means a finished plan is ready to review.
-- An amber ring means a reply is waiting for you to review.
-- A grey ring means the session is idle or snoozed.
+- Running: green, pulsing.
+- Waiting for an answer or approval: violet, pulsing.
+- The last run failed: red.
+- A finished plan is ready to review: blue.
+- A reply is waiting for you: amber.
+- Idle or snoozed: grey.
 
 - Leave a session while its composer still has text or attachments, and its tab
   stays so you can come back to the draft.

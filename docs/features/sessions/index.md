@@ -51,7 +51,7 @@ walks a person through what needs them. A session is a **Brief** by default.
    live run state. Once a session is idle, the latest message author decides;
    internal messages such as `idle`, `system`, and model switches are ignored. A
    follow-up queued while a run is active is a pending Inbox item. An unread Inbox
-   reply fills its status dot and names it unread until the session is opened.
+   or Outbox turn fills its dot and is named unread until the session is opened.
 3. **Drafts** holds sessions with no projected user or assistant message that are
    not running, including sessions whose first message was saved with the
    harness's no-reply mode. A saved draft is shown in the chat and can be
@@ -76,8 +76,9 @@ walks a person through what needs them. A session is a **Brief** by default.
 8. Every row ends its title line with one status mark. Violet pulses for a blocked
    run, red marks a failed latest run, blue a finished Plan awaiting Steer or
    Build, amber an idle reply, green a live run, and grey quiet or snoozed work.
-   A filled dot is unread and a hollow ring is seen; live and blocked sessions
-   always stay filled. Composer tabs reuse the same colors at a larger size.
+   Filled means unread and a hollow ring means seen, for every state; blocked and
+   running marks also pulse. Composer tabs reuse the same colors one step
+   smaller.
 9. In Clara Desktop, right-clicking a row opens Clara's own menu instead of the
    webview's link menu: **Snooze** (or **Remove from Snoozed**), **Archive** (or
    **Reopen** on an archived row), and **Delete**. With more than one row
