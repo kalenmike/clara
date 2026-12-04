@@ -54,8 +54,8 @@ Space
   the web UI exposing an inline Project rename.
 - **Location** is one harness binding under a Project: the harness plus the
   directory it runs in. The same Project can be reachable on more than one
-  machine, and the Location's harness runs the Space startup script when it
-  creates a worktree.
+  machine. The Space stores a startup script setting; Clara does not execute it,
+  and the adapter protocol does not consume it yet.
 - A **harness project** is the harness's own project record. It is not a Clara
   Project. Always write "harness project" and use `harnessProjectID`.
 - A **directory** is a filesystem path. It is never a synonym for a Clara
