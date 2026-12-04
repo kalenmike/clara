@@ -163,10 +163,16 @@ body {
   padding-left: 0.75rem;
 }
 
-.markdown table {
-  border-collapse: collapse;
+.markdown .markdown-table {
   margin: 0.6rem 0;
-  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.markdown .markdown-table table {
+  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
   font-size: 0.8rem;
 }
 
