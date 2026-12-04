@@ -26,8 +26,8 @@ sender name, and a timestamp above the content.
    side-panel toggle. The usage bar below it shows the active agent and the
    session's whole-session totals. An empty draft shows the New message view.
 2. Clara opens the thread at its newest output, directly below the app header,
-   usage bar, and any request panel, without visible scroll. The view then stays
-   where the person leaves it.
+   usage bar, and any request panel, without visible scroll. While the session
+   is open new output never moves it; sending a prompt or the step arrows move it.
 3. Type in the composer below the thread and press Enter. The prompt appears
    immediately, the header gains the stop button, and the usage bar updates.
 4. Assistant text streams in. Choose **Activity** or **Debug** in the composer
@@ -55,10 +55,10 @@ sender name, and a timestamp above the content.
 2. History loads the newest 100 messages first; scrolling near the top fetches
    older pages with the server's cursor while keeping the first visible message
    anchored. A request panel above the thread sits in normal flow, so the newest
-   message starts just below it. The composer header's up and down arrows step by message and skip
-   system-event and hidden-activity rows. A step first reveals a message header
-   that is scrolled off the top edge, so the newest message is not skipped at the
-   bottom of the thread.
+   message starts just below it. New output never moves the view; the down arrow
+   lights when output lands below the fold, and sending a prompt scrolls to the
+   newest output. The arrows step by message and skip system rows, first
+   revealing a header scrolled off the top edge.
 3. Each message renders as one row with an avatar, sender name, timestamp, and fold control.
    A user message with `metadata.synthetic === true` uses a Zap avatar and **Automation**
    instead of the user avatar and **User**; this attribution is not gated by orchestration.
