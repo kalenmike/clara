@@ -7,6 +7,7 @@ import {
   runningSubagents,
   sessionAgents,
   sessionDelegation,
+  sessionListPending,
   sessionRows,
   subagentSessions,
 } from './session-subagents'
@@ -146,6 +147,60 @@ describe('sessionRows', () => {
 
     expect(rows.primary.map((item) => item.id)).toEqual(['primary'])
     expect(rows.pending).toBe(false)
+  })
+})
+
+describe('sessionListPending', () => {
+  it('waits for the first page', () => {
+    expect(
+      sessionListPending({
+        sessionsLoading: true,
+        rowCount: 0,
+        delegationPending: false,
+        mailboxPending: false,
+      })
+    ).toBe(true)
+  })
+
+  it('waits before any row passes the gate', () => {
+    expect(
+      sessionListPending({
+        sessionsLoading: false,
+        rowCount: 0,
+        delegationPending: true,
+        mailboxPending: false,
+      })
+    ).toBe(true)
+    expect(
+      sessionListPending({
+        sessionsLoading: false,
+        rowCount: 0,
+        delegationPending: false,
+        mailboxPending: true,
+      })
+    ).toBe(true)
+  })
+
+  it('keeps known rows while a newer child is classified', () => {
+    expect(
+      sessionListPending({
+        sessionsLoading: false,
+        rowCount: 1,
+        delegationPending: true,
+        mailboxPending: true,
+      })
+    ).toBe(false)
+  })
+
+  it('renders a settled list without a pending catalog', () => {
+    expect(
+      sessionListPending({
+        sessionsLoading: false,
+        rowCount: 0,
+        delegationPending: false,
+        mailboxPending: false,
+      })
+    ).toBe(false)
   })
 })
 
