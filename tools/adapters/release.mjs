@@ -177,10 +177,13 @@ if (deploy) {
   console.log(`Deploying the web registry from ${tag}...`)
   runNode([resolve(here, 'deploy.mjs'), '--tag', tag])
   console.log('Web registry deployed.')
-} else {
+} else if (!dryRun) {
   console.log('')
   console.log('Deploy the web registry with:')
   console.log(`  pnpm deploy:web:registry --tag ${tag}`)
+} else {
+  console.log('')
+  console.log('Dry run: no release was published, so there is nothing to deploy.')
 }
 
 async function assertLatest(tag) {
