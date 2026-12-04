@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   isPinnedSidebarSection,
   isSidebarSectionAlwaysExpanded,
+  sidebarSectionCountLabel,
   splitSidebarSections,
   visibleSidebarSections,
 } from './sidebar-sections'
@@ -45,6 +46,21 @@ describe('splitSidebarSections', () => {
     const reversed = [...sections].reverse()
     expect(ids(splitSidebarSections(reversed).primary)).toEqual(['drafts', 'inbox'])
     expect(ids(splitSidebarSections(reversed).pinned)).toEqual(['archived', 'snoozed', 'outbox'])
+  })
+})
+
+describe('sidebarSectionCountLabel', () => {
+  it('hides an empty Inbox count', () => {
+    expect(sidebarSectionCountLabel({ sessions: [] }, { hideEmpty: true })).toBeNull()
+  })
+
+  it('keeps zero counts for sections that show them', () => {
+    expect(sidebarSectionCountLabel({ sessions: [] })).toBe('0')
+  })
+
+  it('prints a plain count and a paged count', () => {
+    expect(sidebarSectionCountLabel({ sessions: ['one', 'two'] })).toBe('2')
+    expect(sidebarSectionCountLabel({ sessions: ['one'], hasMore: true })).toBe('1+')
   })
 })
 
