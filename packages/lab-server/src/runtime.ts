@@ -1,5 +1,6 @@
 import { SERVER_INSTRUCTIONS } from '@clara/mcp'
 import {
+  inspectSnapshot,
   previewPipeline,
   type AdapterInfo,
   type CompiledNode,
@@ -398,6 +399,11 @@ export class LabRuntime {
 
   pinnedSnapshot(runID: number): Promise<{ run_id: number; hash: string; snapshot: string }> {
     return this.getJson(`/v1/runs/${runID}/snapshot`)
+  }
+
+  async runSnapshot(runID: number): Promise<{ run_id: number; hash: string; root: CompiledNode }> {
+    const pinned = await this.pinnedSnapshot(runID)
+    return { run_id: pinned.run_id, hash: pinned.hash, root: inspectSnapshot(pinned.snapshot) }
   }
 
   async stepDetail(runID: number, stepPath: string): Promise<StepDetail> {

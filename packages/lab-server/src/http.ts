@@ -218,6 +218,21 @@ export async function startLabServer(options: LabServerOptions): Promise<LabServ
         return
       }
 
+      const runSnapshotMatch = url.pathname.match(/^\/api\/runs\/(\d+)\/snapshot$/)
+      if (method === 'GET' && runSnapshotMatch) {
+        const runID = Number(runSnapshotMatch[1])
+        try {
+          json(response, 200, await runtime.runSnapshot(runID))
+        } catch (error) {
+          throw new HttpError(
+            404,
+            'run_missing',
+            error instanceof Error ? error.message : `Run ${runID} has no pinned snapshot`
+          )
+        }
+        return
+      }
+
       const runMatch = url.pathname.match(/^\/api\/runs\/(\d+)$/)
       if (method === 'GET' && runMatch) {
         const result = await runtime.runStatus(Number(runMatch[1]))
