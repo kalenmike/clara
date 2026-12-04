@@ -7,6 +7,7 @@ import { OpenCodeGateway } from '../src/opencode.ts'
 import { createFakeFetch, emptyResponse, jsonResponse } from './fake-opencode.ts'
 
 const INFO = {
+  protocol: 2,
   adapter: { name: 'opencode', version: '0.1.0' },
   harness: { kind: 'opencode', version: '2.1.1' },
   capabilities: { sessions: true },
@@ -73,10 +74,7 @@ describe('adapter handler', () => {
     const response = await app.request('/harness/v1/info')
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({
-      protocol: 1,
-      ...INFO,
-    })
+    expect(await response.json()).toEqual(INFO)
     expect(requests).toHaveLength(0)
   })
 

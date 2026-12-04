@@ -24,6 +24,8 @@ export type AdapterLiveState = {
   startedAt: number
   updatedAt: number
   harnessId: string
+  /** The Clara Harness Protocol the adapter reports, when its state records one. */
+  protocolVersion?: number
   hubInfo?: AdapterHubInfo
   hub: {
     url: string
@@ -73,11 +75,14 @@ export function parseAdapterLiveState(value: unknown): AdapterLiveState | undefi
   if (typeof value.updatedAt !== 'number') return undefined
 
   const hubInfo = normalizeHubInfo(value.hubInfo)
+  const protocolVersion =
+    typeof value.protocolVersion === 'number' ? value.protocolVersion : undefined
   return {
     pid: typeof value.pid === 'number' ? value.pid : 0,
     startedAt: typeof value.startedAt === 'number' ? value.startedAt : 0,
     updatedAt: value.updatedAt,
     harnessId: typeof value.harnessId === 'string' ? value.harnessId : '',
+    ...(protocolVersion !== undefined ? { protocolVersion } : {}),
     ...(hubInfo ? { hubInfo } : {}),
     hub: {
       url: hub.url,

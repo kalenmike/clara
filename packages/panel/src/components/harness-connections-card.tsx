@@ -268,6 +268,14 @@ export function HarnessConnectionsCard({
                             : ''}
                           {updateAvailable && latest ? ` · update v${latest}` : ''}
                         </div>
+                        <div className="font-mono text-[10px] text-muted-foreground">
+                          {`protocol ${connection.protocolVersion ?? 'unknown'} · needs ${connection.requiredProtocolVersion}`}
+                        </div>
+                        {connection.outdated && !connection.forgottenAt && !updateAvailable ? (
+                          <div className="mt-1 font-mono text-[10px] text-amber-700 dark:text-amber-300">
+                            {`clara adapter upgrade ${connection.kind}`}
+                          </div>
+                        ) : null}
                       </td>
                       <td className="px-1 py-2">
                         <div>{harnessHostSummary(connection.host) ?? '—'}</div>
@@ -288,7 +296,12 @@ export function HarnessConnectionsCard({
                           : '—'}
                       </td>
                       <td className="px-1 py-2">
-                        <Badge tone={status.tone}>{status.label}</Badge>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <Badge tone={status.tone}>{status.label}</Badge>
+                          {connection.outdated && !connection.forgottenAt ? (
+                            <Badge tone="warning">Outdated</Badge>
+                          ) : null}
+                        </div>
                       </td>
                       <td
                         className="px-1 py-2 text-foreground"
@@ -371,7 +384,10 @@ export function HarnessConnectionsCard({
           revokes the adapter credential and disconnects it but keeps its identity and Clara
           metadata; Delete a forgotten harness to remove it permanently. Test probes that adapter's
           harness endpoint. Update asks the connected adapter to pull the published release and
-          restart; it must be online. Fingerprints identify the credential without revealing it.
+          restart; it must be online. An adapter that reports an older harness protocol shows
+          Outdated; update it or run{' '}
+          <code className="font-mono">clara adapter upgrade &lt;kind&gt;</code> on its machine.
+          Fingerprints identify the credential without revealing it.
         </p>
         <ConfirmDialog
           open={forgetTarget != null}

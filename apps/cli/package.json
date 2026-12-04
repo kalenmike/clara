@@ -27,6 +27,7 @@
     "@clara/adapter-artifact": "workspace:*",
     "@clara/adapter-state": "workspace:*",
     "@clara/engine": "workspace:*",
+    "@clara/harness-protocol": "workspace:*",
     "@clara/hub-server": "workspace:*",
     "@clara/lab-server": "workspace:*",
     "@clara/release": "workspace:*",

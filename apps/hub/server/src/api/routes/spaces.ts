@@ -19,6 +19,7 @@ import {
   type ClaraSpaceHarnessResult,
   type ClaraWorktree,
 } from '@clara/api-contract'
+import { HARNESS_PROTOCOL_VERSION, isHarnessProtocolOutdated } from '@clara/harness-protocol'
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
 import {
   forwardDtoTo,
@@ -119,6 +120,11 @@ export function registerSpaceRoutes(
           online: connection.online,
           capabilities: connection.capabilities,
           ...(connection.host ? { host: connection.host } : {}),
+          ...(connection.protocolVersion !== undefined
+            ? { protocolVersion: connection.protocolVersion }
+            : {}),
+          requiredProtocolVersion: HARNESS_PROTOCOL_VERSION,
+          outdated: isHarnessProtocolOutdated(connection.protocolVersion),
         }))
       )
     }

@@ -58,6 +58,19 @@ export const claraHarnessConnectionSchema = z.object({
   online: z.boolean(),
   capabilities: z.record(z.string(), z.unknown()),
   host: claraHarnessHostSchema.optional(),
+  /** The harness protocol the adapter reports, when it has reported one. */
+  protocolVersion: z.number().optional(),
+  /**
+   * The harness protocol this hub requires. Optional so a newer web client can
+   * still talk to an older hub; the current hub always sends it.
+   */
+  requiredProtocolVersion: z.number().optional(),
+  /**
+   * True when the adapter reports an older protocol. Optional for the same
+   * reason: an older hub does not know the field, and the web treats absence as
+   * "not known to be outdated".
+   */
+  outdated: z.boolean().optional(),
 })
 
 export const claraHarnessConnectionListSchema = z.array(claraHarnessConnectionSchema)

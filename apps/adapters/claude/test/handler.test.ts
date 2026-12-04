@@ -10,6 +10,7 @@ import { SessionStore } from '../src/store.ts'
 import { FakeClaudeGateway } from './fake-claude.ts'
 
 const INFO = {
+  protocol: 2,
   adapter: { name: 'claude', version: '0.1.0' },
   harness: { kind: 'claude', version: '2.1.325' },
   capabilities: { sessions: true },
@@ -34,7 +35,7 @@ describe('Claude adapter handler', () => {
     const response = await app.request('/harness/v1/info')
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ protocol: 1, ...INFO })
+    expect(await response.json()).toEqual(INFO)
   })
 
   it('reports the resolved provider', async () => {
