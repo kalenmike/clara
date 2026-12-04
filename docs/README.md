@@ -51,7 +51,7 @@ Clara works; the guide describes how to use it.
 
 | Document                                                | Read when…                                                       |
 | ------------------------------------------------------- | ---------------------------------------------------------------- |
-| [overview.md](architecture/overview.md)                 | You need the workspace, modes, auth model, or event flow         |
+| [overview.md](architecture/overview.md)                 | You need the repository layout, modes, auth model, or event flow |
 | [api.md](architecture/api.md)                           | You are working on the hub API, OpenAPI, or read-only MCP        |
 | [relay.md](architecture/relay.md)                       | You are working on the Worker, Durable Object, or remote access  |
 | [e2ee.md](architecture/e2ee.md)                         | You are working on pairing, key derivation, or encrypted frames  |
@@ -77,7 +77,7 @@ Clara works; the guide describes how to use it.
 | [harness-adapters.md](features/harness-adapters.md)       | You are working on harness adapters, install, or adapter transport      |
 | [session-panel.md](features/session-panel.md)             | You are working on the Info, Git, Terminal, or Plan side panel          |
 | [chat/index.md](features/chat/index.md)                   | You are working on chat, approvals, the composer, or fork/forward       |
-| [sessions/index.md](features/sessions/index.md)           | You are working on the project browser or session lifecycle             |
+| [sessions/index.md](features/sessions/index.md)           | You are working on the Space browser or session lifecycle               |
 | [panel/index.md](features/panel/index.md)                 | You are working on the hub panel, its controls, or its network view     |
 | [orchestration/index.md](features/orchestration/index.md) | You are working on the engine, packages, runs, or Clara Lab             |
 | [install.md](features/install.md)                         | You are working on install, updates, caching, or offline behavior       |
