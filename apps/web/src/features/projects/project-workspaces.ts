@@ -45,6 +45,26 @@ export function sessionWorkspace(
   return workspaces.find((workspace) => workspace.harnessID === session.harnessID)
 }
 
+/**
+ * The directory name a sidebar row can show for a session. A session in a draft
+ * may not know its directory yet, so an empty location yields no label. The
+ * workspace label wins over the folder name, matching the New thread menu.
+ */
+export function sessionDirectoryLabel(
+  session: ClaraSession,
+  workspaces: readonly ClaraProjectWorkspace[]
+): string | undefined {
+  const directory = session.location.directory.trim()
+  if (!directory) return undefined
+
+  const workspaceID = session.workspaceID ?? session.location.workspaceID
+  const match =
+    (workspaceID ? workspaces.find((workspace) => workspace.id === workspaceID) : undefined) ??
+    workspaces.find((workspace) => samePath(workspace.canonical ?? workspace.directory, directory))
+  const label = match?.label?.trim()
+  return label || pathBasename(directory) || directory
+}
+
 export type WorkspaceDirectory = {
   /** One row per directory, even when several harnesses can open it. */
   key: string

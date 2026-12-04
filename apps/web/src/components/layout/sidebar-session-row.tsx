@@ -30,6 +30,7 @@ export function SidebarSessionRow({
   linkRef,
   harnessLabel,
   canonicalDirectory,
+  directoryLabel,
   supportsHover,
 }: {
   session: ClaraSession
@@ -49,6 +50,8 @@ export function SidebarSessionRow({
   linkRef?: Ref<HTMLAnchorElement>
   harnessLabel?: string
   canonicalDirectory?: string
+  /** The session's last directory, shown only when the project has several. */
+  directoryLabel?: string
   supportsHover?: boolean
 }) {
   const { lowerSingular } = useSessionWording()
@@ -98,7 +101,13 @@ export function SidebarSessionRow({
           </span>
           <SessionStatusIcon status={status} unread={unread} size="sm" />
         </span>
-        <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground md:text-[10px]">
+        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground md:text-[10px]">
+          {directoryLabel && (
+            <>
+              <span className="min-w-0 truncate">{directoryLabel}</span>
+              <span aria-hidden="true">·</span>
+            </>
+          )}
           <span className="shrink-0">{formatRelativeTime(session.time.updated)}</span>
         </span>
       </span>
