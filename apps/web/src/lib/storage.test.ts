@@ -6,6 +6,7 @@ import {
   COMPOSER_HEIGHT_MAX,
   COMPOSER_HEIGHT_MIN,
   COMPOSER_HEIGHT_MIN_COMPACT,
+  nextComposerHeightOnToggle,
   normalizeActiveProjectIDs,
 } from './storage'
 
@@ -73,5 +74,25 @@ describe('composer height clamping', () => {
 
   it('rounds fractional heights', () => {
     expect(clampComposerHeight(320.6, 900, DESKTOP_WIDTH)).toBe(321)
+  })
+})
+
+describe('composer height double-click toggle', () => {
+  it('collapses a taller dock to the minimum', () => {
+    expect(nextComposerHeightOnToggle(320, COMPOSER_HEIGHT_MIN, 400)).toBe(COMPOSER_HEIGHT_MIN)
+  })
+
+  it('restores the last custom height from the minimum', () => {
+    expect(nextComposerHeightOnToggle(COMPOSER_HEIGHT_MIN, COMPOSER_HEIGHT_MIN, 400)).toBe(400)
+  })
+
+  it('stays at the minimum when there is no custom height', () => {
+    expect(nextComposerHeightOnToggle(COMPOSER_HEIGHT_MIN, COMPOSER_HEIGHT_MIN, null)).toBeNull()
+  })
+
+  it('ignores a custom height at or below the minimum', () => {
+    expect(
+      nextComposerHeightOnToggle(COMPOSER_HEIGHT_MIN, COMPOSER_HEIGHT_MIN, COMPOSER_HEIGHT_MIN)
+    ).toBeNull()
   })
 })
