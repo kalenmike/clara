@@ -34,8 +34,9 @@ show a small mark when they need you, such as a question, a failed run, a ready
 plan, or an unread reply, or while one of their agents is still running. Choose a
 project in that section to switch to it. The project you are viewing always stays
 in the list; choosing a sixth project replaces the one you added longest ago.
-**Projects** sits above the session groups, separated from them, and its chevron
-collapses the list.
+**Projects** sits above the session groups, separated from them. With more than
+one project its chevron collapses the list; a single project shows on its own
+without the header.
 Projects without sessions are hidden from the selector by default. Choosing a
 project opens its start view, where you can start a new session or pick up recent
 work. The settings button beside **New session** opens that project's settings.
@@ -148,8 +149,8 @@ the run.
   session it shows **Reopen** instead of Archive.
 - In Clara Desktop, right-click a session row for **Snooze** (or **Remove from
   Snoozed**), **Archive** (or **Reopen**), and **Delete**. Delete asks for
-  confirmation first. On a read Inbox row that is not open, the menu also offers
-  **Mark as unread**; opening the session clears that mark.
+  confirmation first. On a read Inbox or Outbox row that is not open, the menu
+  also offers **Mark as unread**; opening the session clears that mark.
 - Shift-click rows, or press Shift+Enter on a focused row, to select a range.
   Right-click any selected row to snooze, archive, or delete the whole selection.
   The menu uses plural labels and asks for confirmation before applying the

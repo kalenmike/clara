@@ -16,6 +16,7 @@ import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
 import type { ComposerMode } from '@/features/chat/composer-session'
 import { composerReturnPath, composerSessionTitle } from '@/features/chat/composer-session'
 import type { ComposerTab } from '@/features/chat/composer-tabs'
+import { isSessionUnread } from '@/features/sessions/session-unread'
 import { ChatToolsSlot, MessageNavSlot } from '@/features/chat/composer-header-slot'
 import { useSessionForms } from '@/features/chat/use-forms'
 import { useSessionWording } from '@/features/sessions/use-wording'
@@ -172,6 +173,7 @@ function ComposerTabButton({
   const { lowerSingular } = useSessionWording()
   const session = useSession(tab.sessionID).data
   const status = useComposerTabStatus(session)
+  const unread = session ? isSessionUnread(session) : false
   const formsQuery = useSessionForms(tab.sessionID)
   const forms = formsQuery.data ?? []
   const requestCount = forms.length + (planReady ? 1 : 0)
@@ -197,7 +199,7 @@ function ComposerTabButton({
         title={title}
         className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <SessionStatusIcon status={status} />
+        <SessionStatusIcon status={status} unread={unread} />
         <span className="min-w-0 truncate text-xs font-medium">{title}</span>
         {requestCount > 0 && (
           <span

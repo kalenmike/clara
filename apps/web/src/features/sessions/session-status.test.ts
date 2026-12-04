@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { resolveSessionStatus } from './session-status'
+import { resolveSessionStatus, sessionStatusMark, type SessionStatusKind } from './session-status'
 
 const idle = { active: false, attention: null } as const
+
+const STATUSES: readonly SessionStatusKind[] = [
+  'question',
+  'error',
+  'plan',
+  'review',
+  'active',
+  'idle',
+]
 
 describe('resolveSessionStatus', () => {
   it('shows a waiting question before a running turn', () => {
@@ -22,5 +31,21 @@ describe('resolveSessionStatus', () => {
 
   it('falls back to an idle dot', () => {
     expect(resolveSessionStatus(idle)).toBe('idle')
+  })
+})
+
+describe('sessionStatusMark', () => {
+  it('fills a mark only when the newest turn is unread', () => {
+    for (const status of STATUSES) {
+      expect(sessionStatusMark({ status, unread: true }).filled).toBe(true)
+      expect(sessionStatusMark({ status, unread: false }).filled).toBe(false)
+      expect(sessionStatusMark({ status }).filled).toBe(false)
+    }
+  })
+
+  it('pulses blocked and running marks only', () => {
+    for (const status of STATUSES) {
+      expect(sessionStatusMark({ status }).live).toBe(status === 'question' || status === 'active')
+    }
   })
 })
