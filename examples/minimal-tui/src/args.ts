@@ -35,7 +35,7 @@ In the session:
   /always <id>      Always allow a permission.
   /reject <id>      Reject a permission.
   /exit             Disconnect and quit.
-  Ctrl+C            Interrupt the run, then quit on a second press.`
+  Ctrl+C            Interrupt a busy session and quit; a second press forces an immediate exit.`
 
 export function parseArgs(argv: readonly string[]): CliOptions {
   const options: CliOptions = {

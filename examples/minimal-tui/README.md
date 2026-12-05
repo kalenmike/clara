@@ -8,9 +8,9 @@ permission requests.
 This example is also the Node-only proof for the SDK: `tsconfig.json` sets
 `lib: ["ES2023"]` and `types: ["node"]` with no DOM lib. The SDK source is
 authored for browser clients, so `src/dom-types.d.ts` maps the few ambient DOM
-names it references (`CryptoKey`, `BufferSource`, `RequestInfo`,
-`requestAnimationFrame`, and a `TextDecoder` overload) to their Node
-equivalents. Node 22 supplies WebCrypto and the global WebSocket.
+names it references (`BufferSource`, `RequestInfo`, `requestAnimationFrame`, and
+a `TextDecoder` overload) to their Node equivalents. Node 22 supplies WebCrypto
+and the global WebSocket.
 
 ## Offline self-check
 
@@ -78,8 +78,10 @@ session in the Space, and creates one if none exists.
 | `/reject <id>` | Reject the request.                             |
 | `/exit`        | Interrupt a busy session, disconnect, and quit. |
 
-Ctrl+C interrupts a busy session and quits; press it again to exit immediately.
+Ctrl+C interrupts a busy session and quits; a second press forces an immediate
+exit.
 
 Output stays line-oriented: live assistant text, reasoning, and tool events are
-printed as complete lines rather than a full-screen ANSI UI, so the input line is
-never redrawn while you type.
+printed as complete lines rather than a full-screen ANSI UI. The input line is
+not continuously redrawn, but asynchronous event output can still interleave
+with the prompt while you type.
