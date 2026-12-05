@@ -39,7 +39,24 @@ export function windowLines(
   return { lines: lines.slice(range.start, range.end), maxOffset: range.maxOffset }
 }
 
-function clampOffset(value: number, maxOffset: number): number {
+/** Clamp a scroll offset into the range the current transcript supports. */
+export function clampOffset(value: number, maxOffset: number): number {
   if (!Number.isFinite(value)) return 0
-  return Math.min(maxOffset, Math.max(0, Math.trunc(value)))
+  return Math.min(Math.max(0, maxOffset), Math.max(0, Math.trunc(value)))
+}
+
+/**
+ * Keep the same content visible when new lines arrive while the reader is
+ * scrolled up. At the tail (offset zero) the view keeps following new lines.
+ */
+export function anchorScrollOffset(
+  current: number,
+  previousTotal: number,
+  nextTotal: number,
+  maxOffset: number
+): number {
+  const offset = clampOffset(current, maxOffset)
+  if (offset === 0) return 0
+  const grown = Math.max(0, nextTotal - previousTotal)
+  return clampOffset(offset + grown, maxOffset)
 }

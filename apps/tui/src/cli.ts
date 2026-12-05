@@ -15,14 +15,20 @@ Options:
 Keys:
   Enter            Send the message, or run the selected command.
   Ctrl+J           Insert a newline.
+  Alt+1..5         Switch Space slot.
+  Ctrl+Left/Right  Cycle through filled Space slots.
+  Alt+H            Show or hide keys and commands.
   Tab / Up / Down  Move through a palette.
-  Esc              Close a palette, picker, or help.
+  Esc              Close a palette, picker, or help; return to newest.
   /                Commands: /spaces /projects /harness /models /agents
                    /threads /new /interrupt /permissions /help /quit
   @                Files, agents, skills, and references.
-  Ctrl+1..5        Switch Space slot.
   Ctrl+O           Cycle transcript detail.
-  PgUp / PgDn      Scroll the transcript.
+  PgUp / PgDn      Page the transcript.
+  Shift+Up/Down    Scroll one line.
+  Ctrl+U / Ctrl+D  Scroll half a page.
+  Ctrl+Home/End    Jump to the oldest line or newest tail.
+  Mouse wheel      Scroll three lines (CLARA_TUI_MOUSE=0 disables).
   Ctrl+C           Interrupt a run, clear the input, or quit.`
 
 export function parseArgs(argv: readonly string[]): TuiOptions {

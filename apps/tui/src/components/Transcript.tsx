@@ -1,7 +1,7 @@
 import { Box, Text } from 'ink'
 import { COLORS } from '../theme.ts'
 import { windowRange } from '../transcript/viewport.ts'
-import { wrapLine } from '../transcript/wrap.ts'
+import { wrapTranscriptLines } from '../transcript/wrap.ts'
 import type { TranscriptLine, TranscriptTone } from '../types.ts'
 
 export type TranscriptProps = {
@@ -10,6 +10,8 @@ export type TranscriptProps = {
   maxLines?: number
   /** 0 shows the newest tail; positive values scroll up through older lines. */
   scrollOffset?: number
+  /** The caller already ran `wrapTranscriptLines` and wants no second pass. */
+  preWrapped?: boolean
 }
 
 /**
@@ -22,6 +24,7 @@ export function Transcript({
   width = process.stdout.columns ?? 80,
   maxLines = process.stdout.rows ?? 24,
   scrollOffset = 0,
+  preWrapped = false,
 }: TranscriptProps) {
   if (lines.length === 0) {
     return (
@@ -32,12 +35,7 @@ export function Transcript({
   }
 
   const columns = Math.max(1, Math.trunc(width))
-  const wrapped: TranscriptLine[] = []
-  for (const line of lines) {
-    for (const segment of wrapLine(line.text, columns)) {
-      wrapped.push({ ...line, text: segment })
-    }
-  }
+  const wrapped = preWrapped ? lines : wrapTranscriptLines(lines, columns)
 
   const range = windowRange(wrapped.length, maxLines, scrollOffset)
   const visible = wrapped.slice(range.start, range.end)
