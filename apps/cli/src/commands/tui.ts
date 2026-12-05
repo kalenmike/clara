@@ -56,16 +56,31 @@ export async function installTuiCandidate(
 }
 
 export async function runTuiCommand(args: readonly string[]): Promise<number> {
-  const parsed = parseFlags(args)
-  const action = parsed.positionals[0]
-  if (action !== 'install' && action !== 'status' && action !== 'uninstall') {
-    return launchTui(args)
-  }
+  const action = managementAction(args)
+  if (!action) return launchTui(args)
 
+  const parsed = parseFlags(args)
   const paths = resolvePaths()
   if (action === 'install') return install(parsed)
   if (action === 'status') return status(parsed, paths)
   return uninstall(parsed, paths)
+}
+
+const MANAGEMENT_ACTIONS = new Set(['install', 'status', 'uninstall'])
+const MANAGEMENT_OPTIONS = new Set(['base-url', 'bin-dir', 'registry', 'target', 'version'])
+
+/** Find a management action without parsing launch arguments meant for the TUI. */
+function managementAction(args: readonly string[]): string | undefined {
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]!
+    if (arg === '--') return undefined
+    if (!arg.startsWith('--')) {
+      return MANAGEMENT_ACTIONS.has(arg) ? arg : undefined
+    }
+    const [name, inline] = arg.slice(2).split('=', 2)
+    if (inline === undefined && name && MANAGEMENT_OPTIONS.has(name)) index += 1
+  }
+  return undefined
 }
 
 async function install(parsed: Flags): Promise<number> {
