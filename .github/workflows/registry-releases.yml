@@ -17,6 +17,11 @@ on:
         required: false
         type: string
         default: latest
+      tui_tag:
+        description: 'Terminal release tag or latest'
+        required: false
+        type: string
+        default: latest
       adapter_tag:
         description: 'Adapter release tag or latest'
         required: false
@@ -31,6 +36,11 @@ on:
         default: latest
       desktop_tag:
         description: 'Desktop release tag or latest'
+        required: false
+        type: string
+        default: latest
+      tui_tag:
+        description: 'Terminal release tag or latest'
         required: false
         type: string
         default: latest
@@ -81,6 +91,7 @@ jobs:
           --repo "${{ github.repository }}"
           --cli-tag "${{ inputs.cli_tag }}"
           --desktop-tag "${{ inputs.desktop_tag }}"
+          --tui-tag "${{ inputs.tui_tag }}"
           --adapter-tag "${{ inputs.adapter_tag }}"
 
       - name: Check the registry
@@ -108,6 +119,7 @@ jobs:
             echo ""
             echo "- Command: \`${{ inputs.cli_tag }}\`"
             echo "- Desktop: \`${{ inputs.desktop_tag }}\`"
+            echo "- Terminal: \`${{ inputs.tui_tag }}\`"
             echo "- Adapters: \`${{ inputs.adapter_tag }}\`"
             echo "- Source base: https://registry.clara.kalenmichael.com/v1"
             echo "- Deployed: https://registry.clara.kalenmichael.com/"
