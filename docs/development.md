@@ -403,6 +403,7 @@ so the dashboard stays short.
 
 ```bash
 pnpm task deploy web|relay|registry
+pnpm task release status
 pnpm task release adapters|desktop|tui|cli <major|minor|patch>
 pnpm task release all <major|minor|patch>
 pnpm task release registry
@@ -411,6 +412,15 @@ pnpm task cli reinstall|install|uninstall|smoke
 pnpm task hub headless
 pnpm task icons
 ```
+
+`release status` compares every published artifact with `origin/main` and shows
+which channels have shipped changes, which have no release, and whether the
+official registry lists the newest versions. It uses the GitHub Releases API
+(set `GITHUB_TOKEN` or `GH_TOKEN` for a private repository, or authenticate
+`gh`), scopes changes to the workspace inputs each artifact actually bundles,
+and ignores docs and tests. Pass `--offline` to use local tags, `--json` for a
+machine-readable report, and `--check` to exit non-zero when a release or
+registry deploy is pending.
 
 `release all` bumps every channel in one commit, `release registry` re-dispatches
 the registry workflow without a release, and adding `--registry` to a release

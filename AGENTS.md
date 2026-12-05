@@ -131,6 +131,7 @@ clara pair adapter --harness <name> # Print an adapter pairing code
 pnpm task checkout rebuild # Snapshot, rebuild, recover services, inspect, and verify health
 pnpm check:boundaries # Fail if a harness SDK escapes its adapter package
 pnpm build:adapters # Build host adapter artifacts under dist/adapters for a local dev registry
+pnpm task release status # Compare published artifacts with main and report pending releases
 pnpm task release adapters <major|minor|patch> [--kinds ...] # Bump, tag, and dispatch per-kind adapter releases
 pnpm task release desktop|tui|cli <major|minor|patch> # Bump, tag, and push a desktop, terminal, or command release
 pnpm task release all <major|minor|patch> # Bump every channel in one commit
