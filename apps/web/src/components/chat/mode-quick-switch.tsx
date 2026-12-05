@@ -2,7 +2,7 @@ import { ClipboardCheck, Loader2, Lock, Pencil, SlidersHorizontal } from 'lucide
 import type { ClaraThread } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { useSwitchMode } from '@/features/chat/use-chat'
-import { modeTooltip, nextMode, threadModeOf } from '@/features/chat/thread-mode'
+import { modeQuickTooltip, nextMode, threadModeOf } from '@/features/chat/thread-mode'
 import { cn } from '@clara/ui/lib/utils'
 
 /** The status line's immediate Plan/Act switch. */
@@ -36,7 +36,7 @@ export function ModeQuickSwitch({
       size="sm"
       onClick={change}
       aria-disabled={!mode.planAvailable || switchMode.isPending}
-      title={modeTooltip(mode, false)}
+      title={modeQuickTooltip(mode)}
       aria-label={`Thread mode: ${mode.label}${mode.planAvailable ? '' : ', Plan unavailable'}`}
       className={cn(
         'h-5 shrink-0 gap-1 rounded px-1 text-[10px] font-medium text-foreground/80 max-md:h-9 max-md:gap-1.5 max-md:px-2 max-md:text-xs md:h-6 md:text-xs',

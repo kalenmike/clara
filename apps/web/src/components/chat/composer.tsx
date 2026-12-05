@@ -55,6 +55,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { AgentPicker } from '@/components/chat/agent-picker'
 import { ComposerRequestList } from '@/components/chat/composer-request-list'
+import { ModePill } from '@/components/chat/mode-pill'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
 import { ModelPicker } from '@/components/chat/model-picker'
 import { useAgents, useCommands, useReferences, useSkills } from '@/features/catalog/use-catalog'
@@ -84,6 +85,7 @@ import {
   type ComposerRequestSelection,
 } from '@/features/chat/composer-requests'
 import { isLocationRecoveryError } from '@/features/chat/location-recovery'
+import { threadModeOf } from '@/features/chat/thread-mode'
 import { threadModelState } from '@/features/models/thread-model'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import {
@@ -425,6 +427,17 @@ export function Composer({
   useEffect(() => {
     if (stagedAgent && thread?.agent === stagedAgent) onStageAgent(undefined)
   }, [onStageAgent, thread?.agent, stagedAgent])
+
+  useEffect(() => {
+    if (!stagedMode) return
+    const mode = threadModeOf(thread)
+    const matches = stagedMode.optionID
+      ? mode.optionID === stagedMode.optionID
+      : stagedMode.mode
+        ? mode.kind === stagedMode.mode
+        : false
+    if (matches) onStageMode(undefined)
+  }, [onStageMode, stagedMode, thread])
 
   useEffect(() => {
     if (!stagedVariant) return
@@ -1297,8 +1310,8 @@ export function Composer({
             onSelectMode={(option) => {
               onStageMode(
                 option.kind === 'plan' || option.kind === 'act'
-                  ? { mode: option.kind }
-                  : { optionID: option.id }
+                  ? { mode: option.kind, label: option.kind === 'plan' ? 'Plan' : 'Act' }
+                  : { optionID: option.id, label: option.label }
               )
               onStageAgent(undefined)
             }}
@@ -1310,6 +1323,7 @@ export function Composer({
             open={agentOpen}
             onOpenChange={setAgentOpen}
           />
+          <ModePill thread={thread} stagedMode={stagedMode} onCycleMode={onCycleMode} />
 
           {activeForm && (
             <Tooltip>

@@ -13,7 +13,6 @@ type KeybindActions = {
   onCopyReply?: () => void
   onOpenModels?: () => void
   onOpenAgents?: () => void
-  onCycleMode?: () => void
   onCycleVariant?: () => void
   onToggleTheme?: () => void
 }
@@ -112,11 +111,6 @@ export function useKeybinds(actions: KeybindActions) {
         event.preventDefault()
         current.onCycleVariant?.()
         return
-      }
-
-      if (event.key === 'Tab' && document.activeElement === document.body) {
-        event.preventDefault()
-        current.onCycleMode?.()
       }
     }
 
