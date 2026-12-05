@@ -55,9 +55,10 @@ export function writeRuntimeState(state, file = runtimeFile()) {
 }
 
 /** Keep the last ports as a hint, but make the state clearly not live. */
-export function stopRuntimeState(file = runtimeFile()) {
+export function stopRuntimeState(file = runtimeFile(), pid) {
   const current = readRuntimeState(file)
   if (!current) return
+  if (pid !== undefined && current.pid !== pid) return
   try {
     writeRuntimeState(
       {
@@ -70,6 +71,17 @@ export function stopRuntimeState(file = runtimeFile()) {
   } catch {
     // Shutdown must not fail because the runtime file is unwritable.
   }
+}
+
+/**
+ * Mark the runtime stopped when the process that published it is gone. Windows
+ * terminates a child without running its shutdown handler, so the supervisor
+ * or stack stop has to clear the discovery file instead.
+ */
+export function clearDeadRuntimeState(file = runtimeFile()) {
+  const current = readRuntimeState(file)
+  if (!current || current.state !== 'running' || isProcessAlive(current.pid)) return
+  stopRuntimeState(file, current.pid)
 }
 
 export function isProcessAlive(pid) {
