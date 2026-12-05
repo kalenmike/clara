@@ -8,6 +8,7 @@
 //   pnpm task checkout mcp status
 //   pnpm task checkout lab check --json
 //   pnpm task deploy web
+//   pnpm task release status
 //   pnpm task release cli --version 0.2.0
 //   pnpm task desktop package
 //   pnpm task cli reinstall
