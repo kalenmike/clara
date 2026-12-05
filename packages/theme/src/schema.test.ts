@@ -181,9 +181,10 @@ describe('theme catalog', () => {
 })
 
 describe('built-in catalog', () => {
-  it('parses the shipped palettes', () => {
-    expect(BUILT_IN_THEMES.length).toBe(8)
+  it('parses the bundled palette', () => {
+    expect(BUILT_IN_THEMES.length).toBe(1)
     expect(BUILT_IN_THEMES[0]?.id).toBe(DEFAULT_THEME_ID)
+    expect(BUILT_IN_THEMES[0]?.name).toBe('Clara')
   })
 
   it('keeps every palette complete', () => {
@@ -196,7 +197,7 @@ describe('built-in catalog', () => {
     }
   })
 
-  it('matches the hardcoded Default palette in tokens.css', () => {
+  it('matches the hardcoded Clara palette in tokens.css', () => {
     const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8')
     const light = readCssBlock(css, ':root')
     const dark = readCssBlock(css, '\\.dark')
@@ -209,7 +210,7 @@ describe('built-in catalog', () => {
     const catalog = JSON.parse(readFileSync(new URL('./themes.json', import.meta.url), 'utf8')) as {
       themes: Array<Record<string, unknown>>
     }
-    catalog.themes[1] = { ...catalog.themes[1], light: { background: 'url(x)' } }
+    catalog.themes[0] = { ...catalog.themes[0], light: { background: 'url(x)' } }
     expect(parseBuiltInThemeCatalog(catalog).ok).toBe(false)
   })
 })

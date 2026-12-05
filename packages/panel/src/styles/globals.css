@@ -11,7 +11,7 @@
  *
  * The `--panel-*` names are aliases over the shared semantic tokens. They keep
  * the panel's existing class vocabulary while letting every palette flow
- * through: a served panel uses the Default palette, and the embedded panel
+ * through: a served panel uses the Clara palette, and the embedded panel
  * inherits the web client's mode and color theme.
  */
 
