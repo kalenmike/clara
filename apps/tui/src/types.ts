@@ -1,4 +1,5 @@
 import type {
+  ChatSnapshot,
   ClaraAgent,
   ClaraCommand,
   ClaraHarnessConnection,
@@ -98,6 +99,8 @@ export type PickerItem = {
   group?: string
   badge?: string
   disabled?: boolean
+  /** The value a picker action reads, when it differs from the display id. */
+  value?: string
   /** The attention/running color for a thread or Space row. */
   accent?: AttentionKind | 'running' | 'idle'
 }
@@ -156,10 +159,10 @@ export type TuiOptions = {
 }
 
 /**
- * Everything the terminal screen reads and the actions it can take. The App
- * owns focus and key routing; the controller owns Clara state.
+ * Everything the terminal screen reads. The App owns focus and key routing;
+ * the controller owns Clara state.
  */
-export type TuiController = {
+export type TuiSnapshot = {
   screen: Screen
   fatalError?: string
   connecting: boolean
@@ -172,6 +175,7 @@ export type TuiController = {
   activeProject?: ClaraProject
   activeLocation?: ClaraProjectLocation
   activeThread?: ClaraSession
+  chat: ChatSnapshot
   threads: ThreadRow[]
   catalog: Catalog
   pendingPermissions: ClaraPermissionRequest[]
@@ -184,7 +188,9 @@ export type TuiController = {
   width: number
   height: number
   history: readonly string[]
+}
 
+export type TuiActions = {
   connectWithPairing: (code: string) => Promise<void>
   setActiveSlot: (index: number) => void
   activateSpace: (spaceID: string) => void
@@ -198,6 +204,7 @@ export type TuiController = {
   replyPermission: (requestID: string, decision: 'once' | 'always' | 'reject') => Promise<void>
   switchModel: (model: ClaraModelRef) => Promise<void>
   switchAgent: (agent: string) => Promise<void>
+  searchFiles: (query: string) => void
   openPicker: (kind: PickerKind) => void
   closePicker: () => void
   movePicker: (direction: 1 | -1) => void
@@ -210,3 +217,5 @@ export type TuiController = {
   refresh: () => void
   quit: () => void
 }
+
+export type TuiController = TuiSnapshot & TuiActions
