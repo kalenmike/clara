@@ -1,8 +1,8 @@
 name: adapter-releases
 
 # Build every supported adapter on its own OS runner and upload the archives to
-# a GitHub release. After publishing, the workflow calls the registry workflow
-# so the canonical signed registry points at the new assets.
+# a GitHub release. The signed registry is not rebuilt here; build and deploy it
+# locally, or dispatch registry-releases.yml, after the release is published.
 #
 # Use the workflow_dispatch form to run a release. The workflow is deliberately
 # not tag-triggered so the hub-installers `v*` workflow stays independent.
@@ -20,7 +20,7 @@ on:
         default: all
         type: string
       dry_run:
-        description: 'Build and generate the registry without touching a GitHub release'
+        description: 'Build the archives without touching a GitHub release'
         required: false
         default: false
         type: boolean
@@ -190,7 +190,7 @@ jobs:
             gh release create "$tag" \
               --draft \
               --title "$tag" \
-              --notes "Clara adapter release ${{ needs.prepare.outputs.version }}. Adapter archives for every supported platform are attached. The signed registry is rebuilt and deployed after this release is published."
+              --notes "Clara adapter release ${{ needs.prepare.outputs.version }}. Adapter archives for every supported platform are attached. Build and deploy the signed registry separately."
           fi
 
       - name: Upload adapter archives
@@ -223,17 +223,6 @@ jobs:
               echo "- Dry run: no release assets were uploaded."
             else
               echo "- Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/${{ needs.prepare.outputs.tag }}"
-              echo "- Registry: rebuilt by the registry job below."
+              echo "- Registry: not rebuilt by this workflow; build and deploy it separately."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-
-  registry:
-    name: registry
-    needs: [prepare, publish]
-    if: ${{ !inputs.dry_run }}
-    uses: ./.github/workflows/registry-releases.yml
-    with:
-      cli_tag: latest
-      desktop_tag: latest
-      adapter_tag: ${{ needs.prepare.outputs.tag }}
-    secrets: inherit

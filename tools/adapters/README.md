@@ -23,9 +23,15 @@ Inputs:
 - `dry_run` — build the archives without creating a release.
 
 The publish job uploads the archives to the **`adapters-v<version>`** GitHub
-release and then calls `.github/workflows/registry-releases.yml` with that exact
-tag. The registry workflow rebuilds the signed site and deploys it to Cloudflare
-Pages.
+release. It does not rebuild the registry. After the release publishes, build
+and deploy the signed site locally, or dispatch
+`.github/workflows/registry-releases.yml` manually:
+
+```bash
+CLARA_RELEASE_SIGNING_KEY="$(cat release-key.pem)" pnpm build:registry
+pnpm check:registry
+pnpm task deploy registry
+```
 
 Archive names include the adapter kind, so one release holds all three safely:
 
@@ -44,7 +50,7 @@ clara-adapter-pi-v0.1.0-dev+abc1234-linux-x64.tar.gz
 pnpm task release adapters                 # dispatch, wait, and verify
 pnpm task release adapters --dry-run       # build without publishing a release
 pnpm task release adapters --kinds opencode
-pnpm task release adapters --registry      # retry the registry rebuild explicitly
+pnpm task release adapters --registry      # dispatch the registry workflow explicitly
 ```
 
 The workflow uses its standard version `<package version>-dev+<short commit>`

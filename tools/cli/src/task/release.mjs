@@ -8,7 +8,8 @@ import { root, fail, runNode } from '../lib/router.mjs'
 import { git, gitOutput } from '../lib/worktree.mjs'
 
 const notes = [
-  'All three channels trigger `registry-releases.yml`; the registry rebuilds and deploys after the release publishes.',
+  'Releases publish artifacts only; the registry is not rebuilt automatically.',
+  'Build and deploy it locally with `pnpm build:registry`, `pnpm check:registry`, and `pnpm task deploy registry`.',
   '`adapters` dispatches a workflow; `cli` and `desktop` push a release tag.',
 ]
 
@@ -168,10 +169,10 @@ const releaseCommand = {
         { flags: '--version <version>', description: 'Override the workflow version' },
         { flags: '--kinds <list>', description: 'all or opencode,claude,pi' },
         { flags: '--repo <owner/repo>', description: 'GitHub repository' },
-        { flags: '--dry-run', description: 'Build and generate the registry without publishing' },
+        { flags: '--dry-run', description: 'Build the archives without publishing a release' },
         { flags: '--no-wait', description: 'Dispatch without waiting for the workflow' },
         { flags: '--force', description: 'Rebuild an existing release tag' },
-        { flags: '--registry', description: 'Dispatch an explicit registry rebuild too' },
+        { flags: '--registry', description: 'Dispatch the registry workflow explicitly' },
       ],
       examples: [
         'pnpm task release adapters',

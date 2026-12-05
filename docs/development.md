@@ -293,8 +293,9 @@ https://registry.clara.kalenmichael.com/install.ps1 -> /v1/install.ps1
 `check:registry` verifies the full hash chain, both index signatures, the
 installer projection, installer substitutions, artifact metadata, required
 sections, cache headers, and the absence of legacy root paths. Run it before
-`pnpm task deploy registry`. The release workflow lives in
-`.github/workflows/registry-releases.yml`.
+`pnpm task deploy registry`. Release workflows publish artifacts only; build and
+deploy the registry locally, or dispatch
+`.github/workflows/registry-releases.yml` manually.
 
 ### Dev registry source
 
@@ -382,10 +383,11 @@ pnpm task scripts git      # only the Git hooks group
 ```
 
 `deploy` publishes the web client, relay, or signed registry. `release`
-dispatches adapter releases and tags command or desktop releases; the registry
-workflow rebuilds after every channel. `desktop package` builds this platform's
-installers while `desktop docker` builds the Linux bundles in Docker. `cli
-reinstall` builds, stops the stack, installs the new command, and starts it.
+dispatches adapter releases and tags command or desktop releases; the releases
+publish artifacts only, so build and deploy the registry separately. `desktop
+package` builds this platform's installers while `desktop docker` builds the
+Linux bundles in Docker. `cli reinstall` builds, stops the stack, installs the
+new command, and starts it.
 Use `--help` on any group or command for options and the reminders shown after a
 successful run.
 

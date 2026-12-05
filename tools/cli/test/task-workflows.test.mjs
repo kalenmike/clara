@@ -28,7 +28,7 @@ test('release help lists adapters, desktop, and cli channels', () => {
   assert.match(result.stdout, /adapters\s+Dispatch the adapter release workflow/)
   assert.match(result.stdout, /desktop\s+Tag and push a desktop release/)
   assert.match(result.stdout, /cli\s+Tag and push a packaged-command release/)
-  assert.match(result.stdout, /registry-releases\.yml/)
+  assert.match(result.stdout, /pnpm build:registry/)
 })
 
 test('release cli help documents the tag options', () => {
@@ -91,7 +91,7 @@ test('release cli dry-run prints the tag commands without tagging', () => {
   assert.match(result.stdout, /git tag -a v0\.0\.0-task-test/)
   assert.match(result.stdout, /git push origin v0\.0\.0-task-test/)
   assert.match(result.stdout, /Remember:/)
-  assert.match(result.stdout, /registry-releases\.yml/)
+  assert.match(result.stdout, /pnpm build:registry/)
 
   const tags = spawnSync('git', ['tag', '--list', 'v0.0.0-task-test'], {
     cwd: root,
