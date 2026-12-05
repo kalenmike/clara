@@ -366,13 +366,15 @@ class RelayFetchTransport implements RelayTransport {
     await this.ensureReady()
     if (this.closed) throw new Error('Relay transport closed')
 
-    const response = new Promise<SyncResponse>((resolve, reject) => {
-      const timer = this.platform.timers.setTimeout(() => {
-        this.syncPending.delete(action.id)
-        reject(new Error('Timed out waiting for the home server to sync settings'))
-      }, SYNC_TIMEOUT_MS)
-      this.syncPending.set(action.id, { resolve, reject, timer })
-    })
+    const response = observed(
+      new Promise<SyncResponse>((resolve, reject) => {
+        const timer = this.platform.timers.setTimeout(() => {
+          this.syncPending.delete(action.id)
+          reject(new Error('Timed out waiting for the home server to sync settings'))
+        }, SYNC_TIMEOUT_MS)
+        this.syncPending.set(action.id, { resolve, reject, timer })
+      })
+    )
 
     try {
       await this.send(action)
@@ -398,13 +400,15 @@ class RelayFetchTransport implements RelayTransport {
     const rawKey = generateKey()
     const fingerprint = await fingerprintKey(rawKey)
 
-    const enrolled = new Promise<EnrolledSummary>((resolve, reject) => {
-      const timer = this.platform.timers.setTimeout(() => {
-        this.enrollment = null
-        reject(new Error('Timed out waiting for the home server to enroll this device'))
-      }, HANDSHAKE_TIMEOUT_MS)
-      this.enrollment = { resolve, reject, timer }
-    })
+    const enrolled = observed(
+      new Promise<EnrolledSummary>((resolve, reject) => {
+        const timer = this.platform.timers.setTimeout(() => {
+          this.enrollment = null
+          reject(new Error('Timed out waiting for the home server to enroll this device'))
+        }, HANDSHAKE_TIMEOUT_MS)
+        this.enrollment = { resolve, reject, timer }
+      })
+    )
 
     try {
       await this.send({
@@ -471,29 +475,31 @@ class RelayFetchTransport implements RelayTransport {
 
     const id = randomId()
 
-    const response = new Promise<Response>((resolve, reject) => {
-      const timer = this.platform.timers.setTimeout(() => {
-        this.failPending(id, new Error('Timed out waiting for the home server'))
-        void this.send({ type: 'http.abort', id }).catch(() => {})
-      }, REQUEST_HEAD_TIMEOUT_MS)
+    const response = observed(
+      new Promise<Response>((resolve, reject) => {
+        const timer = this.platform.timers.setTimeout(() => {
+          this.failPending(id, new Error('Timed out waiting for the home server'))
+          void this.send({ type: 'http.abort', id }).catch(() => {})
+        }, REQUEST_HEAD_TIMEOUT_MS)
 
-      const onAbort = () => {
-        void this.send({ type: 'http.abort', id }).catch(() => {})
-        this.failPending(id, abortError())
-      }
-      signal.addEventListener('abort', onAbort, { once: true })
+        const onAbort = () => {
+          void this.send({ type: 'http.abort', id }).catch(() => {})
+          this.failPending(id, abortError())
+        }
+        signal.addEventListener('abort', onAbort, { once: true })
 
-      this.pending.set(id, {
-        id,
-        resolve,
-        reject,
-        controller: null,
-        bodyless: false,
-        timer,
-        cleanup: () => signal.removeEventListener('abort', onAbort),
-        release,
+        this.pending.set(id, {
+          id,
+          resolve,
+          reject,
+          controller: null,
+          bodyless: false,
+          timer,
+          cleanup: () => signal.removeEventListener('abort', onAbort),
+          release,
+        })
       })
-    })
+    )
 
     const headers: Record<string, string> = {}
     request.headers.forEach((value, key) => {
@@ -1336,6 +1342,17 @@ class RelayFetchTransport implements RelayTransport {
 }
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'
+
+/**
+ * A socket close can reject a pending deferred before the function that created
+ * it has returned the promise to its caller. Node treats that gap as an
+ * unhandled rejection and exits, so keep a silent observer attached from the
+ * start; the caller still observes the rejection when it awaits the promise.
+ */
+function observed<T>(promise: Promise<T>): Promise<T> {
+  void promise.catch(() => {})
+  return promise
+}
 
 function randomId(): string {
   return bytesToBase64Url(randomBytes(16))
