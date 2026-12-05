@@ -69,7 +69,13 @@ is stored in the panel on this device and also applies to the sign-in screen.
 
 The panel uses the same palette, fonts, and text sizes as Clara. When you open it
 from the web or desktop client at `/hub`, it follows that client's mode and color
-theme instead and hides the panel's own switch.
+theme instead, hides the panel's own switch, and lets the app header replace the
+panel title bar.
+
+Sensitive values such as device IDs, paths, endpoints, relay rooms, and session
+IDs start masked. Open **Settings → Sensitive data** and turn on **Reveal
+sensitive data** to show them for the current tab. **Refresh** is the first item
+on the left of the status bar.
 
 ## Ports
 

@@ -9,10 +9,10 @@ sidebar_position: 1
 ## Summary
 
 The hub panel is the authenticated control surface served by the hub service. It
-uses the Clara Lab workbench layout: title bar, activity rail, and status bar. It
-shows live state, transports, clients, adapters, sessions, push, configuration,
-storage, and traffic without exposing secrets. Every paired harness is a peer;
-a request naming neither a session nor a Project must name its harness.
+uses the Clara Lab workbench layout when the hub serves it; inside Clara Web and
+Desktop, the app header takes the title bar's place. It shows live state,
+transports, clients, adapters, sessions, push, configuration, storage, and
+traffic without exposing secrets. Every paired harness is a peer; a request naming neither a session nor a Project must name its harness.
 
 It is also the setup surface for the owner account, browser pairing, and
 adapters. On first run it serves only a local setup screen until the owner
@@ -43,16 +43,18 @@ first-run, headless, and emergency surface.
    adapters previews, five recent events, and a storage summary. Each preview card
    puts **View all** bottom right; the connection cards show their badge by the
    title and a **Pair** shortcut top right. Tiles open their view (Hub → Settings,
-   Orchestration → Network); **Go offline** sits at the far right.
+   Orchestration → Network); **Go offline** sits at the far right of the served panel, and **Sign out** replaces it inside Clara.
 6. The activity rail holds **Home** (Overview), **Harness**, **Clients**,
    **Network**, **Traffic**, **Activity**, **Sessions**, and **Settings**. Views
    are hash links and keep scroll; cards open from their header, and a feature
    that is off cannot expand. Every Network card starts collapsed.
-7. The title bar carries peek and **Refresh** icon buttons plus **Sign out**. Peek
-   unmasks ids, fingerprints, paths, endpoints, relay room, and session ids.
-8. In Clara, open **Hub** for the same views at `/hub`; the app holds the token,
-   disables tunnel-cutting controls, polls every five seconds while visible,
-   pauses while hidden, and **Refresh** checks immediately.
+7. The served panel's title bar carries **Sign out**. **Reveal sensitive data**
+   is a Settings card that unmasks ids, fingerprints, paths, endpoints, relay
+   room, and session ids for the tab; **Refresh** is first in the status bar.
+8. In Clara, open **Hub** for the same views at `/hub`; Clara's app header
+   replaces the panel title bar, the app holds the token, disables tunnel-cutting
+   controls, and polls every five seconds while visible. **Sign out** sits in the
+   Overview header and **Refresh** in the status bar.
 
 ## Core business rules
 
@@ -83,8 +85,9 @@ first-run, headless, and emergency surface.
    snapshot: a local path, or an online relay with an HTTPS Web URL; one paired
    harness; and one non-revoked device. Path, dismissal, completion, and
    guide-seen timestamps live in `localStorage`. The served page allows every
-   control. `/hub` blocks **Go offline**, its carrying transport switch, and relay
-   target edits; the bridge adds no port and is not a proxy.
+   control and keeps its title bar. `/hub` hides the title bar and **Go offline**
+   (showing **Sign out** in its place) and blocks its carrying transport switch
+   and relay target edits; the bridge adds no port and is not a proxy.
 
 ## Read when
 
@@ -140,8 +143,7 @@ first-run, headless, and emergency surface.
   JSON bodies also send `content-type: application/json`; bodies are capped at
   8 KB, unknown fields are rejected, and no CORS headers are sent.
 - Bundled panel `/hub` renders `packages/panel`; `/v1/hub-panel` forwards typed
-  panel API requests without adding a listener. Assets live in
-  `apps/hub/server/dist/panel`.
+  panel API requests without adding a listener. Assets live in `apps/hub/server/dist/panel`.
 - Related: [controls.md](controls.md), [access.md](access.md), [network.md](network.md),
   [hub-service.md](../hub-service.md), [capabilities.md](../capabilities.md), [overview.md](../../architecture/overview.md), [relay.md](../../architecture/relay.md)
 

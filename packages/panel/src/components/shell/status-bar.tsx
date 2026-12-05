@@ -1,3 +1,4 @@
+import { RefreshCw } from 'lucide-react'
 import { PANEL_API_VERSION, claraVersionLabel, type PanelSnapshot } from '@clara/shared-types'
 import { panelBuildTitle, panelDisplayVersion } from '../../lib/build-info.ts'
 import { buildHealth, type HealthTone } from '../../lib/health.ts'
@@ -14,9 +15,13 @@ const TONE_CLASS: Record<HealthTone, string> = {
 export function StatusBar({
   data,
   onSelect,
+  refreshing,
+  onRefresh,
 }: {
   data?: PanelSnapshot
   onSelect: (tab: PanelTab) => void
+  refreshing: boolean
+  onRefresh: () => void
 }) {
   const { redact } = usePeek()
   const versionLabel = claraVersionLabel('hub', panelDisplayVersion)
@@ -26,6 +31,7 @@ export function StatusBar({
     return (
       <footer className="panel-statusbar">
         <div className="panel-status-group">
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           <span className="panel-status-item">
             <span className="panel-status-dot" aria-hidden="true" />
             Connecting
@@ -51,6 +57,7 @@ export function StatusBar({
   return (
     <footer className="panel-statusbar">
       <div className="panel-status-group">
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         <StatusItem
           tone={data.controls.stopped ? 'warn' : 'ok'}
           label={data.controls.stopped ? 'Connections off' : 'Connections on'}
@@ -108,6 +115,22 @@ export function StatusBar({
         </span>
       </div>
     </footer>
+  )
+}
+
+function RefreshControl({ refreshing, onRefresh }: { refreshing: boolean; onRefresh: () => void }) {
+  return (
+    <button
+      type="button"
+      className="panel-status-item panel-status-refresh"
+      aria-label="Refresh the hub snapshot"
+      title="Refresh the hub snapshot"
+      onClick={onRefresh}
+      disabled={refreshing}
+    >
+      <RefreshCw className={`size-3 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+      <span className="panel-status-refresh-label">Refresh</span>
+    </button>
   )
 }
 

@@ -2,6 +2,7 @@ import type { PanelSnapshot } from '@clara/shared-types'
 import { usePanelCapabilities } from '../../lib/capabilities-context.ts'
 import type { SetupPreferences, SetupState } from '../../lib/onboarding.ts'
 import { AgentCard, ConfigCard } from '../overview-cards.tsx'
+import { PeekCard } from '../peek-card.tsx'
 import { SetupCard } from '../setup-card.tsx'
 import { View } from '../shell/view.tsx'
 import { ThemeCard } from '../theme-card.tsx'
@@ -34,11 +35,12 @@ export function SettingsView({
       title="Settings"
       description={
         allowThemeSwitch
-          ? 'Panel appearance, hub details, effective configuration, and setup.'
-          : 'Hub details, effective configuration, and setup.'
+          ? 'Panel appearance, sensitive data, hub details, effective configuration, and setup.'
+          : 'Sensitive data, hub details, effective configuration, and setup.'
       }
     >
       {allowThemeSwitch ? <ThemeCard /> : null}
+      <PeekCard />
       <div className="grid items-start gap-3 md:grid-cols-2">
         <AgentCard
           agent={snapshot.agent}
