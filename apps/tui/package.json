@@ -16,6 +16,7 @@
     "dev": "tsx src/main.tsx",
     "build": "tsup src/main.tsx --format esm --out-dir dist --sourcemap --clean",
     "build:binary": "node scripts/build-binary.mjs",
+    "smoke": "node scripts/smoke.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },

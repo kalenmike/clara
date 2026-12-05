@@ -10,7 +10,7 @@ import { git, gitOutput } from '../lib/worktree.mjs'
 const notes = [
   'Releases publish artifacts only; the registry is not rebuilt automatically.',
   'Build and deploy it locally with `pnpm build:registry`, `pnpm check:registry`, and `pnpm task deploy registry`.',
-  '`adapters` dispatches a workflow; `cli` and `desktop` push a release tag.',
+  '`adapters` dispatches a workflow; `cli`, `desktop`, and `tui` push a release tag.',
 ]
 
 function releaseAdapters(args) {
@@ -151,12 +151,13 @@ function gh(args, { inherit = false } = {}) {
 const releaseCommand = {
   name: 'release',
   group: 'Release',
-  summary: 'Publish adapter, desktop, or packaged-command releases.',
+  summary: 'Publish adapter, desktop, terminal, or packaged-command releases.',
   notes,
   examples: [
     'pnpm task release adapters',
     'pnpm task release cli --version 0.2.0',
     'pnpm task release desktop --version 0.2.0 --dry-run',
+    'pnpm task release tui --version 0.2.0 --wait',
   ],
   commands: [
     {
@@ -207,6 +208,34 @@ const releaseCommand = {
         workflow: 'desktop-releases.yml',
         prefix: 'desktop-v',
         message: 'Clara Desktop',
+      }),
+    },
+    {
+      name: 'tui',
+      summary: 'Tag and push a terminal-client release; CI builds every platform',
+      usage: '--version <v> [--dry-run] [--wait]',
+      options: [
+        {
+          flags: '--version <v>',
+          description: 'Release version without a leading v (required)',
+        },
+        { flags: '--dry-run', description: 'Print the tag and push commands' },
+        { flags: '--wait', description: 'Watch the release workflow after pushing' },
+      ],
+      examples: [
+        'pnpm task release tui --version 0.2.0',
+        'pnpm task release tui --version 0.2.0 --dry-run',
+        'pnpm task release tui --version 0.2.0 --wait',
+      ],
+      notes: [
+        'Pushes `tui-v<version>`, which triggers `.github/workflows/tui-releases.yml`.',
+        'Publish the terminal release before rebuilding a full registry, which requires the `tui` interface.',
+      ],
+      run: taggedRelease({
+        channel: 'tui',
+        workflow: 'tui-releases.yml',
+        prefix: 'tui-v',
+        message: 'Clara Terminal',
       }),
     },
     {
