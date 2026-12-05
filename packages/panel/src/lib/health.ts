@@ -1,5 +1,6 @@
 import type {
   PanelAgentInfo,
+  PanelHarness,
   PanelHarnessState,
   PanelLocalTransport,
   PanelOrchestrationControl,
@@ -56,7 +57,12 @@ export function hubHealth(agent: PanelAgentInfo): HealthItem {
   }
 }
 
-export function harnessHealth(harness: PanelHarnessState): HealthItem {
+type HarnessHealthInput = Pick<PanelHarness, 'online' | 'notifyWhenOffline' | 'forgottenAt'>
+
+export function harnessHealth(
+  harness: PanelHarnessState,
+  harnesses: readonly HarnessHealthInput[] = []
+): HealthItem {
   const base = { key: 'harness', label: 'Harness', tab: 'harness' } as const
 
   if (harness.paired === 0) {
@@ -70,7 +76,25 @@ export function harnessHealth(harness: PanelHarnessState): HealthItem {
       detail: harness.error || 'Harness access is disabled by an admin setting',
     }
   }
+
+  const active = harnesses.filter((item) => !item.forgottenAt)
+  const expectedOffline = active.filter(
+    (item) => !item.online && item.notifyWhenOffline === false
+  ).length
+  const unexpectedOffline =
+    active.length > 0
+      ? active.filter((item) => !item.online && item.notifyWhenOffline !== false).length
+      : Math.max(0, harness.paired - harness.online)
+
   if (harness.online === 0) {
+    if (expectedOffline > 0 && unexpectedOffline === 0) {
+      return {
+        ...base,
+        tone: 'idle',
+        status: 'Expected offline',
+        detail: `${expectedOffline} paired, offline by choice`,
+      }
+    }
     return {
       ...base,
       tone: 'warn',
@@ -78,14 +102,24 @@ export function harnessHealth(harness: PanelHarnessState): HealthItem {
       detail: harness.error || `${harness.paired} paired, none online`,
     }
   }
+  if (unexpectedOffline > 0) {
+    return {
+      ...base,
+      tone: 'warn',
+      status: `${harness.online} of ${harness.paired} online`,
+      detail: `${unexpectedOffline} offline`,
+    }
+  }
   return {
     ...base,
     tone: 'ok',
     status: `${harness.online} of ${harness.paired} online`,
     detail:
-      harness.online === harness.paired
-        ? 'Every paired harness is online'
-        : 'One or more paired harnesses are offline',
+      expectedOffline > 0
+        ? `${expectedOffline} expected offline`
+        : harness.online === harness.paired
+          ? 'Every paired harness is online'
+          : 'One or more paired harnesses are offline',
   }
 }
 
@@ -228,7 +262,7 @@ export function storageHealth(storage: PanelStorageEntry[]): StorageHealth {
 
 export function buildHealth(snapshot: PanelSnapshot): HealthItem[] {
   return [
-    harnessHealth(snapshot.harness),
+    harnessHealth(snapshot.harness, snapshot.harnesses ?? []),
     localHealth(snapshot.local),
     relayHealth(snapshot.relay),
     pushHealth(snapshot.push),
@@ -242,7 +276,7 @@ export function overviewHealth(snapshot: PanelSnapshot): HealthItem[] {
     hubHealth(snapshot.agent),
     localHealth(snapshot.local),
     relayHealth(snapshot.relay),
-    harnessHealth(snapshot.harness),
+    harnessHealth(snapshot.harness, snapshot.harnesses ?? []),
     pushHealth(snapshot.push),
     orchestrationHealth(snapshot.controls.orchestration),
   ]
