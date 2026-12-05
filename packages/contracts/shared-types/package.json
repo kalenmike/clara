@@ -7,11 +7,30 @@
     ".": "./src/index.ts",
     "./protocol": "./src/protocol.ts"
   },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./protocol": {
+        "types": "./dist/protocol.d.ts",
+        "import": "./dist/protocol.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
+    "clean": "node ../../../tools/build/clean.mjs dist",
+    "build": "tsup",
+    "prepack": "pnpm build",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
   "devDependencies": {
+    "tsup": "^9.0.0",
     "typescript": "~6.0.3",
     "vitest": "^5.0.5"
   }
