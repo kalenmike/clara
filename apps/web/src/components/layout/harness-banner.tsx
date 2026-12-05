@@ -1,84 +1,82 @@
-import { useState } from 'react'
-import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react'
+import { useMemo } from 'react'
+import { Link, useParams } from 'react-router'
+import { AlertTriangle } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
-import { useHarnesses } from '@/features/spaces/use-spaces'
+import { resolveActiveSpace } from '@/features/spaces/active-space'
+import { spaceLocations } from '@/features/projects/project-locations'
+import { useArchivedSpaces, useHarnesses, useSpaces } from '@/features/spaces/use-spaces'
+import { readLastSpace } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
-import { harnessBanners } from './harness-banner-state.ts'
+import { spaceHarnessBanners } from './harness-banner-state.ts'
+
+const FIX_PATH = '/hub#harness'
 
 /**
- * The hub tunnel can be healthy while every harness adapter is missing,
- * offline, or too old for the current contract. Keep the app usable and
- * surface each problem as its own retryable or actionable banner instead of
- * failing the connection screen.
+ * The hub tunnel can be healthy while a harness adapter for the open Space is
+ * missing, offline, or too old for the current contract. Keep the app usable
+ * and surface a short, Space-scoped prompt into the hub panel, which owns the
+ * adapter details and repair actions.
  */
 export function HarnessBanner() {
   const { status } = useClaraConnection()
+  const { spaceId } = useParams<{ spaceId?: string }>()
+  const spacesQuery = useSpaces()
+  const archivedSpacesQuery = useArchivedSpaces()
   const harnessesQuery = useHarnesses()
-  const [retrying, setRetrying] = useState(false)
+  const resolutionSpaces = useMemo(
+    () => [...(spacesQuery.data ?? []), ...(archivedSpacesQuery.data ?? [])],
+    [archivedSpacesQuery.data, spacesQuery.data]
+  )
+  const space = useMemo(
+    () => resolveActiveSpace(resolutionSpaces, spaceId, readLastSpace()),
+    [resolutionSpaces, spaceId]
+  )
 
-  if (status !== 'connected' || !harnessesQuery.isSuccess) return null
-  const banners = harnessBanners(harnessesQuery.data ?? [])
-  if (!banners.offline && !banners.outdated) return null
-
-  const retry = async () => {
-    setRetrying(true)
-    try {
-      await harnessesQuery.refetch()
-    } finally {
-      setRetrying(false)
-    }
+  if (status !== 'connected' || !spacesQuery.isSuccess || !harnessesQuery.isSuccess) {
+    return null
   }
+
+  const banners = spaceHarnessBanners(harnessesQuery.data ?? [], spaceLocations(space ?? null))
+  if (!banners.offline && !banners.outdatedCount) return null
 
   return (
     <>
       {banners.offline ? (
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-100"
-        >
-          <AlertTriangle className="size-4 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <span className="font-medium">Harness unavailable.</span>{' '}
-            <span className="text-amber-800/80 dark:text-amber-100/80">{banners.offline}</span>
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-7"
-            onClick={() => void retry()}
-            disabled={retrying}
-          >
-            {retrying ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <RefreshCw className="size-3.5" />
-            )}
-            Retry
-          </Button>
-        </div>
+        <HarnessNotice
+          title="Harness unavailable."
+          description="Some projects in this space cannot connect."
+        />
       ) : null}
-      {banners.outdated ? (
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-100"
-        >
-          <AlertTriangle className="size-4 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <span className="font-medium">Adapter outdated.</span>{' '}
-            <span className="text-amber-800/80 dark:text-amber-100/80">
-              {banners.outdated.message} Run{' '}
-              {banners.outdated.commands.map((command, index) => (
-                <span key={command}>
-                  {index > 0 ? ', ' : ''}
-                  <code className="rounded bg-amber-500/15 px-1 py-0.5 font-mono">{command}</code>
-                </span>
-              ))}{' '}
-              on the harness host, or update it from the hub panel.
-            </span>
-          </div>
-        </div>
+      {banners.outdatedCount ? (
+        <HarnessNotice
+          title={banners.outdatedCount === 1 ? 'Adapter outdated.' : 'Adapters outdated.'}
+          description={
+            banners.outdatedCount === 1
+              ? 'This space has an incompatible adapter.'
+              : `This space has ${banners.outdatedCount} incompatible adapters.`
+          }
+        />
       ) : null}
     </>
+  )
+}
+
+function HarnessNotice({ title, description }: { title: string; description: string }) {
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-100"
+    >
+      <AlertTriangle className="size-4 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <span className="font-medium">{title}</span>{' '}
+        <span className="text-amber-800/80 dark:text-amber-100/80">{description}</span>
+      </div>
+      <Button asChild variant="outline" size="sm" className="h-7">
+        <Link to={FIX_PATH} aria-label="Fix this in the hub panel">
+          Fix
+        </Link>
+      </Button>
+    </div>
   )
 }

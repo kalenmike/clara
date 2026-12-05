@@ -423,6 +423,12 @@ export class HarnessManager {
     this.store.recordTest(id, ok, error)
   }
 
+  async setNotifyWhenOffline(id: string, enabled: boolean): Promise<void> {
+    if (!this.store.setNotifyWhenOffline(id, enabled)) return
+    this.bump()
+    await this.notify()
+  }
+
   async redactionValues(): Promise<string[]> {
     return this.store.redactionValues()
   }

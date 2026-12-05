@@ -23,6 +23,12 @@ describe('harnessState', () => {
     })
   })
 
+  it('marks an intentionally offline adapter as expected', () => {
+    expect(
+      harnessState({ online: false, credentialConfigured: true, notifyWhenOffline: false }, true)
+    ).toEqual({ key: 'expected', label: 'Expected offline', tone: 'neutral' })
+  })
+
   it('warns when a connection has no credential yet', () => {
     expect(harnessState({ online: false, credentialConfigured: false }, true)).toMatchObject({
       key: 'unpaired',

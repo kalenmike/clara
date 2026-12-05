@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { harnessBanners, type HarnessBannerHarness } from './harness-banner-state.ts'
+import {
+  harnessNeedsAttention,
+  spaceHarnessBanners,
+  type HarnessBannerHarness,
+  type HarnessBannerLocation,
+} from './harness-banner-state.ts'
 
 function harness(overrides: Partial<HarnessBannerHarness> = {}): HarnessBannerHarness {
   return {
+    harnessID: 'harness-a',
     label: 'OpenCode',
     kind: 'opencode',
     online: true,
@@ -10,67 +16,90 @@ function harness(overrides: Partial<HarnessBannerHarness> = {}): HarnessBannerHa
   }
 }
 
-describe('harnessBanners', () => {
-  it('names the empty state instead of an offline list', () => {
-    expect(harnessBanners([])).toEqual({
-      offline: 'No harness is paired yet. Add an adapter in the hub panel.',
-    })
+function location(overrides: Partial<HarnessBannerLocation> = {}): HarnessBannerLocation {
+  return {
+    harnessID: 'harness-a',
+    harnessLabel: 'OpenCode',
+    online: true,
+    ...overrides,
+  }
+}
+
+describe('spaceHarnessBanners', () => {
+  it('shows nothing when the Space has no locations', () => {
+    expect(spaceHarnessBanners([harness({ outdated: true })], [])).toEqual({})
   })
 
-  it('keeps the offline line about reachability', () => {
-    const banners = harnessBanners([
-      harness({
-        online: false,
-        host: { hostname: 'build-box', platform: 'linux', arch: 'x64' },
-        outdated: true,
-        protocolVersion: 1,
-        requiredProtocolVersion: 2,
-      }),
-    ])
-    expect(banners.offline).toBe('Offline: OpenCode · build-box.')
-    expect(banners.offline).not.toContain('protocol')
-    expect(banners.outdated?.message).toBe('OpenCode · build-box reports protocol 1 (needs 2).')
+  it('ignores an outdated harness that is not bound to the Space', () => {
+    expect(
+      spaceHarnessBanners(
+        [
+          harness({ harnessID: 'harness-a', outdated: false }),
+          harness({ harnessID: 'harness-b', label: 'Other', outdated: true }),
+        ],
+        [location()]
+      )
+    ).toEqual({})
   })
 
-  it('does not call a partially offline set unavailable', () => {
-    const banners = harnessBanners([
-      harness({ label: 'Local', online: true }),
-      harness({ label: 'Remote', online: false, host: { hostname: 'nuc' } }),
-    ])
-    expect(banners.offline).toBeUndefined()
-    expect(banners.outdated).toBeUndefined()
+  it('counts outdated harnesses bound to the Space', () => {
+    expect(
+      spaceHarnessBanners(
+        [
+          harness({ harnessID: 'harness-a', outdated: true }),
+          harness({ harnessID: 'harness-b', label: 'Other', outdated: true }),
+          harness({ harnessID: 'harness-c', label: 'Current', outdated: false }),
+        ],
+        [location(), location({ harnessID: 'harness-b' }), location({ harnessID: 'harness-c' })]
+      )
+    ).toEqual({ outdatedCount: 2 })
   })
 
-  it('names the outdated adapter and its upgrade command', () => {
-    const banners = harnessBanners([
-      harness({
-        host: { hostname: 'build-box' },
-        outdated: true,
-        protocolVersion: 1,
-        requiredProtocolVersion: 2,
-      }),
-      harness({
-        label: 'Claude',
-        kind: 'claude',
-        outdated: false,
-        protocolVersion: 2,
-        requiredProtocolVersion: 2,
-      }),
-    ])
-    expect(banners.outdated).toEqual({
-      message: 'OpenCode · build-box reports protocol 1 (needs 2).',
-      commands: ['clara adapter upgrade opencode'],
-    })
+  it('warns when any bound harness is unexpectedly offline', () => {
+    expect(
+      spaceHarnessBanners(
+        [
+          harness({ harnessID: 'harness-a', online: true }),
+          harness({ harnessID: 'harness-b', label: 'Other', online: false }),
+        ],
+        [location(), location({ harnessID: 'harness-b', online: false })]
+      )
+    ).toEqual({ offline: true })
   })
 
-  it('reads an unknown recorded protocol as unknown and dedupes commands', () => {
-    const banners = harnessBanners([
-      harness({ label: 'One', outdated: true, requiredProtocolVersion: 2 }),
-      harness({ label: 'Two', outdated: true, requiredProtocolVersion: 2 }),
-    ])
-    expect(banners.outdated).toEqual({
-      message: 'One reports protocol unknown (needs 2); Two reports protocol unknown (needs 2).',
-      commands: ['clara adapter upgrade opencode'],
-    })
+  it('keeps an expected-offline harness quiet', () => {
+    expect(
+      spaceHarnessBanners(
+        [harness({ online: false, notifyWhenOffline: false })],
+        [location({ online: false })]
+      )
+    ).toEqual({})
+  })
+
+  it('still warns about an offline location with no paired harness record', () => {
+    expect(spaceHarnessBanners([], [location({ online: false })])).toEqual({ offline: true })
+  })
+
+  it('reports both problems without naming adapters', () => {
+    expect(
+      spaceHarnessBanners(
+        [harness({ online: false, outdated: true })],
+        [location({ online: false })]
+      )
+    ).toEqual({ offline: true, outdatedCount: 1 })
+  })
+})
+
+describe('harnessNeedsAttention', () => {
+  it('reacts to outdated or unexpectedly offline harnesses', () => {
+    expect(harnessNeedsAttention([harness({ outdated: true })])).toBe(true)
+    expect(harnessNeedsAttention([harness({ online: false })])).toBe(true)
+    expect(harnessNeedsAttention([harness({ online: true })])).toBe(false)
+  })
+
+  it('ignores an expected-offline harness', () => {
+    expect(harnessNeedsAttention([harness({ online: false, notifyWhenOffline: false })])).toBe(
+      false
+    )
   })
 })

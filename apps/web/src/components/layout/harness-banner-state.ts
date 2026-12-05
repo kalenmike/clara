@@ -1,60 +1,64 @@
-import type { ClaraHarnessConnection } from '@clara/api-contract'
-import { harnessHostSummary } from '@clara/shared-types'
+import type { ClaraHarnessConnection, ClaraProjectLocation } from '@clara/api-contract'
 
 export type HarnessBannerHarness = Pick<
   ClaraHarnessConnection,
-  'label' | 'kind' | 'online' | 'outdated' | 'protocolVersion' | 'requiredProtocolVersion' | 'host'
+  | 'harnessID'
+  | 'label'
+  | 'kind'
+  | 'online'
+  | 'outdated'
+  | 'protocolVersion'
+  | 'requiredProtocolVersion'
+  | 'host'
+  | 'notifyWhenOffline'
+>
+
+export type HarnessBannerLocation = Pick<
+  ClaraProjectLocation,
+  'harnessID' | 'harnessLabel' | 'harnessHost' | 'online'
 >
 
 export type HarnessBanners = {
-  /** Set when no harness is paired, or every paired harness is offline. */
-  offline?: string
-  /** Set when at least one adapter reports an older harness protocol. */
-  outdated?: {
-    message: string
-    commands: string[]
-  }
-}
-
-function describeHarness(harness: HarnessBannerHarness): string {
-  return [harness.label, harnessHostSummary(harness.host)].filter(Boolean).join(' · ')
-}
-
-function protocolSummary(harness: HarnessBannerHarness): string {
-  const reported = harness.protocolVersion ?? 'unknown'
-  return harness.requiredProtocolVersion === undefined
-    ? `protocol ${reported}`
-    : `protocol ${reported} (needs ${harness.requiredProtocolVersion})`
+  /** Set when a harness bound to the Space is offline and still warns. */
+  offline?: true
+  /** Number of adapters bound to the Space that are behind the protocol. */
+  outdatedCount?: number
 }
 
 /**
- * Keep the offline and outdated banners separate: an adapter can be offline
- * because of its transport while its recorded protocol is also too old. The
- * offline line stays about reachability, and the outdated line names the
- * upgrade command the operator has to run on that harness host.
+ * The web shell only names the Space's own problem. Harness and protocol
+ * details stay in the hub panel, where the adapter can be inspected and fixed.
+ * Muted harnesses keep their addressable state but never raise a reachability
+ * warning; protocol warnings still apply.
  */
-export function harnessBanners(harnesses: readonly HarnessBannerHarness[]): HarnessBanners {
-  const offline = harnesses.filter((harness) => !harness.online)
-  const unavailable = harnesses.length === 0 || offline.length === harnesses.length
-  const offlineMessage = unavailable
-    ? harnesses.length === 0
-      ? 'No harness is paired yet. Add an adapter in the hub panel.'
-      : `Offline: ${offline.map(describeHarness).join(', ')}.`
-    : undefined
+export function spaceHarnessBanners(
+  harnesses: readonly HarnessBannerHarness[],
+  locations: readonly HarnessBannerLocation[]
+): HarnessBanners {
+  if (locations.length === 0) return {}
 
-  const outdated = harnesses.filter((harness) => harness.outdated === true)
-  const commands = [...new Set(outdated.map((harness) => `clara adapter upgrade ${harness.kind}`))]
+  const byHarnessID = new Map(harnesses.map((harness) => [harness.harnessID, harness]))
+  const boundHarnessIDs = new Set(locations.map((location) => location.harnessID))
+  const outdatedCount = harnesses.filter(
+    (harness) => boundHarnessIDs.has(harness.harnessID) && harness.outdated === true
+  ).length
+  const offline = locations.some((location) => {
+    if (location.online) return false
+    return byHarnessID.get(location.harnessID)?.notifyWhenOffline !== false
+  })
+
   return {
-    ...(offlineMessage ? { offline: offlineMessage } : {}),
-    ...(outdated.length > 0
-      ? {
-          outdated: {
-            message: `${outdated
-              .map((harness) => `${describeHarness(harness)} reports ${protocolSummary(harness)}`)
-              .join('; ')}.`,
-            commands,
-          },
-        }
-      : {}),
+    ...(offline ? { offline: true as const } : {}),
+    ...(outdatedCount > 0 ? { outdatedCount } : {}),
   }
+}
+
+/** A paired harness needs attention when it is outdated or unexpectedly off. */
+export function harnessNeedsAttention(
+  harnesses: readonly Pick<HarnessBannerHarness, 'online' | 'outdated' | 'notifyWhenOffline'>[]
+): boolean {
+  return harnesses.some(
+    (harness) =>
+      harness.outdated === true || (!harness.online && harness.notifyWhenOffline !== false)
+  )
 }

@@ -57,10 +57,17 @@ session crypto is in [E2EE](e2ee.md). The browser-side client transport is in
   `requiredProtocolVersion`, and `outdated` optional so a newer web client can
   still talk to an older hub. Absence means "not known to be outdated".
 - An older or unknown protocol is shown as **Outdated** in the panel with
-  `protocol <reported or unknown> · needs <required>`, and as an amber banner in
-  the web client. The panel's **Update** action upgrades a connected adapter when
-  its recorded registry source publishes a newer release; otherwise the operator
-  runs `clara adapter upgrade <kind>` on that harness machine.
+  `protocol <reported or unknown> · needs <required>`. The panel also keeps a
+  short count banner visible on every tab. The web client shows a compact
+  **Adapter outdated** prompt only when the open Space binds a project to that
+  harness, and **Fix** opens the panel's Harness view. The panel's **Update**
+  action upgrades a connected adapter when its recorded registry source
+  publishes a newer release; otherwise the operator runs
+  `clara adapter upgrade <kind>` on that harness machine.
+- Offline reachability is separate from protocol compatibility. Each harness
+  carries `notifyWhenOffline` (default true); turning it off marks the row
+  **Expected offline** and suppresses web and panel reachability warnings without
+  suppressing protocol warnings.
 - Upgrade order is hub and CLI first, then every adapter on every machine and
   container. A web-only update against adapters that still report protocol 1 is
   not a supported mix; the banner stays until those adapters are upgraded.
