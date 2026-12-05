@@ -59,11 +59,11 @@ local` or `relay`) with the latest notice below. The breadcrumb row shows the
    store, so background threads keep their state. Derived badges and thread
    lists refresh after durable events and at a bounded stale interval; text
    deltas only update the open transcript.
-5. **The transcript is client-rendered.** User blocks, including answers, use an
-   explicit background and text color; assistant text uses the terminal
-   foreground. Reasoning, tools, shell rows, and plumbing are dim, errors are
-   red, and a question tool keeps its options and answers visible. One blank row
-   separates messages; long content wraps by display width in a fixed viewport.
+5. **The transcript is client-rendered.** User blocks, including answers, use a
+   filled background and text color with padding on all sides; assistant text
+   uses the terminal foreground. Reasoning, tools, shell rows, and plumbing are
+   dim, errors are red, and a question tool keeps its options and answers
+   visible. One blank row separates messages; long content wraps by display width.
 6. **The composer is one focus owner.** While a picker, approval, or question is
    open it owns the keyboard. Otherwise Enter sends, `Ctrl+J` inserts a newline,
    and `Ctrl+C` interrupts a run, clears input, or quits on a second press.

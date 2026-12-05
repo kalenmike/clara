@@ -56,8 +56,9 @@ function format(tool: ClaraThreadMessageAssistantTool): string[] {
   return withoutGaps(formatTranscript(snapshot, { verbosity: 'focus' })).map((line) => line.text)
 }
 
+/** Drop the structural gap and the filled padding rows around user blocks. */
 function withoutGaps(lines: TranscriptLine[]): TranscriptLine[] {
-  return lines.filter((line) => line.text !== '' || line.tone !== 'dim')
+  return lines.filter((line) => !(line.text === '' && (line.tone === 'dim' || line.block)))
 }
 
 describe('question transcript rows', () => {
