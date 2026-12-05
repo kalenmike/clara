@@ -3,6 +3,8 @@ import {
   adapterLogSize,
   adapterVersion,
   describeError,
+  describePairing,
+  describeService,
   enrollAdapter,
   enrollmentFailure,
   foregroundCommand,
@@ -29,7 +31,6 @@ import {
 import { PI_CAPABILITIES } from './capabilities.ts'
 import {
   detectPiInstallation,
-  parseInstallOptions,
   piProcessEnv,
   probePi,
   resolvePiConfigFromOptions,
@@ -43,15 +44,9 @@ const ADAPTER_VERSION = adapterVersion('0.1.0')
 export type InstallResult = {
   actions: string[]
   warnings: string[]
+  summary: string[]
   configPath: string
   foregroundCommand: string
-}
-
-export async function installPiCommand(args: string[]): Promise<InstallResult> {
-  const result = await installPi(parseInstallOptions(args))
-  for (const action of result.actions) console.log(action)
-  for (const warning of result.warnings) console.error(`warn ${warning}`)
-  return result
 }
 
 /** Pair the adapter and install its user service. */
@@ -95,6 +90,10 @@ export async function installPi(options: PiInstallOptions): Promise<InstallResul
     'RPC handshake ready',
   ]
   const warnings: string[] = []
+  const summary = [
+    probe.version ? `Found Pi ${probe.version} at ${installation.binary}` : 'Found Pi',
+    'RPC handshake ready',
+  ]
 
   const identity = loadIdentity()
   // Save the config before enrollment so a lost enrollment response can still
@@ -158,7 +157,15 @@ export async function installPi(options: PiInstallOptions): Promise<InstallResul
         warnings.push(
           'The enrollment response was lost, but the adapter connected with the saved credential.'
         )
-        return { actions, warnings, configPath: adapterConfigPath(), foregroundCommand: commands }
+        const serviceLine = describeService(started)
+        if (serviceLine) summary.push(serviceLine)
+        return {
+          actions,
+          warnings,
+          summary,
+          configPath: adapterConfigPath(),
+          foregroundCommand: commands,
+        }
       }
       throw failure
     }
@@ -174,25 +181,39 @@ export async function installPi(options: PiInstallOptions): Promise<InstallResul
   }
   if (pairing.reused) {
     actions.push(`reuse the existing pairing for ${identity.harnessId}`)
+    summary.push(describePairing(true))
   } else if (connection) {
     actions.push(`pair adapter ${identity.harnessId} as connection ${connection}`)
+    summary.push(describePairing(false))
   }
 
   if (options.noService) {
     actions.push(`run the adapter in the foreground: ${commands}`)
+    summary.push(`Run it in the foreground: ${commands}`)
   } else if (options.dryRun) {
     actions.push(`install user service or start background adapter for ${entry}`)
+    summary.push('Install the background service')
   } else {
     const paths = piPaths()
     const service = installAdapterService({ name: 'pi', label: 'Pi', entry, paths })
     actions.push(...service.actions)
     if (service.warning) warnings.push(service.warning)
+    const serviceLine = describeService(service)
+    if (serviceLine) summary.push(serviceLine)
     if (service.service === 'none' || service.warning) {
       const started = startAdapterProcess({ name: 'pi', label: 'Pi', entry, paths })
       actions.push(...started.actions)
+      const startedLine = describeService(started)
+      if (startedLine) summary.push(startedLine)
     }
   }
-  return { actions, warnings, configPath: adapterConfigPath(), foregroundCommand: commands }
+  return {
+    actions,
+    warnings,
+    summary,
+    configPath: adapterConfigPath(),
+    foregroundCommand: commands,
+  }
 }
 
 export function uninstallPiCommand(args: string[]): void {

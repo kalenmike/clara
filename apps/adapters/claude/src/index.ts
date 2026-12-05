@@ -5,7 +5,12 @@ import { CLAUDE_CAPABILITIES } from './capabilities.ts'
 import { claudePaths, adapterConfigPath, type ClaudeConfig } from './config.ts'
 import { EventBus } from './events.ts'
 import { createAdapterApp } from './handler.ts'
-import { installClaudeCommand, resolveClaudeConfig, uninstallClaudeCommand } from './install.ts'
+import {
+  installClaude,
+  parseInstallOptions,
+  resolveClaudeConfig,
+  uninstallClaudeCommand,
+} from './install.ts'
 import { ClaudeRuntime } from './runtime.ts'
 import { AgentSdkGateway } from './sdk.ts'
 import { SessionService } from './sessions.ts'
@@ -139,12 +144,15 @@ function definition(): AdapterDefinition<Harness> {
       ]
     },
     resolveHarness: async (args) => ({ claude: await resolveClaudeConfig(args) }),
-    install: async (args) => {
+    install: async (args, helpers) => {
       if (args.includes('--help') || args.includes('-h')) {
         console.log(HELP)
         return
       }
-      await installClaudeCommand(args)
+      const result = await installClaude(parseInstallOptions(args))
+      helpers.report?.(result.actions)
+      helpers.warn?.(result.warnings)
+      helpers.summary?.(result.summary)
     },
     uninstall: async (args) => {
       if (args.includes('--help') || args.includes('-h')) {

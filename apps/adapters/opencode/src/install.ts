@@ -6,6 +6,8 @@ import {
   adapterVersion,
   argValue,
   describeError,
+  describePairing,
+  describeService,
   enrollAdapter,
   enrollmentFailure,
   foregroundCommand,
@@ -81,15 +83,9 @@ export type InstallOptions = {
 export type InstallResult = {
   actions: string[]
   warnings: string[]
+  summary: string[]
   configPath: string
   foregroundCommand: string
-}
-
-export async function installOpenCodeCommand(args: string[]): Promise<InstallResult> {
-  const result = await installOpenCode(parseInstallOptions(args))
-  for (const action of result.actions) console.log(action)
-  for (const warning of result.warnings) console.error(`warn ${warning}`)
-  return result
 }
 
 export function parseInstallOptions(args: string[]): InstallOptions {
@@ -157,6 +153,7 @@ async function waitForPolicyPlugin(timeoutMs = 5_000): Promise<PolicyPluginState
 export async function installOpenCode(options: InstallOptions): Promise<InstallResult> {
   const actions: string[] = []
   const warnings: string[] = []
+  const summary: string[] = []
   const url = (
     options.url ??
     process.env.CLARA_ENGINE_URL?.trim() ??
@@ -173,6 +170,7 @@ export async function installOpenCode(options: InstallOptions): Promise<InstallR
   const daemon = await installOpenCodeAdapter(options)
   actions.push(...daemon.actions)
   warnings.push(...daemon.warnings)
+  summary.push(...daemon.summary)
 
   if (!options.noBinding) {
     const mcpEntry =
@@ -188,10 +186,12 @@ export async function installOpenCode(options: InstallOptions): Promise<InstallR
     })
     actions.push(...binding.actions)
     warnings.push(...binding.warnings)
+    summary.push('Installed the Clara plugin and agent')
     if (!options.dryRun) {
       const state = await waitForPolicyPlugin()
       if (state.status === 'active') {
         actions.push('OpenCode loaded the Clara policy plugin')
+        summary.push('OpenCode loaded the Clara policy plugin')
       } else if (state.status === 'failed') {
         warnings.push(`OpenCode failed to load the Clara policy plugin: ${state.error}`)
       } else if (state.status === 'missing') {
@@ -207,6 +207,7 @@ export async function installOpenCode(options: InstallOptions): Promise<InstallR
   return {
     actions,
     warnings,
+    summary,
     configPath: adapterConfigPath(),
     foregroundCommand: daemon.foregroundCommand,
   }
@@ -239,6 +240,11 @@ export async function installOpenCodeAdapter(options: InstallOptions): Promise<I
   const commands = foregroundCommand(entry)
   const actions = [`use OpenCode ${openCode.url}`]
   const warnings: string[] = []
+  const summary = [
+    probe.version
+      ? `Found OpenCode ${probe.version} at ${openCode.url}`
+      : `Found OpenCode at ${openCode.url}`,
+  ]
 
   const config: AdapterConfig = {
     ...identity,
@@ -309,7 +315,15 @@ export async function installOpenCodeAdapter(options: InstallOptions): Promise<I
         warnings.push(
           'The enrollment response was lost, but the adapter connected with the saved credential.'
         )
-        return { actions, warnings, configPath: adapterConfigPath(), foregroundCommand: commands }
+        const serviceLine = describeService(started)
+        if (serviceLine) summary.push(serviceLine)
+        return {
+          actions,
+          warnings,
+          summary,
+          configPath: adapterConfigPath(),
+          foregroundCommand: commands,
+        }
       }
       throw failure
     }
@@ -326,14 +340,18 @@ export async function installOpenCodeAdapter(options: InstallOptions): Promise<I
   }
   if (pairing.reused) {
     actions.push(`reuse the existing pairing for ${identity.harnessId}`)
+    summary.push(describePairing(true))
   } else if (connection) {
     actions.push(`pair adapter ${identity.harnessId} as connection ${connection}`)
+    summary.push(describePairing(false))
   }
 
   if (options.noService) {
     actions.push(`run the adapter in the foreground: ${commands}`)
+    summary.push(`Run it in the foreground: ${commands}`)
   } else if (options.dryRun) {
     actions.push(`install user service or start background adapter for ${entry}`)
+    summary.push('Install the background service')
   } else {
     const paths = openCodePaths()
     const service = installAdapterService({
@@ -344,6 +362,8 @@ export async function installOpenCodeAdapter(options: InstallOptions): Promise<I
     })
     actions.push(...service.actions)
     if (service.warning) warnings.push(service.warning)
+    const serviceLine = describeService(service)
+    if (serviceLine) summary.push(serviceLine)
     if (service.service === 'none' || service.warning) {
       const started = startAdapterProcess({
         name: 'opencode',
@@ -352,9 +372,17 @@ export async function installOpenCodeAdapter(options: InstallOptions): Promise<I
         paths,
       })
       actions.push(...started.actions)
+      const startedLine = describeService(started)
+      if (startedLine) summary.push(startedLine)
     }
   }
-  return { actions, warnings, configPath: adapterConfigPath(), foregroundCommand: commands }
+  return {
+    actions,
+    warnings,
+    summary,
+    configPath: adapterConfigPath(),
+    foregroundCommand: commands,
+  }
 }
 
 export async function resolveOpenCodeConfig(args: string[]): Promise<OpenCodeConfig> {
