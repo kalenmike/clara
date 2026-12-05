@@ -306,12 +306,12 @@ function AssistantMessage({
       }
       timestamp={message.time.created}
       meta={inlineUsage ? '' : usage}
-      collapsed={collapsed && !(verbosity.focus && assistantHasFailed(message))}
+      collapsed={collapsed && !assistantHasFailed(message)}
       preview={assistantPreview(message, verbosity)}
       actions={actions}
       onToggle={onToggle}
     >
-      {verbosity.focus && message.error && (
+      {message.error && (
         <Alert variant="destructive" className="mb-3">
           <CircleAlert className="size-4" />
           <AlertTitle>
@@ -343,7 +343,7 @@ function AssistantMessage({
         <div className={cn('space-y-2', streaming && 'min-h-4')}>
           {message.content.map((part, index) => {
             if (part.type === 'text') {
-              if (!verbosity.focus || !part.text.trim()) return null
+              if (!part.text.trim()) return null
               return (
                 <Markdown key={`text-${index}`} partIndex={textPartIndex(message, index)}>
                   {part.text}
@@ -402,7 +402,6 @@ function assistantPreview(message: ClaraThreadMessageAssistant, verbosity: Verbo
   let reasoning = ''
   for (const part of message.content) {
     if (part.type === 'text') {
-      if (!verbosity.focus) continue
       const text = firstLine(part.text)
       if (text) return text
     } else if (part.type === 'tool') {
@@ -412,7 +411,7 @@ function assistantPreview(message: ClaraThreadMessageAssistant, verbosity: Verbo
     }
   }
   if (reasoning) return reasoning
-  if (verbosity.focus && message.error) return firstLine(message.error.message)
+  if (message.error) return firstLine(message.error.message)
   return ''
 }
 
