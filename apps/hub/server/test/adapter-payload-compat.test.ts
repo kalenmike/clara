@@ -85,6 +85,26 @@ describe('normalizeHarnessThread', () => {
     expect(normalized).not.toHaveProperty('projectID')
   })
 
+  it('renames a legacy fork session id to a thread id', () => {
+    const boundary = { type: 'before', messageID: 'msg_1' }
+    const normalized = normalizeHarnessThread({
+      ...oldThread(),
+      fork: { sessionID: 'ses_parent', boundary },
+    }) as PayloadRecord
+
+    expect(normalized.fork).toEqual({ threadID: 'ses_parent', boundary })
+  })
+
+  it('keeps a fork threadID and drops the legacy session id', () => {
+    const boundary = { type: 'through', messageID: 'msg_2' }
+    const normalized = normalizeHarnessThread({
+      ...oldThread(),
+      fork: { threadID: 'ses_new', sessionID: 'ses_old', boundary },
+    }) as PayloadRecord
+
+    expect(normalized.fork).toEqual({ threadID: 'ses_new', boundary })
+  })
+
   it('preserves unknown fields', () => {
     const normalized = normalizeHarnessThread({
       ...oldThread(),
@@ -147,6 +167,16 @@ describe('strict DTO parsers accept protocol 1 payloads', () => {
     expect(parsed.data[0]?.harnessProjectID).toBe('hp_old')
     expect(parsed.data[0]).not.toHaveProperty('projectID')
     expect(parsed.data[0]?.location).toEqual({ directory: '/workspace/repo' })
+  })
+
+  it('parses a legacy thread list with a fork', () => {
+    const boundary = { type: 'before', messageID: 'msg_1' }
+    const parsed = parseClaraThreads({
+      data: [{ ...oldThread(), fork: { sessionID: 'ses_parent', boundary } }],
+      cursor: { previous: null, next: null },
+    })
+
+    expect(parsed.data[0]?.fork).toEqual({ threadID: 'ses_parent', boundary })
   })
 
   it('parses a legacy location', () => {

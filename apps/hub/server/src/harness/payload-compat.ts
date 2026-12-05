@@ -3,10 +3,11 @@
  *
  * The spaces release renamed the adapter's location and thread fields:
  * `location.project` became `location.harnessProject`, a thread's `projectID`
- * became `harnessProjectID`, and the old `location.workspaceID` is gone. A
- * protocol 1 adapter still sends the old shape, so the hub normalizes it at the
- * boundary before the strict Clara DTOs run. Every helper is pure and returns a
- * shallow copy; the caller's value is never mutated.
+ * became `harnessProjectID`, and the old `location.workspaceID` is gone. The
+ * thread release renamed a fork's `sessionID` to `threadID`. An older adapter
+ * still sends the old shape, so the hub normalizes it at the boundary before the
+ * strict Clara DTOs run. Every helper is pure and returns a shallow copy; the
+ * caller's value is never mutated.
  */
 
 type PayloadRecord = Record<string, unknown>
@@ -35,6 +36,15 @@ export function normalizeHarnessThread(value: unknown): unknown {
     const location: PayloadRecord = { ...next.location }
     delete location.workspaceID
     next.location = location
+  }
+
+  if (isRecord(next.fork)) {
+    const fork: PayloadRecord = { ...next.fork }
+    if (fork.threadID === undefined && typeof fork.sessionID === 'string') {
+      fork.threadID = fork.sessionID
+    }
+    if (fork.threadID !== undefined) delete fork.sessionID
+    next.fork = fork
   }
 
   return next

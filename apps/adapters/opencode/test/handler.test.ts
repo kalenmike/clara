@@ -220,6 +220,31 @@ describe('adapter handler', () => {
     expect(requests[0]?.url.searchParams.get('archived')).toBe('true')
   })
 
+  it('maps a fork session id to a Clara thread id', async () => {
+    const forked = {
+      ...SESSION,
+      id: 's2',
+      parentID: 's1',
+      fork: {
+        sessionID: 's1',
+        boundary: { type: 'before' as const, messageID: 'm1' },
+      },
+    }
+    const { fetch } = createFakeFetch(() => jsonResponse({ data: [forked], cursor: {} }))
+    const app = createApp(fetch)
+
+    const response = await app.request('/harness/v1/threads')
+
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as {
+      data: Array<{ fork?: Record<string, unknown> }>
+    }
+    expect(body.data[0]?.fork).toEqual({
+      threadID: 's1',
+      boundary: { type: 'before', messageID: 'm1' },
+    })
+  })
+
   it('uses the harness default model when a new thread has none', async () => {
     const defaultModel = {
       id: 'opencode/gpt-5',
