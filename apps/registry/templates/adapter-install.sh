@@ -83,12 +83,12 @@ case "$os" in
     ;;
 esac
 
-say "Downloading Clara $LABEL adapter $VERSION ($platform)"
-
 case "$platform" in
 __ARTIFACT_CASES__
   *) fail "Clara has no $KIND build for $platform." ;;
 esac
+
+say "Downloading Clara $LABEL adapter $VERSION ($platform)"
 
 root="${CLARA_ADAPTER_DATA_DIR:-${CLARA_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/clara}/adapters/$KIND}/$VERSION"
 tmp=$(mktemp 2>/dev/null || echo "${TMPDIR:-/tmp}/clara-adapter-$$.tar.gz")
