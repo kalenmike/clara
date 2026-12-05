@@ -1,5 +1,10 @@
-import { REGISTRY_VERSION_PATTERN, type RegistryArtifact } from '@clara/registry'
-import { ADAPTER_TARGETS, CLI_PLATFORMS, versionFromTag } from './releases.ts'
+import { REGISTRY_VERSION_PATTERN, compareVersions, type RegistryArtifact } from '@clara/registry'
+import {
+  ADAPTER_TARGETS,
+  CLI_PLATFORMS,
+  versionFromAdapterTag,
+  versionFromTag,
+} from './releases.ts'
 import type {
   AdapterKind,
   AdapterRelease,
@@ -83,18 +88,45 @@ export function adapterReleaseFrom(
   const version = releaseVersion(release, 'adapter')
   const adapters: Partial<Record<AdapterKind, ArtifactMap>> = {}
   for (const kind of kinds) {
-    const artifacts: ArtifactMap = {}
-    for (const target of ADAPTER_TARGETS) {
-      const name = `clara-adapter-${kind}-v${version}-${target}.tar.gz`
-      const asset = release.assets.find((entry) => entry.name === name)
-      if (!asset) {
-        throw new Error(`Adapter release ${release.tag} has no asset ${name}.`)
-      }
-      artifacts[target] = artifactFor(asset, release.tag)
-    }
-    adapters[kind] = artifacts
+    adapters[kind] = adapterArtifacts(release, kind, version)
   }
   return { version, tag: release.tag, ...publishedAt(release), adapters }
+}
+
+/** Build one kind's release from a per-kind `adapter-<kind>-v*` tag. */
+export function adapterReleaseFromKind(release: Release, kind: AdapterKind): AdapterRelease {
+  const version = adapterVersionFromKind(release, kind)
+  const adapters: Partial<Record<AdapterKind, ArtifactMap>> = {}
+  adapters[kind] = adapterArtifacts(release, kind, version)
+  return { version, tag: release.tag, ...publishedAt(release), adapters }
+}
+
+/**
+ * Split a legacy `adapters-v*` bundle into one release per kind so each kind's
+ * history can absorb the versions it shipped before independent releases.
+ */
+export function adapterReleasesFromLegacy(
+  release: Release,
+  kinds: readonly AdapterKind[]
+): AdapterRelease[] {
+  const version = releaseVersion(release, 'adapter')
+  return kinds.map((kind) => {
+    const adapters: Partial<Record<AdapterKind, ArtifactMap>> = {}
+    adapters[kind] = adapterArtifacts(release, kind, version)
+    return { version, tag: release.tag, ...publishedAt(release), adapters }
+  })
+}
+
+/**
+ * The newest stable release, newest first by semantic version. Prereleases are
+ * ignored unless every release is a prerelease.
+ */
+export function latestStableRelease<T extends { version: string }>(
+  releases: readonly T[]
+): T | undefined {
+  const stable = releases.filter((release) => !release.version.includes('-'))
+  const candidates = stable.length > 0 ? stable : releases
+  return [...candidates].sort((left, right) => compareVersions(right.version, left.version))[0]
 }
 
 export function requiredDesktopTargets(): string[] {
@@ -103,6 +135,27 @@ export function requiredDesktopTargets(): string[] {
 
 export function optionalDesktopTargets(): string[] {
   return DESKTOP_SPECS.filter((spec) => !spec.required).map((spec) => spec.target)
+}
+
+function adapterVersionFromKind(release: Release, kind: AdapterKind): string {
+  const version = versionFromAdapterTag(kind, release.tag)
+  if (!version || !REGISTRY_VERSION_PATTERN.test(version)) {
+    throw new Error(`Cannot derive a ${kind} adapter version from ${release.tag}.`)
+  }
+  return version
+}
+
+function adapterArtifacts(release: Release, kind: AdapterKind, version: string): ArtifactMap {
+  const artifacts: ArtifactMap = {}
+  for (const target of ADAPTER_TARGETS) {
+    const name = `clara-adapter-${kind}-v${version}-${target}.tar.gz`
+    const asset = release.assets.find((entry) => entry.name === name)
+    if (!asset) {
+      throw new Error(`Adapter release ${release.tag} has no asset ${name}.`)
+    }
+    artifacts[target] = artifactFor(asset, release.tag)
+  }
+  return artifacts
 }
 
 function findFirst(release: Release, names: readonly string[]): ReleaseAsset | undefined {

@@ -39,7 +39,7 @@ import { detectClaudeInstallation, readClaudeAuth, readClaudeVersion } from './d
 import { AgentSdkGateway } from './sdk.ts'
 import { claudeAdapterDaemonEntry } from './package-paths.ts'
 
-const ADAPTER_VERSION = adapterVersion('0.1.0')
+const ADAPTER_VERSION = adapterVersion(process.env.CLARA_BUILD_ADAPTER_VERSION ?? '0.0.0')
 const PERMISSION_MODES: ClaudePermissionMode[] = [
   'default',
   'acceptEdits',

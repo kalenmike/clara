@@ -1,54 +1,12 @@
 name: registry-releases
 
-# Build the canonical signed registry from published releases and deploy it to
-# Cloudflare Pages. This workflow is serialized because the master index and
-# installer projection always describe one consistent set of releases.
+# Build the canonical signed registry from every published release and deploy
+# it to Cloudflare Pages. This workflow is serialized because the master index
+# and installer projection always describe one consistent set of releases.
 
 on:
   workflow_dispatch:
-    inputs:
-      cli_tag:
-        description: 'Command release tag or latest'
-        required: false
-        type: string
-        default: latest
-      desktop_tag:
-        description: 'Desktop release tag or latest'
-        required: false
-        type: string
-        default: latest
-      tui_tag:
-        description: 'Terminal release tag or latest'
-        required: false
-        type: string
-        default: latest
-      adapter_tag:
-        description: 'Adapter release tag or latest'
-        required: false
-        type: string
-        default: latest
   workflow_call:
-    inputs:
-      cli_tag:
-        description: 'Command release tag or latest'
-        required: false
-        type: string
-        default: latest
-      desktop_tag:
-        description: 'Desktop release tag or latest'
-        required: false
-        type: string
-        default: latest
-      tui_tag:
-        description: 'Terminal release tag or latest'
-        required: false
-        type: string
-        default: latest
-      adapter_tag:
-        description: 'Adapter release tag or latest'
-        required: false
-        type: string
-        default: latest
     secrets:
       CLARA_RELEASE_SIGNING_KEY:
         required: true
@@ -89,10 +47,6 @@ jobs:
         run: >-
           pnpm --filter @clara/registry-site exec tsx src/cli.ts build
           --repo "${{ github.repository }}"
-          --cli-tag "${{ inputs.cli_tag }}"
-          --desktop-tag "${{ inputs.desktop_tag }}"
-          --tui-tag "${{ inputs.tui_tag }}"
-          --adapter-tag "${{ inputs.adapter_tag }}"
 
       - name: Check the registry
         run: pnpm --filter @clara/registry-site check
@@ -117,10 +71,7 @@ jobs:
           {
             echo "## Clara registry"
             echo ""
-            echo "- Command: \`${{ inputs.cli_tag }}\`"
-            echo "- Desktop: \`${{ inputs.desktop_tag }}\`"
-            echo "- Terminal: \`${{ inputs.tui_tag }}\`"
-            echo "- Adapters: \`${{ inputs.adapter_tag }}\`"
+            echo "Published every released command, desktop, terminal, and adapter version."
             echo "- Source base: https://registry.clara.kalenmichael.com/v1"
             echo "- Deployed: https://registry.clara.kalenmichael.com/"
           } >> "$GITHUB_STEP_SUMMARY"

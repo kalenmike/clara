@@ -15,7 +15,7 @@ for the CLI, hub, and web client.
 
 ```bash
 pnpm --filter @clara/registry-site build          # deterministic fixture, no network
-pnpm build:registry                               # latest published GitHub releases
+pnpm build:registry                               # every published GitHub release
 pnpm check:registry                               # validate dist
 pnpm --filter @clara/registry-site test
 pnpm task deploy registry                         # wrangler pages deploy dist
@@ -25,8 +25,18 @@ pnpm task deploy registry                         # wrangler pages deploy dist
 signing key. It still produces a fully signed tree with an ephemeral Ed25519
 key. Never deploy that output.
 
-`build:release` reads the latest (`latest`) or pinned command, desktop, terminal,
-and adapter tags:
+`build:release` discovers every published command, desktop, terminal, and
+per-kind adapter release. Legacy `adapters-v*` bundles are merged into each
+adapter kind, every version is published, and `latest` points at the newest
+stable semver:
+
+```bash
+CLARA_RELEASE_SIGNING_KEY="$(cat release-key.pem)" \
+  pnpm --filter @clara/registry-site build:release
+```
+
+For backfills or tests, each channel accepts an optional single-tag override;
+the other channels still discover their full history:
 
 ```bash
 CLARA_RELEASE_SIGNING_KEY="$(cat release-key.pem)" \
@@ -37,8 +47,10 @@ CLARA_RELEASE_SIGNING_KEY="$(cat release-key.pem)" \
   --adapter-tag adapters-v0.1.0
 ```
 
-A full registry requires the terminal release, so publish `tui-v*` before
-rebuilding it.
+`--adapter-tag` pins one legacy bundle and applies it to every adapter kind.
+Without overrides the CLI discovers `adapter-<kind>-v*` releases plus any legacy
+`adapters-v*` bundles. A full registry requires at least one terminal release,
+so publish `tui-v*` before rebuilding it.
 
 The generator reads asset names, sizes, and GitHub SHA-256 digests without
 downloading archives. A required asset without a digest fails the build. Set
@@ -54,7 +66,7 @@ wrangler pages deploy dist --project-name clara-registry
 
 ```text
 dist/
-  index.html                              static package index, no JavaScript
+  index.html                              static package index with every version, no JavaScript
   _headers
   _redirects
   v1/
