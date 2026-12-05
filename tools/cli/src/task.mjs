@@ -7,11 +7,18 @@
 //   pnpm task checkout rebuild status --json
 //   pnpm task checkout mcp status
 //   pnpm task checkout lab check --json
+//   pnpm task deploy web
+//   pnpm task release cli --version 0.2.0
+//   pnpm task desktop package
+//   pnpm task cli reinstall
+//   pnpm task hub headless
+//   pnpm task icons
 //
 // All new work happens in a worktree under ../clara-worktrees. `close` refuses
 // dirty trees, runs the checks and build, merges into the primary HEAD, and
 // removes the worktree and branch. The checkout commands replace the retired
-// `clara-dev` command for maintenance the installed `clara` cannot do.
+// `clara-dev` command for maintenance the installed `clara` cannot do, and the
+// other groups own deploy, release, and artifact workflows.
 
 import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -19,6 +26,13 @@ import { parseArgs } from 'node:util'
 import { runLabCheck } from './lib/dev-services.mjs'
 import { rebuildCommand } from './lib/rebuild/command.mjs'
 import { fail, main, renderHelp, root, runNode, runPnpm } from './lib/router.mjs'
+import { cliCommand } from './task/cli.mjs'
+import { deployCommand } from './task/deploy.mjs'
+import { desktopCommand } from './task/desktop.mjs'
+import { hubCommand } from './task/hub.mjs'
+import { iconsCommand } from './task/icons.mjs'
+import { releaseCommand } from './task/release.mjs'
+import { standardScriptSections } from './task/scripts.mjs'
 import {
   branchExists,
   commitCount,
@@ -339,18 +353,25 @@ const checkout = {
 const task = {
   name: 'task',
   bin: 'pnpm task',
-  summary: 'Repository task lifecycle and checkout maintenance',
+  summary: 'Repository tasks: worktrees, releases, artifacts, and checkout maintenance.',
+  notes: [
+    'These are checkout workflows. The packaged `clara` command owns the installed stack.',
+    'Run `pnpm task <group> <command> --help` for options and reminders.',
+  ],
+  sections: standardScriptSections(),
   examples: [
     'pnpm task session start my-change',
-    'pnpm task session list',
-    'pnpm task session close my-change',
-    'pnpm task checkout rebuild status',
-    'pnpm task checkout mcp status',
-    'pnpm task checkout lab check --json',
+    'pnpm task deploy web',
+    'pnpm task release cli --version 0.2.0',
+    'pnpm task desktop reinstall --dry-run',
+    'pnpm task cli reinstall',
+    'pnpm task hub headless',
+    'pnpm task icons',
   ],
   commands: [
     {
       name: 'session',
+      group: 'Worktrees',
       summary: 'Manage task worktrees',
       commands: [
         {
@@ -386,6 +407,12 @@ const task = {
       ],
     },
     checkout,
+    deployCommand,
+    releaseCommand,
+    desktopCommand,
+    cliCommand,
+    hubCommand,
+    iconsCommand,
   ],
 }
 

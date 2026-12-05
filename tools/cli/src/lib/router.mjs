@@ -90,6 +90,29 @@ function renderRows(lines, label, rows) {
   for (const row of rows) lines.push(`  ${row.name.padEnd(width)}  ${row.description}`)
 }
 
+/** Render a `Remember:` block, or return an empty list when there are no notes. */
+export function rememberLines(notes) {
+  if (!notes?.length) return []
+  const lines = ['Remember:']
+  for (const note of notes) lines.push(`  - ${note}`)
+  return lines
+}
+
+/** Collect notes from the resolved command and its groups (not the root dashboard). */
+export function collectNotes(tree, path = []) {
+  const notes = []
+  let node = tree
+
+  for (const token of path) {
+    const child = node.commands?.find((command) => command.name === token)
+    if (!child) break
+    node = child
+    if (node.notes?.length) notes.push(...node.notes)
+  }
+
+  return notes
+}
+
 /**
  * Render help for a command node. Kept pure so it is easy to test.
  *
@@ -154,6 +177,9 @@ export function renderHelp(tree, path = []) {
     for (const example of node.examples) lines.push(`  ${example}`)
   }
 
+  const notes = rememberLines(node.notes)
+  if (notes.length > 0) lines.push('', ...notes)
+
   return lines.join('\n')
 }
 
@@ -211,6 +237,13 @@ export async function main(tree, argv = process.argv.slice(2)) {
     }
 
     const code = await node.run(args, { path, tree })
+    if ((code ?? 0) === 0) {
+      const notes = rememberLines(collectNotes(tree, path))
+      if (notes.length > 0) {
+        console.log('')
+        console.log(notes.join('\n'))
+      }
+    }
     process.exitCode = code ?? 0
   } catch (error) {
     if (error instanceof CliError) {

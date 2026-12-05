@@ -1,7 +1,12 @@
 {
   "workspaces": {
     "tools/cli": {
-      "entry": ["src/commands/*.mjs", "test/*.test.mjs"],
+      "entry": [
+        "src/commands/*.mjs",
+        "test/*.test.mjs",
+        "../adapters/release.mjs",
+        "../build/icons.mjs"
+      ],
       "project": ["src/**/*.mjs", "test/**/*.mjs"]
     },
     "apps/web": {
