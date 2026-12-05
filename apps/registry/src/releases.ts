@@ -9,6 +9,7 @@ import type { Release, ReleaseAsset } from './types.ts'
 
 export const ADAPTER_TAG_PREFIX = 'adapters-v'
 export const DESKTOP_TAG_PREFIX = 'desktop-v'
+export const TUI_TAG_PREFIX = 'tui-v'
 
 export const CLI_PLATFORMS = [
   'linux-x64',
@@ -42,7 +43,7 @@ export type GitHubOptions = {
 }
 
 export function versionFromTag(tag: string): string | undefined {
-  const match = /^(?:adapters-|desktop-)?v(.+)$/.exec(tag)
+  const match = /^(?:adapters-|desktop-|tui-)?v(.+)$/.exec(tag)
   return match?.[1]
 }
 

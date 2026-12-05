@@ -27,6 +27,10 @@
     "apps/cli": {
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
+    "apps/tui": {
+      "entry": ["scripts/*.mjs"],
+      "project": ["src/**/*.{ts,tsx}", "scripts/**/*.mjs"]
+    },
     "packages/panel": {
       "project": ["src/**/*.{ts,tsx,css}"]
     },

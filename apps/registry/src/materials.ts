@@ -8,6 +8,7 @@ import type {
   DesktopRelease,
   Release,
   ReleaseAsset,
+  TuiRelease,
 } from './types.ts'
 
 const DESKTOP_SPECS = [
@@ -57,6 +58,20 @@ export function desktopReleaseFrom(release: Release): DesktopRelease {
       continue
     }
     artifacts[spec.target] = artifactFor(asset, release.tag)
+  }
+  return { version, tag: release.tag, ...publishedAt(release), artifacts }
+}
+
+export function tuiReleaseFrom(release: Release): TuiRelease {
+  const version = releaseVersion(release, 'terminal')
+  const artifacts: ArtifactMap = {}
+  for (const target of CLI_PLATFORMS) {
+    const name = `clara-tui-${target}${target.startsWith('win32-') ? '.exe' : ''}`
+    const asset = release.assets.find((entry) => entry.name === name)
+    if (!asset) {
+      throw new Error(`Terminal release ${release.tag} has no asset ${name}.`)
+    }
+    artifacts[target] = artifactFor(asset, release.tag)
   }
   return { version, tag: release.tag, ...publishedAt(release), artifacts }
 }
