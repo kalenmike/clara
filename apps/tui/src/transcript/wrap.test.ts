@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { displayWidth, truncate, wrapLine, wrapLines } from './wrap.ts'
+import type { TranscriptLine } from '../types.ts'
+import { displayWidth, truncate, wrapLine, wrapLines, wrapTranscriptLines } from './wrap.ts'
 
 describe('displayWidth', () => {
   it('counts ASCII as one column each', () => {
@@ -74,5 +75,27 @@ describe('wrapLine', () => {
 describe('wrapLines', () => {
   it('flattens wrapped lines in order', () => {
     expect(wrapLines(['hello world', '', 'ok'], 5)).toEqual(['hello', 'world', '', 'ok'])
+  })
+})
+
+describe('wrapTranscriptLines', () => {
+  it('wraps text and keeps every row style', () => {
+    const lines: TranscriptLine[] = [
+      { text: 'hello world', tone: 'user', block: true },
+      { text: 'ok', tone: 'assistant', bold: true },
+    ]
+
+    expect(wrapTranscriptLines(lines, 5)).toEqual([
+      { text: 'hello', tone: 'user', block: true },
+      { text: 'world', tone: 'user', block: true },
+      { text: 'ok', tone: 'assistant', bold: true },
+    ])
+  })
+
+  it('treats a non-positive width as one column', () => {
+    expect(wrapTranscriptLines([{ text: 'ab', tone: 'dim' }], 0)).toEqual([
+      { text: 'a', tone: 'dim' },
+      { text: 'b', tone: 'dim' },
+    ])
   })
 })
