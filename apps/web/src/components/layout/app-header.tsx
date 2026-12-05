@@ -32,6 +32,9 @@ export function AppHeader({
     : undefined
   const hideMobileBrand = isThreadPath(pathname)
   const hideMobileHealth = isChatPath(pathname)
+  // Continue the sidebar's right border up through the header so the thread
+  // title reads as part of that column instead of floating on its own.
+  const showSidebarDivider = hasSidebar && isThreadPath(pathname)
 
   return (
     <header
@@ -42,7 +45,8 @@ export function AppHeader({
         <div
           className={cn(
             'flex min-w-0 items-center gap-2 pr-2',
-            hasSidebar && 'md:w-[var(--sidebar-width)] md:shrink-0 md:px-4 md:pr-4'
+            hasSidebar && 'md:w-[var(--sidebar-width)] md:shrink-0 md:px-4 md:pr-4',
+            showSidebarDivider && 'md:self-stretch md:border-r'
           )}
         >
           {onOpenNav && (
