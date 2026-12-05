@@ -36,7 +36,7 @@ const outfile = resolve(
   arg('--outfile') ?? join('dist', 'bun', `clara-server${executable}`)
 )
 
-run('pnpm', ['--filter', '@clara/hub-panel', 'build'], repoRoot)
+runPnpm(['--filter', '@clara/hub-panel', 'build'], repoRoot)
 if (!existsSync(join(panelDist, 'index.html'))) {
   fail('The panel build did not produce index.html.')
 }
@@ -153,10 +153,20 @@ function writeGenerated(sources) {
   console.log(`Generated ${generated} (${buildId})`)
 }
 
-function run(command, args, cwd) {
-  const result = spawnSync(command, args, { cwd, stdio: 'inherit', env: process.env })
+function run(command, args, cwd, options = {}) {
+  const result = spawnSync(command, args, {
+    cwd,
+    stdio: 'inherit',
+    env: process.env,
+    ...options,
+  })
   if (result.error) fail(`${command} could not run: ${result.error.message}`)
   if (result.status !== 0) process.exit(result.status ?? 1)
+}
+
+/** Windows cannot spawn the pnpm .cmd shim without a shell. */
+function runPnpm(args, cwd) {
+  run('pnpm', args, cwd, { shell: process.platform === 'win32' })
 }
 
 function fail(message) {

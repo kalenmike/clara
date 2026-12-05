@@ -8,11 +8,10 @@
 // Without --version the workflow uses its standard version:
 //   <package version>-dev+<short commit>
 //
-// The workflow uploads adapter archives to a `adapters-v*` GitHub release and
-// then calls `.github/workflows/registry-releases.yml` with the exact tag. This
-// script waits for the release, verifies it, and points at the registry run.
-// Pass --registry to dispatch an explicit registry rebuild as well (useful to
-// retry a failed registry deployment after the release has already finished).
+// The workflow uploads adapter archives to a `adapters-v*` GitHub release.
+// This script waits for the release and verifies it. Pass --registry to
+// dispatch `.github/workflows/registry-releases.yml` explicitly; releases no
+// longer trigger the registry workflow automatically.
 
 import { spawnSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
@@ -119,7 +118,7 @@ if (finished.headSha !== sha) {
 
 if (dryRun) {
   console.log('')
-  console.log('Dry run: no release or registry deployment was published.')
+  console.log('Dry run: no release was published.')
   process.exit(0)
 }
 
@@ -176,11 +175,11 @@ if (deployRegistry) {
   console.log('Registry rebuilt and deployed.')
 } else {
   console.log('')
-  console.log(
-    `The adapter-releases workflow calls ${registryWorkflow} with adapter_tag=${anticipatedTag}.`
-  )
-  console.log('Follow the registry deployment with:')
-  console.log(`  gh run list --repo ${repo} --workflow ${registryWorkflow} --limit 1`)
+  console.log('The release publishes artifacts only; the registry was not rebuilt.')
+  console.log('Build and deploy it locally with `pnpm build:registry`,')
+  console.log('`pnpm check:registry`, and `pnpm task deploy registry`, or pass --registry')
+  console.log('to dispatch the registry workflow.')
+  console.log(`Registry adapter tag: ${anticipatedTag}`)
 }
 
 function requireGh() {

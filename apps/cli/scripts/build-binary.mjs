@@ -112,12 +112,12 @@ run(
 console.log(`Clara binary: ${outfile}`)
 
 function buildPanel() {
-  run('pnpm', ['--filter', '@clara/hub-panel', 'build'], repoRoot)
+  runPnpm(['--filter', '@clara/hub-panel', 'build'], repoRoot)
   requireIndex(panelDist, 'hub panel', 'pnpm --filter @clara/hub-panel build')
 }
 
 function buildWeb(version) {
-  run('pnpm', ['--filter', '@clara/web', 'build'], repoRoot, {
+  runPnpm(['--filter', '@clara/web', 'build'], repoRoot, {
     ...process.env,
     CLARA_VERSION: version,
   })
@@ -220,10 +220,15 @@ function git(args) {
   return result.status === 0 ? result.stdout.trim() : ''
 }
 
-function run(command, args, cwd, env = process.env) {
-  const result = spawnSync(command, args, { cwd, stdio: 'inherit', env })
+function run(command, args, cwd, env = process.env, options = {}) {
+  const result = spawnSync(command, args, { cwd, stdio: 'inherit', env, ...options })
   if (result.error) fail(`${command} could not run: ${result.error.message}`)
   if (result.status !== 0) process.exit(result.status ?? 1)
+}
+
+/** Windows cannot spawn the pnpm .cmd shim without a shell. */
+function runPnpm(args, cwd, env = process.env) {
+  run('pnpm', args, cwd, env, { shell: process.platform === 'win32' })
 }
 
 function fail(message) {
