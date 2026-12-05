@@ -136,8 +136,10 @@ replaced.
 
 Update the hub and CLI first, then run `clara adapter upgrade <kind>` for every
 adapter on every machine and container. The panel row shows an **Outdated** badge
-with `protocol 1 · needs 2` (or `protocol unknown · needs 2`), and the web client
-shows an amber banner until that adapter reconnects with the current protocol.
+with `protocol 1 · needs 2` (or `protocol unknown · needs 2`) and a count banner
+stays visible across panel tabs. The web client shows a short banner with **Fix**
+only while the open Space uses that adapter; it clears after the adapter
+reconnects with the current protocol.
 
 - Use **Update** on the paired-harness row when its recorded source publishes a
   newer release, or run the CLI command on the harness machine when it cannot

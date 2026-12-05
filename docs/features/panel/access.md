@@ -56,9 +56,10 @@ and editing a label all take effect from this surface.
    **Host resources** adds CPU, memory, adapter disk, a container badge, and the
    sample age.
 8. **Paired harnesses** lists every adapter with label, kind, fingerprint,
-   transport, version, status, last seen, and last test. **Update** asks it to
-   pull the published release and restart; **Test** probes it; **Delete** removes
-   the connection but keeps identity and Clara metadata; **Forget** purges both.
+   transport, version, status, last seen, and last test. **Update** restarts a
+   published release; **Test** probes it; **Warn when offline** quiets an
+   intentionally intermittent adapter and shows **Expected offline**; **Delete**
+   keeps identity and metadata; **Forget** purges both.
 
 ## Core business rules
 
@@ -75,8 +76,8 @@ and editing a label all take effect from this surface.
    encrypted at rest and never returned; the table shows its fingerprint.
    Forgetting or deleting an adapter ends its live session on the next action.
 4. **Paired harnesses are peers.** There is no hub-wide default. The Harness
-   tile reports how many paired harnesses are online, and context-free requests
-   must name a harness.
+   tile reports online count, and context-free requests must name a harness. An
+   intentionally offline adapter counts as expected, not unhealthy.
 5. **Delete and Forget differ.** **Delete** removes the connection but keeps the
    adapter identity and Clara session metadata. **Forget** purges both. **Test**
    probes the adapter's harness endpoint and records the last result.

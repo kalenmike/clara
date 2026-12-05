@@ -32,7 +32,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    failed start prints the adapter state and log in the install card.
 7. Open the web client; sessions and harness projects arrive through the
    adapter, and Clara groups them into its Spaces and Projects.
-8. A newer release shows **Update** on the paired harness row; the adapter pulls, verifies, restarts, and reconnects, and older installs get a repair command. An adapter behind the current harness protocol shows **Outdated** in the panel and an amber banner in the web client even without a published update; update the hub, then use **Update** or run `clara adapter upgrade <kind>` on the harness machine.
+8. A newer release shows **Update** on the paired harness row; the adapter pulls, verifies, restarts, and reconnects, and older installs get a repair command. An adapter behind the current harness protocol shows **Outdated** in the panel and raises a short banner in the web client only when the open Space binds a project to it. The web banner's **Fix** opens **Harness** in the hub panel, where the row carries `protocol <reported or unknown> · needs <required>` and the repair command. A persistent panel banner names the count of outdated adapters on every tab.
 
 ## Core business rules
 
@@ -80,7 +80,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
     restores the old version if the new one fails. For `-dev+<hash>` builds the
     registry publish time decides which release is newer, never the hash.
 12. A standalone install writes the host record and launcher and can download the signed CLI.
-13. Clara Harness Protocol version 2 is current; version 1 is accepted through a one-release hub shim. Upgrade the hub and CLI first, then every adapter on every machine and container. A web-only update against adapters that still report protocol 1 is not a supported mix: the panel and web mark them **Outdated** until each adapter is upgraded, and the shim is removed in the next release. Re-pairing is not required for a protocol upgrade.
+13. Clara Harness Protocol version 2 is current; version 1 is accepted through a one-release hub shim. Upgrade the hub and CLI first, then every adapter on every machine and container. A web-only update against adapters that still report protocol 1 is not a supported mix: the panel marks them **Outdated**, the web warns when the open Space uses one, and the shim is removed in the next release. Re-pairing is not required for a protocol upgrade.
 
 ## Edge cases
 
@@ -89,17 +89,17 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 - **Wrong or stale code** — an expired, used, or wrong-kind code is rejected and
   the web points to the harness machine or **Clients → Pair Client**.
 - **Adapter offline** — the panel shows **Paired · Offline**, `/v1` returns
-  `harness_offline`, and the adapter reconnects with backoff; an install that
-  leaves no authenticated process fails with its state and log.
+  `harness_offline`, and the adapter retries with backoff. Turn off **Warn when
+  offline** for intentional downtime; it reads **Expected offline** and raises
+  no reachability warning. Protocol warnings stay active.
 - **Harness access off** — cards show **Off**; the hub stops proxying until enabled.
 - **Adapter setup off or a source unreachable** — the panel cannot read the
   manifest or issue a code and names the error. Turn on **Network → Adapter
-  setup**, check **Registry sources**, or use the checkout install path.
+  setup**, check **Registry sources**, or use the checkout path.
 - **Adapter behind the registry** — the paired-harness row offers **Update**;
-  an adapter without recorded provenance or a failed update names a no-CLI
-  repair command. The hub never downloads or runs the artifact. A container can
-  try the in-container self-update; rebuild the image when it cannot.
-- **Adapter behind the hub contract** — the adapter reports an older harness protocol (or none) and the panel shows **Outdated** with `protocol 1 · needs 2`; the web client shows an amber banner. Run `clara adapter upgrade <kind>` on that harness machine, or use **Update** in the panel when a newer release is published; the adapter reconnects with no new pairing. If the adapter cannot connect at all because it is too old, the CLI command still works from that machine. The hub serves protocol 1 through a shim until the next release, so upgrade the hub and CLI before the adapters.
+  missing provenance or a failed update names a no-CLI repair command. The hub
+  never runs the artifact; a container can try the in-container self-update.
+- **Adapter behind the hub contract** — the adapter reports an older harness protocol (or none) and the panel shows **Outdated** with `protocol 1 · needs 2`. The web shows **Adapter outdated** with a **Fix** link only while the open Space uses that harness; the panel banner stays visible on every tab. Run `clara adapter upgrade <kind>` on that harness machine, or use **Update** in the panel when a newer release is published; the adapter reconnects with no new pairing. If the adapter cannot connect at all because it is too old, the CLI command still works from that machine. The hub serves protocol 1 through a shim until the next release, so upgrade the hub and CLI before the adapters.
 - **Container-backed adapter** — `--pair` refuses a stopped container; the panel
   update restarts the adapter inside it; `verify --directory` reads inside it.
 - **SSH alias missing or key locked** — the alias is rejected, and installs use
