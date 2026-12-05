@@ -275,7 +275,7 @@ resolver used by the CLI, hub, panel, and the site.
 pnpm build:registry         # build the official tree from the latest releases (needs CLARA_RELEASE_SIGNING_KEY)
 pnpm check:registry         # verify dist: hash chain, signatures, installer projection, headers
 pnpm dev:registry           # build and serve a local dev source on 127.0.0.1:8799
-pnpm task deploy registry   # wrangler pages deploy dist --project-name clara-registry
+pnpm task deploy registry   # build:registry, check:registry, then deploy dist
 ```
 
 `build:registry` reads the latest (or pinned) command, desktop, and adapter
@@ -299,9 +299,9 @@ https://registry.clara.kalenmichael.com/install.ps1 -> /v1/install.ps1
 
 `check:registry` verifies the full hash chain, both index signatures, the
 installer projection, installer substitutions, artifact metadata, required
-sections, cache headers, and the absence of legacy root paths. Run it before
-`pnpm task deploy registry`. Release workflows publish artifacts only; build and
-deploy the registry locally, or dispatch
+sections, cache headers, and the absence of legacy root paths. `pnpm task deploy
+registry` reruns the build and this check before it deploys. Release workflows
+publish artifacts only; build and deploy the registry locally, or dispatch
 `.github/workflows/registry-releases.yml` manually.
 
 ### Dev registry source
@@ -378,6 +378,10 @@ pnpm task cli reinstall|install|uninstall|smoke
 pnpm task hub headless
 pnpm task icons
 ```
+
+Every deploy target builds first: `web` runs `pnpm build`, `relay` bundles the
+Worker, and `registry` rebuilds and verifies the signed tree. Add `--dry-run` to
+print the steps without running them.
 
 `pnpm task scripts` prints every direct script grouped by role (Develop, Build,
 Packages, Verify, Sites, and Git hooks). Pass a group name or prefix to narrow

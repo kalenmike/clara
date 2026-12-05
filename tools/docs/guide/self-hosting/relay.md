@@ -87,7 +87,8 @@ pnpm exec wrangler secret put CLARA_AGENT_TOKEN
 pnpm exec wrangler deploy
 ```
 
-From the repository root, the same deploy is `pnpm task deploy relay`.
+From the repository root, the same deploy is `pnpm task deploy relay`, which
+builds the Worker before uploading.
 
 Use one random value. The hub token must be 32 to 512 characters with no spaces
 or commas; the panel refuses to save one that breaks the rule. The Worker uses it
