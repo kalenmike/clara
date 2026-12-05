@@ -190,6 +190,7 @@ export type TuiOptions = {
   store?: string
   ws?: string
   selfCheck: boolean
+  version: boolean
   help: boolean
 }
 

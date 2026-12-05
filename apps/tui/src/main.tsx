@@ -28,6 +28,10 @@ function main(): void {
     process.stdout.write(`${HELP}\n`)
     return
   }
+  if (options.version) {
+    process.stdout.write(`${tuiVersion()}\n`)
+    return
+  }
   if (options.selfCheck) {
     runSelfCheck()
     return
