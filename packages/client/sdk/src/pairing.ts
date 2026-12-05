@@ -22,7 +22,7 @@ export function pairingInputError(input: string): string {
       : 'Install it from the hub panel on the machine that runs your harness.'
     return `That is a harness adapter pairing code. ${install} To pair this client, use a code from the hub's Pair Client flow (\`clara pair hub\`).`
   }
-  return 'That does not look like a Clara pairing code or link. Browser pairing codes start with clara1_.'
+  return 'That does not look like a Clara pairing code or link. Clara pairing codes start with clara1_.'
 }
 
 /**

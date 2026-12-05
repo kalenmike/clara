@@ -85,8 +85,8 @@ describe('pairingInputError', () => {
     expect(pairingInputError(code)).toContain('clara adapter install pi --pair')
   })
 
-  it('explains the browser code prefix for other input', () => {
-    expect(pairingInputError('not-a-code')).toContain('Browser pairing codes start with clara1_')
+  it('explains the Clara code prefix for other input', () => {
+    expect(pairingInputError('not-a-code')).toContain('Clara pairing codes start with clara1_')
   })
 })
 
