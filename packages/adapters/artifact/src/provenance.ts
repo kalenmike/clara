@@ -124,7 +124,14 @@ export function sanitizeInstallArgs(args: readonly string[]): string[] {
       continue
     }
     const [name] = arg.split('=', 1)
-    if (name === '--reuse-pairing') continue
+    if (
+      name === '--reuse-pairing' ||
+      name === '--verbose' ||
+      name === '--quiet' ||
+      name === '--json'
+    ) {
+      continue
+    }
     const takesValue =
       name === '--pair' ||
       name === '--version' ||
