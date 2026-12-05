@@ -119,6 +119,24 @@ test('cli help lists reinstall, install, uninstall, and smoke', () => {
   assert.match(result.stdout, /smoke\s+Build and smoke the packaged binary/)
 })
 
+test('tui help lists build, install, uninstall, smoke, and reinstall', () => {
+  const result = run(['tui', '--help'])
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /build\s+Build the Bun clara-tui binary/)
+  assert.match(result.stdout, /install\s+Install an existing terminal build/)
+  assert.match(result.stdout, /uninstall\s+Remove the installed terminal client/)
+  assert.match(result.stdout, /smoke\s+Build and smoke the terminal binary/)
+  assert.match(result.stdout, /reinstall\s+Build and install the terminal client/)
+})
+
+test('tui reinstall dry-run prints the build and install plan', () => {
+  const result = run(['tui', 'reinstall', '--dry-run'])
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /Would run:/)
+  assert.match(result.stdout, /pnpm tui:binary/)
+  assert.match(result.stdout, /pnpm task tui install --dry-run/)
+})
+
 test('hub help lists headless', () => {
   const result = run(['hub', '--help'])
   assert.equal(result.status, 0, result.stderr)
