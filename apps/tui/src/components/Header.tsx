@@ -1,4 +1,5 @@
 import { Box, Text } from 'ink'
+import type { ReactNode } from 'react'
 import type { StreamState } from '@clara/sdk'
 import {
   LOGO_WIDTH,
@@ -32,7 +33,20 @@ const NOTICE_COLORS: Record<Notice['tone'], string> = {
   error: COLORS.error,
 }
 
-type Detail = { text: string; color: string }
+/** The fewest columns a right-hand message keeps when a row is tight. */
+const RIGHT_MIN_WIDTH = 8
+
+type Segment = {
+  text: string
+  color?: string
+  dim?: boolean
+  bold?: boolean
+}
+
+type RowWidths = {
+  left: number
+  right: number
+}
 
 export type HeaderProps = {
   version: string
@@ -43,36 +57,41 @@ export type HeaderProps = {
 }
 
 /**
- * The top of the screen: the aperture mark beside the product name and the
- * stream state with its transport on the first row, then the latest notice or
- * scroll position. The breadcrumb below carries the active thread's state. It
- * never animates, so the header stays stable across re-renders.
+ * The top of the screen: the aperture mark beside the product name, transport,
+ * and non-live stream state. The version sits under the name, the latest notice
+ * sits at the top right, and the scroll hint stays on the second row. A live
+ * stream shows no state indicator, so an empty status means the stream is live.
+ * The header never animates, so it stays stable across re-renders.
  */
 export function Header({ version, width, connection, notice, scrollHint }: HeaderProps) {
   const label = headerVersion(version, width)
-  const detail: Detail | undefined = notice
-    ? { text: notice.text, color: NOTICE_COLORS[notice.tone] }
-    : scrollHint
-      ? { text: scrollHint, color: COLORS.muted }
-      : undefined
-  const connectionText = connectionLabel(connection)
+  const versionText = `v${label}`
+  const noticeText = notice?.text
+  const brandText = connectionLabel(connection)
 
   if (width < 40) {
-    const connectionWidth = Math.min(displayWidth(connectionText), Math.max(0, width - 1))
-    const brandWidth = Math.max(0, width - connectionWidth - (connectionWidth > 0 ? 1 : 0))
+    const brand = splitRow(brandText, noticeText, width)
+    const footer = splitRow(versionText, scrollHint, width)
     return (
       <Box flexDirection="column" width={width}>
-        <Box width={width} justifyContent="space-between">
-          <Brand label={label} width={brandWidth} />
-          <ConnectionState connection={connection} maxWidth={Math.max(0, width - 1)} />
-        </Box>
-        <Box width={width} justifyContent="flex-end" minHeight={1}>
-          {detail ? (
-            <Text color={detail.color} wrap="truncate-end">
-              {truncate(detail.text, width)}
-            </Text>
-          ) : null}
-        </Box>
+        <HeaderRow
+          width={width}
+          left={<BrandLine connection={connection} width={brand.left} />}
+          right={
+            noticeText ? (
+              <RightText text={noticeText} color={NOTICE_COLORS[notice.tone]} width={brand.right} />
+            ) : undefined
+          }
+        />
+        <HeaderRow
+          width={width}
+          left={<VersionLine text={versionText} width={footer.left} />}
+          right={
+            scrollHint ? (
+              <RightText text={scrollHint} color={COLORS.muted} width={footer.right} />
+            ) : undefined
+          }
+        />
       </Box>
     )
   }
@@ -81,40 +100,96 @@ export function Header({ version, width, connection, notice, scrollHint }: Heade
   const rows = compact ? reducedLogoRows() : logoRows()
   const logoWidth = compact ? REDUCED_LOGO_WIDTH : LOGO_WIDTH
   const rightWidth = Math.max(1, width - logoWidth - 1)
-  const connectionWidth = Math.min(displayWidth(connectionText), Math.max(0, rightWidth - 1))
-  const brandWidth = Math.max(0, rightWidth - connectionWidth - (connectionWidth > 0 ? 1 : 0))
+  const brand = splitRow(brandText, noticeText, rightWidth)
+  const footer = splitRow(versionText, scrollHint, rightWidth)
 
   return (
     <Box width={width}>
       <Logo rows={rows} />
       <Box flexDirection="column" marginLeft={1} width={rightWidth}>
-        <Box width={rightWidth} justifyContent="space-between">
-          <Brand label={label} width={brandWidth} />
-          <ConnectionState connection={connection} />
-        </Box>
-        <Box width={rightWidth} justifyContent="flex-end" minHeight={1}>
-          {detail ? (
-            <Text color={detail.color} wrap="truncate-end">
-              {truncate(detail.text, rightWidth)}
-            </Text>
-          ) : null}
-        </Box>
+        <HeaderRow
+          width={rightWidth}
+          left={<BrandLine connection={connection} width={brand.left} />}
+          right={
+            noticeText ? (
+              <RightText text={noticeText} color={NOTICE_COLORS[notice.tone]} width={brand.right} />
+            ) : undefined
+          }
+        />
+        <HeaderRow
+          width={rightWidth}
+          left={<VersionLine text={versionText} width={footer.left} />}
+          right={
+            scrollHint ? (
+              <RightText text={scrollHint} color={COLORS.muted} width={footer.right} />
+            ) : undefined
+          }
+        />
       </Box>
     </Box>
   )
 }
 
-function Brand({ label, width }: { label: string; width: number }) {
-  const versionWidth = Math.max(0, width - 'Clara '.length)
-  const version = truncate(label, versionWidth)
+function HeaderRow({ width, left, right }: { width: number; left: ReactNode; right?: ReactNode }) {
   return (
-    <Text wrap="truncate-end">
-      <Text bold color={COLORS.brand}>
-        Clara
-      </Text>
-      {version ? <Text dimColor> {version}</Text> : null}
-    </Text>
+    <Box width={width} justifyContent={right ? 'space-between' : 'flex-start'}>
+      {left}
+      {right ?? null}
+    </Box>
   )
+}
+
+/**
+ * The product name, its transport, and the stream state when it is not live.
+ * Separators and transport stay dim so the name and the warning color lead.
+ */
+function BrandLine({ connection, width }: { connection: ConnectionView; width: number }) {
+  const transport = connection.relay ? 'relay' : 'local'
+  const segments: Segment[] = [
+    { text: 'Clara', bold: true, color: COLORS.brand },
+    { text: ` · ${transport}`, dim: true },
+  ]
+  if (connection.stream !== 'live') {
+    segments.push({ text: ' · ', dim: true })
+    segments.push({
+      text: `● ${STREAM_LABELS[connection.stream]}`,
+      color: STREAM_COLORS[connection.stream],
+    })
+  }
+  return <Segments segments={segments} width={width} />
+}
+
+function VersionLine({ text, width }: { text: string; width: number }) {
+  return <Segments segments={[{ text, dim: true }]} width={width} />
+}
+
+function RightText({ text, color, width }: { text: string; color: string; width: number }) {
+  return (
+    <Box width={width} justifyContent="flex-end">
+      <Text color={color} wrap="truncate-end">
+        {truncate(text, width)}
+      </Text>
+    </Box>
+  )
+}
+
+/** Paint colored segments in order, cutting the last one when the row is tight. */
+function Segments({ segments, width }: { segments: readonly Segment[]; width: number }) {
+  let remaining = width
+  const children: ReactNode[] = []
+  for (const [index, segment] of segments.entries()) {
+    if (remaining <= 0) break
+    const text = truncate(segment.text, remaining)
+    if (!text) break
+    children.push(
+      <Text key={index} bold={segment.bold} color={segment.color} dimColor={segment.dim}>
+        {text}
+      </Text>
+    )
+    remaining -= displayWidth(text)
+    if (displayWidth(text) < displayWidth(segment.text)) break
+  }
+  return <Text wrap="truncate-end">{children}</Text>
 }
 
 function Logo({ rows }: { rows: readonly LogoRow[] }) {
@@ -134,35 +209,23 @@ function Logo({ rows }: { rows: readonly LogoRow[] }) {
 }
 
 /**
- * The stream state and its transport on the first row. They stay together so
- * space-between never pushes one of them to the far edge.
+ * Split one header row between its left content and an optional right message.
+ * The gap is one column; a tight row keeps room for the message before the left
+ * content takes everything.
  */
-function ConnectionState({
-  connection,
-  maxWidth,
-}: {
-  connection: ConnectionView
-  maxWidth?: number
-}) {
-  const transport = connection.relay ? 'relay' : 'local'
-  const stream = connection.stream
-  const text = `● ${STREAM_LABELS[stream]} · ${transport}`
-  if (maxWidth !== undefined) {
-    return (
-      <Text color={STREAM_COLORS[stream]} wrap="truncate-end">
-        {truncate(text, maxWidth)}
-      </Text>
-    )
-  }
-  return (
-    <Text>
-      <Text color={STREAM_COLORS[stream]}>● {STREAM_LABELS[stream]}</Text>
-      <Text dimColor> · {transport}</Text>
-    </Text>
-  )
+function splitRow(left: string, right: string | undefined, width: number): RowWidths {
+  if (!right) return { left: width, right: 0 }
+  const available = Math.max(0, width - 1)
+  const leftNeed = displayWidth(left)
+  const rightNeed = displayWidth(right)
+  if (leftNeed + rightNeed <= available) return { left: leftNeed, right: rightNeed }
+  const rightWidth = Math.min(rightNeed, RIGHT_MIN_WIDTH, available)
+  const leftWidth = Math.min(leftNeed, Math.max(0, available - rightWidth))
+  return { left: leftWidth, right: Math.max(0, available - leftWidth) }
 }
 
 function connectionLabel(connection: ConnectionView): string {
   const transport = connection.relay ? 'relay' : 'local'
-  return `● ${STREAM_LABELS[connection.stream]} · ${transport}`
+  const stream = connection.stream === 'live' ? '' : ` · ● ${STREAM_LABELS[connection.stream]}`
+  return `Clara · ${transport}${stream}`
 }
