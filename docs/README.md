@@ -55,6 +55,7 @@ Clara works; the guide describes how to use it.
 | [api.md](architecture/api.md)                           | You are working on the hub API, OpenAPI, or read-only MCP        |
 | [relay.md](architecture/relay.md)                       | You are working on the Worker, Durable Object, or remote access  |
 | [e2ee.md](architecture/e2ee.md)                         | You are working on pairing, key derivation, or encrypted frames  |
+| [client-protocol.md](architecture/client-protocol.md)   | You are implementing or debugging a portable Clara client        |
 | [harness-protocol.md](architecture/harness-protocol.md) | You are working on the harness protocol frames or transport      |
 | [registry.md](architecture/registry.md)                 | You are working on registry sources, packages, or signatures     |
 | [sdk.md](architecture/sdk.md)                           | You are working on the client SDK, its exports, or its consumers |
