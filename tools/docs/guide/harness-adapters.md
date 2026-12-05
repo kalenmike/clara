@@ -91,7 +91,11 @@ The adapter records the source it came from. When Clara offers **Update**, the
 adapter downloads from that source, verifies it, and reconnects with the same
 pairing. A trusted source with a higher priority wins when two sources publish
 the same adapter; the others are shown as shadowed. An untrusted source cannot
-publish the `clara` provider, so its adapter packages are ignored. See
+publish the `clara` provider, so its adapter packages are ignored.
+
+Each adapter has its own version line. The registry keeps every published
+version, so `clara install clara/adapters/<kind>@<version>` installs a listed
+version when a harness needs an older release. See
 [Install the Clara command](get-clara.md#registry-sources).
 
 ### Which machine is this harness on?
@@ -342,8 +346,9 @@ registrations.
 
 ## Update an adapter
 
-When a newer adapter is published, **Harness → Paired harnesses** shows the
-installed and published versions and an **Update** action. The adapter
+When a newer version of that adapter is published, **Harness → Paired harnesses**
+shows the installed and published versions and an **Update** action. Other
+adapters are unaffected; each kind releases independently. The adapter
 downloads the release from the registry source it was installed from, verifies
 it, restarts its service or background process, and reconnects with the same
 pairing. Your threads and Spaces stay attached.

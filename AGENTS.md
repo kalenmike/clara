@@ -83,7 +83,7 @@ pnpm tui:build      # Build the terminal client entry
 pnpm tui:binary     # Build the Bun `clara-tui` binary for the host
 pnpm tui:test       # Terminal client tests
 pnpm task tui build|install|uninstall|smoke|reinstall # Manage the terminal build
-pnpm task release tui --version <v> # Tag and push a terminal release
+pnpm task release tui <major|minor|patch> # Bump, tag, and push a terminal release
 clara tui           # Launch the installed terminal client
 clara tui install|status|uninstall # Install or manage the terminal client
 pnpm dev:panel      # Hub panel only
@@ -131,9 +131,11 @@ clara pair adapter --harness <name> # Print an adapter pairing code
 pnpm task checkout rebuild # Snapshot, rebuild, recover services, inspect, and verify health
 pnpm check:boundaries # Fail if a harness SDK escapes its adapter package
 pnpm build:adapters # Build host adapter artifacts under dist/adapters for a local dev registry
-pnpm task release adapters # Dispatch the release workflow for the latest commit and fetch the registry
-pnpm task release desktop|tui|cli --version <v> # Tag and push a desktop, terminal, or command release
-pnpm build:registry # Build the signed official registry tree from the latest releases
+pnpm task release adapters <major|minor|patch> [--kinds ...] # Bump, tag, and dispatch per-kind adapter releases
+pnpm task release desktop|tui|cli <major|minor|patch> # Bump, tag, and push a desktop, terminal, or command release
+pnpm task release all <major|minor|patch> # Bump every channel in one commit
+pnpm task release registry # Re-dispatch the registry build without a release
+pnpm build:registry # Build the signed official registry tree from every published release
 pnpm check:registry # Verify the registry tree: hash chain, signatures, headers, legacy paths
 pnpm dev:registry   # Build and serve a local dev registry on 127.0.0.1:8799
 pnpm task deploy registry # Rebuild, verify, and deploy the registry tree

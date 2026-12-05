@@ -5,6 +5,8 @@
 Clara resolves adapters, the desktop and terminal interfaces, themes, and future
 plugins from registry sources. The hosted `official` source is the default; an optional local
 `dev` source is for development. The CLI, hub, and panel share one source list.
+The official source keeps every published version, so a coordinate may pin
+`@<version>`; `latest` always follows the newest stable release.
 
 ## User flow
 
@@ -19,6 +21,7 @@ plugins from registry sources. The hosted `official` source is the default; an o
    `clara install [<registry>/]<provider>/<section>/<product>[@<version>]`, for
    example `clara install clara/adapters/opencode`,
    `clara install clara/interfaces/tui`, or `clara install themes/aurora`.
+   Append `@<version>` to pin any listed adapter, interface, or theme version.
 5. In the hub panel's **Registry sources** card, add, edit, check, enable,
    disable, or remove the same sources and read the same badges.
 6. In **Settings → Appearance → Browse themes**, filter by source and provider,
@@ -42,9 +45,10 @@ plugins from registry sources. The hosted `official` source is the default; an o
    bad signature makes the source `invalid`; a source with no key is `unsigned`.
 4. **Section behavior differs.** Adapters delegate to the adapter installer with
    the resolved source. The interfaces section installs `desktop` or `tui`. Core
-   defers to `clara update` against official. Themes are downloaded, validated,
-   and written under the config directory's `themes/` folder. Plugins resolve but
-   do not activate.
+   defers to `clara update` against official; older core versions stay listed,
+   but the updater installs the newest stable projection. Themes are downloaded,
+   validated, and written under the config directory's `themes/` folder. Plugins
+   resolve but do not activate.
 5. **The browser never contacts a source.** The hub serves adapter manifests and
    theme bytes over `/v1`, so registry URLs and credentials stay on the hub.
 
@@ -66,6 +70,10 @@ plugins from registry sources. The hosted `official` source is the default; an o
   `--registry`, to pick one coordinate.
 - **Adapter cannot update** — its recorded source was removed. Add it again or
   reinstall from another source.
+- **Older core version requested** — the registry lists it, but `clara update`
+  installs the newest stable core. Use `clara update --rollback` to return to
+  the previous local command, or pin the desktop or terminal interface version
+  instead.
 - **Theme gallery empty or blocked** — no verified theme is available, or the hub
   is unreachable. Add a source in the panel, choose **Refresh**, or import a
   theme file instead.
@@ -99,7 +107,12 @@ From a checkout, build and serve a local source with `pnpm build:adapters` and
 `pnpm dev:registry`; build, verify, and deploy the official tree with
 `pnpm build:registry`, `pnpm check:registry`, and `pnpm task deploy registry`,
 which reruns the build and check before it deploys.
-Dispatch adapter releases with `pnpm task release adapters`.
+
+Release a channel with `pnpm task release <channel> <major|minor|patch>` or
+`--version <semver>`. `adapters` bumps only the selected kinds, and
+`pnpm task release all <level>` bumps every channel. Add `--registry` to
+dispatch the registry rebuild after the release. The registry lists every
+published version; `latest` follows the newest stable release.
 
 A bare product searches every enabled source. An ambiguous match or a missing
 candidate lists the coordinates and exits non-zero. `--all` lists every candidate

@@ -26,6 +26,13 @@ machine and container too:
 clara adapter upgrade <kind>
 ```
 
+Adapters version independently. A shared adapter change bumps every kind, but a
+change to one harness bumps only that adapter, so one harness machine can be
+ahead or behind another. `clara adapter upgrade <kind>` moves that adapter to the
+newest version its recorded source publishes; `clara install
+clara/adapters/<kind>@<version>` pins a listed version when a harness needs an
+older release.
+
 `pnpm task checkout rebuild` only reinstalls the adapters configured on the hub host. An
 adapter on another machine, in a container, or on a second hub host upgrades
 itself with `clara adapter upgrade <kind>`, or from **Update** on its row in the

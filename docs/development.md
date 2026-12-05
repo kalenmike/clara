@@ -162,8 +162,9 @@ the web bundle, verifies the bundled adapter host, and writes
 bundles, so `.github/workflows/desktop-releases.yml` runs the script on macOS
 (arm64 and x64), Linux x64, and Windows x64 and publishes a `desktop-v*` tag's
 installers. Its `dry_run` dispatch input builds every platform without touching
-a release. Installers are unsigned. Create the tag with
-`pnpm task release desktop --version <v>`; the workflow builds every platform.
+a release. Installers are unsigned. Bump and tag with
+`pnpm task release desktop <major|minor|patch>` (or `--version <v>`); the
+workflow builds every platform.
 
 ### Hub CLI
 
@@ -246,8 +247,8 @@ see it.
 The registry publishes the terminal as `clara/interfaces/tui`.
 `.github/workflows/tui-releases.yml` builds raw `clara-tui-<platform>` binaries
 for every target on a `tui-v*` tag and runs `--self-check` on native runners.
-Create the tag with `pnpm task release tui --version <v>` before rebuilding the
-full registry.
+Create the tag with `pnpm task release tui <major|minor|patch>` (or
+`--version <v>`) before rebuilding the full registry.
 
 ### Preview client packages
 
@@ -299,21 +300,23 @@ shared foundation: config, wire schemas, hash chain, verified source client, and
 resolver used by the CLI, hub, panel, and the site.
 
 ```bash
-pnpm build:registry         # build the official tree from the latest releases (needs CLARA_RELEASE_SIGNING_KEY)
+pnpm build:registry         # build the official tree from every published release (needs CLARA_RELEASE_SIGNING_KEY)
 pnpm check:registry         # verify dist: hash chain, signatures, installer projection, headers
 pnpm dev:registry           # build and serve a local dev source on 127.0.0.1:8799
 pnpm task deploy registry   # build:registry, check:registry, then deploy dist
 ```
 
-`build:registry` reads the latest (or pinned) command, desktop, terminal, and
-adapter releases, writes `dist/`, and signs the master and core indexes plus the
-installer projection with Ed25519. A full registry requires all four, so publish
-a `tui-v*` release before rebuilding it. A checkout can build a deterministic
+`build:registry` discovers every published command, desktop, terminal, and
+per-kind adapter release, writes `dist/`, and signs the master and core indexes
+plus the installer projection with Ed25519. The installer projection and
+`clara update` still follow the newest stable core. A full registry requires at
+least one release in every channel, including all three adapters, so publish a
+`tui-v*` release before rebuilding it. A checkout can build a deterministic
 fixture with no network or signing key:
 
 ```bash
 pnpm --filter @clara/registry-site build          # fixture, ephemeral key; never deploy
-pnpm --filter @clara/registry-site build:release  # latest GitHub releases
+pnpm --filter @clara/registry-site build:release  # every published GitHub release
 pnpm --filter @clara/registry-site check          # validate dist
 pnpm --filter @clara/registry-site test
 ```
@@ -400,12 +403,18 @@ so the dashboard stays short.
 
 ```bash
 pnpm task deploy web|relay|registry
-pnpm task release adapters|desktop|cli
+pnpm task release adapters|desktop|tui|cli <major|minor|patch>
+pnpm task release all <major|minor|patch>
+pnpm task release registry
 pnpm task desktop docker|package|reinstall|install|uninstall|icons
 pnpm task cli reinstall|install|uninstall|smoke
 pnpm task hub headless
 pnpm task icons
 ```
+
+`release all` bumps every channel in one commit, `release registry` re-dispatches
+the registry workflow without a release, and adding `--registry` to a release
+rebuilds the registry after it publishes.
 
 Every deploy target builds first: `web` runs `pnpm build`, `relay` bundles the
 Worker, and `registry` rebuilds and verifies the signed tree. Add `--dry-run` to
