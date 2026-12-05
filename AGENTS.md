@@ -80,7 +80,12 @@ pnpm dev            # Web on :5173 and the hub service on :8788
 pnpm dev:web        # Web only
 pnpm tui            # Full-screen terminal client
 pnpm tui:build      # Build the terminal client entry
+pnpm tui:binary     # Build the Bun `clara-tui` binary for the host
 pnpm tui:test       # Terminal client tests
+pnpm task tui build|install|uninstall|smoke|reinstall # Manage the terminal build
+pnpm task release tui --version <v> # Tag and push a terminal release
+clara tui           # Launch the installed terminal client
+clara tui install|status|uninstall # Install or manage the terminal client
 pnpm dev:panel      # Hub panel only
 pnpm dev:lab        # Clara Lab (Vite :5175, lab server :8791)
 pnpm dev:server     # Hub service only
@@ -127,7 +132,7 @@ pnpm task checkout rebuild # Snapshot, rebuild, recover services, inspect, and v
 pnpm check:boundaries # Fail if a harness SDK escapes its adapter package
 pnpm build:adapters # Build host adapter artifacts under dist/adapters for a local dev registry
 pnpm task release adapters # Dispatch the release workflow for the latest commit and fetch the registry
-pnpm task release desktop|cli --version <v> # Tag and push a desktop or command release
+pnpm task release desktop|tui|cli --version <v> # Tag and push a desktop, terminal, or command release
 pnpm build:registry # Build the signed official registry tree from the latest releases
 pnpm check:registry # Verify the registry tree: hash chain, signatures, headers, legacy paths
 pnpm dev:registry   # Build and serve a local dev registry on 127.0.0.1:8799

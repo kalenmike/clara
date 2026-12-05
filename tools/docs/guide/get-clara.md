@@ -39,8 +39,8 @@ irm https://registry.clara.kalenmichael.com/install.ps1 -OutFile install.ps1
 ./install.ps1 -NoDesktop
 ```
 
-The registry stores the command and desktop releases as separate packages and
-serves a signed installer projection. The root `/install` and `/install.ps1`
+The registry stores the command, desktop, and terminal releases as separate
+packages and serves a signed installer projection. The root `/install` and `/install.ps1`
 URLs redirect to the current versioned files.
 
 Every platform archive also lives on the matching GitHub release. You can point
@@ -76,8 +76,8 @@ Re-running setup repairs missing pieces without duplicating them.
 
 ## Registry sources
 
-Clara installs the desktop interface, harness adapters, and themes from
-**registry sources**. Two are built in:
+Clara installs the desktop and terminal interfaces, harness adapters, and themes
+from **registry sources**. Two are built in:
 
 - **official** — the hosted source at
   `https://registry.clara.kalenmichael.com/v1`. It is always present and cannot
@@ -94,8 +94,8 @@ clara registry remove dev
 
 Every package is published by the `clara` provider, except the core command. Use
 `clara install [<registry>/]<provider>/<section>/<product>[@<version>]` to
-resolve one by coordinate, for example `clara install clara/adapters/opencode` or
-`clara install themes/aurora`. The hub panel's **Registry sources** card manages
+resolve one by coordinate, for example `clara install clara/adapters/opencode`,
+`clara install clara/interfaces/tui`, or `clara install themes/aurora`. The hub panel's **Registry sources** card manages
 the same list, and **Settings → Appearance → Browse themes** reads verified
 themes through the hub.
 
@@ -247,6 +247,8 @@ clara update             # verify and install the newer release
 clara update --rollback  # return to the previous version
 clara desktop install    # install or update the desktop app
 clara desktop status     # show the installed desktop version
+clara tui install        # install or update the terminal client
+clara tui status         # show the installed terminal version
 ```
 
 Updates verify an Ed25519 signature over the release manifest and the archive
@@ -272,7 +274,7 @@ desktop sessions. macOS uses a LaunchAgent and Windows uses a logon task.
 ## Remove Clara
 
 ```bash
-clara uninstall            # stop, remove autostart, command, and desktop app
+clara uninstall            # stop, remove autostart, command, desktop, and terminal
 clara uninstall --purge    # also remove config, data, and cache
 ```
 

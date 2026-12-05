@@ -2,8 +2,8 @@
 
 ## Summary
 
-Clara resolves adapters, the desktop interface, themes, and future plugins from
-registry sources. The hosted `official` source is the default; an optional local
+Clara resolves adapters, the desktop and terminal interfaces, themes, and future
+plugins from registry sources. The hosted `official` source is the default; an optional local
 `dev` source is for development. The CLI, hub, and panel share one source list.
 
 ## User flow
@@ -17,7 +17,8 @@ registry sources. The hosted `official` source is the default; an optional local
    to manage one source. Official cannot be removed or disabled.
 4. Install a package with
    `clara install [<registry>/]<provider>/<section>/<product>[@<version>]`, for
-   example `clara install clara/adapters/opencode` or `clara install themes/aurora`.
+   example `clara install clara/adapters/opencode`,
+   `clara install clara/interfaces/tui`, or `clara install themes/aurora`.
 5. In the hub panel's **Registry sources** card, add, edit, check, enable,
    disable, or remove the same sources and read the same badges.
 6. In **Settings → Appearance → Browse themes**, filter by source and provider,
@@ -40,7 +41,7 @@ registry sources. The hosted `official` source is the default; an optional local
    SHA-256 and the index signatures when a public key is configured. A missing or
    bad signature makes the source `invalid`; a source with no key is `unsigned`.
 4. **Section behavior differs.** Adapters delegate to the adapter installer with
-   the resolved source. The desktop interface installs only `desktop`. Core
+   the resolved source. The interfaces section installs `desktop` or `tui`. Core
    defers to `clara update` against official. Themes are downloaded, validated,
    and written under the config directory's `themes/` folder. Plugins resolve but
    do not activate.
@@ -90,6 +91,8 @@ clara registry enable|disable <id>
 clara registry set-priority <id> <n>
 clara registry remove <id>
 clara install [<registry>/]<provider>/<section>/<product>[@<version>]
+clara tui install [--registry <id>] [--version <v>]
+clara install clara/interfaces/tui
 ```
 
 From a checkout, build and serve a local source with `pnpm build:adapters` and
@@ -106,7 +109,7 @@ with its source, version, priority, and status (`winner`, `candidate`, or
 | Section      | Behavior                                                            |
 | ------------ | ------------------------------------------------------------------- |
 | `adapters`   | Adapter installer with the resolved source; records it for updates. |
-| `interfaces` | Desktop app only.                                                   |
+| `interfaces` | Desktop app or terminal client.                                     |
 | `core`       | `clara update` against official; a different version is refused.    |
 | `themes`     | Fetch, validate, and write under `<config>/themes/`.                |
 | `plugins`    | Resolve and report; activation unavailable.                         |

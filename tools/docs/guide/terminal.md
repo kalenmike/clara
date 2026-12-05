@@ -10,13 +10,35 @@ The Clara terminal app is a full-screen client for the machine where you run
 your harness. It keeps five Spaces close, shows the same Inbox states as the web
 app, and streams replies without opening a browser.
 
-## Pair and start
+## Install and start
 
-From a Clara checkout, run:
+Install the terminal client from the signed registry:
+
+```bash
+clara tui install
+clara tui
+```
+
+`clara install clara/interfaces/tui` resolves the same package across your
+registry sources. `clara tui status` shows the installed version, and
+`clara tui uninstall` removes it. Pass `--version <v>` to pin a release.
+
+From a Clara checkout, run the source client directly:
 
 ```bash
 pnpm tui
 ```
+
+To build and install a standalone binary from that checkout:
+
+```bash
+pnpm tui:binary
+pnpm task tui install
+clara-tui
+```
+
+`pnpm task tui build`, `reinstall`, `smoke`, and `uninstall` manage the checkout
+build.
 
 If this is the first run, the app asks for a pairing code. In another terminal:
 
