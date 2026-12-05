@@ -30,15 +30,18 @@ directly. Use `--store <path>` to keep the device file somewhere else.
 ## The screen
 
 - **Header** — the Clara mark, the version, the connection state, and five Space
-  slots. `Ctrl+1` through `Ctrl+5` switch slots.
+  slots. `Alt+1` through `Alt+5` switch slots, and `Ctrl+Left` / `Ctrl+Right`
+  cycle the filled ones.
 - **Space slots** — violet means a question is waiting, red means a failed run,
   blue means a finished Plan, amber means an unread reply, green means work is
   running, and grey means quiet. The active slot is highlighted.
 - **Transcript** — your messages have a filled background. Agent replies use the
   terminal foreground. Thinking, tool calls, and system rows are dim. `Ctrl+O`
-  shows more or less of that activity.
-- **Composer** — the input at the bottom. Enter sends, `Ctrl+J` adds a newline,
-  and `PgUp`/`PgDn` scroll the transcript.
+  shows more or less of that activity. Scroll with `PgUp`/`PgDn`, `Shift+Up`/
+  `Shift+Down`, `Ctrl+U`/`Ctrl+D`, `Ctrl+Home`/`Ctrl+End`, or the mouse wheel.
+  A status line says when you are scrolled up; `Esc` returns to newest.
+- **Composer** — the input at the bottom. Enter sends, and `Ctrl+J` adds a
+  newline. `Alt+H` opens the shortcut and command reference.
 
 ## Commands
 
@@ -94,6 +97,11 @@ the oldest slot that is not active. The active Space cannot be removed.
   `clara pair hub`.
 - **A harness is offline** — its rows are disabled until its adapter connects.
   Check the hub panel or `clara adapter status`.
+- **Alt shortcuts do nothing** — some terminals send plain digits for Alt
+  combinations. Use `Ctrl+Left` / `Ctrl+Right` or `/spaces` instead.
+- **The mouse wheel does not scroll** — the terminal may not report SGR mouse
+  events. Use `PgUp`/`PgDn`. Set `CLARA_TUI_MOUSE=0` to give the mouse back to
+  the terminal for selection.
 - **No colors** — the terminal app respects `NO_COLOR` and still works without
   color.
 
