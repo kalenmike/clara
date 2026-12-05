@@ -16,6 +16,8 @@ export const LOCAL_COMMANDS: readonly LocalCommandSpec[] = [
   { name: 'agents', usage: '/agents', description: 'Choose an agent' },
   { name: 'threads', usage: '/threads', description: 'Open a thread' },
   { name: 'new', usage: '/new', description: 'Start a new thread' },
+  { name: 'archive', usage: '/archive', description: 'Archive the current thread' },
+  { name: 'snooze', usage: '/snooze', description: 'Snooze or unsnooze the current thread' },
   { name: 'interrupt', usage: '/interrupt', description: 'Interrupt the running turn' },
   { name: 'permissions', usage: '/permissions', description: 'Review permission requests' },
   { name: 'help', usage: '/help', description: 'Show keys and commands' },
