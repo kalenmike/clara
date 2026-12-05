@@ -6,13 +6,13 @@ import type { PanelEvent, PanelSnapshot, PanelStorageEntry } from '@clara/shared
 import { usePanelCapabilities } from '../../lib/capabilities-context.ts'
 import type { PanelTab } from '../../lib/tabs.ts'
 import { formatRelative } from '../../lib/format.ts'
-import { needsAttention, overviewHealth, storageHealth, type HealthTone } from '../../lib/health.ts'
+import { overviewHealth, storageHealth, type HealthTone } from '../../lib/health.ts'
 import { PEEK_MASK } from '../../lib/peek.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
 import { HubPowerButton } from '../hub-power-button.tsx'
 import { HarnessPairDialog } from '../harness-pair-dialog.tsx'
 import { ActiveAdaptersCard, ActiveClientsCard } from '../overview-connections.tsx'
-import { AttentionBanner, HealthTiles } from '../overview-health.tsx'
+import { HealthTiles } from '../overview-health.tsx'
 import { PairClientDialog } from '../pair-client-dialog.tsx'
 import { Badge, CardLink, EmptyState, Notice, type Tone } from '../primitives.tsx'
 import { View } from '../shell/view.tsx'
@@ -52,7 +52,6 @@ export function OverviewView({
 }) {
   const { embedded } = usePanelCapabilities()
   const health = overviewHealth(snapshot)
-  const attention = health.filter(needsAttention)
   const [powerError, setPowerError] = useState<string>()
   const [pairClientOpen, setPairClientOpen] = useState(false)
   const [pairHarnessOpen, setPairHarnessOpen] = useState(false)
@@ -82,8 +81,6 @@ export function OverviewView({
       }
     >
       {powerError ? <Notice tone="danger">{redact(powerError)}</Notice> : null}
-
-      <AttentionBanner items={attention} onSelect={onSelect} />
 
       <HealthTiles items={health} onSelect={onSelect} />
 
