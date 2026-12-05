@@ -186,8 +186,9 @@ runtime file.
 `pnpm task hub headless` reuses the Bun build and writes a standalone archive
 under `dist/headless` with the executable, an install helper, and a Linux
 systemd unit, macOS LaunchAgent, or Windows sign-in task. Build each platform on
-its own host. `.github/workflows/hub-installers.yml` runs the headless build on
-macOS arm64/x64, Linux x64, and Windows x64.
+its own host. `.github/workflows/hub-installers.yml` builds macOS arm64/x64,
+Linux x64, and Windows x64 when dispatched manually; it is not triggered by
+release tags while the headless package is not shipped.
 
 Each build verifies the result:
 
