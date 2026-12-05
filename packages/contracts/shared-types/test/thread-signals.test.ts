@@ -79,10 +79,9 @@ describe('message signals', () => {
     expect(assistantHasFailed({ finish: 'stop' })).toBe(false)
   })
 
-  it('only accepts a clean, finished Plan reply', () => {
-    expect(isFinishedPlanReply({ agent: 'plan', finish: 'stop' })).toBe(true)
-    expect(isFinishedPlanReply({ agent: 'plan', finish: 'length' })).toBe(false)
-    expect(isFinishedPlanReply({ agent: 'build', finish: 'stop' })).toBe(false)
-    expect(isFinishedPlanReply({ agent: 'plan', finish: 'stop', error: 'x' })).toBe(false)
+  it('only accepts a clean, finished reply', () => {
+    expect(isFinishedPlanReply({ finish: 'stop' })).toBe(true)
+    expect(isFinishedPlanReply({ finish: 'length' })).toBe(false)
+    expect(isFinishedPlanReply({ finish: 'stop', error: 'x' })).toBe(false)
   })
 })

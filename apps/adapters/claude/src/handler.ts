@@ -148,6 +148,17 @@ export function createAdapterApp(context: AdapterContext): Hono {
     await context.runtime.setAgent(c.req.param('threadID'), body.agent)
     return c.body(null, 204)
   })
+  app.get('/harness/v1/threads/:threadID/modes', async (c) =>
+    c.json(await context.runtime.modes(c.req.param('threadID')))
+  )
+  app.post('/harness/v1/threads/:threadID/mode', async (c) => {
+    const body = await jsonBody<{ mode?: 'plan' | 'act'; optionID?: string }>(c)
+    if (!body.mode && !body.optionID) {
+      throw new AdapterError(400, 'invalid_request', 'A mode or option is required')
+    }
+    return c.json(await context.runtime.setMode(c.req.param('threadID'), body))
+  })
+
   app.post('/harness/v1/threads/:threadID/model', async (c) => {
     const body = await jsonBody<{ model?: ClaraModelRef }>(c)
     if (!body.model) throw new AdapterError(400, 'invalid_request', 'A model is required')

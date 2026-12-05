@@ -1,5 +1,6 @@
 import type { ClaraTokenUsage } from '@clara/api-contract'
 import { readJsonFile, writeJsonFile } from '@clara/adapter-runtime'
+import type { ClaudePermissionMode } from './config.ts'
 
 export type StoredThread = {
   id: string
@@ -7,6 +8,7 @@ export type StoredThread = {
   canonical: string
   title?: string
   agent?: string
+  permissionMode?: ClaudePermissionMode
   model?: { id: string; providerID: string; variant?: string }
   createdAt: number
   updatedAt: number

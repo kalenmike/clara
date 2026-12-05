@@ -82,7 +82,7 @@ export function summarizeSpaceAttention(input: {
 
     const kind = resolveAttentionKind(
       input.signals.get(thread.id),
-      thread.agent,
+      thread.mode?.kind ?? (thread.agent === 'plan' ? 'plan' : 'act'),
       input.awaitingInput.has(thread.id)
     )
     if (!kind) continue
