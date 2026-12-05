@@ -1,8 +1,1 @@
-# The registry lives at https://registry.clara.kalenmichael.com.
-# Retired registry paths go to the not-found page, not the web SPA.
-/install /404.html 302
-/install.ps1 /404.html 302
-/release/* /404.html 302
-/adapters/* /404.html 302
-
 /* /index.html 200
