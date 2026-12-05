@@ -9,6 +9,7 @@ import {
   type DeviceStoreLoadOptions,
   type StoredDevice,
 } from './device-store.ts'
+import type { ClaraCryptoKey } from './platform.ts'
 
 const VERSION = 1
 
@@ -97,7 +98,7 @@ export function createFileDeviceStore(options: FileDeviceStoreOptions = {}): Cla
       }
       if (!secret) return null
 
-      let key: CryptoKey
+      let key: ClaraCryptoKey
       try {
         key = await importSessionKey(secret)
       } catch {
