@@ -87,6 +87,8 @@ const packageRules = [
       /^ink(\/|$)/,
       /^react(\/|$)/,
       /^string-width$/,
+      /^ink-testing-library$/,
+      /^vitest$/,
       /^node:/,
       /^\.{1,2}\//,
     ],
