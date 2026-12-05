@@ -76,9 +76,12 @@ const clara = await connectClara({
 ```
 
 The file store keeps the paired device under `CLARA_DEVICE_STORE`, then
+`%LOCALAPPDATA%\clara\device.json` on Windows, then
 `$XDG_STATE_HOME/clara/device.json` or `~/.local/state/clara/device.json` on
-POSIX, and `%LOCALAPPDATA%\clara\device.json` on Windows. It creates the
-directory `0700` and the file `0600`.
+POSIX. On POSIX it creates the directory `0700`, writes the file `0600`, and
+tightens a pre-existing group/world-accessible directory to `0700`; Windows
+relies on the user profile ACLs. Pass `onWarning` to receive a message when a
+file or directory cannot be tightened.
 
 The raw device key is written to that file unless you pass an injected
 `secrets` store. `StoredDevice.key` is a non-extractable `CryptoKey`; the file

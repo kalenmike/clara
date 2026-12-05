@@ -18,8 +18,8 @@ uplinks:
 packages:
   '@clara/*':
     access: $all
-    publish: $all
-    unpublish: $all
+    publish: $authenticated
+    unpublish: $authenticated
   '**':
     access: $all
     publish: $none

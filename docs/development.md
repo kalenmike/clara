@@ -213,7 +213,7 @@ smoke-test their own build; cross builds are compile-only.
 
 ### Preview client packages
 
-External TUI testers install the browser SDK chain from tarballs or a local
+External TUI testers install the client SDK chain from tarballs or a local
 registry until the packages are published to npm. The source manifests stay
 `private: true`; both paths stage a publishable copy.
 
@@ -245,7 +245,7 @@ Then install the shared preview tag:
 npm install @clara/sdk@preview zod --registry http://127.0.0.1:4873
 ```
 
-If the registry asks for a publisher login, run
+The preview registry requires a publisher login. Run
 `npm adduser --registry http://127.0.0.1:4873` once; credentials stay in your npm
 config, never in the repository. Reset the registry with `rm -rf .verdaccio`.
 

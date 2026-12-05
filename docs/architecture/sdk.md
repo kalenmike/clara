@@ -126,7 +126,10 @@ the transport with an undefined constructor.
 ```ts
 import { connectClara, createFileDeviceStore } from '@clara/sdk/node'
 
-const clara = await connectClara({ storage: createFileDeviceStore(), pairing })
+const clara = await connectClara({
+  storage: createFileDeviceStore(),
+  pairing: process.env.CLARA_PAIRING_CODE,
+})
 ```
 
 The entry point exports:
@@ -151,11 +154,13 @@ base64url key at enrollment; `load` must import it again. Browser stores keep
 the `CryptoKey` and do not implement `saveSecret`.
 
 `createFileDeviceStore` writes a versioned JSON file with the metadata and,
-unless an injected `ClaraSecretStore` is configured, the raw key. It creates
-the directory `0700`, writes the file `0600`, replaces it atomically through a
-temporary rename, and reports a file it could not tighten. An injected secret
-store can keep the key in an OS keychain or credential manager while the JSON
-file holds only metadata.
+unless an injected `ClaraSecretStore` is configured, the raw key. On POSIX it
+creates the directory `0700`, writes the file `0600`, tightens a pre-existing
+group/world-accessible directory to `0700`, replaces the file atomically through
+a temporary rename, and reports a file or directory it cannot tighten through
+`onWarning`. Windows relies on the user profile ACLs instead of POSIX modes. An
+injected secret store can keep the key in an OS keychain or credential manager
+while the JSON file holds only metadata.
 
 A raw key file is only as protected as its filesystem permissions. It is
 equivalent to a private key file and should be handled like one. The browser's
@@ -167,9 +172,9 @@ available.
 The file store resolves its path in this order:
 
 1. `CLARA_DEVICE_STORE`.
-2. `$XDG_STATE_HOME/clara/device.json`.
-3. `~/.local/state/clara/device.json` on POSIX.
-4. `%LOCALAPPDATA%\clara\device.json` on Windows.
+2. `%LOCALAPPDATA%\clara\device.json` on Windows.
+3. `$XDG_STATE_HOME/clara/device.json`.
+4. `~/.local/state/clara/device.json` on POSIX.
 
 ### Presence
 
