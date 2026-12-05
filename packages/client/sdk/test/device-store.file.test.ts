@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -161,6 +161,39 @@ describe('file device store', () => {
     await store.clear()
     expect(secrets.values.has('device-1')).toBe(false)
   })
+
+  it('clears an external secret when the JSON file is missing', async () => {
+    const path = join(root, 'device.json')
+    const secrets = memorySecrets()
+    const store = createFileDeviceStore({ path, secrets })
+    const raw = generateKey()
+
+    await store.saveSecret?.({ deviceId: 'device-1', key: raw })
+    await store.save(await device())
+    await rm(path)
+
+    await store.clear()
+    expect(secrets.values.has('device-1')).toBe(false)
+  })
+
+  it.skipIf(process.platform === 'win32')(
+    'tightens a pre-existing group/world-accessible directory',
+    async () => {
+      const directory = join(root, 'shared')
+      await mkdir(directory, { recursive: true })
+      await chmod(directory, 0o755)
+      const warnings: string[] = []
+      const store = createFileDeviceStore({
+        path: join(directory, 'device.json'),
+        onWarning: (message) => warnings.push(message),
+      })
+
+      await store.saveSecret?.({ deviceId: 'device-1', key: generateKey() })
+
+      expect((await stat(directory)).mode & 0o777).toBe(0o700)
+      expect(warnings).toEqual([])
+    }
+  )
 
   it('verifies that it can persist a key without leaving a probe behind', async () => {
     const store = createFileDeviceStore({ path: join(root, 'nested', 'device.json') })
