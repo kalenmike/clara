@@ -194,6 +194,13 @@ Write-Host 'Clara hub installed. Open http://127.0.0.1:8790/ to create the owner
 }
 
 function arg(name) {
+  const inline = process.argv.find((value) => value.startsWith(`${name}=`))
+  if (inline !== undefined) {
+    const value = inline.slice(name.length + 1).trim()
+    if (!value) fail(`${name} needs a value.`)
+    return value
+  }
+
   const index = process.argv.indexOf(name)
   if (index < 0) return undefined
   const value = process.argv[index + 1]
