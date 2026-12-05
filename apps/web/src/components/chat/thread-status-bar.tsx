@@ -26,8 +26,8 @@ import { cn } from '@clara/ui/lib/utils'
 /**
  * The thin state line below the chat header. A live run shows what the agent
  * is doing and can be stopped here; an idle thread names the state instead of
- * repeating whole-thread usage, which stays in the side panel. The agent name
- * also opens a quick switch that applies immediately.
+ * repeating whole-thread usage, which stays in the side panel. The mode control
+ * applies immediately; the composer pill is the staged one.
  */
 export function ThreadStatusBar({
   thread,

@@ -53,7 +53,7 @@ import {
   useThreadMessages,
 } from '@/features/chat/use-chat'
 import { stageVariant, stagedVariantMatchesModel } from '@/features/chat/composer-staging'
-import { nextMode, threadModeOf } from '@/features/chat/thread-mode'
+import { threadModeOf } from '@/features/chat/thread-mode'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import {
   laterMessageCount,
@@ -189,7 +189,6 @@ function ChatPageContent() {
     beginEdit,
     endEdit,
     stagedFor,
-    setStagedAgent,
     setStagedMode,
     setStagedVariant,
   } = useComposer()
@@ -614,14 +613,6 @@ function ChatPageContent() {
     toast.success('Copied last reply')
   }, [snapshot.messages])
 
-  const cycleMode = useCallback(() => {
-    if (!threadId) return
-    const mode = threadModeOf(thread)
-    if (!mode.planAvailable) return
-    setStagedMode(threadId, { mode: nextMode(mode) })
-    setStagedAgent(threadId, undefined)
-  }, [thread, threadId, setStagedMode, setStagedAgent])
-
   useKeybinds({
     onNewThread: startThread,
     onThreads: () => {
@@ -638,7 +629,6 @@ function ChatPageContent() {
     onToggleMessages: toggleAll,
     onOpenModels: () => window.dispatchEvent(new Event('clara:open-models')),
     onOpenAgents: () => window.dispatchEvent(new Event('clara:open-agents')),
-    onCycleMode: cycleMode,
     onCycleVariant: () => window.dispatchEvent(new Event('clara:cycle-variant')),
     onToggleTheme: () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'),
   })

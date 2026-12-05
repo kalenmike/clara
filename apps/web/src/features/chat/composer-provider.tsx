@@ -186,7 +186,11 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
         else delete next[threadID]
         return next
       }
-      if (existing?.mode?.mode === mode.mode && existing?.mode?.optionID === mode.optionID) {
+      if (
+        existing?.mode?.mode === mode.mode &&
+        existing?.mode?.optionID === mode.optionID &&
+        existing?.mode?.label === mode.label
+      ) {
         return current
       }
       return { ...current, [threadID]: { ...existing, mode } }
