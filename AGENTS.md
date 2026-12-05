@@ -137,7 +137,7 @@ pnpm task release desktop|tui|cli <major|minor|patch> # Bump, tag, and push a de
 pnpm task release all <major|minor|patch> # Bump every channel in one commit
 pnpm task release registry # Re-dispatch the registry build without a release
 pnpm build:registry # Build the signed official registry tree from every published release
-pnpm check:registry # Verify the registry tree: hash chain, signatures, headers, legacy paths
+pnpm check:registry # Verify the registry tree: hash chain, signatures, headers
 pnpm dev:registry   # Build and serve a local dev registry on 127.0.0.1:8799
 pnpm task deploy registry # Rebuild, verify, and deploy the registry tree
 clara-adapter-claude install --pair <code> # Standalone Claude Code adapter install
@@ -220,8 +220,7 @@ create a task worktree outside `../clara-worktrees` (override with
   by the `clara` provider except the provider-less core command. The CLI, hub,
   and panel share `~/.config/clara/config.json`; the browser reads verified
   adapter manifests and theme files through the hub and never contacts a source
-  directly. Do not add a legacy `/release`, `/adapters`, or web-app `/install`
-  path.
+  directly.
 - Thread lists are scoped by Space and Project. A thread record names
   `spaceID`, `projectID`, and `harnessProjectID`; `workspaceID` is gone. A
   harness can report `harnessProjectID: "global"`; always build links from the

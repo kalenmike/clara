@@ -48,7 +48,7 @@ const config = readRegistryConfig()
 //   schemaVersion: 1,
 //   registries: {
 //     official: {
-//       url: 'https://registry.clara.kalenmichael.com/v1',
+//       url: 'https://registry.kalenmichael.com/v1',
 //       priority: 100,
 //       trusted: true,
 //       enabled: true

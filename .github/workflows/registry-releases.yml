@@ -76,6 +76,6 @@ jobs:
             echo "## Clara registry"
             echo ""
             echo "Published every released command, desktop, terminal, and adapter version."
-            echo "- Source base: https://registry.clara.kalenmichael.com/v1"
-            echo "- Deployed: https://registry.clara.kalenmichael.com/"
+            echo "- Source base: https://registry.kalenmichael.com/v1"
+            echo "- Deployed: https://registry.kalenmichael.com/"
           } >> "$GITHUB_STEP_SUMMARY"
