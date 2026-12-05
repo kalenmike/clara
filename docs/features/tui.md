@@ -16,11 +16,11 @@ reaches every harness through the hub and a paired adapter.
 
 ## User flow
 
-1. Install from the registry with `clara tui install`, or run `pnpm tui` from a
-   checkout. `clara tui` launches it, and `--pair` accepts a `clara pair hub` code.
-2. The header shows the Clara mark, version, and connection state (`● live ·
-local` or `relay`) with the latest notice below. The breadcrumb row shows the
-   open thread's state after its name.
+1. Install with `clara tui install`, or run `pnpm tui` from a checkout; `clara tui`
+   launches it and `--pair` accepts a `clara pair hub` code.
+2. The header shows the name and transport (`Clara · local` or `Clara · relay`)
+   with the version below, the notice top right, and the scroll hint on the
+   second row. A live stream has no indicator; other states follow the transport.
 3. Press `Alt+1` through `Alt+5` to switch Spaces, or use `Ctrl+Left` and
    `Ctrl+Right` to cycle the filled slots. `Ctrl+1` through `Ctrl+5` also work
    on terminals that report those combinations. Slot colors follow the web
