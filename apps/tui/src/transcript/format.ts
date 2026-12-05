@@ -49,7 +49,7 @@ export function formatTranscript(
   messages.forEach((message, index) => {
     const lines = formatMessage(message, level)
     if (lines.length > 0) {
-      entries.push({ time: message.time.created, order: index, lines })
+      entries.push({ time: message.time.created, order: index, lines: padUserBlock(lines) })
     }
   })
 
@@ -58,7 +58,7 @@ export function formatTranscript(
     entries.push({
       time: record.time,
       order: messages.length + index,
-      lines: formatAnsweredQuestion(record),
+      lines: padUserBlock(formatAnsweredQuestion(record)),
     })
   })
 
@@ -73,6 +73,15 @@ export function formatTranscript(
 }
 
 const TRANSCRIPT_GAP: TranscriptLine = { text: '', tone: 'dim' }
+
+/** One filled row of vertical padding inside a user block. */
+const USER_BLOCK_PAD_ROW: TranscriptLine = { text: '', tone: 'user', block: true }
+
+/** Give filled user blocks their top and bottom padding. */
+function padUserBlock(lines: TranscriptLine[]): TranscriptLine[] {
+  if (lines.length === 0 || !lines.every((line) => line.block)) return lines
+  return [USER_BLOCK_PAD_ROW, ...lines, USER_BLOCK_PAD_ROW]
+}
 
 function formatMessage(message: ClaraThreadMessage, level: number): TranscriptLine[] {
   switch (message.type) {

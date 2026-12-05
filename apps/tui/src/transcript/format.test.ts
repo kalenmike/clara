@@ -54,13 +54,16 @@ function format(
   return withoutGaps(formatTranscript(snapshot(messages, sent), { verbosity }))
 }
 
+/** Drop the structural gap and the filled padding rows around user blocks. */
 function withoutGaps(lines: TranscriptLine[]): TranscriptLine[] {
-  return lines.filter((line) => line.text !== '' || line.tone !== 'dim')
+  return lines.filter((line) => !(line.text === '' && (line.tone === 'dim' || line.block)))
 }
 
 function texts(lines: TranscriptLine[]): string[] {
   return lines.map((line) => line.text)
 }
+
+const USER_BLOCK_PAD: TranscriptLine = { text: '', tone: 'user', block: true }
 
 describe('formatTranscript user messages', () => {
   it('turns each user line into a full-width block', () => {
@@ -88,7 +91,7 @@ describe('formatTranscript user messages', () => {
     expect(texts(lines)).toEqual(['first', 'second', 'third'])
   })
 
-  it('adds one padding row above and below each message', () => {
+  it('pads user blocks and separates entries with one blank row', () => {
     const lines = formatTranscript(
       snapshot([
         user('u1', 'first', 1),
@@ -96,7 +99,15 @@ describe('formatTranscript user messages', () => {
       ]),
       { verbosity: 'focus' }
     )
-    expect(lines.map((line) => line.text)).toEqual(['', 'first', '', 'second', ''])
+    expect(lines).toEqual([
+      { text: '', tone: 'dim' },
+      USER_BLOCK_PAD,
+      { text: 'first', tone: 'user', block: true },
+      USER_BLOCK_PAD,
+      { text: '', tone: 'dim' },
+      { text: 'second', tone: 'assistant' },
+      { text: '', tone: 'dim' },
+    ])
   })
 })
 
