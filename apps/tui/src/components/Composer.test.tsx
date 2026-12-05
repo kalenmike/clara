@@ -1,6 +1,7 @@
 import { render } from 'ink-testing-library'
 import { describe, expect, it } from 'vitest'
-import { Composer } from './Composer.tsx'
+import { COLORS } from '../theme.ts'
+import { Composer, composerRuleColor } from './Composer.tsx'
 
 function plain(frame: string | undefined): string {
   return (frame ?? '').replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'), '')
@@ -69,5 +70,17 @@ describe('Composer', () => {
     const output = renderComposer({ ...base, value: 'x'.repeat(200), cursor: 200, width: 20 })
     const rows = output.split('\n').filter((line) => line.length > 0)
     expect(rows.length).toBeLessThanOrEqual(7)
+  })
+})
+
+describe('composerRuleColor', () => {
+  it('uses the logo blue while the agent is busy', () => {
+    expect(composerRuleColor(true, false)).toBe(COLORS.brandTo)
+    expect(composerRuleColor(true, true)).toBe(COLORS.brandTo)
+  })
+
+  it('uses the brand violet for the palette and faint at rest', () => {
+    expect(composerRuleColor(false, true)).toBe(COLORS.brand)
+    expect(composerRuleColor(false, false)).toBe(COLORS.faint)
   })
 })
