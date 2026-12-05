@@ -212,6 +212,7 @@ export type TuiSnapshot = {
   activeSpace?: ClaraSpace
   activeProject?: ClaraProject
   activeLocation?: ClaraProjectLocation
+  activeHarness?: ClaraHarnessConnection
   activeThread?: ClaraThread
   activeModel?: ClaraModelRef
   activeAgent?: string

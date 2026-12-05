@@ -54,7 +54,7 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
       agents: controller.catalog.agents,
       skills: controller.catalog.skills,
       references: controller.catalog.references,
-      harnessKind: controller.activeLocation?.harnessKind,
+      harnessKind: controller.activeHarness?.kind ?? controller.activeLocation?.harnessKind,
     })
   }, [
     token,
@@ -65,6 +65,7 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
     controller.catalog.agents,
     controller.catalog.skills,
     controller.catalog.references,
+    controller.activeHarness?.kind,
     controller.activeLocation?.harnessKind,
   ])
 
@@ -535,7 +536,9 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
       ) : null}
       <ThreadDetails
         harness={
+          controller.activeHarness?.label?.trim() ||
           controller.activeLocation?.harnessLabel?.trim() ||
+          controller.activeHarness?.kind?.trim() ||
           controller.activeLocation?.harnessKind?.trim()
         }
         model={model}
