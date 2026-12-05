@@ -47,7 +47,8 @@ a generic error.
 ## Clara connects but shows no Spaces
 
 Clara can reach the hub while the harness is unavailable. A short banner with
-**Fix** opens the hub panel when the open Space depends on that harness.
+**Fix** opens the hub panel when the current Space has a linked location on that
+harness.
 
 - No harness is answering. Ask the host to open the hub panel and check that at
   least one adapter says **Online** under **Connected adapters**. A Space whose
@@ -192,9 +193,9 @@ Clara updated the hub or web client but an adapter on another machine is still o
 an older contract. The hub panel's **Harness** view shows the row with an
 **Outdated** badge and a line such as `protocol 1 · needs 2`, and a count banner
 stays visible on every panel tab. The web client shows a short **Adapter
-outdated** banner with **Fix** only when the open Space uses that harness.
-Sessions, projects, or threads for that harness can fail while the rest of Clara
-keeps working.
+outdated** banner with **Fix** only when the current Space has a linked location
+on that harness. Sessions, projects, or threads for that harness can fail while
+the rest of Clara keeps working.
 
 1. Update the adapter on the machine or container that hosts it:
 
