@@ -25,16 +25,20 @@ pnpm task deploy registry                         # wrangler pages deploy dist
 signing key. It still produces a fully signed tree with an ephemeral Ed25519
 key. Never deploy that output.
 
-`build:release` reads the latest (`latest`) or pinned command, desktop, and
-adapter tags:
+`build:release` reads the latest (`latest`) or pinned command, desktop, terminal,
+and adapter tags:
 
 ```bash
 CLARA_RELEASE_SIGNING_KEY="$(cat release-key.pem)" \
   pnpm --filter @clara/registry-site build:release \
   --cli-tag v0.2.0 \
   --desktop-tag desktop-v0.2.0 \
+  --tui-tag tui-v0.2.0 \
   --adapter-tag adapters-v0.1.0
 ```
+
+A full registry requires the terminal release, so publish `tui-v*` before
+rebuilding it.
 
 The generator reads asset names, sizes, and GitHub SHA-256 digests without
 downloading archives. A required asset without a digest fails the build. Set
