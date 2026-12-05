@@ -6,6 +6,8 @@ import {
   adapterVersion,
   argValue,
   describeError,
+  describePairing,
+  describeService,
   enrollAdapter,
   enrollmentFailure,
   foregroundCommand,
@@ -70,15 +72,9 @@ export type InstallOptions = {
 export type InstallResult = {
   actions: string[]
   warnings: string[]
+  summary: string[]
   configPath: string
   foregroundCommand: string
-}
-
-export async function installClaudeCommand(args: string[]): Promise<InstallResult> {
-  const result = await installClaude(parseInstallOptions(args))
-  for (const action of result.actions) console.log(action)
-  for (const warning of result.warnings) console.error(`warn ${warning}`)
-  return result
 }
 
 export function parseInstallOptions(args: string[]): InstallOptions {
@@ -149,6 +145,7 @@ export async function installClaude(options: InstallOptions): Promise<InstallRes
   const commands = foregroundCommand(entry)
   const actions = [probe.version ? `use Claude Code ${probe.version}` : 'use Claude Code']
   const warnings: string[] = []
+  const summary = [probe.version ? `Found Claude Code ${probe.version}` : 'Found Claude Code']
   if (!probe.ok && !options.skipAuthCheck) {
     warnings.push(probe.message ?? 'Claude Code is not signed in')
   }
@@ -232,7 +229,15 @@ export async function installClaude(options: InstallOptions): Promise<InstallRes
         warnings.push(
           'The enrollment response was lost, but the adapter connected with the saved credential.'
         )
-        return { actions, warnings, configPath: adapterConfigPath(), foregroundCommand: commands }
+        const serviceLine = describeService(started)
+        if (serviceLine) summary.push(serviceLine)
+        return {
+          actions,
+          warnings,
+          summary,
+          configPath: adapterConfigPath(),
+          foregroundCommand: commands,
+        }
       }
       throw failure
     }
@@ -249,14 +254,18 @@ export async function installClaude(options: InstallOptions): Promise<InstallRes
   }
   if (pairing.reused) {
     actions.push(`reuse the existing pairing for ${identity.harnessId}`)
+    summary.push(describePairing(true))
   } else if (connection) {
     actions.push(`pair adapter ${identity.harnessId} as connection ${connection}`)
+    summary.push(describePairing(false))
   }
 
   if (options.noService) {
     actions.push(`run the adapter in the foreground: ${commands}`)
+    summary.push(`Run it in the foreground: ${commands}`)
   } else if (options.dryRun) {
     actions.push(`install user service or start background adapter for ${entry}`)
+    summary.push('Install the background service')
   } else {
     const paths = claudePaths()
     const service = installAdapterService({
@@ -267,6 +276,8 @@ export async function installClaude(options: InstallOptions): Promise<InstallRes
     })
     actions.push(...service.actions)
     if (service.warning) warnings.push(service.warning)
+    const serviceLine = describeService(service)
+    if (serviceLine) summary.push(serviceLine)
     if (service.service === 'none' || service.warning) {
       const started = startAdapterProcess({
         name: 'claude',
@@ -275,9 +286,17 @@ export async function installClaude(options: InstallOptions): Promise<InstallRes
         paths,
       })
       actions.push(...started.actions)
+      const startedLine = describeService(started)
+      if (startedLine) summary.push(startedLine)
     }
   }
-  return { actions, warnings, configPath: adapterConfigPath(), foregroundCommand: commands }
+  return {
+    actions,
+    warnings,
+    summary,
+    configPath: adapterConfigPath(),
+    foregroundCommand: commands,
+  }
 }
 
 export async function resolveClaudeConfig(args: string[]): Promise<ClaudeConfig> {

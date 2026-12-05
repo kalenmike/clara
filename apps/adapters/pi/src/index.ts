@@ -13,10 +13,10 @@ import {
   type PiConfig,
 } from './config.ts'
 import { CatalogService } from './catalog.ts'
-import { findPiBinary, probePi, resolvePiConfig } from './discover.ts'
+import { findPiBinary, parseInstallOptions, probePi, resolvePiConfig } from './discover.ts'
 import { EventBus } from './events.ts'
 import { createAdapterApp } from './handler.ts'
-import { installPiCommand, uninstallPiCommand } from './install.ts'
+import { installPi, uninstallPiCommand } from './install.ts'
 import { SessionIndex } from './pi/indexer.ts'
 import { PromptMap } from './prompt-map.ts'
 import { PiRuntime } from './runtime.ts'
@@ -136,12 +136,15 @@ function definition(): AdapterDefinition<Harness> {
       label: 'Pi',
     }),
     resolveHarness: async (args) => ({ pi: await resolvePiConfig(args) }),
-    install: async (args) => {
+    install: async (args, helpers) => {
       if (args.includes('--help') || args.includes('-h')) {
         console.log(HELP)
         return
       }
-      await installPiCommand(args)
+      const result = await installPi(parseInstallOptions(args))
+      helpers.report?.(result.actions)
+      helpers.warn?.(result.warnings)
+      helpers.summary?.(result.summary)
     },
     uninstall: async (args) => {
       if (args.includes('--help') || args.includes('-h')) {
