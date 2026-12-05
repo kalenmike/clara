@@ -7,7 +7,7 @@ name: adapter-releases
 # dispatch registry-releases.yml, after the release is published.
 #
 # Use the workflow_dispatch form to run a release. The workflow is deliberately
-# not tag-triggered so the hub-installers `v*` workflow stays independent.
+# not tag-triggered; the release task dispatches one kind at a time.
 
 on:
   workflow_dispatch:

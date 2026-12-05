@@ -1,5 +1,15 @@
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { devVersion, version } from '../src/version.ts'
+
+const packageVersion = (
+  JSON.parse(
+    readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8')
+  ) as { version: string }
+).version
+const packageVersionPattern = packageVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 const original = process.env.CLARA_VERSION
 
@@ -21,6 +31,6 @@ describe('command version', () => {
 
   it('tags a source checkout as a dev build', () => {
     delete process.env.CLARA_VERSION
-    expect(version()).toMatch(/^0\.1\.0-dev(?:\+[0-9a-f]{7,})?$/)
+    expect(version()).toMatch(new RegExp(`^${packageVersionPattern}-dev(?:\\+[0-9a-f]{7,})?$`))
   })
 })

@@ -17,7 +17,11 @@ import {
   isBumpLevel,
   normalizeVersion,
 } from '../lib/release-version.mjs'
-import { assessSharedChanges } from '../lib/release-shared.mjs'
+import {
+  assessSharedChanges,
+  sharedAssessmentLines,
+  sharedDecision,
+} from '../lib/release-shared.mjs'
 import {
   ADAPTER_KINDS,
   CLIENT_CHANNELS,
@@ -642,28 +646,24 @@ async function releaseRegistry(args) {
 }
 
 async function applySharedGate(selectedKinds, options) {
-  if (selectedKinds.length === ADAPTER_KINDS.length) {
-    return { kinds: selectedKinds }
-  }
-
   const assessment = assessSharedChanges(root, selectedKinds)
-  if (!assessment.changed) return { kinds: selectedKinds }
+  const decision = sharedDecision(assessment, selectedKinds, options, ADAPTER_KINDS)
+  if (decision.action === 'continue') return { kinds: selectedKinds }
 
   printSharedAssessment(assessment)
   const hint =
     'Pass --yes (or --shared=all) to release all three adapters, or --shared=selected to keep this subset.'
 
-  if (options.yes || options.shared === 'all') {
+  if (decision.action === 'expand') {
     console.log('')
     console.log('Shared adapter code changed; releasing all three adapters.')
     return { kinds: [...ADAPTER_KINDS] }
   }
 
-  if (options.shared === 'selected') {
-    const warning = `Shared adapter code changed; released only ${selectedKinds.join(', ')} (--shared=selected).`
+  if (decision.action === 'selected') {
     console.log('')
-    console.log(`Warning: ${warning}`)
-    return { kinds: selectedKinds, warning }
+    console.log(`Warning: ${decision.warning}`)
+    return { kinds: selectedKinds, warning: decision.warning }
   }
 
   if (options.dryRun) {
@@ -696,13 +696,7 @@ function printSharedAssessment(assessment) {
   for (const [kind, baseline] of Object.entries(assessment.baselines)) {
     console.log(`  ${kind}: ${baseline}`)
   }
-  console.log('Changed shared files:')
-  for (const file of assessment.files.slice(0, 10)) {
-    console.log(`  ${file}`)
-  }
-  if (assessment.files.length > 10) {
-    console.log(`  ... and ${assessment.files.length - 10} more`)
-  }
+  for (const line of sharedAssessmentLines(assessment)) console.log(line)
 }
 
 function formatBaselines(assessment) {
