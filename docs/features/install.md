@@ -32,7 +32,7 @@ the other build target; see [desktop.md](desktop.md).
 
 Cloudflare Pages is optional: `clara start web --build` serves the same built
 bundle on `http://127.0.0.1:8080`. Service lifecycle and ports belong to
-[hub-service.md](hub-service.md); `clara rebuild` restarts the local web client
+[hub-service.md](hub-service.md); `pnpm task checkout rebuild` restarts the local web client
 with a fresh build.
 
 Local pairing works from that address or an SSH tunnel, and local codes print a

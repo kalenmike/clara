@@ -5,7 +5,6 @@
   "type": "module",
   "description": "Clara repository, stack, and worktree CLI.",
   "bin": {
-    "clara-dev": "./src/main.mjs",
     "clara-task": "./src/task.mjs"
   },
   "scripts": {
