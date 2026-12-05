@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  harnessNeedsAttention,
   spaceHarnessBanners,
   type HarnessBannerHarness,
   type HarnessBannerLocation,
@@ -21,6 +20,7 @@ function location(overrides: Partial<HarnessBannerLocation> = {}): HarnessBanner
     harnessID: 'harness-a',
     harnessLabel: 'OpenCode',
     online: true,
+    linked: true,
     ...overrides,
   }
 }
@@ -55,7 +55,7 @@ describe('spaceHarnessBanners', () => {
     ).toEqual({ outdatedCount: 2 })
   })
 
-  it('warns when any bound harness is unexpectedly offline', () => {
+  it('warns when any linked harness is unexpectedly offline', () => {
     expect(
       spaceHarnessBanners(
         [
@@ -76,7 +76,16 @@ describe('spaceHarnessBanners', () => {
     ).toEqual({})
   })
 
-  it('still warns about an offline location with no paired harness record', () => {
+  it('ignores an unresolved location even when its harness is outdated', () => {
+    expect(
+      spaceHarnessBanners(
+        [harness({ online: false, outdated: true })],
+        [location({ online: false, linked: false })]
+      )
+    ).toEqual({})
+  })
+
+  it('still warns about a linked offline location with no paired harness record', () => {
     expect(spaceHarnessBanners([], [location({ online: false })])).toEqual({ offline: true })
   })
 
@@ -87,19 +96,5 @@ describe('spaceHarnessBanners', () => {
         [location({ online: false })]
       )
     ).toEqual({ offline: true, outdatedCount: 1 })
-  })
-})
-
-describe('harnessNeedsAttention', () => {
-  it('reacts to outdated or unexpectedly offline harnesses', () => {
-    expect(harnessNeedsAttention([harness({ outdated: true })])).toBe(true)
-    expect(harnessNeedsAttention([harness({ online: false })])).toBe(true)
-    expect(harnessNeedsAttention([harness({ online: true })])).toBe(false)
-  })
-
-  it('ignores an expected-offline harness', () => {
-    expect(harnessNeedsAttention([harness({ online: false, notifyWhenOffline: false })])).toBe(
-      false
-    )
   })
 })

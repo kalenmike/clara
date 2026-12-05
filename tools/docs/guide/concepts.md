@@ -75,8 +75,8 @@ shows only how long ago the session changed.
 - **Activity**, **Panel**, **Lab** (desktop only), and **Settings** are icon
   links at the bottom of the sidebar. They open full-window without the Space
   sidebar, and the header's close button returns to chat. A warning dot on
-  **Panel** means a paired adapter is outdated or unexpectedly offline; open the
-  panel to inspect or mute it.
+  **Panel** means a harness linked to the current Space is outdated or
+  unexpectedly offline; open the panel to inspect or mute it.
 - The thread renders prompts and replies as Markdown. Each message has a sender,
   a timestamp, and a fold control.
 - **Internal output** is hidden by default. Turn it on to see reasoning, tool
