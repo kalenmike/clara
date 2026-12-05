@@ -153,6 +153,7 @@ both index signatures, the installer projection, installer substitutions,
 artifact metadata, required sections, cache headers, and the absence of legacy
 root paths.
 
-The release workflow lives in
+Release workflows publish artifacts only. Build and deploy the registry locally
+with the commands above, or dispatch
 [`.github/workflows/registry-releases.yml`](../../.github/workflows/registry-releases.yml)
-and can be called by the existing release workflows.
+manually from GitHub Actions.
