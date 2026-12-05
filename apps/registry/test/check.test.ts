@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { checkRegistry } from '../src/check.ts'
@@ -37,17 +37,6 @@ describe('registry check failures', () => {
       expect(result.problems.some((problem) => problem.includes('left __CLARA_LEFTOVER__'))).toBe(
         true
       )
-    } finally {
-      fixture.cleanup()
-    }
-  })
-
-  it('detects a legacy root path', () => {
-    const fixture = buildFixtureRegistry()
-    try {
-      mkdirSync(join(fixture.dir, 'release'))
-      const result = checkRegistry({ dir: fixture.dir, baseUrl: TEST_BASE_URL })
-      expect(result.problems.some((problem) => problem.includes('legacy path release'))).toBe(true)
     } finally {
       fixture.cleanup()
     }

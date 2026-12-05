@@ -28,7 +28,7 @@ export function writeSite(
     '_redirects',
     [
       '# Static registry. Document and artifact URLs resolve on their own;',
-      '# there is no SPA fallback and there are no legacy registry paths.',
+      '# there is no SPA fallback.',
       '# Keep the one-line install URLs at the registry root.',
       '/install /v1/install 302',
       '/install.ps1 /v1/install.ps1 302',
