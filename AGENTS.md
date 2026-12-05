@@ -131,7 +131,7 @@ pnpm task release desktop|cli --version <v> # Tag and push a desktop or command 
 pnpm build:registry # Build the signed official registry tree from the latest releases
 pnpm check:registry # Verify the registry tree: hash chain, signatures, headers, legacy paths
 pnpm dev:registry   # Build and serve a local dev registry on 127.0.0.1:8799
-pnpm task deploy registry # Deploy the registry tree to Cloudflare Pages
+pnpm task deploy registry # Rebuild, verify, and deploy the registry tree
 clara-adapter-claude install --pair <code> # Standalone Claude Code adapter install
 clara-adapter-pi install --pair <code> # Standalone Pi adapter install
 clara-adapter-opencode install --pair <code> [--mcp] # Standalone OpenCode adapter install
@@ -143,8 +143,8 @@ pnpm test           # All package tests
 pnpm knip           # Unused files, exports, and dependencies
 pnpm check          # typecheck + lint + format:check + knip + test
 pnpm commitlint     # Lint the last commit message (also enforced on commit)
-pnpm task deploy web   # Pages deploy
-pnpm task deploy relay # Worker deploy
+pnpm task deploy web   # Build then Pages-deploy the web client
+pnpm task deploy relay # Build then deploy the Worker
 pnpm desktop:dev    # Desktop window with the Vite desktop mode
 pnpm desktop:build  # Native installer for the host OS (needs Rust + WebView dev packages)
 pnpm desktop:build:app # App bundle without installers
