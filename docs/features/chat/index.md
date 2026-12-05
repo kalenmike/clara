@@ -22,8 +22,9 @@ full-width, left-aligned row with a small avatar, sender, and timestamp above it
 
 1. Open a thread from the sidebar or Settings → Spaces. The app header hosts
    the title, menus, and side-panel toggle; the status bar below it names the
-   active agent and whether it is thinking, idle, waiting on you, or waiting on
-   its sub-agents. Its agent name switches immediately; composer choices apply on send.
+   active Plan/Act mode and whether it is thinking, idle, waiting on you, or
+   waiting on its sub-agents. Its mode control switches immediately; composer
+   choices apply on send.
 2. Clara opens the thread at its newest output, below the header, status bar, and
    request panel. New output never moves it; sending or the step arrows move it.
 3. Type in the composer and press Enter. The prompt appears immediately and the
@@ -138,10 +139,9 @@ full-width, left-aligned row with a small avatar, sender, and timestamp above it
   `message-list.tsx` via `composer-header-slot.tsx`, plus `message-navigation.ts`
 - Collapse: `src/hooks/use-collapsed-messages.ts`; the all-messages button is in
   `chat-header.tsx` and portals into `composer-header-slot.tsx`
-- Verbosity: `src/features/chat/verbosity.ts`, `use-verbosity.ts`,
-  `message-visibility.ts`, `usage-summary.ts`, and `hidden-activity-row.tsx`
-- Status bar: `thread-status-bar.tsx` with `mode-quick-switch.tsx`; active
-  agent, live turn summary, waiting state, and the run stop control
+- Verbosity: `verbosity.ts`, `use-verbosity.ts`, `message-visibility.ts`, `usage-summary.ts`, and `hidden-activity-row.tsx`
+- Status bar: `thread-status-bar.tsx` with `mode-quick-switch.tsx`; active mode,
+  live turn summary, waiting state, stop control, and the `mode-pill.tsx` composer pill.
 - System events: `src/features/chat/system-events.ts`,
   `src/features/chat/questions.ts`, and `system-event-row.tsx`
 - Run state: `src/features/chat/use-thread-status.ts`

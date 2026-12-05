@@ -11,6 +11,7 @@ export type StagedVariant = {
 export type StagedMode = {
   mode?: 'plan' | 'act'
   optionID?: string
+  label?: string
 }
 
 /** Choices in the composer that wait for the next send. */
