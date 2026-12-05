@@ -44,6 +44,21 @@ export type Notice = {
 
 export type FormAnswerValue = ClaraFormValue
 
+/** One question and the answer the person submitted. */
+export type AnsweredQuestionItem = {
+  question: string
+  answer: string
+}
+
+/** A form answer kept in the transcript even before the harness records it. */
+export type AnsweredQuestion = {
+  id: string
+  sessionID: string
+  time: number
+  title: string
+  items: AnsweredQuestionItem[]
+}
+
 /** One pending question form, stepped through one field at a time. */
 export type QuestionPrompt = {
   form: ClaraForm
@@ -203,6 +218,7 @@ export type TuiSnapshot = {
   catalog: Catalog
   pendingPermissions: ClaraPermissionRequest[]
   forms: ClaraForm[]
+  answeredQuestions: AnsweredQuestion[]
   notices: Notice[]
   picker: PickerState | null
   helpOpen: boolean

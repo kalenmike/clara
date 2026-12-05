@@ -73,8 +73,8 @@ hub and a paired adapter.
    replies arrive; sending or switching threads returns to the tail.
 7. **Questions are answered one field at a time.** Pending forms load for the
    open thread and the first takes focus. The panel keeps defaults and earlier
-   answers, and `Enter` submits the last field through the forms API; `Esc`
-   cancels it. Approvals win, and a thread switch discards the open prompt.
+   answers, and `Enter` submits the last field; answers appear in the thread
+   immediately, and `Esc` or a thread switch discards the open prompt.
 8. **New threads are created on first send.** The current Project and harness,
    plus the last model and agent for that harness, seed the session. Choosing a
    different Project or harness clears the selected thread.

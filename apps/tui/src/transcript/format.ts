@@ -10,9 +10,15 @@ import type {
   ClaraSessionMessageSynthetic,
   ClaraToolContent,
 } from '@clara/sdk'
-import type { TranscriptLine, Verbosity } from '../types.ts'
+import type { AnsweredQuestion, TranscriptLine, Verbosity } from '../types.ts'
 import { renderMarkdown } from './markdown.ts'
-import { formatQuestionTool, isQuestionTool } from './questions.ts'
+import {
+  answeredQuestionSignature,
+  completedQuestionSignatures,
+  formatAnsweredQuestion,
+  formatQuestionTool,
+  isQuestionTool,
+} from './questions.ts'
 import { truncate } from './wrap.ts'
 
 /** Fixed compact widths; the component still wraps to the terminal width. */
@@ -32,57 +38,84 @@ const LEVEL: Record<Verbosity, number> = {
  */
 export function formatTranscript(
   snapshot: ChatSnapshot,
-  options: { verbosity: Verbosity }
+  options: { verbosity: Verbosity; answeredQuestions?: readonly AnsweredQuestion[] }
 ): TranscriptLine[] {
   const level = LEVEL[options.verbosity]
   const messages: ClaraSessionMessage[] = [...snapshot.messages, ...snapshot.sent].sort(
     (left, right) => left.time.created - right.time.created
   )
 
-  const lines: TranscriptLine[] = []
-  for (const message of messages) {
-    switch (message.type) {
-      case 'user':
-        lines.push(...formatUser(message.text))
-        break
-      case 'assistant':
-        lines.push(...formatAssistant(message, level))
-        break
-      case 'shell':
-        if (level >= 1) lines.push(formatShell(message))
-        break
-      case 'skill':
-        if (level >= 1) lines.push(formatSkill(message))
-        break
-      case 'compaction':
-        if (level >= 2) lines.push(formatCompaction(message))
-        break
-      case 'agent-switched':
-        if (level >= 2) {
-          lines.push({ text: `agent switched to ${message.agent}`, tone: 'system' })
-        }
-        break
-      case 'model-switched':
-        if (level >= 2) {
-          lines.push({ text: `model switched to ${modelLabel(message.model)}`, tone: 'system' })
-        }
-        break
-      case 'location-switched':
-        if (level >= 2) {
-          const path = message.subpath?.trim() || message.location.directory
-          lines.push({ text: `location switched to ${path}`, tone: 'system' })
-        }
-        break
-      case 'synthetic':
-        lines.push(formatSynthetic(message))
-        break
-      case 'system':
-      case 'idle':
-        break
+  const entries: Array<{ time: number; order: number; lines: TranscriptLine[] }> = []
+  messages.forEach((message, index) => {
+    const lines = formatMessage(message, level)
+    if (lines.length > 0) {
+      entries.push({ time: message.time.created, order: index, lines })
     }
-  }
+  })
 
-  return lines
+  const localAnswers = visibleAnsweredQuestions(messages, options.answeredQuestions ?? [])
+  localAnswers.forEach((record, index) => {
+    entries.push({
+      time: record.time,
+      order: messages.length + index,
+      lines: formatAnsweredQuestion(record),
+    })
+  })
+
+  entries.sort((left, right) => left.time - right.time || left.order - right.order)
+  return entries.flatMap((entry) => entry.lines)
+}
+
+function formatMessage(message: ClaraSessionMessage, level: number): TranscriptLine[] {
+  switch (message.type) {
+    case 'user':
+      return formatUser(message.text)
+    case 'assistant':
+      return formatAssistant(message, level)
+    case 'shell':
+      return level >= 1 ? [formatShell(message)] : []
+    case 'skill':
+      return level >= 1 ? [formatSkill(message)] : []
+    case 'compaction':
+      return level >= 2 ? [formatCompaction(message)] : []
+    case 'agent-switched':
+      return level >= 2 ? [{ text: `agent switched to ${message.agent}`, tone: 'system' }] : []
+    case 'model-switched':
+      return level >= 2
+        ? [{ text: `model switched to ${modelLabel(message.model)}`, tone: 'system' }]
+        : []
+    case 'location-switched':
+      if (level < 2) return []
+      return [
+        {
+          text: `location switched to ${message.subpath?.trim() || message.location.directory}`,
+          tone: 'system',
+        },
+      ]
+    case 'synthetic':
+      return [formatSynthetic(message)]
+    case 'system':
+    case 'idle':
+      return []
+  }
+}
+
+const LOCAL_ANSWER_MATCH_MS = 120_000
+
+/** Keep local answers that a completed question tool has not already logged. */
+function visibleAnsweredQuestions(
+  messages: readonly ClaraSessionMessage[],
+  records: readonly AnsweredQuestion[]
+): AnsweredQuestion[] {
+  if (records.length === 0) return []
+  const completed = completedQuestionSignatures(messages)
+  return records.filter((record) => {
+    const signature = answeredQuestionSignature(record)
+    return !completed.some(
+      (entry) =>
+        entry.signature === signature && Math.abs(entry.time - record.time) <= LOCAL_ANSWER_MATCH_MS
+    )
+  })
 }
 
 function formatUser(text: string): TranscriptLine[] {
