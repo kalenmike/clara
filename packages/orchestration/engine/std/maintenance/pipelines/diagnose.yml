@@ -10,7 +10,7 @@ steps:
     timeout_seconds: 120
   - name: collect_setup
     type: script
-    command: pnpm clara rebuild inspect --json
+    command: pnpm task checkout rebuild inspect --json
     result_mode: json
     success_codes: [0, 1]
     timeout_seconds: 120

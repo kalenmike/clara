@@ -5,7 +5,7 @@ enforcement: observed
 steps:
   - name: capture_setup
     type: script
-    command: pnpm clara rebuild status --json
+    command: pnpm task checkout rebuild status --json
     result_mode: json
     timeout_seconds: 300
   - name: build
@@ -15,7 +15,7 @@ steps:
       setup: capture_setup
   - name: install_adapters
     type: script
-    command: pnpm clara rebuild adapters --json
+    command: pnpm task checkout rebuild adapters --json
     result_mode: json
     timeout_seconds: 300
     retries:
@@ -25,7 +25,7 @@ steps:
       build: build
   - name: restart_services
     type: script
-    command: pnpm clara rebuild restart --json
+    command: pnpm task checkout rebuild restart --json
     result_mode: json
     timeout_seconds: 900
     retries:
@@ -36,7 +36,7 @@ steps:
       steps:
         - name: recover_services
           type: script
-          command: pnpm clara rebuild recover --json
+          command: pnpm task checkout rebuild recover --json
           result_mode: json
           timeout_seconds: 900
     inputs:
@@ -45,7 +45,7 @@ steps:
       adapters: install_adapters
   - name: verify_health
     type: script
-    command: pnpm clara rebuild health --json
+    command: pnpm task checkout rebuild health --json
     result_mode: json
     timeout_seconds: 300
     retries:
@@ -56,7 +56,7 @@ steps:
       steps:
         - name: recover_services
           type: script
-          command: pnpm clara rebuild recover --json
+          command: pnpm task checkout rebuild recover --json
           result_mode: json
           timeout_seconds: 900
     inputs:
