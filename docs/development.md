@@ -351,14 +351,16 @@ Clara has four command surfaces:
 - `pnpm task ...` owns checkout workflows: worktrees, deploy, release, desktop
   and CLI artifacts, the hub headless build, icons, and checkout maintenance.
 - `pnpm dev`, `pnpm dev:*`, and `pnpm docs` run source development servers.
-- Single-purpose build, check, and test scripts stay as direct `pnpm` scripts.
+- Single-purpose build, check, and test scripts stay as direct `pnpm` scripts;
+  `pnpm task scripts` lists them by role.
 
 `clara-dev`, `pnpm clara`, and `pnpm clara:link` no longer exist.
 
 ### Task workflows
 
-`pnpm task` with no arguments prints the grouped dashboard. It lists every task
-workflow and the direct scripts that stay outside it.
+`pnpm task` with no arguments prints the workflow index: the checkout task
+groups only. The direct `pnpm` scripts live behind a separate reference command,
+so the dashboard stays short.
 
 ```bash
 pnpm task deploy web|relay|registry
@@ -367,6 +369,16 @@ pnpm task desktop docker|package|reinstall|install|uninstall|icons
 pnpm task cli reinstall|install|uninstall|smoke
 pnpm task hub headless
 pnpm task icons
+```
+
+`pnpm task scripts` prints every direct script grouped by role (Develop, Build,
+Packages, Verify, Sites, and Git hooks). Pass a group name or prefix to narrow
+the list:
+
+```bash
+pnpm task scripts          # every direct script
+pnpm task scripts verify   # only the Verify group
+pnpm task scripts git      # only the Git hooks group
 ```
 
 `deploy` publishes the web client, relay, or signed registry. `release`
