@@ -5,6 +5,7 @@ import { logoPlainRows, LOGO_WIDTH } from './brand/logo.ts'
 import { HELP, parseArgs } from './cli.ts'
 import { planSend } from './commands/dispatch.ts'
 import { parseLocalCommand } from './commands/local.ts'
+import { createMouseInput, DISABLE_MOUSE, ENABLE_MOUSE, mouseEnabled } from './input/mouse.ts'
 import type { TuiOptions } from './types.ts'
 import { tuiVersion } from './version.ts'
 
@@ -39,19 +40,31 @@ function main(): void {
   }
 
   enterFullScreen()
-  const app = render(<App options={options} />, { exitOnCtrlC: false })
-  void app.waitUntilExit().finally(leaveFullScreen)
+  const mouse = mouseEnabled() ? createMouseInput(process.stdin) : undefined
+  const app = render(<App options={options} wheel={mouse?.subscribe} />, {
+    stdin: mouse?.stdin ?? process.stdin,
+    kittyKeyboard: { mode: 'auto' },
+    exitOnCtrlC: false,
+  })
+  void app.waitUntilExit().finally(() => {
+    mouse?.dispose()
+    leaveFullScreen()
+  })
 }
 
 function enterFullScreen(): void {
-  if (process.env.CLARA_TUI_NO_ALT_SCREEN === '1') return
-  process.stdout.write(ENTER_ALT_SCREEN + HIDE_CURSOR)
+  if (process.env.CLARA_TUI_NO_ALT_SCREEN !== '1') {
+    process.stdout.write(ENTER_ALT_SCREEN + HIDE_CURSOR)
+  }
+  if (mouseEnabled()) process.stdout.write(ENABLE_MOUSE)
   process.once('exit', leaveFullScreen)
 }
 
 function leaveFullScreen(): void {
-  if (process.env.CLARA_TUI_NO_ALT_SCREEN === '1') return
-  process.stdout.write(SHOW_CURSOR + LEAVE_ALT_SCREEN)
+  if (mouseEnabled()) process.stdout.write(DISABLE_MOUSE)
+  if (process.env.CLARA_TUI_NO_ALT_SCREEN !== '1') {
+    process.stdout.write(SHOW_CURSOR + LEAVE_ALT_SCREEN)
+  }
 }
 
 function runSelfCheck(): void {
@@ -70,7 +83,9 @@ function runSelfCheck(): void {
     [localPlan?.kind === 'local', 'reserved command wins'],
     [harnessPlan?.kind === 'command' && harnessPlan.name === 'review', 'harness escape'],
     [HELP.includes('/spaces'), 'local command list'],
-    [HELP.includes('Ctrl+1..5'), 'Space shortcuts'],
+    [HELP.includes('Alt+1..5'), 'Space shortcuts'],
+    [HELP.includes('Alt+H'), 'help shortcut'],
+    [HELP.includes('Shift+Up'), 'scroll shortcuts'],
   ]
 
   process.stdout.write(`Node ${process.version}\n`)

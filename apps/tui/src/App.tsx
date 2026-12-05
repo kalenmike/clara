@@ -14,16 +14,20 @@ import { PickerPane } from './components/PickerPane.tsx'
 import { SpaceBar } from './components/SpaceBar.tsx'
 import { StatusBar } from './components/StatusBar.tsx'
 import { Transcript } from './components/Transcript.tsx'
+import { altCharacter, altSlotIndex, cycleSlotIndex } from './input/keys.ts'
+import type { WheelSource } from './input/mouse.ts'
 import { modelName } from './state/catalogs.ts'
 import { useTui } from './state/use-tui.ts'
 import { formatTranscript } from './transcript/format.ts'
-import { displayWidth } from './transcript/wrap.ts'
+import { anchorScrollOffset, clampOffset } from './transcript/viewport.ts'
+import { displayWidth, wrapTranscriptLines } from './transcript/wrap.ts'
 import { COLORS } from './theme.ts'
 import type { TuiOptions } from './types.ts'
 
 const COMPOSER_MAX_LINES = 6
+const WHEEL_LINES = 3
 
-export function App({ options }: { options: TuiOptions }) {
+export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSource }) {
   const controller = useTui(options)
   const width = Math.max(20, controller.width)
   const height = Math.max(10, controller.height)
@@ -88,6 +92,29 @@ export function App({ options }: { options: TuiOptions }) {
   const chromeRows = headerRows + 2 + statusRows + composerHeight + paletteHeight + permissionHeight
   const paneRows = Math.max(1, height - chromeRows)
 
+  const wrappedTranscript = useMemo(
+    () => wrapTranscriptLines(transcriptLines, width),
+    [transcriptLines, width]
+  )
+  const maxScroll = Math.max(0, wrappedTranscript.length - paneRows)
+  const scrollOffset = Math.min(scroll, maxScroll)
+  const previousTranscriptCount = useRef(wrappedTranscript.length)
+
+  useEffect(() => {
+    const previous = previousTranscriptCount.current
+    previousTranscriptCount.current = wrappedTranscript.length
+    setScroll((current) =>
+      anchorScrollOffset(current, previous, wrappedTranscript.length, maxScroll)
+    )
+  }, [wrappedTranscript.length, maxScroll])
+
+  useEffect(() => {
+    if (!wheel) return
+    return wheel((direction) => {
+      setScroll((current) => clampOffset(current + direction * WHEEL_LINES, maxScroll))
+    })
+  }, [wheel, maxScroll])
+
   useInput((input, key) => {
     if (controller.screen === 'pairing') {
       if (key.return) {
@@ -140,8 +167,26 @@ export function App({ options }: { options: TuiOptions }) {
       return
     }
 
+    const altSlot = altSlotIndex(input, key)
+    if (altSlot !== undefined) {
+      controller.setActiveSlot(altSlot)
+      return
+    }
     if (key.ctrl && /^[1-5]$/.test(input)) {
       controller.setActiveSlot(Number(input) - 1)
+      return
+    }
+    if (key.ctrl && (key.leftArrow || key.rightArrow)) {
+      const index = cycleSlotIndex(controller.slots, key.rightArrow ? 1 : -1)
+      if (index !== undefined) controller.setActiveSlot(index)
+      return
+    }
+    if (altCharacter(input, key) === 'h') {
+      if (controller.helpOpen) controller.closeHelp()
+      else {
+        controller.closePicker()
+        controller.openHelp()
+      }
       return
     }
     if (key.ctrl && input === 'o') {
@@ -174,20 +219,38 @@ export function App({ options }: { options: TuiOptions }) {
       return
     }
 
+    const pageRows = Math.max(1, paneRows - 1)
+    const halfPage = Math.max(1, Math.floor(paneRows / 2))
     if (key.pageUp) {
-      setScroll((value) => value + Math.max(1, Math.floor(paneRows / 2)))
+      scrollBy(pageRows)
       return
     }
     if (key.pageDown) {
-      setScroll((value) => Math.max(0, value - Math.max(1, Math.floor(paneRows / 2))))
+      scrollBy(-pageRows)
       return
     }
     if (key.ctrl && input === 'u') {
-      setScroll((value) => value + Math.max(1, Math.floor(paneRows / 2)))
+      scrollBy(halfPage)
       return
     }
     if (key.ctrl && input === 'd') {
-      setScroll((value) => Math.max(0, value - Math.max(1, Math.floor(paneRows / 2))))
+      scrollBy(-halfPage)
+      return
+    }
+    if (key.shift && key.upArrow) {
+      scrollBy(1)
+      return
+    }
+    if (key.shift && key.downArrow) {
+      scrollBy(-1)
+      return
+    }
+    if (key.ctrl && key.home) {
+      setScroll(maxScroll)
+      return
+    }
+    if (key.ctrl && key.end) {
+      setScroll(0)
       return
     }
 
@@ -209,6 +272,11 @@ export function App({ options }: { options: TuiOptions }) {
         setDismissedToken(tokenKey)
         return
       }
+    }
+
+    if (key.escape) {
+      if (scrollOffset > 0) setScroll(0)
+      return
     }
 
     if (key.ctrl && input === 'j') {
@@ -267,6 +335,10 @@ export function App({ options }: { options: TuiOptions }) {
     setDismissedToken(null)
     setScroll(0)
     void controller.send(text)
+  }
+
+  function scrollBy(delta: number): void {
+    setScroll((value) => clampOffset(value + delta, maxScroll))
   }
 
   function choosePaletteItem(item: PaletteItem | undefined): void {
@@ -329,6 +401,10 @@ export function App({ options }: { options: TuiOptions }) {
   }
 
   const notice = controller.notices.at(-1)
+  const scrollHint =
+    scrollOffset > 0
+      ? `↑ ${scrollOffset} ${scrollOffset === 1 ? 'line' : 'lines'} · PgDn or Esc to return`
+      : undefined
   const hint = controller.permission
     ? '1 allow once · 2 always · 3 reject'
     : controller.picker
@@ -337,7 +413,8 @@ export function App({ options }: { options: TuiOptions }) {
         ? 'Esc close'
         : paletteItems.length > 0
           ? '↑/↓ move · Enter insert · Esc dismiss'
-          : 'Enter send · Ctrl+J newline · / commands · @ mentions · Ctrl+O detail'
+          : (scrollHint ??
+            'Enter send · Ctrl+J newline · / commands · @ mentions · Alt+1..5 Spaces · Alt+H help')
 
   return (
     <Box flexDirection="column" width={width} height={height}>
@@ -359,10 +436,11 @@ export function App({ options }: { options: TuiOptions }) {
           <HelpPane width={width} />
         ) : (
           <Transcript
-            lines={transcriptLines}
+            lines={wrappedTranscript}
             width={width}
             maxLines={paneRows}
-            scrollOffset={scroll}
+            scrollOffset={scrollOffset}
+            preWrapped
           />
         )}
       </Box>
@@ -416,8 +494,11 @@ function HelpPane({ width }: { width: number }) {
         Keys
       </Text>
       <Text dimColor>Enter send · Ctrl+J newline · Tab/↑/↓ palette</Text>
-      <Text dimColor>Ctrl+1..5 Space · Ctrl+O detail · PgUp/PgDn scroll</Text>
-      <Text dimColor>Ctrl+C interrupt, clear input, or quit · Esc close</Text>
+      <Text dimColor>Alt+1..5 Space · Ctrl+←/→ cycle Spaces · Alt+H help</Text>
+      <Text dimColor>PgUp/PgDn page · Shift+↑/↓ line · Ctrl+U/D half page</Text>
+      <Text dimColor>Ctrl+Home/End oldest/newest · mouse wheel · Esc newest</Text>
+      <Text dimColor>Ctrl+O detail · Ctrl+C interrupt, clear input, or quit</Text>
+      <Text dimColor>Esc closes a palette, picker, or help</Text>
       <Text dimColor>Harness commands: /&lt;kind&gt;:&lt;name&gt;</Text>
     </Box>
   )
