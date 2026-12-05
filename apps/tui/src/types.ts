@@ -153,7 +153,6 @@ export type TuiOptions = {
   pair?: string
   store?: string
   ws?: string
-  demo: boolean
   selfCheck: boolean
   help: boolean
 }
