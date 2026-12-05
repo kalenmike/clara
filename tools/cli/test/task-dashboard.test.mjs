@@ -15,13 +15,22 @@ function run(args) {
 test('pnpm task with no arguments prints the workflow dashboard', () => {
   const result = run([])
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Worktrees:\n {2}session/)
-  assert.match(result.stdout, /Deploy:\n {2}deploy/)
-  assert.match(result.stdout, /Reference:\n {2}scripts\s+Show grouped direct pnpm scripts\./)
-  assert.doesNotMatch(result.stdout, /Dev servers:|^Build:|^Quality:|^Task:/m)
-  assert.match(result.stdout, /Remember:/)
-  assert.match(result.stdout, /Direct scripts: run `pnpm task scripts`\./)
+  assert.match(
+    result.stdout,
+    /^Repository tasks: worktrees, deploy, release, and artifact workflows\./m
+  )
+  assert.match(result.stdout, /Workflows:\n {2}session\s+Manage task worktrees/)
+  for (const name of ['checkout', 'deploy', 'release', 'desktop', 'cli', 'hub', 'icons']) {
+    assert.match(result.stdout, new RegExp(`^ {2}${name}\\s+\\S`, 'm'), name)
+  }
+  assert.match(result.stdout, /Reference:\n {2}scripts\s+Show grouped direct pnpm scripts$/m)
+  assert.doesNotMatch(result.stdout, /Dev servers:|^Build:|^Quality:|^Task:|^Options:/m)
+  assert.match(
+    result.stdout,
+    /Remember:\n {2}- The packaged `clara` command owns the installed stack\./
+  )
   assert.match(result.stdout, /pnpm task deploy web/)
+  assert.match(result.stdout, /pnpm task desktop reinstall --dry-run/)
 })
 
 test('the root dashboard does not render the direct-script inventory', () => {
@@ -30,7 +39,7 @@ test('the root dashboard does not render the direct-script inventory', () => {
   for (const name of ['dev:web', 'typecheck', 'build:adapters']) {
     assert.doesNotMatch(result.stdout, new RegExp(`^ {2}${name}\\b`, 'm'), name)
   }
-  assert.match(result.stdout, /pnpm task scripts/)
+  assert.match(result.stdout, /Reference:\n {2}scripts\s+Show grouped direct pnpm scripts$/m)
 })
 
 test('the dashboard matches --help', () => {

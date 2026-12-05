@@ -111,6 +111,19 @@ test('renders sections with aligned columns', () => {
   assert.match(help, /\nOptions:\n {2}--now {2,}Run immediately\n {2}-h, --help {2,}Show help/)
 })
 
+test('renders reminders before examples and can hide the options block', () => {
+  const compact = {
+    name: 'demo',
+    summary: 'Demo tools',
+    notes: ['remember this'],
+    examples: ['demo run'],
+    hideOptions: true,
+  }
+  const help = renderHelp(compact)
+  assert.doesNotMatch(help, /^Options:/m)
+  assert.match(help, /Remember:\n {2}- remember this[\s\S]*Examples:\n {2}demo run/)
+})
+
 test('resolves nested commands and leaves arguments alone', () => {
   const resolved = resolveCommand(tree, ['run', 'thing', '--now'])
   assert.equal(resolved.path.join(' '), 'run')

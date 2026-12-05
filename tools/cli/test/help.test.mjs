@@ -15,21 +15,21 @@ test('top-level help lists task groups', () => {
   const result = run(['--help'])
   assert.equal(result.status, 0)
   assert.match(result.stdout, /^Usage:\n {2}pnpm task <command> \[options\]$/m)
-  assert.match(result.stdout, /Worktrees:\n {2}session\s+Manage task worktrees/)
+  assert.match(result.stdout, /Workflows:\n {2}session\s+Manage task worktrees/)
   assert.match(
     result.stdout,
-    /Checkout:\n {2}checkout\s+Checkout-only maintenance the installed clara command cannot do\./
+    / {2}checkout\s+Checkout-only maintenance the installed clara command cannot do\./
   )
-  assert.match(result.stdout, /Deploy:\n {2}deploy\s+/)
-  assert.match(result.stdout, /Release:\n {2}release\s+/)
-  assert.match(result.stdout, /Desktop:\n {2}desktop\s+/)
-  assert.match(result.stdout, /CLI:\n {2}cli\s+/)
-  assert.match(result.stdout, /Hub:\n {2}hub\s+/)
-  assert.match(result.stdout, /Artifacts:\n {2}icons\s+/)
-  assert.match(result.stdout, /Reference:\n {2}scripts\s+Show grouped direct pnpm scripts\./)
+  assert.match(
+    result.stdout,
+    / {2}cli\s+Install, smoke-test, or reinstall the packaged `clara` command\./
+  )
+  assert.match(result.stdout, / {2}hub\s+Build the headless hub archive\./)
+  assert.match(result.stdout, /Reference:\n {2}scripts\s+Show grouped direct pnpm scripts$/m)
+  assert.doesNotMatch(result.stdout, /^Artifacts:|^Options:/m)
   assert.match(result.stdout, /pnpm task deploy web/)
-  assert.match(result.stdout, /pnpm task cli reinstall/)
-  assert.match(result.stdout, /pnpm task hub headless/)
+  assert.match(result.stdout, /pnpm task release cli --version 0\.2\.0/)
+  assert.match(result.stdout, /pnpm task desktop reinstall --dry-run/)
 })
 
 test('checkout help lists rebuild, mcp, and lab', () => {
@@ -99,5 +99,5 @@ test('an unknown command reports the parent help', () => {
   const result = run(['bogus'])
   assert.equal(result.status, 2)
   assert.match(result.stderr, /Unknown command: bogus/)
-  assert.match(result.stdout, /Checkout:/)
+  assert.match(result.stdout, /Workflows:/)
 })

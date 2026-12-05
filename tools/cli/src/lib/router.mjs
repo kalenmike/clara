@@ -125,7 +125,8 @@ export function collectNotes(tree, path = []) {
  *
  * `tree.bin` sets the executable name shown in usage lines (defaults to
  * `tree.name`). A node may list several `usage` forms; `sections` renders extra
- * aligned tables such as targets alongside `Commands` and `Options`.
+ * aligned tables such as targets alongside `Commands` and `Options`. Set
+ * `hideOptions` on a dashboard that should not print the standard options block.
  */
 export function renderHelp(tree, path = []) {
   const node = commandAt(tree, path)
@@ -163,29 +164,31 @@ export function renderHelp(tree, path = []) {
     renderRows(lines, section.label, section.items)
   }
 
-  const options = [...(node.options ?? [])]
-  if (!options.some((option) => option.flags.includes('--help'))) {
-    options.push({ flags: '-h, --help', description: 'Show help' })
-  }
-  if (path.length === 0 && tree.version !== false) {
-    options.push({ flags: '-v, --version', description: 'Show the repository version' })
+  if (node.hideOptions !== true) {
+    const options = [...(node.options ?? [])]
+    if (!options.some((option) => option.flags.includes('--help'))) {
+      options.push({ flags: '-h, --help', description: 'Show help' })
+    }
+    if (path.length === 0 && tree.version !== false) {
+      options.push({ flags: '-v, --version', description: 'Show the repository version' })
+    }
+
+    if (options.length > 0) {
+      renderRows(
+        lines,
+        'Options',
+        options.map((option) => ({ name: option.flags, description: option.description }))
+      )
+    }
   }
 
-  if (options.length > 0) {
-    renderRows(
-      lines,
-      'Options',
-      options.map((option) => ({ name: option.flags, description: option.description }))
-    )
-  }
+  const notes = rememberLines(node.notes)
+  if (notes.length > 0) lines.push('', ...notes)
 
   if (node.examples?.length) {
     lines.push('', 'Examples:')
     for (const example of node.examples) lines.push(`  ${example}`)
   }
-
-  const notes = rememberLines(node.notes)
-  if (notes.length > 0) lines.push('', ...notes)
 
   return lines.join('\n')
 }

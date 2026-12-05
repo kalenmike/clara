@@ -372,75 +372,74 @@ function showScripts(args) {
 const scripts = {
   name: 'scripts',
   group: 'Reference',
-  summary: 'Show grouped direct pnpm scripts.',
+  summary: 'Show grouped direct pnpm scripts',
   usage: '[group]',
   examples: ['pnpm task scripts', 'pnpm task scripts verify'],
   sections: standardScriptSections(),
   run: showScripts,
 }
 
+const workflows = [
+  {
+    name: 'session',
+    summary: 'Manage task worktrees',
+    commands: [
+      {
+        name: 'start',
+        summary: 'Create a worktree and branch for a new task',
+        usage: '[name] [--base <ref>] [--no-install]',
+        options: [
+          {
+            flags: '--base <ref>',
+            description: 'Start from this commit or branch (default HEAD)',
+          },
+          { flags: '--no-install', description: 'Skip pnpm install in the new worktree' },
+        ],
+        run: startSession,
+      },
+      {
+        name: 'list',
+        summary: 'List task worktrees',
+        run: listSessions,
+      },
+      {
+        name: 'close',
+        summary: 'Check, merge, and remove a task worktree',
+        usage: '[name]',
+        options: [
+          {
+            flags: '<name>',
+            description: 'Required when several task worktrees exist',
+          },
+        ],
+        run: closeSession,
+      },
+    ],
+  },
+  checkout,
+  deployCommand,
+  releaseCommand,
+  desktopCommand,
+  cliCommand,
+  hubCommand,
+  iconsCommand,
+].map((command) => ({ ...command, group: 'Workflows' }))
+
 const task = {
   name: 'task',
   bin: 'pnpm task',
-  summary: 'Checkout workflows: worktrees, releases, artifacts, and maintenance.',
+  summary: 'Repository tasks: worktrees, deploy, release, and artifact workflows.',
   notes: [
-    'These are checkout workflows. The packaged `clara` command owns the installed stack.',
-    'Run `pnpm task <group> <command> --help` for options and reminders.',
-    'Direct scripts: run `pnpm task scripts`.',
+    'The packaged `clara` command owns the installed stack.',
+    'Run `pnpm task <group> --help` for options and reminders.',
   ],
   examples: [
-    'pnpm task session start my-change',
     'pnpm task deploy web',
-    'pnpm task cli reinstall',
-    'pnpm task hub headless',
+    'pnpm task release cli --version 0.2.0',
+    'pnpm task desktop reinstall --dry-run',
   ],
-  commands: [
-    {
-      name: 'session',
-      group: 'Worktrees',
-      summary: 'Manage task worktrees',
-      commands: [
-        {
-          name: 'start',
-          summary: 'Create a worktree and branch for a new task',
-          usage: '[name] [--base <ref>] [--no-install]',
-          options: [
-            {
-              flags: '--base <ref>',
-              description: 'Start from this commit or branch (default HEAD)',
-            },
-            { flags: '--no-install', description: 'Skip pnpm install in the new worktree' },
-          ],
-          run: startSession,
-        },
-        {
-          name: 'list',
-          summary: 'List task worktrees',
-          run: listSessions,
-        },
-        {
-          name: 'close',
-          summary: 'Check, merge, and remove a task worktree',
-          usage: '[name]',
-          options: [
-            {
-              flags: '<name>',
-              description: 'Required when several task worktrees exist',
-            },
-          ],
-          run: closeSession,
-        },
-      ],
-    },
-    checkout,
-    deployCommand,
-    releaseCommand,
-    desktopCommand,
-    cliCommand,
-    hubCommand,
-    iconsCommand,
-    scripts,
-  ],
+  hideOptions: true,
+  commands: [...workflows, scripts],
 }
 
 await main(task)
