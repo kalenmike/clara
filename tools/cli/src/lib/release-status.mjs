@@ -15,7 +15,20 @@ import { fail } from './router.mjs'
 import { git } from './worktree.mjs'
 
 const DEFAULT_GITHUB_API_URL = 'https://api.github.com'
-export const DEFAULT_REGISTRY_URL = process.env.CLARA_REGISTRY_URL?.trim() || BAKED_REGISTRY_URL
+
+/** Normalize the default so a loopback override without `/v1` still works. */
+export function normalizeRegistryUrl(value) {
+  const url = new URL(String(value).trim())
+  const path = url.pathname.replace(/\/+$/, '')
+  url.pathname = path.endsWith('/v1') ? path : `${path}/v1`
+  url.search = ''
+  url.hash = ''
+  return url.toString().replace(/\/+$/, '')
+}
+
+export const DEFAULT_REGISTRY_URL = normalizeRegistryUrl(
+  process.env.CLARA_REGISTRY_URL?.trim() || BAKED_REGISTRY_URL
+)
 const LEGACY_ADAPTER_PREFIX = 'adapters-v'
 export const RELEASE_ARTIFACT_IDS = [...CLIENT_CHANNELS, ...ADAPTER_KINDS]
 
