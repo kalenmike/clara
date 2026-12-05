@@ -18,9 +18,9 @@ hub and a paired adapter.
 
 1. Run `pnpm tui`, or pass `--pair` with a code from `clara pair hub`. A device
    is stored in the SDK state directory and reused on later runs.
-2. The header shows the Clara mark, version, and connection state (`● live ·
-local` or `relay`) with the latest notice below. The breadcrumb row shows the
-   open thread's state after its name.
+2. The header shows the name and transport (`Clara · local` or `Clara · relay`)
+   with the version below, the notice top right, and the scroll hint on the
+   second row. A live stream has no indicator; other states follow the transport.
 3. Press `Alt+1` through `Alt+5` to switch Spaces, or use `Ctrl+Left` and
    `Ctrl+Right` to cycle the filled slots. `Ctrl+1` through `Ctrl+5` also work
    on terminals that report those combinations. Slot colors follow the web

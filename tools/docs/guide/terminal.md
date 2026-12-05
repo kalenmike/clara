@@ -29,11 +29,13 @@ directly. Use `--store <path>` to keep the device file somewhere else.
 
 ## The screen
 
-- **Header** — the Clara mark, the version, the connection state (`● live`,
-  `● reconnecting`, …) with its transport (`local` or `relay`) at the top right,
-  and five Space slots. The latest notice stays on the second row. `Alt+1`
-  through `Alt+5` switch slots, and `Ctrl+Left` / `Ctrl+Right` cycle the filled
-  ones.
+- **Header** — the Clara mark, the name and transport (`Clara · local` or
+  `Clara · relay`), the version below the name, and five Space slots. A live
+  stream shows no status indicator; `● connecting`, `● reconnecting`, and
+  `● offline` appear after the transport only when the stream is not live. The
+  latest notice sits at the top right, the scroll hint stays on the second row,
+  `Alt+1` through `Alt+5` switch slots, and `Ctrl+Left` / `Ctrl+Right` cycle the
+  filled ones.
 - **Breadcrumb** — the line under the Space slots names the Space, the Project,
   and the open thread. The open thread's state (`Needs Input`, `Error`,
   `Ready for Review`, `Thread Complete`, `Running`, or `Idle`) follows the
