@@ -3,12 +3,15 @@ import type { PanelHarness } from '@clara/shared-types'
 export type HarnessStateTone = 'neutral' | 'success' | 'warning'
 
 export type HarnessState = {
-  key: 'disabled' | 'online' | 'paired' | 'unpaired' | 'forgotten'
+  key: 'disabled' | 'online' | 'paired' | 'unpaired' | 'forgotten' | 'expected'
   label: string
   tone: HarnessStateTone
 }
 
-type HarnessStatusInput = Pick<PanelHarness, 'online' | 'credentialConfigured' | 'forgottenAt'>
+type HarnessStatusInput = Pick<
+  PanelHarness,
+  'online' | 'credentialConfigured' | 'forgottenAt' | 'notifyWhenOffline'
+>
 
 /**
  * A paired adapter is not the same as a live one, and turning the Harness
@@ -20,6 +23,9 @@ export function harnessState(connection: HarnessStatusInput, enabled: boolean): 
   if (connection.forgottenAt) return { key: 'forgotten', label: 'Forgotten', tone: 'neutral' }
   if (!enabled) return { key: 'disabled', label: 'Off', tone: 'neutral' }
   if (connection.online) return { key: 'online', label: 'Online', tone: 'success' }
+  if (connection.credentialConfigured && connection.notifyWhenOffline === false) {
+    return { key: 'expected', label: 'Expected offline', tone: 'neutral' }
+  }
   if (connection.credentialConfigured) {
     return { key: 'paired', label: 'Paired · Offline', tone: 'warning' }
   }

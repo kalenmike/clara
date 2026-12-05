@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Cable, FlaskConical, RefreshCw, Trash2 } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
+import { Switch } from '@clara/ui/components/switch'
 import {
   harnessHostSummary,
   type PanelHarness,
@@ -145,6 +146,19 @@ export function HarnessConnectionsCard({
     } finally {
       setPending(undefined)
       setForgetTarget(null)
+    }
+  }
+
+  const setOfflineAlerts = async (connection: PanelHarness, enabled: boolean) => {
+    setPending(`offline:${connection.id}`)
+    setError(undefined)
+    try {
+      await postPanel(`/panel/api/v1/harnesses/${connection.id}/offline-alerts`, { enabled })
+      onChanged()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause))
+    } finally {
+      setPending(undefined)
     }
   }
 
@@ -310,6 +324,19 @@ export function HarnessConnectionsCard({
                             <Badge tone="warning">Outdated</Badge>
                           ) : null}
                         </div>
+                        {!connection.forgottenAt ? (
+                          <div className="mt-1.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                            <Switch
+                              checked={connection.notifyWhenOffline !== false}
+                              onCheckedChange={(checked) =>
+                                void setOfflineAlerts(connection, checked === true)
+                              }
+                              disabled={pending !== undefined || updating}
+                              aria-label={`Warn when ${connection.label} is offline`}
+                            />
+                            <span>Warn when offline</span>
+                          </div>
+                        ) : null}
                       </td>
                       <td
                         className="px-1 py-2 text-foreground"
@@ -394,8 +421,9 @@ export function HarnessConnectionsCard({
           harness endpoint. Update asks the connected adapter to pull the published release and
           restart; it must be online. An adapter that reports an older harness protocol shows
           Outdated; update it or run{' '}
-          <code className="font-mono">clara adapter upgrade &lt;kind&gt;</code> on its machine.
-          Fingerprints identify the credential without revealing it.
+          <code className="font-mono">clara adapter upgrade &lt;kind&gt;</code> on its machine. Turn
+          off Warn when offline for an adapter you start only when you need it; protocol warnings
+          still apply. Fingerprints identify the credential without revealing it.
         </p>
         <ConfirmDialog
           open={forgetTarget != null}

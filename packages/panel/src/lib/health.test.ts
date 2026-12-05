@@ -112,10 +112,11 @@ function storage(status: PanelStorageEntry['status']): PanelStorageEntry {
 }
 
 describe('harnessHealth', () => {
-  it('counts paired and online harnesses', () => {
+  it('counts paired and online harnesses and warns about an unexpected offline one', () => {
     const item = harnessHealth(harnessState({ paired: 3, online: 2 }))
-    expect(item.tone).toBe('ok')
+    expect(item.tone).toBe('warn')
     expect(item.status).toBe('2 of 3 online')
+    expect(item.detail).toBe('1 offline')
   })
 
   it('separates no paired harness from all offline', () => {
@@ -133,6 +134,41 @@ describe('harnessHealth', () => {
     expect(harnessHealth(harnessState({ effective: false, desired: false }))).toMatchObject({
       tone: 'idle',
       status: 'Disabled',
+    })
+  })
+
+  it('stays calm when every offline harness is expected to be down', () => {
+    const item = harnessHealth(harnessState({ paired: 2, online: 0 }), [
+      { online: false, notifyWhenOffline: false },
+      { online: false, notifyWhenOffline: false },
+    ])
+    expect(item).toMatchObject({
+      tone: 'idle',
+      status: 'Expected offline',
+      detail: '2 paired, offline by choice',
+    })
+  })
+
+  it('warns when some offline harnesses are not expected to be down', () => {
+    const item = harnessHealth(harnessState({ paired: 2, online: 0 }), [
+      { online: false, notifyWhenOffline: false },
+      { online: false, notifyWhenOffline: true },
+    ])
+    expect(item).toMatchObject({
+      tone: 'warn',
+      status: 'All offline',
+    })
+  })
+
+  it('keeps an expected offline harness out of the warning while another is online', () => {
+    const item = harnessHealth(harnessState({ paired: 2, online: 1 }), [
+      { online: true, notifyWhenOffline: true },
+      { online: false, notifyWhenOffline: false },
+    ])
+    expect(item).toMatchObject({
+      tone: 'ok',
+      status: '1 of 2 online',
+      detail: '1 expected offline',
     })
   })
 })
