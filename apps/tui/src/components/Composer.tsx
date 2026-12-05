@@ -1,12 +1,13 @@
 import { Box, Text } from 'ink'
 import stringWidth from 'string-width'
+import { truncate } from '../transcript/wrap.ts'
 import { COLORS } from '../theme.ts'
 
 const PROMPT = '› '
 const PROMPT_WIDTH = 2
 const CURSOR = '▌'
 const MAX_LINES = 6
-const DEFAULT_PLACEHOLDER = 'Write a message…'
+const DEFAULT_PLACEHOLDER = 'Write a message… · / commands · @ mentions'
 
 export type ComposerProps = {
   value: string
@@ -16,7 +17,6 @@ export type ComposerProps = {
   placeholder?: string
   onSubmit?: never
   paletteOpen: boolean
-  hint?: string
 }
 
 type Segment = { text: string; cursor: boolean }
@@ -30,15 +30,7 @@ type DisplayLine = {
  * Presentational composer. The caller owns the text, cursor, and key handling;
  * this only wraps the text, places the block cursor, and windows long input.
  */
-export function Composer({
-  value,
-  cursor,
-  width,
-  busy,
-  placeholder,
-  paletteOpen,
-  hint,
-}: ComposerProps) {
+export function Composer({ value, cursor, width, busy, placeholder, paletteOpen }: ComposerProps) {
   const columns = Math.max(1, width)
   const contentWidth = Math.max(1, columns - PROMPT_WIDTH)
   const { lines, cursorLine } = buildLines(value, cursor, contentWidth)
@@ -48,7 +40,10 @@ export function Composer({
   )
   const visible = lines.slice(start, start + MAX_LINES)
   const ruleColor = busy ? COLORS.warning : paletteOpen ? COLORS.brand : COLORS.faint
-  const shownPlaceholder = value.length === 0 ? (placeholder ?? DEFAULT_PLACEHOLDER) : undefined
+  const shownPlaceholder =
+    value.length === 0
+      ? truncate(placeholder ?? DEFAULT_PLACEHOLDER, Math.max(0, contentWidth - 1))
+      : undefined
 
   return (
     <Box flexDirection="column">
@@ -77,7 +72,6 @@ export function Composer({
           </Box>
         )
       })}
-      {hint ? <Text dimColor>{hint}</Text> : null}
     </Box>
   )
 }
