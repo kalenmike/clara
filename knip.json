@@ -144,7 +144,7 @@
     }
   },
   "ignore": ["tools/build/feature-flags.d.mts", "tools/build/version.d.mts"],
-  "ignoreBinaries": ["ldd", "rustc", "ss", "systemd-run"],
+  "ignoreBinaries": ["ldd", "patchelf", "rustc", "ss", "systemd-run"],
   "ignoreDependencies": ["yaml", "cloudflare", "better-sqlite3"],
   "rules": {
     "exports": "off",
