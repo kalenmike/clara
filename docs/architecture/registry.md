@@ -13,10 +13,10 @@ the hash chain, the signatures, or the resolution rules.
 A **registry source** is one base URL that serves a `v1` tree. Two source ids are
 built in:
 
-| Source     | Kind   | Base URL                                     | Notes                                                         |
-| ---------- | ------ | -------------------------------------------- | ------------------------------------------------------------- |
-| `official` | hosted | `https://registry.clara.kalenmichael.com/v1` | Always configured and enabled; cannot be removed or disabled. |
-| `dev`      | local  | `http://127.0.0.1:8799/v1` by default        | Optional, partial, unsigned; never deployed.                  |
+| Source     | Kind   | Base URL                               | Notes                                                         |
+| ---------- | ------ | -------------------------------------- | ------------------------------------------------------------- |
+| `official` | hosted | `https://registry.kalenmichael.com/v1` | Always configured and enabled; cannot be removed or disabled. |
+| `dev`      | local  | `http://127.0.0.1:8799/v1` by default  | Optional, partial, unsigned; never deployed.                  |
 
 A **provider** owns packages. The only provider today is `clara` (display name
 **Clara**). `core` is provider-less; every other section requires a provider. A
@@ -105,7 +105,7 @@ schema is:
   "schemaVersion": 1,
   "registries": {
     "official": {
-      "url": "https://registry.clara.kalenmichael.com/v1",
+      "url": "https://registry.kalenmichael.com/v1",
       "priority": 100,
       "trusted": true,
       "enabled": true
@@ -283,16 +283,14 @@ Build the signed official tree with `pnpm build:registry`, verify it with
 `pnpm check:registry`, and deploy it with `pnpm task deploy registry`, which
 reruns the build and check before it uploads.
 
-## No legacy endpoints
+## Install URLs
 
-The old web-app endpoints and tools are gone. The registry does not emit
-`/release`, `/adapters`, or a web-app `/install`, and the CLI no longer reads a
-single adapter registry URL. The stable install URLs live at the registry root
-and redirect to the versioned files:
+The stable install URLs live at the registry root and redirect to the versioned
+files:
 
 ```bash
-curl -fsSL https://registry.clara.kalenmichael.com/install | sh
-irm https://registry.clara.kalenmichael.com/install.ps1 | iex
+curl -fsSL https://registry.kalenmichael.com/install | sh
+irm https://registry.kalenmichael.com/install.ps1 | iex
 ```
 
 ## Related

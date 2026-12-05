@@ -12,6 +12,23 @@ const internalRoot = join(root, 'docs')
 const guideIndex = join(guideRoot, 'index.md')
 const internalIndex = join(internalRoot, 'README.md')
 
+const registryDefaults = JSON.parse(
+  readFileSync(join(root, 'packages/registry/registry.defaults.json'), 'utf8')
+)
+const canonicalRegistryHostname = new URL(registryDefaults.officialUrl).hostname
+const EXAMPLE_REGISTRY_HOSTS = new Set([
+  'registry.example',
+  'registry.example.test',
+  'registry.test',
+  'registry.invalid',
+])
+const REGISTRY_URL_PATTERN = /https?:\/\/registry\.[A-Za-z0-9.-]+/gi
+const REGISTRY_README_FILES = [
+  join(root, 'README.md'),
+  join(root, 'apps/registry/README.md'),
+  join(root, 'packages/registry/README.md'),
+]
+
 const IGNORED_SCHEMES = /^(?:https?:|mailto:|tel:|data:)/i
 const IGNORED_PREFIXES = ['#', '?']
 
@@ -327,6 +344,33 @@ export function checkRecords() {
   return errors
 }
 
+export function checkRegistryHosts() {
+  const errors = []
+  const files = [
+    ...findMarkdownFiles(guideRoot),
+    ...findMarkdownFiles(internalRoot),
+    ...REGISTRY_README_FILES.filter((file) => existsSync(file)),
+  ]
+  for (const file of new Set(files)) {
+    const markdown = readFileSync(file, 'utf8')
+    for (const match of markdown.matchAll(REGISTRY_URL_PATTERN)) {
+      const target = match[0].replace(/[.,;:)]+$/, '')
+      let hostname
+      try {
+        hostname = new URL(target).hostname
+      } catch {
+        continue
+      }
+      if (hostname === canonicalRegistryHostname) continue
+      if (EXAMPLE_REGISTRY_HOSTS.has(hostname)) continue
+      errors.push(
+        `registry: ${relative(root, file)} uses ${hostname} instead of ${canonicalRegistryHostname}`
+      )
+    }
+  }
+  return errors
+}
+
 export function runChecks() {
   const records = join(internalRoot, 'records')
   return [
@@ -345,6 +389,7 @@ export function runChecks() {
     ...checkLinks({ name: 'guide', root: guideRoot }),
     ...checkGuideBoundary(),
     ...checkRecords(),
+    ...checkRegistryHosts(),
     ...checkFeatureBudgets(),
     ...checkFeatureShape(),
   ]

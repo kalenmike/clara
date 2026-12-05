@@ -6,10 +6,8 @@ for the CLI, hub, and web client.
 
 - Registry sources: `official` (hosted) and `dev` (local).
 - Provider: `clara` (display name Clara). Core is provider-less.
-- Registry host: `registry.clara.kalenmichael.com`.
-- Canonical source base: `https://registry.clara.kalenmichael.com/v1`.
-- Legacy endpoints (`/install` under the web app, `/release`, `/adapters`) are
-  not emitted.
+- Registry host: `registry.kalenmichael.com`.
+- Canonical source base: `https://registry.kalenmichael.com/v1`.
 
 ## Build
 
@@ -122,8 +120,8 @@ authoritative `install` reference and artifact hashes. The site exposes the
 stable one-line URLs at the registry root:
 
 ```bash
-curl -fsSL https://registry.clara.kalenmichael.com/install | sh
-irm https://registry.clara.kalenmichael.com/install.ps1 | iex
+curl -fsSL https://registry.kalenmichael.com/install | sh
+irm https://registry.kalenmichael.com/install.ps1 | iex
 ```
 
 `_redirects` sends those root URLs to the versioned files.
@@ -158,7 +156,7 @@ to override paths. `--build-only` writes the tree without serving it.
 ## Cloudflare prerequisites
 
 - A Pages project named `clara-registry` with the custom domain
-  `registry.clara.kalenmichael.com`.
+  `registry.kalenmichael.com`.
 - `CLOUDFLARE_API_TOKEN` with Pages edit permission for the account.
 - `CLOUDFLARE_ACCOUNT_ID` for that account.
 - `CLARA_RELEASE_SIGNING_KEY`, the Ed25519 private key in PEM form. The public
@@ -166,8 +164,7 @@ to override paths. `--build-only` writes the tree without serving it.
 
 `build:release` requires the signing key. `check` verifies the full hash chain,
 both index signatures, the installer projection, installer substitutions,
-artifact metadata, required sections, cache headers, and the absence of legacy
-root paths.
+artifact metadata, required sections, and cache headers.
 
 Release workflows publish artifacts only. Build and deploy the registry locally
 with the commands above, or dispatch
