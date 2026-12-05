@@ -39,7 +39,7 @@ import { discoverOpenCode } from './discover.ts'
 import { OpenCodeGateway } from './opencode.ts'
 import { mcpEntryPath, openCodeAdapterDaemonEntry } from './package-paths.ts'
 
-const ADAPTER_VERSION = adapterVersion('0.1.0')
+const ADAPTER_VERSION = adapterVersion(process.env.CLARA_BUILD_ADAPTER_VERSION ?? '0.0.0')
 
 const CAPABILITIES = {
   projects: { list: true, update: true },

@@ -2,18 +2,23 @@
 // Build the Bun-compiled harness adapter archives.
 //
 //   node tools/adapters/build.mjs [--kind opencode|claude|pi|all]
-//     [--version 0.1.0-dev+abc1234]
+//     [--version 0.1.0]
 //     [--targets linux-x64,darwin-arm64,...|all] [--all-targets]
 //     [--build dist/adapters] [--skip-build] [--no-adapter-build]
 //     [--print-targets]
+//
+// Each adapter defaults to the version in its own apps/adapters/<kind>/package.json
+// with a `-dev+<sha>` suffix. `--version` overrides every built kind, for a
+// coordinated exact release.
 //
 // Local runs default to the host target only. The adapter release workflow
 // builds every OS on its own runner and uploads the archives to a GitHub
 // release; the registry site turns published assets into the canonical
 // `v1` tree. This script never writes registry manifests.
 //
-// Archives are named `clara-adapter-<kind>-v<version>-<target>.tar.gz` and are
-// written under `<build>/<kind>/`.
+// Archives are named `clara-adapter-<kind>-v<version>-<target>.tar.gz`, are
+// written under `<build>/<kind>/`, and belong to the per-kind
+// `adapter-<kind>-v<version>` tag.
 //
 //   pnpm build:adapters                       # host target
 //   pnpm build:adapters --print-targets       # show the host target
@@ -39,12 +44,11 @@ const SUPPORTED_TARGETS = [
   'win32-arm64',
 ]
 const args = parseArgs(process.argv.slice(2))
-const packageVersion = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')).version
-const version = readString(args.version, defaultVersion())
+const versionOverride = args.version === undefined ? undefined : readString(args.version)
 const kinds = parseKinds(args.kind)
 const targets = parseTargets(args)
 const buildRoot = resolve(repoRoot, readString(args.build, 'dist/adapters'))
-const tag = `adapters-v${version}`
+const commit = git(['rev-parse', '--short=7', 'HEAD']) ?? 'local'
 const bun = process.env.BUN_BIN?.trim() || 'bun'
 
 if (args.help) {
@@ -54,6 +58,10 @@ if (args.help) {
     [--version <version>] [--targets <target,...>|all] [--all-targets]
     [--build dist/adapters] [--skip-build] [--no-adapter-build]
     [--print-targets]
+
+Without --version, each kind uses <package version>-dev+<sha> from its own
+apps/adapters/<kind>/package.json. With --version, every built kind uses that
+exact version and publishes under its own adapter-<kind>-v<version> tag.
 `)
   process.exit(0)
 }
@@ -67,10 +75,11 @@ if (!args['no-adapter-build'] && kinds.includes('opencode')) {
   runPnpm(['--filter', '@clara/adapter-opencode', 'build'], repoRoot)
 }
 
-const built = []
+const builtByKind = new Map()
 for (const kind of kinds) {
   const artifactDir = join(buildRoot, kind)
   mkdirSync(artifactDir, { recursive: true })
+  const paths = []
 
   for (const target of targets) {
     const path = join(artifactDir, artifactName(kind, target))
@@ -78,15 +87,16 @@ for (const kind of kinds) {
     if (!existsSync(path)) {
       fail(`Missing ${path}. Run without --skip-build first.`)
     }
-    built.push(path)
+    paths.push(path)
     console.log(`built ${kind} ${target} (${formatSize(statSync(path).size)})`)
   }
+  builtByKind.set(kind, paths)
 }
 
 console.log('')
 console.log(`Artifacts: ${buildRoot}`)
-console.log(`Tag:       ${tag}`)
 
+const built = [...builtByKind.values()].flat()
 if (built.length === 0) process.exit(0)
 
 const complete = SUPPORTED_TARGETS.every((target) => targets.includes(target))
@@ -98,10 +108,15 @@ if (!complete) {
 }
 
 console.log('')
-console.log('Publish the archives:')
-console.log(`  gh release create ${tag} ${built.map((path) => quote(path)).join(' ')}`)
-console.log('  # or, when the release already exists:')
-console.log(`  gh release upload ${tag} ${built.map((path) => quote(path)).join(' ')} --clobber`)
+console.log('Publish each adapter release (one tag per kind):')
+for (const [kind, paths] of builtByKind) {
+  const tag = tagFor(kind)
+  const archives = paths.map((path) => quote(path)).join(' ')
+  console.log('')
+  console.log(`  ${tag}`)
+  console.log(`    gh release create ${tag} ${archives}`)
+  console.log(`    gh release upload ${tag} ${archives} --clobber`)
+}
 console.log('')
 console.log('Publish a local dev registry source:')
 console.log('  pnpm dev:registry')
@@ -121,6 +136,8 @@ function buildArtifact(kind, target, path) {
         '--minify',
         '--outfile',
         binary,
+        '--define',
+        `process.env.CLARA_BUILD_ADAPTER_VERSION=${JSON.stringify(versionFor(kind))}`,
         ...(publicKey
           ? ['--define', `process.env.CLARA_RELEASE_PUBLIC_KEY=${JSON.stringify(publicKey)}`]
           : []),
@@ -142,12 +159,20 @@ function buildArtifact(kind, target, path) {
 }
 
 function artifactName(kind, target) {
-  return `clara-adapter-${kind}-v${version}-${target}.tar.gz`
+  return `clara-adapter-${kind}-v${versionFor(kind)}-${target}.tar.gz`
 }
 
-function defaultVersion() {
-  const commit = git(['rev-parse', '--short=7', 'HEAD']) ?? 'local'
-  return `${packageVersion}-dev+${commit}`
+function packageVersionFor(kind) {
+  const path = join(repoRoot, 'apps', 'adapters', kind, 'package.json')
+  return JSON.parse(readFileSync(path, 'utf8')).version
+}
+
+function versionFor(kind) {
+  return versionOverride ?? `${packageVersionFor(kind)}-dev+${commit}`
+}
+
+function tagFor(kind) {
+  return `adapter-${kind}-v${versionFor(kind)}`
 }
 
 function git(command) {

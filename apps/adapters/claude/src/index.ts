@@ -18,7 +18,7 @@ import { ThreadStore } from './store.ts'
 import { verifyClaude } from './verify.ts'
 
 const ADAPTER_NAME = 'claude'
-const ADAPTER_VERSION = adapterVersion('0.1.0')
+const ADAPTER_VERSION = adapterVersion(process.env.CLARA_BUILD_ADAPTER_VERSION ?? '0.0.0')
 
 type Harness = { claude: ClaudeConfig }
 
