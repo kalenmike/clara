@@ -3,10 +3,12 @@ import type { ClaraSession } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
 import { HoverCardContent } from '@clara/ui/components/hover-card'
+import { SessionStatusIcon } from '@/components/sessions/session-status-icon'
 import { useModels, useProviders } from '@/features/catalog/use-catalog'
 import { useGitInfo } from '@/features/git/use-git'
 import { providerDisplayName } from '@/features/models/visibility'
 import { isArchivedSession } from '@/features/sessions/session-archive'
+import { SESSION_STATUS_LABELS, type SessionStatusKind } from '@/features/sessions/session-status'
 import { useArchiveSession, useReopenSession } from '@/features/sessions/use-sessions'
 import { useSessionWording } from '@/features/sessions/use-wording'
 import { formatCost } from '@/lib/format'
@@ -15,16 +17,23 @@ import { pathBasename, samePath } from '@/lib/path'
 /**
  * The rich preview for a sidebar session. It loads its model catalog and git
  * branch only while the card is open, then lets the person archive the session
- * without leaving the list.
+ * without leaving the list. The status line repeats the row's mark so the
+ * preview names the same state the sidebar shows.
  */
 export function SidebarSessionCard({
   session,
   harnessLabel,
   canonicalDirectory,
+  status,
+  unread = false,
+  subagentsRunning = false,
 }: {
   session: ClaraSession
   harnessLabel?: string
   canonicalDirectory?: string
+  status: SessionStatusKind
+  unread?: boolean
+  subagentsRunning?: boolean
 }) {
   const { singular, lowerSingular } = useSessionWording()
   const archived = isArchivedSession(session)
@@ -90,6 +99,16 @@ export function SidebarSessionCard({
             <Archive />
           )}
         </Button>
+      </div>
+
+      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <SessionStatusIcon
+          status={status}
+          unread={unread}
+          size="sm"
+          subagentsRunning={subagentsRunning}
+        />
+        <span>{SESSION_STATUS_LABELS[status]}</span>
       </div>
 
       <dl className="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 text-[11px]">

@@ -71,8 +71,8 @@ through what needs them. A session is a **Brief** by default.
    Filled means unread and a hollow ring means seen, for every state; blocked,
    running, and sub-agent marks pulse. The subtitle adds the last directory when
    the Space has more than one Project. Hovering on a pointer device previews
-   harness, provider, model, agent or variant, branch, worktree folder, cost, and
-   an archive or reopen shortcut.
+   its status label and mark, harness, provider, model, agent or variant, branch,
+   worktree folder, cost, and an archive or reopen shortcut.
 7. In Clara Desktop, right-clicking a row opens Clara's own menu: **Mark as
    unread** on a read Inbox or Outbox row that is not open, **Snooze** (or
    **Remove from Snoozed**), **Archive** (or **Reopen**), and **Delete**. A manual
