@@ -62,26 +62,48 @@ pnpm check:registry
 pnpm task deploy registry
 ```
 
-## Dispatch releases from the latest commit
+## Release adapters
 
-`pnpm task release adapters` dispatches the workflow for the latest commit on
-`main` (or `--ref`), waits for it, verifies the release, and then moves to the
-next kind:
+From a clean `main`, bump and release the adapters:
 
 ```bash
-pnpm task release adapters                              # all kinds, dev versions
-pnpm task release adapters --kind opencode              # one kind
-pnpm task release adapters --kind opencode --version 0.2.0
-pnpm task release adapters --kinds opencode,claude       # sequential per kind
-pnpm task release adapters --kinds all --no-wait        # dispatch all, no wait
-pnpm task release adapters --dry-run                    # build without publishing
-pnpm task release adapters --registry                   # also dispatch the registry
+pnpm task release adapters patch                         # all three, each from its own version
+pnpm task release adapters minor --kinds claude          # one kind
+pnpm task release adapters patch --kinds claude --shared=selected
+pnpm task release adapters --kinds claude --version 0.2.0
+pnpm task release all patch                              # every channel in one commit
+```
+
+The task bumps `apps/adapters/<kind>/package.json`, commits, creates
+`adapter-<kind>-v<version>` tags, pushes `main` and the tags, then dispatches
+the per-kind workflow. `--registry` also rebuilds the registry after the
+releases publish; it is opt-in.
+
+If shared adapter code changed since the kind's last release and only a subset
+is selected, the task warns and asks whether to release all three. Use `--yes`
+to expand to all three, or `--shared=selected` to keep the subset in a script.
+
+Without a bump or `--version`, the command keeps the development passthrough:
+it dispatches the current `<package version>-dev+<sha>` for the selected kinds.
+
+## Dispatch the workflow directly
+
+`node tools/adapters/release.mjs` is the underlying dispatcher. It resolves one
+version per kind from the ref, dispatches the workflow, waits, and verifies the
+release before starting the next kind:
+
+```bash
+node tools/adapters/release.mjs --kind opencode              # one kind, dev version
+node tools/adapters/release.mjs --kind opencode --version 0.2.0
+node tools/adapters/release.mjs --kinds opencode,claude       # sequential per kind
+node tools/adapters/release.mjs --kinds all --no-wait        # dispatch all, no wait
+node tools/adapters/release.mjs --kind claude --version 0.2.0 --dry-run
+node tools/adapters/release.mjs --kind claude --version 0.2.0 --registry
 ```
 
 - `--kind <kind>` selects one kind; `--kinds all|opencode,claude,pi` selects a
   list (default `all`). Passing both is an error.
-- `--version` is only allowed with exactly one kind. The release task passes the
-  exact bumped version; without it, each kind uses
+- `--version` is only allowed with exactly one kind. Without it, each kind uses
   `<apps/adapters/<kind>/package.json version>-dev+<short commit>`.
 - `--no-wait` dispatches every selected kind without waiting. Otherwise each
   kind is dispatched and verified before the next starts.
