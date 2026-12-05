@@ -125,6 +125,7 @@ export function registerSpaceRoutes(
             : {}),
           requiredProtocolVersion: HARNESS_PROTOCOL_VERSION,
           outdated: isHarnessProtocolOutdated(connection.protocolVersion),
+          notifyWhenOffline: connection.notifyWhenOffline !== false,
         }))
       )
     }

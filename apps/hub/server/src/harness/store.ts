@@ -48,6 +48,7 @@ type ConnectionRow = {
   last_test_ok: number | null
   last_test_error: string | null
   last_seen_at: number | null
+  notify_when_offline: number
   created_at: number
   updated_at: number
   forgotten_at: number | null
@@ -238,6 +239,26 @@ export class HarnessStore {
           WHERE id = ?`
       )
       .run(Date.now(), ok ? 1 : 0, error ?? null, Date.now(), id)
+  }
+
+  /**
+   * Keep intentional downtime quiet without changing reachability. Returns true
+   * only when the stored choice changed, so a repeated action stays silent.
+   */
+  setNotifyWhenOffline(id: string, enabled: boolean): boolean {
+    const connection = this.get(id)
+    if (!connection) {
+      throw new HarnessValidationError('not_found', 'That harness connection no longer exists')
+    }
+    if ((connection.notifyWhenOffline ?? true) === enabled) return false
+    this.db
+      .prepare(
+        `UPDATE harness_connections
+            SET notify_when_offline = ?, updated_at = ?
+          WHERE id = ?`
+      )
+      .run(enabled ? 1 : 0, Date.now(), id)
+    return true
   }
 
   setOnline(harnessId: string, online: boolean): void {
@@ -661,7 +682,8 @@ const selectConnection = `
          c.harness_version, c.capabilities_json,
          c.host_json, c.install_method,
          c.last_test_at, c.last_test_ok, c.last_test_error,
-         c.last_seen_at, c.created_at, c.updated_at, c.forgotten_at, c.credential_id,
+         c.last_seen_at, c.notify_when_offline,
+         c.created_at, c.updated_at, c.forgotten_at, c.credential_id,
          ac.fingerprint AS credential_fingerprint
     FROM harness_connections c
     LEFT JOIN adapter_credentials ac ON ac.adapter_id = c.credential_id`
@@ -694,6 +716,7 @@ function toConnection(row: ConnectionRow): HarnessConnection {
     ...(row.last_test_ok !== null ? { lastTestOk: row.last_test_ok === 1 } : {}),
     ...(row.last_test_error ? { lastTestError: row.last_test_error } : {}),
     ...(row.last_seen_at !== null ? { lastSeenAt: row.last_seen_at } : {}),
+    notifyWhenOffline: row.notify_when_offline !== 0,
     ...(row.forgotten_at !== null ? { forgottenAt: row.forgotten_at } : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,

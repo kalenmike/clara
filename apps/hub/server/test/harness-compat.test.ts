@@ -48,6 +48,13 @@ describe('panel harness protocol visibility', () => {
     })
     expect(panel).not.toHaveProperty('protocolVersion')
   })
+
+  it('carries the offline-alert choice, defaulting to on', () => {
+    expect(toPanelHarness(connection())).toMatchObject({ notifyWhenOffline: true })
+    expect(toPanelHarness(connection({ notifyWhenOffline: false }))).toMatchObject({
+      notifyWhenOffline: false,
+    })
+  })
 })
 
 describe('adapter protocol enforcement', () => {

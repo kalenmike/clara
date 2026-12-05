@@ -24,6 +24,8 @@ export type HarnessConnection = {
   adapterSourceUrl?: string
   protocolVersion?: number
   harnessVersion?: string
+  /** Whether an offline adapter raises a warning; true unless muted. */
+  notifyWhenOffline?: boolean
   capabilities: Record<string, unknown>
   credentialConfigured: boolean
   lastTestAt?: number
