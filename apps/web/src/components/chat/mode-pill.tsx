@@ -1,0 +1,62 @@
+import { ClipboardCheck, Lock, Pencil, SlidersHorizontal } from 'lucide-react'
+import type { ClaraThread } from '@clara/api-contract'
+import { Button } from '@clara/ui/components/button'
+import type { StagedMode } from '@/features/chat/composer-staging'
+import {
+  modeIsStaged,
+  modeKind,
+  modePillLabel,
+  modePillTooltip,
+  threadModeOf,
+} from '@/features/chat/thread-mode'
+import { cn } from '@clara/ui/lib/utils'
+
+/**
+ * The composer's staged Plan/Act pill. Clicking it, or pressing Tab inside the
+ * message box, queues the next mode for the next send. The status line above
+ * remains the immediate switch.
+ */
+export function ModePill({
+  thread,
+  stagedMode,
+  onCycleMode,
+}: {
+  thread: ClaraThread | undefined
+  stagedMode?: StagedMode
+  onCycleMode: () => void
+}) {
+  const mode = threadModeOf(thread)
+  const staged = modeIsStaged(mode, stagedMode)
+  const kind = modeKind(mode, stagedMode)
+  const Icon = kind === 'plan' ? ClipboardCheck : kind === 'act' ? Pencil : SlidersHorizontal
+  const label = modePillLabel(mode, stagedMode)
+
+  const cycle = () => {
+    if (!mode.planAvailable) return
+    onCycleMode()
+  }
+
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={cycle}
+      aria-disabled={!mode.planAvailable}
+      title={modePillTooltip(mode, staged)}
+      aria-label={`Thread mode: ${label}${mode.planAvailable ? '' : ', Plan unavailable'}`}
+      className={cn(
+        'relative h-10 shrink-0 gap-1.5 rounded-md px-2.5 text-xs font-medium max-md:h-10 sm:h-8',
+        !mode.planAvailable && 'cursor-not-allowed opacity-50'
+      )}
+    >
+      <Icon className="size-4 sm:size-3.5" aria-hidden="true" />
+      <span>{label}</span>
+      {!mode.planAvailable ? (
+        <Lock className="size-3 opacity-70" aria-hidden="true" />
+      ) : staged ? (
+        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary" />
+      ) : null}
+    </Button>
+  )
+}

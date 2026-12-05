@@ -192,9 +192,16 @@ function ConnectedComposer({
   const cycleMode = useCallback(() => {
     const mode = threadModeOf(thread)
     if (!mode.planAvailable) return
-    setStagedMode(threadID, { mode: nextMode(mode) })
+    const staged = stagedFor(threadID).mode
+    const active = staged?.mode
+      ? { ...mode, kind: staged.mode }
+      : staged?.optionID
+        ? { ...mode, kind: 'custom' as const }
+        : mode
+    const next = nextMode(active)
+    setStagedMode(threadID, { mode: next, label: next === 'plan' ? 'Plan' : 'Act' })
     setStagedAgent(threadID, undefined)
-  }, [thread, threadID, setStagedMode, setStagedAgent])
+  }, [thread, threadID, setStagedMode, setStagedAgent, stagedFor])
 
   /**
    * Auto-hide is a latch: pointing at the composer opens it and only pointing

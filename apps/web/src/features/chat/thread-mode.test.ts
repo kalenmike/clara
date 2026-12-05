@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraThread, ClaraThreadMode } from '@clara/api-contract'
-import { modeTooltip, nextMode, threadModeOf } from './thread-mode'
+import {
+  modeIsStaged,
+  modeKind,
+  modePillLabel,
+  modePillTooltip,
+  modeQuickTooltip,
+  nextMode,
+  threadModeOf,
+} from './thread-mode'
 
 function thread(mode?: ClaraThreadMode, agent?: string): ClaraThread {
   return {
@@ -40,11 +48,30 @@ describe('thread mode', () => {
     expect(nextMode({ ...act, kind: 'custom', label: 'Auto' })).toBe('plan')
   })
 
-  it('explains when Plan is unavailable', () => {
-    expect(modeTooltip({ ...act, planAvailable: false }, false)).toContain(
+  it('keeps Tab out of the immediate status-line tooltip', () => {
+    expect(modeQuickTooltip(act)).toContain('Click to switch to Plan now')
+    expect(modeQuickTooltip(act)).not.toContain('Tab')
+  })
+
+  it('describes Tab as a composer-only staged action', () => {
+    expect(modePillTooltip(act, false)).toContain('Tab in the composer')
+    expect(modePillTooltip(act, true)).toContain('waiting for your next send')
+  })
+
+  it('explains when Plan is unavailable on both surfaces', () => {
+    expect(modeQuickTooltip({ ...act, planAvailable: false })).toContain(
       'does not support Plan mode'
     )
-    expect(modeTooltip(act, false)).toContain('switch to Plan')
-    expect(modeTooltip(act, true)).toContain('waiting for your next send')
+    expect(modePillTooltip({ ...act, planAvailable: false }, false)).toContain(
+      'does not support Plan mode'
+    )
+  })
+
+  it('shows the staged custom label and icon family', () => {
+    expect(modePillLabel(act, { optionID: 'auto', label: 'Auto' })).toBe('Auto')
+    expect(modePillLabel(act, { mode: 'plan', label: 'Plan' })).toBe('Plan')
+    expect(modeKind(act, { optionID: 'auto' })).toBe('custom')
+    expect(modeIsStaged(act, { mode: 'plan' })).toBe(true)
+    expect(modeIsStaged(act, { mode: 'act' })).toBe(false)
   })
 })
