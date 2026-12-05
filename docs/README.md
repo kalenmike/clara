@@ -85,6 +85,7 @@ Clara works; the guide describes how to use it.
 | [orchestration/index.md](features/orchestration/index.md) | You are working on the engine, packages, runs, or Clara Lab             |
 | [install.md](features/install.md)                         | You are working on install, updates, caching, or offline behavior       |
 | [desktop.md](features/desktop.md)                         | You are working on the native desktop shell or its build                |
+| [tui.md](features/tui.md)                                 | You are working on the terminal client                                  |
 | [settings.md](features/settings.md)                       | You are working on the Settings page, tabs, or simplified view          |
 | [sync.md](features/sync.md)                               | You are working on client settings sync, its protocol, or the Sync tab  |
 | [theme.md](features/theme.md)                             | You are working on appearance, color themes, or light/dark mode         |

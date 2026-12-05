@@ -9,6 +9,7 @@
 export const STANDARD_SCRIPTS = {
   dev: 'Web on :5173 and the hub service on :8788',
   'dev:web': 'Web only',
+  tui: 'Full-screen terminal client',
   'dev:panel': 'Hub panel only',
   'dev:lab': 'Clara Lab (Vite :5175, lab server :8791)',
   'dev:server': 'Hub service only',
@@ -26,7 +27,9 @@ export const STANDARD_SCRIPTS = {
   'packages:registry': 'Run the local Verdaccio registry',
   'packages:publish:local': 'Publish a preview client package',
   'cli:build': 'Build the Bun `clara` binary for the host',
+  'tui:build': 'Build the terminal client entry',
   'cli:test': 'Packaged command tests',
+  'tui:test': 'Terminal client tests',
   'hub:binary': 'Build the embedded-panel Bun hub executable',
   'desktop:dev': 'Desktop window with the Vite desktop mode',
   'desktop:build': 'Native installer for the host OS',
@@ -54,6 +57,7 @@ export const STANDARD_SCRIPT_GROUPS = [
     names: [
       'dev',
       'dev:web',
+      'tui',
       'dev:panel',
       'dev:lab',
       'dev:server',
@@ -73,6 +77,7 @@ export const STANDARD_SCRIPT_GROUPS = [
       'build:registry',
       'docs:build',
       'cli:build',
+      'tui:build',
       'hub:binary',
       'desktop:build',
       'desktop:build:app',
@@ -98,6 +103,7 @@ export const STANDARD_SCRIPT_GROUPS = [
       'docs:check',
       'docs:typecheck',
       'cli:test',
+      'tui:test',
     ],
   },
   {
