@@ -94,13 +94,10 @@ export async function invalidateSessionAction(
 }
 
 /** Build a short failure description, naming at most three sessions. */
-export function describeFailedSessions(
-  failed: SessionActionResult['failed'],
-  lowerSingular: string
-): string {
+export function describeFailedSessions(failed: SessionActionResult['failed']): string {
   const names = failed.map(({ session }) => {
     const title = session.title?.trim()
-    return title || `Untitled ${lowerSingular}`
+    return title || 'Untitled thread'
   })
 
   const shown = names.slice(0, 3)
@@ -115,22 +112,21 @@ export function describeFailedSessions(
 /** Build the result toast copy, or null when nothing was attempted. */
 export function describeSessionActionOutcome(
   action: SessionAction,
-  result: SessionActionResult,
-  wording: { lowerSingular: string; lowerPlural: string }
+  result: SessionActionResult
 ): SessionActionOutcomeCopy | null {
   const completed = result.completed.length
   const failed = result.failed.length
   if (completed === 0 && failed === 0) return null
 
   const { past, present } = ACTION_COPY[action]
-  const completedNoun = completed === 1 ? wording.lowerSingular : wording.lowerPlural
-  const failedNoun = failed === 1 ? wording.lowerSingular : wording.lowerPlural
+  const completedNoun = completed === 1 ? 'thread' : 'threads'
+  const failedNoun = failed === 1 ? 'thread' : 'threads'
 
   if (failed === 0) {
     return { tone: 'success', title: `${past} ${completed} ${completedNoun}` }
   }
 
-  const description = describeFailedSessions(result.failed, wording.lowerSingular)
+  const description = describeFailedSessions(result.failed)
   const title =
     completed === 0
       ? `Could not ${present} ${failed} ${failedNoun}`

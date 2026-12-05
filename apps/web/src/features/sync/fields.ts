@@ -37,11 +37,6 @@ import {
   readUserProfileValue,
 } from '@/features/profile/user-profile'
 import {
-  SESSION_WORDING_KEY,
-  readSessionWording,
-  saveSessionWording,
-} from '@/features/sessions/wording'
-import {
   COLOR_THEME_KEY,
   CUSTOM_THEMES_KEY,
   applyColorThemeValue,
@@ -179,21 +174,6 @@ function lastAgentField(): SyncField {
       } catch {
         return false
       }
-    },
-  }
-}
-
-function wordingField(): SyncField {
-  return {
-    key: SESSION_WORDING_KEY,
-    read: () => {
-      const raw = readRaw(SESSION_WORDING_KEY)
-      return raw && raw.trim() ? readSessionWording().singular : null
-    },
-    apply: (value) => {
-      if (!value.trim()) return false
-      saveSessionWording(value)
-      return true
     },
   }
 }
@@ -411,13 +391,7 @@ function orchestratorModeField(): SyncField {
 export function buildSyncFields(overrides: SyncFieldOverrides = {}): SyncFieldGroups {
   return {
     theme: [themeModeField(overrides), customThemesField(), colorThemeField(), userProfileField()],
-    preferences: [
-      defaultAgentField(),
-      lastAgentField(),
-      wordingField(),
-      costDisplayField(),
-      verbosityField(),
-    ],
+    preferences: [defaultAgentField(), lastAgentField(), costDisplayField(), verbosityField()],
     models: [hiddenModelsField()],
     notifications: [notificationsField()],
     project: [lastProjectField(), showEmptyProjectsField(), showArchivedProjectsField()],

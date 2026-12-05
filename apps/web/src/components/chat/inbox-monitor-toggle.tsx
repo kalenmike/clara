@@ -3,13 +3,11 @@ import { CircleDot, Inbox } from 'lucide-react'
 import { Label } from '@clara/ui/components/label'
 import { Switch } from '@clara/ui/components/switch'
 import { useInboxMonitor } from '@/features/sessions/inbox-monitor'
-import { useSessionWording } from '@/features/sessions/use-wording'
 
 export function InboxMonitorToggle() {
   const id = useId()
   const descriptionID = `${id}-description`
   const { active, toggle, spaceID, outboxCount } = useInboxMonitor()
-  const { lowerSingular, lowerPlural } = useSessionWording()
   const working = outboxCount > 0
 
   return (
@@ -18,10 +16,10 @@ export function InboxMonitorToggle() {
         <div className="min-w-0">
           <Label htmlFor={id} className="text-sm">
             <Inbox className="size-4 text-muted-foreground" />
-            Auto-open latest {lowerSingular}
+            Auto-open latest thread
           </Label>
           <p id={descriptionID} className="mt-1 text-xs text-muted-foreground">
-            Automatically open your active {lowerPlural} when none is selected, or return here.
+            Automatically open your active threads when none is selected, or return here.
           </p>
           <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
             {working ? (
@@ -31,8 +29,8 @@ export function InboxMonitorToggle() {
             )}
             <span>
               {working
-                ? `${outboxCount} ${outboxCount === 1 ? lowerSingular : lowerPlural} in progress`
-                : `No ${lowerPlural} in progress.`}
+                ? `${outboxCount} ${outboxCount === 1 ? 'thread' : 'threads'} in progress`
+                : 'No threads in progress.'}
             </span>
           </p>
         </div>

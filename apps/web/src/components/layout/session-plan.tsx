@@ -13,7 +13,6 @@ import {
 import type { PlanTodo } from '@/features/chat/session-plan'
 import { claraEventMetadata } from '@/features/chat/system-events'
 import { useSendSynthetic } from '@/features/chat/use-chat'
-import { useSessionWording } from '@/features/sessions/use-wording'
 
 /** Idle requests may set up a plan without starting work. */
 const PLAN_REQUEST =
@@ -43,7 +42,6 @@ export function SessionPlan({
   const [sawBusy, setSawBusy] = useState(false)
   const inFlight = useRef(false)
   const sendSynthetic = useSendSynthetic(sessionID)
-  const { lowerSingular } = useSessionWording()
   const list = todos ?? []
   const hasPlan = list.length > 0
   const done = list.filter((todo) => todo.status === 'completed').length
@@ -109,9 +107,7 @@ export function SessionPlan({
       </div>
 
       {draft ? (
-        <p className="text-[10px] text-muted-foreground">
-          Send your {lowerSingular} to view the plan.
-        </p>
+        <p className="text-[10px] text-muted-foreground">Send your thread to view the plan.</p>
       ) : (
         <>
           {hasPlan ? (

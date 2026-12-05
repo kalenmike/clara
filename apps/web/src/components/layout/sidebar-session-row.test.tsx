@@ -4,15 +4,6 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ClaraSession } from '@clara/api-contract'
 import { SidebarSessionRow } from '@/components/layout/sidebar-session-row'
 
-vi.mock('@/features/sessions/use-wording', () => ({
-  useSessionWording: () => ({
-    singular: 'Brief',
-    plural: 'Briefs',
-    lowerSingular: 'brief',
-    lowerPlural: 'briefs',
-  }),
-}))
-
 const SESSION = {
   id: 'session-1',
   harnessProjectID: 'harness-project-1',

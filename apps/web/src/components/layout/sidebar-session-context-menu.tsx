@@ -22,7 +22,6 @@ import {
   useReopenSession,
   useSnoozeSession,
 } from '@/features/sessions/use-sessions'
-import { useSessionWording } from '@/features/sessions/use-wording'
 
 function menuIcon(action: SessionMenuAction) {
   switch (action) {
@@ -60,7 +59,6 @@ export function SidebarSessionContextMenu({
   onRequestDelete: (session: ClaraSession) => void
   children: ReactNode
 }) {
-  const { singular, lowerSingular, lowerPlural } = useSessionWording()
   const markUnread = useMarkSessionUnread()
   const snooze = useSnoozeSession()
   const archive = useArchiveSession(session.id)
@@ -79,8 +77,8 @@ export function SidebarSessionContextMenu({
     switch (action) {
       case 'mark-unread':
         markUnread.mutate(session, {
-          onSuccess: () => toast.success(`${singular} marked unread`),
-          onError: () => toast.error(`Could not mark the ${lowerSingular} unread`),
+          onSuccess: () => toast.success('Thread marked unread'),
+          onError: () => toast.error('Could not mark the thread unread'),
         })
         return
       case 'snooze':
@@ -88,29 +86,26 @@ export function SidebarSessionContextMenu({
         snooze.mutate(
           { session, snoozed: action === 'snooze' },
           {
-            onSuccess: () =>
-              toast.success(snoozed ? `${singular} unsnoozed` : `${singular} snoozed`),
+            onSuccess: () => toast.success(snoozed ? 'Thread unsnoozed' : 'Thread snoozed'),
             onError: () =>
               toast.error(
-                snoozed
-                  ? `Could not unsnooze the ${lowerSingular}`
-                  : `Could not snooze the ${lowerSingular}`
+                snoozed ? 'Could not unsnooze the thread' : 'Could not snooze the thread'
               ),
           }
         )
         return
       case 'archive':
         archive.mutate(true, {
-          onSuccess: () => toast.success(`${singular} archived`),
-          onError: () => toast.error(`Could not archive the ${lowerSingular}`),
+          onSuccess: () => toast.success('Thread archived'),
+          onError: () => toast.error('Could not archive the thread'),
         })
         return
       case 'reopen':
         reopen.mutate(
           { session },
           {
-            onSuccess: () => toast.success(`${singular} reopened`),
-            onError: () => toast.error(`Could not reopen the ${lowerSingular}`),
+            onSuccess: () => toast.success('Thread reopened'),
+            onError: () => toast.error('Could not reopen the thread'),
           }
         )
         return
@@ -120,8 +115,8 @@ export function SidebarSessionContextMenu({
   }
 
   const entries = batch
-    ? sessionBatchMenuEntries(targets.length, { lowerSingular, lowerPlural })
-    : sessionMenuEntries(session, { lowerSingular }, { canMarkUnread })
+    ? sessionBatchMenuEntries(targets.length)
+    : sessionMenuEntries(session, { canMarkUnread })
 
   return (
     <ContextMenu>

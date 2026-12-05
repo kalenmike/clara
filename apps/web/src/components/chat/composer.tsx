@@ -67,7 +67,6 @@ import { isArchivedSession } from '@/features/sessions/session-archive'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
 import { useDoneSession } from '@/features/sessions/use-session-archive'
 import { useReopenSession } from '@/features/sessions/use-sessions'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import type { ComposerDraft } from '@/features/chat/composer-tabs'
 import {
   selectedVariant,
@@ -233,7 +232,6 @@ export function Composer({
   const done = useDoneSession()
   const reopenSession = useReopenSession()
   const { settings } = useNotificationSettings()
-  const { singular, lowerSingular } = useSessionWording()
   const replyForm = useReplyForm(sessionID)
   const rejectForm = useRejectForm(sessionID)
   const cancelInbox = useCancelInbox(sessionID)
@@ -884,14 +882,14 @@ export function Composer({
       { session, empty: false },
       {
         onSuccess: () => {
-          toast.success(`${singular} complete`, {
+          toast.success(`Thread complete`, {
             description: 'Nice work. On to the next one.',
           })
           saveDraft(session.id, '')
           onDraftChange({ text: '', files: [] })
           onDone(session.id)
         },
-        onError: () => toast.error(`Could not mark the ${lowerSingular} done`),
+        onError: () => toast.error(`Could not mark the thread done`),
       }
     )
   }
@@ -956,8 +954,8 @@ export function Composer({
     reopenSession.mutate(
       { session },
       {
-        onSuccess: () => toast.success(`${singular} reopened`),
-        onError: () => toast.error(`Could not reopen the ${lowerSingular}`),
+        onSuccess: () => toast.success(`Thread reopened`),
+        onError: () => toast.error(`Could not reopen the thread`),
       }
     )
   }

@@ -51,7 +51,6 @@ import {
   useRenameSession,
   useSnoozeSession,
 } from '@/features/sessions/use-sessions'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { VERBOSITY_OPTIONS, type Verbosity, type VerbosityLevel } from '@/features/chat/verbosity'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@clara/ui/lib/utils'
@@ -91,7 +90,6 @@ export function ChatHeader({
   const reopen = useReopenSession()
   const snooze = useSnoozeSession()
   const remove = useDeleteSession()
-  const { singular, lowerSingular } = useSessionWording()
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const headerSlot = useAppHeaderSlot()
   const chatToolsSlot = useChatToolsSlot()
@@ -104,13 +102,9 @@ export function ChatHeader({
     snooze.mutate(
       { session, snoozed: !snoozed },
       {
-        onSuccess: () => toast.success(snoozed ? `${singular} unsnoozed` : `${singular} snoozed`),
+        onSuccess: () => toast.success(snoozed ? `Thread unsnoozed` : `Thread snoozed`),
         onError: () =>
-          toast.error(
-            snoozed
-              ? `Could not unsnooze the ${lowerSingular}`
-              : `Could not snooze the ${lowerSingular}`
-          ),
+          toast.error(snoozed ? `Could not unsnooze the thread` : `Could not snooze the thread`),
       }
     )
   }
@@ -120,8 +114,8 @@ export function ChatHeader({
     reopen.mutate(
       { session },
       {
-        onSuccess: () => toast.success(`${singular} reopened`),
-        onError: () => toast.error(`Could not reopen the ${lowerSingular}`),
+        onSuccess: () => toast.success(`Thread reopened`),
+        onError: () => toast.error(`Could not reopen the thread`),
       }
     )
   }
@@ -137,7 +131,7 @@ export function ChatHeader({
     setDeleteTarget(null)
     remove.mutate(target.id, {
       onSuccess: () => onDeleted(),
-      onError: () => toast.error(`Could not delete the ${lowerSingular}`),
+      onError: () => toast.error(`Could not delete the thread`),
     })
   }
 
@@ -219,10 +213,10 @@ export function ChatHeader({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-auto max-w-72">
           <DropdownMenuItem onSelect={copyID}>
-            <Copy className="size-3.5" /> Copy {lowerSingular} ID
+            <Copy className="size-3.5" /> Copy thread ID
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onFork} disabled={forkPending}>
-            <GitFork className="size-3.5" /> Fork {lowerSingular}
+            <GitFork className="size-3.5" /> Fork thread
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => compact.mutate()}>
             <PanelRight className="size-3.5" /> Compact context
@@ -234,16 +228,16 @@ export function ChatHeader({
               ) : (
                 <AlarmClock className="size-3.5" />
               )}
-              {snoozed ? 'Remove from Snoozed' : `Snooze ${lowerSingular}`}
+              {snoozed ? 'Remove from Snoozed' : `Snooze thread`}
             </DropdownMenuItem>
           )}
           {archived ? (
             <DropdownMenuItem onSelect={reopenSession} disabled={reopen.isPending}>
-              <ArchiveRestore className="size-3.5" /> Reopen {lowerSingular}
+              <ArchiveRestore className="size-3.5" /> Reopen thread
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem onSelect={() => archive.mutate(true)}>
-              <Archive className="size-3.5" /> Archive {lowerSingular}
+              <Archive className="size-3.5" /> Archive thread
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
@@ -251,7 +245,7 @@ export function ChatHeader({
             onSelect={() => session && setDeleteTarget(session)}
             className="text-destructive"
           >
-            <Trash2 className="size-3.5" /> Delete {lowerSingular}
+            <Trash2 className="size-3.5" /> Delete thread
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -286,7 +280,7 @@ export function ChatHeader({
                 className="flex min-w-0 items-center gap-1 text-left"
               >
                 <span className="truncate text-sm font-medium">
-                  {session?.title || `Untitled ${lowerSingular}`}
+                  {session?.title || `Untitled thread`}
                 </span>
                 <Pencil className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
               </button>
@@ -301,10 +295,8 @@ export function ChatHeader({
           <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Rename {lowerSingular}</DialogTitle>
-                <DialogDescription>
-                  Give this {lowerSingular} a short, searchable title.
-                </DialogDescription>
+                <DialogTitle>Rename thread</DialogTitle>
+                <DialogDescription>Give this thread a short, searchable title.</DialogDescription>
               </DialogHeader>
               <Input value={title} onChange={(event) => setTitle(event.target.value)} />
               <DialogFooter>

@@ -23,7 +23,7 @@ export function composerReturnPath(target: ComposerTarget | null): string | null
   return `/s/${target.spaceID}/s/${target.sessionID}`
 }
 
-export function composerSessionTitle(title: string | undefined, lowerSingular: string): string {
+export function composerSessionTitle(title: string | undefined): string {
   const trimmed = title?.trim()
-  return trimmed && trimmed.length > 0 ? trimmed : `Untitled ${lowerSingular}`
+  return trimmed && trimmed.length > 0 ? trimmed : 'Untitled thread'
 }

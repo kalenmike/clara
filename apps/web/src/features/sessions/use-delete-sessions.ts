@@ -45,15 +45,11 @@ export { describeFailedSessions }
 export type DeleteOutcomeCopy = SessionActionOutcomeCopy
 
 /** Build the result toast copy, or null when nothing was attempted. */
-export function describeDeleteOutcome(
-  result: DeleteSessionsResult,
-  wording: { lowerSingular: string; lowerPlural: string }
-): DeleteOutcomeCopy | null {
-  return describeSessionActionOutcome(
-    'delete',
-    { completed: result.deleted, failed: result.failed },
-    wording
-  )
+export function describeDeleteOutcome(result: DeleteSessionsResult): DeleteOutcomeCopy | null {
+  return describeSessionActionOutcome('delete', {
+    completed: result.deleted,
+    failed: result.failed,
+  })
 }
 
 export function useDeleteSessions() {

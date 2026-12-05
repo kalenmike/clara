@@ -91,7 +91,6 @@ import {
   useSessions,
 } from '@/features/sessions/use-sessions'
 import { useStartSession } from '@/features/sessions/use-start-session'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { errorMessage } from '@/lib/errors'
@@ -184,7 +183,6 @@ export function SidebarContent({
   const { pathname } = useLocation()
   const navItems = visibleSidebarNavItems(isDesktop)
   const params = useParams<{ spaceId: string; sessionId?: string }>()
-  const { lowerSingular, lowerPlural } = useSessionWording()
   const spacesQuery = useSpaces()
   const archivedSpacesQuery = useArchivedSpaces()
   const spaces = useMemo(() => spacesQuery.data ?? [], [spacesQuery.data])
@@ -551,12 +549,12 @@ export function SidebarContent({
 
   const openDeleteConfirm = useCallback(() => {
     if (selectedSessions.length === 0) {
-      toast.message(`Select ${lowerPlural} to delete.`)
+      toast.message(`Select threads to delete.`)
       return
     }
 
     beginAction('delete', selectedSessions)
-  }, [beginAction, lowerPlural, selectedSessions])
+  }, [beginAction, selectedSessions])
 
   const requestDelete = useCallback(
     (session: ClaraSession) =>
@@ -648,11 +646,10 @@ export function SidebarContent({
       setDialogOpen(false)
       deleteBatch.mutate(targets, {
         onSuccess: (result) => {
-          const outcome = describeSessionActionOutcome(
-            'delete',
-            { completed: result.deleted, failed: result.failed },
-            { lowerSingular, lowerPlural }
-          )
+          const outcome = describeSessionActionOutcome('delete', {
+            completed: result.deleted,
+            failed: result.failed,
+          })
           if (outcome) showSessionActionOutcome(outcome)
 
           const completedIDs = new Set(result.deleted)
@@ -682,7 +679,7 @@ export function SidebarContent({
           })
         },
         onError: () => {
-          const noun = targets.length === 1 ? lowerSingular : lowerPlural
+          const noun = targets.length === 1 ? 'thread' : 'threads'
           toast.error(`Could not delete ${targets.length} ${noun}`)
         },
       })
@@ -693,10 +690,7 @@ export function SidebarContent({
       { action: nextAction, sessions: targets },
       {
         onSuccess: (result) => {
-          const outcome = describeSessionActionOutcome(nextAction, result, {
-            lowerSingular,
-            lowerPlural,
-          })
+          const outcome = describeSessionActionOutcome(nextAction, result)
           const failedIDs = new Set(result.failed.map((item) => item.session.id))
 
           if (!outcome) {
@@ -724,7 +718,7 @@ export function SidebarContent({
         },
         onError: () => {
           focusIntentRef.current = { kind: 'dismiss' }
-          const noun = targets.length === 1 ? lowerSingular : lowerPlural
+          const noun = targets.length === 1 ? 'thread' : 'threads'
           pendingOutcomeRef.current = {
             tone: 'error',
             title: `Could not ${sessionActionVerb(nextAction)} ${targets.length} ${noun}`,
@@ -737,8 +731,6 @@ export function SidebarContent({
     action,
     batch,
     deleteBatch,
-    lowerPlural,
-    lowerSingular,
     navigate,
     params.spaceId,
     params.sessionId,
@@ -834,7 +826,7 @@ export function SidebarContent({
     if (section.sessions.length === 0) {
       return (
         <div className="px-2 py-1 text-sm text-muted-foreground md:text-[11px]">
-          {section.id === 'inbox' ? 'Nothing to review' : `No ${lowerPlural}`}
+          {section.id === 'inbox' ? 'Nothing to review' : `No threads`}
         </div>
       )
     }
@@ -1011,7 +1003,7 @@ export function SidebarContent({
             ref={searchInputRef}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder={`Search ${lowerPlural}`}
+            placeholder={`Search threads`}
             className="h-10 pl-9 pr-14 text-base md:h-8 md:pl-8 md:pr-8 md:text-xs"
           />
           {search && (
@@ -1033,7 +1025,7 @@ export function SidebarContent({
         />
         <NewThreadMenu
           directories={directoryRows}
-          noun={lowerSingular}
+          noun="thread"
           disabled={!selectedSpace || shownProjects.length === 0}
           pending={createPending}
           onChoose={chooseDirectory}
@@ -1043,8 +1035,8 @@ export function SidebarContent({
       {selection.selectedIDs.size > 0 && (
         <span role="status" aria-live="polite" className="sr-only">
           {selection.selectedIDs.size === 1
-            ? `1 ${lowerSingular} selected`
-            : `${selection.selectedIDs.size} ${lowerPlural} selected`}
+            ? `1 thread selected`
+            : `${selection.selectedIDs.size} threads selected`}
         </span>
       )}
 
@@ -1069,13 +1061,13 @@ export function SidebarContent({
               className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground md:text-[11px]"
             >
               <Loader2 className="size-3.5 shrink-0 animate-spin" />
-              Checking {lowerPlural}…
+              Checking threads…
             </div>
           )}
 
           {!listPending && sessionsError && !sessionsAvailable && (
             <div className="p-3 text-sm text-muted-foreground md:text-xs">
-              Could not load {lowerPlural}.{' '}
+              Could not load threads.{' '}
               <button
                 className="underline"
                 onClick={() => {
@@ -1095,7 +1087,7 @@ export function SidebarContent({
 
           {!listPending && sessionsError && sessionsAvailable && (
             <div className="px-3 pb-2 text-[10px] text-muted-foreground md:text-[11px]">
-              Could not refresh {lowerPlural}.{' '}
+              Could not refresh threads.{' '}
               <button
                 className="underline"
                 onClick={() => {
@@ -1116,16 +1108,16 @@ export function SidebarContent({
           {!listPending && !listChecking && !sessionsError && renderableSessions.length === 0 && (
             <div className="p-3 text-sm text-muted-foreground md:text-xs">
               {search ? (
-                `No ${lowerPlural} match your search.`
+                `No threads match your search.`
               ) : projectFilter !== null ? (
                 <>
-                  No {lowerPlural} in the selected projects.{' '}
+                  No threads in the selected projects.{' '}
                   <button className="underline" onClick={() => setProjectFilter(null)}>
                     Show all projects
                   </button>
                 </>
               ) : (
-                `No ${lowerPlural} yet. Start a new one.`
+                `No threads yet. Start a new one.`
               )}
             </div>
           )}

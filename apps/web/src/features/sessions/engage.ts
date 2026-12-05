@@ -7,7 +7,6 @@ import { isMissingDirectoryError } from '@/features/chat/location-recovery'
 import { getSessionInfo } from '@/features/sessions/session-cache'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import { isSnoozedSession, unsnoozeMetadata } from '@/features/sessions/session-snooze'
-import { readSessionWording } from '@/features/sessions/wording'
 
 /**
  * Clear the server's archive and snooze markers before an action that
@@ -45,7 +44,7 @@ export async function clearSessionMailboxOnEngage(
     // The message send that follows moves a deleted location and retries the
     // write later; warning about the mailbox state here would be misleading.
     if (isMissingDirectoryError(error)) return
-    toast.warning(`The ${readSessionWording().lowerSingular} is still ${remaining}`)
+    toast.warning(`The thread is still ${remaining}`)
   }
 }
 

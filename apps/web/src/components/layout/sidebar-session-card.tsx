@@ -10,7 +10,6 @@ import { providerDisplayName } from '@/features/models/visibility'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import { SESSION_STATUS_LABELS, type SessionStatusKind } from '@/features/sessions/session-status'
 import { useArchiveSession, useReopenSession } from '@/features/sessions/use-sessions'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { formatCost } from '@/lib/format'
 import { pathBasename, samePath } from '@/lib/path'
 
@@ -35,7 +34,6 @@ export function SidebarSessionCard({
   unread?: boolean
   subagentsRunning?: boolean
 }) {
-  const { singular, lowerSingular } = useSessionWording()
   const archived = isArchivedSession(session)
   const archive = useArchiveSession(session.id)
   const reopen = useReopenSession()
@@ -62,16 +60,16 @@ export function SidebarSessionCard({
       reopen.mutate(
         { session },
         {
-          onSuccess: () => toast.success(`${singular} reopened`),
-          onError: () => toast.error(`Could not reopen the ${lowerSingular}`),
+          onSuccess: () => toast.success('Thread reopened'),
+          onError: () => toast.error('Could not reopen the thread'),
         }
       )
       return
     }
 
     archive.mutate(true, {
-      onSuccess: () => toast.success(`${singular} archived`),
-      onError: () => toast.error(`Could not archive the ${lowerSingular}`),
+      onSuccess: () => toast.success('Thread archived'),
+      onError: () => toast.error('Could not archive the thread'),
     })
   }
 
@@ -79,15 +77,15 @@ export function SidebarSessionCard({
     <HoverCardContent>
       <div className="flex items-start gap-2">
         <p className="min-w-0 flex-1 truncate text-xs font-medium">
-          {session.title || `Untitled ${lowerSingular}`}
+          {session.title || 'Untitled thread'}
         </p>
         <Button
           type="button"
           variant="ghost"
           size="icon"
           className="-mt-1 -mr-1 size-6 shrink-0 [&_svg]:size-3.5"
-          aria-label={archived ? `Reopen ${lowerSingular}` : `Archive ${lowerSingular}`}
-          title={archived ? `Reopen ${lowerSingular}` : `Archive ${lowerSingular}`}
+          aria-label={archived ? 'Reopen thread' : 'Archive thread'}
+          title={archived ? 'Reopen thread' : 'Archive thread'}
           disabled={pending}
           onClick={runArchive}
         >

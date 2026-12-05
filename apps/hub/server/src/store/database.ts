@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 22
+export const SCHEMA_VERSION = 23
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1038,6 +1038,17 @@ const MIGRATIONS: Migration[] = [
     db.exec(
       'ALTER TABLE harness_connections ADD COLUMN notify_when_offline INTEGER NOT NULL DEFAULT 1'
     )
+  },
+  /**
+   * The configurable session wording preference is retired. Remove any synced
+   * value so an old browser or database cannot restore it.
+   */
+  (db) => {
+    const table = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'client_storage'")
+      .get()
+    if (!table) return
+    db.prepare('DELETE FROM client_storage WHERE key = ?').run('clara.sessionWording')
   },
 ]
 

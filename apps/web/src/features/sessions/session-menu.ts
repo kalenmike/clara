@@ -1,7 +1,6 @@
 import type { ClaraSession } from '@clara/api-contract'
 import { isArchivedSession } from './session-archive'
 import { isSnoozedSession } from './session-snooze'
-import type { SessionWording } from './wording'
 
 export type SessionMenuAction =
   'mark-unread' | 'snooze' | 'unsnooze' | 'archive' | 'reopen' | 'delete'
@@ -21,12 +20,11 @@ export type SessionMenuEntry = {
  */
 export function sessionMenuEntries(
   session: ClaraSession,
-  wording: Pick<SessionWording, 'lowerSingular'>,
   options: { canMarkUnread?: boolean } = {}
 ): SessionMenuEntry[] {
   const archived = isArchivedSession(session)
   const snoozed = isSnoozedSession(session)
-  const noun = wording.lowerSingular
+  const noun = 'thread'
   const entries: SessionMenuEntry[] = []
 
   if (options.canMarkUnread) entries.push({ action: 'mark-unread', label: 'Mark as unread' })
@@ -51,11 +49,8 @@ export function sessionMenuEntries(
 }
 
 /** The plural menu used when more than one sidebar row is selected. */
-export function sessionBatchMenuEntries(
-  count: number,
-  wording: Pick<SessionWording, 'lowerSingular' | 'lowerPlural'>
-): SessionMenuEntry[] {
-  const noun = count === 1 ? wording.lowerSingular : wording.lowerPlural
+export function sessionBatchMenuEntries(count: number): SessionMenuEntry[] {
+  const noun = count === 1 ? 'thread' : 'threads'
   return [
     { action: 'snooze', label: `Snooze ${count} ${noun}` },
     { action: 'archive', label: `Archive ${count} ${noun}` },

@@ -83,7 +83,6 @@ import { useForwardMessage } from '@/features/sessions/use-forward-message'
 import { useMarkSessionViewed } from '@/features/sessions/use-mark-session-viewed'
 import { useSession } from '@/features/sessions/use-sessions'
 import { useStartSession, type ChatComposeState } from '@/features/sessions/use-start-session'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { useVerbosity } from '@/features/chat/use-verbosity'
 import { useCollapsedMessages } from '@/hooks/use-collapsed-messages'
 import { useKeybinds } from '@/hooks/use-keybinds'
@@ -121,7 +120,6 @@ function ChatPageContent() {
   const [searchParams, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
   const { client, status } = useClaraConnection()
-  const { singular, lowerSingular, lowerPlural } = useSessionWording()
   const inboxMonitor = useInboxMonitor()
   const { setTheme, resolvedTheme } = useTheme()
   const spaceQuery = useSpace(spaceId)
@@ -689,17 +687,17 @@ function ChatPageContent() {
         <div className="relative flex min-h-0 flex-1 flex-col">
           {sessionQuery.isLoading ? (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-              <Loader2 className="mr-2 size-4 animate-spin" /> Loading {lowerSingular}…
+              <Loader2 className="mr-2 size-4 animate-spin" /> Loading thread…
             </div>
           ) : sessionQuery.isError || !session ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-              <p className="text-sm font-medium">{singular} not found</p>
+              <p className="text-sm font-medium">Thread not found</p>
               <p className="max-w-sm text-xs text-muted-foreground">
                 It may have been deleted or the server is unreachable.
               </p>
               <Button asChild variant="outline" size="sm">
                 <Link to={spaceId ? settingsSpacePath(spaceId) : SETTINGS_SPACES_PATH}>
-                  <ArrowLeft className="size-4" /> Back to {lowerPlural}
+                  <ArrowLeft className="size-4" /> Back to threads
                 </Link>
               </Button>
             </div>
@@ -758,7 +756,7 @@ function ChatPageContent() {
                     <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
                       <p className="text-sm font-medium">Could not load the conversation</p>
                       <p className="max-w-sm text-xs text-muted-foreground">
-                        The server did not return this {lowerSingular}&apos;s messages.
+                        The server did not return this thread&apos;s messages.
                       </p>
                       <Button
                         variant="outline"
@@ -774,7 +772,7 @@ function ChatPageContent() {
                     ) : (
                       <EmptySessionView
                         title="No messages"
-                        description={`This ${lowerSingular} has no messages yet.`}
+                        description={`This thread has no messages yet.`}
                       />
                     )
                   ) : (
@@ -830,7 +828,7 @@ function ChatPageContent() {
             className="p-0 data-[side=right]:w-full sm:max-w-none"
             showCloseButton={false}
           >
-            <SheetTitle className="sr-only">{singular} panel</SheetTitle>
+            <SheetTitle className="sr-only">Thread panel</SheetTitle>
             <SheetDescription className="sr-only">
               Usage, plan, cost, files, git changes, and the pair terminal
             </SheetDescription>

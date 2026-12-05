@@ -122,26 +122,14 @@ describe('invalidateDeletedSessions', () => {
 })
 
 describe('describeFailedSessions', () => {
-  it('uses the singular noun for blank titles', async () => {
+  it('uses the thread noun for blank titles', async () => {
     const { describeFailedSessions } = await deleteModule()
 
-    const text = describeFailedSessions(
-      [{ session: session('blank', '   '), error: new Error('failed') }],
-      'brief'
-    )
+    const text = describeFailedSessions([
+      { session: session('blank', '   '), error: new Error('failed') },
+    ])
 
-    expect(text).toContain('Untitled brief')
-  })
-
-  it('uses a custom singular noun for blank titles', async () => {
-    const { describeFailedSessions } = await deleteModule()
-
-    const text = describeFailedSessions(
-      [{ session: session('blank', ''), error: new Error('failed') }],
-      'task'
-    )
-
-    expect(text).toContain('Untitled task')
+    expect(text).toContain('Untitled thread')
   })
 
   it('names one, two, and three sessions without a remainder', async () => {
@@ -151,9 +139,9 @@ describe('describeFailedSessions', () => {
       error: new Error('failed'),
     }))
 
-    expect(describeFailedSessions(failures.slice(0, 1), 'brief')).toBe('Alpha')
-    expect(describeFailedSessions(failures.slice(0, 2), 'brief')).toBe('Alpha and Beta')
-    expect(describeFailedSessions(failures, 'brief')).toBe('Alpha, Beta and Gamma')
+    expect(describeFailedSessions(failures.slice(0, 1))).toBe('Alpha')
+    expect(describeFailedSessions(failures.slice(0, 2))).toBe('Alpha and Beta')
+    expect(describeFailedSessions(failures)).toBe('Alpha, Beta and Gamma')
   })
 
   it('names at most three sessions and appends the remaining count', async () => {
@@ -163,7 +151,7 @@ describe('describeFailedSessions', () => {
       error: new Error('failed'),
     }))
 
-    const text = describeFailedSessions(failures, 'brief')
+    const text = describeFailedSessions(failures)
 
     expect(text).toContain('Alpha')
     expect(text).toContain('Beta')
@@ -175,41 +163,36 @@ describe('describeFailedSessions', () => {
 })
 
 describe('describeDeleteOutcome', () => {
-  const wording = { lowerSingular: 'brief', lowerPlural: 'briefs' }
-
   it('returns null for an empty result', async () => {
     const { describeDeleteOutcome } = await deleteModule()
 
-    expect(describeDeleteOutcome({ deleted: [], failed: [] }, wording)).toBeNull()
+    expect(describeDeleteOutcome({ deleted: [], failed: [] })).toBeNull()
   })
 
   it('uses singular and plural success copy', async () => {
     const { describeDeleteOutcome } = await deleteModule()
 
-    expect(describeDeleteOutcome({ deleted: ['a'], failed: [] }, wording)).toEqual({
+    expect(describeDeleteOutcome({ deleted: ['a'], failed: [] })).toEqual({
       tone: 'success',
-      title: 'Deleted 1 brief',
+      title: 'Deleted 1 thread',
     })
-    expect(describeDeleteOutcome({ deleted: ['a', 'b'], failed: [] }, wording)).toEqual({
+    expect(describeDeleteOutcome({ deleted: ['a', 'b'], failed: [] })).toEqual({
       tone: 'success',
-      title: 'Deleted 2 briefs',
+      title: 'Deleted 2 threads',
     })
   })
 
   it('describes a partial failure with both counts', async () => {
     const { describeDeleteOutcome } = await deleteModule()
 
-    const copy = describeDeleteOutcome(
-      {
-        deleted: ['a', 'c'],
-        failed: [{ session: session('b', 'Beta'), error: new Error('failed') }],
-      },
-      wording
-    )
+    const copy = describeDeleteOutcome({
+      deleted: ['a', 'c'],
+      failed: [{ session: session('b', 'Beta'), error: new Error('failed') }],
+    })
 
     expect(copy).toEqual({
       tone: 'error',
-      title: 'Deleted 2 briefs and failed to delete 1 brief',
+      title: 'Deleted 2 threads and failed to delete 1 thread',
       description: 'Beta',
     })
   })
@@ -217,31 +200,17 @@ describe('describeDeleteOutcome', () => {
   it('never says Deleted 0 when every write fails', async () => {
     const { describeDeleteOutcome } = await deleteModule()
 
-    const copy = describeDeleteOutcome(
-      {
-        deleted: [],
-        failed: [
-          { session: session('a', 'Alpha'), error: new Error('failed') },
-          { session: session('b', 'Beta'), error: new Error('failed') },
-        ],
-      },
-      wording
-    )
+    const copy = describeDeleteOutcome({
+      deleted: [],
+      failed: [
+        { session: session('a', 'Alpha'), error: new Error('failed') },
+        { session: session('b', 'Beta'), error: new Error('failed') },
+      ],
+    })
 
     expect(copy?.tone).toBe('error')
-    expect(copy?.title).toBe('Could not delete 2 briefs')
+    expect(copy?.title).toBe('Could not delete 2 threads')
     expect(copy?.title).not.toContain('Deleted 0')
     expect(copy?.description).toBe('Alpha and Beta')
-  })
-
-  it('uses the singular noun when one session fails', async () => {
-    const { describeDeleteOutcome } = await deleteModule()
-
-    const copy = describeDeleteOutcome(
-      { deleted: [], failed: [{ session: session('a', 'Alpha'), error: new Error('failed') }] },
-      { lowerSingular: 'task', lowerPlural: 'tasks' }
-    )
-
-    expect(copy?.title).toBe('Could not delete 1 task')
   })
 })

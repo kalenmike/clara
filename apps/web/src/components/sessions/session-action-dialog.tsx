@@ -12,7 +12,6 @@ import {
 } from '@clara/ui/components/dialog'
 import { sessionActionDialogCopy } from '@/features/sessions/session-action-copy'
 import type { SessionAction } from '@/features/sessions/session-action'
-import { useSessionWording } from '@/features/sessions/use-wording'
 
 export function SessionActionDialog({
   action,
@@ -33,10 +32,9 @@ export function SessionActionDialog({
   onConfirm: () => void
   onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus']
 }) {
-  const { lowerSingular, lowerPlural } = useSessionWording()
   const cancelRef = useRef<HTMLButtonElement>(null)
   const count = sessions.length
-  const copy = sessionActionDialogCopy(action, count, { lowerSingular, lowerPlural })
+  const copy = sessionActionDialogCopy(action, count)
 
   return (
     <Dialog

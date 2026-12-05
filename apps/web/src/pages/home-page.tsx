@@ -11,7 +11,6 @@ import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
 import { resolveSpaceLocationTarget } from '@/features/projects/project-locations'
 import { useSessions } from '@/features/sessions/use-sessions'
 import { useStartSession } from '@/features/sessions/use-start-session'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { settingsSpacePath } from '@/lib/routes'
 import { readLastLocation, readLastProject, readLastSpace } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -19,7 +18,6 @@ import { useClaraConnection } from '@clara/sdk-react'
 export function HomePage() {
   const { status } = useClaraConnection()
   const { spaceId } = useParams<{ spaceId?: string }>()
-  const { lowerSingular } = useSessionWording()
   const spacesQuery = useSpaces()
   const archivedSpacesQuery = useArchivedSpaces()
   const spaces = useMemo(() => spacesQuery.data ?? [], [spacesQuery.data])
@@ -88,7 +86,7 @@ export function HomePage() {
         title={`${[location.harnessLabel || 'The harness', harnessHostSummary(location.harnessHost)]
           .filter(Boolean)
           .join(' · ')} is offline`}
-        description={`Reconnect it, or choose another location from the project menu, before starting a new ${lowerSingular}.`}
+        description={`Reconnect it, or choose another location from the project menu, before starting a new thread.`}
         footer={<InboxMonitorToggle />}
       />
     )
@@ -98,7 +96,7 @@ export function HomePage() {
     <EmptySessionView
       title="What's next on the list?"
       description="Give Clara something to work on!"
-      actionLabel={`New ${lowerSingular}`}
+      actionLabel={`New thread`}
       actionIcon={<Plus className="size-4" />}
       onAction={() => startSession()}
       actionPending={pending}

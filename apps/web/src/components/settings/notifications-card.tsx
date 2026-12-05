@@ -48,7 +48,6 @@ import { useNotificationSettings } from '@/features/notifications/use-notificati
 import { playAttentionSound, playDoneSound } from '@/features/notifications/sounds'
 import { DESK_IDLE_OPTIONS_MS, simplifiedInboxSoundPatch } from '@/features/notifications/settings'
 import { useClaraPush } from '@clara/sdk-react'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { isDesktop } from '@/lib/runtime'
 
 const KIND_ICONS: Record<AttentionKind, typeof Eye> = {
@@ -67,7 +66,6 @@ export function NotificationsCard({
 }) {
   const { settings, update } = useNotificationSettings()
   const { permission, setPermission } = useNotificationPermission()
-  const { lowerSingular } = useSessionWording()
 
   // Hide the desktop-only row on touch devices, but keep it reachable while a
   // previous session has it enabled so it can still be switched off.
@@ -195,7 +193,7 @@ export function NotificationsCard({
             <div>
               <div className="text-sm">UI sounds</div>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Play a chime for UI actions, like marking a {lowerSingular} Done or starting work.
+                Play a chime for UI actions, like marking a thread Done or starting work.
               </p>
             </div>
           </div>
@@ -231,7 +229,6 @@ function DesktopNotificationsSetting({
   setPermission: (permission: NotificationPermissionState) => void
 }) {
   const { settings, update } = useNotificationSettings()
-  const { lowerSingular } = useSessionWording()
   const [testing, setTesting] = useState(false)
 
   const supported = permission !== 'unsupported'
@@ -276,7 +273,7 @@ function DesktopNotificationsSetting({
         ? 'Blocked by the browser. Allow notifications for this site in browser settings.'
         : permission === 'default'
           ? 'Turn this on to ask the browser for permission.'
-          : `Show a system notification when a ${lowerSingular} needs you.`
+          : `Show a system notification when a thread needs you.`
 
   return (
     <>
