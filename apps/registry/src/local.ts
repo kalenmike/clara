@@ -3,7 +3,12 @@ import { dirname, join } from 'node:path'
 import { sha256Hex } from '@clara/registry'
 import { buildRegistry } from './build.ts'
 import { loadThemes } from './themes.ts'
-import type { AdapterKind, ArtifactMap, BuildRegistryResult } from './types.ts'
+import type {
+  AdapterKind,
+  AdapterReleaseHistory,
+  ArtifactMap,
+  BuildRegistryResult,
+} from './types.ts'
 
 const ADAPTER_KINDS: AdapterKind[] = ['opencode', 'claude', 'pi']
 
@@ -28,7 +33,7 @@ export type LocalBuildResult = BuildRegistryResult & {
 export function buildLocalRegistry(options: LocalBuildOptions): LocalBuildResult {
   rmSync(options.outDir, { recursive: true, force: true })
   const baseUrl = options.baseUrl.replace(/\/+$/, '')
-  const adapters: LocalAdapter = { adapters: {} }
+  const adapters: AdapterReleaseHistory = {}
   const adapterVersions: Partial<Record<AdapterKind, string>> = {}
 
   for (const kind of ADAPTER_KINDS) {
@@ -43,6 +48,7 @@ export function buildLocalRegistry(options: LocalBuildOptions): LocalBuildResult
     }
     const version = archives[0]!.version
     adapterVersions[kind] = version
+    const adapterArtifacts: Partial<Record<AdapterKind, ArtifactMap>> = {}
     const artifacts: ArtifactMap = {}
     for (const archive of archives) {
       const targetRel = `artifacts/adapters/${kind}/${archive.name}`
@@ -55,11 +61,19 @@ export function buildLocalRegistry(options: LocalBuildOptions): LocalBuildResult
         size: archive.bytes.length,
       }
     }
-    adapters.adapters[kind] = artifacts
+    adapterArtifacts[kind] = artifacts
+    adapters[kind] = [
+      {
+        version,
+        tag: `local-${kind}-v${version}`,
+        ...(options.now ? { publishedAt: options.now.toISOString() } : {}),
+        adapters: adapterArtifacts,
+      },
+    ]
   }
 
   const themes = loadThemes(options.themesDir)
-  if (Object.keys(adapters.adapters).length === 0 && themes.length === 0) {
+  if (Object.keys(adapters).length === 0 && themes.length === 0) {
     throw new Error(
       `No local adapter archives found under ${options.adaptersDir} and no themes in ${options.themesDir}.`
     )
@@ -68,16 +82,7 @@ export function buildLocalRegistry(options: LocalBuildOptions): LocalBuildResult
   const result = buildRegistry({
     outDir: options.outDir,
     baseUrl,
-    ...(Object.keys(adapters.adapters).length > 0
-      ? {
-          adapters: {
-            version: singleVersion(adapterVersions),
-            tag: `local`,
-            ...(options.now ? { publishedAt: options.now.toISOString() } : {}),
-            adapters: adapters.adapters,
-          },
-        }
-      : {}),
+    ...(Object.keys(adapters).length > 0 ? { adapters } : {}),
     themes,
     allowUnsigned: true,
     full: false,
@@ -85,10 +90,6 @@ export function buildLocalRegistry(options: LocalBuildOptions): LocalBuildResult
     templatesDir: options.templatesDir,
   })
   return { ...result, adapterVersions, themeCount: themes.length }
-}
-
-type LocalAdapter = {
-  adapters: Partial<Record<AdapterKind, ArtifactMap>>
 }
 
 type LocalArchive = {
@@ -125,12 +126,4 @@ function localArchives(directory: string, kind: AdapterKind): LocalArchive[] {
     })
   }
   return archives
-}
-
-function singleVersion(versions: Partial<Record<AdapterKind, string>>): string {
-  const values = [...new Set(Object.values(versions))]
-  if (values.length !== 1) {
-    throw new Error(`Local adapters mix versions: ${values.join(', ')}.`)
-  }
-  return values[0]!
 }

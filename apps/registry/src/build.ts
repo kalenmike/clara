@@ -9,12 +9,15 @@ import {
 } from '@clara/registry'
 import type {
   AdapterKind,
+  AdapterReleaseHistory,
   BuildRegistryOptions,
   BuildRegistryResult,
+  CoreRelease,
   SitePackage,
 } from './types.ts'
 import { RegistryWriter, publicKeyBase64 } from './write.ts'
-import { publishPackage } from './publish.ts'
+import { publishPackage, publishPackageHistory, type PublishVersionInput } from './publish.ts'
+import { latestStableRelease } from './materials.ts'
 import { writeAdapterInstaller, writeInstallers } from './installers.ts'
 import { writeSite } from './site.ts'
 
@@ -39,17 +42,19 @@ export function buildRegistry(options: BuildRegistryOptions): BuildRegistryResul
     ? ['interfaces', 'adapters', 'plugins', 'themes']
     : ['adapters', 'themes']
 
-  if (full && !options.core) throw new Error('A full registry needs a core release.')
-  if (full && !options.desktop) throw new Error('A full registry needs a desktop release.')
-  if (full && !options.tui) throw new Error('A full registry needs a terminal release.')
-  if (full && !options.adapters) throw new Error('A full registry needs an adapter release.')
-  if (full && options.adapters) {
-    for (const kind of ADAPTER_ORDER) {
-      if (!options.adapters.adapters[kind]) {
-        throw new Error(`A full registry needs the ${kind} adapter release assets.`)
-      }
-    }
+  if (full && !options.core?.length) {
+    throw new Error('A full registry needs at least one core release.')
   }
+  if (full && !options.desktop?.length) {
+    throw new Error('A full registry needs at least one desktop release.')
+  }
+  if (full && !options.tui?.length) {
+    throw new Error('A full registry needs at least one terminal release.')
+  }
+  if (full && !options.adapters) {
+    throw new Error('A full registry needs adapter release histories.')
+  }
+  if (full && options.adapters) validateAdapterHistories(options.adapters)
   if (!options.signingKey && !options.allowUnsigned) {
     throw new Error('Set CLARA_RELEASE_SIGNING_KEY to an Ed25519 private key.')
   }
@@ -61,24 +66,29 @@ export function buildRegistry(options: BuildRegistryOptions): BuildRegistryResul
     Record<ProviderRegistrySection, Record<string, RegistryDocumentRef>>
   > = {}
 
-  let installRel: string | undefined
-  if (options.core) {
+  let coreVersion: string | undefined
+  if (options.core?.length) {
+    const latest = newestStable(options.core, 'core')
+    coreVersion = latest.version
+    let installRel: string | undefined
     if (options.signingKey) {
-      installRel = writeInstallers(writer, options.core, options.signingKey, {
+      installRel = writeInstallers(writer, latest, options.signingKey, {
         baseUrl,
         templatesDir: options.templatesDir,
         now,
       }).installRel
     }
-    const published = publishPackage(writer, {
+    const versions = options.core.map((release) => ({
+      ...releaseVersionInput(release),
+      ...(release.version === latest.version && installRel ? { installRel } : {}),
+    }))
+    const published = publishPackageHistory(writer, {
       section: 'core',
       product: PROVIDER,
       name: 'Clara',
       description: 'The Clara command, hub service, engine, and web client.',
-      version: options.core.version,
-      ...(options.core.publishedAt ? { publishedAt: options.core.publishedAt } : {}),
-      artifacts: options.core.artifacts,
-      ...(installRel ? { installRel } : {}),
+      versions,
+      latest: latest.version,
     })
     packages.push(published.site)
     corePackages[PROVIDER] = writer.ref('core/index.json', published.packageRel)
@@ -96,59 +106,73 @@ export function buildRegistry(options: BuildRegistryOptions): BuildRegistryResul
   writer.writeJson('core/index.json', coreIndex)
   if (options.signingKey) writer.sign('core/index.json', options.signingKey)
 
-  if (options.desktop) {
-    const published = publishPackage(writer, {
+  if (options.desktop?.length) {
+    const latest = newestStable(options.desktop, 'desktop')
+    const published = publishPackageHistory(writer, {
       section: 'interfaces',
       provider: PROVIDER,
       product: 'desktop',
       name: 'Clara Desktop',
       description: 'The Clara desktop shell for macOS, Linux, and Windows.',
-      version: options.desktop.version,
-      ...(options.desktop.publishedAt ? { publishedAt: options.desktop.publishedAt } : {}),
-      artifacts: options.desktop.artifacts,
+      versions: options.desktop.map(releaseVersionInput),
+      latest: latest.version,
     })
     packages.push(published.site)
     addProviderPackage(providerPackages, 'interfaces', 'desktop', published.packageRel, writer)
   }
 
-  if (options.tui) {
-    const published = publishPackage(writer, {
+  if (options.tui?.length) {
+    const latest = newestStable(options.tui, 'terminal')
+    const published = publishPackageHistory(writer, {
       section: 'interfaces',
       provider: PROVIDER,
       product: 'tui',
       name: 'Clara Terminal',
       description: 'The Clara full-screen terminal client.',
-      version: options.tui.version,
-      ...(options.tui.publishedAt ? { publishedAt: options.tui.publishedAt } : {}),
-      artifacts: options.tui.artifacts,
+      versions: options.tui.map(releaseVersionInput),
+      latest: latest.version,
     })
     packages.push(published.site)
     addProviderPackage(providerPackages, 'interfaces', 'tui', published.packageRel, writer)
   }
 
-  for (const kind of ADAPTER_ORDER) {
-    const artifacts = options.adapters?.adapters[kind]
-    if (!artifacts || !options.adapters) continue
-    const installerRel = writeAdapterInstaller(writer, {
-      kind,
-      version: options.adapters.version,
-      artifacts,
-      baseUrl,
-      templatesDir: options.templatesDir,
-    })
-    const published = publishPackage(writer, {
-      section: 'adapters',
-      provider: PROVIDER,
-      product: kind,
-      name: ADAPTER_NAMES[kind],
-      description: `The ${ADAPTER_NAMES[kind]} for Clara.`,
-      version: options.adapters.version,
-      ...(options.adapters.publishedAt ? { publishedAt: options.adapters.publishedAt } : {}),
-      artifacts,
-      installRel: installerRel,
-    })
-    packages.push(published.site)
-    addProviderPackage(providerPackages, 'adapters', kind, published.packageRel, writer)
+  if (options.adapters) {
+    for (const kind of ADAPTER_ORDER) {
+      const history = options.adapters[kind]
+      if (!history?.length) continue
+      const latest = newestStable(history, `${kind} adapter`)
+      const versions: PublishVersionInput[] = []
+      for (const release of history) {
+        const artifacts = release.adapters[kind]
+        if (!artifacts) {
+          throw new Error(`Adapter release ${release.tag} has no ${kind} artifacts.`)
+        }
+        const installerRel = writeAdapterInstaller(writer, {
+          kind,
+          version: release.version,
+          artifacts,
+          baseUrl,
+          templatesDir: options.templatesDir,
+        })
+        versions.push({
+          version: release.version,
+          ...(release.publishedAt ? { publishedAt: release.publishedAt } : {}),
+          artifacts,
+          installRel: installerRel,
+        })
+      }
+      const published = publishPackageHistory(writer, {
+        section: 'adapters',
+        provider: PROVIDER,
+        product: kind,
+        name: ADAPTER_NAMES[kind],
+        description: `The ${ADAPTER_NAMES[kind]} for Clara.`,
+        versions,
+        latest: latest.version,
+      })
+      packages.push(published.site)
+      addProviderPackage(providerPackages, 'adapters', kind, published.packageRel, writer)
+    }
   }
 
   if (includeSections.includes('plugins')) {
@@ -179,10 +203,32 @@ export function buildRegistry(options: BuildRegistryOptions): BuildRegistryResul
   writeSite(writer, packages, {
     baseUrl,
     generatedAt: now,
-    installCommand: Boolean(options.core && options.signingKey),
+    installCommand: Boolean(options.core?.length && options.signingKey),
   })
 
-  return { packages, ...(options.core ? { coreVersion: options.core.version } : {}) }
+  return { packages, ...(coreVersion ? { coreVersion } : {}) }
+}
+
+function validateAdapterHistories(histories: AdapterReleaseHistory): void {
+  for (const kind of ADAPTER_ORDER) {
+    if (!histories[kind]?.length) {
+      throw new Error(`A full registry needs at least one ${kind} adapter release.`)
+    }
+  }
+}
+
+function newestStable<T extends { version: string }>(releases: readonly T[], label: string): T {
+  const latest = latestStableRelease(releases)
+  if (!latest) throw new Error(`A ${label} history needs at least one release.`)
+  return latest
+}
+
+function releaseVersionInput(release: CoreRelease): PublishVersionInput {
+  return {
+    version: release.version,
+    ...(release.publishedAt ? { publishedAt: release.publishedAt } : {}),
+    artifacts: release.artifacts,
+  }
 }
 
 function addProviderPackage(

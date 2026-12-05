@@ -11,7 +11,7 @@ import { checkRegistry } from '../src/check.ts'
 import { coreReleaseFrom } from '../src/materials.ts'
 import { parseInstallerProjection } from '../src/installers.ts'
 import { buildFixtureRegistry, TEST_BASE_URL, THEMES_DIR } from './helpers.ts'
-import { createFixtureReleases } from '../src/fixtures.ts'
+import { createFixtureReleaseHistory, createFixtureReleases } from '../src/fixtures.ts'
 
 describe('registry generation', () => {
   it('writes the complete v1 tree', () => {
@@ -31,6 +31,7 @@ describe('registry generation', () => {
         'v1/install',
         'v1/install.ps1',
         'v1/core/clara/index.json',
+        'v1/core/clara/0.1.0.json',
         'v1/core/clara/0.2.0.json',
         'v1/interfaces/index.json',
         'v1/adapters/index.json',
@@ -38,9 +39,18 @@ describe('registry generation', () => {
         'v1/themes/index.json',
         'v1/providers/clara/index.json',
         'v1/providers/clara/interfaces/index.json',
+        'v1/providers/clara/interfaces/desktop/0.1.0.json',
+        'v1/providers/clara/interfaces/desktop/0.2.0.json',
         'v1/providers/clara/interfaces/tui/index.json',
+        'v1/providers/clara/interfaces/tui/0.1.0.json',
         'v1/providers/clara/interfaces/tui/0.2.0.json',
         'v1/providers/clara/adapters/opencode/index.json',
+        'v1/providers/clara/adapters/opencode/0.1.0.json',
+        'v1/providers/clara/adapters/opencode/0.2.0.json',
+        'v1/providers/clara/adapters/opencode/0.2.1.json',
+        'v1/providers/clara/adapters/opencode/0.2.1/install.sh',
+        'v1/providers/clara/adapters/claude/0.3.0.json',
+        'v1/providers/clara/adapters/pi/0.1.1.json',
         'v1/providers/clara/themes/aurora/index.json',
       ]) {
         expect(existsSync(join(fixture.dir, file)), file).toBe(true)
@@ -71,7 +81,7 @@ describe('registry generation', () => {
       const result = checkRegistry({ dir: fixture.dir, baseUrl: TEST_BASE_URL })
       expect(result.problems).toEqual([])
       expect(result.packageCount).toBe(13)
-      expect(result.versionCount).toBe(13)
+      expect(result.versionCount).toBe(20)
     } finally {
       fixture.cleanup()
     }
@@ -92,6 +102,65 @@ describe('registry generation', () => {
       expect(shell).not.toContain('__CLARA_')
       expect(powershell).toContain(TEST_BASE_URL)
       expect(powershell).not.toContain('__CLARA_')
+    } finally {
+      fixture.cleanup()
+    }
+  })
+
+  it('publishes every version newest-first with a stable latest', () => {
+    const fixture = buildFixtureRegistry()
+    try {
+      const core = JSON.parse(
+        readFileSync(join(fixture.dir, 'v1/core/clara/index.json'), 'utf8')
+      ) as { latest: string; versions: Record<string, { url: string }> }
+      expect(core.latest).toBe('0.2.0')
+      expect(Object.keys(core.versions)).toEqual(['0.2.0', '0.1.0'])
+
+      const olderCore = JSON.parse(
+        readFileSync(join(fixture.dir, 'v1/core/clara/0.1.0.json'), 'utf8')
+      ) as { install?: unknown }
+      const latestCore = JSON.parse(
+        readFileSync(join(fixture.dir, 'v1/core/clara/0.2.0.json'), 'utf8')
+      ) as { install?: unknown }
+      expect(olderCore.install).toBeUndefined()
+      expect(latestCore.install).toBeDefined()
+
+      const adapter = JSON.parse(
+        readFileSync(join(fixture.dir, 'v1/providers/clara/adapters/opencode/index.json'), 'utf8')
+      ) as { latest: string; versions: Record<string, { url: string }> }
+      expect(adapter.latest).toBe('0.2.1')
+      expect(Object.keys(adapter.versions)).toEqual(['0.2.1', '0.2.0', '0.1.0'])
+      for (const version of Object.keys(adapter.versions)) {
+        expect(
+          existsSync(
+            join(fixture.dir, `v1/providers/clara/adapters/opencode/${version}/install.sh`)
+          ),
+          version
+        ).toBe(true)
+      }
+
+      const siteCore = fixture.result.packages.find((entry) => entry.section === 'core')
+      expect(siteCore?.version).toBe('0.2.0')
+      expect(siteCore?.versions).toEqual(['0.2.0', '0.1.0'])
+      expect(siteCore?.installPath).toBe('install')
+    } finally {
+      fixture.cleanup()
+    }
+  })
+
+  it('includes prereleases in history without letting them become latest', () => {
+    const history = createFixtureReleaseHistory({ coreVersions: ['0.2.0', '0.3.0-rc.1'] })
+    const fixture = buildFixtureRegistry({ core: history.core.map(coreReleaseFrom) })
+    try {
+      const core = JSON.parse(
+        readFileSync(join(fixture.dir, 'v1/core/clara/index.json'), 'utf8')
+      ) as { latest: string; versions: Record<string, { url: string }> }
+      expect(core.latest).toBe('0.2.0')
+      expect(Object.keys(core.versions)).toEqual(['0.3.0-rc.1', '0.2.0'])
+      const projection = parseInstallerProjection(
+        JSON.parse(readFileSync(join(fixture.dir, 'v1/core/install.json'), 'utf8'))
+      )
+      expect(projection.version).toBe('0.2.0')
     } finally {
       fixture.cleanup()
     }
