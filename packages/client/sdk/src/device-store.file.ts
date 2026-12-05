@@ -29,7 +29,7 @@ export type FileDeviceStoreOptions = {
   path?: string
   /** When set, the raw key goes here under the device id and never into the file. */
   secrets?: ClaraSecretStore
-  /** Reports a file whose permissions could not be tightened. */
+  /** Reports a file or directory whose permissions could not be tightened. */
   onWarning?: (message: string) => void
 }
 
@@ -51,10 +51,13 @@ type FileRecord = {
 /**
  * A file-backed device store for Node clients. Metadata lives in one JSON file
  * with owner-only permissions; the raw device key lives either in the same file
- * (default) or in a caller-supplied secret store.
+ * (default) or in a caller-supplied secret store. Owner-only modes are POSIX;
+ * Windows relies on the user profile ACLs.
  */
 export function createFileDeviceStore(options: FileDeviceStoreOptions = {}): ClaraDeviceStore {
   const filePath = options.path ?? defaultStorePath()
+  /** The device id last seen in this store, used to clean up an external secret. */
+  let lastDeviceId: string | undefined
 
   async function readRecord(): Promise<FileRecord | null> {
     let text: string
@@ -68,17 +71,24 @@ export function createFileDeviceStore(options: FileDeviceStoreOptions = {}): Cla
   }
 
   async function writeRecord(record: FileRecord): Promise<void> {
-    await mkdir(dirname(filePath), { recursive: true, mode: 0o700 })
+    const directory = dirname(filePath)
+    await mkdir(directory, { recursive: true, mode: 0o700 })
+    await secureDirectory(directory, options.onWarning)
     const temporary = join(
-      dirname(filePath),
+      directory,
       `.${basename(filePath)}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`
     )
-    await writeFile(temporary, `${JSON.stringify(record, null, 2)}\n`, { mode: 0o600 })
+    let renamed = false
     try {
+      await writeFile(temporary, `${JSON.stringify(record, null, 2)}\n`, { mode: 0o600 })
       await rename(temporary, filePath)
-    } catch (cause) {
-      await rm(temporary, { force: true })
-      throw cause
+      renamed = true
+    } finally {
+      if (!renamed) {
+        await rm(temporary, { force: true }).catch(() => {
+          // The original failure is more useful than a cleanup failure.
+        })
+      }
     }
     await secureFile(filePath, options.onWarning)
   }
@@ -89,6 +99,7 @@ export function createFileDeviceStore(options: FileDeviceStoreOptions = {}): Cla
       if (!record) return null
       const device = requireMetadata(record)
       if (!device) return null
+      lastDeviceId = device.deviceId
 
       let secret: string | null
       if (options.secrets) {
@@ -112,6 +123,7 @@ export function createFileDeviceStore(options: FileDeviceStoreOptions = {}): Cla
     },
 
     async save(device) {
+      lastDeviceId = device.deviceId
       const existing = await readRecord()
       let secret: string | undefined
       if (options.secrets) {
@@ -139,6 +151,7 @@ export function createFileDeviceStore(options: FileDeviceStoreOptions = {}): Cla
     },
 
     async saveSecret(secret: ClaraDeviceSecret) {
+      lastDeviceId = secret.deviceId
       if (options.secrets) {
         await options.secrets.set(secret.deviceId, secret.key)
         return
@@ -155,12 +168,16 @@ export function createFileDeviceStore(options: FileDeviceStoreOptions = {}): Cla
 
     async clear() {
       const record = await readRecord()
+      // The JSON file can be missing or malformed after an external secret was
+      // written; fall back to the last device id seen in this store.
+      const deviceId = record?.deviceId ?? lastDeviceId
       try {
-        if (options.secrets && record?.deviceId) {
-          await options.secrets.delete(record.deviceId)
+        if (options.secrets && deviceId) {
+          await options.secrets.delete(deviceId)
         }
       } finally {
         await rm(filePath, { force: true })
+        lastDeviceId = undefined
       }
     },
 
@@ -170,6 +187,7 @@ export function createFileDeviceStore(options: FileDeviceStoreOptions = {}): Cla
         if (key.extractable) return false
         const directory = dirname(filePath)
         await mkdir(directory, { recursive: true, mode: 0o700 })
+        await secureDirectory(directory, options.onWarning)
         const probe = join(
           directory,
           `.${basename(filePath)}.${process.pid}.${Math.random().toString(36).slice(2)}.probe`
@@ -229,6 +247,27 @@ function requireMetadata(record: FileRecord): Omit<StoredDevice, 'key'> | null {
     return null
   }
   return { deviceId, label, wsUrl, room, grant, grantExpiresAt, fingerprint, createdAt }
+}
+
+async function secureDirectory(path: string, onWarning?: (message: string) => void): Promise<void> {
+  if (process.platform === 'win32') return
+  let info
+  try {
+    info = await stat(path)
+  } catch {
+    return
+  }
+  if ((info.mode & 0o077) === 0) return
+  try {
+    await chmod(path, 0o700)
+    info = await stat(path)
+    if ((info.mode & 0o077) === 0) return
+  } catch {
+    // Fall through to the warning: the caller should still know the key is exposed.
+  }
+  onWarning?.(
+    `The Clara device store directory at ${path} is accessible to other users. Run \`chmod 700 ${path}\` to protect the device key.`
+  )
 }
 
 async function secureFile(path: string, onWarning?: (message: string) => void): Promise<void> {

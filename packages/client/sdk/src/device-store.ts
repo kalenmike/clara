@@ -49,7 +49,8 @@ export type ClaraDeviceStore = {
 /** True when a stored record can still open a session under the load options. */
 export function isDeviceUsable(device: StoredDevice, options: DeviceStoreLoadOptions): boolean {
   if (options.allowExpired) return true
-  if (device.room === 'local') return Boolean(device.grant === '' || device.grant)
+  // Local pairings never expire and hold no relay credential.
+  if (device.room === 'local') return true
   // A relay device is useless once its grant expires: the relay refuses the
   // upgrade before the hub ever sees the key. Fall back to the pairing screen.
   return Boolean(
