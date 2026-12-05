@@ -1,4 +1,4 @@
-import type { ClaraThread } from '@clara/sdk'
+import type { ClaraThread, ClaraThreadMetadata } from '@clara/sdk'
 import {
   isSubagentThread,
   resolveAttentionKind,
@@ -18,6 +18,22 @@ const GROUP_ORDER: readonly ThreadGroup[] = ['inbox', 'drafts', 'outbox', 'snooz
 /** A thread is snoozed only when the server metadata says so. */
 export function isSnoozedThread(thread: Pick<ClaraThread, 'metadata'>): boolean {
   return thread.metadata?.[SNOOZE_KEY] === true
+}
+
+/** Mark a thread snoozed without dropping metadata written by other clients. */
+export function snoozeMetadata(metadata: ClaraThread['metadata']): ClaraThreadMetadata {
+  return { ...(metadata ?? {}), [SNOOZE_KEY]: true }
+}
+
+/**
+ * Remove the snooze marker. The server replaces thread metadata wholesale, so
+ * returning the remaining keys deletes the snoozed entry without touching
+ * metadata written by other clients.
+ */
+export function unsnoozeMetadata(metadata: ClaraThread['metadata']): ClaraThreadMetadata {
+  const next: ClaraThreadMetadata = { ...(metadata ?? {}) }
+  delete next[SNOOZE_KEY]
+  return next
 }
 
 /** A thread is archived only when the server says so; titles never decide it. */
