@@ -32,22 +32,11 @@ export const ATTENTION_COLORS: Record<AttentionKind, string> = {
   review: COLORS.review,
 }
 
-export const ATTENTION_LABELS: Record<AttentionKind, string> = {
-  question: 'Needs input',
-  error: 'Error',
-  plan: 'Plan ready',
-  review: 'Review',
-}
-
 /** A row state wins in the same order the web client uses for its space badge. */
 export const ATTENTION_PRIORITY: readonly AttentionKind[] = ['question', 'error', 'plan', 'review']
 
 export function attentionColor(kind: AttentionKind | null | undefined): string | undefined {
   return kind ? ATTENTION_COLORS[kind] : undefined
-}
-
-export function attentionLabel(kind: AttentionKind | null | undefined): string | undefined {
-  return kind ? ATTENTION_LABELS[kind] : undefined
 }
 
 /** The color of one Space slot: attention, then running, then idle. */
