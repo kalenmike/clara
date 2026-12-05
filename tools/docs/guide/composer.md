@@ -115,10 +115,11 @@ you can switch both the harness and model. After that the harness stays fixed an
 later changes only switch the model. A live thread stays on its harness. The
 icon-only settings gear opens the harness's own choices: modes and agents for
 OpenCode, permission modes for Claude Code, and model variants or read-only
-subagents where the harness has them. Attach is on the left; the model, settings
-gear, **Skip** when needed, Send, and send-options chevron are on the right. Model
-and harness changes apply to the thread immediately; mode, agent, and variant
-choices wait until you send. There is no **To** row.
+subagents where the harness has them. The **Plan/Act** pill beside the gear stages
+the opposite mode for the next send. Attach is on the left; the model, settings
+gear, mode pill, **Skip** when needed, Send, and send-options chevron are on the
+right. Model and harness changes apply to the thread immediately; mode, agent, and
+variant choices wait until you send. There is no **To** row.
 
 The settings gear always stays visible. While a harness loads its choices the
 menu shows a loading state; if the catalog cannot load or comes back empty, the
@@ -131,13 +132,13 @@ always runs Act.
 Choosing a mode, agent, or variant stages it for the next send; the gear shows a
 small dot until the choice is applied. Sending applies the choices before the
 prompt, so cancelling an unsent message leaves the thread unchanged. Tab stages
-the next Plan/Act choice and `Ctrl+T` stages the next variant. The variant section
-is hidden when the model has no variants.
+the next Plan/Act choice inside the message box, and `Ctrl+T` stages the next
+variant. The variant section is hidden when the model has no variants.
 
-The status bar's Plan/Act control is the immediate shortcut: clicking it switches
-the thread at once and drops any staged mode. When the harness cannot enforce
-Plan, the control is dimmed and stays on **Act**; its tooltip explains why. Models
-hidden in **Settings → Models** do not appear.
+The status bar's Plan/Act control is the immediate switch: clicking it changes the
+thread at once and drops any staged mode. It has no Tab shortcut. When the harness
+cannot enforce Plan, the control is dimmed and stays on **Act**; its tooltip
+explains why. Models hidden in **Settings → Models** do not appear.
 
 ## Save, queue, finish, or steer
 

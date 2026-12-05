@@ -18,9 +18,8 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 4. Press `c` to compact the context, `y` to copy the last reply, `h` to fold or
    open every message, or `t` to toggle light and dark mode without changing the
    selected color theme.
-5. Press Tab in the message box or on the chat page to stage the next Plan/Act
-   mode without leaving the field. The status bar's Plan/Act control is the
-   immediate switch.
+5. Press Tab in the message box to stage the next Plan/Act mode without leaving
+   the field. The status bar's Plan/Act control is the immediate switch.
 6. Press `ctrl+t` to stage the current model's next variant.
 7. Press Escape to close an open menu or dialog.
 8. In the sidebar, Shift+Enter on a focused thread extends the selection from
@@ -35,8 +34,8 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
    element, except mode cycling (Tab in the message box) and `ctrl+t`.
    The leader is not available there, so `ctrl+x` keeps its native cut behavior.
 3. Tab stages the next Plan/Act mode while the message box has focus and keeps
-   focus there instead of indenting. Tab on the chat page stages the same choice
-   from outside the field. Staged choices apply with the next send.
+   focus there instead of indenting. Tab outside the composer is normal focus
+   traversal. Staged choices apply with the next send.
 4. Escape is handled by the surface in focus: it closes an open menu or dialog,
    or cancels an active part selection, and it never interrupts a run. Use the
    thread header's stop button to interrupt.
@@ -122,7 +121,7 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 | `ctrl+x` `h`                    | Collapse messages                                          |
 | `ctrl+x` `t`                    | Toggle light/dark mode                                     |
 | `ctrl+x` `y`                    | Copy last reply                                            |
-| `tab`                           | Stage the next Plan/Act mode                               |
+| `tab`                           | Stage the next Plan/Act mode in the message box            |
 | `ctrl+t`                        | Stage next model variant                                   |
 | `escape`                        | Close a menu or dialog, or cancel a part selection         |
 | `shift+enter`                   | Newline in the composer; extend the selected sidebar range |

@@ -43,8 +43,8 @@ The leader expires silently after two seconds. An unknown key resets it.
 | `Alt+ArrowUp` / `Alt+ArrowDown` | Move the focused Space up or down                  |
 | `Delete` / `Backspace`          | Delete selected threads after confirmation         |
 
-Mode and variant keys stage a choice for the next send. The status bar's Plan/Act
-control is the immediate switch. Escape closes an open menu or dialog, then
+Mode and variant keys inside the composer stage a choice for the next send. The
+status bar's Plan/Act control is the immediate switch and has no Tab shortcut. Escape closes an open menu or dialog, then
 cancels a part selection. It does not interrupt a run; use the stop button in
 the thread header.
 
