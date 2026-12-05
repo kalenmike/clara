@@ -16,8 +16,7 @@ It is for people writing custom pipelines, not an end-user surface.
 
 1. `clara start` supervises the lab service with the rest of the stack; use
    `clara start lab` for only it. In Clara Desktop, open **Lab** from the sidebar
-   footer; it opens full-window and closes back to chat. Run `pnpm dev:lab` or
-   `clara-dev start lab` for the standalone workbench on `127.0.0.1:8791`.
+   footer; it opens full-window and closes back to chat. Run `pnpm dev:lab` for the standalone workbench on `127.0.0.1:8791`.
 2. In **Settings**, choose **Files on this machine** and pick the repository as
    the lab sees it. The engine's reported workspace is shown read-only beside it,
    and **Run setup check** reports whether the host path compiles, whether the
@@ -35,7 +34,7 @@ It is for people writing custom pipelines, not an end-user surface.
 5. Open **Runs** to observe owned runs: the selected run draws its pinned compiled
    pipeline as Review's graph with status icons, only reached branches, and a pinned bottom panel.
 6. Open **Console** to call the engine's MCP tools through a schema-driven form,
-   or run `clara-dev status lab --check` from a checkout in CI to compile a
+   or run `pnpm task checkout lab check` from a checkout in CI to compile a
    target and fail on errors.
 
 ## Desktop and remote
@@ -130,7 +129,7 @@ std/default bundle by hash from `GET /v1/packages/assets` and resolves the same 
 <summary>Commands, routes, and packages</summary>
 
 - Start: `clara start` (stack) or `clara start lab`; desktop UI at `/lab`;
-  validate with `clara-dev status lab --check`; dev with `pnpm dev:lab`
+  validate with `pnpm task checkout lab check`; dev with `pnpm dev:lab`
   (Vite `5175`, service `8791`).
 - Service environment: `CLARA_LAB_PORT`, `CLARA_LAB_HOST`, `CLARA_LAB_TOKEN`,
   `CLARA_LAB_ALLOW_REMOTE`, `CLARA_ENGINE_URL`, `CLARA_ENGINE_TOKEN`,

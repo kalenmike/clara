@@ -9,7 +9,7 @@ title: Keeping Clara healthy
 The `std:maintenance` package rebuilds and restores a local Clara installation,
 and `std:diagnostics` audits the engine's own history and setup. Both run with
 `observed` enforcement, so they work while an adapter or the setup is degraded;
-deterministic mechanics live in `clara rebuild …`, `clara-engine inspect`, and
+deterministic mechanics live in `pnpm task checkout rebuild …`, `clara-engine inspect`, and
 `clara-engine analyze`, and models only interpret.
 
 ## User flow
@@ -44,7 +44,7 @@ deterministic mechanics live in `clara rebuild …`, `clara-engine inspect`, and
 
 ## Snapshot and deployment forms
 
-`clara rebuild status` records the primary checkout, git revision, Node and pnpm
+`pnpm task checkout rebuild status` records the primary checkout, git revision, Node and pnpm
 versions, adapter and MCP entries, every running engine, Lab, hub, and web
 client, and each service's deployment form: `local`, `host`, or `stopped`, plus
 an `external` flag for an engine managed outside the checkout. It writes
@@ -69,7 +69,7 @@ unhealthy, and re-runs health. It never restarts a healthy service, starts one
 that was stopped at capture, or re-captures the snapshot.
 
 Restart and health retry once, then run a bounded `on_failure` branch that calls
-`clara rebuild recover`. If recovery or the retry fails, the run fails with both
+`pnpm task checkout rebuild recover`. If recovery or the retry fails, the run fails with both
 errors and one alert. A failed build, install, or adapter step stops the run with
 the command, exit code, and output tail; no service is restarted. A
 non-loopback engine is verified but not restarted unless the operator passes
@@ -122,7 +122,7 @@ test failure is routed to a software bug run, not to maintenance recovery.
 - A manually started hub can lose environment-only credentials when its process
   environment is not readable; a systemd-managed hub does not.
 - An old snapshot that captured a service as a container is skipped; re-run
-  `clara rebuild status` after starting it on the host.
+  `pnpm task checkout rebuild status` after starting it on the host.
 - `diagnose` selects the latest failed root run unless the request names one.
 
 ## Technical appendix
@@ -132,7 +132,7 @@ test failure is routed to a software bug run, not to maintenance recovery.
 
 - Pipelines: `std:maintenance/rebuild`, `/recover`, `/diagnose`, and
   `std:diagnostics` at `packages/orchestration/engine/std/`.
-- CLI: `clara rebuild status|build|adapters|restart|health|inspect|recover`
+- CLI: `pnpm task checkout rebuild status|build|adapters|restart|health|inspect|recover`
   with `--json`, `--root`, `--state`, `--dry-run`, `--manage-external`,
   `--force`, `--skip <service>`, `--lines`, and `--mcp`.
 - Evidence: `clara-engine inspect [--run <id> | --request <path> |
