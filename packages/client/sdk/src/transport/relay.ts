@@ -108,9 +108,9 @@ type CredentialDeadCode = (typeof CREDENTIAL_DEAD_CODES)[number]
 
 const CREDENTIAL_DEAD_MESSAGES: Record<CredentialDeadCode, string> = {
   revoked_device:
-    'The hub revoked this device. Re-pair this browser, or ask the hub host to re-enable the device.',
+    'The hub revoked this device. Re-pair this device, or ask the hub host to re-enable the device.',
   unknown_device:
-    'The hub does not recognize this device. Re-pair this browser from the hub panel.',
+    'The hub does not recognize this device. Re-pair this device from the hub panel.',
   enrollment_expired:
     'This pairing code has expired. Generate a new pairing code on the hub and pair again.',
   enrollment_used:
@@ -118,7 +118,7 @@ const CREDENTIAL_DEAD_MESSAGES: Record<CredentialDeadCode, string> = {
   enrollment_invalid:
     'The hub rejected this pairing code. Generate a new pairing code on the hub and pair again.',
   device_limit:
-    'The hub reached its device limit. Remove a device on the hub, then pair this browser again.',
+    'The hub reached its device limit. Remove a device on the hub, then pair this device again.',
 }
 
 /**

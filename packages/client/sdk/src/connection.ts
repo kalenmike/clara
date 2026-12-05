@@ -172,7 +172,7 @@ export class ClaraConnectionManager {
       this.update({
         status: 'error',
         error:
-          'This browser cannot store a protected device key. Update the browser or use a different one.',
+          'This client cannot store a protected device key. Update the client or use a different device.',
       })
       return false
     }
