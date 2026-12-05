@@ -7,7 +7,8 @@ the version they speak in `/info`. The hub sends typed requests; the adapter run
 them against its harness and streams the response back. The relay forwards these
 frames as ciphertext and never parses them. Pairing, install, and user-visible
 behavior are in [harness-adapters.md](../features/harness-adapters.md); the
-session crypto is in [E2EE](e2ee.md).
+session crypto is in [E2EE](e2ee.md). The browser-side client transport is in
+[client-protocol.md](client-protocol.md).
 
 ## Transport and handshake
 
@@ -284,4 +285,5 @@ branched. Models and providers come from `get_available_models`.
 
 - [Harness adapters](../features/harness-adapters.md)
 - [E2EE](e2ee.md)
+- [Client protocol](client-protocol.md)
 - [Architecture overview](overview.md)

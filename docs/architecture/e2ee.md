@@ -64,9 +64,9 @@ base    = importSessionKey(staticKey)                  // HKDF base, non-extract
 ecdh    = ECDH(ephPriv, peerEphPub)                    // 32 bytes
 transcript = utf8("clara/v4|" + sid + "|" + nonceC + "|" + nonceS + "|" + ephC + "|" + ephS)
 salt    = SHA-256(transcript || ecdh)
-c2s/s2c = HKDF(base, salt, "clara/v4/c2s" | "clara/v4/s2c") -> AES-GCM-256
-macKey  = HKDF(base, salt, "clara/v4/mac") -> HMAC-SHA-256
-mac     = HMAC(macKey, transcript)
+c2s/s2c = HKDF-SHA-256(base, salt, info = "clara/v4/c2s" | "clara/v4/s2c", 32 bytes) -> AES-GCM-256
+macKey  = HKDF-SHA-256(base, salt, info = "clara/v4/mac", 32 bytes) -> HMAC-SHA-256
+mac     = HMAC-SHA-256(macKey, transcript)
 ```
 
 - `ephC` and `ephS` are the exact base64url strings sent on the wire, and the
@@ -132,10 +132,16 @@ broadcast frames:
 ```
 
 - AES-256-GCM with a random 12-byte nonce per frame and the v4 session keys.
-- AAD binds `sid`, direction, and sequence number.
+- The additional authenticated data is exactly
+  `clara/v1|<sid>|<direction>|<seq>`, UTF-8, where `direction` is `c2s` or
+  `s2c` and `seq` is the decimal frame sequence. The `clara/v1` prefix is fixed;
+  it does not track the v4 handshake version.
 - `ct` and `iv` are base64url.
 - Payload chunks are capped at 32 KiB before encryption, keeping frames under
   the Workers WebSocket message limit.
+
+The byte-level client contract, including the full frame tables and the HKDF
+inputs, is in [client-protocol.md](client-protocol.md).
 
 ## Actions and states
 
@@ -210,6 +216,6 @@ service cannot read the payload, but it sees the endpoint and delivery metadata.
 
 ## Related
 
+- [Client protocol](client-protocol.md)
 - [Relay](relay.md)
-- [Connection](../features/connection.md)
 - [Connection](../features/connection.md)

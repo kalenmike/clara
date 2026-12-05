@@ -36,8 +36,10 @@ import {
   type SyncSnapshot,
   type WireFrame,
 } from '@clara/shared-types'
+import type { ClaraDeviceSecret } from '../device-store.ts'
 import {
   createPlatform,
+  type ClaraCryptoKey,
   type ClaraPlatform,
   type ClaraPresenceReason,
   type ClaraTimerHandle,
@@ -108,9 +110,8 @@ type CredentialDeadCode = (typeof CREDENTIAL_DEAD_CODES)[number]
 
 const CREDENTIAL_DEAD_MESSAGES: Record<CredentialDeadCode, string> = {
   revoked_device:
-    'The hub revoked this device. Re-pair this browser, or ask the hub host to re-enable the device.',
-  unknown_device:
-    'The hub does not recognize this device. Re-pair this browser from the hub panel.',
+    'The hub revoked this device. Re-pair this device, or ask the hub host to re-enable the device.',
+  unknown_device: 'The hub does not recognize this device. Re-pair this device from the hub panel.',
   enrollment_expired:
     'This pairing code has expired. Generate a new pairing code on the hub and pair again.',
   enrollment_used:
@@ -118,7 +119,7 @@ const CREDENTIAL_DEAD_MESSAGES: Record<CredentialDeadCode, string> = {
   enrollment_invalid:
     'The hub rejected this pairing code. Generate a new pairing code on the hub and pair again.',
   device_limit:
-    'The hub reached its device limit. Remove a device on the hub, then pair this browser again.',
+    'The hub reached its device limit. Remove a device on the hub, then pair this device again.',
 }
 
 /**
@@ -129,7 +130,7 @@ const CREDENTIAL_DEAD_MESSAGES: Record<CredentialDeadCode, string> = {
 export const MAX_IN_FLIGHT_REQUESTS = 20
 
 export type RelayCredential =
-  | { kind: 'device'; deviceId: string; key: CryptoKey }
+  | { kind: 'device'; deviceId: string; key: ClaraCryptoKey }
   | { kind: 'enroll'; enrollId: string; enrollToken: string; expiresAt: number }
 
 export type RelayTransportConfig = {
@@ -139,6 +140,12 @@ export type RelayTransportConfig = {
   credential: RelayCredential
   /** Called whenever the hub refreshes the device grant in `ready`. */
   onRelayGrant?: (grant: RelayGrantState) => void
+  /**
+   * Called once at enrollment, before the device credential is used, when the
+   * embedding client can persist the raw device key itself. Throwing aborts
+   * enrollment because the hub has already stored the device.
+   */
+  onEnrollSecret?: (secret: ClaraDeviceSecret) => Promise<void> | void
   /** Injected browser services; defaults to global timers and WebSocket. */
   platform?: Partial<ClaraPlatform>
   /** The client name reported in `ready.ack`. */
@@ -149,7 +156,7 @@ export type RelayTransportConfig = {
 export type EnrolledDevice = {
   kind: 'device'
   deviceId: string
-  key: CryptoKey
+  key: ClaraCryptoKey
   fingerprint: string
   label: string
   /** The first device grant, delivered with `device.enrolled`. */
@@ -411,6 +418,18 @@ class RelayFetchTransport implements RelayTransport {
     }
 
     const result = await enrolled
+    if (this.config.onEnrollSecret) {
+      try {
+        await this.config.onEnrollSecret({ deviceId: result.deviceId, key: rawKey })
+      } catch (cause) {
+        const detail = cause instanceof Error ? cause.message : String(cause)
+        throw new Error(
+          `The hub enrolled this device, but the client could not save its key: ${detail}. ` +
+            'Revoke the partially paired device in the hub panel, then pair again.',
+          { cause }
+        )
+      }
+    }
     const key = await importSessionKey(rawKey)
     return {
       kind: 'device',

@@ -29,7 +29,8 @@ for await (const event of clara.events.subscribe({ harnessID })) {
   store, settings-sync engine, query keys, and the typed facade.
 - `@clara/sdk/browser` — IndexedDB device storage, address-bar pairing capture,
   browser timers, and Web Push primitives.
-- `@clara/sdk/node` — a memory device store and Node defaults.
+- `@clara/sdk/node` — a file-backed and memory device store, Node platform
+  defaults, and a hostname device label.
 
 ## Lifecycle
 
@@ -60,6 +61,45 @@ when the probe fails. `connection.disconnect()` clears the stored device.
 
 `clara.client` is the full `ClaraClient` from `@clara/api-client`. The SDK also
 re-exports `@clara/api-contract` values/types and `@clara/api-client` types.
+
+## Node and terminal clients
+
+`@clara/sdk/node` runs the same runtime in Node 22 and newer:
+
+```ts
+import { connectClara, createFileDeviceStore } from '@clara/sdk/node'
+
+const clara = await connectClara({
+  pairing: process.env.CLARA_PAIRING_CODE,
+  storage: createFileDeviceStore(),
+})
+```
+
+The file store keeps the paired device under `CLARA_DEVICE_STORE`, then
+`%LOCALAPPDATA%\clara\device.json` on Windows, then
+`$XDG_STATE_HOME/clara/device.json` or `~/.local/state/clara/device.json` on
+POSIX. On POSIX it creates the directory `0700`, writes the file `0600`, and
+tightens a pre-existing group/world-accessible directory to `0700`; Windows
+relies on the user profile ACLs. Pass `onWarning` to receive a message when a
+file or directory cannot be tightened.
+
+The raw device key is written to that file unless you pass an injected
+`secrets` store. `StoredDevice.key` is a non-extractable `CryptoKey`; the file
+store receives the raw key through the optional `saveSecret` contract so it can
+persist it. A key file is only as protected as its filesystem permissions and is
+equivalent to a private key file; supply a keychain-backed `ClaraSecretStore`
+when you need more. The browser's non-extractable IndexedDB key remains the
+stronger default where a browser is available.
+
+Presence is optional; a terminal client that supplies no `ClaraPresence` sends a
+bare heartbeat ping.
+
+References:
+
+- `examples/minimal-tui` — a copyable terminal client with pairing, prompts,
+  event streaming, and approvals.
+- `docs/architecture/client-protocol.md` — the language-independent protocol and
+  conformance vectors for non-TypeScript clients.
 
 ## Settings and push
 

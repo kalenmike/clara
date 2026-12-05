@@ -3,6 +3,13 @@ import { base64UrlToBytes, bytesToBase64Url, getCrypto, randomBytes } from './co
 export const KEY_BYTES = 32
 export const FINGERPRINT_BYTES = 8
 
+/**
+ * A WebCrypto key as an instance type. Node-only TypeScript projects declare
+ * the `CryptoKey` constructor but not the DOM ambient type, so spell the key
+ * through the constructor for portable public declarations.
+ */
+export type ClaraCryptoKey = InstanceType<typeof globalThis.CryptoKey>
+
 /** Generates a 256-bit device key, encoded as base64url. */
 export function generateKey(): string {
   return bytesToBase64Url(randomBytes(KEY_BYTES))
@@ -17,7 +24,7 @@ export function parseKey(key: string): Uint8Array<ArrayBuffer> {
 }
 
 /** Imports a device key as a non-extractable HKDF base key. */
-export async function importSessionKey(key: string): Promise<CryptoKey> {
+export async function importSessionKey(key: string): Promise<ClaraCryptoKey> {
   return getCrypto().subtle.importKey('raw', parseKey(key), 'HKDF', false, ['deriveKey'])
 }
 
