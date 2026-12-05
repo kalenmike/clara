@@ -1,8 +1,10 @@
 name: adapter-releases
 
-# Build every supported adapter on its own OS runner and upload the archives to
-# a GitHub release. The signed registry is not rebuilt here; build and deploy it
-# locally, or dispatch registry-releases.yml, after the release is published.
+# Build one adapter kind on every supported OS runner and upload its archives to
+# that kind's own GitHub release. Adapters release independently: each run
+# publishes `adapter-<kind>-v<version>`, and the registry discovers every kind.
+# The signed registry is not rebuilt here; build and deploy it locally, or
+# dispatch registry-releases.yml, after the release is published.
 #
 # Use the workflow_dispatch form to run a release. The workflow is deliberately
 # not tag-triggered so the hub-installers `v*` workflow stays independent.
@@ -10,14 +12,17 @@ name: adapter-releases
 on:
   workflow_dispatch:
     inputs:
+      kind:
+        description: 'Adapter kind to release'
+        required: true
+        type: choice
+        options:
+          - opencode
+          - claude
+          - pi
       version:
-        description: 'Version without a leading v (default: package version + -dev+<short sha>)'
+        description: 'Exact version without a leading v (empty: apps/adapters/<kind>/package.json + -dev+<short sha>)'
         required: false
-        type: string
-      kinds:
-        description: 'Adapters: all, or a comma list (opencode,claude,pi)'
-        required: false
-        default: all
         type: string
       dry_run:
         description: 'Build the archives without touching a GitHub release'
@@ -29,7 +34,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: adapter-releases
+  group: adapter-releases-${{ inputs.kind }}
   cancel-in-progress: false
 
 jobs:
@@ -40,7 +45,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
       artifact_base: ${{ steps.version.outputs.artifact_base }}
-      kinds: ${{ steps.version.outputs.kinds }}
+      kind: ${{ steps.version.outputs.kind }}
       public_key: ${{ steps.key.outputs.public_key }}
     steps:
       - uses: actions/checkout@v5
@@ -63,44 +68,34 @@ jobs:
           key=$(node -e "const {createPrivateKey,createPublicKey}=require('node:crypto');const k=createPrivateKey(process.env.CLARA_RELEASE_SIGNING_KEY);console.log(createPublicKey(k).export({type:'spki',format:'der'}).toString('base64'))")
           echo "public_key=$key" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve version and release URL
+      - name: Resolve version and per-kind tag
         id: version
         env:
           INPUT_VERSION: ${{ inputs.version }}
-          INPUT_KINDS: ${{ inputs.kinds }}
+          INPUT_KIND: ${{ inputs.kind }}
         run: |
           set -eu
+          kind="$INPUT_KIND"
+          case "$kind" in
+            opencode|claude|pi) ;;
+            *) echo "Invalid adapter kind: $kind" >&2; exit 1 ;;
+          esac
+
           version="${INPUT_VERSION#v}"
           if [ -z "$version" ]; then
-            version="$(node -p "require('./package.json').version")-dev+$(git rev-parse --short=7 HEAD)"
+            version="$(node -p "require('./apps/adapters/$kind/package.json').version")-dev+$(git rev-parse --short=7 HEAD)"
+          else
+            node -e "const v=process.argv[1];if(!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(v)){console.error('Invalid semver: '+v);process.exit(1)}" "$version"
           fi
           case "$version" in
             *[!0-9A-Za-z._+-]*) echo "Invalid version: use letters, digits, dot, underscore, plus, or dash." >&2; exit 1 ;;
           esac
 
-          kinds="${INPUT_KINDS:-all}"
-          kinds="$(printf '%s' "$kinds" | tr -d ' ')"
-          case "$kinds" in
-            all) ;;
-            *[!a-z,]*|'') echo "Invalid kinds: use all or opencode,claude,pi." >&2; exit 1 ;;
-            *)
-              old_ifs="$IFS"
-              IFS=','
-              for kind in $kinds; do
-                case "$kind" in
-                  opencode|claude|pi) ;;
-                  *) echo "Invalid adapter kind: $kind" >&2; exit 1 ;;
-                esac
-              done
-              IFS="$old_ifs"
-              ;;
-          esac
-
-          tag="adapters-v$version"
+          tag="adapter-$kind-v$version"
           encoded_tag="$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "$tag")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "kinds=$kinds" >> "$GITHUB_OUTPUT"
           echo "artifact_base=https://github.com/$GITHUB_REPOSITORY/releases/download/$encoded_tag" >> "$GITHUB_OUTPUT"
 
   build:
@@ -142,7 +137,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Build OpenCode plugin assets
-        if: ${{ needs.prepare.outputs.kinds == 'all' || contains(needs.prepare.outputs.kinds, 'opencode') }}
+        if: ${{ needs.prepare.outputs.kind == 'opencode' }}
         run: pnpm --filter @clara/adapter-opencode build
 
       - name: Build adapter archives
@@ -151,7 +146,7 @@ jobs:
         run: >-
           node tools/adapters/build.mjs
           --no-adapter-build
-          --kind "${{ needs.prepare.outputs.kinds }}"
+          --kind "${{ needs.prepare.outputs.kind }}"
           --targets "${{ matrix.targets }}"
           --version "${{ needs.prepare.outputs.version }}"
           --build dist/adapters
@@ -184,13 +179,14 @@ jobs:
         run: |
           set -eu
           tag="${{ needs.prepare.outputs.tag }}"
+          kind="${{ needs.prepare.outputs.kind }}"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "release $tag already exists"
           else
             gh release create "$tag" \
               --draft \
               --title "$tag" \
-              --notes "Clara adapter release ${{ needs.prepare.outputs.version }}. Adapter archives for every supported platform are attached. Build and deploy the signed registry separately."
+              --notes "Clara $kind adapter release ${{ needs.prepare.outputs.version }}. $kind archives for every supported platform are attached. Build and deploy the signed registry separately."
           fi
 
       - name: Upload adapter archives
@@ -200,7 +196,7 @@ jobs:
         run: |
           set -eu
           gh release upload "${{ needs.prepare.outputs.tag }}" \
-            dist/adapters/*/*.tar.gz --clobber
+            dist/adapters/${{ needs.prepare.outputs.kind }}/*.tar.gz --clobber
 
       - name: Publish release
         if: ${{ !inputs.dry_run }}
@@ -209,14 +205,15 @@ jobs:
         run: |
           set -eu
           # Adapter releases never take the repository's latest badge; the web
-          # registry chooses the newest adapter release by publication time.
+          # registry chooses the newest release per kind by publication time.
           gh release edit "${{ needs.prepare.outputs.tag }}" --draft=false --latest=false
 
       - name: Summary
         run: |
           {
-            echo "## Adapter release ${{ needs.prepare.outputs.version }}"
+            echo "## Adapter release ${{ needs.prepare.outputs.kind }} ${{ needs.prepare.outputs.version }}"
             echo ""
+            echo "- Kind: \`${{ needs.prepare.outputs.kind }}\`"
             echo "- Tag: \`${{ needs.prepare.outputs.tag }}\`"
             echo "- Artifact base: ${{ needs.prepare.outputs.artifact_base }}"
             if [ "${{ inputs.dry_run }}" = "true" ]; then

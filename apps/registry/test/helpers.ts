@@ -4,15 +4,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildRegistry } from '../src/build.ts'
-import { createFixtureReleases } from '../src/fixtures.ts'
+import { createFixtureReleaseHistory } from '../src/fixtures.ts'
 import {
-  adapterReleaseFrom,
+  adapterReleaseFromKind,
+  adapterReleasesFromLegacy,
   coreReleaseFrom,
   desktopReleaseFrom,
   tuiReleaseFrom,
 } from '../src/materials.ts'
 import { loadThemes } from '../src/themes.ts'
-import type { BuildRegistryResult } from '../src/types.ts'
+import type { AdapterReleaseHistory, BuildRegistryResult } from '../src/types.ts'
 
 export const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
 export const TEMPLATES_DIR = join(APP_ROOT, 'templates')
@@ -31,14 +32,35 @@ export function buildFixtureRegistry(
 ): FixtureRegistry {
   const dir = mkdtempSync(join(tmpdir(), 'clara-registry-'))
   const keyPair = generateKeyPairSync('ed25519')
-  const releases = createFixtureReleases()
+  const history = createFixtureReleaseHistory()
+  const legacy = history.legacyAdapters.flatMap((release) =>
+    adapterReleasesFromLegacy(release, ['opencode', 'claude', 'pi'])
+  )
+  const adapters: AdapterReleaseHistory = {
+    opencode: [
+      ...legacy.filter((release) => release.adapters.opencode),
+      ...(history.adapters.opencode ?? []).map((release) =>
+        adapterReleaseFromKind(release, 'opencode')
+      ),
+    ],
+    claude: [
+      ...legacy.filter((release) => release.adapters.claude),
+      ...(history.adapters.claude ?? []).map((release) =>
+        adapterReleaseFromKind(release, 'claude')
+      ),
+    ],
+    pi: [
+      ...legacy.filter((release) => release.adapters.pi),
+      ...(history.adapters.pi ?? []).map((release) => adapterReleaseFromKind(release, 'pi')),
+    ],
+  }
   const result = buildRegistry({
     outDir: dir,
     baseUrl: TEST_BASE_URL,
-    core: coreReleaseFrom(releases.core),
-    desktop: desktopReleaseFrom(releases.desktop),
-    tui: tuiReleaseFrom(releases.tui),
-    adapters: adapterReleaseFrom(releases.adapters, ['opencode', 'claude', 'pi']),
+    core: history.core.map(coreReleaseFrom),
+    desktop: history.desktop.map(desktopReleaseFrom),
+    tui: history.tui.map(tuiReleaseFrom),
+    adapters,
     themes: loadThemes(THEMES_DIR),
     signingKey: keyPair.privateKey,
     templatesDir: TEMPLATES_DIR,

@@ -256,6 +256,10 @@ checksum before replacing anything. The running stack restarts on the new
 version. The command reads the official registry source and reports an error
 when it is unreachable; there is no separate fallback host.
 
+The registry keeps every published version. `clara desktop install --version
+<version>` and `clara tui install --version <version>` pin a listed interface
+version, while `clara update` still follows the newest stable command.
+
 ## Autostart
 
 `clara setup` offers to install a login service. You can manage it later:

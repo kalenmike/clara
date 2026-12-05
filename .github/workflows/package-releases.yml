@@ -1,8 +1,10 @@
 name: package-releases
 
 # Build the packaged `clara` command for every supported platform and publish
-# one release with the command archives. The signed registry is not rebuilt
-# here; build and deploy it locally, or dispatch registry-releases.yml.
+# one release with the command archives. A tag supplies the version; a manual
+# run falls back to the command channel manifest, apps/cli/package.json. The
+# signed registry is not rebuilt here; build and deploy it locally, or dispatch
+# registry-releases.yml.
 
 on:
   push:
@@ -40,7 +42,9 @@ jobs:
           echo "public_key=$key" >> "$GITHUB_OUTPUT"
       - id: version
         run: |
-          version=$(node -p "require('./package.json').version")
+          # The command channel owns its release version; the root manifest only
+          # versions the repository tooling.
+          version=$(node -p "require('./apps/cli/package.json').version")
           if [ "${{ github.ref_type }}" = "tag" ]; then
             tag="${{ github.ref_name }}"
             version="${tag#v}"

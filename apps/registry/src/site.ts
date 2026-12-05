@@ -58,6 +58,8 @@ table { border-collapse: collapse; width: 100%; margin-bottom: 1.5rem; }
 th, td { border-bottom: 1px solid #8884; padding: 0.4rem 0.5rem; text-align: left; vertical-align: top; }
 code, pre { font-family: ui-monospace, monospace; }
 pre { overflow-x: auto; padding: 0.75rem; border: 1px solid #8884; border-radius: 0.5rem; }
+summary { cursor: pointer; }
+details ul { margin: 0.25rem 0 0; padding-left: 1rem; }
 </style>
 </head>
 <body>
@@ -98,12 +100,31 @@ function renderTable(packages: readonly SitePackage[]): string {
       const install = entry.installPath
         ? ` <a href="/v1/${escapeAttribute(entry.installPath)}">install</a>`
         : ''
-      return `<tr><td><strong>${escapeHtml(entry.product)}</strong><br><small>${escapeHtml(entry.name)}</small></td><td>${escapeHtml(provider)}</td><td><code>${escapeHtml(entry.version)}</code></td><td><a href="${escapeAttribute(manifest)}">manifest</a> · <a href="${escapeAttribute(version)}">version</a>${install}</td><td>${artifacts}</td></tr>`
+      return `<tr><td><strong>${escapeHtml(entry.product)}</strong><br><small>${escapeHtml(entry.name)}</small></td><td>${escapeHtml(provider)}</td><td><code>${escapeHtml(entry.version)}</code></td><td>${renderVersions(entry)}</td><td><a href="${escapeAttribute(manifest)}">manifest</a> · <a href="${escapeAttribute(version)}">version</a>${install}</td><td>${artifacts}</td></tr>`
     })
     .join('\n')
-  return `<table><thead><tr><th>Package</th><th>Provider</th><th>Version</th><th>Manifests</th><th>Artifacts</th></tr></thead><tbody>
+  return `<table><thead><tr><th>Package</th><th>Provider</th><th>Version</th><th>Versions</th><th>Manifests</th><th>Artifacts</th></tr></thead><tbody>
 ${rows}
 </tbody></table>`
+}
+
+function renderVersions(entry: SitePackage): string {
+  const versions = entry.versions ?? []
+  if (versions.length <= 1) return '—'
+  const items = versions
+    .map((version) => {
+      const manifest = versionManifestPath(entry, version)
+      return `<li><a href="/v1/${escapeAttribute(manifest)}">${escapeHtml(version)}</a></li>`
+    })
+    .join('')
+  return `<details><summary>${versions.length} versions</summary><ul>${items}</ul></details>`
+}
+
+function versionManifestPath(entry: SitePackage, version: string): string {
+  const separator = entry.versionPath.lastIndexOf('/')
+  return separator === -1
+    ? `${version}.json`
+    : `${entry.versionPath.slice(0, separator + 1)}${version}.json`
 }
 
 function renderHeaders(writer: RegistryWriter): string {

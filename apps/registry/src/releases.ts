@@ -5,11 +5,17 @@
  * injectable fetch so the generator can be tested without network access.
  */
 
-import type { Release, ReleaseAsset } from './types.ts'
+import { compareVersions } from '@clara/registry'
+import type { AdapterKind, Release, ReleaseAsset } from './types.ts'
 
 export const ADAPTER_TAG_PREFIX = 'adapters-v'
 export const DESKTOP_TAG_PREFIX = 'desktop-v'
 export const TUI_TAG_PREFIX = 'tui-v'
+
+/** Tag prefix for one independently released adapter kind. */
+export function adapterTagPrefix(kind: AdapterKind): string {
+  return `adapter-${kind}-v`
+}
 
 export const CLI_PLATFORMS = [
   'linux-x64',
@@ -47,6 +53,14 @@ export function versionFromTag(tag: string): string | undefined {
   return match?.[1]
 }
 
+/** Derive a version from one per-kind adapter tag, e.g. `adapter-opencode-v0.2.1`. */
+export function versionFromAdapterTag(kind: AdapterKind, tag: string): string | undefined {
+  const prefix = adapterTagPrefix(kind)
+  if (!tag.startsWith(prefix)) return undefined
+  const version = tag.slice(prefix.length)
+  return version || undefined
+}
+
 export function isCommandTag(value: string): boolean {
   return /^v\d/.test(value)
 }
@@ -59,28 +73,64 @@ export function githubToken(): string | undefined {
 export async function fetchLatestReleaseTag(
   options: GitHubOptions & { prefix?: string; label?: string }
 ): Promise<string> {
-  const { repo, apiUrl = 'https://api.github.com', prefix = '' } = options
-  const releases: Array<Record<string, unknown>> = []
-  for (let page = 1; page <= 20; page += 1) {
-    const batch = await githubJson(
-      `${apiUrl}/repos/${repo}/releases?per_page=100&page=${page}`,
-      options
+  const candidates = await listReleaseCandidates({ ...options, includePrerelease: false })
+  if (candidates.length === 0) {
+    const prefix = options.prefix ?? ''
+    throw new Error(
+      `No published ${options.label ?? `${prefix}*`} release was found in ${options.repo}`
     )
-    if (!Array.isArray(batch) || batch.length === 0) break
-    for (const entry of batch) {
-      if (!isRecord(entry) || entry.draft === true || entry.prerelease === true) continue
-      const tag = entry.tag_name
-      if (typeof tag !== 'string' || !tag) continue
-      if (prefix ? !tag.startsWith(prefix) : !isCommandTag(tag)) continue
-      releases.push(entry)
+  }
+  candidates.sort((left, right) => compareReleasesByPublishTime(left.entry, right.entry))
+  return candidates[0]!.tag
+}
+
+export type FetchReleasesOptions = GitHubOptions & {
+  prefix?: string
+  /** Include prereleases in the history. Defaults to true. */
+  includePrerelease?: boolean
+}
+
+/**
+ * Fetch every non-draft release whose tag starts with `prefix`, including
+ * prereleases. Results keep the GitHub API order; callers that need semantic
+ * ordering use `sortReleasesByVersionDescending`.
+ */
+export async function fetchReleases(options: FetchReleasesOptions): Promise<Release[]> {
+  const candidates = await listReleaseCandidates(options)
+  const releases: Release[] = []
+  for (const { entry, tag } of candidates) {
+    const assets = await readAssets(entry, options)
+    releases.push({
+      tag,
+      ...(typeof entry.published_at === 'string' ? { publishedAt: entry.published_at } : {}),
+      assets,
+    })
+  }
+  return releases
+}
+
+/**
+ * Sort releases by semantic version, newest first. The version extractor
+ * defaults to the legacy/command/interface tag shapes; pass
+ * `versionFromAdapterTag` for per-kind adapter histories.
+ */
+export function sortReleasesByVersionDescending(
+  releases: readonly Release[],
+  versionOf: (release: Release) => string | undefined = (release) => versionFromTag(release.tag)
+): Release[] {
+  return [...releases].sort((left, right) => {
+    const leftVersion = versionOf(left)
+    const rightVersion = versionOf(right)
+    if (leftVersion && rightVersion) {
+      const byVersion = compareVersions(rightVersion, leftVersion)
+      if (byVersion !== 0) return byVersion
+    } else if (leftVersion) {
+      return -1
+    } else if (rightVersion) {
+      return 1
     }
-    if (batch.length < 100) break
-  }
-  if (releases.length === 0) {
-    throw new Error(`No published ${options.label ?? `${prefix}*`} release was found in ${repo}`)
-  }
-  releases.sort(compareReleasesByPublishTime)
-  return String(releases[0]!.tag_name)
+    return left.tag.localeCompare(right.tag)
+  })
 }
 
 /** Fetch one release by tag. */
@@ -178,6 +228,35 @@ function normalizeAsset(value: unknown): ReleaseAsset | undefined {
       ? { browser_download_url: value.browser_download_url }
       : {}),
   }
+}
+
+type ReleaseCandidate = {
+  entry: Record<string, unknown>
+  tag: string
+}
+
+async function listReleaseCandidates(
+  options: GitHubOptions & { prefix?: string; includePrerelease?: boolean }
+): Promise<ReleaseCandidate[]> {
+  const { repo, apiUrl = 'https://api.github.com', prefix = '', includePrerelease = true } = options
+  const candidates: ReleaseCandidate[] = []
+  for (let page = 1; page <= 20; page += 1) {
+    const batch = await githubJson(
+      `${apiUrl}/repos/${repo}/releases?per_page=100&page=${page}`,
+      options
+    )
+    if (!Array.isArray(batch) || batch.length === 0) break
+    for (const entry of batch) {
+      if (!isRecord(entry) || entry.draft === true) continue
+      if (entry.prerelease === true && !includePrerelease) continue
+      const tag = entry.tag_name
+      if (typeof tag !== 'string' || !tag) continue
+      if (prefix ? !tag.startsWith(prefix) : !isCommandTag(tag)) continue
+      candidates.push({ entry, tag })
+    }
+    if (batch.length < 100) break
+  }
+  return candidates
 }
 
 function compareReleasesByPublishTime(

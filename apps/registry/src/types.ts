@@ -38,6 +38,26 @@ export type AdapterRelease = {
   adapters: Partial<Record<AdapterKind, ArtifactMap>>
 }
 
+/** Every released version for one channel, newest first once sorted. */
+export type CoreReleaseHistory = CoreRelease[]
+export type DesktopReleaseHistory = DesktopRelease[]
+export type TuiReleaseHistory = TuiRelease[]
+
+/** Per-kind adapter history; legacy bundles are merged into each kind. */
+export type AdapterReleaseHistory = Partial<Record<AdapterKind, AdapterRelease[]>>
+
+/**
+ * Full version history for every channel. Wave 2 passes this to the builder;
+ * `latest` is selected from the stable versions while the full set is emitted
+ * into each package manifest.
+ */
+export type ReleaseHistory = {
+  core: CoreReleaseHistory
+  desktop: DesktopReleaseHistory
+  tui: TuiReleaseHistory
+  adapters: AdapterReleaseHistory
+}
+
 /** A validated theme file from `themes/clara`. */
 export type ThemeSource = {
   id: string
@@ -68,6 +88,8 @@ export type SitePackage = {
   product: string
   name: string
   version: string
+  /** All published versions, newest first. Optional until the builder emits history. */
+  versions?: string[]
   manifestPath: string
   versionPath: string
   artifacts: RegistryArtifact[]
@@ -78,10 +100,14 @@ export type BuildRegistryOptions = {
   outDir: string
   /** Canonical base ending in `/v1`; embedded in installers and the site. */
   baseUrl: string
-  core?: CoreRelease
-  desktop?: DesktopRelease
-  tui?: TuiRelease
-  adapters?: AdapterRelease
+  /** Every core version to publish. */
+  core?: CoreRelease[]
+  /** Every desktop version to publish. */
+  desktop?: DesktopRelease[]
+  /** Every terminal version to publish. */
+  tui?: TuiRelease[]
+  /** Per-kind adapter histories, with legacy bundles already merged in. */
+  adapters?: AdapterReleaseHistory
   themes?: ThemeSource[]
   signingKey?: KeyObject
   /** Local development registries are partial and unsigned. */

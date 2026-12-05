@@ -4,24 +4,22 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildRegistry } from './build.ts'
 import { checkRegistry } from './check.ts'
-import { createFixtureReleases } from './fixtures.ts'
+import { createFixtureReleaseHistory } from './fixtures.ts'
+import { assembleReleaseHistory } from './history.ts'
 import { buildLocalRegistry } from './local.ts'
-import {
-  adapterReleaseFrom,
-  coreReleaseFrom,
-  desktopReleaseFrom,
-  tuiReleaseFrom,
-} from './materials.ts'
 import {
   ADAPTER_TAG_PREFIX,
   DESKTOP_TAG_PREFIX,
-  fetchLatestReleaseTag,
-  fetchRelease,
-  githubToken,
   TUI_TAG_PREFIX,
+  adapterTagPrefix,
+  fetchRelease,
+  fetchReleases,
+  githubToken,
+  type GitHubOptions,
 } from './releases.ts'
 import { serveRegistry } from './serve.ts'
 import { loadThemes } from './themes.ts'
+import type { Release, ReleaseHistory } from './types.ts'
 
 const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const REPO_ROOT = resolve(APP_ROOT, '../..')
@@ -63,42 +61,13 @@ async function runBuild(args: Args): Promise<void> {
   const fixtures = Boolean(args.fixtures)
   const unsigned = Boolean(args.unsigned)
 
-  let core
-  let desktop
-  let tui
-  let adapters
+  let history: ReleaseHistory
   let key: KeyObject | undefined
   if (fixtures) {
-    const releases = createFixtureReleases()
-    core = coreReleaseFrom(releases.core)
-    desktop = desktopReleaseFrom(releases.desktop)
-    tui = tuiReleaseFrom(releases.tui)
-    adapters = adapterReleaseFrom(releases.adapters, ['opencode', 'claude', 'pi'])
+    history = assembleReleaseHistory(createFixtureReleaseHistory())
     key = readSigningKey() ?? generateKeyPairSync('ed25519').privateKey
   } else {
-    const options = { repo, apiUrl, token }
-    const cliTag = await resolveTag(args['cli-tag'], '', 'v*', options)
-    const desktopTag = await resolveTag(
-      args['desktop-tag'],
-      DESKTOP_TAG_PREFIX,
-      'desktop-v*',
-      options
-    )
-    const tuiTag = await resolveTag(args['tui-tag'], TUI_TAG_PREFIX, 'tui-v*', options)
-    const adapterTag = await resolveTag(
-      args['adapter-tag'],
-      ADAPTER_TAG_PREFIX,
-      'adapters-v*',
-      options
-    )
-    core = coreReleaseFrom(await fetchRelease({ ...options, tag: cliTag }))
-    desktop = desktopReleaseFrom(await fetchRelease({ ...options, tag: desktopTag }))
-    tui = tuiReleaseFrom(await fetchRelease({ ...options, tag: tuiTag }))
-    adapters = adapterReleaseFrom(await fetchRelease({ ...options, tag: adapterTag }), [
-      'opencode',
-      'claude',
-      'pi',
-    ])
+    history = await discoverReleaseHistory(args, { repo, apiUrl, token })
     key = readSigningKey()
     if (!key && !unsigned) {
       throw new Error(
@@ -110,19 +79,73 @@ async function runBuild(args: Args): Promise<void> {
   const result = buildRegistry({
     outDir,
     baseUrl,
-    core,
-    desktop,
-    tui,
-    adapters,
+    core: history.core,
+    desktop: history.desktop,
+    tui: history.tui,
+    adapters: history.adapters,
     themes: loadThemes(pathArg(args.themes, resolve(APP_ROOT, 'themes/clara'))),
     ...(key ? { signingKey: key } : {}),
     allowUnsigned: unsigned || fixtures,
     full: true,
     templatesDir: resolve(APP_ROOT, 'templates'),
   })
-  console.log(
-    `Registered ${result.packages.length} packages (core ${result.coreVersion ?? 'none'}) in ${outDir}`
+  const versionCount = result.packages.reduce(
+    (total, entry) => total + (entry.versions?.length ?? 1),
+    0
   )
+  console.log(
+    `Registered ${result.packages.length} packages, ${versionCount} versions (core ${result.coreVersion ?? 'none'}) in ${outDir}`
+  )
+}
+
+async function discoverReleaseHistory(args: Args, options: GitHubOptions): Promise<ReleaseHistory> {
+  const coreTag = tagOverride(args['cli-tag'])
+  const desktopTag = tagOverride(args['desktop-tag'])
+  const tuiTag = tagOverride(args['tui-tag'])
+  const adapterTag = tagOverride(args['adapter-tag'])
+
+  const [core, desktop, tui] = await Promise.all([
+    channelReleases(options, coreTag),
+    channelReleases(options, desktopTag, DESKTOP_TAG_PREFIX),
+    channelReleases(options, tuiTag, TUI_TAG_PREFIX),
+  ])
+
+  if (adapterTag) {
+    return assembleReleaseHistory({
+      core,
+      desktop,
+      tui,
+      legacyAdapters: [await fetchRelease({ ...options, tag: adapterTag })],
+    })
+  }
+
+  const [opencode, claude, pi, legacyAdapters] = await Promise.all([
+    channelReleases(options, undefined, adapterTagPrefix('opencode')),
+    channelReleases(options, undefined, adapterTagPrefix('claude')),
+    channelReleases(options, undefined, adapterTagPrefix('pi')),
+    channelReleases(options, undefined, ADAPTER_TAG_PREFIX),
+  ])
+  return assembleReleaseHistory({
+    core,
+    desktop,
+    tui,
+    adapters: { opencode, claude, pi },
+    legacyAdapters,
+  })
+}
+
+async function channelReleases(
+  options: GitHubOptions,
+  tag: string | undefined,
+  prefix?: string
+): Promise<Release[]> {
+  if (tag) return [await fetchRelease({ ...options, tag })]
+  return fetchReleases({ ...options, ...(prefix !== undefined ? { prefix } : {}) })
+}
+
+function tagOverride(value: unknown): string | undefined {
+  const tag = stringArg(value)
+  return tag && tag !== 'latest' ? tag : undefined
 }
 
 async function runLocal(args: Args, serve: boolean): Promise<void> {
@@ -164,19 +187,6 @@ function runServe(args: Args): void {
   const host = stringArg(args.host) ?? '127.0.0.1'
   const port = numberArg(args.port, 8799)
   serveRegistry({ dir: pathArg(args.dir, resolve(APP_ROOT, 'dist')), host, port })
-}
-
-async function resolveTag(
-  value: unknown,
-  prefix: string,
-  label: string,
-  options: { repo: string; apiUrl: string; token?: string }
-): Promise<string> {
-  const requested = stringArg(value)
-  if (!requested || requested === 'latest') {
-    return fetchLatestReleaseTag({ ...options, prefix, label })
-  }
-  return requested
 }
 
 function readSigningKey(): KeyObject | undefined {
@@ -242,13 +252,17 @@ function numberArg(value: unknown, fallback: number): number {
 function printHelp(): void {
   console.log(`Clara registry
 
-  registry build [--fixtures] [--out dist] [--cli-tag latest] [--desktop-tag latest]
-                 [--tui-tag latest] [--adapter-tag latest] [--repo owner/repo]
-                 [--base-url url] [--unsigned]
+  registry build [--fixtures] [--out dist] [--repo owner/repo] [--base-url url]
+                 [--cli-tag tag] [--desktop-tag tag] [--tui-tag tag]
+                 [--adapter-tag tag] [--unsigned]
   registry check [--dir dist] [--local] [--base-url url]
   registry dev   [--adapters dist/adapters] [--themes themes/clara] [--out dist/dev]
                  [--host 127.0.0.1] [--port 8799] [--build-only]
   registry serve [--dir dist] [--host 127.0.0.1] [--port 8799]
+
+Without tag overrides, every published release is discovered and its full
+history is published. A supplied tag (other than latest) pins one channel;
+--adapter-tag pins the legacy adapters-v* bundle for every kind.
 
 Set CLARA_RELEASE_SIGNING_KEY for a signed deployment. --fixtures builds a
 deterministic signed registry with no network access.
