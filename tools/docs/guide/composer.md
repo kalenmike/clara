@@ -106,42 +106,45 @@ open tab and are not kept across a reload.
 Use the paperclip, paste an image, or paste files from the clipboard. Attachments
 appear as removable chips.
 
-## Choose the model and agent
+## Choose the model and mode
 
-The bottom toolbar sets the model and agent for the thread. The model dialog
+The bottom toolbar sets the model and mode for the thread. The model dialog
 includes a harness selector that shows which adapter owns the model. A new
 thread stays editable there until its first message is sent or saved as a draft:
 you can switch both the harness and model. After that the harness stays fixed and
 later changes only switch the model. A live thread stays on its harness. The
-agent's gear menu lists the current model's variants when it has any. Attach is
-on the left; the model, agent, **Skip** when needed, Send, and send-options
-chevron are on the right. Model and harness changes apply to the thread
-immediately; agent and variant choices wait until you send. There is no **To**
-row.
+icon-only settings gear opens the harness's own choices: modes and agents for
+OpenCode, permission modes for Claude Code, and model variants or read-only
+subagents where the harness has them. Attach is on the left; the model, settings
+gear, **Skip** when needed, Send, and send-options chevron are on the right. Model
+and harness changes apply to the thread immediately; mode, agent, and variant
+choices wait until you send. There is no **To** row.
 
-The agent control always stays visible. While a harness loads its agents the
+The settings gear always stays visible. While a harness loads its choices the
 menu shows a loading state; if the catalog cannot load or comes back empty, the
-menu offers a retry. When a harness offers only model-invoked subagents (Claude
-Code), the control lists them read-only under **Subagents** instead of offering
-them as the main agent. A harness without selectable agents (Pi) opens an empty
-menu with a refresh action.
+menu offers a retry. OpenCode lists its primary agents as modes, with **Build
+(Act)** marking its normal write agent. Claude Code lists its permission modes,
+including Plan, Act, Auto, and Accept Edits. Model-invoked subagents stay
+read-only under **Subagents**. Pi has no Plan mode or selectable agent, so it
+always runs Act.
 
-Choosing an agent or a variant stages it for the next send; the agent control
-shows a small dot until the choice is applied. Sending applies both choices
-before the prompt, so cancelling an unsent message leaves the thread's agent and
-variant unchanged. Tab and `Ctrl+.` stage the next agent, and `Ctrl+T` stages the
-next variant. The section is hidden when the model has no variants.
+Choosing a mode, agent, or variant stages it for the next send; the gear shows a
+small dot until the choice is applied. Sending applies the choices before the
+prompt, so cancelling an unsent message leaves the thread unchanged. Tab stages
+the next Plan/Act choice and `Ctrl+T` stages the next variant. The variant section
+is hidden when the model has no variants.
 
-The status bar's agent name is the immediate shortcut: it opens the primary
-agents for the thread, without subagents or variants, and applying one takes
-effect at once. Models hidden in **Settings → Models** do not appear.
+The status bar's Plan/Act control is the immediate shortcut: clicking it switches
+the thread at once and drops any staged mode. When the harness cannot enforce
+Plan, the control is dimmed and stays on **Act**; its tooltip explains why. Models
+hidden in **Settings → Models** do not appear.
 
 ## Save, queue, finish, or steer
 
 The send button's chevron menu holds everything that is not the primary send:
 
-- **Start work** when a plan is ready hands the plan to the working agent. A
-  message in the editor becomes the first Build prompt.
+- **Start work** when a plan is ready switches the thread to Act and hands the
+  plan to the working agent. A message in the editor becomes the first Act prompt.
 - **Save as draft** before the first reply stores the prompt without starting.
 - **Send as queued** while the agent works waits for the current run to settle.
 - **Done** archives an idle thread and returns to the Space's start view.

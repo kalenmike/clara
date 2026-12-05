@@ -140,7 +140,7 @@ full-width, left-aligned row with a small avatar, sender, and timestamp above it
   `chat-header.tsx` and portals into `composer-header-slot.tsx`
 - Verbosity: `src/features/chat/verbosity.ts`, `use-verbosity.ts`,
   `message-visibility.ts`, `usage-summary.ts`, and `hidden-activity-row.tsx`
-- Status bar: `thread-status-bar.tsx` with `agent-quick-switch.tsx`; active
+- Status bar: `thread-status-bar.tsx` with `mode-quick-switch.tsx`; active
   agent, live turn summary, waiting state, and the run stop control
 - System events: `src/features/chat/system-events.ts`,
   `src/features/chat/questions.ts`, and `system-event-row.tsx`
