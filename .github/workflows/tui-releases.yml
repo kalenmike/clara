@@ -1,0 +1,194 @@
+name: tui-releases
+
+# Build the standalone `clara-tui` terminal client for every supported platform
+# and publish the binaries to a `tui-v*` GitHub release. Native runners run the
+# offline self-check; cross builds are compile-only.
+#
+# Use workflow_dispatch for a manual release. A `tui-v*` tag is the reproducible
+# path: the tag supplies the version and the release name. `dry_run` builds and
+# collects the binaries without touching a release.
+
+on:
+  push:
+    tags:
+      - 'tui-v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without a leading v (required for a manual release)'
+        required: false
+        type: string
+      dry_run:
+        description: 'Build and collect the binaries without touching a GitHub release'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tui-releases-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: prepare
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Resolve the release version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          version="${INPUT_VERSION:-}"
+          version="${version#v}"
+          if [ -z "$version" ] && [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            case "$GITHUB_REF_NAME" in
+              tui-v*) version="${GITHUB_REF_NAME#tui-v}" ;;
+              *) echo "Tag $GITHUB_REF_NAME is not a tui-v* tag." >&2; exit 1 ;;
+            esac
+          fi
+          if [ -z "$version" ]; then
+            echo "Provide a version input for a manual terminal release." >&2
+            exit 1
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid version: use a semver such as 0.2.0 or 0.2.0-rc.1." >&2
+            exit 1
+          fi
+          {
+            echo "version=$version"
+            echo "tag=tui-v$version"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: ${{ matrix.name }}
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x64
+            os: ubuntu-22.04
+            platform: linux-x64
+            bun-target: bun-linux-x64
+            native: true
+          - name: linux-arm64
+            os: ubuntu-22.04
+            platform: linux-arm64
+            bun-target: bun-linux-arm64
+            native: false
+          - name: linux-x64-musl
+            os: ubuntu-22.04
+            platform: linux-x64-musl
+            bun-target: bun-linux-x64-musl
+            native: false
+          - name: linux-arm64-musl
+            os: ubuntu-22.04
+            platform: linux-arm64-musl
+            bun-target: bun-linux-arm64-musl
+            native: false
+          - name: darwin-x64
+            os: macos-15-intel
+            platform: darwin-x64
+            bun-target: bun-darwin-x64
+            native: true
+          - name: darwin-arm64
+            os: macos-15
+            platform: darwin-arm64
+            bun-target: bun-darwin-arm64
+            native: true
+          - name: win32-x64
+            os: windows-latest
+            platform: win32-x64
+            bun-target: bun-windows-x64
+            native: true
+          - name: win32-arm64
+            os: windows-latest
+            platform: win32-arm64
+            bun-target: bun-windows-arm64
+            native: false
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.1.1
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the binary
+        env:
+          CLARA_VERSION: ${{ needs.prepare.outputs.version }}
+        run: pnpm --filter @clara/tui run build:binary -- --target "${{ matrix.bun-target }}" --outfile "${{ github.workspace }}/dist/package/${{ matrix.platform }}/clara-tui${{ runner.os == 'Windows' && '.exe' || '' }}"
+
+      - name: Smoke the binary
+        if: matrix.native
+        run: node apps/tui/scripts/smoke.mjs --binary "dist/package/${{ matrix.platform }}/clara-tui${{ runner.os == 'Windows' && '.exe' || '' }}"
+
+      - name: Collect the binary
+        shell: bash
+        run: |
+          mkdir -p dist/release
+          cp "dist/package/${{ matrix.platform }}/clara-tui${{ runner.os == 'Windows' && '.exe' || '' }}" \
+            "dist/release/clara-tui-${{ matrix.platform }}${{ runner.os == 'Windows' && '.exe' || '' }}"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: tui-${{ matrix.platform }}
+          if-no-files-found: error
+          path: dist/release/*
+
+  publish:
+    name: publish
+    needs: [prepare, build]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: tui-*
+          path: dist/release
+          merge-multiple: true
+
+      - name: Write checksums
+        run: |
+          set -eu
+          (
+            cd dist/release
+            find . -maxdepth 1 -type f -printf '%f\n' \
+              | sort | xargs sha256sum > SHA256SUMS
+            cat SHA256SUMS
+          )
+
+      - name: Publish the release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -eu
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" \
+              --title "Clara Terminal $VERSION" \
+              --notes 'Standalone `clara-tui` terminal client binaries. Verify each download with `SHA256SUMS`.'
+          gh release upload "$TAG" dist/release/* --clobber

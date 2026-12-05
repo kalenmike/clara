@@ -63,11 +63,12 @@ test('deploy dry-run forwards unknown options to the deploy step only', () => {
   assert.doesNotMatch(stdout, /pnpm build --branch/)
 })
 
-test('release help lists adapters, desktop, and cli channels', () => {
+test('release help lists adapters, desktop, tui, and cli channels', () => {
   const result = run(['release', '--help'])
   assert.equal(result.status, 0, result.stderr)
   assert.match(result.stdout, /adapters\s+Dispatch the adapter release workflow/)
   assert.match(result.stdout, /desktop\s+Tag and push a desktop release/)
+  assert.match(result.stdout, /tui\s+Tag and push a terminal-client release/)
   assert.match(result.stdout, /cli\s+Tag and push a packaged-command release/)
   assert.match(result.stdout, /pnpm build:registry/)
 })
@@ -90,6 +91,14 @@ test('release desktop help documents the desktop tag', () => {
   assert.match(result.stdout, /pnpm task desktop package/)
 })
 
+test('release tui help documents the terminal tag', () => {
+  const result = run(['release', 'tui', '--help'])
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /tui-v<version>/)
+  assert.match(result.stdout, /tui-releases\.yml/)
+  assert.match(result.stdout, /pnpm task release tui --version 0\.2\.0/)
+})
+
 test('desktop help lists every desktop workflow', () => {
   const result = run(['desktop', '--help'])
   assert.equal(result.status, 0, result.stderr)
@@ -108,6 +117,24 @@ test('cli help lists reinstall, install, uninstall, and smoke', () => {
   assert.match(result.stdout, /install\s+Install an existing packaged-command build/)
   assert.match(result.stdout, /uninstall\s+Remove the installed packaged command/)
   assert.match(result.stdout, /smoke\s+Build and smoke the packaged binary/)
+})
+
+test('tui help lists build, install, uninstall, smoke, and reinstall', () => {
+  const result = run(['tui', '--help'])
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /build\s+Build the Bun clara-tui binary/)
+  assert.match(result.stdout, /install\s+Install an existing terminal build/)
+  assert.match(result.stdout, /uninstall\s+Remove the installed terminal client/)
+  assert.match(result.stdout, /smoke\s+Build and smoke the terminal binary/)
+  assert.match(result.stdout, /reinstall\s+Build and install the terminal client/)
+})
+
+test('tui reinstall dry-run prints the build and install plan', () => {
+  const result = run(['tui', 'reinstall', '--dry-run'])
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /Would run:/)
+  assert.match(result.stdout, /pnpm tui:binary/)
+  assert.match(result.stdout, /pnpm task tui install --dry-run/)
 })
 
 test('hub help lists headless', () => {
@@ -146,6 +173,14 @@ test('release desktop dry-run uses the desktop tag prefix', () => {
   assert.equal(result.status, 0, result.stderr)
   assert.match(result.stdout, /Tag:\s+desktop-v0\.0\.0-task-test/)
   assert.match(result.stdout, /git tag -a desktop-v0\.0\.0-task-test/)
+  assert.match(result.stdout, /gh run watch <run-id> --exit-status/)
+})
+
+test('release tui dry-run uses the terminal tag prefix', () => {
+  const result = run(['release', 'tui', '--version', '0.0.0-task-test', '--dry-run', '--wait'])
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /Tag:\s+tui-v0\.0\.0-task-test/)
+  assert.match(result.stdout, /git tag -a tui-v0\.0\.0-task-test/)
   assert.match(result.stdout, /gh run watch <run-id> --exit-status/)
 })
 

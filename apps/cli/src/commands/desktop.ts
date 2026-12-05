@@ -1,5 +1,4 @@
 import {
-  normalizeRegistryBaseUrl,
   resolveDownloadUrl,
   selectTargetArtifact,
   type RegistryCandidate,
@@ -16,12 +15,12 @@ import {
   type DesktopInstallInfo,
 } from '../release/desktop.ts'
 import { defaultBinDir } from '@clara/release'
-import { bakedReleasePublicKey, readCliRegistryConfig } from '../registry/config.ts'
 import { createRegistrySet } from '../registry/set.ts'
 import { dim } from '../ui/color.ts'
 import { failure, success, warn } from '../ui/index.ts'
 import { startSpinner } from '../ui/spinner.ts'
 import { parseFlags } from './flags.ts'
+import { overrideSource } from './registry-override.ts'
 
 /** Install a desktop candidate that `clara install` already resolved. */
 export async function installDesktopCandidate(
@@ -167,20 +166,4 @@ export async function resolveDesktopCandidate(parsed: ReturnType<typeof parseFla
     )
   }
   return { candidate, set }
-}
-
-/** Treat a one-off base URL as official when it names the configured source. */
-function overrideSource(baseUrl: string) {
-  const url = normalizeRegistryBaseUrl(baseUrl, '--base-url')
-  const official = readCliRegistryConfig().registries.official
-  const isOfficial = official?.url === url
-  const publicKey = isOfficial ? (official.publicKey ?? bakedReleasePublicKey()) : undefined
-  return {
-    id: isOfficial ? 'official' : 'override',
-    url,
-    priority: isOfficial ? (official?.priority ?? 100) : 1_000,
-    trusted: true,
-    enabled: true,
-    ...(publicKey ? { publicKey } : {}),
-  }
 }

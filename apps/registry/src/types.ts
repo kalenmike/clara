@@ -29,6 +29,8 @@ export type CoreRelease = {
 
 export type DesktopRelease = CoreRelease
 
+export type TuiRelease = CoreRelease
+
 export type AdapterRelease = {
   version: string
   tag: string
@@ -78,6 +80,7 @@ export type BuildRegistryOptions = {
   baseUrl: string
   core?: CoreRelease
   desktop?: DesktopRelease
+  tui?: TuiRelease
   adapters?: AdapterRelease
   themes?: ThemeSource[]
   signingKey?: KeyObject

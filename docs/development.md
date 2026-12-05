@@ -222,6 +222,33 @@ The release workflow builds every manifest target: Linux glibc and musl on x64
 and arm64, macOS on x64 and arm64, and Windows on x64 and arm64. Native runners
 smoke-test their own build; cross builds are compile-only.
 
+### Terminal client
+
+`apps/tui` builds a standalone Bun `clara-tui` executable in addition to the
+Ink bundle it runs from a checkout. It needs Bun 1.4+ and no embedded assets.
+
+```bash
+pnpm tui:binary             # apps/tui/dist/package/<bun-target>/clara-tui
+pnpm task tui install       # stage the host build and link `clara-tui`
+pnpm task tui uninstall     # remove the linked terminal client
+pnpm task tui reinstall     # build and install the terminal client
+pnpm task tui smoke         # build and run the offline self-check
+```
+
+`pnpm tui:binary` writes the host target by default; pass
+`--target bun-darwin-arm64` or another Bun target for a cross build. A checkout
+build reports `<package version>-dev+<7-character commit>` unless
+`CLARA_VERSION` is set. The local installer writes the same
+`<data>/tui/versions/<version>/clara-tui` store and `tui.json` record as
+`clara tui install`, so `clara tui status`, `clara doctor`, and `clara uninstall`
+see it.
+
+The registry publishes the terminal as `clara/interfaces/tui`.
+`.github/workflows/tui-releases.yml` builds raw `clara-tui-<platform>` binaries
+for every target on a `tui-v*` tag and runs `--self-check` on native runners.
+Create the tag with `pnpm task release tui --version <v>` before rebuilding the
+full registry.
+
 ### Preview client packages
 
 External TUI testers install the client SDK chain from tarballs or a local
@@ -278,10 +305,11 @@ pnpm dev:registry           # build and serve a local dev source on 127.0.0.1:87
 pnpm task deploy registry   # build:registry, check:registry, then deploy dist
 ```
 
-`build:registry` reads the latest (or pinned) command, desktop, and adapter
-releases, writes `dist/`, and signs the master and core indexes plus the
-installer projection with Ed25519. A checkout can build a deterministic fixture
-with no network or signing key:
+`build:registry` reads the latest (or pinned) command, desktop, terminal, and
+adapter releases, writes `dist/`, and signs the master and core indexes plus the
+installer projection with Ed25519. A full registry requires all four, so publish
+a `tui-v*` release before rebuilding it. A checkout can build a deterministic
+fixture with no network or signing key:
 
 ```bash
 pnpm --filter @clara/registry-site build          # fixture, ephemeral key; never deploy

@@ -275,9 +275,11 @@ class RegistryChecker {
         ? [...CLI_PLATFORMS]
         : section === 'interfaces' && product === 'desktop'
           ? requiredDesktopTargets()
-          : section === 'adapters'
-            ? [...ADAPTER_TARGETS]
-            : []
+          : section === 'interfaces' && product === 'tui'
+            ? [...CLI_PLATFORMS]
+            : section === 'adapters'
+              ? [...ADAPTER_TARGETS]
+              : []
     for (const target of required) {
       if (!manifest.artifacts?.[target]) this.problem(`${rel} is missing ${target}`)
     }

@@ -3,6 +3,7 @@ import type { TuiOptions } from './types.ts'
 export const HELP = `Clara terminal client
 
 Usage:
+  clara-tui [options]
   pnpm tui -- [options]
 
 Options:
@@ -10,6 +11,7 @@ Options:
   --store <path>   Device store path. Defaults to the SDK state directory.
   --ws <url>       Override the relay endpoint (ws:// or wss://).
   --self-check     Run offline checks and exit.
+  --version, -v    Print the terminal client version and exit.
   --help, -h       Show this help.
 
 Keys:
@@ -35,6 +37,7 @@ Keys:
 export function parseArgs(argv: readonly string[]): TuiOptions {
   const options: TuiOptions = {
     selfCheck: false,
+    version: false,
     help: false,
   }
 
@@ -59,6 +62,10 @@ export function parseArgs(argv: readonly string[]): TuiOptions {
         break
       case '--self-check':
         options.selfCheck = true
+        break
+      case '--version':
+      case '-v':
+        options.version = true
         break
       case '--help':
       case '-h':
