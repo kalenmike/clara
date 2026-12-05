@@ -18,7 +18,7 @@ import {
   type SDKUserMessage,
   type SessionMessage,
 } from '@anthropic-ai/claude-agent-sdk'
-import type { ClaudeConfig } from './config.ts'
+import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
 import { AdapterError, toAdapterError } from './errors.ts'
 import {
   detectClaudeInstallation,
@@ -225,12 +225,14 @@ export type ClaudeTurnRequest = {
   files?: string[]
   model?: string
   agent?: string
+  permissionMode?: ClaudePermissionMode
   synthetic?: boolean
   /** Clara inbox ID, so the transcript user entry keeps the same identity. */
   userMessageID?: string
   signal: AbortSignal
   onEvent: (event: ClaudeTurnEvent) => void
   onPermission: (request: ClaudePermissionRequest) => Promise<ClaudePermissionDecision>
+  onPermissionMode?: (mode: ClaudePermissionMode) => void
   onStderr?: (chunk: string) => void
 }
 
@@ -246,6 +248,7 @@ export interface ClaudeTurn {
   push(input: ClaudeSteerInput): void
   interrupt(): Promise<void>
   setModel(model?: string): Promise<void>
+  setPermissionMode(mode: ClaudePermissionMode): Promise<void>
   /** Stop accepting input and let the CLI exit after its current work. */
   close(): void
 }
@@ -558,7 +561,7 @@ export class AgentSdkGateway implements ClaudeGateway {
       cwd: request.directory,
       includePartialMessages: true,
       permissionPrompts: this.config.permissionPrompts ?? 'host',
-      permissionMode: this.config.permissionMode ?? 'default',
+      permissionMode: request.permissionMode ?? this.config.permissionMode ?? 'default',
       abortController: abort,
       canUseTool: this.permissionHandler(request),
       env: {
@@ -633,6 +636,13 @@ export class AgentSdkGateway implements ClaudeGateway {
       setModel: async (model) => {
         try {
           await live.setModel(model)
+        } catch (cause) {
+          throw toAdapterError(cause)
+        }
+      },
+      setPermissionMode: async (mode) => {
+        try {
+          await live.setPermissionMode(mode)
         } catch (cause) {
           throw toAdapterError(cause)
         }
@@ -842,6 +852,9 @@ export class AgentSdkGateway implements ClaudeGateway {
             permissionMode: message.permissionMode,
             provider,
           })
+          if (message.permissionMode) {
+            request.onPermissionMode?.(message.permissionMode)
+          }
           const previous = this.catalogValue ?? this.fallbackCatalog(provider)
           const commands = mergeCommands(previous.commands, message.slash_commands ?? [])
           this.catalogValue = {
@@ -855,6 +868,9 @@ export class AgentSdkGateway implements ClaudeGateway {
             terminalCommands: message.terminal_slash_commands ?? previous.terminalCommands,
           }
           return
+        }
+        if (message.subtype === 'status' && message.permissionMode) {
+          request.onPermissionMode?.(message.permissionMode)
         }
         if (message.subtype === 'compact_boundary') {
           request.onEvent({

@@ -20,7 +20,7 @@ import {
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
-import { AgentCard } from '@/components/settings/agent-card'
+import { ModeCard } from '@/components/settings/mode-card'
 import { AppCard } from '@/components/settings/app-card'
 import { ComposerCard } from '@/components/settings/composer-card'
 import { CostCard } from '@/components/settings/cost-card'
@@ -73,8 +73,7 @@ function shortcutList(): Array<[string, string]> {
     ['ctrl+x then h', 'Collapse messages'],
     ['ctrl+x then t', 'Toggle light/dark mode'],
     ['ctrl+x then y', 'Copy last reply'],
-    ['tab / shift+tab', 'Stage next agent in the message box'],
-    ['ctrl+. / ctrl+shift+.', 'Stage next agent from anywhere'],
+    ['tab', 'Stage the next Plan/Act mode'],
     ['ctrl+t', 'Stage next model variant'],
     ['shift+enter', 'New line'],
   ]
@@ -208,7 +207,7 @@ function SettingsScreen() {
         </TabsContent>
 
         <TabsContent value="preferences" className="min-w-0 space-y-4">
-          <AgentCard />
+          <ModeCard />
           {!isTouchDevice && <ComposerCard />}
           <CostCard />
         </TabsContent>

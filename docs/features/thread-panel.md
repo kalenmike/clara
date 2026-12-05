@@ -48,7 +48,7 @@ and composer; closing it returns to the live thread.
    order, else the full context, and never edits. Empty clears, malformed items
    are skipped, and a forked thread ignores plans from before the fork.
 5. **Plan requests are steering.** They send short synthetic inputs without
-   switching agent or starting work, and reach a busy thread at the next safe
+   switching mode or starting work, and reach a busy thread at the next safe
    step. The button is disabled until a later `todowrite`, five messages without
    one, or the run stops. Pending state survives a reload.
 6. **Files is read-only and directory-scoped.** The tree lists one directory per

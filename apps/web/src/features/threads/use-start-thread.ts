@@ -7,12 +7,7 @@ import type {
   ClaraThread,
   ClaraThreadActiveOutput,
 } from '@clara/api-contract'
-import {
-  readDefaultAgent,
-  readLastAgent,
-  resolveDefaultAgent,
-} from '@/features/agents/default-agent'
-import { useAgents } from '@/features/catalog/use-catalog'
+import { resolveDefaultModeRequest } from '@/features/agents/default-mode'
 import type { PromptFile } from '@/features/chat/use-chat'
 import {
   hiddenModelsFor,
@@ -41,8 +36,9 @@ export type ChatComposeState = {
 type StartThreadOptions = {
   /** A harness and model chosen in the New thread picker. */
   model?: CreateThreadInput['model']
-  /** The agent resolved for the target harness. */
-  agent?: string
+  /** A mode chosen while creating the thread. Defaults to the saved preference. */
+  mode?: 'plan' | 'act'
+  modeID?: string
   /** Unsent composer text carried into the new thread. */
   draftText?: string
   /** Unsent attachments carried into the new thread. */
@@ -108,9 +104,13 @@ async function prepareReusedDraft(
         .switchModel({ threadID: thread.id, model: options.model })
         .catch(() => undefined)
     }
-    if (options?.agent) {
+    if (options?.mode || options?.modeID) {
       await client.thread
-        .switchAgent({ threadID: thread.id, agent: options.agent })
+        .switchMode({
+          threadID: thread.id,
+          ...(options.mode ? { mode: options.mode } : {}),
+          ...(options.modeID ? { optionID: options.modeID } : {}),
+        })
         .catch(() => undefined)
     }
   }
@@ -127,19 +127,15 @@ export function useStartThread({
   spaceID,
   space,
   location,
-  agent,
 }: {
   spaceID: string | undefined
   space?: ClaraSpace
   location: ClaraProjectLocation | null | undefined
-  /** Latest thread's agent, used when no default has been chosen yet. */
-  agent?: CreateThreadInput['agent']
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { client } = useClaraConnection()
   const createThread = useCreateThread()
-  const agentsQuery = useAgents(location?.harnessID)
   const threadsQuery = useThreads(spaceID ?? null, '', Boolean(spaceID && location))
   const [starting, setStarting] = useState(false)
 
@@ -166,14 +162,13 @@ export function useStartThread({
       if (!isLocationStartable(target)) return undefined
       if (startingSpaces.has(targetSpaceID)) return undefined
 
-      const targetAgent =
-        options?.agent ??
-        resolveDefaultAgent({
-          settings: readDefaultAgent(target.harnessID),
-          lastAgent: readLastAgent(target.harnessID),
-          fallbackAgent: target.harnessID === location?.harnessID ? agent : undefined,
-          agents: target.harnessID === location?.harnessID ? agentsQuery.data : undefined,
-        })
+      const modeRequest =
+        options?.mode || options?.modeID
+          ? {
+              ...(options.mode ? { mode: options.mode } : {}),
+              ...(options.modeID ? { modeID: options.modeID } : {}),
+            }
+          : resolveDefaultModeRequest(target.harnessID)
 
       startingSpaces.add(targetSpaceID)
       setStarting(true)
@@ -208,7 +203,7 @@ export function useStartThread({
               client,
               reused.thread,
               target,
-              options,
+              { ...options, ...modeRequest },
               reused.duplicates,
               () => {
                 void queryClient.invalidateQueries({ queryKey: ['threads'] })
@@ -224,7 +219,7 @@ export function useStartThread({
         const thread = await createThread.mutateAsync({
           directory,
           harnessID: target.harnessID,
-          agent: targetAgent,
+          ...modeRequest,
           model: options?.model ?? modelForHarness(target.harnessID),
         })
         saveLastProject(targetSpaceID, target.projectID)
@@ -244,8 +239,6 @@ export function useStartThread({
       }
     },
     [
-      agent,
-      agentsQuery.data,
       client,
       createThread,
       location,

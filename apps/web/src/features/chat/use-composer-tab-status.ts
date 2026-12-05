@@ -1,5 +1,6 @@
 import type { ClaraThread } from '@clara/api-contract'
 import { usePendingPermissions } from '@/features/chat/use-permissions'
+import { threadModeOf } from '@/features/chat/thread-mode'
 import { resolveAttentionKind } from '@/features/notifications/attention'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { resolveThreadStatus, type ThreadStatusKind } from '@/features/threads/thread-status'
@@ -24,7 +25,7 @@ export function useComposerTabStatus(thread: ClaraThread | undefined): ThreadSta
   )
   const attention = resolveAttentionKind(
     thread ? signals.get(thread.id) : undefined,
-    thread?.agent,
+    threadModeOf(thread).kind,
     awaitingInput
   )
 

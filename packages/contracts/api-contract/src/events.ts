@@ -13,6 +13,7 @@ import {
   claraThreadInboxInfoSchema,
   claraThreadInboxItemSchema,
   claraThreadMetadataSchema,
+  claraThreadModeSchema,
   claraThreadRevertSchema,
   claraThreadStatusSchema,
 } from './threads.ts'
@@ -95,6 +96,13 @@ export const claraEventSchema = z
         ...threadIDShape,
         agent: z.string(),
         previous: z.string().optional(),
+      })
+    ),
+    event(
+      'thread.mode.selected',
+      passthroughObject({
+        ...threadIDShape,
+        mode: claraThreadModeSchema,
       })
     ),
     event(

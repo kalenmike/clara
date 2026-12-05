@@ -33,18 +33,17 @@ The leader expires silently after two seconds. An unknown key resets it.
 
 ## Direct keys
 
-| Key                             | Action                                              |
-| ------------------------------- | --------------------------------------------------- |
-| `Tab` / `Shift+Tab`             | Stage the next agent in the message box             |
-| `ctrl+.` / `ctrl+shift+.`       | Stage the next agent from anywhere on the chat page |
-| `ctrl+t`                        | Stage the current model's next variant              |
-| `Escape`                        | Close a menu or dialog, or cancel a part selection  |
-| `Shift+Enter`                   | New line in the composer                            |
-| `Shift+Enter` on a thread row   | Extend a selection from the anchor                  |
-| `Alt+ArrowUp` / `Alt+ArrowDown` | Move the focused Space up or down                   |
-| `Delete` / `Backspace`          | Delete selected threads after confirmation          |
+| Key                             | Action                                             |
+| ------------------------------- | -------------------------------------------------- |
+| `Tab`                           | Stage the next Plan/Act mode                       |
+| `ctrl+t`                        | Stage the current model's next variant             |
+| `Escape`                        | Close a menu or dialog, or cancel a part selection |
+| `Shift+Enter`                   | New line in the composer                           |
+| `Shift+Enter` on a thread row   | Extend a selection from the anchor                 |
+| `Alt+ArrowUp` / `Alt+ArrowDown` | Move the focused Space up or down                  |
+| `Delete` / `Backspace`          | Delete selected threads after confirmation         |
 
-Agent and variant keys stage a choice for the next send. The status bar's agent
+Mode and variant keys stage a choice for the next send. The status bar's Plan/Act
 control is the immediate switch. Escape closes an open menu or dialog, then
 cancels a part selection. It does not interrupt a run; use the stop button in
 the thread header.

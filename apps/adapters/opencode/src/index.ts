@@ -31,6 +31,7 @@ const CAPABILITIES = {
     retract: true,
     compact: true,
     agent: true,
+    mode: true,
     model: true,
     context: true,
   },

@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ClaraThread } from '@clara/api-contract'
+import { saveLastMode } from '@/features/agents/default-mode'
 import { isSnoozedThread, snoozeMetadata, unsnoozeMetadata } from '@/features/threads/thread-snooze'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -62,6 +63,8 @@ export function useActiveThreads() {
 export type CreateThreadInput = {
   title?: string
   agent?: string
+  mode?: 'plan' | 'act'
+  modeID?: string
   model?: { id: string; providerID: string; variant?: string }
   /** Routes creation to a paired harness; the hub strips it before forwarding. */
   harnessID?: string
@@ -75,11 +78,14 @@ export function useCreateThread() {
       client!.thread.create({
         title: input.title || undefined,
         agent: input.agent,
+        mode: input.mode,
+        modeID: input.modeID,
         model: input.model,
         harnessID: input.harnessID,
         location: { directory: input.directory },
       }),
     onSuccess: (thread: ClaraThread) => {
+      if (thread.mode) saveLastMode(thread.harnessID, thread.mode)
       void queryClient.invalidateQueries({ queryKey: ['threads'] })
       queryClient.setQueryData(queryKeys.thread(thread.id), thread)
     },

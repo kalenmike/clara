@@ -27,6 +27,8 @@ import type {
   ClaraThreadInterruptResponse,
   ClaraThreadMessage,
   ClaraThreadMessagesResponse,
+  ClaraThreadMode,
+  ClaraThreadModes,
   ClaraThreadRetractResult,
   ClaraThreadSignalsResponse,
   ClaraThreadsResponse,
@@ -347,6 +349,20 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           body: { agent },
           options: requestOptions,
         })
+      },
+      modes: (input, requestOptions) =>
+        request<ClaraThreadModes>(
+          'GET',
+          `/v1/threads/${encodeURIComponent(input.threadID)}/modes`,
+          { options: requestOptions }
+        ),
+      switchMode: (input, requestOptions) => {
+        const { threadID, ...body } = input
+        return request<ClaraThreadMode>(
+          'POST',
+          `/v1/threads/${encodeURIComponent(threadID)}/mode`,
+          { body, options: requestOptions }
+        )
       },
       switchModel: (input, requestOptions) => {
         const { threadID, model } = input

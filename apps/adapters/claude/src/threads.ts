@@ -10,7 +10,9 @@ import type {
   ClaraThreadMessage,
   ClaraThreadsResponse,
 } from '@clara/api-contract'
+import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
 import { AdapterError } from './errors.ts'
+import { permissionModeFor, threadModeFor } from './mode.ts'
 import type { ClaudeGateway, ClaudeSessionInfo, ClaudeSessionMessage } from './sdk.ts'
 import { ThreadStore, emptyTokens, type StoredThread } from './store.ts'
 import {
@@ -50,6 +52,8 @@ export type CreateThreadInput = {
   parentID?: string
   title?: string
   agent?: string
+  mode?: 'plan' | 'act'
+  modeID?: string
   model?: unknown
   location?: { directory?: string }
   metadata?: Record<string, unknown>
@@ -69,17 +73,24 @@ export class ThreadService {
   private readonly store: ThreadStore
   private readonly version: string
   private readonly publish: (event: ClaraEvent) => void
+  private readonly config: ClaudeConfig
 
   constructor(
     claude: ClaudeGateway,
     store: ThreadStore,
     version: string,
-    publish: (event: ClaraEvent) => void
+    publish: (event: ClaraEvent) => void,
+    config: ClaudeConfig = {}
   ) {
     this.claude = claude
     this.store = store
     this.version = version
     this.publish = publish
+    this.config = config
+  }
+
+  private modeOf(stored: StoredThread | undefined) {
+    return threadModeFor(stored?.permissionMode, this.config)
   }
 
   async list(input: ThreadListInput): Promise<ClaraThreadsResponse> {
@@ -109,7 +120,7 @@ export class ThreadService {
 
     const providerID = this.claude.provider().id
     let threads = [...byID.values()].map(({ info, stored }) =>
-      toClaraThread(info, stored, undefined, providerID)
+      toClaraThread(info, stored, undefined, providerID, this.modeOf(stored))
     )
     if (directory) {
       threads = threads.filter(
@@ -137,7 +148,13 @@ export class ThreadService {
     const record = await this.lookup(threadId, directory)
     if (!record) throw notFound(threadId)
     const usage = await this.transcriptUsage(record.info, record.stored)
-    return toClaraThread(record.info, record.stored, usage, this.claude.provider().id)
+    return toClaraThread(
+      record.info,
+      record.stored,
+      usage,
+      this.claude.provider().id,
+      this.modeOf(record.stored)
+    )
   }
 
   async create(input: CreateThreadInput): Promise<ClaraThread> {
@@ -147,12 +164,23 @@ export class ThreadService {
     const now = Date.now()
     const id = input.id && UUID.test(input.id) ? input.id : randomUUID()
     const model = modelRef(input.model) ?? defaultModelRef(this.claude)
+    const permissionMode =
+      input.mode || input.modeID
+        ? permissionModeFor(
+            {
+              ...(input.mode ? { mode: input.mode } : {}),
+              ...(input.modeID ? { optionID: input.modeID } : {}),
+            },
+            this.config
+          )
+        : undefined
     const thread: StoredThread = {
       id,
       directory: canonicalDirectory,
       canonical: canonicalDirectory,
       ...(input.title ? { title: input.title } : {}),
       ...(input.agent ? { agent: input.agent } : {}),
+      ...(permissionMode ? { permissionMode } : {}),
       ...(model ? { model } : {}),
       createdAt: now,
       updatedAt: now,
@@ -174,10 +202,17 @@ export class ThreadService {
         version: this.version,
         ...(thread.title ? { title: thread.title } : {}),
         ...(thread.agent ? { agent: thread.agent } : {}),
+        mode: this.modeOf(thread),
         ...(thread.model ? { model: thread.model } : {}),
       },
     })
-    return toClaraThread(undefined, thread, undefined, this.claude.provider().id)
+    return toClaraThread(
+      undefined,
+      thread,
+      undefined,
+      this.claude.provider().id,
+      this.modeOf(thread)
+    )
   }
 
   async update(threadId: string, input: UpdateThreadInput): Promise<void> {
@@ -257,6 +292,7 @@ export class ThreadService {
       forkedFrom: threadId,
       ...(record.stored?.title ? { title: `${record.stored.title} (fork)` } : {}),
       ...(record.stored?.agent ? { agent: record.stored.agent } : {}),
+      ...(record.stored?.permissionMode ? { permissionMode: record.stored.permissionMode } : {}),
       ...(record.stored?.model ? { model: record.stored.model } : {}),
     }
     this.store.put(stored)
@@ -271,7 +307,13 @@ export class ThreadService {
         boundary: { type: 'before', messageID: before ?? '' },
       },
     })
-    return toClaraThread(undefined, stored, undefined, this.claude.provider().id)
+    return toClaraThread(
+      undefined,
+      stored,
+      undefined,
+      this.claude.provider().id,
+      this.modeOf(stored)
+    )
   }
 
   async move(threadId: string, requestedDirectory: string): Promise<void> {
@@ -338,7 +380,12 @@ export class ThreadService {
 
   setSelection(
     threadId: string,
-    input: { directory: string; model?: ClaraModelRef; agent?: string }
+    input: {
+      directory: string
+      model?: ClaraModelRef
+      agent?: string
+      permissionMode?: ClaudePermissionMode
+    }
   ): void {
     const existing = this.store.get(threadId) ?? {
       id: threadId,
@@ -354,6 +401,7 @@ export class ThreadService {
       ...existing,
       ...(input.model ? { model: input.model } : {}),
       ...(input.agent ? { agent: input.agent } : {}),
+      ...(input.permissionMode ? { permissionMode: input.permissionMode } : {}),
       updatedAt: Date.now(),
     })
   }
@@ -512,7 +560,8 @@ function toClaraThread(
   info: ClaudeSessionInfo | undefined,
   stored: StoredThread | undefined,
   usage: { cost: number; tokens: ReturnType<typeof emptyTokens>; model?: string } | undefined,
-  providerID: string
+  providerID: string,
+  mode: ClaraThread['mode']
 ): ClaraThread {
   const directory = stored?.directory ?? info?.cwd ?? ''
   const canonicalDirectory = stored?.canonical ?? (directory ? canonical(directory) : '')
@@ -535,6 +584,7 @@ function toClaraThread(
     },
     ...(title ? { title } : {}),
     ...(stored?.agent ? { agent: stored.agent } : {}),
+    ...(mode ? { mode } : {}),
     ...(model ? { model } : {}),
     location: { directory },
   }

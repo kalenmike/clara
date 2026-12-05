@@ -1,0 +1,102 @@
+import { ClipboardCheck, History, Pencil, Sparkles } from 'lucide-react'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@clara/ui/components/card'
+import { Label } from '@clara/ui/components/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@clara/ui/components/select'
+import { useDefaultMode } from '@/features/agents/use-default-mode'
+import type { DefaultModeChoice } from '@/features/agents/default-mode'
+
+const CHOICES: Array<{
+  value: DefaultModeChoice
+  label: string
+  description: string
+  icon: typeof Sparkles
+}> = [
+  {
+    value: 'last',
+    label: 'Last used',
+    description: "Follow each harness's last used mode.",
+    icon: History,
+  },
+  {
+    value: 'plan',
+    label: 'Plan',
+    description: 'Start in Plan where the harness supports it.',
+    icon: ClipboardCheck,
+  },
+  {
+    value: 'act',
+    label: 'Act',
+    description: 'Start with write access.',
+    icon: Pencil,
+  },
+  {
+    value: 'default',
+    label: 'Default',
+    description: 'Let the adapter and harness choose.',
+    icon: Sparkles,
+  },
+]
+
+export function ModeCard() {
+  const { settings, update } = useDefaultMode()
+  const selected = CHOICES.find((choice) => choice.value === settings.choice) ?? CHOICES[0]
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <ClipboardCheck className="size-4" /> Default mode
+        </CardTitle>
+        <CardDescription>
+          Choose how a new thread starts. Existing threads keep their mode. Plan is used only where
+          the harness supports it.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="default-mode">New threads</Label>
+          <Select
+            value={settings.choice}
+            onValueChange={(value) => update(value as DefaultModeChoice)}
+          >
+            <SelectTrigger id="default-mode" className="w-full sm:w-72" aria-label="Default mode">
+              <SelectValue placeholder="Select a mode" />
+            </SelectTrigger>
+            <SelectContent>
+              {CHOICES.map((choice) => {
+                const Icon = choice.icon
+                return (
+                  <SelectItem key={choice.value} value={choice.value}>
+                    <Icon className="size-3.5 text-muted-foreground" />
+                    <span className="flex min-w-0 flex-col items-start">
+                      <span>{choice.label}</span>
+                      <span className="text-[10px] text-muted-foreground">
+                        {choice.description}
+                      </span>
+                    </span>
+                  </SelectItem>
+                )
+              })}
+            </SelectContent>
+          </Select>
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          {selected.description} “Last used” resolves per harness; when that mode is gone, the
+          thread falls back to Plan, then Act if Plan is unavailable.
+        </p>
+      </CardContent>
+    </Card>
+  )
+}

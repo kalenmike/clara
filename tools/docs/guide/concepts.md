@@ -87,13 +87,13 @@ shows only how long ago the thread changed.
   the agent's todo list, and the Terminal tab keeps each command's output folded
   until you select the command.
 
-## Plan and Build
+## Plan and Act
 
 Some agents work in two stages. A **Plan** run researches and writes a plan.
 When it finishes, Clara offers a handoff: **Start work** in the send menu
-switches to the working agent and begins, while typing a message and pressing
-Send sends an adjustment back to the planner. A message typed before you choose
-Start work becomes the first prompt for the working agent.
+switches the thread to Act and begins, while typing a message and pressing Send
+sends an adjustment back to the planner. A message typed before you choose Start
+work becomes the first prompt for the working agent.
 
 ## Automation
 

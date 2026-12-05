@@ -1,3 +1,4 @@
+import type { ClaraThreadMode } from '@clara/api-contract'
 import { Hono, type Context } from 'hono'
 import {
   booleanQuery,
@@ -33,6 +34,13 @@ import type {
 } from '@opencode/client'
 import { AdapterError } from './errors.ts'
 import { loadGitLog } from './git.ts'
+import {
+  agentForMode,
+  modeOptionsFor,
+  planAvailableFor,
+  threadModeFor,
+  type ModeAgent,
+} from './mode.ts'
 import { OpenCodeGateway, toAdapterError } from './opencode.ts'
 import { retractMessage } from './retract.ts'
 
@@ -48,6 +56,26 @@ const KEEPALIVE_MS = 15_000
 export function createAdapterApp(context: AdapterContext): Hono {
   const app = new Hono()
   const client = context.opencode
+  const agentCache = new Map<string, { at: number; agents: ModeAgent[] }>()
+
+  /** The mode catalog changes rarely; cache it per directory for a short time. */
+  const agentsFor = async (directory?: string, signal?: AbortSignal): Promise<ModeAgent[]> => {
+    const key = directory ?? ''
+    const cached = agentCache.get(key)
+    if (cached && Date.now() - cached.at < 30_000) return cached.agents
+    try {
+      const output = await client.client.agent.list(
+        directory ? { location: { directory } } : {},
+        signal ? { signal } : undefined
+      )
+      const agents = Array.isArray(output.data) ? (output.data as ModeAgent[]) : []
+      agentCache.set(key, { at: Date.now(), agents })
+      return agents
+    } catch {
+      // A thread still works without the catalog; treat Plan as unavailable.
+      return []
+    }
+  }
 
   app.get('/harness/v1/info', (c) =>
     c.json({
@@ -206,17 +234,36 @@ export function createAdapterApp(context: AdapterContext): Hono {
   app.get('/harness/v1/threads', async (c) => {
     const input = threadListInput(c)
     const page = await run(c, () => client.client.session.list(input, { signal: c.req.raw.signal }))
-    return c.json({ ...page, data: page.data.map(toHarnessThread) })
+    const agents = await agentsFor(input.directory, c.req.raw.signal)
+    const planAvailable = planAvailableFor(agents)
+    return c.json({
+      ...page,
+      data: page.data.map((thread) =>
+        toHarnessThread(thread, threadModeFor(thread.agent, planAvailable, agents))
+      ),
+    })
   })
   app.post('/harness/v1/threads', async (c) => {
-    const body = await jsonBody<SessionCreateInput>(c)
-    const input = await withDefaultModel(client, body, c.req.raw.signal)
+    const body = await jsonBody<SessionCreateInput & { mode?: 'plan' | 'act'; modeID?: string }>(c)
+    const { mode, modeID, ...rest } = body
+    const directory = body.location?.directory
+    const agents = await agentsFor(directory, c.req.raw.signal)
+    const planAvailable = planAvailableFor(agents)
+    const requestedAgent = agentForMode(
+      { ...(mode ? { mode } : {}), ...(modeID ? { optionID: modeID } : {}) },
+      agents
+    )
+    const input = await withDefaultModel(
+      client,
+      requestedAgent ? { ...rest, agent: requestedAgent } : rest,
+      c.req.raw.signal
+    )
     const thread = await run(c, () =>
       client.client.session.create(input, {
         signal: c.req.raw.signal,
       })
     )
-    return c.json(toHarnessThread(thread))
+    return c.json(toHarnessThread(thread, threadModeFor(thread.agent, planAvailable, agents)))
   })
   app.get('/harness/v1/threads/active', async (c) =>
     c.json(await run(c, () => client.client.session.active({ signal: c.req.raw.signal })))
@@ -228,7 +275,10 @@ export function createAdapterApp(context: AdapterContext): Hono {
         { signal: c.req.raw.signal }
       )
     )
-    return c.json(toHarnessThread(thread))
+    const agents = await agentsFor(thread.location?.directory, c.req.raw.signal)
+    return c.json(
+      toHarnessThread(thread, threadModeFor(thread.agent, planAvailableFor(agents), agents))
+    )
   })
   app.patch('/harness/v1/threads/:threadID', async (c) => {
     const body = await jsonBody<Omit<SessionUpdateInput, 'sessionID'>>(c)
@@ -252,13 +302,15 @@ export function createAdapterApp(context: AdapterContext): Hono {
 
   app.post('/harness/v1/threads/:threadID/fork', async (c) => {
     const body = await jsonBody<Omit<SessionForkInput, 'sessionID'>>(c)
-    return c.json(
-      await run(c, () =>
-        client.client.session.fork(
-          { sessionID: c.req.param('threadID'), ...body },
-          { signal: c.req.raw.signal }
-        )
+    const thread = await run(c, () =>
+      client.client.session.fork(
+        { sessionID: c.req.param('threadID'), ...body },
+        { signal: c.req.raw.signal }
       )
+    )
+    const agents = await agentsFor(thread.location?.directory, c.req.raw.signal)
+    return c.json(
+      toHarnessThread(thread, threadModeFor(thread.agent, planAvailableFor(agents), agents))
     )
   })
 
@@ -378,6 +430,43 @@ export function createAdapterApp(context: AdapterContext): Hono {
       )
     )
     return c.body(null, 204)
+  })
+
+  app.get('/harness/v1/threads/:threadID/modes', async (c) => {
+    const thread = await run(c, () =>
+      client.client.session.get(
+        { sessionID: c.req.param('threadID') },
+        { signal: c.req.raw.signal }
+      )
+    )
+    const agents = await agentsFor(thread.location?.directory, c.req.raw.signal)
+    return c.json({
+      current: threadModeFor(thread.agent, planAvailableFor(agents), agents),
+      groupLabel: 'Agent',
+      options: modeOptionsFor(agents),
+    })
+  })
+
+  app.post('/harness/v1/threads/:threadID/mode', async (c) => {
+    const body = await jsonBody<{ mode?: 'plan' | 'act'; optionID?: string }>(c)
+    const thread = await run(c, () =>
+      client.client.session.get(
+        { sessionID: c.req.param('threadID') },
+        { signal: c.req.raw.signal }
+      )
+    )
+    const agents = await agentsFor(thread.location?.directory, c.req.raw.signal)
+    const agent = agentForMode(body, agents)
+    if (!agent) {
+      throw new AdapterError(400, 'invalid_request', 'A mode or option is required')
+    }
+    await run(c, () =>
+      client.client.session.switchAgent(
+        { sessionID: c.req.param('threadID'), agent },
+        { signal: c.req.raw.signal }
+      )
+    )
+    return c.json(threadModeFor(agent, planAvailableFor(agents), agents))
   })
 
   app.post('/harness/v1/threads/:threadID/model', async (c) => {
@@ -542,7 +631,21 @@ export function createAdapterApp(context: AdapterContext): Hono {
     )
   )
 
-  app.get('/harness/v1/events', (c) => eventStream(client, c.req.raw.signal))
+  app.get('/harness/v1/events', (c) =>
+    eventStream(client, c.req.raw.signal, async (event) => {
+      if (event.type !== 'session.agent.selected' && event.type !== 'session.created') {
+        return undefined
+      }
+      const agent = (event.data as { agent?: unknown } | undefined)?.agent
+      if (typeof agent !== 'string') return undefined
+      try {
+        const agents = await agentsFor(event.location?.directory)
+        return threadModeFor(agent, planAvailableFor(agents), agents)
+      } catch {
+        return undefined
+      }
+    })
+  )
 
   app.onError((error, c) => {
     if (error instanceof AdapterError) {
@@ -579,7 +682,11 @@ async function run<T>(_c: Context, operation: () => Promise<T>): Promise<T> {
   }
 }
 
-function eventStream(gateway: OpenCodeGateway, requestSignal: AbortSignal): Response {
+function eventStream(
+  gateway: OpenCodeGateway,
+  requestSignal: AbortSignal,
+  resolveMode?: (event: HarnessEventShape) => Promise<ClaraThreadMode | undefined>
+): Response {
   const encoder = new TextEncoder()
   const controller = new AbortController()
   let closed = false
@@ -613,7 +720,22 @@ function eventStream(gateway: OpenCodeGateway, requestSignal: AbortSignal): Resp
           signal: controller.signal,
           onActivity: comment,
         })) {
-          send(`data: ${JSON.stringify(toHarnessEvent(event))}\n\n`)
+          const mode = await resolveMode?.(event)
+          const mapped = toHarnessEvent(event, mode)
+          send(`data: ${JSON.stringify(mapped)}\n\n`)
+          const threadID =
+            mapped.data && typeof mapped.data === 'object'
+              ? (mapped.data as { threadID?: unknown }).threadID
+              : undefined
+          if (mode && mapped.type === 'thread.agent.selected' && typeof threadID === 'string') {
+            send(
+              `data: ${JSON.stringify({
+                type: 'thread.mode.selected',
+                created: Date.now(),
+                data: { threadID, mode },
+              })}\n\n`
+            )
+          }
         }
         if (!closed) target.close()
       } catch (cause) {
@@ -806,10 +928,11 @@ type HarnessThreadShape = {
   location?: { directory: string }
 }
 
-function toHarnessThread<T extends HarnessThreadShape>(thread: T) {
+function toHarnessThread<T extends HarnessThreadShape>(thread: T, mode?: ClaraThreadMode) {
   const { projectID, location, ...rest } = thread
   return {
     ...rest,
+    ...(mode ? { mode } : {}),
     ...(projectID ? { harnessProjectID: projectID } : {}),
     ...(location ? { location: { directory: location.directory } } : {}),
   }
@@ -828,11 +951,12 @@ function toHarnessLocation<T extends { directory: string; project: unknown }>(lo
 }
 
 type HarnessEventShape = {
+  type?: string
   location?: { directory: string }
   data?: Record<string, unknown>
 }
 
-function toHarnessEvent<T extends HarnessEventShape>(event: T) {
+function toHarnessEvent<T extends HarnessEventShape>(event: T, mode?: ClaraThreadMode) {
   const next: Record<string, unknown> = { ...event }
   if (typeof next.type === 'string' && next.type.startsWith('session.')) {
     next.type = `thread.${next.type.slice('session.'.length)}`
@@ -844,6 +968,7 @@ function toHarnessEvent<T extends HarnessEventShape>(event: T) {
     const location = rest.location as { directory?: string } | undefined
     next.data = {
       ...rest,
+      ...(mode ? { mode } : {}),
       ...(typeof sessionID === 'string' ? { threadID: sessionID } : {}),
       ...(typeof projectID === 'string' ? { harnessProjectID: projectID } : {}),
       ...(form && typeof form === 'object' && !Array.isArray(form)

@@ -61,7 +61,8 @@ function threads(config: Harness): ThreadService {
         gatewayInstance,
         new ThreadStore(join(claudePaths().dataDir, 'catalog.json')),
         ADAPTER_VERSION,
-        (event) => events().publish(event)
+        (event) => events().publish(event),
+        config.claude
       ),
     }
   }
