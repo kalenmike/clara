@@ -8,13 +8,12 @@ afterEach(cleanup)
 const live: ConnectionView = { status: 'connected', stream: 'live', relay: false }
 
 describe('Header', () => {
-  it('renders the mark, name, version, connection, thread state, and notice', () => {
+  it('renders the mark, name, version, transport, live signal, and notice', () => {
     const { lastFrame } = render(
       <Header
         version="1.2.3"
         width={80}
         connection={live}
-        threadStatus="review"
         notice={{ tone: 'error', text: 'Connection failed' }}
       />
     )
@@ -22,40 +21,59 @@ describe('Header', () => {
 
     expect(frame).toContain('Clara')
     expect(frame).toContain('1.2.3')
+    expect(frame).toContain('local')
     expect(frame).toContain('live')
-    expect(frame).toContain('Thread Complete')
     expect(frame).toContain('Connection failed')
     expect(frame).toMatch(/[▀▄█]/)
   })
 
-  it('uses the shared web wording for attention states', () => {
-    const question = render(
-      <Header version="1.2.3" width={80} connection={live} threadStatus="question" />
+  it('keeps the live signal on the second row and the transport on the first', () => {
+    const { lastFrame } = render(
+      <Header version="1.2.3" width={80} connection={{ ...live, relay: true }} />
     )
-    expect(question.lastFrame() ?? '').toContain('Needs Input')
-    question.unmount()
+    const lines = (lastFrame() ?? '').split('\n')
+    const top = lines.find((line) => line.includes('Clara')) ?? ''
+    const signal = lines.find((line) => line.includes('● live')) ?? ''
 
-    const plan = render(<Header version="1.2.3" width={80} connection={live} threadStatus="plan" />)
-    expect(plan.lastFrame() ?? '').toContain('Ready for Review')
+    expect(top).toContain('relay')
+    expect(top).not.toContain('● live')
+    expect(signal).toContain('● live')
   })
 
-  it('drops the mark on a narrow terminal and uses two rows', () => {
+  it('keeps a non-live stream state beside the transport', () => {
     const { lastFrame } = render(
       <Header
         version="1.2.3"
-        width={30}
-        connection={{ ...live, stream: 'offline' }}
-        threadStatus="active"
+        width={80}
+        connection={{ ...live, stream: 'reconnecting', relay: true }}
       />
     )
+    const top = (lastFrame() ?? '').split('\n').find((line) => line.includes('Clara')) ?? ''
+
+    expect(top).toContain('● reconnecting · relay')
+  })
+
+  it('drops the mark on a narrow terminal and uses two rows', () => {
+    const { lastFrame } = render(<Header version="1.2.3" width={30} connection={live} />)
     const frame = lastFrame() ?? ''
 
     expect(frame).toContain('Clara')
     expect(frame).toContain('1.2.3')
-    expect(frame).toContain('offline')
-    expect(frame).toContain('Running')
+    expect(frame).toContain('live')
+    expect(frame).toContain('local')
     expect(frame).not.toMatch(/[▀▄█]/)
     expect(frame.trimEnd().split('\n')).toHaveLength(2)
+  })
+
+  it('fits a non-live state into a narrow terminal', () => {
+    const { lastFrame } = render(
+      <Header version="1.2.3" width={30} connection={{ ...live, stream: 'offline' }} />
+    )
+    const frame = lastFrame() ?? ''
+
+    expect(frame).toContain('offline')
+    expect(frame).toContain('local')
+    expect(frame).not.toMatch(/[▀▄█]/)
   })
 
   it('uses the reduced mark between 40 and 60 columns', () => {
