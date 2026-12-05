@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { DEFAULT_REGISTRY_URL } from '@clara/registry'
 import {
   applyRelayCredentials,
   loadConfig,
@@ -33,6 +34,7 @@ const ENV_KEYS = [
   'CLARA_PAIRING_BASE_URL',
   'CLARA_WEB_PORT',
   'CLARA_REGISTRY_CACHE_DIR',
+  'CLARA_REGISTRY_URL',
   'XDG_CONFIG_HOME',
   'XDG_DATA_HOME',
   'XDG_STATE_HOME',
@@ -90,7 +92,7 @@ describe('loadConfig sources', () => {
     expect(config.registries).toMatchObject([
       {
         id: 'official',
-        url: 'https://registry.clara.kalenmichael.com/v1',
+        url: DEFAULT_REGISTRY_URL,
         priority: 100,
         trusted: true,
         enabled: true,

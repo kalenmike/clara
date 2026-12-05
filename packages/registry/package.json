@@ -6,6 +6,7 @@
   "description": "Clara registry config, signed document schemas, source client, and resolver.",
   "exports": {
     ".": "./src/index.ts",
+    "./defaults": "./src/defaults.ts",
     "./config": "./src/config.ts",
     "./schema": "./src/schema.ts",
     "./client": "./src/client.ts",

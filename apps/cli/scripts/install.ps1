@@ -1,6 +1,6 @@
 # Clara installer for Windows.
 #
-#   irm https://registry.clara.kalenmichael.com/v1/install.ps1 | iex
+#   irm __CLARA_REGISTRY_URL__/install.ps1 | iex
 #
 # Reads the signed installer projection from core/install.json, verifies it when
 # an Ed25519-capable openssl is available, checks the archive checksum, and
@@ -13,7 +13,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$BaseUrl = if ($env:CLARA_RELEASE_BASE_URL) { $env:CLARA_RELEASE_BASE_URL } elseif ($env:CLARA_REGISTRY_BASE_URL) { $env:CLARA_REGISTRY_BASE_URL } else { '__CLARA_REGISTRY_BASE_URL__' }
+$BaseUrl = if ($env:CLARA_REGISTRY_URL) { $env:CLARA_REGISTRY_URL } else { '__CLARA_REGISTRY_URL__' }
 $BaseUrl = $BaseUrl.TrimEnd('/')
 $PublicKey = '__CLARA_RELEASE_PUBLIC_KEY__'
 $BinDir = if ($env:CLARA_BIN_DIR) { $env:CLARA_BIN_DIR } else { Join-Path $env:LOCALAPPDATA 'Clara\bin' }

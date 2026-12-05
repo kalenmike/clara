@@ -9,6 +9,7 @@ import {
   OFFICIAL_SOURCE_ID,
   readRegistryConfig,
   registrySources,
+  withOfficialRegistryOverride,
   type RegistryConfig,
   type RegistrySource,
 } from './config.ts'
@@ -166,11 +167,14 @@ export class RegistrySet {
   private loadPromise?: Promise<void>
 
   constructor(options: RegistrySetOptions = {}) {
-    const config =
+    const loadedConfig =
       options.config ??
       (options.sources
         ? undefined
         : readRegistryConfig({ path: options.configPath, env: options.env }))
+    const config = loadedConfig
+      ? withOfficialRegistryOverride(loadedConfig, options.env)
+      : undefined
     this.sources = options.sources ?? (config ? registrySources(config) : [])
     this.now = options.now ?? Date.now
     this.target = options.target

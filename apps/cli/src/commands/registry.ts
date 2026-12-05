@@ -4,6 +4,7 @@ import {
   normalizeRegistryBaseUrl,
   registryConfigPath,
   registrySources,
+  withOfficialRegistryOverride,
   type RegistrySource,
   type RegistrySourceHealth,
 } from '@clara/registry'
@@ -150,7 +151,7 @@ async function addRegistry(args: readonly string[]): Promise<number> {
 async function listRegistries(args: readonly string[]): Promise<number> {
   const parsed = parseFlags(args)
   if (parsed.positionals.length > 0) throw new Error('usage: clara registry list [--json]')
-  const config = readCliRegistryConfig()
+  const config = withOfficialRegistryOverride(readCliRegistryConfig())
   const set = createRegistrySet({ config: withOfficialPublicKey(config) })
   const health = new Map((await set.status()).map((entry) => [entry.source, entry]))
   const rows: SourceStatus[] = registrySources(config).map((source) => {
@@ -201,7 +202,7 @@ async function listRegistries(args: readonly string[]): Promise<number> {
 
 async function checkRegistries(args: readonly string[]): Promise<number> {
   const parsed = parseFlags(args)
-  const config = readCliRegistryConfig()
+  const config = withOfficialRegistryOverride(readCliRegistryConfig())
   const requested = parsed.positionals
   for (const id of requested) {
     if (!config.registries[id]) throw new Error(`registry source "${id}" is not configured`)
