@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Build the Linux desktop bundles in Docker and extract them to dist/desktop.
 //
-//   pnpm desktop:build:docker
-//   pnpm desktop:build:docker --bundles deb --platform linux/amd64
+//   pnpm task desktop docker
+//   pnpm task desktop docker --bundles deb --platform linux/amd64
 //
 // A Linux container can only build Linux bundles. macOS and Windows
 // installers must be built on those hosts.
@@ -20,7 +20,7 @@ const validBundles = new Set(['deb', 'rpm', 'appimage'])
 
 const help = `Build the Clara desktop bundles for Linux in Docker.
 
-Usage: pnpm desktop:build:docker [options]
+Usage: pnpm task desktop docker [options]
 
 Options:
   --bundles <list>      Comma-separated Linux bundles (default: ${defaultBundles})
