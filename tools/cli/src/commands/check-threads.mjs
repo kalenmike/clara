@@ -99,6 +99,16 @@ const ALLOWLIST = [
     reason: 'legacy migration SQL and fixtures keep old names to copy rows forward',
   },
   {
+    id: 'legacy-fork-session-id',
+    files: [
+      'apps/hub/server/src/harness/payload-compat.ts',
+      'apps/hub/server/test/adapter-payload-compat.test.ts',
+      'apps/hub/server/test/threads-monitor.test.ts',
+    ],
+    rules: ['sessionID'],
+    reason: 'protocol shims and fixtures read a legacy fork.sessionID before renaming it',
+  },
+  {
     id: 'browser-session-storage',
     line: /sessionStorage/,
     rules: ['bareSession'],
