@@ -108,6 +108,9 @@ From a checkout, build and serve a local source with `pnpm build:adapters` and
 `pnpm build:registry`, `pnpm check:registry`, and `pnpm task deploy registry`,
 which reruns the build and check before it deploys.
 
+Run `pnpm task release status` to compare published artifacts with `origin/main`
+and check the registry; `--json`, `--check`, and `--offline` adjust the report.
+
 Release a channel with `pnpm task release <channel> <major|minor|patch>` or
 `--version <semver>`. `adapters` bumps only the selected kinds, and
 `pnpm task release all <level>` bumps every channel. Add `--registry` to
