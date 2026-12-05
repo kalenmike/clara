@@ -1,10 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import {
+  claraSurfaceLabel,
   claraVersionLabel,
   compareVersions,
   isAdapterUpdateAvailable,
   isDevelopmentVersion,
 } from '../src/version.ts'
+
+describe('claraSurfaceLabel', () => {
+  it('names every surface', () => {
+    expect(claraSurfaceLabel('web')).toBe('Clara Web')
+    expect(claraSurfaceLabel('pwa')).toBe('Clara PWA')
+    expect(claraSurfaceLabel('desktop')).toBe('Clara Desktop')
+    expect(claraSurfaceLabel('hub')).toBe('Clara Hub')
+    expect(claraSurfaceLabel('lab')).toBe('Clara Lab')
+  })
+})
 
 describe('claraVersionLabel', () => {
   it('names each surface and keeps the version intact', () => {
