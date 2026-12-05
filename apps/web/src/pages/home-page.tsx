@@ -9,7 +9,6 @@ import { resolveActiveSpace } from '@/features/spaces/active-space'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
 import { resolveSpaceLocationTarget } from '@/features/projects/project-locations'
-import { useThreads } from '@/features/threads/use-threads'
 import { useStartThread } from '@/features/threads/use-start-thread'
 import { settingsSpacePath } from '@/lib/routes'
 import { readLastLocation, readLastProject, readLastSpace } from '@/lib/storage'
@@ -36,13 +35,10 @@ export function HomePage() {
     [lastLocationID, lastProjectID, space]
   )
   const location = target.location
-  const threadsQuery = useThreads(space?.id ?? null, '', Boolean(space?.projects.length))
-  const latest = threadsQuery.data?.data[0]
   const { startThread, pending } = useStartThread({
     spaceID: space?.id,
     space: space ?? undefined,
     location,
-    agent: latest?.agent,
   })
 
   if (status !== 'connected' || spacesQuery.isLoading || archivedSpacesQuery.isLoading) {

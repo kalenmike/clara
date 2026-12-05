@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { ClaraThread } from '@clara/api-contract'
 import type { ThreadMailboxSignals } from '@clara/shared-types'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
+import { threadModeOf } from '@/features/chat/thread-mode'
 import { resolveAttentionKind } from '@/features/notifications/attention'
 import { resolveThreadStatus } from '@/features/threads/thread-status'
 import { isThreadUnread } from '@/features/threads/thread-unread'
@@ -26,7 +27,7 @@ export function SubagentRow({
   /** Called for a plain left click before the route change, to dismiss a host. */
   onNavigate?: () => void
 }) {
-  const attention = resolveAttentionKind(signals, thread.agent, false)
+  const attention = resolveAttentionKind(signals, threadModeOf(thread).kind, false)
   const status = resolveThreadStatus({ active, attention })
   const unread = isThreadUnread(thread)
   const title = thread.title || thread.agent || 'Sub-agent'

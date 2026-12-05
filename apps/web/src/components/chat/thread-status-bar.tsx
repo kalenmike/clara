@@ -10,8 +10,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@clara/ui/components/dialog'
-import { AgentQuickSwitch } from '@/components/chat/agent-quick-switch'
+import { ModeQuickSwitch } from '@/components/chat/mode-quick-switch'
 import { RunningSubagentsDialog } from '@/components/chat/running-subagents-dialog'
+import { threadModeOf } from '@/features/chat/thread-mode'
 import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
 import { useInterruptThread } from '@/features/chat/use-chat'
 import { formatThinkingSummary, type UsageSummary } from '@/features/chat/usage-summary'
@@ -30,21 +31,18 @@ import { cn } from '@clara/ui/lib/utils'
  */
 export function ThreadStatusBar({
   thread,
-  harnessID,
   active,
   summary,
   onStopped,
-  onAgentSwitched,
+  onModeChanged,
 }: {
   thread: ClaraThread
-  /** The thread's harness, so the quick switch lists its agents. */
-  harnessID?: string
   active: boolean
   summary?: UsageSummary
   /** Called after the stop request is accepted, to offer the last prompt for editing. */
   onStopped?: () => void
-  /** Called after an immediate agent switch so the composer can drop its staged choice. */
-  onAgentSwitched?: (agentID: string) => void
+  /** Called after an immediate mode switch so the composer can drop its staged choice. */
+  onModeChanged?: () => void
 }) {
   const status = useComposerTabStatus(thread)
   const interrupt = useInterruptThread(thread.id)
@@ -52,7 +50,7 @@ export function ThreadStatusBar({
   const runningSubagents = useRunningSubagentThreads(thread)
   const [confirmStop, setConfirmStop] = useState(false)
   const [subagentsOpen, setSubagentsOpen] = useState(false)
-  const agent = thread.agent?.trim() || 'build'
+  const mode = threadModeOf(thread)
   const waiting = status === 'question'
   const subagentsRunning = runningSubagents.length > 0
   const subagentsWaiting = !waiting && !active && subagentsRunning
@@ -71,13 +69,13 @@ export function ThreadStatusBar({
   return (
     <>
       <footer
-        aria-label={`Agent ${agent}: ${state}`}
+        aria-label={`Mode ${mode.label}: ${state}`}
         className={cn(
           'flex shrink-0 items-center gap-1.5 overflow-x-auto border-b bg-background px-3 pt-1.5 pb-1.5 text-[10px] whitespace-nowrap text-muted-foreground [scrollbar-width:none] md:text-xs [&::-webkit-scrollbar]:hidden',
           waiting && ATTENTION_TONE.question.label
         )}
       >
-        <AgentQuickSwitch thread={thread} harnessID={harnessID} onSwitched={onAgentSwitched} />
+        <ModeQuickSwitch thread={thread} onChanged={onModeChanged} />
         <span aria-hidden="true" className="text-muted-foreground/60">
           ·
         </span>

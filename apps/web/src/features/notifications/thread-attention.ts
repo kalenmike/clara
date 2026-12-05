@@ -7,6 +7,7 @@ import { isArchivedThread } from '@/features/threads/thread-archive'
 import { getThreadInfo } from '@/features/threads/thread-cache'
 import { loadThreadMailboxSignals } from '@/features/threads/thread-mailbox-signals'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
+import { threadModeOf } from '@/features/chat/thread-mode'
 import { resolveAttentionKind, type AttentionKind } from './attention'
 
 export type ThreadAttention = {
@@ -27,7 +28,7 @@ export async function loadThreadAttention(
   if (isArchivedThread(thread) || isSnoozedThread(thread)) return null
 
   const signals = await loadThreadMailboxSignals(client, threadID, thread.time.updated)
-  const kind = resolveAttentionKind(signals ?? undefined, thread.agent, false)
+  const kind = resolveAttentionKind(signals ?? undefined, threadModeOf(thread).kind, false)
   return kind ? { kind, thread } : null
 }
 

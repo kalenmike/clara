@@ -34,7 +34,7 @@ import {
   type ComposerDraft,
   type ComposerTab,
 } from '@/features/chat/composer-tabs'
-import type { ComposerStaging, StagedVariant } from '@/features/chat/composer-staging'
+import type { ComposerStaging, StagedMode, StagedVariant } from '@/features/chat/composer-staging'
 import type { PromptFile } from '@/features/chat/use-chat'
 import { readComposerTabsRaw, readDraft, saveComposerTabsRaw } from '@/lib/storage'
 
@@ -84,6 +84,7 @@ type ComposerContextValue = {
   draftFor: (threadID: string) => ComposerDraft | undefined
   stagedFor: (threadID: string) => ComposerStaging
   setStagedAgent: (threadID: string, agent: string | undefined) => void
+  setStagedMode: (threadID: string, mode: StagedMode | undefined) => void
   setStagedVariant: (threadID: string, variant: StagedVariant | undefined) => void
   clearStaged: (threadID: string) => void
   handoff: ComposerHandoff | null
@@ -164,12 +165,31 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
         const next = { ...current }
         const rest = { ...existing }
         delete rest.agent
-        if (rest.variant) next[threadID] = rest
+        if (rest.mode || rest.variant) next[threadID] = rest
         else delete next[threadID]
         return next
       }
       if (existing?.agent === agent) return current
       return { ...current, [threadID]: { ...existing, agent } }
+    })
+  }, [])
+
+  const setStagedMode = useCallback((threadID: string, mode: StagedMode | undefined) => {
+    setStaging((current) => {
+      const existing = current[threadID]
+      if (!mode || (!mode.mode && !mode.optionID)) {
+        if (!existing?.mode) return current
+        const next = { ...current }
+        const rest = { ...existing }
+        delete rest.mode
+        if (rest.agent || rest.variant) next[threadID] = rest
+        else delete next[threadID]
+        return next
+      }
+      if (existing?.mode?.mode === mode.mode && existing?.mode?.optionID === mode.optionID) {
+        return current
+      }
+      return { ...current, [threadID]: { ...existing, mode } }
     })
   }, [])
 
@@ -181,7 +201,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
         const next = { ...current }
         const rest = { ...existing }
         delete rest.variant
-        if (rest.agent) next[threadID] = rest
+        if (rest.agent || rest.mode) next[threadID] = rest
         else delete next[threadID]
         return next
       }
@@ -384,6 +404,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       draftFor,
       stagedFor,
       setStagedAgent,
+      setStagedMode,
       setStagedVariant,
       clearStaged,
       handoff,
@@ -433,6 +454,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       setDraft,
       setEditFiles,
       setStagedAgent,
+      setStagedMode,
       setStagedVariant,
       stagedFor,
       tabs,

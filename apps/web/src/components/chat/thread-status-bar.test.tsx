@@ -10,16 +10,7 @@ vi.mock('@/features/chat/use-composer-tab-status', () => ({
 }))
 vi.mock('@/features/chat/use-chat', () => ({
   useInterruptThread: () => ({ mutate: vi.fn(), isPending: false }),
-  useSwitchAgent: () => ({ mutate: vi.fn(), isPending: false }),
-}))
-vi.mock('@/features/catalog/use-catalog', () => ({
-  useAgents: () => ({
-    data: [],
-    isPending: false,
-    isError: false,
-    isFetching: false,
-    refetch: vi.fn(),
-  }),
+  useSwitchMode: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 vi.mock('@/features/threads/use-subagent-threads', () => ({
   useRunningSubagentThreads: vi.fn(() => []),
@@ -45,7 +36,7 @@ describe('ThreadStatusBar', () => {
     const html = render(false)
 
     expect(html).toContain('Idle')
-    expect(html).toContain('Active agent: build. Switch agent')
+    expect(html).toContain('Thread mode: Act')
     expect(html).not.toContain('Stop run')
     expect(html).not.toContain('Stop all sub-agents')
   })

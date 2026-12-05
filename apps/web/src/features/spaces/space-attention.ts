@@ -1,5 +1,6 @@
 import type { ClaraThread } from '@clara/api-contract'
 import type { ThreadMailboxSignals } from '@clara/shared-types'
+import { threadModeOf } from '@/features/chat/thread-mode'
 import { resolveAttentionKind, type AttentionKind } from '@/features/notifications/attention'
 import { isSubagentThread } from '@/features/threads/thread-subagents'
 import { isThreadUnread } from '@/features/threads/thread-unread'
@@ -77,7 +78,7 @@ export function summarizeSpaceAttention(input: {
 
     const kind = resolveAttentionKind(
       input.signals.get(thread.id),
-      thread.agent,
+      threadModeOf(thread).kind,
       input.awaitingInput.has(thread.id)
     )
     if (!kind) continue

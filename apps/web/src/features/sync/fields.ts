@@ -1,11 +1,11 @@
 import {
-  AGENT_DEFAULT_KEY,
-  LAST_AGENT_KEY,
-  readDefaultAgentState,
-  readLastAgentState,
-  saveDefaultAgentState,
-  saveLastAgentState,
-} from '@/features/agents/default-agent'
+  DEFAULT_MODE_KEY,
+  LAST_MODE_KEY,
+  readDefaultModeState,
+  readLastModeStateValue,
+  saveDefaultModeState,
+  saveLastModeStateValue,
+} from '@/features/agents/default-mode'
 import { VERBOSITY_KEY, isVerbosityValue, saveVerbosity } from '@/features/chat/verbosity'
 import { ATTENTION_KINDS } from '@/features/notifications/attention'
 import {
@@ -122,26 +122,24 @@ function userProfileField(): SyncField {
   }
 }
 
-function defaultAgentField(): SyncField {
+function defaultModeField(): SyncField {
   return {
-    key: AGENT_DEFAULT_KEY,
+    key: DEFAULT_MODE_KEY,
     read: () => {
-      const raw = readRaw(AGENT_DEFAULT_KEY)
+      const raw = readRaw(DEFAULT_MODE_KEY)
       if (!raw) return null
       try {
         if (!isRecord(JSON.parse(raw))) return null
       } catch {
         return null
       }
-      return JSON.stringify(readDefaultAgentState())
+      return JSON.stringify(readDefaultModeState())
     },
     apply: (value) => {
       try {
         const parsed: unknown = JSON.parse(value)
-        if (!isRecord(parsed) || parsed.version !== 2 || !isRecord(parsed.harnesses)) {
-          return false
-        }
-        saveDefaultAgentState(parsed)
+        if (!isRecord(parsed) || parsed.version !== 1) return false
+        saveDefaultModeState(parsed)
         return true
       } catch {
         return false
@@ -150,26 +148,26 @@ function defaultAgentField(): SyncField {
   }
 }
 
-function lastAgentField(): SyncField {
+function lastModeField(): SyncField {
   return {
-    key: LAST_AGENT_KEY,
+    key: LAST_MODE_KEY,
     read: () => {
-      const raw = readRaw(LAST_AGENT_KEY)
+      const raw = readRaw(LAST_MODE_KEY)
       if (!raw) return null
       try {
         if (!isRecord(JSON.parse(raw))) return null
       } catch {
         return null
       }
-      return JSON.stringify(readLastAgentState())
+      return JSON.stringify(readLastModeStateValue())
     },
     apply: (value) => {
       try {
         const parsed: unknown = JSON.parse(value)
-        if (!isRecord(parsed) || parsed.version !== 2 || !isRecord(parsed.harnesses)) {
+        if (!isRecord(parsed) || parsed.version !== 1 || !isRecord(parsed.harnesses)) {
           return false
         }
-        saveLastAgentState(parsed)
+        saveLastModeStateValue(parsed)
         return true
       } catch {
         return false
@@ -391,7 +389,7 @@ function orchestratorModeField(): SyncField {
 export function buildSyncFields(overrides: SyncFieldOverrides = {}): SyncFieldGroups {
   return {
     theme: [themeModeField(overrides), customThemesField(), colorThemeField(), userProfileField()],
-    preferences: [defaultAgentField(), lastAgentField(), costDisplayField(), verbosityField()],
+    preferences: [defaultModeField(), lastModeField(), costDisplayField(), verbosityField()],
     models: [hiddenModelsField()],
     notifications: [notificationsField()],
     project: [lastProjectField(), showEmptyProjectsField(), showArchivedProjectsField()],

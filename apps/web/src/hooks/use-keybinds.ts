@@ -13,7 +13,7 @@ type KeybindActions = {
   onCopyReply?: () => void
   onOpenModels?: () => void
   onOpenAgents?: () => void
-  onCycleAgent?: (direction: 1 | -1) => void
+  onCycleMode?: () => void
   onCycleVariant?: () => void
   onToggleTheme?: () => void
 }
@@ -48,14 +48,6 @@ export function useKeybinds(actions: KeybindActions) {
         timer = window.setTimeout(() => {
           leader = false
         }, LEADER_TIMEOUT)
-        return
-      }
-
-      if ((event.ctrlKey || event.metaKey) && event.code === 'Period') {
-        leader = false
-        window.clearTimeout(timer)
-        event.preventDefault()
-        current.onCycleAgent?.(event.shiftKey ? -1 : 1)
         return
       }
 
@@ -124,7 +116,7 @@ export function useKeybinds(actions: KeybindActions) {
 
       if (event.key === 'Tab' && document.activeElement === document.body) {
         event.preventDefault()
-        current.onCycleAgent?.(event.shiftKey ? -1 : 1)
+        current.onCycleMode?.()
       }
     }
 
