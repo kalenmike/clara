@@ -98,19 +98,17 @@ describe('adapter CLI install', () => {
     process.argv = [process.execPath, script, 'install']
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    let printed = ''
     try {
       await runAdapterCli(definition(true), ['install'])
-      printed = log.mock.calls.map((call) => String(call[0])).join('\n')
+      const printed = log.mock.calls.map((call) => String(call[0])).join('\n')
+      expect(printed).toContain('Clara Fake adapter 0.1.0')
+      expect(printed).toContain('✓ Found the harness')
+      expect(printed).not.toContain('start adapter process')
+      expect(printed).toContain(`Details: ${installLogPath(adapterPaths('fake', env))}`)
     } finally {
       log.mockRestore()
       error.mockRestore()
     }
-
-    expect(printed).toContain('Clara Fake adapter 0.1.0')
-    expect(printed).toContain('✓ Found the harness')
-    expect(printed).not.toContain('start adapter process')
-    expect(printed).toContain(`Details: ${installLogPath(adapterPaths('fake', env))}`)
 
     const logPath = installLogPath(adapterPaths('fake', env))
     expect(existsSync(logPath)).toBe(true)
