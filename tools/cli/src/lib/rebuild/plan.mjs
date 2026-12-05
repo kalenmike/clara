@@ -82,7 +82,7 @@ export function restartPlan(state, { skip = [], manageExternal = false, only } =
         mode: capturedMode,
       })
       warnings.push(
-        `${name} was captured as a container; restart it where it is managed and run \`clara rebuild status\` again`
+        `${name} was captured as a container; restart it where it is managed and run \`pnpm task checkout rebuild status\` again`
       )
       continue
     }

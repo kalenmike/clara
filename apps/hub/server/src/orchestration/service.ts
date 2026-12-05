@@ -132,7 +132,7 @@ export async function startOrchestration(): Promise<void> {
   throw new PanelControlError(
     503,
     'orchestrator_unhealthy',
-    `The engine did not become healthy at ${baseURL()}. Check \`pnpm clara status engine\`.`
+    `The engine did not become healthy at ${baseURL()}. Check \`clara status engine\`.`
   )
 }
 
