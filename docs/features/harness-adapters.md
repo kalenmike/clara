@@ -32,7 +32,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    failed start prints the adapter state and log in the install card.
 7. Open the web client; threads and harness projects arrive through the
    adapter, and Clara groups them into its Spaces and Projects.
-8. A newer release shows **Update** on the paired harness row; the adapter pulls, verifies, restarts, and reconnects, and older installs get a repair command. An adapter behind the current harness protocol shows **Outdated** in the panel and raises a short banner in the web client only when the open Space has a linked project location on it. The web banner's **Fix** opens **Harness** in the hub panel, where the row carries `protocol <reported or unknown> · needs <required>` and the repair command. A persistent panel banner names the count of outdated adapters on every tab.
+8. A newer release shows **Update** on the paired harness row; the adapter pulls, verifies, restarts, and reconnects, and older installs get a repair command. An adapter behind the current harness protocol shows **Outdated** in the panel and raises a short banner in the web client only when the open Space has a linked project location on it. The web banner's **Fix** opens **Notifications** in the hub panel; each outdated adapter is listed there and links to **Harness**, where the row carries `protocol <reported or unknown> · needs <required>` and the repair command. The Notifications rail badge counts every current issue.
 
 ## Core business rules
 

@@ -190,12 +190,12 @@ harnesses; a failed lookup for one harness does not empty the list.
 ## An adapter is outdated and threads do not load
 
 Clara updated the hub or web client but an adapter on another machine is still on
-an older contract. The hub panel's **Harness** view shows the row with an
-**Outdated** badge and a line such as `protocol 1 · needs 2`, and a count banner
-stays visible on every panel tab. The web client shows a short **Adapter
-outdated** banner with **Fix** only when the current Space has a linked location
-on that harness. Threads, Projects, or harness sessions for that harness can fail while
-the rest of Clara keeps working.
+an older contract. The hub panel's **Notifications** view lists every outdated
+adapter and its rail badge counts them; the **Harness** view shows the row with
+an **Outdated** badge and a line such as `protocol 1 · needs 2`. The web client
+shows a short **Adapter outdated** banner with **Fix** only when the current
+Space has a linked location on that harness. Threads, Projects, or harness
+sessions for that harness can fail while the rest of Clara keeps working.
 
 1. Update the adapter on the machine or container that hosts it:
 

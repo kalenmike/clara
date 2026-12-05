@@ -38,25 +38,35 @@ first-run, headless, and emergency surface.
 4. Sign in with the owner account. **Keep me signed in** is on by default. After
    a host reset, the sign-in screen accepts the one-time reset token and a new
    password.
-5. **Overview** leads with six health tiles — Hub, Local, Relay, Harness, Push,
-   and Orchestration — then **Needs attention**, Active clients and Active
-   adapters previews, five recent events, and a storage summary. Each preview card
-   puts **View all** bottom right; the connection cards show their badge by the
-   title and a **Pair** shortcut top right. Tiles open their view (Hub → Settings,
-   Orchestration → Network); **Go offline** sits at the far right of the served panel, and **Sign out** replaces it inside Clara.
-6. The activity rail holds **Home** (Overview), **Harness**, **Clients**,
-   **Network**, **Traffic**, **Activity**, **Threads**, and **Settings**. Views
-   are hash links and keep scroll; cards open from their header, and a feature
-   that is off cannot expand. Every Network card starts collapsed.
-7. The served panel's title bar carries **Sign out**. **Reveal sensitive data**
+5. **Notifications** is the first rail item after **Home**. Its badge counts
+   every current issue — a failed snapshot refresh, connections switched off,
+   each outdated adapter, each unhealthy transport, and each storage entry marked
+   warn, error, or missing — and turns red when any is an error. Every row names
+   its severity and detail and opens the view that fixes it: **Overview** for
+   connections, **Harness** for adapters and offline harnesses, **Network** for
+   transports, and **Activity** for storage. Notifications are live; an entry
+   disappears as soon as the snapshot no longer reports the problem.
+6. **Overview** leads with six health tiles — Hub, Local, Relay, Harness, Push,
+   and Orchestration — then Active clients and Active adapters previews, five
+   recent events, and a storage summary. Each preview card puts **View all**
+   bottom right; the connection cards show their badge by the title and a **Pair**
+   shortcut top right. Tiles open their view (Hub → Settings, Orchestration →
+   Network); **Go offline** sits at the far right of the served panel, and **Sign out** replaces it inside Clara.
+7. The activity rail holds **Home** (Overview), **Notifications**, **Harness**,
+   **Clients**, **Network**, **Traffic**, **Activity**, **Threads**, and
+   **Settings**. Views are hash links and keep scroll; cards open from their
+   header, and a feature that is off cannot expand. Every Network card starts
+   collapsed.
+8. The served panel's title bar carries **Sign out**. **Reveal sensitive data**
    is a Settings card that unmasks ids, fingerprints, paths, endpoints, relay
    room, and connection ids for the tab; **Refresh** is first in the status bar.
-8. In Clara, open **Hub** for the same views at `/hub`; Clara's app header
+9. In Clara, open **Hub** for the same views at `/hub`; Clara's app header
    replaces the panel title bar, the app holds the token, disables tunnel-cutting
    controls, and polls every five seconds while visible. **Sign out** sits in the
    Overview header and **Refresh** in the status bar. A warning dot on **Panel**
-   marks a harness with an issue in the current Space; every panel tab counts
-   outdated adapters and links to **Harness**, where **Warn when offline** lives.
+   marks a harness with an issue in the current Space. The web **Fix** prompt
+   opens `/hub#notifications`, and the notification there links to **Harness**,
+   where **Warn when offline** lives.
 
 ## Core business rules
 
