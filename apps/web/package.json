@@ -10,7 +10,7 @@
     "build:desktop": "tsc -b && vite build --mode desktop && node scripts/check-bundle.mjs --dir dist-desktop --surface desktop",
     "preview": "vite preview",
     "test": "vitest run",
-    "deploy": "pnpm build && wrangler pages deploy dist --project-name clara"
+    "deploy": "wrangler pages deploy dist --project-name clara"
   },
   "dependencies": {
     "@clara/api-client": "workspace:*",

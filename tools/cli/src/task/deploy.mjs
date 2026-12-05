@@ -1,42 +1,95 @@
-// Deploy the web client, relay Worker, or signed registry.
+// Build and deploy the web client, relay Worker, or signed registry.
 
 import { runPnpm } from '../lib/router.mjs'
 
 const notes = [
   'Web and registry deploy separately; a web deploy does not publish the registry.',
-  'Run `pnpm build:registry` and `pnpm check:registry` before `pnpm task deploy registry`.',
-  'The registry build needs `CLARA_RELEASE_SIGNING_KEY`.',
+  'Every target builds first: `web` runs `pnpm build`, `relay` builds the Worker, and `registry` runs `pnpm build:registry` and `pnpm check:registry`.',
+  'The registry build needs `CLARA_RELEASE_SIGNING_KEY` and resolves the latest releases.',
   '`pnpm dev:registry` serves a local, unsigned source; never deploy it.',
 ]
 
-function deploy(filter) {
-  return (args) => runPnpm(['--filter', filter, 'run', 'deploy', ...args])
+// Each target owns its build and verification steps; the package `deploy`
+// scripts only run wrangler.
+const targets = {
+  web: {
+    steps: [['build']],
+    deploy: ['--filter', '@clara/web', 'run', 'deploy'],
+  },
+  relay: {
+    steps: [['--filter', '@clara/relay', 'run', 'build']],
+    deploy: ['--filter', '@clara/relay', 'run', 'deploy'],
+  },
+  registry: {
+    steps: [['build:registry'], ['check:registry']],
+    deploy: ['--filter', '@clara/registry-site', 'run', 'deploy'],
+  },
+}
+
+function format(args) {
+  return `pnpm ${args.join(' ')}`
+}
+
+function deploy(name) {
+  const target = targets[name]
+  return (args) => {
+    const dryRun = args.includes('--dry-run')
+    const passthrough = args.filter((arg) => arg !== '--dry-run')
+    const steps = [...target.steps, [...target.deploy, ...passthrough]]
+
+    if (dryRun) {
+      console.log('Would run:')
+      for (const step of steps) console.log(`  ${format(step)}`)
+      return 0
+    }
+
+    for (const step of steps) {
+      console.log(`Running: ${format(step)}`)
+      const code = runPnpm(step)
+      if (code !== 0) {
+        console.error(`error: ${format(step)} exited ${code}; stopped before deploying.`)
+        return code
+      }
+    }
+    return 0
+  }
 }
 
 const deployCommand = {
   name: 'deploy',
   group: 'Deploy',
-  summary: 'Deploy the web client, relay, or signed registry.',
+  summary: 'Build then deploy the web client, relay, or signed registry.',
   notes,
-  examples: ['pnpm task deploy web', 'pnpm task deploy relay', 'pnpm task deploy registry'],
+  examples: [
+    'pnpm task deploy web',
+    'pnpm task deploy relay',
+    'pnpm task deploy registry',
+    'pnpm task deploy web --dry-run',
+  ],
+  options: [
+    { flags: '--dry-run', description: 'Print the build and deploy plan without running it' },
+  ],
   commands: [
     {
       name: 'web',
-      summary: 'Deploy the web client to Cloudflare Pages',
-      usage: '[options]',
-      run: deploy('@clara/web'),
+      summary: 'Build and deploy the web client to Cloudflare Pages',
+      usage: '[--dry-run] [options]',
+      options: [{ flags: '--dry-run', description: 'Print the steps without running them' }],
+      run: deploy('web'),
     },
     {
       name: 'relay',
-      summary: 'Deploy the relay Worker and Durable Object',
-      usage: '[options]',
-      run: deploy('@clara/relay'),
+      summary: 'Build and deploy the relay Worker and Durable Object',
+      usage: '[--dry-run] [options]',
+      options: [{ flags: '--dry-run', description: 'Print the steps without running them' }],
+      run: deploy('relay'),
     },
     {
       name: 'registry',
-      summary: 'Deploy the signed registry tree to Cloudflare Pages',
-      usage: '[options]',
-      run: deploy('@clara/registry-site'),
+      summary: 'Rebuild, verify, and deploy the signed registry tree',
+      usage: '[--dry-run] [options]',
+      options: [{ flags: '--dry-run', description: 'Print the steps without running them' }],
+      run: deploy('registry'),
     },
   ],
 }
