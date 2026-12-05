@@ -63,8 +63,16 @@ export function formatTranscript(
   })
 
   entries.sort((left, right) => left.time - right.time || left.order - right.order)
-  return entries.flatMap((entry) => entry.lines)
+  if (entries.length === 0) return []
+
+  const lines: TranscriptLine[] = [TRANSCRIPT_GAP]
+  for (const entry of entries) {
+    lines.push(...entry.lines, TRANSCRIPT_GAP)
+  }
+  return lines
 }
+
+const TRANSCRIPT_GAP: TranscriptLine = { text: '', tone: 'dim' }
 
 function formatMessage(message: ClaraSessionMessage, level: number): TranscriptLine[] {
   switch (message.type) {

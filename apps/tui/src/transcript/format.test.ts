@@ -51,7 +51,11 @@ function format(
   verbosity: 'focus' | 'activity' | 'debug',
   sent: ClaraSessionMessageUser[] = []
 ): TranscriptLine[] {
-  return formatTranscript(snapshot(messages, sent), { verbosity })
+  return withoutGaps(formatTranscript(snapshot(messages, sent), { verbosity }))
+}
+
+function withoutGaps(lines: TranscriptLine[]): TranscriptLine[] {
+  return lines.filter((line) => line.text !== '' || line.tone !== 'dim')
 }
 
 function texts(lines: TranscriptLine[]): string[] {
@@ -82,6 +86,17 @@ describe('formatTranscript user messages', () => {
       [user('s1', 'second', 2)]
     )
     expect(texts(lines)).toEqual(['first', 'second', 'third'])
+  })
+
+  it('adds one padding row above and below each message', () => {
+    const lines = formatTranscript(
+      snapshot([
+        user('u1', 'first', 1),
+        assistant([{ type: 'text', text: 'second' }], { time: { created: 2 } }),
+      ]),
+      { verbosity: 'focus' }
+    )
+    expect(lines.map((line) => line.text)).toEqual(['', 'first', '', 'second', ''])
   })
 })
 

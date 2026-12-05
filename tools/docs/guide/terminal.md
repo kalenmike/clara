@@ -39,7 +39,8 @@ directly. Use `--store <path>` to keep the device file somewhere else.
 - **Space slots** — violet means a question is waiting, red means a failed run,
   blue means a finished Plan, amber means an unread reply, green means work is
   running, and grey means quiet. The active slot is highlighted.
-- **Transcript** — your messages have a filled background. Agent replies use the
+- **Transcript** — your messages and submitted question answers have a filled
+  background, and one blank row separates messages. Agent replies use the
   terminal foreground. Thinking, tool calls, and system rows are dim. `Ctrl+O`
   shows more or less of that activity. Scroll with `PgUp`/`PgDn`, `Shift+Up`/
   `Shift+Down`, `Ctrl+U`/`Ctrl+D`, `Ctrl+Home`/`Ctrl+End`, or the mouse wheel.

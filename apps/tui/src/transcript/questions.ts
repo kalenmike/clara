@@ -77,7 +77,7 @@ export function formatQuestionTool(tool: ClaraSessionMessageAssistantTool): Tran
     lines.push({ text: `question dismissed · ${state.error.message}`, tone: 'error' })
   }
 
-  return lines
+  return pending ? lines : asUserBlock(lines)
 }
 
 /** Render a submitted answer even when the harness never projects the tool. */
@@ -92,7 +92,12 @@ export function formatAnsweredQuestion(record: AnsweredQuestion): TranscriptLine
       tone: item.answer === 'Unanswered' ? 'dim' : 'success',
     })
   }
-  return lines
+  return asUserBlock(lines)
+}
+
+/** Question answers are user input, so they use the user message background. */
+function asUserBlock(lines: TranscriptLine[]): TranscriptLine[] {
+  return lines.map((line) => ({ ...line, block: true }))
 }
 
 /** Stable identity for matching a local answer to a completed question tool. */
