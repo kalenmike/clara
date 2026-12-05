@@ -923,17 +923,34 @@ function worktreeListInput(projectID: string | undefined): WorktreeListInput {
   return (projectID ? { projectID } : {}) as WorktreeListInput
 }
 
+type HarnessThreadForkShape = {
+  sessionID?: string
+  threadID?: string
+}
+
 type HarnessThreadShape = {
   projectID?: string
   location?: { directory: string }
+  fork?: HarnessThreadForkShape
+}
+
+function toHarnessThreadFork<T extends HarnessThreadForkShape>(fork: T) {
+  const { sessionID, ...rest } = fork
+  return {
+    ...rest,
+    ...(rest.threadID === undefined && typeof sessionID === 'string'
+      ? { threadID: sessionID }
+      : {}),
+  }
 }
 
 function toHarnessThread<T extends HarnessThreadShape>(thread: T, mode?: ClaraThreadMode) {
-  const { projectID, location, ...rest } = thread
+  const { projectID, location, fork, ...rest } = thread
   return {
     ...rest,
     ...(mode ? { mode } : {}),
     ...(projectID ? { harnessProjectID: projectID } : {}),
+    ...(fork ? { fork: toHarnessThreadFork(fork) } : {}),
     ...(location ? { location: { directory: location.directory } } : {}),
   }
 }
