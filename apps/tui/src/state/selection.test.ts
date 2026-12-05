@@ -8,18 +8,27 @@ import {
   resolveLocation,
   resolveProject,
   resolveThreadID,
+  resolveThreadLocation,
   startable,
 } from './selection.ts'
 
 function location(
   id: string,
-  input: { linked?: boolean; online?: boolean; projectID?: string } = {}
+  input: {
+    linked?: boolean
+    online?: boolean
+    projectID?: string
+    harnessID?: string
+    directory?: string
+  } = {}
 ): ClaraProjectLocation {
   return {
     id,
     projectID: input.projectID ?? 'project',
+    harnessID: input.harnessID ?? 'harness-a',
     linked: input.linked ?? true,
     online: input.online ?? true,
+    directory: input.directory ?? '/repo',
   } as ClaraProjectLocation
 }
 
@@ -168,6 +177,62 @@ describe('resolveLocation', () => {
 
     expect(resolveLocation(target, 'unlinked')).toBeUndefined()
     expect(resolveLocation(undefined)).toBeUndefined()
+  })
+})
+
+describe('resolveThreadLocation', () => {
+  function threadAt(input: { harnessID?: string; directory: string }): ClaraThread {
+    return {
+      id: 'thread',
+      harnessID: input.harnessID ?? 'harness-a',
+      projectID: 'project',
+      location: { directory: input.directory },
+    } as ClaraThread
+  }
+
+  it('keeps a worktree thread on its own harness instead of the remembered location', () => {
+    const opencode = location('opencode', {
+      harnessID: 'harness-opencode',
+      directory: '/repo',
+    })
+    const claude = location('claude', {
+      harnessID: 'harness-claude',
+      directory: '/repo',
+    })
+
+    const found = resolveThreadLocation(
+      project('p', { locations: [claude, opencode] }),
+      threadAt({ harnessID: 'harness-opencode', directory: '/repo-worktree/task' })
+    )
+
+    expect(found?.id).toBe('opencode')
+  })
+
+  it('prefers an exact directory, then the first location on the thread harness', () => {
+    const first = location('first', { directory: '/one' })
+    const exact = location('exact', { directory: '/two' })
+
+    expect(
+      resolveThreadLocation(
+        project('p', { locations: [first, exact] }),
+        threadAt({ directory: '/two' })
+      )?.id
+    ).toBe('exact')
+    expect(
+      resolveThreadLocation(
+        project('p', { locations: [first, exact] }),
+        threadAt({ directory: '/other' })
+      )?.id
+    ).toBe('first')
+  })
+
+  it('returns undefined without a project and never crosses harnesses', () => {
+    const claude = location('claude', { harnessID: 'harness-claude', directory: '/repo' })
+
+    expect(resolveThreadLocation(undefined, threadAt({ directory: '/repo' }))).toBeUndefined()
+    expect(
+      resolveThreadLocation(project('p', { locations: [claude] }), threadAt({ directory: '/repo' }))
+    ).toBeUndefined()
   })
 })
 
