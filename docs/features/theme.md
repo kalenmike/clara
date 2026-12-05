@@ -2,11 +2,11 @@
 
 ## Summary
 
-Clara chooses a color theme independently from light, dark, or system mode. It
-bundles the Clara palette, and people can add a theme from a JSON file, a pasted
-document, or the registry gallery. The official registry also offers Solarized,
-Tokyo Night, Gruvbox, Nord, Rose Pine, Catppuccin, and Aurora. Imported themes
-are data, not CSS: only allowlisted color tokens are accepted, so a theme can
+Clara chooses a color theme independently from light, dark, or system mode. It bundles
+the Clara palette, whose violet accent matches the terminal app, and adds themes from
+a JSON file, a pasted document, or the registry gallery. The registry also offers
+Solarized, Tokyo Night, Gruvbox, Nord, Rose Pine, Catppuccin, and Aurora. Imported
+themes are data, not CSS: only allowlisted color tokens are accepted, so a theme can
 recolor the app but cannot inject a stylesheet.
 
 ## User flow
