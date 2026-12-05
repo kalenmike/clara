@@ -29,13 +29,15 @@ directly. Use `--store <path>` to keep the device file somewhere else.
 
 ## The screen
 
-- **Header** — the Clara mark, the version, the connection state, and five Space
-  slots. `Alt+1` through `Alt+5` switch slots, and `Ctrl+Left` / `Ctrl+Right`
-  cycle the filled ones. The top-right corner shows the open thread's state
-  (`Needs Input`, `Error`, `Ready for Review`, `Thread Complete`, `Running`, or
-  `Idle`) and the latest notice.
+- **Header** — the Clara mark, the version, the connection transport (`local` or
+  `relay`), and five Space slots. A connecting, reconnecting, or offline state
+  appears beside the transport; the live signal and the latest notice stay on
+  the second row. `Alt+1` through `Alt+5` switch slots, and `Ctrl+Left` /
+  `Ctrl+Right` cycle the filled ones.
 - **Breadcrumb** — the line under the Space slots names the Space, the Project,
-  and the open thread.
+  and the open thread. The open thread's state (`Needs Input`, `Error`,
+  `Ready for Review`, `Thread Complete`, `Running`, or `Idle`) sits at its right
+  edge.
 - **Space slots** — violet means a question is waiting, red means a failed run,
   blue means a finished Plan, amber means an unread reply, green means work is
   running, and grey means quiet. The active slot is highlighted.
