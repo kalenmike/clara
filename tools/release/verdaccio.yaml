@@ -1,0 +1,32 @@
+# Local preview registry for the client SDK chain.
+#
+#   pnpm packages:registry
+#
+# Storage lives under `.verdaccio/` at the repository root. Verdaccio resolves
+# relative paths against this file, so `../../` reaches the checkout root.
+# This config is for local testers only; it stays bound to loopback and allows
+# anonymous publish under the `@clara` scope.
+storage: ../../.verdaccio/storage
+auth:
+  htpasswd:
+    file: ../../.verdaccio/htpasswd
+    max_users: 1000
+uplinks:
+  npmjs:
+    url: https://registry.npmjs.org/
+packages:
+  '@clara/*':
+    access: $all
+    publish: $all
+    unpublish: $all
+  '**':
+    access: $all
+    publish: $none
+    proxy: npmjs
+server:
+  keepAliveTimeout: 60
+middlewares:
+  audit:
+    enabled: true
+log: { type: stdout, format: pretty, level: warn }
+listen: 127.0.0.1:4873
