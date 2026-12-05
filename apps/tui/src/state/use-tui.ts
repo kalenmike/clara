@@ -119,6 +119,7 @@ const REFRESH_EVENTS = new Set([
   'thread.archived',
   'thread.deleted',
   'thread.agent.selected',
+  'thread.mode.selected',
   'thread.model.selected',
   'thread.metadata.updated',
   'thread.inbox.delivered',

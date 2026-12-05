@@ -24,7 +24,7 @@ export const SYNC_CATEGORY_INFO: SyncCategoryInfo[] = [
   {
     id: 'preferences',
     label: 'Preferences',
-    description: 'Default agent, last used agent, verbosity, and cost display.',
+    description: 'Default mode, last used modes, verbosity, and cost display.',
   },
   {
     id: 'models',

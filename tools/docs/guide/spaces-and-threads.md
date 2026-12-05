@@ -164,8 +164,8 @@ that harness has no earlier thread, Clara starts on the harness default. A
 model you choose in the picker wins over inheritance. While a thread is an
 unsent, unsaved draft, both the harness and model can still be changed. Sending
 or saving the first message fixes the harness; later model switches remain
-available. The thread follows your **Default agent** setting for the chosen
-harness. Hidden models are not inherited.
+available. The thread follows your **Default mode** setting for the chosen harness. Hidden
+models are not inherited.
 
 If you leave a new thread before sending or saving anything, Clara removes it
 so it does not pile up under **Drafts**. If an empty untitled draft is already

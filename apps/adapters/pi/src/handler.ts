@@ -147,6 +147,16 @@ export function createAdapterApp(context: AdapterContext): Hono {
     await context.runtime.setAgent(c.req.param('threadID'), body.agent)
     return c.body(null, 204)
   })
+  app.get('/harness/v1/threads/:threadID/modes', (c) =>
+    c.json({
+      current: { kind: 'act', label: 'Act', planAvailable: false },
+      options: [],
+    })
+  )
+  app.post('/harness/v1/threads/:threadID/mode', () => {
+    throw new AdapterError(400, 'unsupported', 'Pi has no plan or selectable mode')
+  })
+
   app.post('/harness/v1/threads/:threadID/model', async (c) => {
     const body = await jsonBody<{ model?: ClaraModelRef }>(c)
     if (!body.model) throw new AdapterError(400, 'invalid_request', 'A model is required')

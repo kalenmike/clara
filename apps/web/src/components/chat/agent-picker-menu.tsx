@@ -1,5 +1,13 @@
-import { Bot, Check, Loader2, RefreshCw, SlidersHorizontal } from 'lucide-react'
-import type { ClaraAgent, ClaraModelVariant } from '@clara/api-contract'
+import {
+  Bot,
+  Check,
+  ClipboardCheck,
+  Loader2,
+  Pencil,
+  RefreshCw,
+  SlidersHorizontal,
+} from 'lucide-react'
+import type { ClaraAgent, ClaraModelVariant, ClaraThreadModeOption } from '@clara/api-contract'
 import {
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -9,30 +17,70 @@ import type { AgentPickerStatus } from '@/features/agents/agent-picker-status'
 
 export function AgentPickerMenu({
   status,
+  groupLabel = 'Agent',
+  modes = [],
   primary,
   delegated,
   variants,
   selectedAgent,
+  selectedModeID,
   selectedVariant,
   refreshing,
   onRefresh,
   onSelectAgent,
+  onSelectMode,
   onSelectVariant,
 }: {
   status: AgentPickerStatus
+  groupLabel?: string
+  modes?: readonly ClaraThreadModeOption[]
   primary: readonly ClaraAgent[]
   delegated: readonly ClaraAgent[]
   variants: readonly ClaraModelVariant[]
   selectedAgent: string | undefined
+  selectedModeID?: string
   selectedVariant: string
   refreshing: boolean
   onRefresh: () => void
   onSelectAgent: (agentID: string) => void
+  onSelectMode: (option: ClaraThreadModeOption) => void
   onSelectVariant: (variantID: string) => void
 }) {
   return (
     <>
       <AgentPickerNotice status={status} refreshing={refreshing} onRefresh={onRefresh} />
+      {modes.length > 0 && (
+        <>
+          <DropdownMenuLabel>{groupLabel}</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {modes.map((option) => {
+            const Icon =
+              option.kind === 'plan'
+                ? ClipboardCheck
+                : option.kind === 'act'
+                  ? Pencil
+                  : SlidersHorizontal
+            return (
+              <DropdownMenuItem
+                key={option.id}
+                onSelect={() => onSelectMode(option)}
+                className="gap-2"
+              >
+                <Icon className="size-3.5 text-muted-foreground" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs">{option.label}</span>
+                  {option.description && (
+                    <span className="block truncate text-[10px] text-muted-foreground">
+                      {option.description}
+                    </span>
+                  )}
+                </span>
+                {option.id === selectedModeID && <Check className="size-3.5" />}
+              </DropdownMenuItem>
+            )
+          })}
+        </>
+      )}
       {primary.length > 0 && (
         <>
           <DropdownMenuLabel>Agent</DropdownMenuLabel>
@@ -58,12 +106,14 @@ export function AgentPickerMenu({
       <VariantSection
         variants={variants}
         selectedVariant={selectedVariant}
-        separated={primary.length > 0}
+        separated={primary.length > 0 || modes.length > 0}
         onSelectVariant={onSelectVariant}
       />
       {delegated.length > 0 && (
         <>
-          {(primary.length > 0 || variants.length > 0) && <DropdownMenuSeparator />}
+          {(primary.length > 0 || modes.length > 0 || variants.length > 0) && (
+            <DropdownMenuSeparator />
+          )}
           <DropdownMenuLabel>Subagents</DropdownMenuLabel>
           <div className="px-2 pb-1 text-[10px] text-muted-foreground">Invoked by the model</div>
           {delegated.map((agent) => (

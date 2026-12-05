@@ -12,6 +12,8 @@ import {
   claraThreadInterruptResponseSchema,
   claraThreadMessageSchema,
   claraThreadMessagesResponseSchema,
+  claraThreadModeSchema,
+  claraThreadModesSchema,
   claraThreadRetractResultSchema,
   claraThreadSchema,
   claraThreadSignalsResponseSchema,
@@ -35,6 +37,8 @@ import {
   parseClaraThreadInterrupt,
   parseClaraThreadMessages,
   parseClaraThreadMessagesResponse,
+  parseClaraThreadMode,
+  parseClaraThreadModes,
   parseClaraThreadRetract,
   parseClaraThreads,
 } from '../dto.ts'
@@ -79,6 +83,8 @@ const createBody = z
     parentID: z.string().optional(),
     title: z.string().optional(),
     agent: z.string().optional(),
+    mode: z.enum(['plan', 'act']).optional(),
+    modeID: z.string().min(1).optional(),
     model: z.unknown().optional(),
     location: z.object({ directory: z.string().optional() }).optional(),
     metadata: z.record(z.string(), z.unknown()).optional(),
@@ -159,6 +165,14 @@ const compactBody = z
   .passthrough()
 
 const agentBody = z.object({ agent: z.string().min(1) }).passthrough()
+const modeBody = z
+  .object({
+    mode: z.enum(['plan', 'act']).optional(),
+    optionID: z.string().min(1).optional(),
+  })
+  .refine((value) => value.mode !== undefined || value.optionID !== undefined, {
+    message: 'A mode or optionID is required',
+  })
 
 const modelBody = z
   .object({
@@ -815,6 +829,58 @@ export function registerThreadRoutes(
         c.req.raw.signal
       )
       return c.body(null, 204)
+    }
+  )
+
+  app.get(
+    '/v1/threads/:threadID/modes',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'listThreadModes',
+      summary: 'List the harness modes for a thread',
+      responses: responses(jsonResponse(resolver(claraThreadModesSchema), 'Thread modes')),
+    }),
+    validator('param', threadParam),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      const result = await forwardScopedDto(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        { method: 'GET', path: `/threads/${encodeURIComponent(threadID)}/modes` },
+        c.req.raw.signal,
+        parseClaraThreadModes,
+        true
+      )
+      return c.json(result)
+    }
+  )
+
+  app.post(
+    '/v1/threads/:threadID/mode',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'switchThreadMode',
+      summary: 'Switch the thread mode',
+      responses: responses(jsonResponse(resolver(claraThreadModeSchema), 'Effective thread mode')),
+    }),
+    validator('param', threadParam),
+    validator('json', modeBody),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      const result = await forwardScopedDto(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'POST',
+          path: `/threads/${encodeURIComponent(threadID)}/mode`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(c.req.valid('json')),
+        },
+        c.req.raw.signal,
+        parseClaraThreadMode,
+        true
+      )
+      return c.json(result)
     }
   )
 

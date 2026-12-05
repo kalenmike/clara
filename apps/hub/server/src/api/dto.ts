@@ -23,6 +23,8 @@ import {
   claraThreadInterruptResponseSchema,
   claraThreadMessageSchema,
   claraThreadMessagesResponseSchema,
+  claraThreadModeSchema,
+  claraThreadModesSchema,
   claraThreadRetractResultSchema,
   claraThreadSchema,
   claraThreadsResponseSchema,
@@ -68,6 +70,8 @@ export const parseClaraThreads = parser(
   'thread list',
   normalizeHarnessThreadsResponse
 )
+export const parseClaraThreadMode = parser(claraThreadModeSchema, 'thread mode')
+export const parseClaraThreadModes = parser(claraThreadModesSchema, 'thread modes')
 export const parseClaraThreadMessage = parser(claraThreadMessageSchema, 'message')
 export const parseClaraThreadMessages = parser(z.array(claraThreadMessageSchema), 'message list')
 export const parseClaraThreadMessagesResponse = parser(

@@ -15,7 +15,7 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    new line. Type `/` and `@` for the command and mention palettes; the toolbar
    no longer has commands or files buttons. Attach with the paperclip or paste.
 3. Open the send menu for **Start work**, **Done**, **Save as draft**, **Send as
-   queued**, **Delete empty draft**, or **Reopen**. Start work hands a plan to the
+   queued**, **Delete empty draft**, or **Reopen**. Start work switches the thread to Act and hands the plan to the
    working agent, Done archives an idle thread, Save as draft keeps a first
    message without starting, and a queued send waits behind an active run.
 4. Move to another thread. The composer follows the thread on screen; the
@@ -55,19 +55,20 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    opening it. A waiting question form adds a violet request badge with its
    count; a ready plan shows only its blue status mark, with no number. See [threads](../threads/index.md) for the shared precedence.
 4. The send chevron holds every action that is not the primary Send. Start work
-   appears while a plan waits and no question form is pending; it switches to the
-   working agent, and a typed message becomes the first Build prompt. Done archives
+   appears while a plan waits and no question form is pending; it switches the
+   thread to Act, and a typed message becomes the first Act prompt. Done archives
    an idle, non-archived, non-snoozed thread without renaming. Delete removes an
    empty draft, Reopen clears archive or snooze, Save as draft appears before the
    first reply, Send as queued waits behind a run, and sending unarchives.
 5. Unsent text is stored per thread in local storage; attachments and staged
-   agent and variant choices stay with the open tab. The bottom toolbar has
-   attach, the model (with its harness dialog), agent, Skip, Send, and send
-   options; the agent menu lists the current model's variants and hides them when
-   there are none. Agent and variant choices wait for the next send, which applies
-   both; Start work applies the variant but hands the plan to the working agent.
-   Tab and `ctrl+.` stage the next agent, `ctrl+t` the next variant, the status
-   bar's agent control switches immediately and drops the staged agent, and there
+   mode, agent, and variant choices stay with the open tab. The bottom toolbar has
+   attach, the model (with its harness dialog), an icon-only settings gear, Skip,
+   Send, and send options. The gear opens the harness-specific mode and agent
+   list, the current model's variants, and read-only subagents. Mode, agent, and
+   variant choices wait for the next send, which applies them in order; Start work
+   applies the variant but switches Plan to Act. Tab stages the next Plan/Act
+   choice, `ctrl+t` the next variant, the status bar's Plan/Act control switches
+   immediately and drops the staged mode, and there
    is no To row. A failed send keeps text, attachments, and any choice that could
    not be applied; a missing model shows **Set Model** in red.
 6. **Auto-hide the composer** is a device-local preference. With it on, entering
@@ -97,7 +98,7 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 - **Switching tabs with staged choices** — form answers reset with the mounted
   composer; staged choices stay with their tab, but closing the tab or leaving it
   without input drops them. A model switch drops its variant; an immediate
-  status-bar switch drops the staged agent.
+  status-bar switch drops the staged mode.
 - **Auto-hide while typing or choosing** — the draft and form answers are kept;
   pointing at the composer again restores the last expanded shape.
 - **Auto-hide on a touch device** — the Preferences switch is hidden and a stored
@@ -130,9 +131,9 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 <summary>Routes, data, and references</summary>
 
 - Components: `composer-panel.tsx`, `composer-tab-strip.tsx`, `composer.tsx`,
-  `composer-request-list.tsx`, `model-picker.tsx`, `agent-picker.tsx`, `agent-quick-switch.tsx`
+  `composer-request-list.tsx`, `model-picker.tsx`, `agent-picker.tsx`, `mode-quick-switch.tsx`
 - Layout and tabs: `composer-layout.ts` owns the shapes; `composer-tabs.ts` owns tabs;
-  `composer-staging.ts` owns staged agent and variant matching
+  `composer-staging.ts` owns staged mode, agent, and variant matching
 - Auto-hide: `src/features/settings/composer-auto-hide.ts` stores the choice and
   pin; `use-composer-menu-open.ts` detects an open composer popup
 - Tab status: `use-composer-tab-status.ts` reads run, mailbox, and requests

@@ -33,6 +33,7 @@ import { SidebarThreadRow } from '@/components/layout/sidebar-thread-row'
 import { ThreadActionDialog } from '@/components/threads/thread-action-dialog'
 import { useLocationPendingPermissions } from '@/features/chat/use-permissions'
 import { usePruneEmptyDrafts } from '@/features/chat/use-prune-empty-drafts'
+import { threadModeOf } from '@/features/chat/thread-mode'
 import { resolveAttentionKind } from '@/features/notifications/attention'
 import { addActiveSpace } from '@/features/spaces/active-spaces'
 import { resolveActiveSpace, resolveRouteSpace } from '@/features/spaces/active-space'
@@ -450,12 +451,10 @@ export function SidebarContent({
   const selectionRef = useRef(selection)
   selectionRef.current = selection
 
-  const latest = renderableThreads[0]
   const { startThread: startNewThread, pending: createPending } = useStartThread({
     spaceID: selectedSpace?.id,
     space: selectedSpace ?? undefined,
     location: threadLocationTarget,
-    agent: latest?.agent,
   })
 
   const startableLocations = (directory: LocationDirectory) =>
@@ -823,7 +822,11 @@ export function SidebarContent({
 
     return section.threads.map((thread) => {
       const signals = mailboxSignals.get(thread.id)
-      const attention = resolveAttentionKind(signals, thread.agent, awaitingInput.has(thread.id))
+      const attention = resolveAttentionKind(
+        signals,
+        threadModeOf(thread).kind,
+        awaitingInput.has(thread.id)
+      )
       const status = resolveThreadStatus({
         active: Boolean(activeQuery.data?.[thread.id]),
         attention: section.id === 'inbox' || attention === 'question' ? attention : null,

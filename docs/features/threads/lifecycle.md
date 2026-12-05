@@ -45,7 +45,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
    harness creates immediately; with more than one, Clara uses the newest
    thread's harness, then the remembered Location, or opens the picker when
    neither is usable. A row needs one online linked Location.
-2. A new thread inherits the most recent model on the chosen harness, unless a picker chose one; a harness without a recent thread uses its default, and hidden models are never inherited. An unsent draft may switch harness and model; sending or saving fixes the harness while later model switches stay available. Its agent follows **Default agent**; a specific agent is staged for an empty draft and applied with its first send.
+2. A new thread inherits the most recent model on the chosen harness, unless a picker chose one; a harness without a recent thread uses its default, and hidden models are never inherited. An unsent draft may switch harness and model; sending or saving fixes the harness while later model switches stay available. Its mode follows **Default mode**; a Plan or Act choice is staged for an empty draft and applied with its first send.
 3. New thread reuses an existing empty untitled draft in the Space instead of adding another and removes the extra confirmed-empty drafts. Leaving an untitled thread with no user or assistant message, no composer text or attachments, no saved draft, and no waiting request removes it; the check re-reads the fresh thread, run state, messages, inbox, and forms after the view leaves, and the list sweep retries a failed check. Titled, running, archived, and snoozed threads are kept, and selection or an idle note does not count as content. Old untitled empty threads are swept from the list when the chat view is closed.
 4. **Done** sets the archived flag without changing the title and is hidden while
    the agent runs and on snoozed threads. **Delete empty draft** removes a
@@ -124,8 +124,8 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 
 <details>
 <summary>Routes, data, and references</summary>
-- Create: `client.thread.create({ location: { directory }, harnessID, agent, model })`;
-  `agent` resolves from `clara.defaultAgent` and `clara.lastAgent`.
+- Create: `client.thread.create({ location: { directory }, harnessID, mode, modeID, model })`;
+  mode resolves from `clara.defaultMode`, with each harness's last mode in `clara.lastMode`.
 - Project and Location choice: `resolveSpaceLocationTarget` and
   `locationHarnessLabels` in `src/features/projects/project-locations.ts`; the
   last Location is `clara.lastLocation:<projectID>` in local storage.

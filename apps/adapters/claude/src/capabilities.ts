@@ -15,6 +15,7 @@ export const CLAUDE_CAPABILITIES = {
     interrupt: true,
     compact: true,
     agent: true,
+    mode: true,
     model: true,
     context: true,
   },

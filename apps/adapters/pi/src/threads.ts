@@ -372,6 +372,7 @@ export class ThreadService {
     return {
       id: summary.id,
       harnessProjectID: canonical(directory),
+      mode: { kind: 'act', label: 'Act', planAvailable: false },
       cost: summary.cost,
       tokens: summary.tokens as ClaraTokenUsage,
       time: { created: summary.created, updated: summary.updated },

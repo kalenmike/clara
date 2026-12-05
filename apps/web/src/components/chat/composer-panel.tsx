@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
 import { Composer } from '@/components/chat/composer'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
@@ -9,9 +9,8 @@ import { composerThreadTitle } from '@/features/chat/composer-thread'
 import type { ComposerDraft } from '@/features/chat/composer-tabs'
 import { useComposerMenuOpen } from '@/features/chat/use-composer-menu-open'
 import { useComposerTarget } from '@/features/chat/use-composer-target'
-import { useAgents } from '@/features/catalog/use-catalog'
-import { primaryAgents } from '@/features/agents/default-agent'
-import { stageAgent, type StagedVariant } from '@/features/chat/composer-staging'
+import type { StagedMode, StagedVariant } from '@/features/chat/composer-staging'
+import { nextMode, threadModeOf } from '@/features/chat/thread-mode'
 import { useComposerAutoHide } from '@/features/settings/use-composer-auto-hide'
 import { useComposerHeight } from '@/hooks/use-composer-height'
 import { useElementHeight } from '@/hooks/use-element-height'
@@ -82,6 +81,7 @@ function ConnectedComposer({
     agentRequest,
     stagedFor,
     setStagedAgent,
+    setStagedMode,
     setStagedVariant,
     currentThreadID,
     selectTab,
@@ -125,8 +125,6 @@ function ConnectedComposer({
   const { thread, directory, busy, ready, empty, menuMode, planReady, disabled } =
     useComposerTarget(threadID)
   const targetHarnessID = thread?.harnessID ?? harnessID
-  const agentsQuery = useAgents(targetHarnessID)
-  const agents = useMemo(() => primaryAgents(agentsQuery.data), [agentsQuery.data])
   const staged = stagedFor(threadID)
   const title = composerThreadTitle(thread?.title)
   const initialDraft: ComposerDraft = draftFor(threadID) ?? {
@@ -168,6 +166,11 @@ function ConnectedComposer({
     [threadID, setStagedAgent]
   )
 
+  const handleStageMode = useCallback(
+    (mode: StagedMode | undefined) => setStagedMode(threadID, mode),
+    [threadID, setStagedMode]
+  )
+
   const handleStageVariant = useCallback(
     (variant: StagedVariant | undefined) => setStagedVariant(threadID, variant),
     [threadID, setStagedVariant]
@@ -186,15 +189,12 @@ function ConnectedComposer({
     [closeTab, currentThreadID, onDone]
   )
 
-  const cycleAgent = useCallback(
-    (direction: 1 | -1) => {
-      if (agents.length === 0) return
-      const index = agents.findIndex((agent) => agent.id === (staged.agent ?? thread?.agent))
-      const next = agents[(index + direction + agents.length) % agents.length]
-      if (next) setStagedAgent(threadID, stageAgent(thread?.agent, next.id))
-    },
-    [agents, thread?.agent, threadID, setStagedAgent, staged.agent]
-  )
+  const cycleMode = useCallback(() => {
+    const mode = threadModeOf(thread)
+    if (!mode.planAvailable) return
+    setStagedMode(threadID, { mode: nextMode(mode) })
+    setStagedAgent(threadID, undefined)
+  }, [thread, threadID, setStagedMode, setStagedAgent])
 
   /**
    * Auto-hide is a latch: pointing at the composer opens it and only pointing
@@ -333,10 +333,12 @@ function ConnectedComposer({
           onEditFilesChange={(files) => setEditFiles(threadID, files)}
           onSent={handleSent}
           onDone={handleDone}
-          onCycleAgent={cycleAgent}
+          onCycleMode={cycleMode}
           stagedAgent={staged.agent}
+          stagedMode={staged.mode}
           stagedVariant={staged.variant}
           onStageAgent={handleStageAgent}
+          onStageMode={handleStageMode}
           onStageVariant={handleStageVariant}
           onSwitchDraftLocation={handleSwitchDraftLocation}
         />
