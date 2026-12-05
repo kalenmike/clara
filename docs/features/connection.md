@@ -90,8 +90,8 @@ paths, transport choices, and adapter failure modes.
   and the panel shows the device as revoked until its record is deleted.
 - **Stored device cannot connect** — Clara falls back to the pair form; revoke
   the stale entry in the panel.
-- **Harness not configured or offline** — the app shows a banner with
-  `harness_unconfigured` or `harness_offline` and Retry; pair or start the adapter.
+- **Harness not configured or offline** — the app shows a compact **Harness unavailable**
+  banner with **Fix** when the open Space binds a project to it; fix it in the hub panel.
 - **Camera unavailable** — a denied, missing, or busy camera is named with retry
   and paste; `http://` hides scanning, and a non-Clara QR never connects.
 - **Throttled by the relay or hub** — a `4008` or `4009` relay close is
