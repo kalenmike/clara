@@ -76,7 +76,7 @@ describe('adapter install output', () => {
     }
   })
 
-  it('keeps quiet mode to warnings and the log path', () => {
+  it('keeps quiet mode to warnings and errors', () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
@@ -86,10 +86,7 @@ describe('adapter install output', () => {
       output.warning('The harness is not ready')
       output.flush()
 
-      const printed = log.mock.calls.map((call) => String(call[0])).join('\n')
-      expect(printed).not.toContain('Clara Fake adapter')
-      expect(printed).not.toContain('Found the harness')
-      expect(printed).toContain(`Details: ${installLogPath(paths)}`)
+      expect(log).not.toHaveBeenCalled()
       expect(error).toHaveBeenCalledWith(expect.stringContaining('The harness is not ready'))
     } finally {
       log.mockRestore()
