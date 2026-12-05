@@ -68,6 +68,12 @@ clara install clara/adapters/opencode --registry dev
    **Connected adapters**. If harness access is disabled, the page shows
    **Off** instead of a live state.
 
+The installer keeps its output short. It prints the download, then a short
+summary for the harness, pairing, plugin, and service. The full step trace is
+written to `install.log` beside the adapter's runtime log; the summary names the
+path. Pass `--verbose` to the install command to print every step instead, or
+`--quiet` to show only warnings and errors.
+
 Adapter codes are only for the installer. To pair a browser, use
 **Clients → Pair Client** in the panel, or the separate code or link printed
 by `clara pair`. An adapter code starts with `clara-harness1_`; a browser
