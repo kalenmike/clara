@@ -36,6 +36,7 @@ import {
 } from './attention.ts'
 import { emptyCatalog, modelsByProvider, primaryAgents } from './catalogs.ts'
 import { loadConfig, rememberPrompt, saveConfig } from './config.ts'
+import { isRelayed } from './connection.ts'
 import {
   findFiles,
   loadCatalog,
@@ -476,7 +477,7 @@ export class TuiStore {
   }
 
   #onConnection(snapshot: ClaraConnectionSnapshot): void {
-    const relay = snapshot.relayStatus !== null && snapshot.relayStatus !== undefined
+    const relay = isRelayed(snapshot)
     this.#update({
       connection: {
         ...this.#state.connection,
