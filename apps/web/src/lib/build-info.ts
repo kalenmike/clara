@@ -1,4 +1,7 @@
-import { claraVersionLabel as formatClaraVersionLabel } from '@clara/shared-types'
+import {
+  claraSurfaceLabel as formatClaraSurfaceLabel,
+  claraVersionLabel as formatClaraVersionLabel,
+} from '@clara/shared-types'
 import { claraSurface } from './runtime'
 
 const build = import.meta.env.CLARA_BUILD
@@ -13,10 +16,18 @@ export const claraBuildId = __CLARA_BUILD_ID__
 /** When this bundle was built; also compiled into the service worker. */
 export const claraBuiltAt = build.builtAt
 
+/** The surface name without the version, e.g. `Clara Desktop`. */
+export function claraSurfaceLabel(): string {
+  return formatClaraSurfaceLabel(claraSurface())
+}
+
 /** The surface-specific label, e.g. `Clara Web · 0.1.0-dev+abc1234`. */
 export function claraVersionLabel(): string {
   return formatClaraVersionLabel(claraSurface(), claraVersion)
 }
+
+/** Full local build stamp, e.g. `2026-12-05 13:46`. */
+export const claraBuildStamp = `${builtAt.getFullYear()}-${pad(builtAt.getMonth() + 1)}-${pad(builtAt.getDate())} ${pad(builtAt.getHours())}:${pad(builtAt.getMinutes())}`
 
 /** Compact stamp shown in Settings: dev-server start or build time. */
 export const claraBuildLabel = `${build.mode} ${pad(builtAt.getMonth() + 1)}-${pad(builtAt.getDate())} ${pad(builtAt.getHours())}:${pad(builtAt.getMinutes())}`

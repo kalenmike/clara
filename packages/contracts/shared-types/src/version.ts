@@ -104,7 +104,12 @@ const SURFACE_NAMES: Record<ClaraSurface, string> = {
   lab: 'Lab',
 }
 
+/** The display name of a surface, e.g. `Clara Desktop`. */
+export function claraSurfaceLabel(surface: ClaraSurface): string {
+  return `Clara ${SURFACE_NAMES[surface]}`
+}
+
 /** The one label format every surface uses, e.g. `Clara Web · 0.1.0-dev+abc1234`. */
 export function claraVersionLabel(surface: ClaraSurface, version: string): string {
-  return `Clara ${SURFACE_NAMES[surface]} · ${version}`
+  return `${claraSurfaceLabel(surface)} · ${version}`
 }
