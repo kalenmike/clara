@@ -17,9 +17,9 @@ import {
   type PanelHarnessState,
   type PanelLocalAddress,
   type PanelRelayTransport,
-  type PanelSessionHarness,
-  type PanelSessionsQuery,
-  type PanelSessionsResponse,
+  type PanelThreadHarness,
+  type PanelThreadsQuery,
+  type PanelThreadsResponse,
   type PanelSnapshot,
   type PanelStorageEntry,
   type PanelTraffic,
@@ -37,7 +37,7 @@ import { emptyTraffic, type TrafficMeter } from '../traffic.ts'
 import { SERVER_VERSION } from '../version.ts'
 import type { PanelLog } from './log.ts'
 import type { PanelFeature } from './feature.ts'
-import type { SessionMonitor } from '../sessions/monitor.ts'
+import type { ThreadMonitor } from '../threads/monitor.ts'
 
 const HOST_METRICS_TTL_MS = 5_000
 const HOST_METRICS_RETENTION_MS = 30_000
@@ -73,7 +73,7 @@ export type PanelRuntimeOptions = {
   startedAt: number
   controls?: () => PanelControls
   probeEnabled?: () => boolean
-  sessions?: SessionMonitor
+  threads?: ThreadMonitor
   secretKey?: { path?: string; source: string }
   database?: PanelDatabaseSource
   feature?: PanelFeature
@@ -82,7 +82,7 @@ export type PanelRuntimeOptions = {
 
 export type PanelDataSource = {
   snapshot: (auth: PanelAuthInfo) => Promise<PanelSnapshot>
-  sessions?: (query: PanelSessionsQuery) => Promise<PanelSessionsResponse>
+  threads?: (query: PanelThreadsQuery) => Promise<PanelThreadsResponse>
 }
 
 /**
@@ -184,17 +184,17 @@ export class PanelRuntime implements PanelDataSource {
     return snapshot
   }
 
-  async sessions(query: PanelSessionsQuery): Promise<PanelSessionsResponse> {
-    if (!this.options.sessions) throw new Error('Session monitoring is unavailable')
+  async threads(query: PanelThreadsQuery): Promise<PanelThreadsResponse> {
+    if (!this.options.threads) throw new Error('Thread monitoring is unavailable')
     this.harnessSecrets = await this.options.harness.redactionValues()
-    const result = await this.options.sessions.load(query)
+    const result = await this.options.threads.load(query)
     return {
       ...result,
-      harnesses: result.harnesses.map((harness) => this.redactSessionStatus(harness)),
+      harnesses: result.harnesses.map((harness) => this.redactThreadStatus(harness)),
     }
   }
 
-  private redactSessionStatus(harness: PanelSessionHarness): PanelSessionHarness {
+  private redactThreadStatus(harness: PanelThreadHarness): PanelThreadHarness {
     return harness.message ? { ...harness, message: this.redact(harness.message) } : harness
   }
 

@@ -9,6 +9,10 @@ created: 2026-11-09T03:07:09.174Z
 
 # 002 — Multi-session delete in the session list
 
+> **Historical record.** This record predates the Thread rename
+> (2026-12-05) and uses the old vocabulary: "session" or "brief" here
+> means a Clara **Thread**, and "E2EE session" means a **connection**.
+
 ## Status
 
 Accepted for delivery. This revision incorporates the review findings from the

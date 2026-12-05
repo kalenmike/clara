@@ -9,6 +9,10 @@ created: 2026-11-02T01:47:01.197Z
 
 # 001 — Panel toggles show red when the agent is stopped
 
+> **Historical record.** This record predates the Thread rename
+> (2026-12-05) and uses the old vocabulary: "session" or "brief" here
+> means a Clara **Thread**, and "E2EE session" means a **connection**.
+
 ## Intent
 
 A user can tell at a glance, from the toggle colors alone, whether the services behind them are actually running: enabled toggles are green while the agent runs and red once 'Stop agent' has stopped it.

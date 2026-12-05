@@ -89,7 +89,7 @@ export function ProjectFilterPopover({
       <PopoverContent align="end" className="w-72">
         <PopoverHeader>
           <PopoverTitle>Filter projects</PopoverTitle>
-          <PopoverDescription>Show sessions from the projects you choose.</PopoverDescription>
+          <PopoverDescription>Show threads from the projects you choose.</PopoverDescription>
         </PopoverHeader>
         {noProjects ? (
           <p className="px-2 py-6 text-center text-sm text-muted-foreground">

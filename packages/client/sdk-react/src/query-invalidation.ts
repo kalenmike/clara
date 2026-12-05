@@ -2,17 +2,17 @@ import type { QueryClient } from '@tanstack/react-query'
 import { chatStore, queryKeys, type ClaraEvent } from '@clara/sdk'
 
 const MESSAGE_EVENTS = new Set([
-  'session.synthetic',
-  'session.skill.activated',
-  'session.shell.started',
-  'session.shell.ended',
-  'session.compaction.started',
-  'session.compaction.ended',
-  'session.compaction.failed',
-  'session.retry.scheduled',
-  'session.revert.staged',
-  'session.revert.cleared',
-  'session.revert.committed',
+  'thread.synthetic',
+  'thread.skill.activated',
+  'thread.shell.started',
+  'thread.shell.ended',
+  'thread.compaction.started',
+  'thread.compaction.ended',
+  'thread.compaction.failed',
+  'thread.retry.scheduled',
+  'thread.revert.staged',
+  'thread.revert.cleared',
+  'thread.revert.committed',
 ])
 
 /**
@@ -25,159 +25,159 @@ export function invalidateForEvent(
   queryClient: QueryClient,
   invalidateSoon: (key: string, queryKey: readonly unknown[]) => void
 ): void {
-  const data = 'data' in event ? (event.data as { sessionID?: string }) : undefined
-  const sessionID = data?.sessionID
+  const data = 'data' in event ? (event.data as { threadID?: string }) : undefined
+  const threadID = data?.threadID
 
   switch (event.type) {
     case 'space.updated':
       void queryClient.invalidateQueries({ queryKey: queryKeys.spaces })
       void queryClient.invalidateQueries({ queryKey: queryKeys.archivedSpaces })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.archivedSessionsRoot })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.archivedThreadsRoot })
       return
 
-    case 'session.created':
-    case 'session.deleted':
-    case 'session.renamed':
-    case 'session.archived':
-    case 'session.unarchived':
-    case 'session.forked':
-    case 'session.moved':
-      if (event.type === 'session.deleted' && sessionID) chatStore.forget(sessionID)
-      void queryClient.invalidateQueries({ queryKey: ['sessions'] })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.archivedSessionsRoot })
-      if (event.type === 'session.created' || event.type === 'session.deleted') {
+    case 'thread.created':
+    case 'thread.deleted':
+    case 'thread.renamed':
+    case 'thread.archived':
+    case 'thread.unarchived':
+    case 'thread.forked':
+    case 'thread.moved':
+      if (event.type === 'thread.deleted' && threadID) chatStore.forget(threadID)
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.archivedThreadsRoot })
+      if (event.type === 'thread.created' || event.type === 'thread.deleted') {
         void queryClient.invalidateQueries({ queryKey: queryKeys.spaces })
         void queryClient.invalidateQueries({ queryKey: ['space-presence'] })
         void queryClient.invalidateQueries({ queryKey: ['space-stats'] })
       } else if (
-        event.type === 'session.archived' ||
-        event.type === 'session.unarchived' ||
-        event.type === 'session.forked'
+        event.type === 'thread.archived' ||
+        event.type === 'thread.unarchived' ||
+        event.type === 'thread.forked'
       ) {
         void queryClient.invalidateQueries({ queryKey: ['space-stats'] })
       }
-      if (sessionID) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
-        if (event.type === 'session.forked') {
-          invalidateSoon(`messages:${sessionID}`, queryKeys.messages(sessionID))
+      if (threadID) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
+        if (event.type === 'thread.forked') {
+          invalidateSoon(`messages:${threadID}`, queryKeys.messages(threadID))
         }
       }
-      invalidateSoon('activity', queryKeys.activitySessions)
+      invalidateSoon('activity', queryKeys.activityThreads)
       return
 
-    case 'session.metadata.updated':
-      void queryClient.invalidateQueries({ queryKey: ['sessions'] })
-      if (sessionID) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
+    case 'thread.metadata.updated':
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
+      if (threadID) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
       }
-      invalidateSoon('activity', queryKeys.activitySessions)
+      invalidateSoon('activity', queryKeys.activityThreads)
       return
 
-    case 'session.viewed':
-      void queryClient.invalidateQueries({ queryKey: ['sessions'] })
-      if (sessionID) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
+    case 'thread.viewed':
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
+      if (threadID) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
       }
       return
 
-    case 'session.idle':
-    case 'session.execution.succeeded':
-    case 'session.execution.failed':
-    case 'session.execution.interrupted':
-      // Invalidating `sessions` also refreshes the active-session map.
-      void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+    case 'thread.idle':
+    case 'thread.execution.succeeded':
+    case 'thread.execution.failed':
+    case 'thread.execution.interrupted':
+      // Invalidating `threads` also refreshes the active-thread map.
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
       void queryClient.invalidateQueries({ queryKey: queryKeys.permissions })
       invalidateSoon('vcs', ['vcs'])
       // One `git log` per finished turn, when commits are most likely.
       invalidateSoon('git-commits', ['git', 'commits'])
-      if (sessionID) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
-        invalidateSoon(`messages:${sessionID}`, queryKeys.messages(sessionID))
-        invalidateSoon(`inbox:${sessionID}`, queryKeys.sessionInbox(sessionID))
-        invalidateSoon(`mailbox:${sessionID}`, queryKeys.sessionMailbox(sessionID))
+      if (threadID) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
+        invalidateSoon(`messages:${threadID}`, queryKeys.messages(threadID))
+        invalidateSoon(`inbox:${threadID}`, queryKeys.threadInbox(threadID))
+        invalidateSoon(`mailbox:${threadID}`, queryKeys.threadMailbox(threadID))
       }
-      invalidateSoon('activity', queryKeys.activitySessions)
+      invalidateSoon('activity', queryKeys.activityThreads)
       return
 
-    case 'session.compaction.started':
-    case 'session.compaction.ended':
-    case 'session.compaction.failed':
+    case 'thread.compaction.started':
+    case 'thread.compaction.ended':
+    case 'thread.compaction.failed':
       // These can replace or remove messages, so cached older pages are stale.
-      if (sessionID) {
-        chatStore.resetHistory(sessionID)
-        void queryClient.resetQueries({ queryKey: queryKeys.messages(sessionID) })
+      if (threadID) {
+        chatStore.resetHistory(threadID)
+        void queryClient.resetQueries({ queryKey: queryKeys.messages(threadID) })
       }
       return
 
-    case 'session.revert.staged':
-    case 'session.revert.committed':
+    case 'thread.revert.staged':
+    case 'thread.revert.committed':
       // A rollback hides the boundary message and everything after it. Trim the
       // live transcript now, then refetch the head so the server agrees.
-      if (sessionID) {
+      if (threadID) {
         chatStore.applyRevert(
-          sessionID,
-          event.type === 'session.revert.staged' ? event.data.revert.messageID : event.data.to
+          threadID,
+          event.type === 'thread.revert.staged' ? event.data.revert.messageID : event.data.to
         )
-        chatStore.resetHistory(sessionID)
-        void queryClient.resetQueries({ queryKey: queryKeys.messages(sessionID) })
-        void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
-        void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+        chatStore.resetHistory(threadID)
+        void queryClient.resetQueries({ queryKey: queryKeys.messages(threadID) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
+        void queryClient.invalidateQueries({ queryKey: ['threads'] })
         invalidateSoon('vcs', ['vcs'])
         invalidateSoon('git-commits', ['git', 'commits'])
       }
       return
 
-    case 'session.revert.cleared':
+    case 'thread.revert.cleared':
       // The transcript comes back, so drop the trimmed rows and refetch it.
-      if (sessionID) {
-        chatStore.resetHistory(sessionID)
-        void queryClient.resetQueries({ queryKey: queryKeys.messages(sessionID) })
-        void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
-        void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+      if (threadID) {
+        chatStore.resetHistory(threadID)
+        void queryClient.resetQueries({ queryKey: queryKeys.messages(threadID) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
+        void queryClient.invalidateQueries({ queryKey: ['threads'] })
       }
       return
 
-    case 'session.status':
+    case 'thread.status':
       // Reconcile the run state before another poll can apply a stale map.
-      void queryClient.invalidateQueries({ queryKey: queryKeys.activeSessions })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.activeThreads })
       return
 
-    case 'session.execution.started':
-      void queryClient.invalidateQueries({ queryKey: queryKeys.activeSessions })
-      invalidateSoon('activity', queryKeys.activitySessions)
-      if (sessionID) {
-        invalidateSoon(`mailbox:${sessionID}`, queryKeys.sessionMailbox(sessionID))
+    case 'thread.execution.started':
+      void queryClient.invalidateQueries({ queryKey: queryKeys.activeThreads })
+      invalidateSoon('activity', queryKeys.activityThreads)
+      if (threadID) {
+        invalidateSoon(`mailbox:${threadID}`, queryKeys.threadMailbox(threadID))
       }
       return
 
-    case 'session.inbox.delivered':
-      if (sessionID) {
-        invalidateSoon(`inbox:${sessionID}`, queryKeys.sessionInbox(sessionID))
-        invalidateSoon(`messages:${sessionID}`, queryKeys.messages(sessionID))
-        invalidateSoon(`mailbox:${sessionID}`, queryKeys.sessionMailbox(sessionID))
+    case 'thread.inbox.delivered':
+      if (threadID) {
+        invalidateSoon(`inbox:${threadID}`, queryKeys.threadInbox(threadID))
+        invalidateSoon(`messages:${threadID}`, queryKeys.messages(threadID))
+        invalidateSoon(`mailbox:${threadID}`, queryKeys.threadMailbox(threadID))
       }
       return
 
-    case 'session.inbox.enqueued':
-    case 'session.inbox.cancelled':
-    case 'session.inbox.delivery.changed':
-      if (sessionID) {
-        invalidateSoon(`inbox:${sessionID}`, queryKeys.sessionInbox(sessionID))
-        invalidateSoon(`mailbox:${sessionID}`, queryKeys.sessionMailbox(sessionID))
+    case 'thread.inbox.enqueued':
+    case 'thread.inbox.cancelled':
+    case 'thread.inbox.delivery.changed':
+      if (threadID) {
+        invalidateSoon(`inbox:${threadID}`, queryKeys.threadInbox(threadID))
+        invalidateSoon(`mailbox:${threadID}`, queryKeys.threadMailbox(threadID))
       }
       return
 
-    case 'session.step.started':
-      if (sessionID) {
-        invalidateSoon(`mailbox:${sessionID}`, queryKeys.sessionMailbox(sessionID))
+    case 'thread.step.started':
+      if (threadID) {
+        invalidateSoon(`mailbox:${threadID}`, queryKeys.threadMailbox(threadID))
       }
       return
 
-    case 'session.agent.selected':
-    case 'session.model.selected':
-      if (sessionID) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
-        void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+    case 'thread.agent.selected':
+    case 'thread.model.selected':
+      if (threadID) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
+        void queryClient.invalidateQueries({ queryKey: ['threads'] })
       }
       return
 
@@ -202,23 +202,23 @@ export function invalidateForEvent(
       return
 
     case 'form.created': {
-      const { sessionID } = event.data.form
-      void queryClient.invalidateQueries({ queryKey: queryKeys.forms(sessionID) })
-      invalidateSoon(`mailbox:${sessionID}`, queryKeys.sessionMailbox(sessionID))
+      const { threadID } = event.data.form
+      void queryClient.invalidateQueries({ queryKey: queryKeys.forms(threadID) })
+      invalidateSoon(`mailbox:${threadID}`, queryKeys.threadMailbox(threadID))
       return
     }
 
     case 'form.replied':
     case 'form.cancelled': {
-      const { sessionID } = event.data
-      void queryClient.invalidateQueries({ queryKey: queryKeys.forms(sessionID) })
-      invalidateSoon(`mailbox:${sessionID}`, queryKeys.sessionMailbox(sessionID))
+      const { threadID } = event.data
+      void queryClient.invalidateQueries({ queryKey: queryKeys.forms(threadID) })
+      invalidateSoon(`mailbox:${threadID}`, queryKeys.threadMailbox(threadID))
       return
     }
 
     default:
-      if (sessionID && MESSAGE_EVENTS.has(event.type)) {
-        invalidateSoon(`messages:${sessionID}`, queryKeys.messages(sessionID))
+      if (threadID && MESSAGE_EVENTS.has(event.type)) {
+        invalidateSoon(`messages:${threadID}`, queryKeys.messages(threadID))
       }
   }
 }

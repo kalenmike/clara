@@ -207,7 +207,7 @@ export function subscribeAgentDefault(listener: () => void): () => void {
   }
 }
 
-/** Hidden and subagent agents cannot be a session's primary agent. */
+/** Hidden and subagent agents cannot be a thread's primary agent. */
 export function isPrimaryAgent(agent: AgentOption): boolean {
   return !agent.hidden && agent.mode !== 'subagent'
 }
@@ -225,7 +225,7 @@ export function subagents<T extends AgentOption>(agents: readonly T[] | undefine
   return (agents ?? []).filter(isSubagentAgent)
 }
 
-/** Hidden and subagent agents cannot be a session's primary agent. */
+/** Hidden and subagent agents cannot be a thread's primary agent. */
 export function isSelectableAgent(
   agents: readonly AgentOption[] | undefined,
   agent: string

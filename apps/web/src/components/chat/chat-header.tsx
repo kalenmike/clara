@@ -16,7 +16,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import type { ClaraSession } from '@clara/api-contract'
+import type { ClaraThread } from '@clara/api-contract'
 import { useAppHeaderSlot } from '@/components/layout/app-header-slot'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -39,25 +39,24 @@ import {
 import { Input } from '@clara/ui/components/input'
 import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
-import { DeleteSessionDialog } from '@/components/sessions/delete-session-dialog'
-import { useCompactSession } from '@/features/chat/use-chat'
+import { DeleteThreadDialog } from '@/components/threads/delete-thread-dialog'
+import { useCompactThread } from '@/features/chat/use-chat'
 import { useChatToolsSlot } from '@/features/chat/composer-header-slot'
-import { isArchivedSession } from '@/features/sessions/session-archive'
-import { isSnoozedSession } from '@/features/sessions/session-snooze'
+import { isArchivedThread } from '@/features/threads/thread-archive'
+import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import {
-  useArchiveSession,
-  useDeleteSession,
-  useReopenSession,
-  useRenameSession,
-  useSnoozeSession,
-} from '@/features/sessions/use-sessions'
-import { useSessionWording } from '@/features/sessions/use-wording'
+  useArchiveThread,
+  useDeleteThread,
+  useReopenThread,
+  useRenameThread,
+  useSnoozeThread,
+} from '@/features/threads/use-threads'
 import { VERBOSITY_OPTIONS, type Verbosity, type VerbosityLevel } from '@/features/chat/verbosity'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@clara/ui/lib/utils'
 
 export function ChatHeader({
-  session,
+  thread,
   infoOpen,
   onToggleInfo,
   onFork,
@@ -69,7 +68,7 @@ export function ChatHeader({
   verbosity,
   onSetVerbosity,
 }: {
-  session: ClaraSession | undefined
+  thread: ClaraThread | undefined
   infoOpen: boolean
   onToggleInfo: () => void
   onFork: () => void
@@ -82,62 +81,57 @@ export function ChatHeader({
   onSetVerbosity: (level: VerbosityLevel, enabled: boolean) => void
 }) {
   const [renameOpen, setRenameOpen] = useState(false)
-  const [deleteTarget, setDeleteTarget] = useState<ClaraSession | null>(null)
-  const [title, setTitle] = useState(session?.title ?? '')
+  const [deleteTarget, setDeleteTarget] = useState<ClaraThread | null>(null)
+  const [title, setTitle] = useState(thread?.title ?? '')
   const moreActionsRef = useRef<HTMLButtonElement>(null)
-  const compact = useCompactSession(session?.id ?? '')
-  const rename = useRenameSession(session?.id ?? '')
-  const archive = useArchiveSession(session?.id ?? '')
-  const reopen = useReopenSession()
-  const snooze = useSnoozeSession()
-  const remove = useDeleteSession()
-  const { singular, lowerSingular } = useSessionWording()
+  const compact = useCompactThread(thread?.id ?? '')
+  const rename = useRenameThread(thread?.id ?? '')
+  const archive = useArchiveThread(thread?.id ?? '')
+  const reopen = useReopenThread()
+  const snooze = useSnoozeThread()
+  const remove = useDeleteThread()
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const headerSlot = useAppHeaderSlot()
   const chatToolsSlot = useChatToolsSlot()
 
-  const archived = session != null && isArchivedSession(session)
-  const snoozed = session != null && isSnoozedSession(session)
+  const archived = thread != null && isArchivedThread(thread)
+  const snoozed = thread != null && isSnoozedThread(thread)
 
   const toggleSnooze = () => {
-    if (!session) return
+    if (!thread) return
     snooze.mutate(
-      { session, snoozed: !snoozed },
+      { thread, snoozed: !snoozed },
       {
-        onSuccess: () => toast.success(snoozed ? `${singular} unsnoozed` : `${singular} snoozed`),
+        onSuccess: () => toast.success(snoozed ? `Thread unsnoozed` : `Thread snoozed`),
         onError: () =>
-          toast.error(
-            snoozed
-              ? `Could not unsnooze the ${lowerSingular}`
-              : `Could not snooze the ${lowerSingular}`
-          ),
+          toast.error(snoozed ? `Could not unsnooze the thread` : `Could not snooze the thread`),
       }
     )
   }
 
-  const reopenSession = () => {
-    if (!session) return
+  const reopenThread = () => {
+    if (!thread) return
     reopen.mutate(
-      { session },
+      { thread },
       {
-        onSuccess: () => toast.success(`${singular} reopened`),
-        onError: () => toast.error(`Could not reopen the ${lowerSingular}`),
+        onSuccess: () => toast.success(`Thread reopened`),
+        onError: () => toast.error(`Could not reopen the thread`),
       }
     )
   }
 
   const copyID = async () => {
-    if (!session) return
-    await navigator.clipboard.writeText(session.id)
+    if (!thread) return
+    await navigator.clipboard.writeText(thread.id)
   }
 
-  const deleteSession = () => {
+  const deleteThread = () => {
     if (!deleteTarget) return
     const target = deleteTarget
     setDeleteTarget(null)
     remove.mutate(target.id, {
       onSuccess: () => onDeleted(),
-      onError: () => toast.error(`Could not delete the ${lowerSingular}`),
+      onError: () => toast.error(`Could not delete the thread`),
     })
   }
 
@@ -219,39 +213,39 @@ export function ChatHeader({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-auto max-w-72">
           <DropdownMenuItem onSelect={copyID}>
-            <Copy className="size-3.5" /> Copy {lowerSingular} ID
+            <Copy className="size-3.5" /> Copy thread ID
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onFork} disabled={forkPending}>
-            <GitFork className="size-3.5" /> Fork {lowerSingular}
+            <GitFork className="size-3.5" /> Fork thread
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => compact.mutate()}>
             <PanelRight className="size-3.5" /> Compact context
           </DropdownMenuItem>
-          {session && !archived && (
+          {thread && !archived && (
             <DropdownMenuItem onSelect={toggleSnooze} disabled={snooze.isPending}>
               {snoozed ? (
                 <AlarmClockOff className="size-3.5" />
               ) : (
                 <AlarmClock className="size-3.5" />
               )}
-              {snoozed ? 'Remove from Snoozed' : `Snooze ${lowerSingular}`}
+              {snoozed ? 'Remove from Snoozed' : `Snooze thread`}
             </DropdownMenuItem>
           )}
           {archived ? (
-            <DropdownMenuItem onSelect={reopenSession} disabled={reopen.isPending}>
-              <ArchiveRestore className="size-3.5" /> Reopen {lowerSingular}
+            <DropdownMenuItem onSelect={reopenThread} disabled={reopen.isPending}>
+              <ArchiveRestore className="size-3.5" /> Reopen thread
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem onSelect={() => archive.mutate(true)}>
-              <Archive className="size-3.5" /> Archive {lowerSingular}
+              <Archive className="size-3.5" /> Archive thread
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            onSelect={() => session && setDeleteTarget(session)}
+            onSelect={() => thread && setDeleteTarget(thread)}
             className="text-destructive"
           >
-            <Trash2 className="size-3.5" /> Delete {lowerSingular}
+            <Trash2 className="size-3.5" /> Delete thread
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -280,13 +274,13 @@ export function ChatHeader({
               <button
                 type="button"
                 onClick={() => {
-                  setTitle(session?.title ?? '')
+                  setTitle(thread?.title ?? '')
                   setRenameOpen(true)
                 }}
                 className="flex min-w-0 items-center gap-1 text-left"
               >
                 <span className="truncate text-sm font-medium">
-                  {session?.title || `Untitled ${lowerSingular}`}
+                  {thread?.title || `Untitled thread`}
                 </span>
                 <Pencil className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
               </button>
@@ -301,10 +295,8 @@ export function ChatHeader({
           <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Rename {lowerSingular}</DialogTitle>
-                <DialogDescription>
-                  Give this {lowerSingular} a short, searchable title.
-                </DialogDescription>
+                <DialogTitle>Rename thread</DialogTitle>
+                <DialogDescription>Give this thread a short, searchable title.</DialogDescription>
               </DialogHeader>
               <Input value={title} onChange={(event) => setTitle(event.target.value)} />
               <DialogFooter>
@@ -328,14 +320,14 @@ export function ChatHeader({
             </DialogContent>
           </Dialog>
 
-          <DeleteSessionDialog
+          <DeleteThreadDialog
             open={deleteTarget != null}
-            sessions={deleteTarget ? [deleteTarget] : []}
+            threads={deleteTarget ? [deleteTarget] : []}
             onOpenChange={(open) => {
               if (!open) setDeleteTarget(null)
             }}
             onCancel={() => setDeleteTarget(null)}
-            onConfirm={deleteSession}
+            onConfirm={deleteThread}
             onCloseAutoFocus={(event) => {
               event.preventDefault()
               moreActionsRef.current?.focus()

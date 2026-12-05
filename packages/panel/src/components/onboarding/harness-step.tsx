@@ -40,7 +40,7 @@ export function HarnessStep({
           What is a harness?
         </p>
         <p className="mt-1">
-          It is the agent server that runs your sessions. This release includes OpenCode 2.1.x,
+          It is the agent server that runs your threads. This release includes OpenCode 2.1.x,
           Claude Code 2.1.325, and Pi 1.5.x adapters. Choose the harness you run, then install the
           adapter on the machine that runs it.
         </p>

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import type { ClaraSession } from '@clara/api-contract'
-import type { SessionMailboxSignals } from '@clara/shared-types'
+import type { ClaraThread } from '@clara/api-contract'
+import type { ThreadMailboxSignals } from '@clara/shared-types'
 import {
   Dialog,
   DialogContent,
@@ -8,9 +8,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@clara/ui/components/dialog'
-import { SubagentRow } from '@/components/sessions/subagent-row'
-import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
-import { useActiveSessions } from '@/features/sessions/use-sessions'
+import { SubagentRow } from '@/components/threads/subagent-row'
+import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
+import { useActiveThreads } from '@/features/threads/use-threads'
 
 /**
  * The running sub-agent list behind the status bar's "Waiting on N subagents"
@@ -22,16 +22,16 @@ export function RunningSubagentsDialog({
   spaceID,
   onClose,
 }: {
-  subagents: readonly ClaraSession[]
+  subagents: readonly ClaraThread[]
   spaceID: string | undefined
   onClose: () => void
 }) {
-  const activeQuery = useActiveSessions()
+  const activeQuery = useActiveThreads()
   const ordered = useMemo(
     () => [...subagents].sort((a, b) => b.time.updated - a.time.updated),
     [subagents]
   )
-  const { signals } = useSessionMailboxSignals(ordered)
+  const { signals } = useThreadMailboxSignals(ordered)
 
   return (
     <Dialog
@@ -71,10 +71,10 @@ export function RunningSubagentList({
   signals,
   onNavigate,
 }: {
-  subagents: readonly ClaraSession[]
+  subagents: readonly ClaraThread[]
   spaceID: string | undefined
   active: Readonly<Record<string, unknown>> | undefined
-  signals: ReadonlyMap<string, SessionMailboxSignals>
+  signals: ReadonlyMap<string, ThreadMailboxSignals>
   onNavigate?: () => void
 }) {
   if (subagents.length === 0) {
@@ -86,7 +86,7 @@ export function RunningSubagentList({
       {subagents.map((child) => (
         <SubagentRow
           key={child.id}
-          session={child}
+          thread={child}
           spaceID={spaceID}
           active={Boolean(active?.[child.id])}
           signals={signals.get(child.id)}

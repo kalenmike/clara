@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraSession, SessionMailboxSignals } from '@clara/sdk'
-import { groupThreads, isArchivedSession, isSessionUnread, isSnoozedSession } from './threads.ts'
+import type { ClaraThread, ThreadMailboxSignals } from '@clara/sdk'
+import { groupThreads, isArchivedThread, isThreadUnread, isSnoozedThread } from './threads.ts'
 
-function session(
+function thread(
   id: string,
   input: {
     updated?: number
     idle?: number
     viewed?: number
-    metadata?: ClaraSession['metadata']
+    metadata?: ClaraThread['metadata']
     archived?: number
     parentID?: string
-    fork?: ClaraSession['fork']
+    fork?: ClaraThread['fork']
     agent?: string
   } = {}
-): ClaraSession {
+): ClaraThread {
   const updated = input.updated ?? 1
   return {
     id,
@@ -29,62 +29,62 @@ function session(
       ...(input.viewed !== undefined ? { viewed: input.viewed } : {}),
       ...(input.archived !== undefined ? { archived: input.archived } : {}),
     },
-  } as ClaraSession
+  } as ClaraThread
 }
 
-const assistant: SessionMailboxSignals = {
+const assistant: ThreadMailboxSignals = {
   last: 'assistant',
   awaitingInput: false,
   lastError: false,
   planReply: false,
 }
 
-const noSignals = new Map<string, SessionMailboxSignals>()
+const noSignals = new Map<string, ThreadMailboxSignals>()
 const notRunning = undefined
 const noAwaiting = new Set<string>()
 
-describe('isSnoozedSession', () => {
+describe('isSnoozedThread', () => {
   it('reads only the boolean snoozed metadata key', () => {
-    expect(isSnoozedSession(session('none'))).toBe(false)
-    expect(isSnoozedSession(session('string', { metadata: { snoozed: 'true' } }))).toBe(false)
-    expect(isSnoozedSession(session('bool', { metadata: { snoozed: true } }))).toBe(true)
+    expect(isSnoozedThread(thread('none'))).toBe(false)
+    expect(isSnoozedThread(thread('string', { metadata: { snoozed: 'true' } }))).toBe(false)
+    expect(isSnoozedThread(thread('bool', { metadata: { snoozed: true } }))).toBe(true)
   })
 })
 
-describe('isArchivedSession', () => {
+describe('isArchivedThread', () => {
   it('trusts the archived timestamp', () => {
-    expect(isArchivedSession(session('active'))).toBe(false)
-    expect(isArchivedSession(session('done', { archived: 10 }))).toBe(true)
+    expect(isArchivedThread(thread('active'))).toBe(false)
+    expect(isArchivedThread(thread('done', { archived: 10 }))).toBe(true)
   })
 })
 
-describe('isSessionUnread', () => {
+describe('isThreadUnread', () => {
   it('treats a completed turn without a viewed marker as unread', () => {
-    expect(isSessionUnread({ time: { created: 1, updated: 2, idle: 2 } })).toBe(true)
+    expect(isThreadUnread({ time: { created: 1, updated: 2, idle: 2 } })).toBe(true)
   })
 
   it('treats a newer idle transition as unread', () => {
-    expect(isSessionUnread({ time: { created: 1, updated: 3, idle: 3, viewed: 2 } })).toBe(true)
+    expect(isThreadUnread({ time: { created: 1, updated: 3, idle: 3, viewed: 2 } })).toBe(true)
   })
 
   it('treats the current idle transition as read', () => {
-    expect(isSessionUnread({ time: { created: 1, updated: 2, idle: 2, viewed: 2 } })).toBe(false)
+    expect(isThreadUnread({ time: { created: 1, updated: 2, idle: 2, viewed: 2 } })).toBe(false)
   })
 
-  it('treats a session without an idle transition as read', () => {
-    expect(isSessionUnread({ time: { created: 1, updated: 1 } })).toBe(false)
+  it('treats a thread without an idle transition as read', () => {
+    expect(isThreadUnread({ time: { created: 1, updated: 1 } })).toBe(false)
   })
 
   it('treats a manual unread marker as unread even after a view', () => {
     expect(
-      isSessionUnread({ time: { created: 1, updated: 2, idle: 2, viewed: 2, unread: 3 } })
+      isThreadUnread({ time: { created: 1, updated: 2, idle: 2, viewed: 2, unread: 3 } })
     ).toBe(true)
   })
 })
 
 describe('groupThreads', () => {
   it('orders groups inbox, drafts, outbox, snoozed and newest first', () => {
-    const signals = new Map<string, SessionMailboxSignals>([
+    const signals = new Map<string, ThreadMailboxSignals>([
       ['inbox-new', assistant],
       ['inbox-old', assistant],
       ['draft', { ...assistant, last: 'none' }],
@@ -94,11 +94,11 @@ describe('groupThreads', () => {
 
     const rows = groupThreads(
       [
-        session('inbox-old', { updated: 2 }),
-        session('snoozed', { updated: 6, metadata: { snoozed: true } }),
-        session('draft', { updated: 4 }),
-        session('inbox-new', { updated: 5 }),
-        session('outbox', { updated: 3 }),
+        thread('inbox-old', { updated: 2 }),
+        thread('snoozed', { updated: 6, metadata: { snoozed: true } }),
+        thread('draft', { updated: 4 }),
+        thread('inbox-new', { updated: 5 }),
+        thread('outbox', { updated: 3 }),
       ],
       signals,
       notRunning,
@@ -106,7 +106,7 @@ describe('groupThreads', () => {
     )
 
     expect(rows.map((row) => row.group)).toEqual(['inbox', 'inbox', 'drafts', 'outbox', 'snoozed'])
-    expect(rows.map((row) => row.session.id)).toEqual([
+    expect(rows.map((row) => row.thread.id)).toEqual([
       'inbox-new',
       'inbox-old',
       'draft',
@@ -115,25 +115,25 @@ describe('groupThreads', () => {
     ])
   })
 
-  it('drops archived sessions entirely', () => {
+  it('drops archived threads entirely', () => {
     const rows = groupThreads(
-      [session('active', { updated: 2 }), session('archived', { updated: 5, archived: 500 })],
+      [thread('active', { updated: 2 }), thread('archived', { updated: 5, archived: 500 })],
       noSignals,
       notRunning,
       noAwaiting
     )
 
-    expect(rows.map((row) => row.session.id)).toEqual(['active'])
+    expect(rows.map((row) => row.thread.id)).toEqual(['active'])
   })
 
   it('drops delegated child runs but keeps forks and roots', () => {
     const rows = groupThreads(
       [
-        session('root'),
-        session('child', { parentID: 'root' }),
-        session('fork', {
+        thread('root'),
+        thread('child', { parentID: 'root' }),
+        thread('fork', {
           parentID: 'root',
-          fork: { sessionID: 'root', boundary: { type: 'before', messageID: 'm1' } },
+          fork: { threadID: 'root', boundary: { type: 'before', messageID: 'm1' } },
         }),
       ],
       noSignals,
@@ -141,12 +141,12 @@ describe('groupThreads', () => {
       noAwaiting
     )
 
-    expect(rows.map((row) => row.session.id).sort()).toEqual(['fork', 'root'])
+    expect(rows.map((row) => row.thread.id).sort()).toEqual(['fork', 'root'])
   })
 
-  it('keeps a snoozed session in Snoozed even while it is running and awaiting input', () => {
+  it('keeps a snoozed thread in Snoozed even while it is running and awaiting input', () => {
     const rows = groupThreads(
-      [session('parked', { metadata: { snoozed: true } })],
+      [thread('parked', { metadata: { snoozed: true } })],
       new Map([['parked', assistant]]),
       { parked: { type: 'running' } },
       new Set(['parked'])
@@ -157,9 +157,9 @@ describe('groupThreads', () => {
     expect(rows[0]?.running).toBe(true)
   })
 
-  it('keeps a running session in Inbox while it waits on a form', () => {
+  it('keeps a running thread in Inbox while it waits on a form', () => {
     const rows = groupThreads(
-      [session('blocked')],
+      [thread('blocked')],
       new Map([['blocked', assistant]]),
       { blocked: { type: 'running' } },
       new Set(['blocked'])
@@ -168,9 +168,9 @@ describe('groupThreads', () => {
     expect(rows[0]?.group).toBe('inbox')
   })
 
-  it('keeps a running session in Outbox when nothing waits on the person', () => {
+  it('keeps a running thread in Outbox when nothing waits on the person', () => {
     const rows = groupThreads(
-      [session('working')],
+      [thread('working')],
       new Map([['working', assistant]]),
       { working: { type: 'running' } },
       noAwaiting
@@ -181,8 +181,8 @@ describe('groupThreads', () => {
 
   it('resolves question, error, plan, and review attention kinds', () => {
     const rows = groupThreads(
-      [session('ask'), session('fail'), session('plan', { agent: 'plan' }), session('reply')],
-      new Map<string, SessionMailboxSignals>([
+      [thread('ask'), thread('fail'), thread('plan', { agent: 'plan' }), thread('reply')],
+      new Map<string, ThreadMailboxSignals>([
         ['ask', { ...assistant, awaitingInput: true }],
         ['fail', { ...assistant, lastError: true }],
         ['plan', { ...assistant, planReply: true }],
@@ -192,7 +192,7 @@ describe('groupThreads', () => {
       noAwaiting
     )
 
-    const byID = new Map(rows.map((row) => [row.session.id, row] as const))
+    const byID = new Map(rows.map((row) => [row.thread.id, row] as const))
     expect(byID.get('ask')?.kind).toBe('question')
     expect(byID.get('fail')?.kind).toBe('error')
     expect(byID.get('plan')?.kind).toBe('plan')
@@ -202,9 +202,9 @@ describe('groupThreads', () => {
   it('sets the unread and running flags per row', () => {
     const rows = groupThreads(
       [
-        session('unread', { updated: 3, idle: 3 }),
-        session('read', { updated: 2, idle: 2, viewed: 2 }),
-        session('idle'),
+        thread('unread', { updated: 3, idle: 3 }),
+        thread('read', { updated: 2, idle: 2, viewed: 2 }),
+        thread('idle'),
       ],
       new Map([
         ['unread', assistant],
@@ -214,9 +214,9 @@ describe('groupThreads', () => {
       noAwaiting
     )
 
-    const unread = rows.find((row) => row.session.id === 'unread')
-    const read = rows.find((row) => row.session.id === 'read')
-    const idle = rows.find((row) => row.session.id === 'idle')
+    const unread = rows.find((row) => row.thread.id === 'unread')
+    const read = rows.find((row) => row.thread.id === 'read')
+    const idle = rows.find((row) => row.thread.id === 'idle')
 
     expect(unread?.unread).toBe(true)
     expect(read?.unread).toBe(false)

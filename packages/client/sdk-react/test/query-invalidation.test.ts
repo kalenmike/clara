@@ -8,16 +8,16 @@ function event(type: string, data: Record<string, unknown>): ClaraEvent {
 }
 
 describe('invalidateForEvent', () => {
-  it('invalidates session lists when a session is created', () => {
+  it('invalidates thread lists when a thread is created', () => {
     const queryClient = new QueryClient()
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
     const soon = vi.fn()
 
-    invalidateForEvent(event('session.created', { sessionID: 'ses_1' }), queryClient, soon)
+    invalidateForEvent(event('thread.created', { threadID: 'thr_1' }), queryClient, soon)
 
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['threads'] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['spaces'] })
-    expect(soon).toHaveBeenCalledWith('activity', ['activity', 'sessions'])
+    expect(soon).toHaveBeenCalledWith('activity', ['activity', 'threads'])
   })
 
   it('boots stale message pages on compaction', () => {
@@ -25,20 +25,20 @@ describe('invalidateForEvent', () => {
     const reset = vi.spyOn(queryClient, 'resetQueries')
 
     invalidateForEvent(
-      event('session.compaction.started', { sessionID: 'ses_1' }),
+      event('thread.compaction.started', { threadID: 'thr_1' }),
       queryClient,
       vi.fn()
     )
 
-    expect(reset).toHaveBeenCalledWith({ queryKey: ['messages', 'ses_1'] })
+    expect(reset).toHaveBeenCalledWith({ queryKey: ['messages', 'thr_1'] })
   })
 
   it('debounces message invalidation for synthetic events', () => {
     const queryClient = new QueryClient()
     const soon = vi.fn()
 
-    invalidateForEvent(event('session.synthetic', { sessionID: 'ses_1' }), queryClient, soon)
+    invalidateForEvent(event('thread.synthetic', { threadID: 'thr_1' }), queryClient, soon)
 
-    expect(soon).toHaveBeenCalledWith('messages:ses_1', ['messages', 'ses_1'])
+    expect(soon).toHaveBeenCalledWith('messages:thr_1', ['messages', 'thr_1'])
   })
 })

@@ -56,7 +56,7 @@ function fakeHarness(protocolVersion?: number): HarnessManager {
     spaces,
     list: () => [connection],
     connection: (harnessID: string) => (harnessID === 'harness-a' ? connection : undefined),
-    overlaySessionList: (value: { data: unknown[]; cursor: unknown }) => value,
+    overlayThreadList: (value: { data: unknown[]; cursor: unknown }) => value,
     requestFor: async (
       harnessID: string,
       input: { path: string; search?: string; method?: string }
@@ -180,15 +180,15 @@ describe('space store', () => {
     expect(spaces.locationForHarnessProject('harness-a', 'hp1')?.id).toBe(location.id)
   })
 
-  it('detaches session metadata when a space is removed', () => {
+  it('detaches thread metadata when a space is removed', () => {
     const space = spaces.create({ name: 'Demo' })
     db.prepare(
-      `INSERT INTO clara_sessions
-         (harness_id, session_id, space_id, first_seen_at, last_seen_at)
+      `INSERT INTO clara_threads
+         (harness_id, thread_id, space_id, first_seen_at, last_seen_at)
        VALUES ('harness-a', 's1', ?, 1, 1)`
     ).run(space.id)
     expect(spaces.delete(space.id)).toBe(true)
-    const row = db.prepare("SELECT space_id FROM clara_sessions WHERE session_id = 's1'").get() as {
+    const row = db.prepare("SELECT space_id FROM clara_threads WHERE thread_id = 's1'").get() as {
       space_id: string | null
     }
     expect(row.space_id).toBeNull()

@@ -6,7 +6,7 @@ import type {
   FileReadQuery,
   GitLogQuery,
   MessageListQuery,
-  SessionListQuery,
+  ThreadListQuery,
   VcsDiffQuery,
 } from './types.ts'
 
@@ -41,20 +41,20 @@ export class HttpBackend implements ClaraApiReadBackend {
     return this.client.space.list(input)
   }
 
-  sessions(input?: SessionListQuery) {
-    return this.client.session.list(input)
+  threads(input?: ThreadListQuery) {
+    return this.client.thread.list(input)
   }
 
-  activeSessions() {
-    return this.client.session.active()
+  activeThreads() {
+    return this.client.thread.active()
   }
 
-  session(sessionID: string) {
-    return this.client.session.get({ sessionID })
+  thread(threadID: string) {
+    return this.client.thread.get({ threadID })
   }
 
-  messages(sessionID: string, input?: MessageListQuery) {
-    return this.client.message.list({ sessionID, ...input })
+  messages(threadID: string, input?: MessageListQuery) {
+    return this.client.message.list({ threadID, ...input })
   }
 
   permissions(input?: { directory?: string }) {
@@ -63,12 +63,12 @@ export class HttpBackend implements ClaraApiReadBackend {
     })
   }
 
-  forms(sessionID: string) {
-    return this.client.session.form.list({ sessionID })
+  forms(threadID: string) {
+    return this.client.thread.form.list({ threadID })
   }
 
-  inbox(sessionID: string) {
-    return this.client.session.inbox.list({ sessionID })
+  inbox(threadID: string) {
+    return this.client.thread.inbox.list({ threadID })
   }
 
   agents(harnessID: string) {

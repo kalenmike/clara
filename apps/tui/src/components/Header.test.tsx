@@ -23,7 +23,7 @@ describe('Header', () => {
     expect(frame).toContain('Clara')
     expect(frame).toContain('1.2.3')
     expect(frame).toContain('live')
-    expect(frame).toContain('Brief Complete')
+    expect(frame).toContain('Thread Complete')
     expect(frame).toContain('Connection failed')
     expect(frame).toMatch(/[▀▄█]/)
   })

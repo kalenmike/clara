@@ -18,7 +18,7 @@ afterEach(() => {
 })
 
 describe('space, project, and location migration', () => {
-  it('groups legacy workspaces by canonical path and relinks sessions', () => {
+  it('groups legacy workspaces by canonical path and relinks threads', () => {
     const legacy = new Database(path)
     legacy.pragma('foreign_keys = ON')
     legacy.exec(`
@@ -180,7 +180,7 @@ describe('space, project, and location migration', () => {
 
       const session = db
         .prepare(
-          "SELECT space_id, project_id, location_id FROM clara_sessions WHERE session_id = 's1'"
+          "SELECT space_id, project_id, location_id FROM clara_threads WHERE thread_id = 's1'"
         )
         .get() as { space_id: string; project_id: string; location_id: string }
       expect(session).toEqual({
@@ -193,7 +193,7 @@ describe('space, project, and location migration', () => {
     }
   })
 
-  it('leaves a cleared location unresolved and nulls its session references', () => {
+  it('leaves a cleared location unresolved and nulls its thread references', () => {
     const legacy = new Database(path)
     legacy.pragma('foreign_keys = ON')
     legacy.exec(`
@@ -298,7 +298,7 @@ describe('space, project, and location migration', () => {
 
       const session = repaired
         .prepare(
-          "SELECT space_id, project_id, location_id FROM clara_sessions WHERE session_id = 's1'"
+          "SELECT space_id, project_id, location_id FROM clara_threads WHERE thread_id = 's1'"
         )
         .get() as {
         space_id: string | null

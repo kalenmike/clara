@@ -135,9 +135,9 @@ export function serverLocalState(env = process.env) {
 export async function status(env = process.env) {
   const panel = await probe(`${panelURL(env)}/health`)
   const local = await probe(`${localURL(env)}/health`)
-  let session
-  if (panel.ok) session = await probe(`${panelURL(env)}/panel/api/v1/session`)
-  return { panel, local, session }
+  let login
+  if (panel.ok) login = await probe(`${panelURL(env)}/panel/api/v1/login`)
+  return { panel, local, login }
 }
 
 export function positiveInt(value, fallback) {

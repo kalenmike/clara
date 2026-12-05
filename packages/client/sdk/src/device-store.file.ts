@@ -227,7 +227,7 @@ function parseRecord(text: string): FileRecord | null {
   return record as FileRecord
 }
 
-/** Required metadata for a session, or null when the record is incomplete. */
+/** Required metadata for a connection, or null when the record is incomplete. */
 function requireMetadata(record: FileRecord): Omit<StoredDevice, 'key'> | null {
   const { deviceId, label, wsUrl, room, grant, grantExpiresAt, fingerprint, createdAt } = record
   if (

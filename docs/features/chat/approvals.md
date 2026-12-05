@@ -36,7 +36,7 @@ than fake prompts.
    Work**. With text in the editor, Start work sends that text as the first Build
    prompt instead. Send leaves the agent on Plan and delivers the text as an
    adjustment.
-8. On a session with a saved draft, the queued message appears in the thread with
+8. On a thread with a saved draft, the queued message appears in the thread with
    a Start card above it. **Start** sends a short synthetic approval, delivers
    the draft, and begins the run; the handoff appears as a **You** row with a
    **Confirmation** chip and **Confirmed. Start saved draft.**
@@ -65,13 +65,13 @@ than fake prompts.
    is sent. Answers are never attached as prompt files, so the model receives
    them once. Only the selected form is answered; other pending forms stay in the
    stack.
-5. The plan-ready handoff appears only while the session is idle, the session
+5. The plan-ready handoff appears only while the thread is idle, the thread
    agent is Plan, and the newest user or assistant message is a Plan reply that
-   finished with `stop` and no error. It is absent on archived sessions and in
+   finished with `stop` and no error. It is absent on archived threads and in
    worker mode, and Start work is hidden while a question form is pending. Both
    Start work and Send disable while a request is in flight.
-6. The Start card appears only while the session is idle, not archived, and the
-   server reports pending user items in the session inbox. Pending inbox messages
+6. The Start card appears only while the thread is idle, not archived, and the
+   server reports pending user items in the thread inbox. Pending inbox messages
    are merged into the thread by message ID, so a draft is visible before it is
    delivered and disappears cleanly once it becomes a real message. Start sends a
    synthetic approval with steering, which gives the agent context without
@@ -96,8 +96,8 @@ than fake prompts.
   decision continues in the background; re-expanding shows the current state.
 - **Request resolves while folded** — the card disappears when the request is
   completed or withdrawn, and the next request mounts expanded.
-- **Session switch** — every request card returns to expanded; fold state is
-  never stored across sessions or reloads.
+- **Thread switch** — every request card returns to expanded; fold state is
+  never stored across threads or reloads.
 - **Plan reply without `stop`** — a Plan run that ends on a tool call, an error,
   or a non-stop finish does not show the handoff. A failed agent switch leaves
   Start work in place; a failed handoff asks the person to send from the reply
@@ -123,25 +123,25 @@ than fake prompts.
 
 - Approvals: `client.permission.request.list`, `client.permission.reply`;
   thinking in `src/features/chat/permission-thinking.ts`
-- Forms: `client.session.form.list`, `client.session.form.reply`,
-  `client.session.form.cancel`; pending forms live in the composer through
+- Forms: `client.thread.form.list`, `client.thread.form.reply`,
+  `client.thread.form.cancel`; pending forms live in the composer through
   `src/components/chat/composer-request-list.tsx` and `form-fields.tsx`
-- Form with message: `session.prompt({ ..., resume: false })` admits the message
+- Form with message: `thread.prompt({ ..., resume: false })` admits the message
   first, then the selected form is answered, and a failed reply cancels the item
-  through `session.inbox.cancel`
+  through `thread.inbox.cancel`
 - Request cards: `src/components/chat/request-card.tsx` renders the header
   toggle, per-card expanded state, and top-anchored reveal shared by the
   draft-start, question, and permission cards; the permission card itself is
   `src/components/chat/permission-panel.tsx`
-- Saved draft: `client.session.inbox.list({ sessionID })`,
+- Saved draft: `client.thread.inbox.list({ threadID })`,
   `src/components/chat/draft-start-panel.tsx`, and
-  `client.session.synthetic({ ..., delivery: 'steer' })`
+  `client.thread.synthetic({ ..., delivery: 'steer' })`
 - Plan handoff: `src/features/chat/plan-ready.ts` detects it;
   `src/features/chat/use-start-work.ts` switches to `build` and sends the
   synthetic approval or the typed first Build prompt
 - Q&A rows: `src/features/chat/questions.ts` derives them from the completed
   `question` tool; `src/components/chat/system-event-row.tsx` renders them as
   user-input rows with a **Questions** chip
-- Related: [chat](index.md), [composer](composer.md), [session panel](../session-panel.md)
+- Related: [chat](index.md), [composer](composer.md), [thread panel](../thread-panel.md)
 
 </details>

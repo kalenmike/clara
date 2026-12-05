@@ -1,35 +1,35 @@
-import type { ClaraSession } from '@clara/api-contract'
+import type { ClaraThread } from '@clara/api-contract'
 import { usePendingPermissions } from '@/features/chat/use-permissions'
 import { resolveAttentionKind } from '@/features/notifications/attention'
-import { isArchivedSession } from '@/features/sessions/session-archive'
-import { resolveSessionStatus, type SessionStatusKind } from '@/features/sessions/session-status'
-import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
-import { useActiveSessions } from '@/features/sessions/use-sessions'
+import { isArchivedThread } from '@/features/threads/thread-archive'
+import { resolveThreadStatus, type ThreadStatusKind } from '@/features/threads/thread-status'
+import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
+import { useActiveThreads } from '@/features/threads/use-threads'
 
 /**
  * The composer tab's status mark. It reads the same active map, mailbox
  * signals, and pending permissions as the sidebar row, so a tab and its
  * sidebar entry cannot disagree about a running, blocked, failed, or finished
- * session.
+ * thread.
  */
-export function useComposerTabStatus(session: ClaraSession | undefined): SessionStatusKind {
-  const activeQuery = useActiveSessions()
-  const { signals } = useSessionMailboxSignals(session ? [session] : [])
-  const permissions = usePendingPermissions(session?.location.directory, session?.harnessID, {
-    enabled: Boolean(session),
+export function useComposerTabStatus(thread: ClaraThread | undefined): ThreadStatusKind {
+  const activeQuery = useActiveThreads()
+  const { signals } = useThreadMailboxSignals(thread ? [thread] : [])
+  const permissions = usePendingPermissions(thread?.location.directory, thread?.harnessID, {
+    enabled: Boolean(thread),
   })
 
   const awaitingInput = Boolean(
-    session && (permissions.data ?? []).some((request) => request.sessionID === session.id)
+    thread && (permissions.data ?? []).some((request) => request.threadID === thread.id)
   )
   const attention = resolveAttentionKind(
-    session ? signals.get(session.id) : undefined,
-    session?.agent,
+    thread ? signals.get(thread.id) : undefined,
+    thread?.agent,
     awaitingInput
   )
 
-  return resolveSessionStatus({
-    active: Boolean(session && activeQuery.data?.[session.id]),
-    attention: session && !isArchivedSession(session) ? attention : null,
+  return resolveThreadStatus({
+    active: Boolean(thread && activeQuery.data?.[thread.id]),
+    attention: thread && !isArchivedThread(thread) ? attention : null,
   })
 }

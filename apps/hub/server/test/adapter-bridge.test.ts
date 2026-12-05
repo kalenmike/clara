@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { AdapterAction } from '@clara/shared-types'
-import { AdapterSessionBridge } from '../src/harness/session.ts'
+import { AdapterConnectionBridge } from '../src/harness/adapter-connection.ts'
 
-describe('AdapterSessionBridge', () => {
+describe('AdapterConnectionBridge', () => {
   it('rejects a pending request and sends adapter.abort when the signal aborts', async () => {
     const sent: AdapterAction[] = []
-    const bridge = new AdapterSessionBridge((payload) => sent.push(payload))
+    const bridge = new AdapterConnectionBridge((payload) => sent.push(payload))
     const controller = new AbortController()
 
     const pending = bridge.fetch(
@@ -22,7 +22,7 @@ describe('AdapterSessionBridge', () => {
 
   it('errors a started response stream when the signal aborts', async () => {
     const sent: AdapterAction[] = []
-    const bridge = new AdapterSessionBridge((payload) => sent.push(payload))
+    const bridge = new AdapterConnectionBridge((payload) => sent.push(payload))
     const controller = new AbortController()
 
     const pending = bridge.fetch(
@@ -51,7 +51,7 @@ describe('AdapterSessionBridge', () => {
 
   it('does not send adapter.abort after the adapter ends the request', async () => {
     const sent: AdapterAction[] = []
-    const bridge = new AdapterSessionBridge((payload) => sent.push(payload))
+    const bridge = new AdapterConnectionBridge((payload) => sent.push(payload))
     const controller = new AbortController()
 
     const pending = bridge.fetch(

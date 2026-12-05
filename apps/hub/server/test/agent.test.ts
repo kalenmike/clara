@@ -72,7 +72,7 @@ function fakeHarness(url: string, configured = true): HarnessManager {
         ? '/api/info'
         : input.path === '/projects'
           ? '/api/project'
-          : input.path === '/sessions'
+          : input.path === '/threads'
             ? '/api/session'
             : input.path === '/events'
               ? '/api/stream'

@@ -4,12 +4,12 @@ import type { ClaraSpace } from '@clara/api-contract'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 import { useLocationPendingPermissions } from '@/features/chat/use-permissions'
-import { isSnoozedSession } from '@/features/sessions/session-snooze'
-import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
-import { useActiveSessions } from '@/features/sessions/use-sessions'
+import { isSnoozedThread } from '@/features/threads/thread-snooze'
+import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
+import { useActiveThreads } from '@/features/threads/use-threads'
 import {
-  countRunningSubagentSessions,
-  filterSpaceAttentionSessions,
+  countRunningSubagentThreads,
+  filterSpaceAttentionThreads,
   SPACE_ATTENTION_FETCH_LIMIT,
   SPACE_ATTENTION_PROBE_LIMIT,
   summarizeSpaceAttention,
@@ -17,7 +17,7 @@ import {
 
 /**
  * Keep an inactive space's badge current without mounting its whole sidebar.
- * The probe rides the existing `sessions` invalidation root so live events
+ * The probe rides the existing `threads` invalidation root so live events
  * refresh it, and permissions rely on events instead of polling.
  */
 export function useSpaceAttention(space: ClaraSpace, enabled: boolean) {
@@ -27,11 +27,11 @@ export function useSpaceAttention(space: ClaraSpace, enabled: boolean) {
     [space.projects]
   )
   const hasLocation = locations.some((location) => location.linked)
-  const sessionsQuery = useQuery({
+  const threadsQuery = useQuery({
     // A fourth segment keeps the probe apart from a title search named "attention".
-    queryKey: [...queryKeys.sessions(space.id), 'attention', 'probe'],
+    queryKey: [...queryKeys.threads(space.id), 'attention', 'probe'],
     queryFn: () =>
-      client!.session.list({
+      client!.thread.list({
         space: space.id,
         archived: false,
         limit: SPACE_ATTENTION_FETCH_LIMIT,
@@ -39,38 +39,38 @@ export function useSpaceAttention(space: ClaraSpace, enabled: boolean) {
     enabled: Boolean(client) && enabled && hasLocation,
     staleTime: 10_000,
   })
-  const fetchedSessions = useMemo(() => sessionsQuery.data?.data ?? [], [sessionsQuery.data])
-  const liveSessions = useMemo(
-    () => fetchedSessions.filter((session) => !isSnoozedSession(session)),
-    [fetchedSessions]
+  const fetchedThreads = useMemo(() => threadsQuery.data?.data ?? [], [threadsQuery.data])
+  const liveThreads = useMemo(
+    () => fetchedThreads.filter((thread) => !isSnoozedThread(thread)),
+    [fetchedThreads]
   )
-  const sessions = useMemo(
-    () => filterSpaceAttentionSessions(liveSessions).slice(0, SPACE_ATTENTION_PROBE_LIMIT),
-    [liveSessions]
+  const threads = useMemo(
+    () => filterSpaceAttentionThreads(liveThreads).slice(0, SPACE_ATTENTION_PROBE_LIMIT),
+    [liveThreads]
   )
-  const activeQuery = useActiveSessions()
+  const activeQuery = useActiveThreads()
   const permissions = useLocationPendingPermissions(locations, {
     refetchInterval: false,
   })
-  const { signals, pending: signalsPending } = useSessionMailboxSignals(enabled ? sessions : [])
+  const { signals, pending: signalsPending } = useThreadMailboxSignals(enabled ? threads : [])
   const awaitingInput = useMemo(
-    () => new Set(permissions.requests.map((request) => request.sessionID)),
+    () => new Set(permissions.requests.map((request) => request.threadID)),
     [permissions.requests]
   )
   const summary = useMemo(
     () =>
       summarizeSpaceAttention({
-        sessions,
+        threads,
         signals,
         running: activeQuery.data,
         awaitingInput,
-        runningSubagents: countRunningSubagentSessions(liveSessions, activeQuery.data),
+        runningSubagents: countRunningSubagentThreads(liveThreads, activeQuery.data),
       }),
-    [activeQuery.data, awaitingInput, liveSessions, sessions, signals]
+    [activeQuery.data, awaitingInput, liveThreads, threads, signals]
   )
 
   return {
     ...summary,
-    pending: enabled && (sessionsQuery.isPending || signalsPending || permissions.pending),
+    pending: enabled && (threadsQuery.isPending || signalsPending || permissions.pending),
   }
 }

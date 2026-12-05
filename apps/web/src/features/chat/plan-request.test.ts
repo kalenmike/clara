@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type {
-  ClaraSessionMessageAssistant,
-  ClaraSessionMessageAssistantTool,
-  ClaraSessionMessage,
-  ClaraSessionMessageSynthetic,
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessageAssistantTool,
+  ClaraThreadMessage,
+  ClaraThreadMessageSynthetic,
 } from '@clara/api-contract'
 import { findLatestPlanRequest, planRequestProgress, type PlanRequest } from './plan-request'
 
@@ -14,13 +14,13 @@ function request(created = 1, kind: 'plan-request' | 'plan-update' = 'plan-updat
     type: 'synthetic',
     text: '',
     metadata: { clara: { kind } },
-  } satisfies ClaraSessionMessageSynthetic
+  } satisfies ClaraThreadMessageSynthetic
 }
 
 function assistant(
   created: number,
-  content: ClaraSessionMessageAssistant['content'] = []
-): ClaraSessionMessageAssistant {
+  content: ClaraThreadMessageAssistant['content'] = []
+): ClaraThreadMessageAssistant {
   return {
     id: `assistant-${created}`,
     type: 'assistant',
@@ -31,7 +31,7 @@ function assistant(
   }
 }
 
-function tool(name: string, created: number, id = name): ClaraSessionMessageAssistantTool {
+function tool(name: string, created: number, id = name): ClaraThreadMessageAssistantTool {
   return {
     type: 'tool',
     id,
@@ -52,7 +52,7 @@ describe('findLatestPlanRequest', () => {
         time: { created: 3 },
         text: '',
         metadata: { clara: { kind: 'build-start' } },
-      } satisfies ClaraSessionMessageSynthetic,
+      } satisfies ClaraThreadMessageSynthetic,
     ]
 
     expect(findLatestPlanRequest(messages)).toEqual({ id: 'request-2', time: 2 })
@@ -83,7 +83,7 @@ describe('planRequestProgress', () => {
   })
 
   it('times out after five assistant messages', () => {
-    const messages: ClaraSessionMessage[] = [request(10)]
+    const messages: ClaraThreadMessage[] = [request(10)]
     for (let index = 1; index <= 5; index += 1) {
       messages.push(assistant(10 + index))
     }

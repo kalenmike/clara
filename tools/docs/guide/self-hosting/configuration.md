@@ -71,7 +71,7 @@ relay or its room can require adapters and devices to pair again.
    to choose the backend.
 
 Only one adapter is active at a time. Re-pairing keeps the adapter identity and
-Clara session metadata.
+Clara thread metadata.
 
 The adapter, not the hub, discovers and authenticates the harness. The hub never
 contacts the harness and does not read OpenCode's `service.json`. Adapter

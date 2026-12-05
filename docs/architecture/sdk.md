@@ -13,7 +13,7 @@ Clara's client runtime is available as reusable packages:
 ```
 
 The web client is the reference consumer. Any other frontend can pair with a
-hub, list spaces, projects, and sessions, send prompts, and stream events without
+hub, list spaces, projects, and threads, send prompts, and stream events without
 importing `apps/web` code.
 
 ## Layers
@@ -64,8 +64,8 @@ await clara.spaces.project.add({
   harnessID,
   directory,
 })
-const session = await clara.sessions.create({ location: { directory } })
-await clara.sessions.prompt({ sessionID: session.id, text: 'Hello' })
+const thread = await clara.threads.create({ location: { directory } })
+await clara.threads.prompt({ threadID: thread.id, text: 'Hello' })
 
 for await (const event of clara.events.subscribe({ harnessID })) {
   // typed ClaraEvent
@@ -77,7 +77,7 @@ clara.control.fetch('/v1/hub-panel/…')
 ```
 
 The resource namespaces are typed aliases over `@clara/api-client`
-(`spaces = client.space`, `sessions = client.session`, and so on). A Space owns
+(`spaces = client.space`, `threads = client.thread`, and so on). A Space owns
 its Projects, so a Project and its Locations are reached through
 `client.space.project` (`add`, `update`, `removeLocation`, `location.update`).
 `client.space.update` sets the container metadata such as name, icon, and startup
@@ -89,7 +89,7 @@ re-exported by `@clara/sdk`.
 `control` preserves the escape hatches the bundled hub panel and typed surfaces
 need:
 
-- `control.fetch` — path-based fetch over the same E2EE session
+- `control.fetch` — path-based fetch over the same E2EE connection
 - `control.send` — send a typed `ClaraAction`
 - `control.subscribePush` — observe sealed push status
 - `control.requestSync` — issue a settings-sync action
@@ -213,7 +213,7 @@ reconnecting forever.
 
 ## Events and chat
 
-`chatStore` keeps one snapshot per session and batches notifications. The event
+`chatStore` keeps one snapshot per thread and batches notifications. The event
 provider opens one supervised SSE stream per online harness. A stream uses a
 15-second heartbeat, a 45-second stall watchdog, and jittered exponential
 backoff. A recovery resets message history and marks the other query roots
@@ -281,7 +281,7 @@ publishing is a later switch. See
 
 ## Not covered
 
-- interactive PTY or shell sessions
+- interactive PTY or shell threads
 - desktop adapter-host and Tauri runtime
 - PWA/service-worker registration
 - app-specific query hooks, routing, and UI

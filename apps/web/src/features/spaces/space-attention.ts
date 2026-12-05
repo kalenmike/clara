@@ -1,25 +1,25 @@
-import type { ClaraSession } from '@clara/api-contract'
-import type { SessionMailboxSignals } from '@clara/shared-types'
+import type { ClaraThread } from '@clara/api-contract'
+import type { ThreadMailboxSignals } from '@clara/shared-types'
 import { resolveAttentionKind, type AttentionKind } from '@/features/notifications/attention'
-import { isSubagentSession } from '@/features/sessions/session-subagents'
-import { isSessionUnread } from '@/features/sessions/session-unread'
+import { isSubagentThread } from '@/features/threads/thread-subagents'
+import { isThreadUnread } from '@/features/threads/thread-unread'
 
-/** Rows read so delegated runs cannot crowd primary sessions out of a badge. */
+/** Rows read so delegated runs cannot crowd primary threads out of a badge. */
 export const SPACE_ATTENTION_FETCH_LIMIT = 50
 
 /**
- * Primary sessions folded into one inactive space's attention badge. Running
+ * Primary threads folded into one inactive space's attention badge. Running
  * delegated children are counted across the whole fetched window instead.
  */
 export const SPACE_ATTENTION_PROBE_LIMIT = 12
 
 /**
- * A space badge summarizes primary sessions. Delegated sub-agent runs stay in
+ * A space badge summarizes primary threads. Delegated sub-agent runs stay in
  * their thread's Sub-agents dock, where the orchestrating agent owns the result,
  * but a running child still lights the space's running mark.
  */
-export function filterSpaceAttentionSessions(sessions: readonly ClaraSession[]): ClaraSession[] {
-  return sessions.filter((session) => !isSubagentSession(session))
+export function filterSpaceAttentionThreads(threads: readonly ClaraThread[]): ClaraThread[] {
+  return threads.filter((thread) => !isSubagentThread(thread))
 }
 
 /**
@@ -27,20 +27,20 @@ export function filterSpaceAttentionSessions(sessions: readonly ClaraSession[]):
  * can settle while a child still works, so a space with no primary activity
  * would otherwise look quiet even though work is happening in it.
  */
-export function countRunningSubagentSessions(
-  sessions: readonly ClaraSession[],
+export function countRunningSubagentThreads(
+  threads: readonly ClaraThread[],
   running: Readonly<Record<string, unknown>> | undefined
 ): number {
   if (!running) return 0
   let count = 0
-  for (const session of sessions) {
-    if (!isSubagentSession(session) || !running[session.id]) continue
+  for (const thread of threads) {
+    if (!isSubagentThread(thread) || !running[thread.id]) continue
     count += 1
   }
   return count
 }
 
-/** The order a space's badge picks when several sessions need something. */
+/** The order a space's badge picks when several threads need something. */
 export const ATTENTION_PRIORITY: readonly AttentionKind[] = ['question', 'error', 'plan', 'review']
 
 export type SpaceAttentionSummary = {
@@ -50,14 +50,14 @@ export type SpaceAttentionSummary = {
 }
 
 /**
- * Fold one inactive space's recent sessions into a single badge. A running
- * session stays in Outbox unless it is waiting for an answer, and a finished
+ * Fold one inactive space's recent threads into a single badge. A running
+ * thread stays in Outbox unless it is waiting for an answer, and a finished
  * reply only counts while it is still unread, so an already reviewed Inbox does
  * not keep a space lit up.
  */
 export function summarizeSpaceAttention(input: {
-  sessions: readonly ClaraSession[]
-  signals: ReadonlyMap<string, SessionMailboxSignals>
+  threads: readonly ClaraThread[]
+  signals: ReadonlyMap<string, ThreadMailboxSignals>
   running: Readonly<Record<string, unknown>> | undefined
   awaitingInput: ReadonlySet<string>
   /** Running children counted outside the primary attention window. */
@@ -71,18 +71,18 @@ export function summarizeSpaceAttention(input: {
   }
   let running = 0
 
-  for (const session of input.sessions) {
-    const isRunning = Boolean(input.running?.[session.id])
+  for (const thread of input.threads) {
+    const isRunning = Boolean(input.running?.[thread.id])
     if (isRunning) running += 1
 
     const kind = resolveAttentionKind(
-      input.signals.get(session.id),
-      session.agent,
-      input.awaitingInput.has(session.id)
+      input.signals.get(thread.id),
+      thread.agent,
+      input.awaitingInput.has(thread.id)
     )
     if (!kind) continue
     if (isRunning && kind !== 'question') continue
-    if (kind === 'review' && !isSessionUnread(session)) continue
+    if (kind === 'review' && !isThreadUnread(thread)) continue
     counts[kind] += 1
   }
 

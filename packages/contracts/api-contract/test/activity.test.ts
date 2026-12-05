@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { claraActivitySessionsResponseSchema, claraPlanTodoSchema } from '../src/index.ts'
+import { claraActivityThreadsResponseSchema, claraPlanTodoSchema } from '../src/index.ts'
 
-const session = {
+const thread = {
   id: 's1',
   spaceID: 's1',
   projectID: 'p1',
@@ -22,24 +22,24 @@ describe('activity contract', () => {
     )
   })
 
-  it('validates inbox and outbox sessions with partial harness status', () => {
-    const parsed = claraActivitySessionsResponseSchema.safeParse({
+  it('validates inbox and outbox threads with partial harness status', () => {
+    const parsed = claraActivityThreadsResponseSchema.safeParse({
       data: [
         {
           harnessID: 'harness-a',
-          session,
+          thread,
           mailbox: 'outbox',
           todos: [{ content: 'Ship it', status: 'in_progress' }],
         },
         {
           harnessID: 'harness-a',
-          session: { ...session, id: 's2' },
+          thread: { ...thread, id: 's2' },
           mailbox: 'inbox',
           todosUnavailable: true,
         },
         {
           harnessID: 'harness-a',
-          session: { ...session, id: 's3' },
+          thread: { ...thread, id: 's3' },
           mailbox: 'inbox',
           todosSkipped: true,
         },
@@ -72,8 +72,8 @@ describe('activity contract', () => {
   })
 
   it('rejects an unknown mailbox', () => {
-    const parsed = claraActivitySessionsResponseSchema.safeParse({
-      data: [{ harnessID: 'harness-a', session, mailbox: 'draft' }],
+    const parsed = claraActivityThreadsResponseSchema.safeParse({
+      data: [{ harnessID: 'harness-a', thread, mailbox: 'draft' }],
       harnesses: [],
     })
 

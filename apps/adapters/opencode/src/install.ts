@@ -43,7 +43,7 @@ const ADAPTER_VERSION = adapterVersion('0.1.0')
 
 const CAPABILITIES = {
   projects: { list: true, update: true },
-  sessions: { list: true, create: true, update: true, delete: true, fork: true, retract: true },
+  threads: { list: true, create: true, update: true, delete: true, fork: true, retract: true },
   messages: true,
   forms: true,
   inbox: true,
@@ -328,7 +328,7 @@ export async function installOpenCodeAdapter(options: InstallOptions): Promise<I
       throw failure
     }
   }
-  // The one-time enrollment grant cannot authenticate an adapter session.
+  // The one-time enrollment grant cannot authenticate an adapter connection.
   // Persist the adapter grant before the service starts and reconnects.
   if (!options.dryRun && enroll) {
     if (deviceGrant) {

@@ -41,7 +41,7 @@ type DragState = {
 
 /**
  * The spaces kept in the sidebar. The open space is highlighted; the others
- * report what they need without loading their whole session list.
+ * report what they need without loading their whole thread list.
  */
 export function ActiveSpacesSection({
   spaces,

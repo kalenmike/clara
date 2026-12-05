@@ -1,8 +1,8 @@
 import type {
   ClaraPermissionRequest,
-  ClaraSessionMessageAssistant,
-  ClaraSessionMessageAssistantReasoning,
-  ClaraSessionMessage,
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessageAssistantReasoning,
+  ClaraThreadMessage,
 } from '@clara/api-contract'
 
 export type PermissionThinkingRequest = Pick<ClaraPermissionRequest, 'source'>
@@ -14,13 +14,13 @@ export type PermissionThinkingRequest = Pick<ClaraPermissionRequest, 'source'>
  * no longer loaded, fall back to the newest assistant step.
  */
 export function findPermissionThinking(
-  messages: ClaraSessionMessage[],
+  messages: ClaraThreadMessage[],
   request: PermissionThinkingRequest
 ): string {
   const source = request.source
   if (source?.type === 'tool') {
     const message = messages.find(
-      (item): item is ClaraSessionMessageAssistant =>
+      (item): item is ClaraThreadMessageAssistant =>
         item.type === 'assistant' && item.id === source.messageID
     )
     if (message) return reasoningBeforeTool(message, source.id)
@@ -30,23 +30,21 @@ export function findPermissionThinking(
   return newest ? joinReasoning(newest.content) : ''
 }
 
-function reasoningBeforeTool(message: ClaraSessionMessageAssistant, toolID: string): string {
+function reasoningBeforeTool(message: ClaraThreadMessageAssistant, toolID: string): string {
   const toolIndex = message.content.findIndex((part) => part.type === 'tool' && part.id === toolID)
   const parts = toolIndex === -1 ? message.content : message.content.slice(0, toolIndex)
   return joinReasoning(parts)
 }
 
-function joinReasoning(content: ClaraSessionMessageAssistant['content']): string {
+function joinReasoning(content: ClaraThreadMessageAssistant['content']): string {
   return content
-    .filter((part): part is ClaraSessionMessageAssistantReasoning => part.type === 'reasoning')
+    .filter((part): part is ClaraThreadMessageAssistantReasoning => part.type === 'reasoning')
     .map((part) => part.text.trim())
     .filter((text) => text.length > 0)
     .join('\n\n')
 }
 
-function newestAssistant(
-  messages: ClaraSessionMessage[]
-): ClaraSessionMessageAssistant | undefined {
+function newestAssistant(messages: ClaraThreadMessage[]): ClaraThreadMessageAssistant | undefined {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index]
     if (message.type === 'assistant') return message

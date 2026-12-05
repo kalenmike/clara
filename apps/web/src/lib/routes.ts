@@ -8,7 +8,7 @@ export function spaceHomePath(spaceID: string): string {
 }
 
 /**
- * Where to go after closing a session: its space start view when known, so the
+ * Where to go after closing a thread: its space start view when known, so the
  * open space stays explicit and never re-resolves from ambient state.
  */
 export function spaceHomeOrChatPath(spaceID: string | null | undefined): string {
@@ -19,12 +19,12 @@ export function settingsSpacePath(spaceID: string): string {
   return `${SETTINGS_SPACES_PATH}/${encodeURIComponent(spaceID)}`
 }
 
-/** Routes that keep the space sidebar and the session header. */
+/** Routes that keep the space sidebar and the thread header. */
 export function isChatPath(pathname: string): boolean {
-  return pathname === CHAT_PATH || /^\/s\/[^/]+(?:\/s\/[^/]+)?\/?$/.test(pathname)
+  return pathname === CHAT_PATH || /^\/s\/[^/]+(?:\/t\/[^/]+)?\/?$/.test(pathname)
 }
 
-/** Routes that mount a session transcript and its composer dock. */
-export function isSessionPath(pathname: string): boolean {
-  return /^\/s\/[^/]+\/s\/[^/]+\/?$/.test(pathname)
+/** Routes that mount a thread transcript and its composer dock. */
+export function isThreadPath(pathname: string): boolean {
+  return /^\/s\/[^/]+\/t\/[^/]+\/?$/.test(pathname)
 }

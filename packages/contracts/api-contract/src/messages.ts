@@ -29,14 +29,14 @@ export const claraToolContentTupleSchema = z
   .tuple([claraToolContentSchema])
   .rest(claraToolContentSchema)
 
-export const claraSessionErrorSchema = passthroughObject({
+export const claraThreadErrorSchema = passthroughObject({
   type: z.string(),
   message: z.string(),
   status: z.number().optional(),
   response: passthroughObject({
     body: z.string(),
   }).optional(),
-}).meta({ id: 'ClaraSessionError' })
+}).meta({ id: 'ClaraThreadError' })
 
 const messageBaseShape = {
   id: z.string(),
@@ -47,23 +47,23 @@ const createdTimeSchema = passthroughObject({
   created: z.number(),
 })
 
-export const claraSessionMessageAgentSelectedSchema = passthroughObject({
+export const claraThreadMessageAgentSelectedSchema = passthroughObject({
   ...messageBaseShape,
   time: createdTimeSchema,
   type: z.literal('agent-switched'),
   agent: z.string(),
   previous: z.string().optional(),
-}).meta({ id: 'ClaraSessionMessageAgentSelected' })
+}).meta({ id: 'ClaraThreadMessageAgentSelected' })
 
-export const claraSessionMessageModelSelectedSchema = passthroughObject({
+export const claraThreadMessageModelSelectedSchema = passthroughObject({
   ...messageBaseShape,
   time: createdTimeSchema,
   type: z.literal('model-switched'),
   model: claraModelRefSchema,
   previous: claraModelRefSchema.optional(),
-}).meta({ id: 'ClaraSessionMessageModelSelected' })
+}).meta({ id: 'ClaraThreadMessageModelSelected' })
 
-export const claraSessionMessageLocationSwitchedSchema = passthroughObject({
+export const claraThreadMessageLocationSwitchedSchema = passthroughObject({
   ...messageBaseShape,
   time: createdTimeSchema,
   type: z.literal('location-switched'),
@@ -75,9 +75,9 @@ export const claraSessionMessageLocationSwitchedSchema = passthroughObject({
     projectID: z.string().optional(),
     subpath: z.string().optional(),
   }).nullish(),
-}).meta({ id: 'ClaraSessionMessageLocationSwitched' })
+}).meta({ id: 'ClaraThreadMessageLocationSwitched' })
 
-export const claraSessionMessageUserSchema = passthroughObject({
+export const claraThreadMessageUserSchema = passthroughObject({
   ...messageBaseShape,
   time: createdTimeSchema,
   text: z.string(),
@@ -85,34 +85,34 @@ export const claraSessionMessageUserSchema = passthroughObject({
   agents: z.array(claraPromptAgentAttachmentSchema).optional(),
   skills: z.array(claraPromptSkillAttachmentSchema).optional(),
   type: z.literal('user'),
-}).meta({ id: 'ClaraSessionMessageUser' })
+}).meta({ id: 'ClaraThreadMessageUser' })
 
-export const claraSessionMessageSyntheticSchema = passthroughObject({
+export const claraThreadMessageSyntheticSchema = passthroughObject({
   ...messageBaseShape,
   time: createdTimeSchema,
   text: z.string(),
   description: z.string().optional(),
   type: z.literal('synthetic'),
-}).meta({ id: 'ClaraSessionMessageSynthetic' })
+}).meta({ id: 'ClaraThreadMessageSynthetic' })
 
-export const claraSessionMessageSystemSchema = passthroughObject({
+export const claraThreadMessageSystemSchema = passthroughObject({
   ...messageBaseShape,
   time: createdTimeSchema,
   type: z.literal('system'),
   text: z.string(),
   description: z.string().optional(),
-}).meta({ id: 'ClaraSessionMessageSystem' })
+}).meta({ id: 'ClaraThreadMessageSystem' })
 
-export const claraSessionMessageSkillSchema = passthroughObject({
+export const claraThreadMessageSkillSchema = passthroughObject({
   ...messageBaseShape,
   time: createdTimeSchema,
   type: z.literal('skill'),
   skill: z.string(),
   name: z.string(),
   text: z.string(),
-}).meta({ id: 'ClaraSessionMessageSkill' })
+}).meta({ id: 'ClaraThreadMessageSkill' })
 
-export const claraSessionMessageShellSchema = passthroughObject({
+export const claraThreadMessageShellSchema = passthroughObject({
   ...messageBaseShape,
   time: passthroughObject({
     created: z.number(),
@@ -131,15 +131,15 @@ export const claraSessionMessageShellSchema = passthroughObject({
     size: z.number(),
     truncated: z.boolean(),
   }).optional(),
-}).meta({ id: 'ClaraSessionMessageShell' })
+}).meta({ id: 'ClaraThreadMessageShell' })
 
-export const claraSessionMessageAssistantTextSchema = passthroughObject({
+export const claraThreadMessageAssistantTextSchema = passthroughObject({
   type: z.literal('text'),
   text: z.string(),
   native: z.record(z.string(), claraJsonValueSchema).optional(),
-}).meta({ id: 'ClaraSessionMessageAssistantText' })
+}).meta({ id: 'ClaraThreadMessageAssistantText' })
 
-export const claraSessionMessageAssistantReasoningSchema = passthroughObject({
+export const claraThreadMessageAssistantReasoningSchema = passthroughObject({
   type: z.literal('reasoning'),
   text: z.string(),
   native: z.record(z.string(), claraJsonValueSchema).optional(),
@@ -147,9 +147,9 @@ export const claraSessionMessageAssistantReasoningSchema = passthroughObject({
     created: z.number(),
     completed: z.number().optional(),
   }).optional(),
-}).meta({ id: 'ClaraSessionMessageAssistantReasoning' })
+}).meta({ id: 'ClaraThreadMessageAssistantReasoning' })
 
-export const claraSessionMessageToolStateSchema = z
+export const claraThreadMessageToolStateSchema = z
   .discriminatedUnion('status', [
     passthroughObject({
       status: z.literal('streaming'),
@@ -169,42 +169,42 @@ export const claraSessionMessageToolStateSchema = z
     passthroughObject({
       status: z.literal('error'),
       input: z.record(z.string(), claraJsonValueSchema),
-      error: claraSessionErrorSchema,
+      error: claraThreadErrorSchema,
       content: claraToolContentTupleSchema.optional(),
       metadata: z.record(z.string(), claraJsonValueSchema).optional(),
     }),
   ])
-  .meta({ id: 'ClaraSessionMessageToolState' })
+  .meta({ id: 'ClaraThreadMessageToolState' })
 
-export const claraSessionMessageAssistantToolSchema = passthroughObject({
+export const claraThreadMessageAssistantToolSchema = passthroughObject({
   type: z.literal('tool'),
   id: z.string(),
   name: z.string(),
   executed: z.boolean().optional(),
   native: z.record(z.string(), claraJsonValueSchema).optional(),
-  state: claraSessionMessageToolStateSchema,
+  state: claraThreadMessageToolStateSchema,
   time: passthroughObject({
     created: z.number(),
     ran: z.number().optional(),
     completed: z.number().optional(),
   }),
-}).meta({ id: 'ClaraSessionMessageAssistantTool' })
+}).meta({ id: 'ClaraThreadMessageAssistantTool' })
 
-export const claraSessionMessageAssistantContentSchema = z
+export const claraThreadMessageAssistantContentSchema = z
   .discriminatedUnion('type', [
-    claraSessionMessageAssistantTextSchema,
-    claraSessionMessageAssistantReasoningSchema,
-    claraSessionMessageAssistantToolSchema,
+    claraThreadMessageAssistantTextSchema,
+    claraThreadMessageAssistantReasoningSchema,
+    claraThreadMessageAssistantToolSchema,
   ])
-  .meta({ id: 'ClaraSessionMessageAssistantContent' })
+  .meta({ id: 'ClaraThreadMessageAssistantContent' })
 
-export const claraSessionMessageAssistantRetrySchema = passthroughObject({
+export const claraThreadMessageAssistantRetrySchema = passthroughObject({
   attempt: z.number(),
   at: z.number(),
-  error: claraSessionErrorSchema,
-}).meta({ id: 'ClaraSessionMessageAssistantRetry' })
+  error: claraThreadErrorSchema,
+}).meta({ id: 'ClaraThreadMessageAssistantRetry' })
 
-export const claraSessionMessageAssistantSchema = passthroughObject({
+export const claraThreadMessageAssistantSchema = passthroughObject({
   ...messageBaseShape,
   time: passthroughObject({
     created: z.number(),
@@ -214,7 +214,7 @@ export const claraSessionMessageAssistantSchema = passthroughObject({
   type: z.literal('assistant'),
   agent: z.string(),
   model: claraModelRefSchema,
-  content: z.array(claraSessionMessageAssistantContentSchema),
+  content: z.array(claraThreadMessageAssistantContentSchema),
   snapshot: passthroughObject({
     start: z.string().optional(),
     end: z.string().optional(),
@@ -225,20 +225,20 @@ export const claraSessionMessageAssistantSchema = passthroughObject({
   native: z.record(z.string(), claraJsonValueSchema).optional(),
   cost: z.number().optional(),
   tokens: claraTokenUsageSchema.optional(),
-  error: claraSessionErrorSchema.optional(),
-  retry: claraSessionMessageAssistantRetrySchema.optional(),
-}).meta({ id: 'ClaraSessionMessageAssistant' })
+  error: claraThreadErrorSchema.optional(),
+  retry: claraThreadMessageAssistantRetrySchema.optional(),
+}).meta({ id: 'ClaraThreadMessageAssistant' })
 
-export const claraSessionMessageCompactionRunningSchema = passthroughObject({
+export const claraThreadMessageCompactionRunningSchema = passthroughObject({
   ...messageBaseShape,
   time: createdTimeSchema,
   type: z.literal('compaction'),
   status: z.literal('running'),
   reason: z.enum(['auto', 'manual']),
   summary: z.string(),
-}).meta({ id: 'ClaraSessionMessageCompactionRunning' })
+}).meta({ id: 'ClaraThreadMessageCompactionRunning' })
 
-export const claraSessionMessageCompactionCompletedSchema = passthroughObject({
+export const claraThreadMessageCompactionCompletedSchema = passthroughObject({
   ...messageBaseShape,
   time: createdTimeSchema,
   type: z.literal('compaction'),
@@ -249,98 +249,90 @@ export const claraSessionMessageCompactionCompletedSchema = passthroughObject({
   summary: z.string(),
   cost: z.number().optional(),
   tokens: claraTokenUsageSchema.optional(),
-}).meta({ id: 'ClaraSessionMessageCompactionCompleted' })
+}).meta({ id: 'ClaraThreadMessageCompactionCompleted' })
 
-export const claraSessionMessageCompactionFailedSchema = passthroughObject({
+export const claraThreadMessageCompactionFailedSchema = passthroughObject({
   ...messageBaseShape,
   time: createdTimeSchema,
   type: z.literal('compaction'),
   status: z.literal('failed'),
   reason: z.enum(['auto', 'manual']),
-  error: claraSessionErrorSchema,
+  error: claraThreadErrorSchema,
   cost: z.number().optional(),
   tokens: claraTokenUsageSchema.optional(),
-}).meta({ id: 'ClaraSessionMessageCompactionFailed' })
+}).meta({ id: 'ClaraThreadMessageCompactionFailed' })
 
-export const claraSessionMessageCompactionSchema = z
+export const claraThreadMessageCompactionSchema = z
   .union([
-    claraSessionMessageCompactionRunningSchema,
-    claraSessionMessageCompactionCompletedSchema,
-    claraSessionMessageCompactionFailedSchema,
+    claraThreadMessageCompactionRunningSchema,
+    claraThreadMessageCompactionCompletedSchema,
+    claraThreadMessageCompactionFailedSchema,
   ])
-  .meta({ id: 'ClaraSessionMessageCompaction' })
+  .meta({ id: 'ClaraThreadMessageCompaction' })
 
-export const claraSessionMessageIdleSchema = passthroughObject({
+export const claraThreadMessageIdleSchema = passthroughObject({
   ...messageBaseShape,
   time: createdTimeSchema,
   type: z.literal('idle'),
   outcome: z.enum(['succeeded', 'failed', 'interrupted']),
-  error: claraSessionErrorSchema.optional(),
-}).meta({ id: 'ClaraSessionMessageIdle' })
+  error: claraThreadErrorSchema.optional(),
+}).meta({ id: 'ClaraThreadMessageIdle' })
 
-export const claraSessionMessageSchema = z
+export const claraThreadMessageSchema = z
   .union([
-    claraSessionMessageAgentSelectedSchema,
-    claraSessionMessageModelSelectedSchema,
-    claraSessionMessageLocationSwitchedSchema,
-    claraSessionMessageUserSchema,
-    claraSessionMessageSyntheticSchema,
-    claraSessionMessageSystemSchema,
-    claraSessionMessageSkillSchema,
-    claraSessionMessageShellSchema,
-    claraSessionMessageAssistantSchema,
-    claraSessionMessageCompactionSchema,
-    claraSessionMessageIdleSchema,
+    claraThreadMessageAgentSelectedSchema,
+    claraThreadMessageModelSelectedSchema,
+    claraThreadMessageLocationSwitchedSchema,
+    claraThreadMessageUserSchema,
+    claraThreadMessageSyntheticSchema,
+    claraThreadMessageSystemSchema,
+    claraThreadMessageSkillSchema,
+    claraThreadMessageShellSchema,
+    claraThreadMessageAssistantSchema,
+    claraThreadMessageCompactionSchema,
+    claraThreadMessageIdleSchema,
   ])
-  .meta({ id: 'ClaraSessionMessage' })
+  .meta({ id: 'ClaraThreadMessage' })
 
-export const claraSessionMessageListSchema = z.array(claraSessionMessageSchema)
+export const claraThreadMessageListSchema = z.array(claraThreadMessageSchema)
 
-export const claraSessionMessagesResponseSchema = passthroughObject({
-  data: z.array(claraSessionMessageSchema),
+export const claraThreadMessagesResponseSchema = passthroughObject({
+  data: z.array(claraThreadMessageSchema),
   cursor: passthroughObject({
     previous: z.string().nullish(),
     next: z.string().nullish(),
   }),
-}).meta({ id: 'ClaraSessionMessagesResponse' })
+}).meta({ id: 'ClaraThreadMessagesResponse' })
 
 export type ClaraToolTextContent = z.infer<typeof claraToolTextContentSchema>
 export type ClaraToolFileContent = z.infer<typeof claraToolFileContentSchema>
 export type ClaraToolContent = z.infer<typeof claraToolContentSchema>
-export type ClaraSessionError = z.infer<typeof claraSessionErrorSchema>
-export type ClaraSessionMessageAgentSelected = z.infer<
-  typeof claraSessionMessageAgentSelectedSchema
+export type ClaraThreadError = z.infer<typeof claraThreadErrorSchema>
+export type ClaraThreadMessageAgentSelected = z.infer<typeof claraThreadMessageAgentSelectedSchema>
+export type ClaraThreadMessageModelSelected = z.infer<typeof claraThreadMessageModelSelectedSchema>
+export type ClaraThreadMessageLocationSwitched = z.infer<
+  typeof claraThreadMessageLocationSwitchedSchema
 >
-export type ClaraSessionMessageModelSelected = z.infer<
-  typeof claraSessionMessageModelSelectedSchema
+export type ClaraThreadMessageUser = z.infer<typeof claraThreadMessageUserSchema>
+export type ClaraThreadMessageSynthetic = z.infer<typeof claraThreadMessageSyntheticSchema>
+export type ClaraThreadMessageSystem = z.infer<typeof claraThreadMessageSystemSchema>
+export type ClaraThreadMessageSkill = z.infer<typeof claraThreadMessageSkillSchema>
+export type ClaraThreadMessageShell = z.infer<typeof claraThreadMessageShellSchema>
+export type ClaraThreadMessageAssistantText = z.infer<typeof claraThreadMessageAssistantTextSchema>
+export type ClaraThreadMessageAssistantReasoning = z.infer<
+  typeof claraThreadMessageAssistantReasoningSchema
 >
-export type ClaraSessionMessageLocationSwitched = z.infer<
-  typeof claraSessionMessageLocationSwitchedSchema
+export type ClaraThreadMessageToolState = z.infer<typeof claraThreadMessageToolStateSchema>
+export type ClaraThreadMessageAssistantTool = z.infer<typeof claraThreadMessageAssistantToolSchema>
+export type ClaraThreadMessageAssistantContent = z.infer<
+  typeof claraThreadMessageAssistantContentSchema
 >
-export type ClaraSessionMessageUser = z.infer<typeof claraSessionMessageUserSchema>
-export type ClaraSessionMessageSynthetic = z.infer<typeof claraSessionMessageSyntheticSchema>
-export type ClaraSessionMessageSystem = z.infer<typeof claraSessionMessageSystemSchema>
-export type ClaraSessionMessageSkill = z.infer<typeof claraSessionMessageSkillSchema>
-export type ClaraSessionMessageShell = z.infer<typeof claraSessionMessageShellSchema>
-export type ClaraSessionMessageAssistantText = z.infer<
-  typeof claraSessionMessageAssistantTextSchema
+export type ClaraThreadMessageAssistantRetry = z.infer<
+  typeof claraThreadMessageAssistantRetrySchema
 >
-export type ClaraSessionMessageAssistantReasoning = z.infer<
-  typeof claraSessionMessageAssistantReasoningSchema
->
-export type ClaraSessionMessageToolState = z.infer<typeof claraSessionMessageToolStateSchema>
-export type ClaraSessionMessageAssistantTool = z.infer<
-  typeof claraSessionMessageAssistantToolSchema
->
-export type ClaraSessionMessageAssistantContent = z.infer<
-  typeof claraSessionMessageAssistantContentSchema
->
-export type ClaraSessionMessageAssistantRetry = z.infer<
-  typeof claraSessionMessageAssistantRetrySchema
->
-export type ClaraSessionMessageAssistant = z.infer<typeof claraSessionMessageAssistantSchema>
-export type ClaraSessionMessageCompaction = z.infer<typeof claraSessionMessageCompactionSchema>
-export type ClaraSessionMessageIdle = z.infer<typeof claraSessionMessageIdleSchema>
-export type ClaraSessionMessage = z.infer<typeof claraSessionMessageSchema>
-export type ClaraSessionMessageType = ClaraSessionMessage['type']
-export type ClaraSessionMessagesResponse = z.infer<typeof claraSessionMessagesResponseSchema>
+export type ClaraThreadMessageAssistant = z.infer<typeof claraThreadMessageAssistantSchema>
+export type ClaraThreadMessageCompaction = z.infer<typeof claraThreadMessageCompactionSchema>
+export type ClaraThreadMessageIdle = z.infer<typeof claraThreadMessageIdleSchema>
+export type ClaraThreadMessage = z.infer<typeof claraThreadMessageSchema>
+export type ClaraThreadMessageType = ClaraThreadMessage['type']
+export type ClaraThreadMessagesResponse = z.infer<typeof claraThreadMessagesResponseSchema>

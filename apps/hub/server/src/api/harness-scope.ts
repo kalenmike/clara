@@ -41,20 +41,20 @@ export function requireHarnessContext(deps: ApiDependencies, harnessID?: string)
 }
 
 /**
- * Resolve the harness that owns a session. Every session read by the hub is
- * recorded in `clara_sessions`; a client that opened a session before the hub
+ * Resolve the harness that owns a thread. Every thread read by the hub is
+ * recorded in `clara_threads`; a client that opened a thread before the hub
  * listed it must send the owning harness explicitly.
  */
-export function resolveHarnessForSession(
+export function resolveHarnessForThread(
   deps: ApiDependencies,
-  sessionID: string,
+  threadID: string,
   explicitHarnessID?: string
 ): string {
   if (explicitHarnessID) return requireHarness(deps, explicitHarnessID)
-  const owner = deps.harness.metadata.harnessIdForSession(sessionID)
+  const owner = deps.harness.metadata.harnessIdForThread(threadID)
   if (owner) return owner
-  throw new ApiRequestError(409, 'harness_required', 'Name the harness that owns this session.', {
-    sessionID,
+  throw new ApiRequestError(409, 'harness_required', 'Name the harness that owns this thread.', {
+    threadID,
     harnessIDs: deps.harness.list().map((connection) => connection.harnessId),
   })
 }
@@ -143,7 +143,7 @@ function projectGroups(deps: ApiDependencies, scope: SpaceProjectScope): Harness
   return [...groups].map(([harnessID, projectIDs]) => ({ harnessID, projectIDs }))
 }
 
-/** A stable key for the hub-owned multi-record session cursor. */
-export function sessionPageKey(harnessID: string, projectID: string): string {
+/** A stable key for the hub-owned multi-record thread cursor. */
+export function threadPageKey(harnessID: string, projectID: string): string {
   return `${harnessID}:${projectID}`
 }

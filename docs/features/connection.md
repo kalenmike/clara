@@ -62,8 +62,8 @@ never reaches the browser.
    above a small in-flight cap, so query bursts wait instead of hitting the
    hub's 64-request ceiling.
 5. Each device is revocable on its own. A revoked device is rejected on its
-   next handshake or action, its live sessions end, and its push subscriptions
-   are removed. The hub binds each E2EE session to the transport connection that
+   next handshake or action, its live connections end, and its push subscriptions
+   are removed. The hub binds each E2EE connection to the transport that
    opened it and applies one per-device limit across local and relay, so a
    guessed `sid` or a reconnect cannot reset another connection's budget.
 
@@ -96,7 +96,7 @@ paths, transport choices, and adapter failure modes.
   and paste; `http://` hides scanning, and a non-Clara QR never connects.
 - **Throttled by the relay or hub** — a `4008` or `4009` relay close is
   throttling, not a lost socket: wait five seconds, halve the send rate, and
-  recover after 45 stable seconds. A hub per-identity limit ends the session with
+  recover after 45 stable seconds. A hub per-identity limit ends the thread with
   `not_allowed`; the next connect keeps the same budget.
 
 ## Out of scope

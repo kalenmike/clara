@@ -86,7 +86,7 @@ export function enrollmentFailure(input: {
 }
 
 /**
- * Opens the one-time enrollment session, sends the stable harness identity,
+ * Opens the one-time enrollment connection, sends the stable harness identity,
  * and waits for the hub to create or reuse the connection. The returned
  * `relayGrant` is the adapter's long-lived credential for AdapterTransport.
  */
@@ -149,7 +149,7 @@ export async function enrollAdapter(input: EnrollmentInput): Promise<AdapterEnro
   }
 
   const send = async (payload: unknown) => {
-    if (!keys) throw new Error('The enrollment session is not authenticated')
+    if (!keys) throw new Error('The enrollment connection is not authenticated')
     const seq = sendSeq
     sendSeq += 1
     const box = await seal(keys.c2s, { sid, direction: 'c2s', seq }, utf8(JSON.stringify(payload)))
@@ -269,7 +269,7 @@ export async function enrollAdapter(input: EnrollmentInput): Promise<AdapterEnro
     if (!settled) {
       fail(
         new Error(
-          `The hub closed the enrollment session at ${input.wsUrl} ` +
+          `The hub closed the enrollment connection at ${input.wsUrl} ` +
             `(${code} ${reason.toString() || 'no reason'}; socket ${connected ? 'connected' : 'not connected'}, ` +
             `hub hello ${helloReceived ? 'received' : 'missing'})`
         )

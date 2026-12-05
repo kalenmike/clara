@@ -1,0 +1,376 @@
+import { z } from 'zod'
+import { claraHarnessHostSchema } from './info.ts'
+import { claraJsonValueSchema } from './json.ts'
+import { claraModelRefSchema, claraTokenUsageSchema, type ClaraTokenUsage } from './models.ts'
+import { claraPermissionRuleSchema } from './permissions.ts'
+import {
+  claraPromptAgentAttachmentSchema,
+  claraPromptFileAttachmentSchema,
+  claraPromptSkillAttachmentSchema,
+} from './prompt.ts'
+import { passthroughObject } from './schema.ts'
+import { claraLocationRefSchema } from './server.ts'
+import { claraFileDiffSchema } from './vcs.ts'
+
+export const claraThreadMetadataSchema = z.record(z.string(), claraJsonValueSchema)
+
+export type ClaraThreadMetadata = Record<string, z.infer<typeof claraJsonValueSchema>>
+
+/**
+ * One harness binding under a Clara project: a harness, a directory, and the
+ * harness project records that resolve to it. Locations are a structural child
+ * of a project, not a top-level Clara noun.
+ */
+export const claraProjectLocationSchema = passthroughObject({
+  id: z.string(),
+  projectID: z.string(),
+  harnessID: z.string(),
+  harnessKind: z.string(),
+  harnessLabel: z.string(),
+  harnessHost: claraHarnessHostSchema.optional(),
+  online: z.boolean(),
+  directory: z.string(),
+  canonical: z.string().optional(),
+  label: z.string().optional(),
+  harnessProjectIDs: z.array(z.string()),
+  linked: z.boolean(),
+  lastSeenAt: z.number().optional(),
+  vcs: z.string().optional(),
+  sandboxes: z.array(z.string()).optional(),
+}).meta({ id: 'ClaraProjectLocation' })
+
+/** The harness's own project record. Workspaces link Clara projects to it. */
+export const claraHarnessProjectSchema = passthroughObject({
+  id: z.string(),
+  canonical: z.string(),
+  vcs: z.string().optional(),
+  name: z.string().optional(),
+  icon: passthroughObject({
+    url: z.string().optional(),
+    override: z.string().optional(),
+    color: z.string().optional(),
+  }).optional(),
+  commands: passthroughObject({
+    start: z.string().optional(),
+  }).optional(),
+  time: passthroughObject({
+    created: z.number(),
+    updated: z.number(),
+    active: z.number(),
+    archived: z.number().optional(),
+  }),
+  sandboxes: z.array(z.string()),
+}).meta({ id: 'ClaraHarnessProject' })
+
+/**
+ * A Clara project is one directory or repository, grouped across harnesses.
+ * Locations hold the per-harness binding; within one space, locations with the
+ * same canonical path collapse into one project.
+ */
+export const claraProjectSchema = passthroughObject({
+  id: z.string(),
+  spaceID: z.string(),
+  canonical: z.string(),
+  name: z.string().optional(),
+  time: passthroughObject({
+    created: z.number(),
+    updated: z.number(),
+  }),
+  defaultLocationID: z.string().optional(),
+  locations: z.array(claraProjectLocationSchema),
+}).meta({ id: 'ClaraProject' })
+
+/**
+ * A Clara space is the user-owned container. A space groups projects, and a
+ * project groups the harness locations that share one directory.
+ */
+export const claraSpaceSchema = passthroughObject({
+  id: z.string(),
+  name: z.string().optional(),
+  icon: passthroughObject({
+    url: z.string().optional(),
+    override: z.string().optional(),
+    color: z.string().optional(),
+  }).optional(),
+  startupScript: z.string().optional(),
+  time: passthroughObject({
+    created: z.number(),
+    updated: z.number(),
+    active: z.number(),
+    archived: z.number().optional(),
+  }),
+  defaultProjectID: z.string().optional(),
+  projects: z.array(claraProjectSchema),
+}).meta({ id: 'ClaraSpace' })
+
+export const claraThreadStatusSchema = z
+  .discriminatedUnion('type', [
+    passthroughObject({
+      type: z.literal('idle'),
+    }),
+    passthroughObject({
+      type: z.literal('retry'),
+      attempt: z.number(),
+      message: z.string(),
+      action: passthroughObject({
+        reason: z.string(),
+        provider: z.string(),
+        title: z.string(),
+        message: z.string(),
+        label: z.string(),
+        link: z.string().optional(),
+      }).optional(),
+      next: z.number(),
+    }),
+    passthroughObject({
+      type: z.literal('busy'),
+    }),
+  ])
+  .meta({ id: 'ClaraThreadStatus' })
+
+export const claraThreadForkBoundarySchema = z
+  .discriminatedUnion('type', [
+    passthroughObject({
+      type: z.literal('before'),
+      messageID: z.string(),
+    }),
+    passthroughObject({
+      type: z.literal('through'),
+      messageID: z.string(),
+    }),
+  ])
+  .meta({ id: 'ClaraThreadForkBoundary' })
+
+export const claraThreadRevertSchema = passthroughObject({
+  messageID: z.string(),
+  partID: z.string().optional(),
+  snapshot: z.string().optional(),
+  files: z.array(claraFileDiffSchema).optional(),
+}).meta({ id: 'ClaraThreadRevert' })
+
+export const claraThreadSchema = passthroughObject({
+  id: z.string(),
+  /** The paired harness that owns this thread. */
+  harnessID: z.string().optional(),
+  /** The Clara space that resolved this thread, when known. */
+  spaceID: z.string().optional(),
+  /** The Clara project (one directory grouped across harnesses), when known. */
+  projectID: z.string().optional(),
+  /** The harness's own project record for the thread directory. */
+  harnessProjectID: z.string(),
+  parentID: z.string().optional(),
+  fork: passthroughObject({
+    threadID: z.string(),
+    boundary: claraThreadForkBoundarySchema,
+  }).optional(),
+  agent: z.string().optional(),
+  model: claraModelRefSchema.optional(),
+  cost: z.number(),
+  tokens: claraTokenUsageSchema,
+  outcome: z.enum(['succeeded', 'failed', 'interrupted']).optional(),
+  time: passthroughObject({
+    created: z.number(),
+    updated: z.number(),
+    idle: z.number().optional(),
+    viewed: z.number().optional(),
+    /** Hub-owned marker set when a person marks the thread unread. */
+    unread: z.number().optional(),
+    archived: z.number().optional(),
+  }),
+  title: z.string().optional(),
+  subpath: z.string().optional(),
+  metadata: claraThreadMetadataSchema.optional(),
+  permissions: z.array(claraPermissionRuleSchema).optional(),
+  revert: claraThreadRevertSchema.optional(),
+  location: claraLocationRefSchema,
+}).meta({ id: 'ClaraThread' })
+
+/** Per-harness result for a project-scoped thread list. */
+export const claraThreadsHarnessStatusSchema = passthroughObject({
+  harnessID: z.string(),
+  label: z.string(),
+  kind: z.string(),
+  online: z.boolean(),
+  ok: z.boolean(),
+  code: z.string().optional(),
+  message: z.string().optional(),
+}).meta({ id: 'ClaraThreadsHarnessStatus' })
+
+export type ClaraThreadsHarnessStatus = z.infer<typeof claraThreadsHarnessStatusSchema>
+
+export const claraThreadsResponseSchema = passthroughObject({
+  data: z.array(claraThreadSchema),
+  /** Present when a project spans more than one harness. */
+  harnesses: z.array(claraThreadsHarnessStatusSchema).optional(),
+  cursor: passthroughObject({
+    previous: z.string().nullish(),
+    next: z.string().nullish(),
+  }),
+}).meta({ id: 'ClaraThreadsResponse' })
+
+export const claraThreadActiveSchema = passthroughObject({
+  type: z.literal('running'),
+}).meta({ id: 'ClaraThreadActive' })
+
+export const claraThreadActiveOutputSchema = z
+  .record(z.string(), claraThreadActiveSchema)
+  .meta({ id: 'ClaraThreadActiveOutput' })
+
+export const claraThreadInterruptResponseSchema = passthroughObject({
+  interrupted: z.boolean(),
+}).meta({ id: 'ClaraThreadInterruptResponse' })
+
+/** How a message retraction ended: a queued prompt was cancelled, or the thread was rolled back. */
+export const claraThreadRetractKindSchema = z.enum(['cancelled', 'reverted'])
+
+export const claraThreadRetractResultSchema = passthroughObject({
+  kind: claraThreadRetractKindSchema,
+  revert: claraThreadRevertSchema.optional(),
+}).meta({ id: 'ClaraThreadRetractResult' })
+
+/** The mailbox signals the sidebar and notifications classify a thread with. */
+export const claraThreadMailboxSignalsSchema = passthroughObject({
+  last: z.enum(['user', 'assistant', 'none']),
+  awaitingInput: z.boolean(),
+  lastError: z.boolean(),
+  planReply: z.boolean(),
+}).meta({ id: 'ClaraThreadMailboxSignals' })
+
+export const claraThreadSignalsSchema = passthroughObject({
+  threadID: z.string(),
+  signals: claraThreadMailboxSignalsSchema,
+}).meta({ id: 'ClaraThreadSignals' })
+
+export const claraThreadSignalsResponseSchema = passthroughObject({
+  data: z.array(claraThreadSignalsSchema),
+}).meta({ id: 'ClaraThreadSignalsResponse' })
+
+export type ClaraThreadSignals = z.infer<typeof claraThreadSignalsSchema>
+
+export type ClaraThreadSignalsResponse = z.infer<typeof claraThreadSignalsResponseSchema>
+
+export const claraThreadInboxDeliverySchema = z.enum(['steer', 'queue'])
+
+export type ClaraThreadInboxDelivery = z.infer<typeof claraThreadInboxDeliverySchema>
+
+export const claraThreadInboxUserPayloadSchema = passthroughObject({
+  text: z.string(),
+  files: z.array(claraPromptFileAttachmentSchema).optional(),
+  agents: z.array(claraPromptAgentAttachmentSchema).optional(),
+  skills: z.array(claraPromptSkillAttachmentSchema).optional(),
+  metadata: z.record(z.string(), claraJsonValueSchema).optional(),
+}).meta({ id: 'ClaraThreadInboxUserPayload' })
+
+export const claraThreadInboxSyntheticPayloadSchema = passthroughObject({
+  text: z.string(),
+  description: z.string().optional(),
+  metadata: z.record(z.string(), claraJsonValueSchema).optional(),
+}).meta({ id: 'ClaraThreadInboxSyntheticPayload' })
+
+export const claraThreadInboxCompactionPayloadSchema = passthroughObject({}).meta({
+  id: 'ClaraThreadInboxCompactionPayload',
+})
+
+export const claraThreadInboxMovePayloadSchema = passthroughObject({
+  harnessProjectID: z.string(),
+  subpath: z.string().optional(),
+  location: claraLocationRefSchema,
+}).meta({ id: 'ClaraThreadInboxMovePayload' })
+
+export const claraThreadInboxItemSchema = z
+  .discriminatedUnion('type', [
+    passthroughObject({
+      type: z.literal('user'),
+      payload: claraThreadInboxUserPayloadSchema,
+      delivery: claraThreadInboxDeliverySchema,
+    }),
+    passthroughObject({
+      type: z.literal('synthetic'),
+      payload: claraThreadInboxSyntheticPayloadSchema,
+      delivery: claraThreadInboxDeliverySchema,
+    }),
+    passthroughObject({
+      type: z.literal('compaction'),
+      payload: claraThreadInboxCompactionPayloadSchema,
+      delivery: claraThreadInboxDeliverySchema,
+    }),
+    passthroughObject({
+      type: z.literal('move'),
+      payload: claraThreadInboxMovePayloadSchema,
+      delivery: claraThreadInboxDeliverySchema,
+    }),
+  ])
+  .meta({ id: 'ClaraThreadInboxItem' })
+
+const inboxBaseShape = {
+  id: z.string(),
+  threadID: z.string(),
+  time: passthroughObject({
+    created: z.number(),
+  }),
+  delivery: claraThreadInboxDeliverySchema,
+}
+
+export const claraThreadInboxUserSchema = passthroughObject({
+  ...inboxBaseShape,
+  type: z.literal('user'),
+  payload: claraThreadInboxUserPayloadSchema,
+}).meta({ id: 'ClaraThreadInboxUser' })
+
+export const claraThreadInboxSyntheticSchema = passthroughObject({
+  ...inboxBaseShape,
+  type: z.literal('synthetic'),
+  payload: claraThreadInboxSyntheticPayloadSchema,
+}).meta({ id: 'ClaraThreadInboxSynthetic' })
+
+export const claraThreadInboxCompactionSchema = passthroughObject({
+  ...inboxBaseShape,
+  type: z.literal('compaction'),
+  payload: claraThreadInboxCompactionPayloadSchema,
+}).meta({ id: 'ClaraThreadInboxCompaction' })
+
+export const claraThreadInboxMoveSchema = passthroughObject({
+  ...inboxBaseShape,
+  type: z.literal('move'),
+  payload: claraThreadInboxMovePayloadSchema,
+}).meta({ id: 'ClaraThreadInboxMove' })
+
+export const claraThreadInboxInfoSchema = z
+  .union([
+    claraThreadInboxUserSchema,
+    claraThreadInboxSyntheticSchema,
+    claraThreadInboxCompactionSchema,
+    claraThreadInboxMoveSchema,
+  ])
+  .meta({ id: 'ClaraThreadInboxInfo' })
+
+export const claraThreadInboxListSchema = z.array(claraThreadInboxInfoSchema)
+
+export type ClaraSpace = z.infer<typeof claraSpaceSchema>
+export type ClaraProject = z.infer<typeof claraProjectSchema>
+export type ClaraProjectLocation = z.infer<typeof claraProjectLocationSchema>
+export type ClaraHarnessProject = z.infer<typeof claraHarnessProjectSchema>
+export type ClaraThreadStatus = z.infer<typeof claraThreadStatusSchema>
+export type ClaraThreadForkBoundary = z.infer<typeof claraThreadForkBoundarySchema>
+export type ClaraThreadRevert = z.infer<typeof claraThreadRevertSchema>
+export type ClaraThread = z.infer<typeof claraThreadSchema>
+export type ClaraThreadTokens = ClaraTokenUsage
+export type ClaraThreadsResponse = z.infer<typeof claraThreadsResponseSchema>
+export type ClaraThreadActive = z.infer<typeof claraThreadActiveSchema>
+export type ClaraThreadActiveOutput = z.infer<typeof claraThreadActiveOutputSchema>
+export type ClaraThreadInterruptResponse = z.infer<typeof claraThreadInterruptResponseSchema>
+export type ClaraThreadRetractResult = z.infer<typeof claraThreadRetractResultSchema>
+export type ClaraThreadInboxUserPayload = z.infer<typeof claraThreadInboxUserPayloadSchema>
+export type ClaraThreadInboxSyntheticPayload = z.infer<
+  typeof claraThreadInboxSyntheticPayloadSchema
+>
+export type ClaraThreadInboxCompactionPayload = z.infer<
+  typeof claraThreadInboxCompactionPayloadSchema
+>
+export type ClaraThreadInboxMovePayload = z.infer<typeof claraThreadInboxMovePayloadSchema>
+export type ClaraThreadInboxItem = z.infer<typeof claraThreadInboxItemSchema>
+export type ClaraThreadInboxUser = z.infer<typeof claraThreadInboxUserSchema>
+export type ClaraThreadInboxSynthetic = z.infer<typeof claraThreadInboxSyntheticSchema>
+export type ClaraThreadInboxCompaction = z.infer<typeof claraThreadInboxCompactionSchema>
+export type ClaraThreadInboxMove = z.infer<typeof claraThreadInboxMoveSchema>
+export type ClaraThreadInboxInfo = z.infer<typeof claraThreadInboxInfoSchema>

@@ -14,7 +14,7 @@ import { GitPanelMessage } from './git-panel-parts'
 /**
  * Every worktree the harness knows about for this project. The server returns
  * directories only, so the default row is the project's canonical directory and
- * the current row is the session's own directory.
+ * the current row is the thread's own directory.
  */
 export function GitWorktreeList({
   spaceID,
@@ -49,7 +49,7 @@ export function GitWorktreeList({
     return (
       <GitPanelMessage
         title="No space"
-        description="This session is not attached to a project record, so worktrees are unavailable."
+        description="This thread is not attached to a project record, so worktrees are unavailable."
       />
     )
   }

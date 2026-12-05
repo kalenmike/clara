@@ -55,7 +55,7 @@ export function useComposerMenuOpen(
 
     // The trigger flips aria-expanded when its portal opens or closes.
     // Watching child changes also catches a trigger that unmounts with its
-    // menu open, which happens when the composer switches to another session.
+    // menu open, which happens when the composer switches to another thread.
     const observer = new MutationObserver(sync)
     observer.observe(section, {
       attributes: true,

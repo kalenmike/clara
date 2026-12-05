@@ -295,8 +295,8 @@ export class RuntimeController {
         push: options.push,
         isDeskActive: () =>
           this.localAgent.deskHoldActive() || (this.relayAgent?.deskHoldActive() ?? false),
-        suppressForOrchestratorClients: (session) =>
-          this.orchestration.effective && session.metadata?.automation === true,
+        suppressForOrchestratorClients: (thread) =>
+          this.orchestration.effective && thread.metadata?.automation === true,
         log: options.log,
       })
     }

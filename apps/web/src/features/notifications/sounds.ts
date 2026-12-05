@@ -154,7 +154,7 @@ export function playAttentionSound(kind: AttentionKind, volume: number, force = 
   playMotif(MOTIFS[kind], volume)
 }
 
-/** Play the completion chime for UI actions such as marking a session Done. */
+/** Play the completion chime for UI actions such as marking a thread Done. */
 export function playDoneSound(volume: number): void {
   playMotif(DONE_MOTIF, volume)
 }

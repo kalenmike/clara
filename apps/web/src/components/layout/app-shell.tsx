@@ -9,8 +9,7 @@ import { RouteProgress } from '@/components/layout/route-progress'
 import { Sidebar, SidebarContent } from '@/components/layout/sidebar'
 import { SidebarWidthProvider } from '@/components/layout/sidebar-width'
 import { ComposerHeaderSlotProvider } from '@/features/chat/composer-header-slot'
-import { useSessionWording } from '@/features/sessions/use-wording'
-import { isSessionPath } from '@/lib/routes'
+import { isThreadPath } from '@/lib/routes'
 import { UpdateBanner } from '@/components/pwa/update-banner'
 import { ConnectedProviders } from '@/providers/connected-providers'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -18,9 +17,8 @@ import { useClaraConnection } from '@clara/sdk-react'
 export function AppShell() {
   const { status } = useClaraConnection()
   const location = useLocation()
-  const { lowerPlural } = useSessionWording()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const composerOpen = isSessionPath(location.pathname)
+  const composerOpen = isThreadPath(location.pathname)
 
   useEffect(() => {
     setMobileOpen(false)
@@ -57,14 +55,12 @@ export function AppShell() {
                     showCloseButton={false}
                   >
                     <SheetTitle className="sr-only">Navigation</SheetTitle>
-                    <SheetDescription className="sr-only">
-                      Projects and {lowerPlural}
-                    </SheetDescription>
+                    <SheetDescription className="sr-only">Projects and threads</SheetDescription>
                     <SidebarContent onNavigate={() => setMobileOpen(false)} scope="drawer" />
                   </SheetContent>
                 </Sheet>
 
-                <div className="flex min-w-0 flex-1 flex-col" data-region="session">
+                <div className="flex min-w-0 flex-1 flex-col" data-region="thread">
                   <UpdateBanner />
                   <HarnessBanner />
                   <div className="min-h-0 flex-1">

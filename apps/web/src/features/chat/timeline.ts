@@ -1,4 +1,4 @@
-import type { ClaraSessionMessageAssistant, ClaraSessionMessage } from '@clara/api-contract'
+import type { ClaraThreadMessageAssistant, ClaraThreadMessage } from '@clara/api-contract'
 import { resolveDisplayCost, type DisplayCost } from '@/features/cost/estimate'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { isQuestionTool, questionEvent } from '@/features/chat/questions'
@@ -15,7 +15,7 @@ export type TimelineItem =
   | {
       type: 'message'
       key: string
-      message: ClaraSessionMessage
+      message: ClaraThreadMessage
       usageSummary?: UsageSummary
       displayCost?: DisplayCost
     }
@@ -26,11 +26,11 @@ export type TimelineOptions = {
   verbosity: Verbosity
   streaming: boolean
   /** Resolve estimated cost from model prices. Omit to use reported cost. */
-  estimateCost?: (step: ClaraSessionMessageAssistant) => number | undefined
+  estimateCost?: (step: ClaraThreadMessageAssistant) => number | undefined
 }
 
 /**
- * Turn visible session messages into transcript rows. Clara's synthetic inputs
+ * Turn visible thread messages into transcript rows. Clara's synthetic inputs
  * become system events, question-tool results become answer events, and the
  * raw question tool card is removed so the answer is not shown twice.
  *
@@ -39,7 +39,7 @@ export type TimelineOptions = {
  * spent. A live trailing batch with no reply keeps only the typing dots.
  */
 export function buildTimeline(
-  messages: ClaraSessionMessage[],
+  messages: ClaraThreadMessage[],
   options: TimelineOptions
 ): TimelineItem[] {
   const visible = getVisibleMessages(messages, options.verbosity)
@@ -48,7 +48,7 @@ export function buildTimeline(
     .reverse()
     .find((message) => message.type === 'assistant')?.id
   const items: TimelineItem[] = []
-  let hidden: ClaraSessionMessageAssistant[] = []
+  let hidden: ClaraThreadMessageAssistant[] = []
 
   const takeHidden = () => {
     const steps = hidden
@@ -56,7 +56,7 @@ export function buildTimeline(
     return steps
   }
 
-  const displayCostFor = (message: ClaraSessionMessageAssistant): DisplayCost | undefined => {
+  const displayCostFor = (message: ClaraThreadMessageAssistant): DisplayCost | undefined => {
     if (!options.estimateCost) return undefined
     return resolveDisplayCost(message.cost, options.estimateCost(message), 'estimated')
   }
@@ -75,7 +75,7 @@ export function buildTimeline(
     pushThinking(steps[0]!.id)
   }
 
-  const summaryFor = (message: ClaraSessionMessageAssistant): UsageSummary | undefined => {
+  const summaryFor = (message: ClaraThreadMessageAssistant): UsageSummary | undefined => {
     if (options.verbosity.activity) return undefined
     const hasInternals = message.content.some(
       (part) => part.type === 'tool' || (part.type === 'reasoning' && part.text.trim().length > 0)
@@ -130,7 +130,7 @@ export function buildTimeline(
       return
     }
 
-    const withoutQuestions: ClaraSessionMessageAssistant = {
+    const withoutQuestions: ClaraThreadMessageAssistant = {
       ...message,
       content: message.content.filter((part) => !isQuestionTool(part)),
     }

@@ -66,12 +66,12 @@ harness.
 A Project can hold a Location on more than one harness, of any kind, on any
 machine. When one of them is offline:
 
-- Session lists keep the rows from the harnesses that answered. The Space page
+- Thread lists keep the rows from the harnesses that answered. The Space page
   shows which Location is offline.
 - Counts on Space cards and the Space page stay visible but are marked partial
   and name the missing harness. **Counts unavailable** means no linked harness
   answered.
-- **New session** disables a directory when none of its harnesses are online.
+- **New thread** disables a directory when none of its harnesses are online.
   Start in another directory, or reconnect the harness and try again.
 - If the same path exists on two machines, Clara lists the directory once and
   asks which harness and model to use. If you are starting from a stored
@@ -180,11 +180,11 @@ Browsers share cookies across every port on the same host. A large local cookie
 jar can exceed the proxy's header buffer. Open `http://localhost:8080` instead of
 `127.0.0.1`; it uses a separate cookie jar.
 
-## Sessions disappear or look stale
+## Threads disappear or look stale
 
 The sidebar keeps the last list visible when a background refresh fails and shows
-a compact notice. Use the refresh action, or reconnect from Settings. The session
-list is scoped to the selected Space, which can draw sessions from several
+a compact notice. Use the refresh action, or reconnect from Settings. The thread
+list is scoped to the selected Space, which can draw threads from several
 harnesses; a failed lookup for one harness does not empty the list.
 
 ## An adapter is outdated and threads do not load
@@ -194,7 +194,7 @@ an older contract. The hub panel's **Harness** view shows the row with an
 **Outdated** badge and a line such as `protocol 1 · needs 2`, and a count banner
 stays visible on every panel tab. The web client shows a short **Adapter
 outdated** banner with **Fix** only when the current Space has a linked location
-on that harness. Sessions, projects, or threads for that harness can fail while
+on that harness. Threads, Projects, or harness sessions for that harness can fail while
 the rest of Clara keeps working.
 
 1. Update the adapter on the machine or container that hosts it:

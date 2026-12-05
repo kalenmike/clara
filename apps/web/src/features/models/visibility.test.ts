@@ -164,7 +164,7 @@ describe('hidden model rules', () => {
     ).toBe(false)
   })
 
-  it('drops a hidden model when inheriting a session model', () => {
+  it('drops a hidden model when inheriting a thread model', () => {
     const visibility = { providers: ['opencode'], models: [] }
     expect(
       resolveInheritedModel({ id: 'free', providerID: 'opencode' }, visibility)

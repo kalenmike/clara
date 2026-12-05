@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { PanelAuth, PanelAuthError } from '../src/panel/auth.ts'
 import { readSetupToken } from '../src/panel/setup-token.ts'
 import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
-import { SqlitePanelSessionStore } from '../src/store/panel-sessions.ts'
+import { SqlitePanelLoginStore } from '../src/store/panel-logins.ts'
 import { PanelUserStore } from '../src/store/panel-users.ts'
 
 let dir: string
@@ -45,7 +45,7 @@ describe('panel auth', () => {
 
     const login = await auth.setup(undefined, 'admin', 'a-long-password')
     expect(login.user).toMatchObject({ username: 'admin', role: 'superadmin' })
-    expect(auth.session(login.token)).toMatchObject({ username: 'admin' })
+    expect(auth.userForToken(login.token)).toMatchObject({ username: 'admin' })
     expect(users.count()).toBe(1)
     expect(auth.status(undefined)).toEqual({
       authenticated: false,
@@ -73,7 +73,7 @@ describe('panel auth', () => {
       ).rejects.toBeInstanceOf(PanelAuthError)
 
       const login = await tokenAuth.setup('host-supplied-setup-token', 'admin', 'a-long-password')
-      expect(tokenAuth.session(login.token)).toBeTruthy()
+      expect(tokenAuth.userForToken(login.token)).toBeTruthy()
     } finally {
       delete process.env.CLARA_ADMIN_SETUP_TOKEN
     }
@@ -92,9 +92,9 @@ describe('panel auth', () => {
     await auth.setup(undefined, 'admin', 'a-long-password')
 
     const login = await auth.login('admin', 'a-long-password', '127.0.0.1')
-    expect(auth.session(login.token)).toBeTruthy()
+    expect(auth.userForToken(login.token)).toBeTruthy()
     auth.logout(login.token)
-    expect(auth.session(login.token)).toBeUndefined()
+    expect(auth.userForToken(login.token)).toBeUndefined()
 
     await expect(auth.login('admin', 'not-the-password', '127.0.0.1')).rejects.toMatchObject({
       code: 'invalid_credentials',
@@ -114,12 +114,12 @@ describe('panel auth', () => {
     })
   })
 
-  it('resets a lost password with a host token and revokes sessions', async () => {
+  it('resets a lost password with a host token and revokes logins', async () => {
     const login = await auth.setup(undefined, 'admin', 'a-long-password')
-    expect(auth.session(login.token)).toBeTruthy()
+    expect(auth.userForToken(login.token)).toBeTruthy()
 
     const reset = auth.resetForHost()
-    expect(auth.session(login.token)).toBeUndefined()
+    expect(auth.userForToken(login.token)).toBeUndefined()
     expect(reset.token).toBeTruthy()
     expect(auth.status(undefined)).toEqual({
       authenticated: false,
@@ -131,7 +131,7 @@ describe('panel auth', () => {
     // The reset form omits the username because the token is bound to the
     // existing account; the empty value must not create a second user.
     const next = await auth.setup(reset.token, '', 'another-long-password')
-    expect(auth.session(next.token)).toBeTruthy()
+    expect(auth.userForToken(next.token)).toBeTruthy()
     expect(users.count()).toBe(1)
     expect(auth.status(undefined)).toEqual({
       authenticated: false,
@@ -166,10 +166,10 @@ describe('panel auth', () => {
     expect(restarted.ensureSetupToken()?.path).toBeTruthy()
     expect(restarted.status(undefined)).toMatchObject({ resetPending: true })
     const next = await restarted.setup(reset.token, 'admin', 'another-long-password')
-    expect(restarted.session(next.token)).toBeTruthy()
+    expect(restarted.userForToken(next.token)).toBeTruthy()
   })
 
-  it('changes the password and revokes the previous session', async () => {
+  it('changes the password and revokes the previous login', async () => {
     const login = await auth.setup(undefined, 'admin', 'a-long-password')
 
     const changed = await auth.changePassword(
@@ -177,14 +177,14 @@ describe('panel auth', () => {
       'a-long-password',
       'another-long-password'
     )
-    expect(auth.session(login.token)).toBeUndefined()
-    expect(auth.session(changed.token)).toBeTruthy()
+    expect(auth.userForToken(login.token)).toBeUndefined()
+    expect(auth.userForToken(changed.token)).toBeTruthy()
     await expect(auth.login('admin', 'a-long-password', '127.0.0.1')).rejects.toBeInstanceOf(
       PanelAuthError
     )
   })
 
-  it('keeps a remembered session past the default idle window', async () => {
+  it('keeps a remembered login past the default idle window', async () => {
     let now = 1_000_000
     const clock = new PanelAuth({ users, configDir: dir, now: () => now })
     await clock.setup(undefined, 'admin', 'a-long-password')
@@ -197,11 +197,11 @@ describe('panel auth', () => {
     expect(clock.isRemembered(remembered.token)).toBe(true)
 
     now += 31 * 60_000
-    expect(clock.session(tab.token)).toBeUndefined()
-    expect(clock.session(remembered.token)).toMatchObject({ username: 'admin' })
+    expect(clock.userForToken(tab.token)).toBeUndefined()
+    expect(clock.userForToken(remembered.token)).toMatchObject({ username: 'admin' })
   })
 
-  it('expires a remembered session at its absolute limit', async () => {
+  it('expires a remembered login at its absolute limit', async () => {
     let now = 1_000_000
     const clock = new PanelAuth({
       users,
@@ -214,42 +214,42 @@ describe('panel auth', () => {
     const remembered = await clock.login('admin', 'a-long-password', '127.0.0.1', true)
 
     now += 11_000
-    expect(clock.session(remembered.token)).toBeUndefined()
+    expect(clock.userForToken(remembered.token)).toBeUndefined()
   })
 
-  it('keeps a remembered session across an agent restart', async () => {
-    const sessions = new SqlitePanelSessionStore(db)
-    const before = new PanelAuth({ users, configDir: dir, sessions })
+  it('keeps a remembered login across an agent restart', async () => {
+    const logins = new SqlitePanelLoginStore(db)
+    const before = new PanelAuth({ users, configDir: dir, logins })
     await before.setup(undefined, 'admin', 'a-long-password')
     const login = await before.login('admin', 'a-long-password', '127.0.0.1', true)
 
     const restarted = new PanelAuth({
       users,
       configDir: dir,
-      sessions: new SqlitePanelSessionStore(db),
+      logins: new SqlitePanelLoginStore(db),
     })
-    expect(restarted.session(login.token)).toMatchObject({ username: 'admin' })
+    expect(restarted.userForToken(login.token)).toMatchObject({ username: 'admin' })
     restarted.logout(login.token)
-    expect(restarted.session(login.token)).toBeUndefined()
+    expect(restarted.userForToken(login.token)).toBeUndefined()
   })
 
-  it('revokes a persisted session with a host reset', async () => {
-    const sessions = new SqlitePanelSessionStore(db)
-    const before = new PanelAuth({ users, configDir: dir, sessions })
+  it('revokes a persisted login with a host reset', async () => {
+    const logins = new SqlitePanelLoginStore(db)
+    const before = new PanelAuth({ users, configDir: dir, logins })
     const login = await before.setup(undefined, 'admin', 'a-long-password')
-    expect(before.session(login.token)).toBeTruthy()
+    expect(before.userForToken(login.token)).toBeTruthy()
 
     before.resetForHost()
 
     const restarted = new PanelAuth({
       users,
       configDir: dir,
-      sessions: new SqlitePanelSessionStore(db),
+      logins: new SqlitePanelLoginStore(db),
     })
-    expect(restarted.session(login.token)).toBeUndefined()
+    expect(restarted.userForToken(login.token)).toBeUndefined()
   })
 
-  it('keeps a remembered session remembered after a password change', async () => {
+  it('keeps a remembered login remembered after a password change', async () => {
     const login = await auth.setup(undefined, 'admin', 'a-long-password')
     const remembered = await auth.login('admin', 'a-long-password', '127.0.0.1', true)
     expect(remembered.remember).toBe(true)

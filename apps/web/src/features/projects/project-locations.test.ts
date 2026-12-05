@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type {
   ClaraProject,
   ClaraProjectLocation,
-  ClaraSession,
+  ClaraThread,
   ClaraSpace,
 } from '@clara/api-contract'
 import {
@@ -15,8 +15,8 @@ import {
   preferredDirectoryLocation,
   projectLocations,
   resolveSpaceLocationTarget,
-  sessionDirectoryLabel,
-  sessionLocation,
+  threadDirectoryLabel,
+  threadLocation,
   spaceSpansHarnesses,
   uniqueLocationDirectories,
 } from './project-locations'
@@ -70,13 +70,13 @@ function makeSpace(projects: ClaraProject[]): ClaraSpace {
   }
 }
 
-function makeSession(input: {
+function makeThread(input: {
   id: string
   updated: number
   harnessID: string
   directory: string
   projectID?: string
-}): ClaraSession {
+}): ClaraThread {
   return {
     id: input.id,
     harnessID: input.harnessID,
@@ -108,15 +108,15 @@ describe('projectLocations', () => {
   })
 })
 
-describe('sessionLocation', () => {
+describe('threadLocation', () => {
   const locations = () => [
     makeLocation({ id: 'main', harnessID: 'harness_a', directory: '/work/clara' }),
     makeLocation({ id: 'task', harnessID: 'harness_a', directory: '/work/clara-task' }),
     makeLocation({ id: 'other', harnessID: 'harness_b', directory: '/work/other' }),
   ]
 
-  it('prefers the project recorded on the session', () => {
-    const session = makeSession({
+  it('prefers the project recorded on the thread', () => {
+    const thread = makeThread({
       id: 'one',
       updated: 10,
       harnessID: 'harness_a',
@@ -124,44 +124,44 @@ describe('sessionLocation', () => {
       projectID: 'project_1',
     })
 
-    expect(sessionLocation(session, locations())?.id).toBe('task')
+    expect(threadLocation(thread, locations())?.id).toBe('task')
   })
 
   it('matches the harness and directory', () => {
-    const session = makeSession({
+    const thread = makeThread({
       id: 'one',
       updated: 10,
       harnessID: 'harness_a',
       directory: '/work/clara-task/',
     })
 
-    expect(sessionLocation(session, locations())?.id).toBe('task')
+    expect(threadLocation(thread, locations())?.id).toBe('task')
   })
 
   it('falls back to the harness so older payloads still get a label', () => {
-    const session = makeSession({
+    const thread = makeThread({
       id: 'one',
       updated: 10,
       harnessID: 'harness_b',
       directory: '/work/unknown',
     })
 
-    expect(sessionLocation(session, locations())?.id).toBe('other')
+    expect(threadLocation(thread, locations())?.id).toBe('other')
   })
 
   it('returns undefined when no location belongs to the harness', () => {
-    const session = makeSession({
+    const thread = makeThread({
       id: 'one',
       updated: 10,
       harnessID: 'harness_c',
       directory: '/work/clara',
     })
 
-    expect(sessionLocation(session, locations())).toBeUndefined()
+    expect(threadLocation(thread, locations())).toBeUndefined()
   })
 })
 
-describe('sessionDirectoryLabel', () => {
+describe('threadDirectoryLabel', () => {
   const locations = () => [
     makeLocation({
       id: 'labeled',
@@ -172,59 +172,59 @@ describe('sessionDirectoryLabel', () => {
     makeLocation({ id: 'plain', harnessID: 'harness_a', directory: '/work/plain-app' }),
   ]
 
-  it('uses the location label when the session resolves to a location', () => {
-    const session = makeSession({
+  it('uses the location label when the thread resolves to a location', () => {
+    const thread = makeThread({
       id: 'one',
       updated: 10,
       harnessID: 'harness_a',
       directory: '/work/doggyfood',
     })
 
-    expect(sessionDirectoryLabel(session, locations())).toBe('Dog food')
+    expect(threadDirectoryLabel(thread, locations())).toBe('Dog food')
   })
 
   it('matches a location by canonical directory', () => {
-    const session = makeSession({
+    const thread = makeThread({
       id: 'one',
       updated: 10,
       harnessID: 'harness_a',
       directory: '/work/plain-app/',
     })
 
-    expect(sessionDirectoryLabel(session, locations())).toBe('plain-app')
+    expect(threadDirectoryLabel(thread, locations())).toBe('plain-app')
   })
 
   it('falls back to the folder name without a matching location', () => {
-    const session = makeSession({
+    const thread = makeThread({
       id: 'one',
       updated: 10,
       harnessID: 'harness_b',
       directory: '/work/other-app',
     })
 
-    expect(sessionDirectoryLabel(session, locations())).toBe('other-app')
+    expect(threadDirectoryLabel(thread, locations())).toBe('other-app')
   })
 
   it('normalizes a Windows folder name', () => {
-    const session = makeSession({
+    const thread = makeThread({
       id: 'one',
       updated: 10,
       harnessID: 'harness_a',
       directory: 'C:\\work\\doggyfood',
     })
 
-    expect(sessionDirectoryLabel(session, locations())).toBe('doggyfood')
+    expect(threadDirectoryLabel(thread, locations())).toBe('doggyfood')
   })
 
   it('returns undefined while a draft has no directory yet', () => {
-    const session = makeSession({
+    const thread = makeThread({
       id: 'one',
       updated: 10,
       harnessID: 'harness_a',
       directory: '   ',
     })
 
-    expect(sessionDirectoryLabel(session, locations())).toBeUndefined()
+    expect(threadDirectoryLabel(thread, locations())).toBeUndefined()
   })
 })
 
@@ -335,18 +335,18 @@ describe('preferredDirectoryLocation', () => {
     return [opencode, claude]
   }
 
-  it('uses the harness from the newest session in the directory', () => {
+  it('uses the harness from the newest thread in the directory', () => {
     const [opencode, claude] = startableLocations()
     const directory = uniqueLocationDirectories([opencode!, claude!])[0]!
 
     const target = preferredDirectoryLocation(directory, [
-      makeSession({
+      makeThread({
         id: 'older',
         updated: 10,
         harnessID: opencode!.harnessID,
         directory: '/work/shared',
       }),
-      makeSession({
+      makeThread({
         id: 'newer',
         updated: 30,
         harnessID: claude!.harnessID,
@@ -357,7 +357,7 @@ describe('preferredDirectoryLocation', () => {
     expect(target?.id).toBe('claude')
   })
 
-  it('keeps the picker when the newest session harness is offline', () => {
+  it('keeps the picker when the newest thread harness is offline', () => {
     const opencode = makeLocation({
       id: 'opencode',
       harnessID: 'harness_o',
@@ -372,7 +372,7 @@ describe('preferredDirectoryLocation', () => {
     const directory = uniqueLocationDirectories([opencode, claudeOffline])[0]!
 
     const target = preferredDirectoryLocation(directory, [
-      makeSession({
+      makeThread({
         id: 'newer',
         updated: 30,
         harnessID: claudeOffline.harnessID,
@@ -383,14 +383,14 @@ describe('preferredDirectoryLocation', () => {
     expect(target).toBeUndefined()
   })
 
-  it('falls back to the remembered location when the directory has no sessions', () => {
+  it('falls back to the remembered location when the directory has no threads', () => {
     const [opencode, claude] = startableLocations()
     const directory = uniqueLocationDirectories([opencode!, claude!], claude!.id)[0]!
 
     expect(preferredDirectoryLocation(directory, [])?.id).toBe('claude')
   })
 
-  it('returns undefined without a session history or remembered location', () => {
+  it('returns undefined without a thread history or remembered location', () => {
     const [opencode, claude] = startableLocations()
     const directory = uniqueLocationDirectories([opencode!, claude!])[0]!
 

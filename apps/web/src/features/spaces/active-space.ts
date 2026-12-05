@@ -14,7 +14,7 @@ export function resolveRouteSpace(
  * The space a chat surface should show.
  *
  * A space named by the route is authoritative: when it does not resolve, the
- * surface shows nothing rather than borrowing another space's sessions. Only
+ * surface shows nothing rather than borrowing another space's threads. Only
  * the root start view has no route space, and it falls back to the remembered
  * space and then the first space on a fresh install.
  */

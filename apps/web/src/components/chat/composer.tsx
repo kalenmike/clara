@@ -30,9 +30,9 @@ import {
 } from 'lucide-react'
 import type {
   ClaraProjectLocation,
-  ClaraSessionInboxUser,
-  ClaraSession,
-  ClaraSessionRevert,
+  ClaraThreadInboxUser,
+  ClaraThread,
+  ClaraThreadRevert,
 } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { Badge } from '@clara/ui/components/badge'
@@ -63,11 +63,10 @@ import { composerActions, type ComposerAction } from '@/features/chat/composer-a
 import type { ComposerMenuMode } from '@/features/chat/composer-menu'
 import { useNotificationSettings } from '@/features/notifications/use-notification-settings'
 import { playDoneSound } from '@/features/notifications/sounds'
-import { isArchivedSession } from '@/features/sessions/session-archive'
-import { isSnoozedSession } from '@/features/sessions/session-snooze'
-import { useDoneSession } from '@/features/sessions/use-session-archive'
-import { useReopenSession } from '@/features/sessions/use-sessions'
-import { useSessionWording } from '@/features/sessions/use-wording'
+import { isArchivedThread } from '@/features/threads/thread-archive'
+import { isSnoozedThread } from '@/features/threads/thread-snooze'
+import { useDoneThread } from '@/features/threads/use-thread-archive'
+import { useReopenThread } from '@/features/threads/use-threads'
 import type { ComposerDraft } from '@/features/chat/composer-tabs'
 import {
   selectedVariant,
@@ -84,7 +83,7 @@ import {
   type ComposerRequestSelection,
 } from '@/features/chat/composer-requests'
 import { isLocationRecoveryError } from '@/features/chat/location-recovery'
-import { sessionModelState } from '@/features/models/session-model'
+import { threadModelState } from '@/features/models/thread-model'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import {
   useCancelInbox,
@@ -98,11 +97,11 @@ import {
 import {
   useRejectForm,
   useReplyForm,
-  useSessionForms,
+  useThreadForms,
   type FormAnswerValue,
 } from '@/features/chat/use-forms'
 import { useStartWork } from '@/features/chat/use-start-work'
-import { draftTitleFromText } from '@/features/sessions/draft-title'
+import { draftTitleFromText } from '@/features/threads/draft-title'
 import {
   useCommitRetract,
   useRetractMessage,
@@ -124,8 +123,8 @@ type MenuItem = {
 }
 
 export function Composer({
-  session,
-  sessionID,
+  thread,
+  threadID,
   directory,
   harnessID,
   busy,
@@ -155,13 +154,13 @@ export function Composer({
   onStageVariant,
   onSwitchDraftLocation,
 }: {
-  session: ClaraSession | undefined
-  sessionID: string
+  thread: ClaraThread | undefined
+  threadID: string
   directory: string | undefined
-  /** The harness that owns the session's catalog and file lookups. */
+  /** The harness that owns the thread's catalog and file lookups. */
   harnessID?: string
   busy: boolean
-  /** The session's messages are known, so session actions are available. */
+  /** The thread's messages are known, so thread actions are available. */
   ready: boolean
   disabled?: boolean
   focusSignal: number
@@ -180,14 +179,14 @@ export function Composer({
   handoffID?: number
   /** The sent message the next send replaces. */
   edit?: ComposerEdit
-  /** A staged rollback for this session, with or without an edit. */
-  revert?: ClaraSessionRevert
+  /** A staged rollback for this thread, with or without an edit. */
+  revert?: ClaraThreadRevert
   onDraftChange: (draft: ComposerDraft) => void
   onEditComplete: () => void
   onEditFilesChange: (files: boolean) => void
   onSent: () => void
-  /** Archives or deletes the session and closes its tab. */
-  onDone: (sessionID: string) => void
+  /** Archives or deletes the thread and closes its tab. */
+  onDone: (threadID: string) => void
   onCycleAgent: (direction: 1 | -1) => void
   /** An agent chosen in the composer, applied with the next send. */
   stagedAgent?: string
@@ -224,23 +223,22 @@ export function Composer({
   const referencesQuery = useReferences(directory, harnessID)
   const { isModelHidden } = useModelVisibility(harnessID)
   const isTouchDevice = useIsTouchDevice()
-  const sendPrompt = useSendPrompt(sessionID)
-  const runCommand = useRunCommand(sessionID)
-  const saveAsDraft = useSaveDraft(sessionID)
-  const retract = useRetractMessage(sessionID)
-  const unretract = useUnretractMessage(sessionID)
-  const commitRetract = useCommitRetract(sessionID)
-  const done = useDoneSession()
-  const reopenSession = useReopenSession()
+  const sendPrompt = useSendPrompt(threadID)
+  const runCommand = useRunCommand(threadID)
+  const saveAsDraft = useSaveDraft(threadID)
+  const retract = useRetractMessage(threadID)
+  const unretract = useUnretractMessage(threadID)
+  const commitRetract = useCommitRetract(threadID)
+  const done = useDoneThread()
+  const reopenThread = useReopenThread()
   const { settings } = useNotificationSettings()
-  const { singular, lowerSingular } = useSessionWording()
-  const replyForm = useReplyForm(sessionID)
-  const rejectForm = useRejectForm(sessionID)
-  const cancelInbox = useCancelInbox(sessionID)
-  const formsQuery = useSessionForms(sessionID)
-  const startWork = useStartWork(sessionID)
-  const switchAgent = useSwitchAgent(sessionID)
-  const switchModel = useSwitchModel(sessionID)
+  const replyForm = useReplyForm(threadID)
+  const rejectForm = useRejectForm(threadID)
+  const cancelInbox = useCancelInbox(threadID)
+  const formsQuery = useThreadForms(threadID)
+  const startWork = useStartWork(threadID)
+  const switchAgent = useSwitchAgent(threadID)
+  const switchModel = useSwitchModel(threadID)
 
   const commands = useMemo(() => commandsQuery.data ?? [], [commandsQuery.data])
   const agents = useMemo(() => primaryAgents(agentsQuery.data), [agentsQuery.data])
@@ -255,7 +253,7 @@ export function Composer({
   const activeFormTouched = activeForm ? Boolean(touchedForms[activeForm.id]) : false
   const hasText = text.trim().length > 0
 
-  // A forward or edit handoff can land while this session's composer is already
+  // A forward or edit handoff can land while this thread's composer is already
   // mounted, so the initial state alone is not enough.
   useEffect(() => {
     if (handoffID === undefined) return
@@ -393,15 +391,15 @@ export function Composer({
 
   useEffect(() => {
     textRef.current = text
-    const timer = window.setTimeout(() => saveDraft(sessionID, text), 300)
+    const timer = window.setTimeout(() => saveDraft(threadID, text), 300)
     return () => window.clearTimeout(timer)
-  }, [sessionID, text])
+  }, [threadID, text])
 
   useEffect(
     () => () => {
-      saveDraft(sessionID, textRef.current)
+      saveDraft(threadID, textRef.current)
     },
-    [sessionID]
+    [threadID]
   )
 
   useEffect(() => {
@@ -417,19 +415,19 @@ export function Composer({
   }, [agentRequest])
 
   useEffect(() => {
-    if (stagedAgent && session?.agent === stagedAgent) onStageAgent(undefined)
-  }, [onStageAgent, session?.agent, stagedAgent])
+    if (stagedAgent && thread?.agent === stagedAgent) onStageAgent(undefined)
+  }, [onStageAgent, thread?.agent, stagedAgent])
 
   useEffect(() => {
     if (!stagedVariant) return
-    if (!stagedVariantMatchesModel(stagedVariant, session?.model)) {
+    if (!stagedVariantMatchesModel(stagedVariant, thread?.model)) {
       onStageVariant(undefined)
       return
     }
-    if ((session?.model?.variant ?? 'default') === stagedVariant.variant) {
+    if ((thread?.model?.variant ?? 'default') === stagedVariant.variant) {
       onStageVariant(undefined)
     }
-  }, [onStageVariant, session?.model, stagedVariant])
+  }, [onStageVariant, thread?.model, stagedVariant])
 
   useEffect(() => {
     if (focusSignal === 0) return
@@ -494,15 +492,15 @@ export function Composer({
     setText('')
     textRef.current = ''
     setFiles([])
-    saveDraft(sessionID, '')
+    saveDraft(threadID, '')
     onDraftChange({ text: '', files: [] })
     onSent()
   }
 
   const storedModelHidden = Boolean(
-    session?.model && isModelHidden(session.model.providerID, session.model.id)
+    thread?.model && isModelHidden(thread.model.providerID, thread.model.id)
   )
-  const modelState = session ? sessionModelState(session.model, storedModelHidden) : undefined
+  const modelState = thread ? threadModelState(thread.model, storedModelHidden) : undefined
   const modelReady = modelState === 'ready'
   const needsModel = modelState === 'missing' || modelState === 'hidden'
 
@@ -513,8 +511,8 @@ export function Composer({
 
   /** Apply the staged variant before a send, if it still belongs to this model. */
   const applyStagedVariant = async (): Promise<boolean> => {
-    if (!stagedVariant || !stagedVariantMatchesModel(stagedVariant, session?.model)) return true
-    if ((session?.model?.variant ?? 'default') === stagedVariant.variant) return true
+    if (!stagedVariant || !stagedVariantMatchesModel(stagedVariant, thread?.model)) return true
+    if ((thread?.model?.variant ?? 'default') === stagedVariant.variant) return true
     try {
       await switchModel.mutateAsync({
         id: stagedVariant.modelID,
@@ -531,9 +529,9 @@ export function Composer({
     }
   }
 
-  /** Apply the staged agent before a send, if it differs from the session's. */
+  /** Apply the staged agent before a send, if it differs from the thread's. */
   const applyStagedAgent = async (): Promise<boolean> => {
-    if (!stagedAgent || stagedAgent === session?.agent) return true
+    if (!stagedAgent || stagedAgent === thread?.agent) return true
     try {
       await switchAgent.mutateAsync(stagedAgent)
       return true
@@ -749,7 +747,7 @@ export function Composer({
       return
     }
 
-    let sent: ClaraSessionInboxUser
+    let sent: ClaraThreadInboxUser
     try {
       sent = await sendPrompt.mutateAsync({ text: value, files, delivery: mode, resume: false })
     } catch (cause) {
@@ -778,7 +776,7 @@ export function Composer({
       toast.error('Could not submit the form response', {
         description: cancelled
           ? describeConnectionError(cause)
-          : 'The message may already be queued. Check the session before sending it again.',
+          : 'The message may already be queued. Check the thread before sending it again.',
       })
       return
     }
@@ -835,7 +833,7 @@ export function Composer({
       {
         text: value,
         files,
-        title: session?.title?.trim() ? undefined : draftTitleFromText(value),
+        title: thread?.title?.trim() ? undefined : draftTitleFromText(value),
       },
       {
         onSuccess: ({ titleUpdated }) => {
@@ -859,14 +857,14 @@ export function Composer({
     setTouchedForms((current) => (current[formID] ? current : { ...current, [formID]: true }))
   }
 
-  const archived = session ? isArchivedSession(session) : false
-  const snoozed = session ? isSnoozedSession(session) : false
+  const archived = thread ? isArchivedThread(thread) : false
+  const snoozed = thread ? isSnoozedThread(thread) : false
   const allowHarnessChange = draft && !archived && !snoozed && !busy && ready
   const actions = edit
     ? []
     : composerActions({
         ready,
-        hasSession: session != null,
+        hasThread: thread != null,
         busy,
         empty: draft,
         archived,
@@ -877,21 +875,21 @@ export function Composer({
         formWaiting: forms.length > 0,
       })
 
-  const finishSession = () => {
-    if (!session || done.isPending) return
+  const finishThread = () => {
+    if (!thread || done.isPending) return
     if (settings.uiSounds) playDoneSound(settings.volume)
     done.mutate(
-      { session, empty: false },
+      { thread, empty: false },
       {
         onSuccess: () => {
-          toast.success(`${singular} complete`, {
+          toast.success(`Thread complete`, {
             description: 'Nice work. On to the next one.',
           })
-          saveDraft(session.id, '')
+          saveDraft(thread.id, '')
           onDraftChange({ text: '', files: [] })
-          onDone(session.id)
+          onDone(thread.id)
         },
-        onError: () => toast.error(`Could not mark the ${lowerSingular} done`),
+        onError: () => toast.error(`Could not mark the thread done`),
       }
     )
   }
@@ -936,15 +934,15 @@ export function Composer({
   }
 
   const deleteEmptyDraft = () => {
-    if (!session || done.isPending) return
+    if (!thread || done.isPending) return
     done.mutate(
-      { session, empty: true },
+      { thread, empty: true },
       {
         onSuccess: () => {
-          saveDraft(session.id, '')
+          saveDraft(thread.id, '')
           onDraftChange({ text: '', files: [] })
           toast.success('Empty draft deleted')
-          onDone(session.id)
+          onDone(thread.id)
         },
         onError: () => toast.error('Could not delete the empty draft'),
       }
@@ -952,12 +950,12 @@ export function Composer({
   }
 
   const reopen = () => {
-    if (!session) return
-    reopenSession.mutate(
-      { session },
+    if (!thread) return
+    reopenThread.mutate(
+      { thread },
       {
-        onSuccess: () => toast.success(`${singular} reopened`),
-        onError: () => toast.error(`Could not reopen the ${lowerSingular}`),
+        onSuccess: () => toast.success(`Thread reopened`),
+        onError: () => toast.error(`Could not reopen the thread`),
       }
     )
   }
@@ -1027,7 +1025,7 @@ export function Composer({
     switchAgent.isPending ||
     switchModel.isPending ||
     done.isPending ||
-    reopenSession.isPending ||
+    reopenThread.isPending ||
     submittingForms
   const sendPending =
     sendPrompt.isPending ||
@@ -1245,7 +1243,7 @@ export function Composer({
 
         <div className="ml-auto flex min-w-0 items-center gap-0.5 md:gap-1">
           <ModelPicker
-            session={session}
+            thread={thread}
             harnessID={harnessID}
             allowHarnessChange={allowHarnessChange}
             onSwitchDraftLocation={onSwitchDraftLocation}
@@ -1253,15 +1251,15 @@ export function Composer({
             onOpenChange={setModelOpen}
           />
           <AgentPicker
-            session={session}
+            thread={thread}
             harnessID={harnessID}
-            selectedAgent={stagedAgent ?? session?.agent}
-            selectedVariant={selectedVariant(stagedVariant, session?.model)}
+            selectedAgent={stagedAgent ?? thread?.agent}
+            selectedVariant={selectedVariant(stagedVariant, thread?.model)}
             staged={Boolean(stagedAgent || stagedVariant)}
-            onSelectAgent={(agentID) => onStageAgent(stageAgent(session?.agent, agentID))}
+            onSelectAgent={(agentID) => onStageAgent(stageAgent(thread?.agent, agentID))}
             onSelectVariant={(variantID) =>
               onStageVariant(
-                stageVariant(session?.model, session?.model?.variant ?? 'default', variantID)
+                stageVariant(thread?.model, thread?.model?.variant ?? 'default', variantID)
               )
             }
             open={agentOpen}
@@ -1342,7 +1340,7 @@ export function Composer({
                       modelReady={modelReady}
                       starting={startWork.pending}
                       onStartPlan={() => void startPlan()}
-                      onDone={finishSession}
+                      onDone={finishThread}
                       onSaveDraft={saveDraftMessage}
                       onQueue={queueMessage}
                       onDelete={deleteEmptyDraft}

@@ -7,14 +7,14 @@ import {
   type ClaraDeviceStore,
   type ClaraProjectLocation,
   type ClaraRuntime,
-  type ClaraSession,
+  type ClaraThread,
   type ClaraSpace,
   type PairingPayload,
 } from '@clara/sdk'
 import { connectClara, createFileDeviceStore } from '@clara/sdk/node'
 import { HELP, parseArgs, type CliOptions } from './args.ts'
 import { printTranscript, write, writeError } from './render.ts'
-import { hydrate, runSession } from './session.ts'
+import { hydrate, runThread } from './thread.ts'
 
 async function main(): Promise<void> {
   let options: CliOptions
@@ -66,9 +66,9 @@ async function runClient(options: CliOptions): Promise<void> {
     }
     const space = selectSpace(spaces, options)
     const location = selectLocation(space, options)
-    const session = await resolveSession(clara, space, location, options)
+    const thread = await resolveThread(clara, space, location, options)
 
-    await hydrate(clara, session.id)
+    await hydrate(clara, thread.id)
 
     const connection = clara.snapshot.config
     write('')
@@ -77,13 +77,13 @@ async function runClient(options: CliOptions): Promise<void> {
     )
     write(`Space: ${space.name ?? space.id}`)
     write(`Project: ${location.directory}`)
-    write(`Session: ${session.title ?? session.id}`)
+    write(`Thread: ${thread.title ?? thread.id}`)
     write('Type /help for commands, Ctrl+C to interrupt.')
     write('')
-    printTranscript(chatStore.getSnapshot(session.id))
+    printTranscript(chatStore.getSnapshot(thread.id))
     write('')
 
-    await runSession(clara, session, location)
+    await runThread(clara, thread, location)
   } catch (cause) {
     clara.close()
     fail(errorMessage(cause))
@@ -119,21 +119,21 @@ function selectLocation(space: ClaraSpace, options: CliOptions): ClaraProjectLoc
   )
 }
 
-async function resolveSession(
+async function resolveThread(
   clara: ClaraRuntime,
   space: ClaraSpace,
   location: ClaraProjectLocation,
   options: CliOptions
-): Promise<ClaraSession> {
-  if (options.session) return clara.sessions.get({ sessionID: options.session })
+): Promise<ClaraThread> {
+  if (options.thread) return clara.threads.get({ threadID: options.thread })
 
-  if (!options.newSession) {
-    const response = await clara.sessions.list({ space: space.id })
+  if (!options.newThread) {
+    const response = await clara.threads.list({ space: space.id })
     const recent = [...response.data].sort((a, b) => b.time.updated - a.time.updated)[0]
     if (recent) return recent
   }
 
-  return clara.sessions.create({
+  return clara.threads.create({
     location: { directory: location.directory },
     harnessID: location.harnessID,
   })

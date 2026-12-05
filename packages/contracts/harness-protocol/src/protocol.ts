@@ -4,12 +4,14 @@ import type { HttpMethod } from '@clara/shared-types'
 /**
  * The current Clara Harness Protocol.
  *
- * Version 2 is the spaces payload: a session names `harnessProjectID` instead
- * of `projectID`, `/locations` returns `harnessProject` instead of `project`,
- * and a location no longer carries `workspaceID`. Version 1 stays supported for
- * one release through the hub's compatibility shim.
+ * Version 3 renames the Clara conversation session to thread: events are
+ * `thread.*` and payloads carry `threadID`. Version 2 is the spaces payload: a
+ * thread names `harnessProjectID` instead of `projectID`, `/locations` returns
+ * `harnessProject` instead of `project`, and a location no longer carries
+ * `workspaceID`. Version 1 stays supported for one release through the hub's
+ * compatibility shim.
  */
-export const HARNESS_PROTOCOL_VERSION = 2
+export const HARNESS_PROTOCOL_VERSION = 3
 
 /** The oldest protocol Clara still accepts; version 1 is shimmed for one release. */
 export const MIN_SUPPORTED_HARNESS_PROTOCOL_VERSION = 1

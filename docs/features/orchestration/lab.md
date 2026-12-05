@@ -71,7 +71,7 @@ std/default bundle by hash from `GET /v1/packages/assets` and resolves the same 
    choose a target; model-facing `clara_start` uses the active config's entry.
 3. **The lab impersonates the harness.** It uses the work-order surface with a
    work token and the operator REST endpoints. It never calls a model, creates an
-   agent session, or enforces real policy, and a strict target self-registers the
+   agent thread, or enforces real policy, and a strict target self-registers the
    `clara-lab` adapter. Heartbeats renew automatically every ten seconds.
 4. **The desktop holds no engine credentials, and the files belong to the lab
    host.** The lab service keeps the engine token and calls the engine directly;

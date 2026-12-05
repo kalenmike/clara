@@ -27,9 +27,9 @@ the engine never needs its own room or public port.
 
 1. The pairing code carries no engine URL and no engine token.
 2. Proxy mode keeps the engine token on the hub. Direct mode delivers it over the
-   sealed adapter session and writes `engine.token`.
+   sealed adapter connection and writes `engine.token`.
 3. The hub forwards only `/v1/` engine paths, attaches the bearer token, and
-   streams the response back over the adapter's existing sealed session.
+   streams the response back over the adapter's existing sealed connection.
 4. `engine.json` is the single resolved endpoint for every Clara component on the
    adapter machine. Environment variables remain the CI and development
    override.
@@ -57,9 +57,9 @@ the engine never needs its own room or public port.
 <details>
 <summary>Files and frames</summary>
 
-- `AgentInfo.engine` is adapter-only; browser sessions strip it.
+- `AgentInfo.engine` is adapter-only; browser connections strip it.
 - `engine.request`, `engine.abort`, `engine.response`, `engine.chunk`,
-  `engine.end`, and `engine.error` share the adapter's sealed session.
+  `engine.end`, and `engine.error` share the adapter's sealed connection.
 - The adapter writes `engine.json` beside `engine.token` under the Clara data
   directory. Proxy mode adds a random local gateway token.
 

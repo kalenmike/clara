@@ -59,7 +59,7 @@ function createTestApi() {
         })
       }
       if (input.path === '/events') {
-        return new Response('data: {"type":"session.idle"}\n\n', {
+        return new Response('data: {"type":"thread.idle"}\n\n', {
           headers: { 'content-type': 'text/event-stream' },
         })
       }
@@ -129,7 +129,7 @@ describe('harness-scoped routes', () => {
     const response = await api.fetch(request('/v1/events?harnessID=harness-b'))
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toContain('text/event-stream')
-    expect(await response.text()).toContain('session.idle')
+    expect(await response.text()).toContain('thread.idle')
     expect(calls.at(-1)).toMatchObject({ harnessID: 'harness-b', path: '/events' })
   })
 

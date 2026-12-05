@@ -53,7 +53,7 @@ export type ClaraPushProviderProps = {
 
 /**
  * Reconciles the browser's push subscription with the hub for the connected
- * session. Notification preferences, sounds, and the service worker's
+ * connection. Notification preferences, sounds, and the service worker's
  * registration lifecycle stay with the frontend.
  */
 export function ClaraPushProvider({

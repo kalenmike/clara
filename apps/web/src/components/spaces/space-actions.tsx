@@ -190,13 +190,13 @@ function dialogTitle(dialog: SpaceDialog | null, label: string): string {
 function dialogDescription(dialog: SpaceDialog | null, label: string): string {
   switch (dialog) {
     case 'archive':
-      return `Clara hides ${label} and asks every linked harness to archive its project data. For the included OpenCode adapter this archives every session in the linked project records.`
+      return `Clara hides ${label} and asks every linked harness to archive its project data. For the included OpenCode adapter this archives every thread in the linked project records.`
     case 'unarchive':
       return `Clara shows ${label} again and asks every linked harness to unarchive its project data.`
     case 'delete':
-      return `Clara deletes ${label} and asks every linked harness to delete its project data. For the included OpenCode adapter this permanently deletes every session in the linked project records; the harness project record may remain.`
+      return `Clara deletes ${label} and asks every linked harness to delete its project data. For the included OpenCode adapter this permanently deletes every thread in the linked project records; the harness project record may remain.`
     case 'disconnect':
-      return `Clara removes ${label} and its project locations. Harness projects and sessions stay untouched.`
+      return `Clara removes ${label} and its project locations. Harness projects and threads stay untouched.`
     default:
       return ''
   }

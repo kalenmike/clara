@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type {
-  ClaraSessionMessageAssistant,
-  ClaraSessionMessageAssistantTool,
-  ClaraSessionMessage,
-  ClaraSessionMessageLocationSwitched,
-  ClaraSessionMessageSynthetic,
-  ClaraSessionMessageUser,
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessageAssistantTool,
+  ClaraThreadMessage,
+  ClaraThreadMessageLocationSwitched,
+  ClaraThreadMessageSynthetic,
+  ClaraThreadMessageUser,
 } from '@clara/api-contract'
 import { buildTimeline } from './timeline'
 import type { Verbosity } from './verbosity'
 
-function user(text: string, created = 1): ClaraSessionMessageUser {
+function user(text: string, created = 1): ClaraThreadMessageUser {
   return { id: `user-${created}`, type: 'user', time: { created }, text }
 }
 
@@ -18,7 +18,7 @@ function locationSwitched(
   directory: string,
   created = 4,
   subpath?: string
-): ClaraSessionMessageLocationSwitched {
+): ClaraThreadMessageLocationSwitched {
   return {
     id: `location-${created}`,
     type: 'location-switched',
@@ -30,10 +30,10 @@ function locationSwitched(
 
 function synthetic(
   description: string | undefined,
-  metadata: ClaraSessionMessageSynthetic['metadata'],
+  metadata: ClaraThreadMessageSynthetic['metadata'],
   created = 2,
   text = 'model text'
-): ClaraSessionMessageSynthetic {
+): ClaraThreadMessageSynthetic {
   return {
     id: `synthetic-${created}`,
     type: 'synthetic',
@@ -45,9 +45,9 @@ function synthetic(
 }
 
 function assistant(
-  content: ClaraSessionMessageAssistant['content'],
+  content: ClaraThreadMessageAssistant['content'],
   created = 3
-): ClaraSessionMessageAssistant {
+): ClaraThreadMessageAssistant {
   return {
     id: `assistant-${created}`,
     type: 'assistant',
@@ -59,11 +59,11 @@ function assistant(
 }
 
 function priced(
-  message: ClaraSessionMessageAssistant,
+  message: ClaraThreadMessageAssistant,
   input: number,
   output: number,
   cost = 0
-): ClaraSessionMessageAssistant {
+): ClaraThreadMessageAssistant {
   return {
     ...message,
     tokens: { input, output, reasoning: 0, cache: { read: 0, write: 0 } },
@@ -71,7 +71,7 @@ function priced(
   }
 }
 
-function toolPart(id: string): ClaraSessionMessageAssistantTool {
+function toolPart(id: string): ClaraThreadMessageAssistantTool {
   return {
     type: 'tool',
     id,
@@ -89,7 +89,7 @@ function toolPart(id: string): ClaraSessionMessageAssistantTool {
 function questionTool(
   answers: string[][] | undefined,
   status: 'completed' | 'error' = 'completed'
-): ClaraSessionMessageAssistantTool {
+): ClaraThreadMessageAssistantTool {
   const input = {
     questions: [
       { header: 'Runtime', question: 'Which runtime?' },
@@ -123,7 +123,7 @@ const ACTIVITY_ON = { focus: true, activity: true, debug: false }
 const DEBUG_ON = { focus: true, activity: false, debug: true }
 
 function timeline(
-  messages: ClaraSessionMessage[],
+  messages: ClaraThreadMessage[],
   verbosity: Verbosity = FOCUS_ONLY,
   streaming = false
 ) {
@@ -276,7 +276,7 @@ describe('buildTimeline', () => {
   })
 
   it('does not emit an answer event while the question is running', () => {
-    const running: ClaraSessionMessageAssistantTool = {
+    const running: ClaraThreadMessageAssistantTool = {
       ...questionTool(undefined),
       state: {
         status: 'running',
@@ -495,7 +495,7 @@ describe('buildTimeline', () => {
   })
 
   it('renders agent changes at Debug only', () => {
-    const message: ClaraSessionMessage = {
+    const message: ClaraThreadMessage = {
       id: 'agent-1',
       type: 'agent-switched',
       time: { created: 2 },

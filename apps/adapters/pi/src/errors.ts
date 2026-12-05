@@ -12,7 +12,7 @@ export function toPiError(cause: unknown): AdapterError {
     return new AdapterError(503, 'harness_offline', 'The Pi process is shutting down')
   }
   if (lower.includes('not found') && lower.includes('session')) {
-    return new AdapterError(404, 'SessionNotFoundError', message)
+    return new AdapterError(404, 'ThreadNotFoundError', message)
   }
   if (lower.includes('model not found')) {
     return new AdapterError(400, 'invalid_request', message)

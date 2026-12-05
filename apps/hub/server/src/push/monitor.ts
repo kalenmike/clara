@@ -1,10 +1,10 @@
-import type { ClaraEvent, ClaraSession } from '@clara/api-contract'
+import type { ClaraEvent, ClaraThread } from '@clara/api-contract'
 import type { AttentionKind } from '@clara/shared-types'
-import { isSubagentSession } from '@clara/shared-types'
+import { isSubagentThread } from '@clara/shared-types'
 import type { HarnessManager } from '../harness/manager.ts'
 import type { HarnessRequest } from '../harness/types.ts'
-import { isArchivedSession, isSnoozedSession, loadSessionAttention } from './attention.ts'
-import { getSession, openEventStream } from './harness.ts'
+import { isArchivedThread, isSnoozedThread, loadThreadAttention } from './attention.ts'
+import { getThread, openEventStream } from './harness.ts'
 import { buildPushPayload } from './payload.ts'
 import type { PushService } from './service.ts'
 import { parseSse } from './sse.ts'
@@ -27,7 +27,7 @@ export type PushMonitorOptions = {
   /** True while a desktop client is visible and recently used. */
   isDeskActive?: () => boolean
   /** True when worker alerts should skip devices that use orchestrator mode. */
-  suppressForOrchestratorClients?: (session: ClaraSession) => boolean
+  suppressForOrchestratorClients?: (thread: ClaraThread) => boolean
   log?: (message: string, detail?: unknown) => void
 }
 
@@ -40,7 +40,7 @@ export class PushMonitor {
   private readonly harness: HarnessManager
   private readonly push: PushService
   private readonly isDeskActive?: () => boolean
-  private readonly suppressForOrchestratorClients?: (session: ClaraSession) => boolean
+  private readonly suppressForOrchestratorClients?: (thread: ClaraThread) => boolean
   private readonly log?: (message: string, detail?: unknown) => void
   private readonly timers = new Map<string, NodeJS.Timeout>()
   private readonly interrupted = new Set<string>()
@@ -149,25 +149,25 @@ export class PushMonitor {
         void this.notify(
           harnessID,
           'question',
-          event.data.sessionID,
+          event.data.threadID,
           event.data.message ?? event.data.action
         )
         return
 
       case 'form.created':
-        void this.notify(harnessID, 'question', event.data.form.sessionID, event.data.form.title)
+        void this.notify(harnessID, 'question', event.data.form.threadID, event.data.form.title)
         return
 
-      case 'session.execution.failed':
-        void this.notify(harnessID, 'error', event.data.sessionID, event.data.error.message)
+      case 'thread.execution.failed':
+        void this.notify(harnessID, 'error', event.data.threadID, event.data.error.message)
         return
 
-      case 'session.execution.interrupted':
-        this.interrupted.add(alertKey(harnessID, event.data.sessionID))
+      case 'thread.execution.interrupted':
+        this.interrupted.add(alertKey(harnessID, event.data.threadID))
         return
 
-      case 'session.execution.started': {
-        const key = alertKey(harnessID, event.data.sessionID)
+      case 'thread.execution.started': {
+        const key = alertKey(harnessID, event.data.threadID)
         this.interrupted.delete(key)
         const pending = this.timers.get(key)
         if (pending) clearTimeout(pending)
@@ -175,37 +175,37 @@ export class PushMonitor {
         return
       }
 
-      case 'session.execution.succeeded':
-      case 'session.idle':
-        this.scheduleEvaluation(harnessID, event.data.sessionID)
+      case 'thread.execution.succeeded':
+      case 'thread.idle':
+        this.scheduleEvaluation(harnessID, event.data.threadID)
         return
     }
   }
 
-  private scheduleEvaluation(harnessID: string, sessionID: string): void {
-    const key = alertKey(harnessID, sessionID)
+  private scheduleEvaluation(harnessID: string, threadID: string): void {
+    const key = alertKey(harnessID, threadID)
     const existing = this.timers.get(key)
     if (existing) clearTimeout(existing)
 
     const timer = setTimeout(() => {
       this.timers.delete(key)
-      void this.evaluate(harnessID, sessionID)
+      void this.evaluate(harnessID, threadID)
     }, EVALUATE_DELAY_MS)
     timer.unref()
     this.timers.set(key, timer)
   }
 
-  private async evaluate(harnessID: string, sessionID: string): Promise<void> {
+  private async evaluate(harnessID: string, threadID: string): Promise<void> {
     if (this.stopped || this.push.count === 0) return
-    if (this.interrupted.delete(alertKey(harnessID, sessionID))) return
+    if (this.interrupted.delete(alertKey(harnessID, threadID))) return
 
     const stream = this.streams.get(harnessID)
     if (!stream) return
 
     try {
-      const attention = await loadSessionAttention(stream.client, sessionID)
+      const attention = await loadThreadAttention(stream.client, threadID)
       if (!attention || this.stopped) return
-      await this.notify(harnessID, attention.kind, sessionID, undefined, attention.session)
+      await this.notify(harnessID, attention.kind, threadID, undefined, attention.thread)
     } catch (cause) {
       this.log?.('push attention check failed', cause)
     }
@@ -214,34 +214,34 @@ export class PushMonitor {
   private async notify(
     harnessID: string,
     kind: AttentionKind,
-    sessionID: string,
+    threadID: string,
     detail?: string,
-    knownSession?: ClaraSession
+    knownThread?: ClaraThread
   ): Promise<void> {
     if (this.stopped || this.push.count === 0) return
-    if (!this.claimAlert(harnessID, sessionID, kind)) return
+    if (!this.claimAlert(harnessID, threadID, kind)) return
 
     const stream = this.streams.get(harnessID)
     if (!stream) return
 
     try {
-      const loaded = knownSession ?? (await getSession(stream.client, sessionID))
-      const session = loaded ? this.overlaySession(harnessID, loaded) : null
-      if (!session || isArchivedSession(session) || isSnoozedSession(session)) return
-      if (isSubagentSession(session)) return
+      const loaded = knownThread ?? (await getThread(stream.client, threadID))
+      const thread = loaded ? this.overlayThread(harnessID, loaded) : null
+      if (!thread || isArchivedThread(thread) || isSnoozedThread(thread)) return
+      if (isSubagentThread(thread)) return
 
-      const url = this.resolveSessionUrl(harnessID, session)
+      const url = this.resolveThreadUrl(harnessID, thread)
       await this.push.notify(
         buildPushPayload({
           kind,
-          sessionID,
-          sessionTitle: session.title,
+          threadID,
+          threadTitle: thread.title,
           detail,
           url,
         }),
         {
           skipMobile: this.isDeskActive?.() === true,
-          skipOrchestratorClients: this.suppressForOrchestratorClients?.(session) === true,
+          skipOrchestratorClients: this.suppressForOrchestratorClients?.(thread) === true,
         }
       )
     } catch (cause) {
@@ -249,9 +249,9 @@ export class PushMonitor {
     }
   }
 
-  private claimAlert(harnessID: string, sessionID: string, kind: AttentionKind): boolean {
+  private claimAlert(harnessID: string, threadID: string, kind: AttentionKind): boolean {
     const now = Date.now()
-    const key = alertKey(harnessID, sessionID)
+    const key = alertKey(harnessID, threadID)
     const previous = this.lastAlert.get(key)
     if (previous && previous.kind === kind && now - previous.at < ALERT_COOLDOWN_MS) {
       return false
@@ -266,18 +266,18 @@ export class PushMonitor {
     return true
   }
 
-  private resolveSessionUrl(harnessID: string, session: ClaraSession): string {
+  private resolveThreadUrl(harnessID: string, thread: ClaraThread): string {
     const route = (spaceID: string) =>
-      `/s/${encodeURIComponent(spaceID)}/s/${encodeURIComponent(session.id)}`
+      `/s/${encodeURIComponent(spaceID)}/t/${encodeURIComponent(thread.id)}`
     const spaces = this.harness.spaces
 
-    if (session.spaceID) return route(session.spaceID)
-    if (session.harnessProjectID && session.harnessProjectID !== 'global') {
-      const space = spaces.spaceForHarnessProject(harnessID, session.harnessProjectID)
+    if (thread.spaceID) return route(thread.spaceID)
+    if (thread.harnessProjectID && thread.harnessProjectID !== 'global') {
+      const space = spaces.spaceForHarnessProject(harnessID, thread.harnessProjectID)
       if (space) return route(space.id)
     }
 
-    const directory = session.location.directory
+    const directory = thread.location.directory
     const location = spaces
       .locationsForDirectory(directory)
       .find((item) => item.harnessID === harnessID)
@@ -285,8 +285,8 @@ export class PushMonitor {
     return project ? route(project.spaceID) : '/'
   }
 
-  private overlaySession(harnessID: string, session: ClaraSession): ClaraSession {
-    return this.harness.overlaySession(harnessID, session)
+  private overlayThread(harnessID: string, thread: ClaraThread): ClaraThread {
+    return this.harness.overlayThread(harnessID, thread)
   }
 
   private clearHarnessState(harnessID: string): void {
@@ -305,8 +305,8 @@ export class PushMonitor {
   }
 }
 
-function alertKey(harnessID: string, sessionID: string): string {
-  return `${harnessID}:${sessionID}`
+function alertKey(harnessID: string, threadID: string): string {
+  return `${harnessID}:${threadID}`
 }
 
 function backoff(attempt: number): number {

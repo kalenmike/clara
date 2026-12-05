@@ -7,6 +7,12 @@ import {
 } from '../src/protocol.ts'
 
 describe('harness protocol compatibility', () => {
+  it('advertises protocol 3 for the thread contract', () => {
+    expect(HARNESS_PROTOCOL_VERSION).toBe(3)
+    expect(isHarnessProtocolSupported(2)).toBe(true)
+    expect(isHarnessProtocolOutdated(2)).toBe(true)
+  })
+
   it('supports protocol 1 for one release but marks it outdated', () => {
     expect(MIN_SUPPORTED_HARNESS_PROTOCOL_VERSION).toBe(1)
     expect(isHarnessProtocolSupported(1)).toBe(true)

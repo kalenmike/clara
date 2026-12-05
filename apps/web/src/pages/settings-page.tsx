@@ -31,10 +31,7 @@ import { ServerCard } from '@/components/settings/server-card'
 import { SettingsFilter } from '@/components/settings/settings-filter'
 import { SyncCard } from '@/components/settings/sync-card'
 import { ThemeCard } from '@/components/settings/theme-card'
-import { WordingCard } from '@/components/settings/wording-card'
 import { useSimplifySettings } from '@/features/settings/use-simplify-settings'
-import { useSessionWording } from '@/features/sessions/use-wording'
-import type { SessionWording } from '@/features/sessions/wording'
 import { SETTINGS_PATH, SETTINGS_SPACES_PATH } from '@/lib/routes'
 import { SpacesView } from '@/pages/spaces-page'
 import { SpaceView } from '@/pages/space-page'
@@ -63,14 +60,14 @@ const SETTINGS_TABS: Array<{ value: SettingsTab; label: string }> = [
   { value: 'advanced', label: 'Advanced' },
 ]
 
-function shortcutList(wording: SessionWording): Array<[string, string]> {
+function shortcutList(): Array<[string, string]> {
   return [
-    ['ctrl+x then n', `New ${wording.lowerSingular}`],
-    ['ctrl+x then l', `${wording.singular} list`],
+    ['ctrl+x then n', 'New thread'],
+    ['ctrl+x then l', 'Thread list'],
     ['ctrl+x then m', 'Model picker'],
     ['ctrl+x then a', 'Agent picker'],
-    ['ctrl+x then c', `Compact ${wording.lowerSingular}`],
-    ['ctrl+x then s', `${wording.singular} info`],
+    ['ctrl+x then c', 'Compact thread'],
+    ['ctrl+x then s', 'Thread info'],
     ['ctrl+x then g', 'Git changes'],
     ['ctrl+x then `', 'Pair terminal'],
     ['ctrl+x then h', 'Collapse messages'],
@@ -112,9 +109,8 @@ function SettingsScreen() {
   const navigate = useNavigate()
   const { simplified } = useSimplifySettings()
   const { serverEnabled } = useSettingsSync()
-  const wording = useSessionWording()
   const [tab, setTab] = useState<SettingsTab>('appearance')
-  const shortcuts = isTouchDevice ? [] : shortcutList(wording)
+  const shortcuts = isTouchDevice ? [] : shortcutList()
   const showSync = serverEnabled
   const tabs = SETTINGS_TABS.filter((item) => {
     if (item.value === 'shortcuts') return !isTouchDevice
@@ -213,7 +209,6 @@ function SettingsScreen() {
 
         <TabsContent value="preferences" className="min-w-0 space-y-4">
           <AgentCard />
-          <WordingCard />
           {!isTouchDevice && <ComposerCard />}
           <CostCard />
         </TabsContent>

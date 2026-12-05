@@ -54,7 +54,7 @@ export type AdapterTransportInfo = {
   protocolVersion: number
   harnessVersion?: string
   capabilities: Record<string, unknown>
-  /** Refreshed on every authenticated session so an upgrade needs no re-pair. */
+  /** Refreshed on every authenticated connection so an upgrade needs no re-pair. */
   host?: AdapterHostIdentity
 }
 
@@ -110,7 +110,7 @@ export class AdapterTransport {
   private heartbeatTimer: NodeJS.Timeout | null = null
   private handshakeTimer: NodeJS.Timeout | null = null
   private lastSeen = 0
-  /** Last frame that belonged to this session, not another broadcast session. */
+  /** Last frame that belonged to this connection, not another broadcast connection. */
   private lastHubFrameAt = 0
   private connected = false
   private authenticated = false
@@ -221,7 +221,7 @@ export class AdapterTransport {
   }
 
   /**
-   * Send one engine request over the sealed adapter session. The hub attaches
+   * Send one engine request over the sealed adapter connection. The hub attaches
    * the engine token and streams the response back, so a proxy-mode adapter
    * never needs the engine credential.
    */
@@ -414,7 +414,7 @@ export class AdapterTransport {
 
     if (isHubHelloFrameV4(parsed)) {
       if (parsed.sid !== this.sid) return
-      // A duplicate hello cannot replace an established session's keys.
+      // A duplicate hello cannot replace an established connection's keys.
       if (this.keys) return
       if (!this.ephemeral) {
         this.failHandshake('The hub did not send a v4 handshake')
@@ -450,16 +450,16 @@ export class AdapterTransport {
     }
 
     if (isErrorFrame(parsed)) {
-      // Error frames are broadcast to every socket, so ignore another session's.
+      // Error frames are broadcast to every socket, so ignore another connection's.
       if (parsed.sid !== this.sid) return
       this.lastError = `${parsed.code}: ${parsed.message}`
-      this.options.log?.(`adapter session error: ${parsed.code} ${parsed.message}`)
+      this.options.log?.(`adapter connection error: ${parsed.code} ${parsed.message}`)
       this.socket?.close(1000, parsed.code)
       return
     }
 
     // Sealed frames are broadcast too. Trying to open a frame for another
-    // session fails the replay/decrypt step and would tear down this adapter.
+    // connection fails the replay/decrypt step and would tear down this adapter.
     if (!isSealedFrame(parsed) || parsed.sid !== this.sid || !this.keys) return
     this.lastHubFrameAt = Date.now()
     try {
@@ -474,7 +474,7 @@ export class AdapterTransport {
       await this.handlePayload(payload)
       if (!this.authenticated) {
         this.authenticated = true
-        // Only a working session earns a fresh backoff. Resetting on TCP open
+        // Only a working connection earns a fresh backoff. Resetting on TCP open
         // turns a relay that accepts and immediately closes into a 1s flap loop.
         this.retry = 0
         this.lastError = undefined
@@ -681,7 +681,7 @@ export class AdapterTransport {
     const sid = this.sid
     const run = this.sendChain.then(async () => {
       // A frame queued for an old connection must not consume a sequence number
-      // in the session that replaced it.
+      // in the connection that replaced it.
       if (this.socket !== socket || this.sid !== sid) return
       const keys = this.keys
       if (!socket || socket.readyState !== WebSocket.OPEN || !keys) {
@@ -748,11 +748,11 @@ export class AdapterTransport {
         socket.terminate()
         return
       }
-      // The hub broadcasts frames for every session, so socket-level traffic is
-      // not proof that this adapter's session is still registered. Require a
-      // frame or pong for this session and reconnect when it goes quiet.
+      // The hub broadcasts frames for every connection, so socket-level traffic is
+      // not proof that this adapter's connection is still registered. Require a
+      // frame or pong for this connection and reconnect when it goes quiet.
       if (this.authenticated && Date.now() - this.lastHubFrameAt > STALL_MS) {
-        this.lastError = 'The hub stopped answering this adapter session'
+        this.lastError = 'The hub stopped answering this adapter connection'
         this.options.log?.('adapter heartbeat timed out')
         socket.terminate()
         return

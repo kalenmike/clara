@@ -29,7 +29,7 @@ export type PushServiceOptions = {
 export type PushNotifyOptions = {
   /** Hold mobile devices, for example while a desktop client is in use. */
   skipMobile?: boolean
-  /** Hold automation-session alerts on devices that use orchestrator mode. */
+  /** Hold automation-thread alerts on devices that use orchestrator mode. */
   skipOrchestratorClients?: boolean
 }
 
@@ -136,7 +136,7 @@ export class PushService {
     const payload: PushNotificationPayload = {
       v: 1,
       kind: 'review',
-      sessionID: 'test',
+      threadID: 'test',
       title: 'Clara · Test',
       body: 'Push notifications are working on this device.',
       url: '/',

@@ -12,7 +12,7 @@ const ChatToolsSlotContext = createContext<SlotContextValue | null>(null)
 
 /**
  * Shares the composer header's control slots with the surfaces above it. The
- * transcript portals its up/down step controls here and the session header
+ * transcript portals its up/down step controls here and the thread header
  * portals the thread's verbosity and collapse-all controls, so the bottom bar
  * owns the controls without lifting their state.
  */

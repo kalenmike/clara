@@ -35,11 +35,11 @@ export function toAdapterError(cause: unknown): AdapterError {
   }
 
   if (lower.includes('session not found') || lower.includes('no conversation found')) {
-    return new AdapterError(404, 'SessionNotFoundError', message)
+    return new AdapterError(404, 'ThreadNotFoundError', message)
   }
 
   if (lower.includes('not found') && lower.includes('session')) {
-    return new AdapterError(404, 'SessionNotFoundError', message)
+    return new AdapterError(404, 'ThreadNotFoundError', message)
   }
 
   return new AdapterError(status ?? 502, 'upstream_error', message)

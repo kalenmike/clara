@@ -1,6 +1,6 @@
 import type { SidebarSection } from '@/lib/storage'
 
-/** Sessions that are done, parked, or draft-only group below the scrolling list. */
+/** Threads that are done, parked, or draft-only group below the scrolling list. */
 const SIDEBAR_PINNED_SECTIONS: readonly SidebarSection[] = ['outbox', 'snoozed', 'archived']
 
 /** Inbox and Outbox always show, even when they hold nothing. */
@@ -22,23 +22,23 @@ export function isSidebarSectionAlwaysExpanded(section: SidebarSection): boolean
  * header does not show a bare 0 above "Nothing to review".
  */
 export function sidebarSectionCountLabel(
-  section: { sessions: readonly unknown[]; hasMore?: boolean },
+  section: { threads: readonly unknown[]; hasMore?: boolean },
   options: { hideEmpty?: boolean } = {}
 ): string | null {
-  const count = section.sessions.length
+  const count = section.threads.length
   if (options.hideEmpty && count === 0) return null
   return section.hasMore ? `${count}+` : String(count)
 }
 
 /**
  * Keep Inbox and Outbox visible and drop every other section until it holds a
- * session. Hidden sections keep their saved collapse state for when they return.
+ * thread. Hidden sections keep their saved collapse state for when they return.
  */
 export function visibleSidebarSections<
-  T extends { id: SidebarSection; sessions: readonly unknown[] },
+  T extends { id: SidebarSection; threads: readonly unknown[] },
 >(sections: readonly T[]): T[] {
   return sections.filter(
-    (section) => section.sessions.length > 0 || SIDEBAR_ALWAYS_VISIBLE_SECTIONS.includes(section.id)
+    (section) => section.threads.length > 0 || SIDEBAR_ALWAYS_VISIBLE_SECTIONS.includes(section.id)
   )
 }
 

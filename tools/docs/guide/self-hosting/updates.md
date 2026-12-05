@@ -81,8 +81,8 @@ foreground. When a deploy is newer, a banner offers **Update** or **Later**.
 
 - **Update** waits for the new worker to take over, then reloads onto the new
   build. It never reloads onto the build that is already running.
-- **Later** keeps the current build for this session. Closing every Clara window
-  installs the update on the next launch.
+- **Later** keeps the current build until you close every Clara window; the
+  update installs on the next launch.
 
 One deploy asks once. Rebuilding the same commit is not treated as an update,
 and an older deploy served out of order never prompts. If Clara is open in more

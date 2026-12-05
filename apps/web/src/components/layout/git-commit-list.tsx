@@ -6,13 +6,13 @@ import { errorMessage } from '@/lib/errors'
 import { GitCommitRow } from './git-commit-row'
 import { GitPanelMessage } from './git-panel-parts'
 
-/** Commits made between the session start and its latest message. */
+/** Commits made between the thread start and its latest message. */
 export function GitCommitList({
   directory,
   commitWindow,
 }: {
   directory: string
-  /** The session window, used to scope the log on the host. */
+  /** The thread window, used to scope the log on the host. */
   commitWindow: CommitWindow | undefined
 }) {
   const query = useGitCommits(directory, commitWindow, Boolean(commitWindow))
@@ -20,13 +20,13 @@ export function GitCommitList({
   const empty = (
     <div className="flex flex-col items-center gap-1.5 py-8 text-center text-muted-foreground">
       <GitCommitHorizontal className="size-5" />
-      <p className="text-[10px]">No commits since this session started.</p>
+      <p className="text-[10px]">No commits since this thread started.</p>
     </div>
   )
 
   return (
     <div className="space-y-2">
-      <p className="text-[10px] text-muted-foreground">Commits since session start</p>
+      <p className="text-[10px] text-muted-foreground">Commits since thread start</p>
       {commitWindow === undefined ? (
         empty
       ) : query.isPending ? (

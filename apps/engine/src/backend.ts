@@ -52,7 +52,7 @@ export class RuntimeBackend implements ClaraBackend {
     target?: string
     capabilities?: string[]
     origin?: {
-      session_id?: string | null
+      thread_id?: string | null
       harness?: string | null
       agent?: string | null
       workspace?: string | null
@@ -210,7 +210,7 @@ export class RuntimeBackend implements ClaraBackend {
 
   async claimDelivery(
     runID: number,
-    input: { session_id?: string | null; terminal?: boolean; alert_ids?: number[] }
+    input: { thread_id?: string | null; terminal?: boolean; alert_ids?: number[] }
   ) {
     return this.runtime.claimDelivery(runID, input)
   }
@@ -275,7 +275,7 @@ export class RuntimeBackend implements ClaraBackend {
     platform?: string | null
     version?: string | null
     workspace: string
-    session_id?: string | null
+    thread_id?: string | null
     capabilities: string[]
     id?: string
   }) {

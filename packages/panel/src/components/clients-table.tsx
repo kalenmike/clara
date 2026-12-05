@@ -36,7 +36,7 @@ export function ClientsTable({
   return (
     <CollapsibleCard
       title="Connected clients"
-      description="Live end-to-end encrypted browser sessions linked to paired devices"
+      description="Live end-to-end encrypted browser connections linked to paired devices"
       icon={<Users className="size-4" aria-hidden="true" />}
       action={
         <span className="inline-flex items-center gap-1">
@@ -58,7 +58,7 @@ export function ClientsTable({
                     Transport
                   </th>
                   <th scope="col" className="px-1 py-2 font-medium">
-                    Session
+                    Connection
                   </th>
                   <th scope="col" className="px-1 py-2 font-medium">
                     Paired device
@@ -114,7 +114,7 @@ export function ClientsTable({
                       className="px-1 py-2"
                       title={
                         client.kind === 'enroll'
-                          ? 'Pairing session'
+                          ? 'Pairing connection'
                           : masked
                             ? undefined
                             : (client.deviceId ?? 'Not enrolled')
@@ -185,11 +185,11 @@ export function ClientsTable({
           </div>
         )}
         <p className="pt-2 text-xs text-muted-foreground">
-          Session IDs are random per connection. A pairing session closes once enrollment completes;
+          Each connection gets a random ID. A pairing connection closes once enrollment completes;
           it carries no device until then. For paired devices, compare the short device id or
           fingerprint with Paired devices when labels match; the fingerprint identifies the key
-          without revealing it. Harness adapter sessions are listed under Harness. Traffic counters
-          are omitted while monitoring is off.
+          without revealing it. Harness adapter connections are listed under Harness. Traffic
+          counters are omitted while monitoring is off.
         </p>
       </CardBody>
     </CollapsibleCard>

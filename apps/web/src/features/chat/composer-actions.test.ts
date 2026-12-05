@@ -3,7 +3,7 @@ import { composerActions } from './composer-actions'
 
 const base = {
   ready: true,
-  hasSession: true,
+  hasThread: true,
   busy: false,
   empty: false,
   archived: false,
@@ -15,7 +15,7 @@ const base = {
 }
 
 describe('composer send actions', () => {
-  it('offers Done on an idle session with messages', () => {
+  it('offers Done on an idle thread with messages', () => {
     expect(composerActions(base)).toEqual(['done'])
   })
 
@@ -27,7 +27,7 @@ describe('composer send actions', () => {
     expect(composerActions({ ...base, planReady: true, formWaiting: true })).toEqual(['done'])
   })
 
-  it('offers Start work for a snoozed session with a ready plan', () => {
+  it('offers Start work for a snoozed thread with a ready plan', () => {
     expect(composerActions({ ...base, planReady: true, snoozed: true })).toEqual([
       'start-plan',
       'reopen',
@@ -46,7 +46,7 @@ describe('composer send actions', () => {
     expect(composerActions({ ...base, busy: true, hasText: false })).toEqual([])
   })
 
-  it('offers Reopen for archived and snoozed sessions', () => {
+  it('offers Reopen for archived and snoozed threads', () => {
     expect(composerActions({ ...base, archived: true })).toEqual(['reopen'])
     expect(composerActions({ ...base, snoozed: true })).toEqual(['reopen'])
   })
@@ -55,8 +55,8 @@ describe('composer send actions', () => {
     expect(composerActions({ ...base, empty: true })).toEqual(['delete-empty'])
   })
 
-  it('hides every action until the session is known', () => {
+  it('hides every action until the thread is known', () => {
     expect(composerActions({ ...base, ready: false })).toEqual([])
-    expect(composerActions({ ...base, hasSession: false })).toEqual([])
+    expect(composerActions({ ...base, hasThread: false })).toEqual([])
   })
 })

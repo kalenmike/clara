@@ -1,4 +1,4 @@
-import type { ComposerTarget } from '@/features/chat/composer-session'
+import type { ComposerTarget } from '@/features/chat/composer-thread'
 import type { PromptFile } from '@/features/chat/use-chat'
 
 export type ComposerTab = ComposerTarget
@@ -18,17 +18,17 @@ export function ensureComposerTab(
   tabs: readonly ComposerTab[],
   target: ComposerTarget
 ): ComposerTab[] {
-  if (tabs.some((tab) => tab.sessionID === target.sessionID)) return tabs as ComposerTab[]
+  if (tabs.some((tab) => tab.threadID === target.threadID)) return tabs as ComposerTab[]
   return [...tabs, target]
 }
 
-export function removeComposerTab(tabs: readonly ComposerTab[], sessionID: string): ComposerTab[] {
-  return tabs.filter((tab) => tab.sessionID !== sessionID)
+export function removeComposerTab(tabs: readonly ComposerTab[], threadID: string): ComposerTab[] {
+  return tabs.filter((tab) => tab.threadID !== threadID)
 }
 
 /**
- * Leaving a session drops its tab unless that session's composer has input.
- * The session being entered always keeps a tab.
+ * Leaving a thread drops its tab unless that thread's composer has input.
+ * The thread being entered always keeps a tab.
  */
 export function leaveComposerTab(input: {
   tabs: readonly ComposerTab[]
@@ -36,16 +36,16 @@ export function leaveComposerTab(input: {
   hasInput: boolean
   next: ComposerTarget
 }): ComposerTab[] {
-  const tabs = input.hasInput ? input.tabs : removeComposerTab(input.tabs, input.leaving.sessionID)
+  const tabs = input.hasInput ? input.tabs : removeComposerTab(input.tabs, input.leaving.threadID)
   return ensureComposerTab(tabs, input.next)
 }
 
-/** The session on screen cannot lose its tab; every other tab can be closed. */
+/** The thread on screen cannot lose its tab; every other tab can be closed. */
 export function canCloseComposerTab(
   tab: ComposerTab,
-  currentSessionID: string | undefined
+  currentThreadID: string | undefined
 ): boolean {
-  return tab.sessionID !== currentSessionID
+  return tab.threadID !== currentThreadID
 }
 
 /**
@@ -54,15 +54,15 @@ export function canCloseComposerTab(
  */
 export function pruneComposerTabs(
   tabs: readonly ComposerTab[],
-  currentSessionID: string | undefined,
-  hasStoredDraft: (sessionID: string) => boolean
+  currentThreadID: string | undefined,
+  hasStoredDraft: (threadID: string) => boolean
 ): ComposerTab[] {
   const kept: ComposerTab[] = []
   const seen = new Set<string>()
   for (const tab of tabs) {
-    if (seen.has(tab.sessionID)) continue
-    if (tab.sessionID !== currentSessionID && !hasStoredDraft(tab.sessionID)) continue
-    seen.add(tab.sessionID)
+    if (seen.has(tab.threadID)) continue
+    if (tab.threadID !== currentThreadID && !hasStoredDraft(tab.threadID)) continue
+    seen.add(tab.threadID)
     kept.push(tab)
   }
   return kept
@@ -71,7 +71,7 @@ export function pruneComposerTabs(
 function isComposerTab(value: unknown): value is ComposerTab {
   if (typeof value !== 'object' || value === null) return false
   const tab = value as Record<string, unknown>
-  if (typeof tab.sessionID !== 'string' || tab.sessionID.trim().length === 0) return false
+  if (typeof tab.threadID !== 'string' || tab.threadID.trim().length === 0) return false
   if (tab.spaceID !== undefined && typeof tab.spaceID !== 'string') return false
   return true
 }
@@ -84,9 +84,9 @@ export function parseComposerTabs(raw: string | null): ComposerTab[] {
     const tabs: ComposerTab[] = []
     const seen = new Set<string>()
     for (const entry of value) {
-      if (!isComposerTab(entry) || seen.has(entry.sessionID)) continue
-      seen.add(entry.sessionID)
-      tabs.push({ sessionID: entry.sessionID, spaceID: entry.spaceID })
+      if (!isComposerTab(entry) || seen.has(entry.threadID)) continue
+      seen.add(entry.threadID)
+      tabs.push({ threadID: entry.threadID, spaceID: entry.spaceID })
     }
     return tabs
   } catch {
@@ -95,5 +95,5 @@ export function parseComposerTabs(raw: string | null): ComposerTab[] {
 }
 
 export function serializeComposerTabs(tabs: readonly ComposerTab[]): string {
-  return JSON.stringify(tabs.map(({ sessionID, spaceID }) => ({ sessionID, spaceID })))
+  return JSON.stringify(tabs.map(({ threadID, spaceID }) => ({ threadID, spaceID })))
 }

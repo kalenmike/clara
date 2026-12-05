@@ -32,7 +32,7 @@ state, and survives a hub restart.
    each device's category choices.
 5. Choose **Go offline** at the far right of the **Overview** header and confirm.
    The served panel keeps that control; inside Clara it is hidden and **Sign
-   out** takes its place. External connections close, E2EE sessions reset, the
+   out** takes its place. External connections close, E2EE connections reset, the
    Hub tile reads **Connections inactive**, and an offline banner explains that
    the panel is still available. Feature switches are disabled while
    connections are off.
@@ -132,7 +132,7 @@ state, and survives a hub restart.
 - Read: `GET /panel/api/v1/status` (authenticated)
 - Mutations: `POST /panel/api/v1/features`, `/agent` (`{ "stopped": true }`),
   `/monitoring`, `/sync`, and `/orchestration`
-- Guards: session, optional bridge source opt-in, `Host`, `Origin`,
+- Guards: thread, optional bridge source opt-in, `Host`, `Origin`,
   `Sec-Fetch-Site`, `content-type: application/json`, `x-clara-panel: 1`, an
   8 KB body limit, no unknown fields, and no CORS headers
 - Related: [index.md](index.md), [access.md](access.md),

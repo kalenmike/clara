@@ -6,7 +6,7 @@ export type ContextBarProps = {
   space?: ClaraSpace
   project?: ClaraProject
   location?: ClaraProjectLocation
-  sessionTitle: string
+  threadTitle: string
   width: number
 }
 
@@ -15,8 +15,8 @@ export type ContextBarProps = {
  * Harness, model, agent, and provider live in the details line under the
  * composer.
  */
-export function ContextBar({ space, project, location, sessionTitle, width }: ContextBarProps) {
-  const title = sessionTitle.trim() || 'New thread'
+export function ContextBar({ space, project, location, threadTitle, width }: ContextBarProps) {
+  const title = threadTitle.trim() || 'New thread'
   const line = [spaceLabel(space), projectLabel(project, location), title].join(' › ')
 
   return (

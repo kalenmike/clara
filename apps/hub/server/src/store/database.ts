@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 22
+export const SCHEMA_VERSION = 24
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -547,9 +547,9 @@ const MIGRATIONS: Migration[] = [
     `)
   },
   /**
-   * Session-scoped API calls resolve the owning harness from the session
+   * Thread-scoped API calls resolve the owning harness from the thread
    * record. The primary key starts with harness_id, so add a lookup index for
-   * the session-first path used by every /v1/sessions/:sessionID request.
+   * the thread-first path used by every /v1/threads/:threadID request.
    */
   (db) => {
     db.exec(`
@@ -1038,6 +1038,87 @@ const MIGRATIONS: Migration[] = [
     db.exec(
       'ALTER TABLE harness_connections ADD COLUMN notify_when_offline INTEGER NOT NULL DEFAULT 1'
     )
+  },
+  /**
+   * The configurable session wording preference is retired. Remove any synced
+   * value so an old browser or database cannot restore it.
+   */
+  (db) => {
+    const table = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'client_storage'")
+      .get()
+    if (!table) return
+    db.prepare('DELETE FROM client_storage WHERE key = ?').run('clara.sessionWording')
+  },
+  /**
+   * Clara conversations are threads. Rename the stored conversation tables and
+   * columns in place, keeping every row, and rebuild their indexes under the
+   * new names. Panel logins are the auth counterpart: the table, the user
+   * credential generation, and the stored login rows use login names now.
+   *
+   * Every table is guarded because a partial test database may lack it. A
+   * fresh database applies the earlier migrations first, so the full schema is
+   * present before this rename runs.
+   */
+  (db) => {
+    const hasTable = (name: string): boolean =>
+      Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name))
+    const hasColumn = (table: string, column: string): boolean =>
+      (db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>).some(
+        (entry) => entry.name === column
+      )
+
+    if (hasTable('clara_sessions')) {
+      db.exec(`
+        DROP INDEX IF EXISTS clara_sessions_session;
+        DROP INDEX IF EXISTS clara_sessions_space;
+        DROP INDEX IF EXISTS clara_sessions_project;
+        DROP INDEX IF EXISTS clara_sessions_location;
+      `)
+      if (!hasTable('clara_threads')) {
+        db.exec('ALTER TABLE clara_sessions RENAME TO clara_threads')
+      }
+      if (hasColumn('clara_threads', 'session_id')) {
+        db.exec('ALTER TABLE clara_threads RENAME COLUMN session_id TO thread_id')
+      }
+    }
+
+    if (hasTable('clara_threads')) {
+      db.exec(`
+        DROP INDEX IF EXISTS clara_sessions_session;
+        CREATE INDEX IF NOT EXISTS clara_threads_thread ON clara_threads(thread_id);
+        CREATE INDEX IF NOT EXISTS clara_threads_space ON clara_threads(space_id);
+        CREATE INDEX IF NOT EXISTS clara_threads_project ON clara_threads(project_id);
+        CREATE INDEX IF NOT EXISTS clara_threads_location ON clara_threads(location_id);
+      `)
+    }
+
+    if (hasTable('panel_sessions')) {
+      db.exec(`
+        DROP INDEX IF EXISTS panel_sessions_user;
+        DROP INDEX IF EXISTS panel_sessions_expiry;
+      `)
+      if (!hasTable('panel_logins')) {
+        db.exec('ALTER TABLE panel_sessions RENAME TO panel_logins')
+      }
+      if (hasColumn('panel_logins', 'session_version')) {
+        db.exec('ALTER TABLE panel_logins RENAME COLUMN session_version TO login_version')
+      }
+    }
+
+    if (hasTable('panel_logins')) {
+      db.exec(`
+        DROP INDEX IF EXISTS panel_sessions_user;
+        DROP INDEX IF EXISTS panel_sessions_expiry;
+        CREATE INDEX IF NOT EXISTS panel_logins_user ON panel_logins(user_id);
+        CREATE INDEX IF NOT EXISTS panel_logins_expiry
+          ON panel_logins(idle_expires_at, absolute_expires_at);
+      `)
+    }
+
+    if (hasTable('panel_users') && hasColumn('panel_users', 'session_version')) {
+      db.exec('ALTER TABLE panel_users RENAME COLUMN session_version TO login_version')
+    }
   },
 ]
 
