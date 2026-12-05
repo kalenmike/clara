@@ -1,9 +1,7 @@
-import { Button } from '@clara/ui/components/button'
 import {
   Bell,
   Cable,
   ChevronRight,
-  CircleAlert,
   Cpu,
   Radio,
   Server,
@@ -57,39 +55,6 @@ export function HealthTiles({
           </button>
         )
       })}
-    </div>
-  )
-}
-
-export function AttentionBanner({
-  items,
-  onSelect,
-}: {
-  items: HealthItem[]
-  onSelect: (tab: PanelTab) => void
-}) {
-  if (items.length === 0) return null
-  const tone = items.some((item) => item.tone === 'bad') ? 'bad' : 'warn'
-
-  return (
-    <div className={`panel-banner ${tone}`} role="status">
-      <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-      <span>
-        <strong>Needs attention.</strong>{' '}
-        {items.map((item, index) => (
-          <span key={item.key}>
-            {index > 0 ? ' · ' : null}
-            <Button
-              type="button"
-              variant="link"
-              className="inline h-auto p-0 text-xs"
-              onClick={() => onSelect(item.tab)}
-            >
-              {item.label}: {item.status}
-            </Button>
-          </span>
-        ))}
-      </span>
     </div>
   )
 }
