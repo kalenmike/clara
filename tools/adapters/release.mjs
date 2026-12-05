@@ -1,17 +1,21 @@
 #!/usr/bin/env node
-// Dispatch the adapter release workflow for the latest commit on a branch.
+// Dispatch per-kind adapter release workflows for the latest commit on a branch.
 //
-//   pnpm task release adapters [--ref main] [--version <version>]
-//     [--kinds all|opencode,claude,pi] [--repo <owner/repo>]
+//   pnpm task release adapters [--ref main]
+//     [--kind opencode|claude|pi | --kinds all|opencode,claude,pi]
+//     [--version <version>] [--repo <owner/repo>]
 //     [--dry-run] [--no-wait] [--force] [--registry]
 //
-// Without --version the workflow uses its standard version:
-//   <package version>-dev+<short commit>
+// Every adapter publishes independently under `adapter-<kind>-v<version>`. The
+// version defaults to `<apps/adapters/<kind>/package.json version>-dev+<sha>`,
+// so a standalone run cannot accidentally publish a stable release. The release
+// task passes an exact bumped version, which is only valid with one kind.
 //
-// The workflow uploads adapter archives to a `adapters-v*` GitHub release.
-// This script waits for the release and verifies it. Pass --registry to
-// dispatch `.github/workflows/registry-releases.yml` explicitly; releases no
-// longer trigger the registry workflow automatically.
+// Each dispatch waits for the workflow and verifies the release before the next
+// kind starts, so matching the run is unambiguous. Pass --no-wait to dispatch
+// every selected kind without waiting. Pass --registry to dispatch
+// `.github/workflows/registry-releases.yml` explicitly; releases no longer
+// trigger the registry workflow automatically.
 
 import { spawnSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
@@ -23,132 +27,159 @@ const args = parseArgs(process.argv.slice(2))
 const workflow = 'adapter-releases.yml'
 const registryWorkflow = 'registry-releases.yml'
 const ADAPTER_KINDS = ['opencode', 'claude', 'pi']
+
+if (args.help) {
+  console.log(`Dispatch Clara adapter releases.
+
+  pnpm task release adapters [--ref main]
+    [--kind opencode|claude|pi | --kinds all|opencode,claude,pi]
+    [--version <version>] [--repo <owner/repo>]
+    [--dry-run] [--no-wait] [--force] [--registry]
+
+Each selected kind publishes one GitHub release under its own tag:
+  adapter-opencode-v<version>
+  adapter-claude-v<version>
+  adapter-pi-v<version>
+
+Without --version each kind uses
+  <apps/adapters/<kind>/package.json version>-dev+<short commit>
+so a standalone run publishes a dev version. Pass --version with exactly one
+kind to publish that exact version; the release task always does this after
+bumping the adapter package.
+`)
+  process.exit(0)
+}
+
 const ref = readString(args.ref, 'main')
-const kinds = parseKinds(args.kinds)
+const selectedKinds = parseKinds(args)
+const wantedVersion = args.version === undefined ? undefined : normalizeVersion(args.version)
 const dryRun = Boolean(args['dry-run'])
 const force = Boolean(args.force)
 const wait = !args['no-wait']
 const deployRegistry = Boolean(args.registry)
 
-if (args.help) {
-  console.log(`Dispatch a Clara adapter release.
-
-  pnpm task release adapters [--ref main] [--version <version>]
-    [--kinds all|opencode,claude,pi] [--repo <owner/repo>]
-    [--dry-run] [--no-wait] [--force] [--registry]
-`)
-  process.exit(0)
-}
-
 requireGh()
 const repo = readString(args.repo, detectRepo())
 const sha = resolveCommit(ref)
-const packageVersion = packageVersionAt(sha)
-const wantedVersion = args.version === undefined ? undefined : normalizeVersion(args.version)
-const anticipatedVersion = wantedVersion ?? `${packageVersion}-dev+${sha.slice(0, 7)}`
-const anticipatedTag = `adapters-v${anticipatedVersion}`
+
+if (wantedVersion && selectedKinds.length !== 1) {
+  fail('--version requires exactly one kind; pass --kind opencode|claude|pi.')
+}
+
+const plans = selectedKinds.map((kind) => {
+  const packageVersion = packageVersionAt(sha, kind)
+  const version = wantedVersion ?? `${packageVersion}-dev+${sha.slice(0, 7)}`
+  return { kind, version, tag: `adapter-${kind}-v${version}` }
+})
 
 console.log(`Repository: ${repo}`)
 console.log(`Ref:        ${ref}`)
 console.log(`Commit:     ${sha.slice(0, 7)} (${sha})`)
-console.log(`Version:    ${anticipatedVersion}`)
-console.log(`Tag:        ${anticipatedTag}`)
+console.log(`Kinds:      ${plans.map((plan) => plan.kind).join(', ')}`)
 
 if (!dryRun) {
-  const existing = releaseFor(anticipatedTag)
-  if (existing && existing.isDraft !== true && !force) {
-    fail(`Release ${anticipatedTag} already exists. Pass --force to rebuild it.`)
+  for (const plan of plans) {
+    const existing = releaseFor(plan.tag)
+    if (existing && existing.isDraft !== true && !force) {
+      fail(`Release ${plan.tag} already exists. Pass --force to rebuild it.`)
+    }
+    if (existing?.isDraft) console.log(`Resuming existing draft release ${plan.tag}.`)
   }
-  if (existing?.isDraft) console.log(`Resuming existing draft release ${anticipatedTag}.`)
 }
 
-if (wait) console.log('Dispatching the adapter release workflow...')
-const startedAt = Date.now()
-runGh([
-  'workflow',
-  'run',
-  workflow,
-  '--repo',
-  repo,
-  '--ref',
-  ref,
-  '-f',
-  `kinds=${kinds}`,
-  ...(wantedVersion ? ['-f', `version=${wantedVersion}`] : []),
-  ...(dryRun ? ['-F', 'dry_run=true'] : []),
-])
-
-if (!wait) {
-  console.log('Dispatched. Follow it with:')
-  console.log(`  gh run list --repo ${repo} --workflow ${workflow} --limit 1`)
-  process.exit(0)
-}
-
-const run = await waitForRun(workflow, sha, startedAt)
-if (run.headSha !== sha) {
+const published = []
+for (const plan of plans) {
   console.log('')
-  console.log(`The branch moved after preflight; the workflow ran ${run.headSha.slice(0, 7)}.`)
-}
-console.log(`Run:        ${run.url}`)
-
-if (run.status !== 'completed') {
-  runGh(['run', 'watch', String(run.databaseId), '--repo', repo, '--exit-status'], {
-    inherit: true,
-  })
-}
-
-const finished = ghJson([
-  'run',
-  'view',
-  String(run.databaseId),
-  '--repo',
-  repo,
-  '--json',
-  'conclusion,headSha,status,url',
-])
-if (finished.status !== 'completed' || finished.conclusion !== 'success') {
-  fail(
-    `Workflow ${run.databaseId} finished with ${finished.conclusion ?? finished.status}. ` +
-      `See ${finished.url ?? run.url}`
-  )
-}
-if (finished.headSha !== sha) {
-  console.log(`Workflow commit: ${finished.headSha.slice(0, 7)} (${finished.headSha})`)
-}
-
-if (dryRun) {
-  console.log('')
-  console.log('Dry run: no release was published.')
-  process.exit(0)
-}
-
-const release = releaseFor(anticipatedTag)
-if (!release) fail(`Workflow succeeded but release ${anticipatedTag} was not found.`)
-if (release.isDraft === true) fail(`Release ${anticipatedTag} is still a draft.`)
-
-console.log('')
-console.log(`Release:     ${anticipatedTag}`)
-console.log(`Release URL: ${release.url}`)
-
-if (deployRegistry) {
-  const registryStarted = Date.now()
-  console.log('')
-  console.log('Dispatching an explicit registry rebuild...')
+  console.log(`${plan.kind}: ${plan.version} -> ${plan.tag}`)
+  console.log('Dispatching the adapter release workflow...')
+  const startedAt = Date.now()
   runGh([
     'workflow',
     'run',
-    registryWorkflow,
+    workflow,
     '--repo',
     repo,
     '--ref',
     ref,
     '-f',
-    'cli_tag=latest',
+    `kind=${plan.kind}`,
     '-f',
-    'desktop_tag=latest',
-    '-f',
-    `adapter_tag=${anticipatedTag}`,
+    `version=${plan.version}`,
+    ...(dryRun ? ['-F', 'dry_run=true'] : []),
   ])
+
+  if (!wait) {
+    console.log(`Dispatched ${plan.tag}. Follow it with:`)
+    console.log(`  gh run list --repo ${repo} --workflow ${workflow} --limit 1`)
+    continue
+  }
+
+  const run = await waitForRun(workflow, sha, startedAt)
+  if (run.headSha !== sha) {
+    console.log('')
+    console.log(`The branch moved after preflight; the workflow ran ${run.headSha.slice(0, 7)}.`)
+  }
+  console.log(`Run:        ${run.url}`)
+
+  if (run.status !== 'completed') {
+    runGh(['run', 'watch', String(run.databaseId), '--repo', repo, '--exit-status'], {
+      inherit: true,
+    })
+  }
+
+  const finished = ghJson([
+    'run',
+    'view',
+    String(run.databaseId),
+    '--repo',
+    repo,
+    '--json',
+    'conclusion,headSha,status,url',
+  ])
+  if (finished.status !== 'completed' || finished.conclusion !== 'success') {
+    fail(
+      `Workflow ${run.databaseId} finished with ${finished.conclusion ?? finished.status}. ` +
+        `See ${finished.url ?? run.url}`
+    )
+  }
+  if (finished.headSha !== sha) {
+    console.log(`Workflow commit: ${finished.headSha.slice(0, 7)} (${finished.headSha})`)
+  }
+
+  if (dryRun) {
+    console.log(`Dry run: ${plan.tag} built without publishing a release.`)
+    continue
+  }
+
+  const release = releaseFor(plan.tag)
+  if (!release) fail(`Workflow succeeded but release ${plan.tag} was not found.`)
+  if (release.isDraft === true) fail(`Release ${plan.tag} is still a draft.`)
+  published.push({ plan, release })
+}
+
+if (!wait) process.exit(0)
+
+if (dryRun) {
+  console.log('')
+  console.log('Dry run: no releases were published.')
+  process.exit(0)
+}
+
+console.log('')
+console.log('Published adapter releases:')
+for (const { plan, release } of published) {
+  console.log(`  ${plan.tag}`)
+  console.log(`    ${release.url}`)
+}
+
+if (deployRegistry) {
+  const registryStarted = Date.now()
+  console.log('')
+  console.log('Dispatching an explicit registry rebuild...')
+  // After T9 the registry discovers every per-kind adapter tag. Until then,
+  // registry-releases.yml reads its optional adapter_tag input, which defaults
+  // to latest, so no tag is passed here.
+  runGh(['workflow', 'run', registryWorkflow, '--repo', repo, '--ref', ref])
   const registryRun = await waitForRun(registryWorkflow, sha, registryStarted)
   if (registryRun.status !== 'completed') {
     runGh(['run', 'watch', String(registryRun.databaseId), '--repo', repo, '--exit-status'], {
@@ -179,7 +210,7 @@ if (deployRegistry) {
   console.log('Build and deploy it locally with `pnpm build:registry`,')
   console.log('`pnpm check:registry`, and `pnpm task deploy registry`, or pass --registry')
   console.log('to dispatch the registry workflow.')
-  console.log(`Registry adapter tag: ${anticipatedTag}`)
+  console.log(`Registry adapter tags: ${plans.map((plan) => plan.tag).join(', ')}`)
 }
 
 function requireGh() {
@@ -209,21 +240,22 @@ function resolveCommit(value) {
   ])
 }
 
-function packageVersionAt(commit) {
+function packageVersionAt(commit, kind) {
+  const path = `apps/adapters/${kind}/package.json`
   const text = ghText([
     'api',
     '-H',
     'Accept: application/vnd.github.raw',
-    `repos/${repo}/contents/package.json?ref=${commit}`,
+    `repos/${repo}/contents/${path}?ref=${commit}`,
   ])
   try {
     const value = JSON.parse(text)
     if (typeof value.version !== 'string' || !value.version) {
-      fail(`package.json at ${commit.slice(0, 7)} has no version.`)
+      fail(`${path} at ${commit.slice(0, 7)} has no version.`)
     }
     return value.version
   } catch (cause) {
-    fail(`Could not read package.json at ${commit.slice(0, 7)}: ${message(cause)}`)
+    fail(`Could not read ${path} at ${commit.slice(0, 7)}: ${message(cause)}`)
   }
 }
 
@@ -311,8 +343,18 @@ function gh(ghArgs) {
   return { stdout: (result.stdout ?? '').trim(), stderr: (result.stderr ?? '').trim() }
 }
 
-function parseKinds(value) {
-  if (value === undefined || value === true || value === 'all') return 'all'
+function parseKinds(input) {
+  if (input.kind !== undefined && input.kinds !== undefined) {
+    fail('Pass either --kind or --kinds, not both.')
+  }
+  if (input.kind !== undefined) {
+    if (input.kind === true) fail('A value is required for --kind')
+    const kind = String(input.kind).trim()
+    if (!ADAPTER_KINDS.includes(kind)) fail(`Unknown adapter kind: ${kind}`)
+    return [kind]
+  }
+  const value = input.kinds
+  if (value === undefined || value === true || value === 'all') return [...ADAPTER_KINDS]
   const list = String(value)
     .split(',')
     .map((kind) => kind.trim())
@@ -321,7 +363,7 @@ function parseKinds(value) {
   for (const kind of list) {
     if (!ADAPTER_KINDS.includes(kind)) fail(`Unknown adapter kind: ${kind}`)
   }
-  return list.join(',')
+  return [...new Set(list)]
 }
 
 function normalizeVersion(value) {
