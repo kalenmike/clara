@@ -146,6 +146,9 @@ export function SidebarSessionRow({
         session={session}
         harnessLabel={harnessLabel}
         canonicalDirectory={canonicalDirectory}
+        status={status}
+        unread={unread}
+        subagentsRunning={subagentsRunning}
       />
     </HoverCard>
   )
