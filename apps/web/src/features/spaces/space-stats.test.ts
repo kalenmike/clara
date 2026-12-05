@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraSession, ClaraSessionsHarnessStatus } from '@clara/api-contract'
-import { describePartialHarnesses, summarizeSpaceSessions } from './space-stats'
+import type { ClaraThread, ClaraThreadsHarnessStatus } from '@clara/api-contract'
+import { describePartialHarnesses, summarizeSpaceThreads } from './space-stats'
 
-function session(archived?: number): Pick<ClaraSession, 'time'> {
+function thread(archived?: number): Pick<ClaraThread, 'time'> {
   return { time: { created: 0, updated: 0, archived } }
 }
 
 function harness(
   harnessID: string,
   options: { ok?: boolean; online?: boolean } = {}
-): ClaraSessionsHarnessStatus {
+): ClaraThreadsHarnessStatus {
   return {
     harnessID,
     label: harnessID,
@@ -19,9 +19,9 @@ function harness(
   }
 }
 
-describe('summarizeSpaceSessions', () => {
-  it('splits archived and non-archived sessions', () => {
-    expect(summarizeSpaceSessions([session(), session(10), session(20)])).toEqual({
+describe('summarizeSpaceThreads', () => {
+  it('splits archived and non-archived threads', () => {
+    expect(summarizeSpaceThreads([thread(), thread(10), thread(20)])).toEqual({
       active: 1,
       archived: 2,
       total: 3,
@@ -32,14 +32,14 @@ describe('summarizeSpaceSessions', () => {
   })
 
   it('marks counts as truncated at the request limit', () => {
-    expect(summarizeSpaceSessions([session(), session(10)], [], 2)).toMatchObject({
+    expect(summarizeSpaceThreads([thread(), thread(10)], [], 2)).toMatchObject({
       total: 2,
       truncated: true,
     })
   })
 
   it('handles an empty list', () => {
-    expect(summarizeSpaceSessions([])).toEqual({
+    expect(summarizeSpaceThreads([])).toEqual({
       active: 0,
       archived: 0,
       total: 0,
@@ -52,7 +52,7 @@ describe('summarizeSpaceSessions', () => {
   it('keeps per-harness statuses and stays complete when every harness answered', () => {
     const harnesses = [harness('alpha'), harness('beta')]
 
-    expect(summarizeSpaceSessions([session(), session(10)], harnesses)).toMatchObject({
+    expect(summarizeSpaceThreads([thread(), thread(10)], harnesses)).toMatchObject({
       active: 1,
       archived: 1,
       total: 2,
@@ -68,7 +68,7 @@ describe('summarizeSpaceSessions', () => {
       harness('gamma', { ok: false }),
     ]
 
-    expect(summarizeSpaceSessions([session(), session(10)], harnesses)).toMatchObject({
+    expect(summarizeSpaceThreads([thread(), thread(10)], harnesses)).toMatchObject({
       active: 1,
       archived: 1,
       total: 2,

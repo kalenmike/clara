@@ -46,46 +46,44 @@ describe('Clara API client', () => {
     const fake = fakeFetch(() => json({ data: [], harnesses: [] }))
     const client = createClaraClient({ fetch: fake.fetch })
 
-    await expect(client.activity.sessions()).resolves.toEqual({ data: [], harnesses: [] })
+    await expect(client.activity.threads()).resolves.toEqual({ data: [], harnesses: [] })
     expect(fake.requests[0]?.method).toBe('GET')
-    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/activity/sessions')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/activity/threads')
 
-    await client.activity.sessions({ space: 's1' })
-    expect(fake.requests[1]?.url).toBe('http://clara.api/v1/activity/sessions?space=s1')
+    await client.activity.threads({ space: 's1' })
+    expect(fake.requests[1]?.url).toBe('http://clara.api/v1/activity/threads?space=s1')
 
-    await client.activity.sessions({ space: 's1', refresh: true })
-    expect(fake.requests[2]?.url).toBe(
-      'http://clara.api/v1/activity/sessions?space=s1&refresh=true'
-    )
+    await client.activity.threads({ space: 's1', refresh: true })
+    expect(fake.requests[2]?.url).toBe('http://clara.api/v1/activity/threads?space=s1&refresh=true')
   })
 
-  it('batches session signals into one read', async () => {
+  it('batches thread signals into one read', async () => {
     const fake = fakeFetch(() => json({ data: [] }))
     const client = createClaraClient({ fetch: fake.fetch })
 
     await expect(
-      client.session.signals({
-        sessions: [
-          { sessionID: 's/1', updated: 10 },
-          { sessionID: 's2', updated: 20 },
+      client.thread.signals({
+        threads: [
+          { threadID: 's/1', updated: 10 },
+          { threadID: 's2', updated: 20 },
         ],
       })
     ).resolves.toEqual({ data: [] })
 
     expect(fake.requests[0]?.method).toBe('GET')
     const url = new URL(fake.requests[0]!.url)
-    expect(url.pathname).toBe('/v1/sessions/signals')
-    expect(url.searchParams.get('sessions')).toBe('s/1@10,s2@20')
+    expect(url.pathname).toBe('/v1/threads/signals')
+    expect(url.searchParams.get('threads')).toBe('s/1@10,s2@20')
   })
 
-  it('sends a prompt to the session endpoint', async () => {
+  it('sends a prompt to the thread endpoint', async () => {
     const fake = fakeFetch(() => json({ id: 'inbox-1' }))
     const client = createClaraClient({ fetch: fake.fetch })
 
-    await client.session.prompt({ sessionID: 's/1', text: 'hello', delivery: 'steer' })
+    await client.thread.prompt({ threadID: 's/1', text: 'hello', delivery: 'steer' })
 
     expect(fake.requests[0]?.method).toBe('POST')
-    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/sessions/s%2F1/prompt')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/threads/s%2F1/prompt')
     expect(JSON.parse(fake.requests[0]?.body ?? '{}')).toEqual({
       text: 'hello',
       delivery: 'steer',
@@ -97,11 +95,11 @@ describe('Clara API client', () => {
     const client = createClaraClient({ fetch: fake.fetch })
 
     await expect(
-      client.session.form.cancel({ sessionID: 's1', formID: 'f1', message: 'no' })
+      client.thread.form.cancel({ threadID: 's1', formID: 'f1', message: 'no' })
     ).resolves.toBeUndefined()
 
     expect(fake.requests[0]?.method).toBe('DELETE')
-    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/sessions/s1/forms/f1')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/threads/s1/forms/f1')
     expect(JSON.parse(fake.requests[0]?.body ?? '{}')).toEqual({ message: 'no' })
   })
 
@@ -126,17 +124,17 @@ describe('Clara API client', () => {
     )
   })
 
-  it('scopes session creation, lists, and catalogs to a harness', async () => {
+  it('scopes thread creation, lists, and catalogs to a harness', async () => {
     const fake = fakeFetch((request) =>
-      request.url.includes('/v1/sessions') ? json({ id: 's1' }) : json({ data: [] })
+      request.url.includes('/v1/threads') ? json({ id: 's1' }) : json({ data: [] })
     )
     const client = createClaraClient({ fetch: fake.fetch })
 
-    await client.session.create({
+    await client.thread.create({
       harnessID: 'h1',
       location: { directory: '/repo' },
     })
-    await client.session.list({ project: 'p1', harnessID: 'h1' })
+    await client.thread.list({ project: 'p1', harnessID: 'h1' })
     await client.agent.list({ harnessID: 'h1' })
     await client.model.list({ harnessID: 'h1' })
 
@@ -144,7 +142,7 @@ describe('Clara API client', () => {
       harnessID: 'h1',
       location: { directory: '/repo' },
     })
-    expect(fake.requests[1]?.url).toBe('http://clara.api/v1/sessions?project=p1&harnessID=h1')
+    expect(fake.requests[1]?.url).toBe('http://clara.api/v1/threads?project=p1&harnessID=h1')
     expect(fake.requests[2]?.url).toBe('http://clara.api/v1/agents?harnessID=h1')
     expect(fake.requests[3]?.url).toBe('http://clara.api/v1/models?harnessID=h1')
   })
@@ -153,20 +151,20 @@ describe('Clara API client', () => {
     const fake = fakeFetch(() => new Response(null, { status: 204 }))
     const client = createClaraClient({ fetch: fake.fetch })
 
-    await expect(client.session.remove({ sessionID: 's1' })).resolves.toBeUndefined()
+    await expect(client.thread.remove({ threadID: 's1' })).resolves.toBeUndefined()
   })
 
   it('throws a typed error for API failures', async () => {
     const fake = fakeFetch(() => json({ error: { code: 'not_found', message: 'missing' } }, 404))
     const client = createClaraClient({ fetch: fake.fetch })
 
-    await expect(client.session.get({ sessionID: 's1' })).rejects.toMatchObject({
+    await expect(client.thread.get({ threadID: 's1' })).rejects.toMatchObject({
       name: 'ClaraApiError',
       status: 404,
       code: 'not_found',
       message: 'missing',
     })
-    await expect(client.session.get({ sessionID: 's1' })).rejects.toBeInstanceOf(ClaraApiError)
+    await expect(client.thread.get({ threadID: 's1' })).rejects.toBeInstanceOf(ClaraApiError)
   })
 
   it('reads hub status from the info endpoint', async () => {
@@ -187,18 +185,18 @@ describe('Clara API client', () => {
     const client = createClaraClient({ fetch: fake.fetch })
 
     await expect(
-      client.session.retract({ sessionID: 's1', messageID: 'm1', files: false })
+      client.thread.retract({ threadID: 's1', messageID: 'm1', files: false })
     ).resolves.toEqual({ kind: 'reverted', revert: { messageID: 'm1' } })
     expect(fake.requests[0]?.method).toBe('POST')
-    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/sessions/s1/retract')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/threads/s1/retract')
     expect(fake.requests[0]?.body).toBe('{"messageID":"m1","files":false}')
 
-    await client.session.unretract({ sessionID: 's1' })
-    await client.session.commitRetract({ sessionID: 's1' })
+    await client.thread.unretract({ threadID: 's1' })
+    await client.thread.commitRetract({ threadID: 's1' })
     expect(fake.requests[1]?.method).toBe('DELETE')
-    expect(fake.requests[1]?.url).toBe('http://clara.api/v1/sessions/s1/retract')
+    expect(fake.requests[1]?.url).toBe('http://clara.api/v1/threads/s1/retract')
     expect(fake.requests[2]?.method).toBe('POST')
-    expect(fake.requests[2]?.url).toBe('http://clara.api/v1/sessions/s1/retract/commit')
+    expect(fake.requests[2]?.url).toBe('http://clara.api/v1/threads/s1/retract/commit')
   })
 
   it('reads the theme catalog and one nested theme file', async () => {
@@ -235,7 +233,7 @@ describe('Clara API client', () => {
     })
     const client = createClaraClient({ fetch: fake.fetch })
 
-    await client.session.get({ sessionID: 's1' }, { signal: controller.signal })
+    await client.thread.get({ threadID: 's1' }, { signal: controller.signal })
     controller.abort()
     expect(seen?.aborted).toBe(true)
   })

@@ -33,8 +33,8 @@ export function useModels(harnessID?: string) {
 }
 
 /**
- * Model catalogs for several harnesses at once. Sessions page cost estimates
- * need each session's own prices, and every harness prices its models itself.
+ * Model catalogs for several harnesses at once. Threads page cost estimates
+ * need each thread's own prices, and every harness prices its models itself.
  */
 export function useModelsForHarnesses(harnessIDs: readonly string[]) {
   const { client } = useClaraConnection()

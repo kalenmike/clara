@@ -23,8 +23,8 @@ describe('Clara API event stream', () => {
     const fetch = async (): Promise<Response> =>
       streamResponse([
         ': keepalive\n\n',
-        'data: {"type":"session.idle","data":{"sessionID":"s1"}}\n',
-        '\ndata: {"type":"session.updated","data":{"sessionID":"s1"}}\n\n',
+        'data: {"type":"thread.idle","data":{"threadID":"s1"}}\n',
+        '\ndata: {"type":"thread.viewed","data":{"threadID":"s1"}}\n\n',
       ])
     const client = createClaraClient({ fetch: fetch as typeof globalThis.fetch })
 
@@ -37,8 +37,8 @@ describe('Clara API event stream', () => {
     }
 
     expect(events).toEqual([
-      { type: 'session.idle', data: { sessionID: 's1' } },
-      { type: 'session.updated', data: { sessionID: 's1' } },
+      { type: 'thread.idle', data: { threadID: 's1' } },
+      { type: 'thread.viewed', data: { threadID: 's1' } },
     ])
     expect(activity).toBe(3)
   })
@@ -47,7 +47,7 @@ describe('Clara API event stream', () => {
     let seen: string | undefined
     const fetch = async (input: RequestInfo | URL): Promise<Response> => {
       seen = String(input)
-      return streamResponse(['data: {"type":"session.idle","data":{"sessionID":"s1"}}\n\n'])
+      return streamResponse(['data: {"type":"thread.idle","data":{"threadID":"s1"}}\n\n'])
     }
     const client = createClaraClient({ fetch: fetch as typeof globalThis.fetch })
 

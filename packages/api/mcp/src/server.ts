@@ -17,11 +17,11 @@ const text = (value: unknown) => {
 
 export const SERVER_INSTRUCTIONS = `You are connected to a running Clara hub through a read-only MCP server.
 
-Use these tools to inspect the live Clara spaces, projects, and locations, sessions, messages, catalog, VCS
+Use these tools to inspect the live Clara spaces, projects, and locations, threads, messages, catalog, VCS
 state, and Git history that the Clara web client displays. You cannot send
-prompts, answer permissions, change sessions, or modify anything.
+prompts, answer permissions, change threads, or modify anything.
 
-Start with clara_api_info, then clara_spaces_list and clara_sessions_list.
+Start with clara_api_info, then clara_spaces_list and clara_threads_list.
 Use clara_api_openapi when you need the full API surface or request shapes.
 The hub must be running and reachable at the configured local API URL.`
 
@@ -74,10 +74,10 @@ export function createClaraApiServer(backend: ClaraApiReadBackend, version = '0.
   )
 
   server.registerTool(
-    'clara_sessions_list',
+    'clara_threads_list',
     {
       description:
-        'List sessions. Filter by space, project, directory, search text, archived state, or parent session.',
+        'List threads. Filter by space, project, directory, search text, archived state, or parent thread.',
       inputSchema: {
         limit: z.number().int().positive().optional(),
         order: z.enum(['asc', 'desc']).optional(),
@@ -93,7 +93,7 @@ export function createClaraApiServer(backend: ClaraApiReadBackend, version = '0.
     },
     async (args) =>
       text(
-        await backend.sessions({
+        await backend.threads({
           ...(args.limit === undefined ? {} : { limit: args.limit }),
           ...(args.order === undefined ? {} : { order: args.order }),
           ...(args.search === undefined ? {} : { search: args.search }),
@@ -109,29 +109,29 @@ export function createClaraApiServer(backend: ClaraApiReadBackend, version = '0.
   )
 
   server.registerTool(
-    'clara_session_get',
+    'clara_thread_get',
     {
-      description: 'Read one session by id.',
-      inputSchema: { session_id: z.string().min(1) },
+      description: 'Read one thread by id.',
+      inputSchema: { thread_id: z.string().min(1) },
     },
-    async (args) => text(await backend.session(args.session_id))
+    async (args) => text(await backend.thread(args.thread_id))
   )
 
   server.registerTool(
-    'clara_session_active',
+    'clara_thread_active',
     {
-      description: 'Read the active state of every running or idle session.',
+      description: 'Read the active state of every running or idle thread.',
       inputSchema: {},
     },
-    async () => text(await backend.activeSessions())
+    async () => text(await backend.activeThreads())
   )
 
   server.registerTool(
     'clara_messages_list',
     {
-      description: 'List messages in a session, newest first by default.',
+      description: 'List messages in a thread, newest first by default.',
       inputSchema: {
-        session_id: z.string().min(1),
+        thread_id: z.string().min(1),
         order: z.enum(['asc', 'desc']).optional(),
         limit: z.number().int().positive().optional(),
         cursor: z.string().optional(),
@@ -155,7 +155,7 @@ export function createClaraApiServer(backend: ClaraApiReadBackend, version = '0.
     },
     async (args) =>
       text(
-        await backend.messages(args.session_id, {
+        await backend.messages(args.thread_id, {
           ...(args.order === undefined ? {} : { order: args.order }),
           ...(args.limit === undefined ? {} : { limit: args.limit }),
           ...(args.cursor === undefined ? {} : { cursor: args.cursor }),
@@ -176,19 +176,19 @@ export function createClaraApiServer(backend: ClaraApiReadBackend, version = '0.
   server.registerTool(
     'clara_forms_list',
     {
-      description: 'List pending question forms for a session.',
-      inputSchema: { session_id: z.string().min(1) },
+      description: 'List pending question forms for a thread.',
+      inputSchema: { thread_id: z.string().min(1) },
     },
-    async (args) => text(await backend.forms(args.session_id))
+    async (args) => text(await backend.forms(args.thread_id))
   )
 
   server.registerTool(
     'clara_inbox_list',
     {
-      description: 'List queued inbox items for a session.',
-      inputSchema: { session_id: z.string().min(1) },
+      description: 'List queued inbox items for a thread.',
+      inputSchema: { thread_id: z.string().min(1) },
     },
-    async (args) => text(await backend.inbox(args.session_id))
+    async (args) => text(await backend.inbox(args.thread_id))
   )
 
   server.registerTool(

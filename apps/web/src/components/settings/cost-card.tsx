@@ -13,7 +13,7 @@ const SOURCES = [
   {
     value: 'actual',
     label: 'Actual',
-    description: 'The cost the harness reports for the session.',
+    description: 'The cost the harness reports for the thread.',
   },
   {
     value: 'estimated',
@@ -67,7 +67,7 @@ export function CostCard() {
 
         <p className="text-[11px] text-muted-foreground">
           Estimated values are marked with <span className="font-mono">~</span>. They use the model
-          catalog on this server and are not your remaining Go allowance. A session that switched
+          catalog on this server and are not your remaining Go allowance. A thread that switched
           models is estimated with its current model.
         </p>
       </CardContent>

@@ -1,6 +1,6 @@
 import type {
   ClaraJsonValue,
-  ClaraSessionMessage,
+  ClaraThreadMessage,
   ClaraToolContent,
   ClaraTokenUsage,
 } from '@clara/api-contract'
@@ -33,7 +33,7 @@ export type TranscriptInput = {
  * Map Pi's persisted tree onto Clara's linear transcript. Clara renders the
  * active branch; abandoned branches remain in the file and in Pi's tree view.
  */
-export function mapTranscript(input: TranscriptInput): ClaraSessionMessage[] {
+export function mapTranscript(input: TranscriptInput): ClaraThreadMessage[] {
   const branch = activeBranch(input.session.entries)
   const toolResults = new Map<string, PiEntry>()
   for (const entry of branch) {
@@ -41,7 +41,7 @@ export function mapTranscript(input: TranscriptInput): ClaraSessionMessage[] {
     if (id && entry.message) toolResults.set(id, entry)
   }
 
-  const messages: ClaraSessionMessage[] = []
+  const messages: ClaraThreadMessage[] = []
   for (const entry of branch) {
     const message = entry.message
     if (entry.type === 'message' && message) {
@@ -103,7 +103,7 @@ function mapMessage(
   entry: PiEntry,
   input: TranscriptInput,
   toolResults: Map<string, PiEntry>
-): ClaraSessionMessage | undefined {
+): ClaraThreadMessage | undefined {
   const time = message.timestamp ?? entryTime(entry)
   if (message.role === 'user') {
     const text = messageText(message.content).trim() || imagePlaceholder(message.content)
@@ -127,7 +127,7 @@ function mapMessage(
     }
   }
   if (message.role === 'assistant') {
-    const content: Extract<ClaraSessionMessage, { type: 'assistant' }>['content'] = []
+    const content: Extract<ClaraThreadMessage, { type: 'assistant' }>['content'] = []
     for (const block of blocksOf(message.content)) {
       if (block.type === 'text') {
         if (block.text) content.push({ type: 'text', text: block.text })

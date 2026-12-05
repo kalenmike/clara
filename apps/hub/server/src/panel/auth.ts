@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
-import type { PanelSessionStore } from '../store/panel-sessions.ts'
-import { MemoryPanelSessionStore } from '../store/panel-sessions.ts'
+import type { PanelLoginStore } from '../store/panel-logins.ts'
+import { MemoryPanelLoginStore } from '../store/panel-logins.ts'
 import type { PanelUser, PanelUserStore } from '../store/panel-users.ts'
 import {
   generateAdminToken,
@@ -17,15 +17,15 @@ import {
   writeSetupToken,
 } from './setup-token.ts'
 
-const SESSION_COOKIE = 'clara_panel_session'
-const SESSION_BYTES = 32
+const LOGIN_COOKIE = 'clara_panel_login'
+const LOGIN_BYTES = 32
 const DEFAULT_IDLE_MS = 30 * 60_000
 const DEFAULT_ABSOLUTE_MS = 12 * 60 * 60_000
-/** A remembered session survives app restarts and long gaps between visits. */
+/** A remembered login survives app restarts and long gaps between visits. */
 const REMEMBER_IDLE_MS = 30 * 24 * 60 * 60_000
 const REMEMBER_ABSOLUTE_MS = 90 * 24 * 60 * 60_000
 const SETUP_TTL_MS = 24 * 60 * 60_000
-const MAX_SESSIONS = 20
+const MAX_LOGINS = 20
 const LOGIN_WINDOW_MS = 10 * 60_000
 const LOGIN_BLOCK_MS = 5 * 60_000
 const MAX_LOGIN_FAILURES = 5
@@ -56,7 +56,7 @@ export type PanelAuthStatus =
 export type PanelLoginResult = {
   token: string
   maxAgeSeconds: number
-  /** The session should be kept across restarts until sign-out or revocation. */
+  /** The login should be kept across restarts until sign-out or revocation. */
   remember: boolean
   user: PanelAuthUser
 }
@@ -70,7 +70,7 @@ export type PanelAuthOptions = {
   rememberIdleMs?: number
   rememberAbsoluteMs?: number
   /** Defaults to an in-memory store; the hub service passes the SQLite one. */
-  sessions?: PanelSessionStore
+  logins?: PanelLoginStore
   now?: () => number
 }
 
@@ -107,7 +107,7 @@ export class PanelAuth {
   private readonly absoluteMs: number
   private readonly rememberIdleMs: number
   private readonly rememberAbsoluteMs: number
-  private readonly sessions: PanelSessionStore
+  private readonly logins: PanelLoginStore
   private readonly now: () => number
   private readonly attempts = new Map<string, LoginAttempt>()
   private readonly setupAttempts = new Map<string, LoginAttempt>()
@@ -122,14 +122,14 @@ export class PanelAuth {
     this.absoluteMs = options.absoluteMs ?? DEFAULT_ABSOLUTE_MS
     this.rememberIdleMs = options.rememberIdleMs ?? REMEMBER_IDLE_MS
     this.rememberAbsoluteMs = options.rememberAbsoluteMs ?? REMEMBER_ABSOLUTE_MS
-    this.sessions = options.sessions ?? new MemoryPanelSessionStore()
+    this.logins = options.logins ?? new MemoryPanelLoginStore()
     this.now = options.now ?? Date.now
-    this.sessions.prune(this.now(), MAX_SESSIONS)
+    this.logins.prune(this.now(), MAX_LOGINS)
   }
 
   status(token: string | undefined): PanelAuthStatus {
-    const session = this.session(token)
-    if (session) return { authenticated: true, user: session }
+    const user = this.userForToken(token)
+    if (user) return { authenticated: true, user }
     const configured = this.users.count() > 0
     return {
       authenticated: false,
@@ -242,7 +242,7 @@ export class PanelAuth {
         removeSetupToken(this.configDir)
         this.users.touchLogin(user.id)
         this.clearSetupFailures(source)
-        return this.createSession(user, remember)
+        return this.createLogin(user, remember)
       }
 
       if (this.users.count() > 0) {
@@ -253,7 +253,7 @@ export class PanelAuth {
       const user = await this.createFirstUser(username, hash)
       this.users.touchLogin(user.id)
       this.clearSetupFailures(source)
-      return this.createSession(user, remember)
+      return this.createLogin(user, remember)
     } catch (cause) {
       this.recordSetupFailure(source)
       throw cause
@@ -312,38 +312,38 @@ export class PanelAuth {
 
     this.clearFailures(source, name)
     this.users.touchLogin(user.id)
-    return this.createSession(user, remember)
+    return this.createLogin(user, remember)
   }
 
   logout(token: string | undefined): void {
     if (!token) return
-    this.sessions.delete(hashToken(token))
+    this.logins.delete(hashToken(token))
   }
 
-  session(token: string | undefined): PanelAuthUser | undefined {
+  userForToken(token: string | undefined): PanelAuthUser | undefined {
     if (!token) return undefined
     const tokenHash = hashToken(token)
-    const session = this.sessions.find(tokenHash)
-    if (!session) return undefined
+    const login = this.logins.find(tokenHash)
+    if (!login) return undefined
     const now = this.now()
-    if (now >= session.idleExpiresAt || now >= session.absoluteExpiresAt) {
-      this.sessions.delete(tokenHash)
+    if (now >= login.idleExpiresAt || now >= login.absoluteExpiresAt) {
+      this.logins.delete(tokenHash)
       return undefined
     }
-    const user = this.users.findById(session.userId)
-    if (!user || user.disabled || user.sessionVersion !== session.sessionVersion) {
-      this.sessions.delete(tokenHash)
+    const user = this.users.findById(login.userId)
+    if (!user || user.disabled || user.loginVersion !== login.loginVersion) {
+      this.logins.delete(tokenHash)
       return undefined
     }
-    const idleMs = session.remember ? this.rememberIdleMs : this.idleMs
-    this.sessions.touch(tokenHash, now, now + idleMs)
+    const idleMs = login.remember ? this.rememberIdleMs : this.idleMs
+    this.logins.touch(tokenHash, now, now + idleMs)
     return publicUser(user)
   }
 
-  /** Whether the current session was signed in with "keep me signed in". */
+  /** Whether the current login was signed in with "keep me signed in". */
   isRemembered(token: string | undefined): boolean {
     if (!token) return false
-    return this.sessions.find(hashToken(token))?.remember === true
+    return this.logins.find(hashToken(token))?.remember === true
   }
 
   async changePassword(
@@ -359,9 +359,9 @@ export class PanelAuth {
     assertPassword(nextPassword)
     const hash = await hashPassword(nextPassword)
     this.users.updatePassword(userId, hash)
-    this.clearSessionsForUser(userId)
+    this.clearLoginsForUser(userId)
     const user = this.users.findById(userId) as PanelUser
-    return this.createSession(user, remember)
+    return this.createLogin(user, remember)
   }
 
   /** Host-only reset used by `clara-server admin reset`. */
@@ -370,8 +370,8 @@ export class PanelAuth {
     const token = generateAdminToken()
     this.users.createSetupToken(hashToken(token), this.now() + SETUP_TTL_MS, existing?.id)
     if (existing) {
-      this.users.nextSessionVersion(existing.id)
-      this.clearSessionsForUser(existing.id)
+      this.users.nextLoginVersion(existing.id)
+      this.clearLoginsForUser(existing.id)
     }
     const path = writeSetupToken(this.configDir, token)
     return { token, path }
@@ -385,7 +385,7 @@ export class PanelAuth {
     return serializeCookie('', 0, this.secureCookie)
   }
 
-  static cookieName = SESSION_COOKIE
+  static cookieName = LOGIN_COOKIE
 
   static readCookie(header: string | undefined): string | undefined {
     if (!header) return undefined
@@ -393,14 +393,14 @@ export class PanelAuth {
       const index = part.indexOf('=')
       if (index < 0) continue
       const name = part.slice(0, index).trim()
-      if (name !== SESSION_COOKIE) continue
+      if (name !== LOGIN_COOKIE) continue
       return decodeURIComponent(part.slice(index + 1).trim())
     }
     return undefined
   }
 
   /**
-   * A tunnel request carries the session as a bearer token because the panel
+   * A tunnel request carries the login as a bearer token because the panel
    * cookie belongs to the panel origin, not the hub API origin. The cookie wins
    * when both are present so a server-served panel keeps its existing behavior.
    */
@@ -410,23 +410,23 @@ export class PanelAuth {
     return match?.[1]?.trim() || undefined
   }
 
-  private createSession(user: PanelUser, remember: boolean): PanelLoginResult {
-    const token = randomBytes(SESSION_BYTES).toString('base64url')
+  private createLogin(user: PanelUser, remember: boolean): PanelLoginResult {
+    const token = randomBytes(LOGIN_BYTES).toString('base64url')
     const tokenHash = hashToken(token)
     const now = this.now()
     const idleMs = remember ? this.rememberIdleMs : this.idleMs
     const absoluteMs = remember ? this.rememberAbsoluteMs : this.absoluteMs
-    this.sessions.create({
+    this.logins.create({
       tokenHash,
       userId: user.id,
-      sessionVersion: user.sessionVersion,
+      loginVersion: user.loginVersion,
       remember,
       createdAt: now,
       lastSeen: now,
       idleExpiresAt: now + idleMs,
       absoluteExpiresAt: now + absoluteMs,
     })
-    this.sessions.prune(now, MAX_SESSIONS)
+    this.logins.prune(now, MAX_LOGINS)
     return {
       token,
       maxAgeSeconds: Math.floor(absoluteMs / 1000),
@@ -435,8 +435,8 @@ export class PanelAuth {
     }
   }
 
-  private clearSessionsForUser(userId: string): void {
-    this.sessions.deleteForUser(userId)
+  private clearLoginsForUser(userId: string): void {
+    this.logins.deleteForUser(userId)
   }
 
   private assertNotBlocked(source: string, username: string): void {
@@ -561,7 +561,7 @@ function attemptKey(kind: 'ip' | 'user', value: string): string {
 
 function serializeCookie(token: string, maxAgeSeconds: number, secure: boolean): string {
   const parts = [
-    `${SESSION_COOKIE}=${encodeURIComponent(token)}`,
+    `${LOGIN_COOKIE}=${encodeURIComponent(token)}`,
     'Path=/',
     'HttpOnly',
     'SameSite=Strict',

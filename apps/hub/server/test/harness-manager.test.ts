@@ -262,7 +262,7 @@ describe('harness manager', () => {
     await manager.setLive(
       'harness-a',
       async (request) => {
-        expect(new URL(request.url).pathname).toBe('/harness/v1/sessions')
+        expect(new URL(request.url).pathname).toBe('/harness/v1/threads')
         return Response.json({ data: [], cursor: {} })
       },
       'local'
@@ -270,7 +270,7 @@ describe('harness manager', () => {
 
     const response = await manager.requestFor(
       'harness-a',
-      { method: 'GET', path: '/sessions' },
+      { method: 'GET', path: '/threads' },
       AbortSignal.timeout(1000)
     )
     expect((await response.json()) as { data: unknown[] }).toEqual({ data: [], cursor: {} })

@@ -260,7 +260,7 @@ export class SpaceStore {
     const write = this.db.transaction(() => {
       this.db
         .prepare(
-          `UPDATE clara_sessions
+          `UPDATE clara_threads
               SET space_id = NULL, project_id = NULL, location_id = NULL
             WHERE space_id = ?`
         )
@@ -444,7 +444,7 @@ export class SpaceStore {
     const write = this.db.transaction(() => {
       this.db
         .prepare(
-          'UPDATE clara_sessions SET project_id = NULL, location_id = NULL WHERE location_id = ?'
+          'UPDATE clara_threads SET project_id = NULL, location_id = NULL WHERE location_id = ?'
         )
         .run(locationID)
       this.db.prepare('DELETE FROM clara_project_locations WHERE id = ?').run(locationID)
@@ -610,7 +610,7 @@ export class SpaceStore {
         .prepare('UPDATE harness_project_links SET project_id = ? WHERE location_id = ?')
         .run(targetID, location.id)
       this.db
-        .prepare('UPDATE clara_sessions SET project_id = ? WHERE location_id = ?')
+        .prepare('UPDATE clara_threads SET project_id = ? WHERE location_id = ?')
         .run(targetID, location.id)
       const remaining = this.locations(project.id)
       if (remaining.length === 0) {
@@ -647,7 +647,7 @@ export class SpaceStore {
 
   /**
    * Low-level upsert that can reassign a harness record. Prefer
-   * claimHarnessProject or reconcileLocationLinks so sessions never move
+   * claimHarnessProject or reconcileLocationLinks so threads never move
    * between Clara projects by accident.
    */
   linkHarnessProject(input: {
@@ -809,8 +809,8 @@ export class SpaceStore {
   }
 
   /** Forget Clara-side archive markers so harness state becomes authoritative again. */
-  clearSessionArchive(spaceID: string): void {
-    this.db.prepare('UPDATE clara_sessions SET archived_at = NULL WHERE space_id = ?').run(spaceID)
+  clearThreadArchive(spaceID: string): void {
+    this.db.prepare('UPDATE clara_threads SET archived_at = NULL WHERE space_id = ?').run(spaceID)
   }
 
   private recordFromRow(row: SpaceRow): SpaceRecord {

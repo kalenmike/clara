@@ -11,7 +11,7 @@ import { QuestionPrompt } from './QuestionPrompt.tsx'
 function form(fields: ClaraFormField[]): ClaraForm {
   return {
     id: 'form-1',
-    sessionID: 'session-1',
+    threadID: 'thread-1',
     title: 'Clara needs input',
     fields: fields as ClaraForm['fields'],
   }

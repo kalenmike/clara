@@ -9,7 +9,7 @@ import type { RelayTransportStatus } from '../src/transport/relay.ts'
 
 const RELAY_URL = 'wss://relay.example/room/room-1'
 
-function hubInfo(protocol = 4): ApiInfo {
+function hubInfo(protocol = 5): ApiInfo {
   return {
     server: { version: '0.1.0', protocol, startedAt: 1, pid: 1 },
     harness: { configured: true, generation: 1, paired: 1, online: 1, lastError: null },
@@ -91,7 +91,7 @@ describe('ClaraConnectionManager', () => {
     expect(snapshot.bootSource).toBe('stored')
     expect(snapshot.config?.deviceId).toBe('device-1')
     expect(snapshot.client).not.toBeNull()
-    expect(snapshot.hub?.server.protocol).toBe(4)
+    expect(snapshot.hub?.server.protocol).toBe(5)
     expect(snapshot.generation).toBe(1)
   })
 
@@ -100,7 +100,7 @@ describe('ClaraConnectionManager', () => {
 
     await expect(manager.boot()).resolves.toBe(false)
     expect(manager.getSnapshot().status).toBe('error')
-    expect(manager.getSnapshot().error).toContain('protocol 4')
+    expect(manager.getSnapshot().error).toContain('protocol 5')
     expect(manager.getSnapshot().error).toContain('reports 3')
     expect(manager.getSnapshot().client).toBeNull()
   })

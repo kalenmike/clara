@@ -8,8 +8,8 @@ import { OpenCodeGateway } from './opencode.ts'
 
 /**
  * Check the paired adapter against the running OpenCode server. The default
- * run is read-only; `--write` creates and removes one scratch session to prove
- * Clara-created sessions land in the native store.
+ * run is read-only; `--write` creates and removes one scratch thread to prove
+ * Clara-created threads land in the native store.
  */
 export async function verifyOpenCode(
   config: AdapterConfig,
@@ -120,7 +120,7 @@ export async function verifyOpenCode(
     checks.push({
       name: 'round-trip',
       status: 'skip',
-      detail: 'pass --write to create and remove a scratch session',
+      detail: 'pass --write to create and remove a scratch thread',
     })
   } else {
     await roundTrip(gateway, directory, checks)

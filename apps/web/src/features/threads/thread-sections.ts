@@ -1,0 +1,80 @@
+import type { ClaraThread } from '@clara/api-contract'
+import { resolveThreadMailbox, type ThreadMailboxSignals } from '@clara/shared-types'
+import { isArchivedThread } from '@/features/threads/thread-archive'
+import { isSnoozedThread } from '@/features/threads/thread-snooze'
+
+export type ThreadGroups = {
+  inbox: ClaraThread[]
+  outbox: ClaraThread[]
+  drafts: ClaraThread[]
+  snoozed: ClaraThread[]
+  archived: ClaraThread[]
+}
+
+/**
+ * Merge the active and archived thread lists, keeping the archived copy when
+ * both lists return the same thread.
+ */
+export function mergeThreadLists(
+  threads: ClaraThread[],
+  archivedThreads: ClaraThread[]
+): ClaraThread[] {
+  const byID = new Map<string, ClaraThread>()
+  for (const thread of archivedThreads) byID.set(thread.id, thread)
+  for (const thread of threads) {
+    if (!byID.has(thread.id)) byID.set(thread.id, thread)
+  }
+  return [...byID.values()]
+}
+
+/** Flatten cursor pages, keeping the first copy of a thread that repeats. */
+export function mergeThreadPages(pages: readonly (readonly ClaraThread[])[]): ClaraThread[] {
+  const byID = new Map<string, ClaraThread>()
+  for (const page of pages) {
+    for (const thread of page) {
+      if (!byID.has(thread.id)) byID.set(thread.id, thread)
+    }
+  }
+  return [...byID.values()]
+}
+
+/** Split threads into the sidebar's mailbox sections, newest first. */
+export function groupThreadsByMailbox(
+  threads: ClaraThread[],
+  signals: ReadonlyMap<string, ThreadMailboxSignals>,
+  running: Readonly<Record<string, unknown>> | undefined,
+  awaitingInput: ReadonlySet<string>
+): ThreadGroups {
+  const inbox: ClaraThread[] = []
+  const outbox: ClaraThread[] = []
+  const drafts: ClaraThread[] = []
+  const snoozed: ClaraThread[] = []
+  const archived: ClaraThread[] = []
+
+  for (const thread of threads) {
+    if (isArchivedThread(thread)) {
+      archived.push(thread)
+      continue
+    }
+    if (isSnoozedThread(thread)) {
+      snoozed.push(thread)
+      continue
+    }
+    const mailbox = resolveThreadMailbox(signals.get(thread.id), {
+      running: Boolean(running?.[thread.id]),
+      awaitingInput: awaitingInput.has(thread.id),
+    })
+    if (mailbox === 'outbox') outbox.push(thread)
+    else if (mailbox === 'draft') drafts.push(thread)
+    else inbox.push(thread)
+  }
+
+  const byUpdated = (a: ClaraThread, b: ClaraThread) => b.time.updated - a.time.updated
+  inbox.sort(byUpdated)
+  outbox.sort(byUpdated)
+  drafts.sort(byUpdated)
+  snoozed.sort(byUpdated)
+  archived.sort((a, b) => (b.time.archived ?? b.time.updated) - (a.time.archived ?? a.time.updated))
+
+  return { inbox, outbox, drafts, snoozed, archived }
+}

@@ -29,7 +29,7 @@ import {
 } from './store.ts'
 
 export interface Origin {
-  session_id?: string | null
+  thread_id?: string | null
   harness?: string | null
   agent?: string | null
   /** Absolute workspace on the origin adapter's machine. */
@@ -392,7 +392,7 @@ export class Runtime {
       root_run_id: rootRunID,
       parent_run_id: input.parent_run_id ?? null,
       parent_step_path: input.parent_step_path ?? null,
-      origin_session_id: input.origin?.session_id ?? null,
+      origin_thread_id: input.origin?.thread_id ?? null,
       origin_harness: input.origin?.harness ?? null,
       origin_agent: input.origin?.agent ?? null,
       origin_workspace: input.origin?.workspace?.trim() || null,
@@ -1493,7 +1493,7 @@ export class Runtime {
         root_run_id: Number(run.root_run_id),
         parent_run_id: runID,
         parent_step_path: path,
-        origin_session_id: run.origin_session_id,
+        origin_thread_id: run.origin_thread_id,
         origin_harness: run.origin_harness,
         origin_agent: run.origin_agent,
         origin_workspace: run.origin_workspace ?? null,
@@ -2010,7 +2010,7 @@ export class Runtime {
    */
   claimDelivery(
     runID: number,
-    input: { session_id?: string | null; terminal?: boolean; alert_ids?: number[] }
+    input: { thread_id?: string | null; terminal?: boolean; alert_ids?: number[] }
   ): DeliveryClaimResult {
     const run = this.store.run(runID)
     if (!run) throw new OrchestrationErrorWithCode('run_missing', `run ${runID} does not exist`)
@@ -2019,7 +2019,7 @@ export class Runtime {
     }
     return this.store.claimDelivery({
       run_id: runID,
-      session_id: input.session_id ?? null,
+      thread_id: input.thread_id ?? null,
       terminal: input.terminal === true,
       alert_ids: input.alert_ids ?? [],
     })
@@ -2081,7 +2081,7 @@ export class Runtime {
     platform?: string | null
     version?: string | null
     workspace: string
-    session_id?: string | null
+    thread_id?: string | null
     capabilities: string[]
     id?: string
   }) {
@@ -2094,7 +2094,7 @@ export class Runtime {
       labels: input.labels ?? [],
       platform: input.platform ?? null,
       version: input.version ?? null,
-      session_id: input.session_id ?? null,
+      thread_id: input.thread_id ?? null,
       workspace: resolve(input.workspace),
       capabilities: input.capabilities,
     })

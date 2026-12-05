@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ClaraSessionMessage } from '@clara/api-contract'
+import type { ClaraThreadMessage } from '@clara/api-contract'
 import { assistantHasReply } from '@/features/chat/message-visibility'
 
-type CollapsibleMessage = Extract<ClaraSessionMessage, { type: 'user' | 'assistant' | 'shell' }>
+type CollapsibleMessage = Extract<ClaraThreadMessage, { type: 'user' | 'assistant' | 'shell' }>
 
-export function isCollapsibleMessage(message: ClaraSessionMessage): message is CollapsibleMessage {
+export function isCollapsibleMessage(message: ClaraThreadMessage): message is CollapsibleMessage {
   return message.type === 'user' || message.type === 'assistant' || message.type === 'shell'
 }
 
@@ -36,7 +36,7 @@ export function toggledCollapseState(
 }
 
 /**
- * Keeps collapse state for the current session in memory.
+ * Keeps collapse state for the current thread in memory.
  *
  * The newest prompt or reply starts expanded and every earlier reply starts
  * collapsed. An assistant step without text yet (thinking or tool calls) does
@@ -47,12 +47,12 @@ export function toggledCollapseState(
  * The all-messages button folds every message unless they are already all
  * folded; only that fully collapsed state expands them again.
  */
-export function useCollapsedMessages(sessionID: string, messages: ClaraSessionMessage[]) {
+export function useCollapsedMessages(threadID: string, messages: ClaraThreadMessage[]) {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
   const manual = useRef(new Set<string>())
   const autoExpanded = useRef<string | null>(null)
   const initialized = useRef(false)
-  const currentSession = useRef<string | null>(null)
+  const currentThread = useRef<string | null>(null)
 
   const collapsible = useMemo(() => messages.filter(isCollapsibleMessage), [messages])
   const collapsibleIDs = useMemo(() => collapsible.map((message) => message.id), [collapsible])
@@ -65,8 +65,8 @@ export function useCollapsedMessages(sessionID: string, messages: ClaraSessionMe
   }, [collapsible])
 
   useEffect(() => {
-    if (currentSession.current !== sessionID) {
-      currentSession.current = sessionID
+    if (currentThread.current !== threadID) {
+      currentThread.current = threadID
       initialized.current = false
       manual.current = new Set()
       autoExpanded.current = null
@@ -97,7 +97,7 @@ export function useCollapsedMessages(sessionID: string, messages: ClaraSessionMe
       if (!manual.current.has(anchorID)) next.delete(anchorID)
       return next
     })
-  }, [anchorID, collapsible, sessionID])
+  }, [anchorID, collapsible, threadID])
 
   const allCollapsed = isAllCollapsed(collapsibleIDs, collapsed)
 

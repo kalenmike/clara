@@ -1,4 +1,4 @@
-import type { ClaraJsonValue, ClaraSessionMessageAssistantTool } from '@clara/api-contract'
+import type { ClaraJsonValue, ClaraThreadMessageAssistantTool } from '@clara/api-contract'
 import type { SystemEvent } from '@/features/chat/system-events'
 import { readRecord } from '@/features/chat/system-events'
 
@@ -10,7 +10,7 @@ type ParsedQuestion = {
 export function isQuestionTool(part: {
   type: string
   name?: string
-}): part is ClaraSessionMessageAssistantTool & { name: 'question' } {
+}): part is ClaraThreadMessageAssistantTool & { name: 'question' } {
   return part.type === 'tool' && part.name === 'question'
 }
 
@@ -18,7 +18,7 @@ export function isQuestionTool(part: {
  * Turn a completed question tool into a transcript event. The answers already
  * live in the tool result, so this needs no extra request and no model tokens.
  */
-export function questionEvent(tool: ClaraSessionMessageAssistantTool): SystemEvent | null {
+export function questionEvent(tool: ClaraThreadMessageAssistantTool): SystemEvent | null {
   if (tool.name !== 'question') return null
   const state = tool.state
   if (state.status === 'streaming' || state.status === 'running') return null

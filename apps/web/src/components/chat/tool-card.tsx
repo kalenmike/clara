@@ -10,7 +10,7 @@ import {
   Terminal,
   Wrench,
 } from 'lucide-react'
-import type { ClaraSessionMessageAssistantTool, ClaraToolContent } from '@clara/api-contract'
+import type { ClaraThreadMessageAssistantTool, ClaraToolContent } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import {
   Collapsible,
@@ -69,7 +69,7 @@ function renderContent(content: ClaraToolContent[] | undefined) {
   )
 }
 
-export function ToolCard({ tool }: { tool: ClaraSessionMessageAssistantTool }) {
+export function ToolCard({ tool }: { tool: ClaraThreadMessageAssistantTool }) {
   const [open, setOpen] = useState(tool.state.status === 'error')
   const Icon = toolIcon(tool.name)
   const status = tool.state.status
@@ -139,7 +139,7 @@ export function ToolCard({ tool }: { tool: ClaraSessionMessageAssistantTool }) {
   )
 }
 
-function StatusBadge({ status }: { status: ClaraSessionMessageAssistantTool['state']['status'] }) {
+function StatusBadge({ status }: { status: ClaraThreadMessageAssistantTool['state']['status'] }) {
   if (status === 'completed') {
     return (
       <Badge variant="secondary" className="gap-1 text-[10px] text-emerald-500">

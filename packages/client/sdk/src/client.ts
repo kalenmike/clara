@@ -60,7 +60,7 @@ export type ClientControl = {
   send: (action: ClaraAction) => Promise<void>
   subscribePush: (listener: (state: PushStatusState) => void) => () => void
   requestSync: (action: SyncRequestAction) => Promise<SyncResponse>
-  /** The tunnel's path-based fetch, for other typed surfaces on the same session. */
+  /** The tunnel's path-based fetch, for other typed surfaces on the same connection. */
   fetch: typeof globalThis.fetch
 }
 

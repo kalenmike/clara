@@ -9,7 +9,7 @@ import {
 const MODEL = { id: 'claude', providerID: 'anthropic' }
 
 describe('composer staging', () => {
-  it('stages an agent only when it differs from the session agent', () => {
+  it('stages an agent only when it differs from the thread agent', () => {
     expect(stageAgent('build', 'plan')).toBe('plan')
     expect(stageAgent('build', 'build')).toBeUndefined()
   })
@@ -24,7 +24,7 @@ describe('composer staging', () => {
     expect(stageVariant(undefined, 'default', 'high')).toBeUndefined()
   })
 
-  it('drops a staged variant when the session model changes', () => {
+  it('drops a staged variant when the thread model changes', () => {
     const staged = { variant: 'high', modelID: 'claude', providerID: 'anthropic' }
 
     expect(stagedVariantMatchesModel(staged, MODEL)).toBe(true)

@@ -35,7 +35,7 @@ export async function showTestDesktopNotification(): Promise<boolean> {
     return showNativeNotification({
       title,
       body,
-      extra: { sessionID: 'test', kind: 'review' },
+      extra: { threadID: 'test', kind: 'review' },
     })
   }
 
@@ -47,7 +47,7 @@ export async function showTestDesktopNotification(): Promise<boolean> {
     silent: true,
     data: {
       url: `${window.location.pathname}${window.location.search}`,
-      sessionID: 'test',
+      threadID: 'test',
       kind: 'review',
     },
   }
@@ -76,7 +76,7 @@ export async function showTestDesktopNotification(): Promise<boolean> {
 
 export async function showDesktopNotification(input: {
   kind: AttentionKind
-  sessionID: string
+  threadID: string
   body: string
   url: string
   onOpen: () => void
@@ -91,7 +91,7 @@ export async function showDesktopNotification(input: {
         body: input.body,
         extra: {
           url: input.url,
-          sessionID: input.sessionID,
+          threadID: input.threadID,
           kind: input.kind,
         },
       })
@@ -105,11 +105,11 @@ export async function showDesktopNotification(input: {
     if (registration) {
       await registration.showNotification(title, {
         body: input.body,
-        tag: `clara:${input.sessionID}`,
+        tag: `clara:${input.threadID}`,
         icon: '/favicon.png',
         badge: '/favicon.png',
         silent: true,
-        data: { url: input.url, sessionID: input.sessionID, kind: input.kind },
+        data: { url: input.url, threadID: input.threadID, kind: input.kind },
       })
       return
     }
@@ -120,7 +120,7 @@ export async function showDesktopNotification(input: {
   try {
     const notification = new Notification(title, {
       body: input.body,
-      tag: `clara:${input.sessionID}`,
+      tag: `clara:${input.threadID}`,
       icon: '/favicon.png',
       silent: true,
     })

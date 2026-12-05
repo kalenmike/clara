@@ -148,7 +148,7 @@ export interface EngineAdapterRow {
   labels: string
   platform: string | null
   version: string | null
-  session_id: string | null
+  thread_id: string | null
   workspace: string
   capabilities: string
   heartbeat_at: string

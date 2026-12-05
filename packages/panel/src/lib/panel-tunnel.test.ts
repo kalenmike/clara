@@ -35,8 +35,8 @@ describe('tunnel panel path', () => {
   })
 
   it('keeps the query string', () => {
-    expect(tunnelPanelPath('/panel/api/v1/sessions?harnessID=abc&running=true')).toBe(
-      '/v1/hub-panel/sessions?harnessID=abc&running=true'
+    expect(tunnelPanelPath('/panel/api/v1/threads?harnessID=abc&running=true')).toBe(
+      '/v1/hub-panel/threads?harnessID=abc&running=true'
     )
   })
 
@@ -78,15 +78,15 @@ describe('tunnel panel transport', () => {
     })
   })
 
-  it('adds the session token as a bearer credential when one exists', async () => {
+  it('adds the login token as a bearer credential when one exists', async () => {
     const { calls, fetch } = recordingFetch()
-    const transport = createTunnelPanelTransport({ fetch, getToken: () => 'session-token' })
+    const transport = createTunnelPanelTransport({ fetch, getToken: () => 'login-token' })
 
     await transport(getRequest('/panel/api/v1/status'))
 
     expect(calls[0]?.init.headers).toMatchObject({
       accept: 'application/json',
-      authorization: 'Bearer session-token',
+      authorization: 'Bearer login-token',
     })
   })
 
@@ -95,7 +95,7 @@ describe('tunnel panel transport', () => {
       const { calls, fetch } = recordingFetch()
       const transport = createTunnelPanelTransport({ fetch, ...(getToken ? { getToken } : {}) })
 
-      await transport(getRequest('/panel/api/v1/session'))
+      await transport(getRequest('/panel/api/v1/login'))
 
       const headers = calls[0]?.init.headers as Record<string, string>
       expect(headers.authorization).toBeUndefined()

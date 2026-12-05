@@ -1,7 +1,7 @@
-// Delivery of orchestration results and escalations into the origin session.
+// Delivery of orchestration results and escalations into the origin thread.
 //
 // The orchestrator owns run state. The harness binding owns the bridge back into
-// the human-facing session: one queued synthetic prompt per new alert, and one
+// the human-facing thread: one queued synthetic prompt per new alert, and one
 // per finished root run. The planner is pure so the policy is testable without a
 // live harness server.
 
@@ -11,7 +11,7 @@ export interface DeliveryRun {
   prompt?: string | null
   pipeline_ref?: string | null
   parent_run_id?: number | null
-  origin_session_id?: string | null
+  origin_thread_id?: string | null
   origin_harness?: string | null
   origin_agent?: string | null
   origin_workspace?: string | null
@@ -30,7 +30,7 @@ export interface DeliveryAlert {
 
 export interface DeliveryMessage {
   runID: number
-  sessionID: string
+  threadID: string
   alertIDs: number[]
   terminal: boolean
   text: string
@@ -104,7 +104,7 @@ export function planDeliveries(input: {
     if (isTerminalState(String(run.state))) continue
     messages.push({
       runID,
-      sessionID: String(run.origin_session_id),
+      threadID: String(run.origin_thread_id),
       alertIDs: alerts.map((alert) => Number(alert.id)),
       terminal: false,
       text: alertText(run, alerts),
@@ -126,7 +126,7 @@ export function planDeliveries(input: {
     const alerts = alertsByRun.get(runID) ?? []
     messages.push({
       runID,
-      sessionID: String(run.origin_session_id),
+      threadID: String(run.origin_thread_id),
       alertIDs: alerts.map((alert) => Number(alert.id)),
       terminal: true,
       text: terminalText(run, alerts),
@@ -139,7 +139,7 @@ export function planDeliveries(input: {
 }
 
 function originAllowed(run: DeliveryRun, interfaceAgent: string | undefined): boolean {
-  if (!run.origin_session_id) return false
+  if (!run.origin_thread_id) return false
   const expected = interfaceAgent?.trim()
   if (!expected) return true
   const actual = typeof run.origin_agent === 'string' ? run.origin_agent.trim() : ''

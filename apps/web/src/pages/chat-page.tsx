@@ -7,11 +7,11 @@ import { ArrowLeft, Loader2 } from 'lucide-react'
 import type {
   ClaraModelRef,
   ClaraProjectLocation,
-  ClaraSession,
-  ClaraSessionInboxUser,
-  ClaraSessionMessageAssistant,
-  ClaraSessionMessage,
-  ClaraSessionMessageUser,
+  ClaraThread,
+  ClaraThreadInboxUser,
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessage,
+  ClaraThreadMessageUser,
 } from '@clara/api-contract'
 import { harnessKindLabel } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
@@ -26,22 +26,22 @@ import {
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@clara/ui/components/sheet'
 import { ChatHeader } from '@/components/chat/chat-header'
 import { DraftStartPanel } from '@/components/chat/draft-start-panel'
-import { DraftSessionView } from '@/components/chat/draft-session-view'
-import { EmptySessionView } from '@/components/chat/empty-session-view'
+import { DraftThreadView } from '@/components/chat/draft-thread-view'
+import { EmptyThreadView } from '@/components/chat/empty-thread-view'
 import { MessageList } from '@/components/chat/message-list'
 import { FileViewer } from '@/components/files/file-viewer'
 import type { FilesView } from '@/components/layout/files-panel'
-import { SessionDock } from '@/components/layout/session-dock'
+import { ThreadDock } from '@/components/layout/thread-dock'
 import { PermissionPanel } from '@/components/chat/permission-panel'
 import { ComposerPanel } from '@/components/chat/composer-panel'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
-import { SessionStatusBar } from '@/components/chat/session-status-bar'
+import { ThreadStatusBar } from '@/components/chat/thread-status-bar'
 import { SidePanel } from '@/components/layout/side-panel'
 import { useDefaultAgent } from '@/features/agents/use-default-agent'
 import { primaryAgents } from '@/features/agents/default-agent'
 import { useAgents, useModels } from '@/features/catalog/use-catalog'
 import { ComposerProvider, useComposer } from '@/features/chat/composer-provider'
-import { inboxDraftToMessage, mergeSessionMessages } from '@/features/chat/session-messages'
+import { inboxDraftToMessage, mergeThreadMessages } from '@/features/chat/thread-messages'
 import { buildTimeline } from '@/features/chat/timeline'
 import { summarizeLatestTurn } from '@/features/chat/usage-summary'
 import { useDiscardEmptyDraft } from '@/features/chat/use-discard-empty-draft'
@@ -49,9 +49,9 @@ import { estimateStepCost } from '@/features/cost/estimate'
 import { useCostDisplay } from '@/features/cost/use-cost-display'
 import {
   useChatSnapshot,
-  useCompactSession,
-  useSessionInbox,
-  useSessionMessages,
+  useCompactThread,
+  useThreadInbox,
+  useThreadMessages,
 } from '@/features/chat/use-chat'
 import {
   stageAgent,
@@ -63,26 +63,26 @@ import {
   laterMessageCount,
   promptFilesFromUserMessage,
   withoutRevertedMessages,
-} from '@/features/chat/session-revert'
+} from '@/features/chat/thread-revert'
 import { useRetractMessage, useUnretractMessage } from '@/features/chat/use-retract-message'
-import { useActiveSessionStatus } from '@/features/chat/use-session-status'
+import { useActiveThreadStatus } from '@/features/chat/use-thread-status'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import { modelDisplayName } from '@/features/models/harness-models'
 import { isModelVisible } from '@/features/models/visibility'
 import { HarnessScopeProvider } from '@/features/harness/harness-scope'
 import { harnessSupports } from '@/features/harness/capabilities'
-import { useInboxMonitor } from '@/features/sessions/inbox-monitor'
+import { useInboxMonitor } from '@/features/threads/inbox-monitor'
 import { resolveSpaceLocationTarget } from '@/features/projects/project-locations'
 import { useHarnesses, useSpace } from '@/features/spaces/use-spaces'
-import { discardEmptyDraft } from '@/features/sessions/empty-draft'
-import { planMessageFork } from '@/features/sessions/fork'
-import { isArchivedSession } from '@/features/sessions/session-archive'
-import { isSnoozedSession } from '@/features/sessions/session-snooze'
-import { useForkSession } from '@/features/sessions/use-fork-session'
-import { useForwardMessage } from '@/features/sessions/use-forward-message'
-import { useMarkSessionViewed } from '@/features/sessions/use-mark-session-viewed'
-import { useSession } from '@/features/sessions/use-sessions'
-import { useStartSession, type ChatComposeState } from '@/features/sessions/use-start-session'
+import { discardEmptyDraft } from '@/features/threads/empty-draft'
+import { planMessageFork } from '@/features/threads/fork'
+import { isArchivedThread } from '@/features/threads/thread-archive'
+import { isSnoozedThread } from '@/features/threads/thread-snooze'
+import { useForkThread } from '@/features/threads/use-fork-thread'
+import { useForwardMessage } from '@/features/threads/use-forward-message'
+import { useMarkThreadViewed } from '@/features/threads/use-mark-thread-viewed'
+import { useThread } from '@/features/threads/use-threads'
+import { useStartThread, type ChatComposeState } from '@/features/threads/use-start-thread'
 import { useVerbosity } from '@/features/chat/use-verbosity'
 import { useCollapsedMessages } from '@/hooks/use-collapsed-messages'
 import { useKeybinds } from '@/hooks/use-keybinds'
@@ -114,7 +114,7 @@ export function ChatPage() {
 }
 
 function ChatPageContent() {
-  const { spaceId, sessionId } = useParams<{ spaceId: string; sessionId: string }>()
+  const { spaceId, threadId } = useParams<{ spaceId: string; threadId: string }>()
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -126,23 +126,23 @@ function ChatPageContent() {
   const space = spaceQuery.space
   /** The container that owns worktrees and the selected location. */
   const owningSpace = space
-  const sessionQuery = useSession(sessionId ?? null)
-  const session = sessionQuery.data
+  const threadQuery = useThread(threadId ?? null)
+  const thread = threadQuery.data
   const lastProjectID = space ? readLastProject(space.id) : null
   const lastLocationID = lastProjectID ? readLastLocation(lastProjectID) : null
   const locationTarget = useMemo(
     () =>
       resolveSpaceLocationTarget(space, lastProjectID, lastLocationID, {
-        harnessID: session?.harnessID,
+        harnessID: thread?.harnessID,
       }),
-    [lastLocationID, lastProjectID, space, session?.harnessID]
+    [lastLocationID, lastProjectID, space, thread?.harnessID]
   )
   const targetLocation = locationTarget.location
-  const harnessID = session?.harnessID ?? targetLocation?.harnessID
+  const harnessID = thread?.harnessID ?? targetLocation?.harnessID
   const harnessesQuery = useHarnesses()
   const harness = harnessesQuery.data?.find((item) => item.harnessID === harnessID)
   const harnessInfo = useMemo(() => {
-    const paired = harnessesQuery.data?.find((item) => item.harnessID === session?.harnessID)
+    const paired = harnessesQuery.data?.find((item) => item.harnessID === thread?.harnessID)
     const label = targetLocation?.harnessLabel?.trim() || paired?.label?.trim()
     const kind = targetLocation?.harnessKind || paired?.kind
     const host = targetLocation?.harnessHost ?? paired?.host
@@ -150,18 +150,18 @@ function ChatPageContent() {
     return { label: label || 'default', kind: harnessKindLabel(kind) || 'unknown', host }
   }, [
     harnessesQuery.data,
-    session?.harnessID,
+    thread?.harnessID,
     targetLocation?.harnessHost,
     targetLocation?.harnessKind,
     targetLocation?.harnessLabel,
   ])
   const harnessKind = harness?.kind || targetLocation?.harnessKind
-  const canRetract = harnessSupports(harness, 'sessions.retract')
-  useMarkSessionViewed(session)
-  const snapshot = useChatSnapshot(sessionId ?? '')
-  useActiveSessionStatus(sessionId ?? '')
-  const messagesQuery = useSessionMessages(sessionId ?? '')
-  const inboxQuery = useSessionInbox(sessionId ?? '')
+  const canRetract = harnessSupports(harness, 'threads.retract')
+  useMarkThreadViewed(thread)
+  const snapshot = useChatSnapshot(threadId ?? '')
+  useActiveThreadStatus(threadId ?? '')
+  const messagesQuery = useThreadMessages(threadId ?? '')
+  const inboxQuery = useThreadInbox(threadId ?? '')
   const busy = snapshot.status.type !== 'idle'
   const { verbosity, setLevel: setVerbosityLevel } = useVerbosity()
   const [scrollToEndRequest, setScrollToEndRequest] = useState(0)
@@ -197,15 +197,15 @@ function ChatPageContent() {
     setStagedVariant,
   } = useComposer()
   const storedHasLocalDraft = useMemo(
-    () => (sessionId ? readDraft(sessionId).trim().length > 0 : false),
-    [sessionId]
+    () => (threadId ? readDraft(threadId).trim().length > 0 : false),
+    [threadId]
   )
-  const hasLocalDraft = sessionId
-    ? (draftState(sessionId) ?? storedHasLocalDraft)
+  const hasLocalDraft = threadId
+    ? (draftState(threadId) ?? storedHasLocalDraft)
     : storedHasLocalDraft
   const pendingDrafts = useMemo(
     () =>
-      (inboxQuery.data ?? []).filter((item): item is ClaraSessionInboxUser => item.type === 'user'),
+      (inboxQuery.data ?? []).filter((item): item is ClaraThreadInboxUser => item.type === 'user'),
     [inboxQuery.data]
   )
   const pendingMessageIDs = useMemo(() => {
@@ -218,13 +218,13 @@ function ChatPageContent() {
     () => [...snapshot.sent, ...pendingDrafts.map(inboxDraftToMessage)],
     [pendingDrafts, snapshot.sent]
   )
-  const allMessages = useMemo<ClaraSessionMessage[]>(
+  const allMessages = useMemo<ClaraThreadMessage[]>(
     () =>
       withoutRevertedMessages(
-        mergeSessionMessages(snapshot.messages, messagesQuery.data?.messages ?? [], drafts),
-        session?.revert
+        mergeThreadMessages(snapshot.messages, messagesQuery.data?.messages ?? [], drafts),
+        thread?.revert
       ),
-    [drafts, messagesQuery.data?.messages, session?.revert, snapshot.messages]
+    [drafts, messagesQuery.data?.messages, thread?.revert, snapshot.messages]
   )
   const modelsQuery = useModels(harnessID)
   const modelName = useCallback(
@@ -233,7 +233,7 @@ function ChatPageContent() {
   )
   const { source: costSource } = useCostDisplay()
   const estimateMessageCost = useCallback(
-    (step: ClaraSessionMessageAssistant) => estimateStepCost(step, modelsQuery.data),
+    (step: ClaraThreadMessageAssistant) => estimateStepCost(step, modelsQuery.data),
     [modelsQuery.data]
   )
   const timeline = useMemo(
@@ -269,23 +269,23 @@ function ChatPageContent() {
     (messagesQuery.isPending || inboxQuery.isPending) && allMessages.length === 0
   const messagesReady = snapshot.messages.length > 0 || messagesQuery.isSuccess
   const draftCount = pendingDrafts.length
-  const emptySession = useMemo(
+  const emptyThread = useMemo(
     () => !allMessages.some((message) => message.type === 'user' || message.type === 'assistant'),
     [allMessages]
   )
-  const isDraftSession =
+  const isDraftThread =
     messagesReady &&
-    emptySession &&
+    emptyThread &&
     !busy &&
-    session != null &&
-    !isArchivedSession(session) &&
-    !isSnoozedSession(session)
-  useDiscardEmptyDraft(sessionId)
+    thread != null &&
+    !isArchivedThread(thread) &&
+    !isSnoozedThread(thread)
+  useDiscardEmptyDraft(threadId)
   const { collapsedIDs, allCollapsed, canToggleAll, toggleMessage, toggleAll } =
-    useCollapsedMessages(sessionId ?? '', timelineMessages)
+    useCollapsedMessages(threadId ?? '', timelineMessages)
   useEffect(() => {
     setHistoryHovered(false)
-  }, [sessionId])
+  }, [threadId])
   const [infoOpen, setInfoOpen] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches
   )
@@ -305,16 +305,16 @@ function ChatPageContent() {
       : null
   const draftAgentReset = useRef<string | null>(null)
   const { visibility } = useModelVisibility(harnessID)
-  const compact = useCompactSession(sessionId ?? '')
-  const retract = useRetractMessage(sessionId ?? '')
-  const unretract = useUnretractMessage(sessionId ?? '')
-  const [pendingEdit, setPendingEdit] = useState<ClaraSessionMessageUser | null>(null)
-  const { mutate: forkSession, isPending: forkPending } = useForkSession({
-    session,
+  const compact = useCompactThread(threadId ?? '')
+  const retract = useRetractMessage(threadId ?? '')
+  const unretract = useUnretractMessage(threadId ?? '')
+  const [pendingEdit, setPendingEdit] = useState<ClaraThreadMessageUser | null>(null)
+  const { mutate: forkThread, isPending: forkPending } = useForkThread({
+    thread,
     spaceID: spaceId,
   })
   const { mutate: forwardMessage, isPending: forwardPending } = useForwardMessage({
-    session,
+    thread,
     spaceID: spaceId,
   })
   const serverMessageIDs = useMemo(
@@ -322,38 +322,38 @@ function ChatPageContent() {
     [snapshot.messages]
   )
   const canActOnMessage = useCallback(
-    (message: ClaraSessionMessage) => serverMessageIDs.has(message.id),
+    (message: ClaraThreadMessage) => serverMessageIDs.has(message.id),
     [serverMessageIDs]
   )
-  const handleForkSession = useCallback(() => forkSession({}), [forkSession])
+  const handleForkThread = useCallback(() => forkThread({}), [forkThread])
   const handleForkMessage = useCallback(
-    (message: ClaraSessionMessage) => {
+    (message: ClaraThreadMessage) => {
       const boundary = planMessageFork(snapshot.messages, message.id)
-      if (boundary) forkSession(boundary)
+      if (boundary) forkThread(boundary)
     },
-    [forkSession, snapshot.messages]
+    [forkThread, snapshot.messages]
   )
   const handleForwardMessage = useCallback(
-    (message: ClaraSessionMessage, text?: string) => forwardMessage({ message, text }),
+    (message: ClaraThreadMessage, text?: string) => forwardMessage({ message, text }),
     [forwardMessage]
   )
 
   const beginEditFor = useCallback(
-    (message: ClaraSessionMessageUser) => {
-      if (!sessionId) return
+    (message: ClaraThreadMessageUser) => {
+      if (!threadId) return
       beginEdit({
-        target: { sessionID: sessionId, spaceID: spaceId },
+        target: { threadID: threadId, spaceID: spaceId },
         messageID: message.id,
         text: message.text,
         files: promptFilesFromUserMessage(message),
         laterCount: laterMessageCount(snapshot.messages, message.id),
       })
     },
-    [beginEdit, spaceId, sessionId, snapshot.messages]
+    [beginEdit, spaceId, threadId, snapshot.messages]
   )
 
   const canEditMessage = useCallback(
-    (message: ClaraSessionMessage) =>
+    (message: ClaraThreadMessage) =>
       canRetract &&
       message.type === 'user' &&
       !isSyntheticMessage(message) &&
@@ -362,7 +362,7 @@ function ChatPageContent() {
   )
 
   const requestEdit = useCallback(
-    (message: ClaraSessionMessage) => {
+    (message: ClaraThreadMessage) => {
       if (message.type !== 'user' || !canEditMessage(message)) return
       if (hasLocalDraft) {
         setPendingEdit(message)
@@ -374,27 +374,27 @@ function ChatPageContent() {
   )
 
   const restoreRetracted = useCallback(async () => {
-    if (!sessionId) return
+    if (!threadId) return
     try {
       await unretract.mutateAsync()
-      endEdit(sessionId)
+      endEdit(threadId)
       toast.success('Conversation restored')
     } catch (cause) {
       toast.error('Could not restore the conversation', {
         description: describeConnectionError(cause),
       })
     }
-  }, [endEdit, sessionId, unretract])
+  }, [endEdit, threadId, unretract])
 
   const undoMessage = useCallback(
-    async (message: ClaraSessionMessage) => {
-      if (!sessionId || message.type !== 'user' || isSyntheticMessage(message)) return
+    async (message: ClaraThreadMessage) => {
+      if (!threadId || message.type !== 'user' || isSyntheticMessage(message)) return
       const toastID = `retract-${message.id}`
       toast.loading('Retracting…', { id: toastID })
       try {
         const result = await retract.mutateAsync({ messageID: message.id, files: false })
         beginEdit({
-          target: { sessionID: sessionId, spaceID: spaceId },
+          target: { threadID: threadId, spaceID: spaceId },
           messageID: message.id,
           text: message.text,
           files: promptFilesFromUserMessage(message),
@@ -418,7 +418,7 @@ function ChatPageContent() {
         })
       }
     },
-    [beginEdit, restoreRetracted, retract, sessionId, snapshot.messages, spaceId]
+    [beginEdit, restoreRetracted, retract, threadId, snapshot.messages, spaceId]
   )
 
   /**
@@ -427,20 +427,20 @@ function ChatPageContent() {
    * a manual switch inside that draft is not immediately undone.
    */
   useEffect(() => {
-    if (!fixedDefaultAgent || !isDraftSession || inboxQuery.isPending || draftCount > 0) return
-    if (!session || draftAgentReset.current === session.id) return
+    if (!fixedDefaultAgent || !isDraftThread || inboxQuery.isPending || draftCount > 0) return
+    if (!thread || draftAgentReset.current === thread.id) return
 
-    draftAgentReset.current = session.id
-    if (session.agent !== fixedDefaultAgent) setStagedAgent(session.id, fixedDefaultAgent)
-  }, [draftCount, fixedDefaultAgent, inboxQuery.isPending, isDraftSession, session, setStagedAgent])
+    draftAgentReset.current = thread.id
+    if (thread.agent !== fixedDefaultAgent) setStagedAgent(thread.id, fixedDefaultAgent)
+  }, [draftCount, fixedDefaultAgent, inboxQuery.isPending, isDraftThread, thread, setStagedAgent])
 
   const directory =
-    session?.location.directory ?? targetLocation?.canonical ?? targetLocation?.directory
-  const { startSession } = useStartSession({
+    thread?.location.directory ?? targetLocation?.canonical ?? targetLocation?.directory
+  const { startThread } = useStartThread({
     spaceID: spaceId,
     space: space ?? undefined,
     location: targetLocation,
-    agent: session?.agent,
+    agent: thread?.agent,
   })
   const composeState = location.state as ChatComposeState | null
   const clearComposeState = useCallback(() => {
@@ -449,25 +449,25 @@ function ChatPageContent() {
   const handledCompose = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!composeState?.compose || !sessionId) return
+    if (!composeState?.compose || !threadId) return
     if (handledCompose.current === location.key) return
     handledCompose.current = location.key
     openComposer({
-      target: { sessionID: sessionId, spaceID: spaceId },
+      target: { threadID: threadId, spaceID: spaceId },
       text: composeState.draftText,
       files: composeState.draftFiles,
     })
     clearComposeState()
-  }, [clearComposeState, composeState, location.key, openComposer, spaceId, sessionId])
+  }, [clearComposeState, composeState, location.key, openComposer, spaceId, threadId])
 
   const switchDraftLocation = useCallback(
     async (
-      source: ClaraSession,
+      source: ClaraThread,
       targetLocation: ClaraProjectLocation,
       selection: HarnessModelSelection
     ) => {
       const draft = draftFor(source.id) ?? { text: readDraft(source.id), files: [] }
-      const created = await startSession(targetLocation, {
+      const created = await startThread(targetLocation, {
         model: { id: selection.modelID, providerID: selection.providerID },
         draftText: draft.text,
         draftFiles: draft.files,
@@ -482,28 +482,28 @@ function ChatPageContent() {
       saveDraft(source.id, '')
       setDraft(source.id, { text: '', files: [] })
       // The route owns the current tab until navigation settles, so close it on
-      // the next task after the replacement session becomes current.
+      // the next task after the replacement thread becomes current.
       window.setTimeout(() => closeTab(source.id), 0)
       if (!client) return
       const discarded = await discardEmptyDraft(client, source.id, () => true)
       if (discarded === 'deleted') {
-        void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+        void queryClient.invalidateQueries({ queryKey: ['threads'] })
       }
     },
-    [client, closeTab, draftFor, spaceId, queryClient, setDraft, startSession]
+    [client, closeTab, draftFor, spaceId, queryClient, setDraft, startThread]
   )
 
   const advanceInbox = useCallback(() => {
-    if (inboxMonitor.active) inboxMonitor.advance(sessionId)
-  }, [inboxMonitor, sessionId])
+    if (inboxMonitor.active) inboxMonitor.advance(threadId)
+  }, [inboxMonitor, threadId])
 
   const handleComposerDone = useCallback(() => {
     if (inboxMonitor.active) {
-      inboxMonitor.advance(sessionId)
+      inboxMonitor.advance(threadId)
       return
     }
     navigate(spaceHomeOrChatPath(spaceId))
-  }, [inboxMonitor, navigate, spaceId, sessionId])
+  }, [inboxMonitor, navigate, spaceId, threadId])
 
   /** After a stop, offer the prompt that started the run for correction. */
   const handleStopped = useCallback(() => {
@@ -521,13 +521,13 @@ function ChatPageContent() {
   const handledSent = useRef(0)
 
   useEffect(() => {
-    if (!lastSent || lastSent.sessionID !== sessionId || lastSent.nonce === handledSent.current) {
+    if (!lastSent || lastSent.threadID !== threadId || lastSent.nonce === handledSent.current) {
       return
     }
     handledSent.current = lastSent.nonce
     advanceInbox()
     setScrollToEndRequest((value) => value + 1)
-  }, [advanceInbox, lastSent, sessionId])
+  }, [advanceInbox, lastSent, threadId])
 
   useEffect(() => {
     saveSidePanelTab(panelTab)
@@ -559,15 +559,15 @@ function ChatPageContent() {
     setSearchParams(next)
   }, [searchParams, setSearchParams])
 
-  const previousFileSession = useRef(sessionId)
+  const previousFileThread = useRef(threadId)
   useEffect(() => {
-    if (previousFileSession.current === sessionId) return
-    previousFileSession.current = sessionId
+    if (previousFileThread.current === threadId) return
+    previousFileThread.current = threadId
     if (!searchParams.has('file')) return
     const next = new URLSearchParams(searchParams)
     next.delete('file')
     setSearchParams(next, { replace: true })
-  }, [searchParams, sessionId, setSearchParams])
+  }, [searchParams, threadId, setSearchParams])
 
   const toggleTerminal = useCallback(() => {
     if (infoOpen && panelTab === 'terminal') {
@@ -582,26 +582,26 @@ function ChatPageContent() {
     .filter((model) => isModelVisible(model, visibility))
     .find(
       (model) =>
-        model.modelID === session?.model?.id && model.providerID === session?.model?.providerID
+        model.modelID === thread?.model?.id && model.providerID === thread?.model?.providerID
     )
 
   useEffect(() => {
     const cycle = () => {
-      if (!sessionId || !currentModel || currentModel.variants.length < 2) return
-      const staged = stagedFor(sessionId).variant
-      const current = stagedVariantMatchesModel(staged, session?.model)
+      if (!threadId || !currentModel || currentModel.variants.length < 2) return
+      const staged = stagedFor(threadId).variant
+      const current = stagedVariantMatchesModel(staged, thread?.model)
         ? staged?.variant
-        : (session?.model?.variant ?? 'default')
+        : (thread?.model?.variant ?? 'default')
       const index = currentModel.variants.findIndex((variant) => variant.id === current)
       const next = currentModel.variants[(index + 1) % currentModel.variants.length]
       setStagedVariant(
-        sessionId,
-        stageVariant(session?.model, session?.model?.variant ?? 'default', next.id)
+        threadId,
+        stageVariant(thread?.model, thread?.model?.variant ?? 'default', next.id)
       )
     }
     window.addEventListener('clara:cycle-variant', cycle)
     return () => window.removeEventListener('clara:cycle-variant', cycle)
-  }, [currentModel, session?.model, sessionId, setStagedVariant, stagedFor])
+  }, [currentModel, thread?.model, threadId, setStagedVariant, stagedFor])
 
   const copyLastReply = useCallback(() => {
     const last = [...snapshot.messages].reverse().find((message) => message.type === 'assistant')
@@ -618,18 +618,18 @@ function ChatPageContent() {
 
   const cycleAgent = useCallback(
     (direction: 1 | -1) => {
-      if (!sessionId || agents.length === 0) return
-      const current = stagedFor(sessionId).agent ?? session?.agent
+      if (!threadId || agents.length === 0) return
+      const current = stagedFor(threadId).agent ?? thread?.agent
       const index = agents.findIndex((agent) => agent.id === current)
       const next = agents[(index + direction + agents.length) % agents.length]
-      if (next) setStagedAgent(sessionId, stageAgent(session?.agent, next.id))
+      if (next) setStagedAgent(threadId, stageAgent(thread?.agent, next.id))
     },
-    [agents, session?.agent, sessionId, setStagedAgent, stagedFor]
+    [agents, thread?.agent, threadId, setStagedAgent, stagedFor]
   )
 
   useKeybinds({
-    onNewSession: startSession,
-    onSessions: () => {
+    onNewThread: startThread,
+    onThreads: () => {
       if (space) navigate(settingsSpacePath(space.id))
     },
     onToggleInfo: togglePanel,
@@ -637,7 +637,7 @@ function ChatPageContent() {
     onOpenGit: () => openFilesPanel('git'),
     onToggleTerminal: toggleTerminal,
     onCompact: () => {
-      if (sessionId && !busy) compact.mutate()
+      if (threadId && !busy) compact.mutate()
     },
     onCopyReply: copyLastReply,
     onToggleMessages: toggleAll,
@@ -656,24 +656,24 @@ function ChatPageContent() {
     )
   }
 
-  if (!sessionId) {
+  if (!threadId) {
     return <Navigate to={spaceId ? settingsSpacePath(spaceId) : CHAT_PATH} replace />
   }
 
   return (
     <HarnessScopeProvider harnessID={harnessID} kind={harnessKind}>
-      <SessionDock
+      <ThreadDock
         aside={
-          session && infoOpen && isDesktop ? (
+          thread && infoOpen && isDesktop ? (
             <SidePanel
-              session={session}
+              thread={thread}
               snapshot={snapshot}
               messages={allMessages}
               directory={directory}
               spaceID={owningSpace?.id ?? spaceId}
               canonical={targetLocation?.canonical ?? targetLocation?.directory}
               harness={harnessInfo}
-              draft={isDraftSession}
+              draft={isDraftThread}
               tab={panelTab}
               onTabChange={setPanelTab}
               filesView={filesView}
@@ -685,11 +685,11 @@ function ChatPageContent() {
         }
       >
         <div className="relative flex min-h-0 flex-1 flex-col">
-          {sessionQuery.isLoading ? (
+          {threadQuery.isLoading ? (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               <Loader2 className="mr-2 size-4 animate-spin" /> Loading thread…
             </div>
-          ) : sessionQuery.isError || !session ? (
+          ) : threadQuery.isError || !thread ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
               <p className="text-sm font-medium">Thread not found</p>
               <p className="max-w-sm text-xs text-muted-foreground">
@@ -704,10 +704,10 @@ function ChatPageContent() {
           ) : (
             <>
               <ChatHeader
-                session={session}
+                thread={thread}
                 infoOpen={infoOpen}
                 onToggleInfo={togglePanel}
-                onFork={handleForkSession}
+                onFork={handleForkThread}
                 forkPending={forkPending}
                 onDeleted={() => navigate(spaceHomeOrChatPath(spaceId))}
                 allCollapsed={allCollapsed}
@@ -716,18 +716,18 @@ function ChatPageContent() {
                 verbosity={verbosity}
                 onSetVerbosity={setVerbosityLevel}
               />
-              <SessionStatusBar
-                session={session}
+              <ThreadStatusBar
+                thread={thread}
                 harnessID={harnessID}
                 active={busy}
                 summary={activeSummary}
                 onStopped={handleStopped}
-                onAgentSwitched={() => sessionId && setStagedAgent(sessionId, undefined)}
+                onAgentSwitched={() => threadId && setStagedAgent(threadId, undefined)}
               />
               {openFilePath && directory ? (
                 <>
                   <PermissionPanel
-                    sessionID={sessionId}
+                    threadID={threadId}
                     directory={directory}
                     harnessID={harnessID}
                     messages={allMessages}
@@ -737,11 +737,11 @@ function ChatPageContent() {
                 </>
               ) : (
                 <>
-                  {draftCount > 0 && !busy && !isArchivedSession(session) && (
-                    <DraftStartPanel key={sessionId} sessionID={sessionId} count={draftCount} />
+                  {draftCount > 0 && !busy && !isArchivedThread(thread) && (
+                    <DraftStartPanel key={threadId} threadID={threadId} count={draftCount} />
                   )}
                   <PermissionPanel
-                    sessionID={sessionId}
+                    threadID={threadId}
                     directory={directory}
                     harnessID={harnessID}
                     messages={allMessages}
@@ -767,10 +767,10 @@ function ChatPageContent() {
                       </Button>
                     </div>
                   ) : timeline.length === 0 ? (
-                    isDraftSession ? (
-                      <DraftSessionView hasDraft={hasLocalDraft} />
+                    isDraftThread ? (
+                      <DraftThreadView hasDraft={hasLocalDraft} />
                     ) : (
-                      <EmptySessionView
+                      <EmptyThreadView
                         title="No messages"
                         description={`This thread has no messages yet.`}
                       />
@@ -778,7 +778,7 @@ function ChatPageContent() {
                   ) : (
                     <div ref={historyRef} className="flex min-h-0 flex-1 flex-col">
                       <MessageList
-                        sessionID={sessionId}
+                        threadID={threadId}
                         items={timeline}
                         scrollToEndRequest={scrollToEndRequest}
                         streaming={busy}
@@ -819,9 +819,9 @@ function ChatPageContent() {
             />
           )}
         </div>
-      </SessionDock>
+      </ThreadDock>
 
-      {session && !isDesktop && (
+      {thread && !isDesktop && (
         <Sheet open={infoOpen} onOpenChange={setInfoOpen}>
           <SheetContent
             side="right"
@@ -833,14 +833,14 @@ function ChatPageContent() {
               Usage, plan, cost, files, git changes, and the pair terminal
             </SheetDescription>
             <SidePanel
-              session={session}
+              thread={thread}
               snapshot={snapshot}
               messages={allMessages}
               directory={directory}
               spaceID={owningSpace?.id ?? spaceId}
               canonical={targetLocation?.canonical ?? targetLocation?.directory}
               harness={harnessInfo}
-              draft={isDraftSession}
+              draft={isDraftThread}
               tab={panelTab}
               onTabChange={setPanelTab}
               filesView={filesView}

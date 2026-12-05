@@ -1,5 +1,5 @@
 import { Settings } from 'lucide-react'
-import type { ClaraSession } from '@clara/api-contract'
+import type { ClaraThread } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
   DropdownMenu,
@@ -10,10 +10,10 @@ import { AgentPickerMenu } from '@/components/chat/agent-picker-menu'
 import { useAgents } from '@/features/catalog/use-catalog'
 import { agentPickerStatus } from '@/features/agents/agent-picker-status'
 import { primaryAgents, subagents } from '@/features/agents/default-agent'
-import { useSessionVariants } from '@/features/models/use-session-variants'
+import { useThreadVariants } from '@/features/models/use-thread-variants'
 
 export function AgentPicker({
-  session,
+  thread,
   harnessID,
   selectedAgent,
   selectedVariant,
@@ -23,8 +23,8 @@ export function AgentPicker({
   open,
   onOpenChange,
 }: {
-  session: ClaraSession | undefined
-  /** The session's harness, so the picker lists that harness's agents. */
+  thread: ClaraThread | undefined
+  /** The thread's harness, so the picker lists that harness's agents. */
   harnessID?: string
   /** The agent the next send will use, staged or current. */
   selectedAgent: string | undefined
@@ -38,7 +38,7 @@ export function AgentPicker({
   onOpenChange: (open: boolean) => void
 }) {
   const agentsQuery = useAgents(harnessID)
-  const { variants } = useSessionVariants(session, harnessID)
+  const { variants } = useThreadVariants(thread, harnessID)
   const agents = agentsQuery.data ?? []
   const primary = primaryAgents(agents)
   const delegated = subagents(agents)

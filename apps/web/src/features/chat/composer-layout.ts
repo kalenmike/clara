@@ -1,4 +1,4 @@
-import type { ComposerMode } from '@/features/chat/composer-session'
+import type { ComposerMode } from '@/features/chat/composer-thread'
 
 /**
  * The composer has three shapes: the pinned dock at the bottom of the chat, a

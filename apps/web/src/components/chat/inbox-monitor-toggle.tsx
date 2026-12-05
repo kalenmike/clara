@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { CircleDot, Inbox } from 'lucide-react'
 import { Label } from '@clara/ui/components/label'
 import { Switch } from '@clara/ui/components/switch'
-import { useInboxMonitor } from '@/features/sessions/inbox-monitor'
+import { useInboxMonitor } from '@/features/threads/inbox-monitor'
 
 export function InboxMonitorToggle() {
   const id = useId()

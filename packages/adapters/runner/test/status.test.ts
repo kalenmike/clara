@@ -14,7 +14,7 @@ function row(overrides: Partial<EngineAdapterRow> = {}): EngineAdapterRow {
     labels: '["fast"]',
     platform: 'linux-x64',
     version: '0.1.0',
-    session_id: null,
+    thread_id: null,
     workspace: '/workspace/clara',
     capabilities: '["script"]',
     heartbeat_at: new Date(NOW - 5_000).toISOString(),

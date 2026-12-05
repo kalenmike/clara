@@ -7,7 +7,7 @@ describe('modelsForHarness', () => {
     ['harness-one', ['one-model']],
   ])
 
-  it('reads the session harness catalog for cost estimates', () => {
+  it('reads the thread harness catalog for cost estimates', () => {
     expect(modelsForHarness(catalogs, 'harness-one')).toEqual(['one-model'])
   })
 

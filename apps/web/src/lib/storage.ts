@@ -316,14 +316,14 @@ export function saveInboxMonitor(active: boolean): void {
   notifySettingChanged(MONITOR_INBOX_KEY)
 }
 
-export function readDraft(sessionID: string): string {
-  return window.localStorage.getItem(`clara.draft.${sessionID}`) ?? ''
+export function readDraft(threadID: string): string {
+  return window.localStorage.getItem(`clara.draft.${threadID}`) ?? ''
 }
 
-export function saveDraft(sessionID: string, text: string): void {
+export function saveDraft(threadID: string, text: string): void {
   if (text.trim().length === 0) {
-    window.localStorage.removeItem(`clara.draft.${sessionID}`)
+    window.localStorage.removeItem(`clara.draft.${threadID}`)
     return
   }
-  window.localStorage.setItem(`clara.draft.${sessionID}`, text)
+  window.localStorage.setItem(`clara.draft.${threadID}`, text)
 }

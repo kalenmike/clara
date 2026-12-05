@@ -10,19 +10,19 @@ import {
   setupNeedsToken,
   showsUsernameField,
 } from '../lib/auth-form.ts'
-import { getPanelUsername, rememberPanelUsername } from '../lib/panel-session.ts'
-import type { SessionController } from '../lib/use-session.ts'
+import { getPanelUsername, rememberPanelUsername } from '../lib/panel-login.ts'
+import type { LoginController } from '../lib/use-login.ts'
 import { Notice } from './primitives.tsx'
 
-export function AuthScreen({ session }: { session: SessionController }) {
+export function AuthScreen({ login }: { login: LoginController }) {
   const [resetOpen, setResetOpen] = useState(false)
-  const mode = authFormMode(session.status, resetOpen)
+  const mode = authFormMode(login.status, resetOpen)
   const setup = mode === 'setup'
   const reset = mode === 'reset'
   const credential = setup || reset
-  const tokenRequired = setupNeedsToken(session.status)
+  const tokenRequired = setupNeedsToken(login.status)
   const needsTokenField = reset || (setup && tokenRequired)
-  const offerReset = canResetWithToken(session.status)
+  const offerReset = canResetWithToken(login.status)
   const [username, setUsername] = useState(() => (setup ? 'admin' : (getPanelUsername() ?? '')))
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -56,8 +56,8 @@ export function AuthScreen({ session }: { session: SessionController }) {
     }
     setPending(true)
     try {
-      if (credential) await session.setup(token, setup ? username : '', password, remember)
-      else await session.login(username, password, remember)
+      if (credential) await login.setup(token, setup ? username : '', password, remember)
+      else await login.login(username, password, remember)
       if (showsUsernameField(mode)) rememberPanelUsername(username)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))

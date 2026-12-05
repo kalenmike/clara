@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ClaraSession } from '@clara/api-contract'
+import type { ClaraThread } from '@clara/api-contract'
 import { generateKey, generateSecretKey, loadSecretKey } from '@clara/crypto'
 import { HARNESS_PROTOCOL_VERSION } from '@clara/harness-protocol'
 import { createApiApp } from '../src/api/app.ts'
@@ -30,7 +30,7 @@ const legacySession = {
   cost: 0,
   tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
   time: { created: 1, updated: 2 },
-  title: 'Legacy session',
+  title: 'Legacy thread',
   location: { directory: '/repo/demo', workspaceID: 'legacy-workspace' },
 }
 
@@ -73,16 +73,16 @@ function adapterFetch(requests: string[]): (request: Request) => Promise<Respons
         },
       ])
     }
-    if (url.pathname === '/harness/v1/sessions') {
+    if (url.pathname === '/harness/v1/threads') {
       return json({ data: [legacySession], cursor: { previous: null, next: null } })
     }
-    if (url.pathname === '/harness/v1/sessions/active') {
+    if (url.pathname === '/harness/v1/threads/active') {
       return json({ data: {} })
     }
     if (url.pathname === '/harness/v1/permissions') {
       return json({ data: [] })
     }
-    const match = /^\/harness\/v1\/sessions\/([^/]+)$/.exec(url.pathname)
+    const match = /^\/harness\/v1\/threads\/([^/]+)$/.exec(url.pathname)
     if (match) return json({ data: legacySession })
     return json({ error: { code: 'not_found', message: 'not found' } }, 404)
   }
@@ -153,7 +153,7 @@ afterEach(() => {
 })
 
 describe('protocol 1 adapter integration', () => {
-  it('loads legacy sessions through the real hub API and marks the adapter outdated', async () => {
+  it('loads legacy threads through the real hub API and marks the adapter outdated', async () => {
     const api = createTestApi()
 
     const harnessesResponse = await api.fetch(request('/v1/harnesses'))
@@ -179,17 +179,17 @@ describe('protocol 1 adapter integration', () => {
     expect(manager.spaces.linksForSpace(space.id)).toEqual([])
 
     const sessionsResponse = await api.fetch(
-      request(`/v1/sessions?space=${encodeURIComponent(space.id)}`)
+      request(`/v1/threads?space=${encodeURIComponent(space.id)}`)
     )
     const text = await sessionsResponse.text()
     expect(sessionsResponse.status, text).toBe(200)
-    const body = JSON.parse(text) as { data: ClaraSession[] }
+    const body = JSON.parse(text) as { data: ClaraThread[] }
     expect(body.data).toHaveLength(1)
 
     const session = body.data[0]!
     expect(session).toMatchObject({
       id: 'old-session-1',
-      title: 'Legacy session',
+      title: 'Legacy thread',
       harnessID: 'harness-a',
       harnessProjectID: 'hp1',
       spaceID: space.id,

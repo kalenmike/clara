@@ -84,7 +84,7 @@ export function harnessModelSearchValue(option: HarnessModelOption): string {
 }
 
 /**
- * A model's catalog name for a reference carried by a session or message.
+ * A model's catalog name for a reference carried by a thread or message.
  * Falls back to the reference's own id while the catalog is loading or when the
  * model is no longer listed.
  */
@@ -130,7 +130,7 @@ export function buildHarnessModelOptions({
 
 /**
  * The three harness buttons. `allowedHarnessIDs` narrows a new thread to the
- * adapters that can own its directory; a live session narrows it to itself.
+ * adapters that can own its directory; a live thread narrows it to itself.
  */
 export function harnessKindOptions({
   harnesses,

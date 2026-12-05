@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type {
-  ClaraSessionMessage,
-  ClaraSessionMessageAssistant,
-  ClaraSessionMessageAssistantTool,
+  ClaraThreadMessage,
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessageAssistantTool,
 } from '@clara/api-contract'
 import {
   formatThinkingSummary,
@@ -12,10 +12,10 @@ import {
 } from './usage-summary'
 
 function step(
-  content: ClaraSessionMessageAssistant['content'],
-  tokens?: ClaraSessionMessageAssistant['tokens'],
+  content: ClaraThreadMessageAssistant['content'],
+  tokens?: ClaraThreadMessageAssistant['tokens'],
   cost?: number
-): ClaraSessionMessageAssistant {
+): ClaraThreadMessageAssistant {
   return {
     id: 'assistant-1',
     type: 'assistant',
@@ -28,11 +28,11 @@ function step(
   }
 }
 
-function user(text: string, created = 1): ClaraSessionMessage {
+function user(text: string, created = 1): ClaraThreadMessage {
   return { id: `user-${created}`, type: 'user', time: { created }, text }
 }
 
-function tool(): ClaraSessionMessageAssistantTool {
+function tool(): ClaraThreadMessageAssistantTool {
   return {
     type: 'tool',
     id: 'tool-1',

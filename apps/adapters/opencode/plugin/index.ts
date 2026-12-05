@@ -751,7 +751,7 @@ export default {
               'POST',
               `/v1/runs/${message.runID}/delivery/claim`,
               {
-                session_id: message.sessionID,
+                thread_id: message.threadID,
                 terminal: message.terminal,
                 alert_ids: message.alertIDs,
               }
@@ -766,7 +766,7 @@ export default {
           },
           deliver: async (message) => {
             await sessions.prompt({
-              sessionID: message.sessionID,
+              sessionID: message.threadID,
               text: message.text,
               metadata: {
                 source: 'clara',
@@ -1036,7 +1036,7 @@ export default {
     }, 2_000)
     dispatchTimer.unref?.()
 
-    // Wake the origin session for new alerts and finished root runs. The
+    // Wake the origin thread for new alerts and finished root runs. The
     // orchestrator owns the state; this timer only bridges it back to chat.
     const deliveryTimer = setInterval(() => {
       void deliverRuns()
@@ -1067,7 +1067,7 @@ export default {
                 ? { workspace: configuredWorkspace }
                 : {}),
               origin: {
-                session_id: sessionID(context) ?? null,
+                thread_id: sessionID(context) ?? null,
                 harness: 'opencode',
                 agent: agent || null,
                 workspace: currentWorkspace(),

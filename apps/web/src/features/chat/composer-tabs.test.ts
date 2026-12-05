@@ -11,12 +11,12 @@ import {
   type ComposerTab,
 } from './composer-tabs'
 
-const A: ComposerTab = { sessionID: 'session-a', spaceID: 'project-1' }
-const B: ComposerTab = { sessionID: 'session-b', spaceID: 'project-1' }
-const C: ComposerTab = { sessionID: 'session-c', spaceID: 'project-2' }
+const A: ComposerTab = { threadID: 'thread-a', spaceID: 'project-1' }
+const B: ComposerTab = { threadID: 'thread-b', spaceID: 'project-1' }
+const C: ComposerTab = { threadID: 'thread-c', spaceID: 'project-2' }
 
 describe('composer tabs', () => {
-  it('appends a session once and keeps the array identity when it exists', () => {
+  it('appends a thread once and keeps the array identity when it exists', () => {
     expect(ensureComposerTab([], A)).toEqual([A])
     expect(ensureComposerTab([A], B)).toEqual([A, B])
     const tabs = [A, B]
@@ -24,21 +24,21 @@ describe('composer tabs', () => {
   })
 
   it('removes a tab without touching the others', () => {
-    expect(removeComposerTab([A, B, C], B.sessionID)).toEqual([A, C])
+    expect(removeComposerTab([A, B, C], B.threadID)).toEqual([A, C])
   })
 
-  it('keeps the left session only while it has input', () => {
+  it('keeps the left thread only while it has input', () => {
     expect(leaveComposerTab({ tabs: [A], leaving: A, hasInput: true, next: B })).toEqual([A, B])
     expect(leaveComposerTab({ tabs: [A, B], leaving: A, hasInput: false, next: B })).toEqual([B])
   })
 
-  it('never leaves the entered session without a tab', () => {
+  it('never leaves the entered thread without a tab', () => {
     expect(leaveComposerTab({ tabs: [A], leaving: A, hasInput: false, next: C })).toEqual([C])
   })
 
-  it('lets every tab but the session on screen close', () => {
-    expect(canCloseComposerTab(A, 'session-a')).toBe(false)
-    expect(canCloseComposerTab(B, 'session-a')).toBe(true)
+  it('lets every tab but the thread on screen close', () => {
+    expect(canCloseComposerTab(A, 'thread-a')).toBe(false)
+    expect(canCloseComposerTab(B, 'thread-a')).toBe(true)
     expect(canCloseComposerTab(A, undefined)).toBe(true)
   })
 
@@ -54,10 +54,10 @@ describe('composer tabs', () => {
 })
 
 describe('composer tab persistence', () => {
-  it('restores only tabs with a stored draft plus the current session', () => {
-    expect(
-      pruneComposerTabs([A, B, C], 'session-c', (sessionID) => sessionID === 'session-b')
-    ).toEqual([B, C])
+  it('restores only tabs with a stored draft plus the current thread', () => {
+    expect(pruneComposerTabs([A, B, C], 'thread-c', (threadID) => threadID === 'thread-b')).toEqual(
+      [B, C]
+    )
   })
 
   it('drops duplicates', () => {
@@ -65,7 +65,7 @@ describe('composer tab persistence', () => {
   })
 
   it('parses stored tabs and ignores malformed entries', () => {
-    const raw = JSON.stringify([A, { sessionID: '' }, { spaceID: 'project-1' }, 'nope', B, A])
+    const raw = JSON.stringify([A, { threadID: '' }, { spaceID: 'project-1' }, 'nope', B, A])
     expect(parseComposerTabs(raw)).toEqual([A, B])
     expect(parseComposerTabs('{')).toEqual([])
     expect(parseComposerTabs(null)).toEqual([])

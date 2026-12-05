@@ -10,11 +10,11 @@ import { Button } from '@clara/ui/components/button'
 import { Card, CardContent } from '@clara/ui/components/card'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import {
-  groupActivitySessions,
+  groupActivityThreads,
   sumActivityUsage,
   type ActivityTotals,
-} from '@/features/activity/activity-sessions'
-import { useActivitySessions } from '@/features/activity/use-activity-sessions'
+} from '@/features/activity/activity-threads'
+import { useActivityThreads } from '@/features/activity/use-activity-threads'
 
 import { resolveActiveSpace } from '@/features/spaces/active-space'
 import { spaceLabel } from '@/features/spaces/space-list'
@@ -49,7 +49,7 @@ function ActivityScreen() {
     () => resolveActiveSpace(resolutionSpaces, undefined, readLastSpace()),
     [resolutionSpaces]
   )
-  const activityQuery = useActivitySessions(space?.id ?? null)
+  const activityQuery = useActivityThreads(space?.id ?? null)
 
   const projectByID = useMemo(() => {
     const map = new Map<string, ClaraProject>()
@@ -60,7 +60,7 @@ function ActivityScreen() {
   const response = activityQuery.data
   const data = useMemo(() => response?.data ?? [], [response])
   const harnesses = useMemo(() => response?.harnesses ?? [], [response])
-  const { groups, idle } = useMemo(() => groupActivitySessions(data, harnesses), [data, harnesses])
+  const { groups, idle } = useMemo(() => groupActivityThreads(data, harnesses), [data, harnesses])
   const totals = useMemo(() => sumActivityUsage(data), [data])
   const pending = spacesQuery.isLoading || activityQuery.isLoading
   const initialError = activityQuery.isError && data.length === 0
@@ -76,8 +76,8 @@ function ActivityScreen() {
       }
       description={
         space
-          ? `Inbox and Outbox sessions across every project, location, and harness in ${spaceLabel(space)}. Snoozed and archived sessions stay hidden.`
-          : 'Inbox and Outbox sessions for the active space.'
+          ? `Inbox and Outbox threads across every project, location, and harness in ${spaceLabel(space)}. Snoozed and archived threads stay hidden.`
+          : 'Inbox and Outbox threads for the active space.'
       }
       actions={
         <Button
@@ -129,7 +129,7 @@ function ActivityScreen() {
                 <ActivityHarnessSection
                   key={group.harness.harnessID}
                   harness={group.harness}
-                  sessions={group.sessions}
+                  threads={group.threads}
                   projectByID={projectByID}
                 />
               ))}
@@ -152,7 +152,7 @@ function ActivityScreen() {
 function Summary({ totals, harnessCount }: { totals: ActivityTotals; harnessCount: number }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      <Stat label="Active" value={formatCount(totals.sessions)} />
+      <Stat label="Active" value={formatCount(totals.threads)} />
       <Stat label="Inbox" value={formatCount(totals.inbox)} />
       <Stat label="Outbox" value={formatCount(totals.outbox)} />
       <Stat
@@ -256,12 +256,12 @@ function ActivityEmpty({
     ? 'No project locations in this space'
     : !paired
       ? 'No harnesses available'
-      : 'No sessions in the Inbox or Outbox'
+      : 'No threads in the Inbox or Outbox'
   const description = !hasLocations
     ? 'Add a project location on a paired harness before activity can appear here.'
     : !paired
       ? 'Pair a harness in the hub panel, or add a project on a harness that is connected.'
-      : 'Sessions appear here while an agent in this space is working or waiting for your reply. Snoozed and archived sessions stay hidden.'
+      : 'Threads appear here while an agent in this space is working or waiting for your reply. Snoozed and archived threads stay hidden.'
 
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">

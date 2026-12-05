@@ -16,7 +16,7 @@ describe('composerMenuMode', () => {
     expect(composerMenuMode({ ready: true, busy: true, hasAssistant: true })).toBe('queue')
   })
 
-  it('offers nothing once an idle session has a reply', () => {
+  it('offers nothing once an idle thread has a reply', () => {
     expect(composerMenuMode({ ready: true, busy: false, hasAssistant: true })).toBeNull()
   })
 })

@@ -15,17 +15,17 @@ import {
   claraProviderListOutputSchema,
   claraReferenceListOutputSchema,
   claraServerInfoSchema,
-  claraSessionActiveOutputSchema,
-  claraSessionInboxCompactionSchema,
-  claraSessionInboxInfoSchema,
-  claraSessionInboxSyntheticSchema,
-  claraSessionInboxUserSchema,
-  claraSessionInterruptResponseSchema,
-  claraSessionMessageSchema,
-  claraSessionMessagesResponseSchema,
-  claraSessionRetractResultSchema,
-  claraSessionSchema,
-  claraSessionsResponseSchema,
+  claraThreadActiveOutputSchema,
+  claraThreadInboxCompactionSchema,
+  claraThreadInboxInfoSchema,
+  claraThreadInboxSyntheticSchema,
+  claraThreadInboxUserSchema,
+  claraThreadInterruptResponseSchema,
+  claraThreadMessageSchema,
+  claraThreadMessagesResponseSchema,
+  claraThreadRetractResultSchema,
+  claraThreadSchema,
+  claraThreadsResponseSchema,
   claraSkillListOutputSchema,
   claraVcsBaseOutputSchema,
   claraVcsDiffOutputSchema,
@@ -35,8 +35,8 @@ import {
 } from '@clara/api-contract'
 import {
   normalizeHarnessLocation,
-  normalizeHarnessSession,
-  normalizeHarnessSessionsResponse,
+  normalizeHarnessThread,
+  normalizeHarnessThreadsResponse,
 } from '../harness/payload-compat.ts'
 import { ApiRequestError, type ApiDependencies } from './context.ts'
 import { forwardResultTo, type ForwardRequest } from './harness.ts'
@@ -62,34 +62,34 @@ export const parseHarnessProjects = parser(
   z.array(claraHarnessProjectSchema),
   'harness project list'
 )
-export const parseClaraSession = parser(claraSessionSchema, 'session', normalizeHarnessSession)
-export const parseClaraSessions = parser(
-  claraSessionsResponseSchema,
-  'session list',
-  normalizeHarnessSessionsResponse
+export const parseClaraThread = parser(claraThreadSchema, 'thread', normalizeHarnessThread)
+export const parseClaraThreads = parser(
+  claraThreadsResponseSchema,
+  'thread list',
+  normalizeHarnessThreadsResponse
 )
-export const parseClaraSessionMessage = parser(claraSessionMessageSchema, 'message')
-export const parseClaraSessionMessages = parser(z.array(claraSessionMessageSchema), 'message list')
-export const parseClaraSessionMessagesResponse = parser(
-  claraSessionMessagesResponseSchema,
+export const parseClaraThreadMessage = parser(claraThreadMessageSchema, 'message')
+export const parseClaraThreadMessages = parser(z.array(claraThreadMessageSchema), 'message list')
+export const parseClaraThreadMessagesResponse = parser(
+  claraThreadMessagesResponseSchema,
   'message page'
 )
-export const parseClaraSessionActive = parser(claraSessionActiveOutputSchema, 'active session map')
-export const parseClaraSessionInboxUser = parser(claraSessionInboxUserSchema, 'queued prompt')
-export const parseClaraSessionInboxSynthetic = parser(
-  claraSessionInboxSyntheticSchema,
+export const parseClaraThreadActive = parser(claraThreadActiveOutputSchema, 'active thread map')
+export const parseClaraThreadInboxUser = parser(claraThreadInboxUserSchema, 'queued prompt')
+export const parseClaraThreadInboxSynthetic = parser(
+  claraThreadInboxSyntheticSchema,
   'queued synthetic prompt'
 )
-export const parseClaraSessionInboxCompaction = parser(
-  claraSessionInboxCompactionSchema,
+export const parseClaraThreadInboxCompaction = parser(
+  claraThreadInboxCompactionSchema,
   'queued compaction'
 )
-export const parseClaraSessionInbox = parser(z.array(claraSessionInboxInfoSchema), 'session inbox')
-export const parseClaraSessionInterrupt = parser(
-  claraSessionInterruptResponseSchema,
+export const parseClaraThreadInbox = parser(z.array(claraThreadInboxInfoSchema), 'thread inbox')
+export const parseClaraThreadInterrupt = parser(
+  claraThreadInterruptResponseSchema,
   'interrupt result'
 )
-export const parseClaraSessionRetract = parser(claraSessionRetractResultSchema, 'retract result')
+export const parseClaraThreadRetract = parser(claraThreadRetractResultSchema, 'retract result')
 export const parseClaraForm = parser(claraFormSchema, 'form')
 export const parseClaraForms = parser(z.array(claraFormSchema), 'form list')
 export const parseClaraPermissionRequests = parser(

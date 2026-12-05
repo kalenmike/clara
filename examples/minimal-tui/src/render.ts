@@ -1,8 +1,8 @@
 import type {
   ChatSnapshot,
   ClaraEvent,
-  ClaraSessionMessage,
-  ClaraSessionMessageAssistantTool,
+  ClaraThreadMessage,
+  ClaraThreadMessageAssistantTool,
 } from '@clara/sdk'
 
 export function write(line = ''): void {
@@ -13,25 +13,25 @@ export function writeError(line = ''): void {
   process.stderr.write(`${line}\n`)
 }
 
-/** The session an event belongs to, when the event carries one. */
-export function sessionIDOf(event: ClaraEvent): string | undefined {
+/** The thread an event belongs to, when the event carries one. */
+export function threadIDOf(event: ClaraEvent): string | undefined {
   if (!('data' in event)) return undefined
-  return readSessionID(event.data)
+  return readThreadID(event.data)
 }
 
 export function isBusyEvent(event: ClaraEvent): boolean {
-  if (event.type === 'session.execution.started') return true
-  return event.type === 'session.status' && event.data.status.type !== 'idle'
+  if (event.type === 'thread.execution.started') return true
+  return event.type === 'thread.status' && event.data.status.type !== 'idle'
 }
 
 export function isIdleEvent(event: ClaraEvent): boolean {
   switch (event.type) {
-    case 'session.execution.succeeded':
-    case 'session.execution.failed':
-    case 'session.execution.interrupted':
-    case 'session.idle':
+    case 'thread.execution.succeeded':
+    case 'thread.execution.failed':
+    case 'thread.execution.interrupted':
+    case 'thread.idle':
       return true
-    case 'session.status':
+    case 'thread.status':
       return event.data.status.type === 'idle'
     default:
       return false
@@ -39,7 +39,7 @@ export function isIdleEvent(event: ClaraEvent): boolean {
 }
 
 /** One compact transcript line per stored message part. */
-export function formatMessage(message: ClaraSessionMessage): string[] {
+export function formatMessage(message: ClaraThreadMessage): string[] {
   switch (message.type) {
     case 'user':
       return prefixLines('you> ', message.text)
@@ -83,39 +83,39 @@ export function printTranscript(snapshot: ChatSnapshot): void {
   }
 }
 
-/** Live output for the selected session. Deltas are folded into `ended` lines. */
-export function describeLiveEvent(event: ClaraEvent, sessionID: string): string[] {
-  if (sessionIDOf(event) !== sessionID) return []
+/** Live output for the selected thread. Deltas are folded into `ended` lines. */
+export function describeLiveEvent(event: ClaraEvent, threadID: string): string[] {
+  if (threadIDOf(event) !== threadID) return []
 
   switch (event.type) {
-    case 'session.execution.started':
+    case 'thread.execution.started':
       return ['[busy] working…']
-    case 'session.text.ended':
+    case 'thread.text.ended':
       return prefixLines('assistant> ', event.data.text)
-    case 'session.reasoning.ended':
+    case 'thread.reasoning.ended':
       return prefixLines('thinking> ', event.data.text)
-    case 'session.tool.input.started':
+    case 'thread.tool.input.started':
       return [`[tool] ${event.data.name}`]
-    case 'session.tool.success':
+    case 'thread.tool.success':
       return [`[tool] ${event.data.id} done`]
-    case 'session.tool.failed':
+    case 'thread.tool.failed':
       return [`[tool] ${event.data.id} failed: ${event.data.error.message}`]
-    case 'session.step.failed':
+    case 'thread.step.failed':
       return [`[error] ${event.data.error.message}`]
-    case 'session.execution.succeeded':
+    case 'thread.execution.succeeded':
       return ['[idle] done']
-    case 'session.execution.failed':
+    case 'thread.execution.failed':
       return [`[idle] failed: ${event.data.error.message}`]
-    case 'session.execution.interrupted':
+    case 'thread.execution.interrupted':
       return ['[idle] interrupted']
-    case 'session.status':
+    case 'thread.status':
       return [`[status] ${event.data.status.type}`]
     default:
       return []
   }
 }
 
-function formatAssistant(message: Extract<ClaraSessionMessage, { type: 'assistant' }>): string[] {
+function formatAssistant(message: Extract<ClaraThreadMessage, { type: 'assistant' }>): string[] {
   const lines: string[] = []
   for (const part of message.content) {
     if (part.type === 'text') lines.push(...prefixLines('assistant> ', part.text))
@@ -126,7 +126,7 @@ function formatAssistant(message: Extract<ClaraSessionMessage, { type: 'assistan
   return lines
 }
 
-function formatTool(tool: ClaraSessionMessageAssistantTool): string {
+function formatTool(tool: ClaraThreadMessageAssistantTool): string {
   switch (tool.state.status) {
     case 'streaming':
       return `[tool] ${tool.name} (streaming)`
@@ -145,8 +145,8 @@ function prefixLines(prefix: string, text: string): string[] {
   return value.split('\n').map((line) => `${prefix}${line}`)
 }
 
-function readSessionID(data: unknown): string | undefined {
-  if (!data || typeof data !== 'object' || !('sessionID' in data)) return undefined
-  const value = (data as { sessionID?: unknown }).sessionID
+function readThreadID(data: unknown): string | undefined {
+  if (!data || typeof data !== 'object' || !('threadID' in data)) return undefined
+  const value = (data as { threadID?: unknown }).threadID
   return typeof value === 'string' ? value : undefined
 }

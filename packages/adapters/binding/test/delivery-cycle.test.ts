@@ -8,7 +8,7 @@ const run = (overrides: Partial<DeliveryRun> = {}): DeliveryRun => ({
   state: 'completed',
   pipeline_ref: 'std:software/bug',
   parent_run_id: null,
-  origin_session_id: 'ses_origin',
+  origin_thread_id: 'ses_origin',
   origin_harness: 'opencode',
   origin_agent: 'clara',
   ...overrides,

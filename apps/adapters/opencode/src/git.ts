@@ -57,7 +57,7 @@ export async function loadGitLog(
 }
 
 export function gitLogCommand(input: { since: number; until?: number }): string {
-  if (!Number.isFinite(input.since)) throw new Error('The session start is not a timestamp')
+  if (!Number.isFinite(input.since)) throw new Error('The thread start is not a timestamp')
   const since = new Date(input.since).toISOString()
   const until =
     input.until !== undefined && Number.isFinite(input.until)

@@ -203,229 +203,230 @@ export function createAdapterApp(context: AdapterContext): Hono {
     return c.body(null, 204)
   })
 
-  app.get('/harness/v1/sessions', async (c) => {
-    const input = sessionListInput(c)
+  app.get('/harness/v1/threads', async (c) => {
+    const input = threadListInput(c)
     const page = await run(c, () => client.client.session.list(input, { signal: c.req.raw.signal }))
-    return c.json({ ...page, data: page.data.map(toHarnessSession) })
+    return c.json({ ...page, data: page.data.map(toHarnessThread) })
   })
-  app.post('/harness/v1/sessions', async (c) => {
+  app.post('/harness/v1/threads', async (c) => {
     const body = await jsonBody<SessionCreateInput>(c)
     const input = await withDefaultModel(client, body, c.req.raw.signal)
-    const session = await run(c, () =>
+    const thread = await run(c, () =>
       client.client.session.create(input, {
         signal: c.req.raw.signal,
       })
     )
-    return c.json(toHarnessSession(session))
+    return c.json(toHarnessThread(thread))
   })
-  app.get('/harness/v1/sessions/active', async (c) =>
+  app.get('/harness/v1/threads/active', async (c) =>
     c.json(await run(c, () => client.client.session.active({ signal: c.req.raw.signal })))
   )
-  app.get('/harness/v1/sessions/:sessionID', async (c) => {
-    const session = await run(c, () =>
+  app.get('/harness/v1/threads/:threadID', async (c) => {
+    const thread = await run(c, () =>
       client.client.session.get(
-        { sessionID: c.req.param('sessionID') },
+        { sessionID: c.req.param('threadID') },
         { signal: c.req.raw.signal }
       )
     )
-    return c.json(toHarnessSession(session))
+    return c.json(toHarnessThread(thread))
   })
-  app.patch('/harness/v1/sessions/:sessionID', async (c) => {
+  app.patch('/harness/v1/threads/:threadID', async (c) => {
     const body = await jsonBody<Omit<SessionUpdateInput, 'sessionID'>>(c)
     await run(c, () =>
       client.client.session.update(
-        { sessionID: c.req.param('sessionID'), ...body },
+        { sessionID: c.req.param('threadID'), ...body },
         { signal: c.req.raw.signal }
       )
     )
     return c.body(null, 204)
   })
-  app.delete('/harness/v1/sessions/:sessionID', async (c) => {
+  app.delete('/harness/v1/threads/:threadID', async (c) => {
     await run(c, () =>
       client.client.session.remove(
-        { sessionID: c.req.param('sessionID') },
+        { sessionID: c.req.param('threadID') },
         { signal: c.req.raw.signal }
       )
     )
     return c.body(null, 204)
   })
 
-  app.post('/harness/v1/sessions/:sessionID/fork', async (c) => {
+  app.post('/harness/v1/threads/:threadID/fork', async (c) => {
     const body = await jsonBody<Omit<SessionForkInput, 'sessionID'>>(c)
     return c.json(
       await run(c, () =>
         client.client.session.fork(
-          { sessionID: c.req.param('sessionID'), ...body },
+          { sessionID: c.req.param('threadID'), ...body },
           { signal: c.req.raw.signal }
         )
       )
     )
   })
 
-  app.post('/harness/v1/sessions/:sessionID/move', async (c) => {
+  app.post('/harness/v1/threads/:threadID/move', async (c) => {
     const body = await jsonBody<Omit<SessionMoveInput, 'sessionID'>>(c)
     await run(c, () =>
       client.client.session.move(
-        { sessionID: c.req.param('sessionID'), ...body },
+        { sessionID: c.req.param('threadID'), ...body },
         { signal: c.req.raw.signal }
       )
     )
     return c.body(null, 204)
   })
 
-  app.post('/harness/v1/sessions/:sessionID/view', async (c) => {
+  app.post('/harness/v1/threads/:threadID/view', async (c) => {
     const body = await jsonBody<Omit<SessionViewInput, 'sessionID'>>(c)
     await run(c, () =>
       client.client.session.view(
-        { sessionID: c.req.param('sessionID'), idle: body.idle },
+        { sessionID: c.req.param('threadID'), idle: body.idle },
         { signal: c.req.raw.signal }
       )
     )
     return c.body(null, 204)
   })
 
-  app.post('/harness/v1/sessions/:sessionID/prompt', async (c) => {
+  app.post('/harness/v1/threads/:threadID/prompt', async (c) => {
     const body = await jsonBody<Omit<SessionPromptInput, 'sessionID'>>(c)
     return c.json(
       await run(c, () =>
         client.client.session.prompt(
-          { sessionID: c.req.param('sessionID'), ...body },
+          { sessionID: c.req.param('threadID'), ...body },
           { signal: c.req.raw.signal }
         )
       )
     )
   })
 
-  app.post('/harness/v1/sessions/:sessionID/synthetic', async (c) => {
+  app.post('/harness/v1/threads/:threadID/synthetic', async (c) => {
     const body = await jsonBody<Omit<SessionSyntheticInput, 'sessionID'>>(c)
     return c.json(
       await run(c, () =>
         client.client.session.synthetic(
-          { sessionID: c.req.param('sessionID'), ...body },
+          { sessionID: c.req.param('threadID'), ...body },
           { signal: c.req.raw.signal }
         )
       )
     )
   })
 
-  app.post('/harness/v1/sessions/:sessionID/command', async (c) => {
+  app.post('/harness/v1/threads/:threadID/command', async (c) => {
     const body = await jsonBody<Omit<SessionCommandInput, 'sessionID'>>(c)
     await run(c, () =>
       client.client.session.command(
-        { sessionID: c.req.param('sessionID'), ...body },
+        { sessionID: c.req.param('threadID'), ...body },
         { signal: c.req.raw.signal }
       )
     )
     return c.body(null, 204)
   })
 
-  app.post('/harness/v1/sessions/:sessionID/interrupt', async (c) => {
+  app.post('/harness/v1/threads/:threadID/interrupt', async (c) => {
     const body = await jsonBody<Omit<SessionInterruptInput, 'sessionID'>>(c)
     return c.json(
       await run(c, () =>
         client.client.session.interrupt(
-          { sessionID: c.req.param('sessionID'), ...body },
+          { sessionID: c.req.param('threadID'), ...body },
           { signal: c.req.raw.signal }
         )
       )
     )
   })
 
-  app.post('/harness/v1/sessions/:sessionID/retract', async (c) => {
+  app.post('/harness/v1/threads/:threadID/retract', async (c) => {
     const body = await jsonBody<{ messageID: string; files?: boolean }>(c)
     return c.json(
       await run(c, () =>
-        retractMessage(client, { sessionID: c.req.param('sessionID'), ...body }, c.req.raw.signal)
+        retractMessage(client, { sessionID: c.req.param('threadID'), ...body }, c.req.raw.signal)
       )
     )
   })
 
-  app.delete('/harness/v1/sessions/:sessionID/retract', async (c) => {
+  app.delete('/harness/v1/threads/:threadID/retract', async (c) => {
     await run(c, () =>
       client.client.session.revert.clear(
-        { sessionID: c.req.param('sessionID') },
+        { sessionID: c.req.param('threadID') },
         { signal: c.req.raw.signal }
       )
     )
     return c.body(null, 204)
   })
 
-  app.post('/harness/v1/sessions/:sessionID/retract/commit', async (c) => {
+  app.post('/harness/v1/threads/:threadID/retract/commit', async (c) => {
     await run(c, () =>
       client.client.session.revert.commit(
-        { sessionID: c.req.param('sessionID') },
+        { sessionID: c.req.param('threadID') },
         { signal: c.req.raw.signal }
       )
     )
     return c.body(null, 204)
   })
 
-  app.post('/harness/v1/sessions/:sessionID/compact', async (c) => {
+  app.post('/harness/v1/threads/:threadID/compact', async (c) => {
     const body = await jsonBody<Omit<SessionCompactInput, 'sessionID'>>(c)
     return c.json(
       await run(c, () =>
         client.client.session.compact(
-          { sessionID: c.req.param('sessionID'), ...body },
+          { sessionID: c.req.param('threadID'), ...body },
           { signal: c.req.raw.signal }
         )
       )
     )
   })
 
-  app.post('/harness/v1/sessions/:sessionID/agent', async (c) => {
+  app.post('/harness/v1/threads/:threadID/agent', async (c) => {
     const body = await jsonBody<Omit<SessionSwitchAgentInput, 'sessionID'>>(c)
     await run(c, () =>
       client.client.session.switchAgent(
-        { sessionID: c.req.param('sessionID'), ...body },
+        { sessionID: c.req.param('threadID'), ...body },
         { signal: c.req.raw.signal }
       )
     )
     return c.body(null, 204)
   })
 
-  app.post('/harness/v1/sessions/:sessionID/model', async (c) => {
+  app.post('/harness/v1/threads/:threadID/model', async (c) => {
     const body = await jsonBody<Omit<SessionSwitchModelInput, 'sessionID'>>(c)
     await run(c, () =>
       client.client.session.switchModel(
-        { sessionID: c.req.param('sessionID'), ...body },
+        { sessionID: c.req.param('threadID'), ...body },
         { signal: c.req.raw.signal }
       )
     )
     return c.body(null, 204)
   })
 
-  app.get('/harness/v1/sessions/:sessionID/messages', async (c) => {
+  app.get('/harness/v1/threads/:threadID/messages', async (c) => {
     const input = messageListInput(c)
     return c.json(
       await run(c, () => client.client.message.list(input, { signal: c.req.raw.signal }))
     )
   })
-  app.get('/harness/v1/sessions/:sessionID/context', async (c) =>
+  app.get('/harness/v1/threads/:threadID/context', async (c) =>
     c.json(
       await run(c, () =>
         client.client.session.context(
-          { sessionID: c.req.param('sessionID') },
+          { sessionID: c.req.param('threadID') },
           { signal: c.req.raw.signal }
         )
       )
     )
   )
-  app.get('/harness/v1/sessions/:sessionID/forms', async (c) =>
+  app.get('/harness/v1/threads/:threadID/forms', async (c) =>
     c.json(
-      await run(c, () =>
-        client.client.session.form.list(
-          { sessionID: c.req.param('sessionID') },
+      await run(c, async () => {
+        const forms = await client.client.session.form.list(
+          { sessionID: c.req.param('threadID') },
           { signal: c.req.raw.signal }
         )
-      )
+        return forms.map(toHarnessThreadRecord)
+      })
     )
   )
-  app.post('/harness/v1/sessions/:sessionID/forms/:formID/reply', async (c) => {
+  app.post('/harness/v1/threads/:threadID/forms/:formID/reply', async (c) => {
     const body = await jsonBody<Omit<SessionFormReplyInput, 'sessionID' | 'formID'>>(c)
     await run(c, () =>
       client.client.session.form.reply(
         {
-          sessionID: c.req.param('sessionID'),
+          sessionID: c.req.param('threadID'),
           formID: c.req.param('formID'),
           ...body,
         },
@@ -434,12 +435,12 @@ export function createAdapterApp(context: AdapterContext): Hono {
     )
     return c.body(null, 204)
   })
-  app.delete('/harness/v1/sessions/:sessionID/forms/:formID', async (c) => {
+  app.delete('/harness/v1/threads/:threadID/forms/:formID', async (c) => {
     const body = await jsonBody<Omit<SessionFormCancelInput, 'sessionID' | 'formID'>>(c)
     await run(c, () =>
       client.client.session.form.cancel(
         {
-          sessionID: c.req.param('sessionID'),
+          sessionID: c.req.param('threadID'),
           formID: c.req.param('formID'),
           ...body,
         },
@@ -448,21 +449,21 @@ export function createAdapterApp(context: AdapterContext): Hono {
     )
     return c.body(null, 204)
   })
-  app.get('/harness/v1/sessions/:sessionID/inbox', async (c) =>
+  app.get('/harness/v1/threads/:threadID/inbox', async (c) =>
     c.json(
       await run(c, () =>
         client.client.session.inbox.list(
-          { sessionID: c.req.param('sessionID') },
+          { sessionID: c.req.param('threadID') },
           { signal: c.req.raw.signal }
         )
       )
     )
   )
-  app.delete('/harness/v1/sessions/:sessionID/inbox/:inboxID', async (c) => {
+  app.delete('/harness/v1/threads/:threadID/inbox/:inboxID', async (c) => {
     await run(c, () =>
       client.client.session.inbox.cancel(
         {
-          sessionID: c.req.param('sessionID'),
+          sessionID: c.req.param('threadID'),
           inboxID: c.req.param('inboxID'),
         },
         { signal: c.req.raw.signal }
@@ -473,17 +474,20 @@ export function createAdapterApp(context: AdapterContext): Hono {
 
   app.get('/harness/v1/permissions', async (c) =>
     c.json(
-      await run(c, () =>
-        client.client.permission.request.list(locationInput(c), { signal: c.req.raw.signal })
-      )
+      await run(c, async () => {
+        const output = await client.client.permission.request.list(locationInput(c), {
+          signal: c.req.raw.signal,
+        })
+        return { ...output, data: output.data.map(toHarnessThreadRecord) }
+      })
     )
   )
-  app.post('/harness/v1/sessions/:sessionID/permissions/:requestID/reply', async (c) => {
+  app.post('/harness/v1/threads/:threadID/permissions/:requestID/reply', async (c) => {
     const body = await jsonBody<Omit<PermissionReplyInput, 'sessionID' | 'requestID'>>(c)
     await run(c, () =>
       client.client.permission.reply(
         {
-          sessionID: c.req.param('sessionID'),
+          sessionID: c.req.param('threadID'),
           requestID: c.req.param('requestID'),
           ...body,
         },
@@ -741,8 +745,8 @@ function locationInput(c: Context): LocationInput | undefined {
 }
 
 /**
- * A new session may omit its model. Ask the harness for its default so the
- * session arrives with a concrete model instead of falling back to one later.
+ * A new thread may omit its model. Ask the harness for its default so the
+ * thread arrives with a concrete model instead of falling back to one later.
  * A missing default or a failed lookup leaves the request untouched.
  */
 async function withDefaultModel(
@@ -768,7 +772,7 @@ function fileType(value: string | undefined): 'file' | 'directory' | undefined {
   return value === 'file' || value === 'directory' ? value : undefined
 }
 
-function sessionListInput(c: Context): SessionListInput {
+function threadListInput(c: Context): SessionListInput {
   const order = c.req.query('order')
   return {
     ...(numberQuery(c, 'limit') !== undefined ? { limit: numberQuery(c, 'limit') } : {}),
@@ -787,7 +791,7 @@ function messageListInput(c: Context): MessageListInput {
   const order = c.req.query('order')
   const type = c.req.query('type') as MessageListInput['type'] | undefined
   return {
-    sessionID: c.req.param('sessionID') ?? '',
+    sessionID: c.req.param('threadID') ?? '',
     ...(numberQuery(c, 'limit') !== undefined ? { limit: numberQuery(c, 'limit') } : {}),
     ...(order === 'asc' || order === 'desc' ? { order } : {}),
     ...(c.req.query('cursor') ? { cursor: c.req.query('cursor') } : {}),
@@ -801,17 +805,25 @@ function worktreeListInput(projectID: string | undefined): WorktreeListInput {
   return (projectID ? { projectID } : {}) as WorktreeListInput
 }
 
-type HarnessSessionShape = {
+type HarnessThreadShape = {
   projectID?: string
-  location?: { directory: string; workspaceID?: string }
+  location?: { directory: string }
 }
 
-function toHarnessSession<T extends HarnessSessionShape>(session: T) {
-  const { projectID, location, ...rest } = session
+function toHarnessThread<T extends HarnessThreadShape>(thread: T) {
+  const { projectID, location, ...rest } = thread
   return {
     ...rest,
     ...(projectID ? { harnessProjectID: projectID } : {}),
     ...(location ? { location: { directory: location.directory } } : {}),
+  }
+}
+
+function toHarnessThreadRecord<T extends { sessionID?: string }>(value: T) {
+  const { sessionID, ...rest } = value
+  return {
+    ...rest,
+    ...(typeof sessionID === 'string' ? { threadID: sessionID } : {}),
   }
 }
 
@@ -820,20 +832,27 @@ function toHarnessLocation<T extends { directory: string; project: unknown }>(lo
 }
 
 type HarnessEventShape = {
-  location?: { directory: string; workspaceID?: string }
+  location?: { directory: string }
   data?: Record<string, unknown>
 }
 
 function toHarnessEvent<T extends HarnessEventShape>(event: T) {
   const next: Record<string, unknown> = { ...event }
+  if (typeof next.type === 'string' && next.type.startsWith('session.')) {
+    next.type = `thread.${next.type.slice('session.'.length)}`
+  }
   if (event.location) next.location = { directory: event.location.directory }
   const data = event.data
   if (data && typeof data === 'object') {
-    const { projectID, ...rest } = data as Record<string, unknown>
+    const { projectID, sessionID, form, ...rest } = data as Record<string, unknown>
     const location = rest.location as { directory?: string } | undefined
     next.data = {
       ...rest,
+      ...(typeof sessionID === 'string' ? { threadID: sessionID } : {}),
       ...(typeof projectID === 'string' ? { harnessProjectID: projectID } : {}),
+      ...(form && typeof form === 'object' && !Array.isArray(form)
+        ? { form: toHarnessThreadRecord(form as { sessionID?: string }) }
+        : {}),
       ...(location && typeof location.directory === 'string'
         ? { location: { directory: location.directory } }
         : {}),

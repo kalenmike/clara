@@ -53,7 +53,7 @@ function fakeHarness(): HarnessManager {
     spaces: fakeSpaces(),
     list: () => [connection],
     connection: () => connection,
-    overlaySessionList: (value: { data: unknown[]; cursor: unknown }) => value,
+    overlayThreadList: (value: { data: unknown[]; cursor: unknown }) => value,
     request: async (action: { path: string }): Promise<Response> => {
       if (action.path === '/harness/info' || action.path === '/api/info') {
         return json({ version: '9.9.9', pid: 42, urls: [], paths: { tmp: '/tmp' } })
@@ -69,9 +69,9 @@ function fakeHarness(): HarnessManager {
           },
         ])
       }
-      if (action.path === '/sessions' || action.path === '/api/session')
+      if (action.path === '/threads' || action.path === '/api/session')
         return json({ data: [], cursor: {} })
-      if (action.path === '/sessions/active' || action.path === '/api/session/active')
+      if (action.path === '/threads/active' || action.path === '/api/session/active')
         return json({})
       return json({ error: { code: 'not_found', message: 'not found' } }, 404)
     },
@@ -125,8 +125,8 @@ describe('hub API', () => {
       components: { schemas: Record<string, unknown> }
     }
     expect(document.paths['/v1/spaces']).toBeDefined()
-    expect(document.paths['/v1/sessions/{sessionID}/messages']).toBeDefined()
-    expect(document.components.schemas.ClaraSession).toBeDefined()
+    expect(document.paths['/v1/threads/{threadID}/messages']).toBeDefined()
+    expect(document.components.schemas.ClaraThread).toBeDefined()
     expect(document.components.schemas.ClaraSpace).toBeDefined()
     expect(document.components.schemas.ClaraProject).toBeDefined()
   })
@@ -165,7 +165,7 @@ describe('hub API', () => {
   it('accepts the trusted agent header from the WebSocket bridge', async () => {
     const api = createTestApi()
     const response = await api.fetch(
-      request('/v1/sessions?harnessID=harness-a', { headers: { 'x-clara-agent': '1' } })
+      request('/v1/threads?harnessID=harness-a', { headers: { 'x-clara-agent': '1' } })
     )
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ data: [], cursor: {} })
@@ -174,7 +174,7 @@ describe('hub API', () => {
   it('rejects writes from a read-only client', async () => {
     const api = createTestApi()
     const response = await api.fetch(
-      request('/v1/sessions', {
+      request('/v1/threads', {
         method: 'POST',
         headers: {
           authorization: 'Bearer secret',

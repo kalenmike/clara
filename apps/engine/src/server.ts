@@ -474,7 +474,7 @@ export function createEngineServer(options: EngineServerOptions): EngineServer {
             res,
             200,
             await backend.claimDelivery(rid, {
-              session_id: typeof input.session_id === 'string' ? input.session_id : null,
+              thread_id: typeof input.thread_id === 'string' ? input.thread_id : null,
               terminal: input.terminal === true,
               alert_ids: alertIDs,
             })

@@ -27,13 +27,13 @@ export {
 export type { PanelTunnelFetch, TunnelPanelTransportOptions } from './lib/panel-tunnel.ts'
 
 export {
-  clearPanelSessionToken,
-  getPanelSessionToken,
-  PANEL_SESSION_STORAGE_KEY,
-  rememberSessionToken,
-  setPanelSessionToken,
-} from './lib/panel-session.ts'
-export type { PanelSessionResponse, PanelSessionStorage } from './lib/panel-session.ts'
+  clearPanelLoginToken,
+  getPanelLoginToken,
+  PANEL_LOGIN_STORAGE_KEY,
+  rememberLoginToken,
+  setPanelLoginToken,
+} from './lib/panel-login.ts'
+export type { PanelLoginResponse, PanelLoginStorage } from './lib/panel-login.ts'
 
 export { DEFAULT_PANEL_CAPABILITIES, usePanelCapabilities } from './lib/capabilities-context.ts'
 export type { PanelCapabilities } from './lib/capabilities-context.ts'

@@ -8,14 +8,14 @@ import type {
 } from '@clara/adapter-runtime'
 import type { AdapterConfig } from './config.ts'
 import { AgentSdkGateway, type ClaudeTurn } from './sdk.ts'
-import { SessionService } from './sessions.ts'
-import { SessionStore } from './store.ts'
+import { ThreadService } from './threads.ts'
+import { ThreadStore } from './store.ts'
 import { claudeProjectsDirectory, findTranscript } from './transcript.ts'
 
 /**
  * Check the paired adapter against the Claude Code installation and the native
  * transcript store. The default run is read-only; `--write` creates a scratch
- * session, proves Claude wrote a native transcript, then removes it.
+ * thread, proves Claude wrote a native transcript, then removes it.
  */
 export async function verifyClaude(
   config: AdapterConfig,
@@ -101,7 +101,7 @@ export async function verifyClaude(
     checks.push({
       name: 'round-trip',
       status: 'skip',
-      detail: 'pass --write to create and remove a scratch session',
+      detail: 'pass --write to create and remove a scratch thread',
     })
   } else {
     await roundTrip(claude, directory, auth?.projectsDirectory, checks)
@@ -117,17 +117,17 @@ async function roundTrip(
   checks: AdapterVerifyCheck[]
 ): Promise<void> {
   const storeDirectory = mkdtempSync(join(tmpdir(), 'clara-claude-verify-'))
-  const sessions = new SessionService(
+  const threads = new ThreadService(
     claude,
-    new SessionStore(join(storeDirectory, 'catalog.json')),
+    new ThreadStore(join(storeDirectory, 'catalog.json')),
     'verify',
     () => {}
   )
-  let sessionID: string | undefined
+  let threadID: string | undefined
   let turn: ClaudeTurn | undefined
   try {
-    const created = await sessions.create({ location: { directory } })
-    sessionID = created.id
+    const created = await threads.create({ location: { directory } })
+    threadID = created.id
     let settled = false
     let finish: (error?: Error) => void = () => {}
     const timer = setTimeout(
@@ -160,22 +160,22 @@ async function roundTrip(
     } finally {
       clearTimeout(timer)
     }
-    const path = findTranscript(claudeProjectsDirectory(projectsDirectory), directory, sessionID)
+    const path = findTranscript(claudeProjectsDirectory(projectsDirectory), directory, threadID)
     checks.push({
       name: 'round-trip',
       status: path ? 'ok' : 'fail',
       detail: path
-        ? `created ${sessionID}; Claude wrote a native transcript`
-        : `created ${sessionID}; Claude wrote no transcript`,
+        ? `created ${threadID}; Claude wrote a native transcript`
+        : `created ${threadID}; Claude wrote no transcript`,
     })
   } catch (cause) {
     checks.push({ name: 'round-trip', status: 'fail', detail: messageOf(cause) })
   } finally {
     turn?.close()
-    if (sessionID) {
+    if (threadID) {
       try {
-        await sessions.remove(sessionID)
-        checks.push({ name: 'cleanup', status: 'ok', detail: `removed ${sessionID}` })
+        await threads.remove(threadID)
+        checks.push({ name: 'cleanup', status: 'ok', detail: `removed ${threadID}` })
       } catch (cause) {
         checks.push({ name: 'cleanup', status: 'fail', detail: messageOf(cause) })
       }

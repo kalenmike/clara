@@ -9,7 +9,7 @@
 import type { HarnessHost, HarnessInstallMethod, HostResourceMetrics } from './host.ts'
 import type { PanelInstallManifest, PanelInstallRegistry } from './registry.ts'
 
-export const PANEL_API_VERSION = 17
+export const PANEL_API_VERSION = 18
 
 export type PanelValueSource =
   'env' | 'file' | 'database' | 'default' | 'generated' | 'runtime' | 'none'
@@ -719,10 +719,10 @@ export type PanelTraffic = {
   spike: PanelTrafficSpike[]
 }
 
-/** One agent session observed on a paired harness. */
-export type PanelSessionState = 'running' | 'awaiting-input' | 'idle'
+/** One agent thread observed on a paired harness. */
+export type PanelThreadState = 'running' | 'awaiting-input' | 'idle'
 
-export type PanelSession = {
+export type PanelThread = {
   id: string
   harnessID: string
   harnessLabel: string
@@ -731,20 +731,20 @@ export type PanelSession = {
   agent?: string
   model?: string
   directory: string
-  /** The Clara space that resolved this session, when known. */
+  /** The Clara space that resolved this thread, when known. */
   spaceID?: string
-  /** The Clara project that resolved this session, when known. */
+  /** The Clara project that resolved this thread, when known. */
   projectID?: string
   parentID?: string
-  state: PanelSessionState
+  state: PanelThreadState
   archived: boolean
   snoozed: boolean
   createdAt: string
   updatedAt: string
 }
 
-/** One paired harness and whether its session lookup succeeded. */
-export type PanelSessionHarness = {
+/** One paired harness and whether its thread lookup succeeded. */
+export type PanelThreadHarness = {
   harnessID: string
   label: string
   kind: string
@@ -752,11 +752,11 @@ export type PanelSessionHarness = {
   ok: boolean
   code?: string
   message?: string
-  sessionCount: number
+  threadCount: number
   runningCount: number
 }
 
-export type PanelSessionsQuery = {
+export type PanelThreadsQuery = {
   harnessID?: string
   runningOnly?: boolean
   includeArchived?: boolean
@@ -765,11 +765,11 @@ export type PanelSessionsQuery = {
   limit?: number
 }
 
-export type PanelSessionsResponse = {
+export type PanelThreadsResponse = {
   generatedAt: string
-  sessions: PanelSession[]
-  harnesses: PanelSessionHarness[]
-  /** At least one harness returned more sessions than the per-harness cap. */
+  threads: PanelThread[]
+  harnesses: PanelThreadHarness[]
+  /** At least one harness returned more threads than the per-harness cap. */
   truncated: boolean
 }
 

@@ -3,9 +3,9 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type {
   ClaraJsonValue,
-  ClaraSessionMessage,
-  ClaraSessionMessageAssistant,
-  ClaraSessionMessageAssistantTool,
+  ClaraThreadMessage,
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessageAssistantTool,
   ClaraTokenUsage,
 } from '@clara/api-contract'
 import { emptyTokens } from './store.ts'
@@ -143,17 +143,17 @@ export function transcriptUsage(entries: TranscriptEntry[]): TranscriptUsage {
 /**
  * Map Claude's transcript entries to Clara messages. Tool results are folded
  * into the assistant tool part that requested them, and sidechain/subagent
- * content is skipped because Clara has no nested session model.
+ * content is skipped because Clara has no nested thread model.
  */
 export function mapTranscript(
   entries: TranscriptEntry[],
   fallbackStart: number,
   providerID: string
-): ClaraSessionMessage[] {
-  const messages: ClaraSessionMessage[] = []
+): ClaraThreadMessage[] {
+  const messages: ClaraThreadMessage[] = []
   const tools = new Map<
     string,
-    { message: ClaraSessionMessageAssistant; part: ClaraSessionMessageAssistantTool }
+    { message: ClaraThreadMessageAssistant; part: ClaraThreadMessageAssistantTool }
   >()
   let clock = fallbackStart
   let index = 0
@@ -165,7 +165,7 @@ export function mapTranscript(
   let lastAssistant:
     | {
         id: string
-        message: ClaraSessionMessageAssistant
+        message: ClaraThreadMessageAssistant
         pushed: boolean
       }
     | undefined
@@ -183,7 +183,7 @@ export function mapTranscript(
       const id = assistantMessageID(message, entry, index)
       const transcriptID = typeof entry.uuid === 'string' ? entry.uuid : undefined
 
-      let assistant: ClaraSessionMessageAssistant
+      let assistant: ClaraThreadMessageAssistant
       if (lastAssistant?.id === id) {
         assistant = lastAssistant.message
         assistant.time = { ...assistant.time, completed: time }
@@ -243,7 +243,7 @@ export function mapTranscript(
     const message = entry.message as RawMessage | undefined
     const content = message?.content
     const text: string[] = []
-    const files: NonNullable<Extract<ClaraSessionMessage, { type: 'user' }>['files']> = []
+    const files: NonNullable<Extract<ClaraThreadMessage, { type: 'user' }>['files']> = []
     let sawToolResult = false
 
     for (const block of blocksOf(content)) {
@@ -312,12 +312,12 @@ function assistantMessageID(message: RawMessage, entry: TranscriptEntry, index: 
 }
 
 function appendAssistantBlocks(
-  assistant: ClaraSessionMessageAssistant,
+  assistant: ClaraThreadMessageAssistant,
   content: unknown,
   time: number,
   tools: Map<
     string,
-    { message: ClaraSessionMessageAssistant; part: ClaraSessionMessageAssistantTool }
+    { message: ClaraThreadMessageAssistant; part: ClaraThreadMessageAssistantTool }
   >
 ): void {
   for (const block of blocksOf(content)) {
@@ -330,7 +330,7 @@ function appendAssistantBlocks(
         time: { created: time },
       })
     } else if (block.type === 'tool_use' && block.id && block.name) {
-      const part: ClaraSessionMessageAssistantTool = {
+      const part: ClaraThreadMessageAssistantTool = {
         type: 'tool',
         id: block.id,
         name: block.name,
@@ -346,7 +346,7 @@ function appendAssistantBlocks(
 
 function completeTool(
   owner:
-    { message: ClaraSessionMessageAssistant; part: ClaraSessionMessageAssistantTool } | undefined,
+    { message: ClaraThreadMessageAssistant; part: ClaraThreadMessageAssistantTool } | undefined,
   block: RawBlock,
   time: number
 ): void {

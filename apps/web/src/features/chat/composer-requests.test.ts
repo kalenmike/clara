@@ -12,7 +12,7 @@ import {
 function form(id: string): ClaraForm {
   return {
     id,
-    sessionID: 'session-1',
+    threadID: 'thread-1',
     title: `Question ${id}`,
     fields: [] as unknown as ClaraForm['fields'],
   }
@@ -47,7 +47,7 @@ describe('defaultComposerSelection', () => {
     })
   })
 
-  it('selects nothing when the session is idle', () => {
+  it('selects nothing when the thread is idle', () => {
     expect(defaultComposerSelection([])).toBe('none')
   })
 })

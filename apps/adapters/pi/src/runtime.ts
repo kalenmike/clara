@@ -9,11 +9,11 @@ import type {
   ClaraJsonValue,
   ClaraModelRef,
   ClaraPermissionRequest,
-  ClaraSession,
-  ClaraSessionInboxCompaction,
-  ClaraSessionInboxInfo,
-  ClaraSessionInboxSynthetic,
-  ClaraSessionInboxUser,
+  ClaraThread,
+  ClaraThreadInboxCompaction,
+  ClaraThreadInboxInfo,
+  ClaraThreadInboxSynthetic,
+  ClaraThreadInboxUser,
   ClaraTokenUsage,
 } from '@clara/api-contract'
 import { AdapterError } from '@clara/adapter-runtime'
@@ -25,7 +25,7 @@ import type { PiRpcRecord, PiUiRequest } from './pi/client.ts'
 import { PiProcessManager, type PiSessionHandle } from './pi/manager.ts'
 import type { PromptIdentity } from './pi/transcript.ts'
 import { finishOf, toolContentOf } from './pi/transcript.ts'
-import type { SessionService } from './sessions.ts'
+import type { ThreadService } from './threads.ts'
 
 const PROMPT_TIMEOUT_MS = 60_000
 const COMMAND_TIMEOUT_MS = 30_000
@@ -68,7 +68,7 @@ export type CompactInput = {
 }
 
 type QueuedInbox = {
-  item: ClaraSessionInboxInfo
+  item: ClaraThreadInboxInfo
   identity: PromptIdentity
   text: string
   images: PiImage[]
@@ -78,7 +78,7 @@ type QueuedInbox = {
 type PiImage = { type: 'image'; data: string; mimeType: string }
 
 type ActiveTurn = {
-  sessionID: string
+  threadID: string
   handle: PiSessionHandle
   directory: string
   busy: boolean
@@ -101,7 +101,7 @@ type ActiveTurn = {
 
 type PendingPermission = {
   request: ClaraPermissionRequest
-  sessionID: string
+  threadID: string
   directory: string
   requestID: string
   timer: NodeJS.Timeout
@@ -109,7 +109,7 @@ type PendingPermission = {
 
 type PendingForm = {
   form: ClaraForm
-  sessionID: string
+  threadID: string
   directory: string
   requestID: string
   timer: NodeJS.Timeout
@@ -121,7 +121,7 @@ type PendingForm = {
  */
 export class PiRuntime {
   private readonly config: PiConfig
-  private readonly sessions: SessionService
+  private readonly threads: ThreadService
   private readonly bus: EventBus
   private readonly manager: PiProcessManager
   private readonly turns = new Map<string, ActiveTurn>()
@@ -129,9 +129,9 @@ export class PiRuntime {
   private readonly pendingForms = new Map<string, PendingForm>()
   private closed = false
 
-  constructor(config: PiConfig, binary: string, sessions: SessionService, bus: EventBus) {
+  constructor(config: PiConfig, binary: string, threads: ThreadService, bus: EventBus) {
     this.config = config
-    this.sessions = sessions
+    this.threads = threads
     this.bus = bus
     this.manager = new PiProcessManager({
       config,
@@ -140,9 +140,9 @@ export class PiRuntime {
       onUiRequest: (handle, request) => this.onUiRequest(handle, request),
       onExit: (handle) => this.onExit(handle),
     })
-    sessions.closeSession = (sessionID) => this.manager.dispose(sessionID)
-    sessions.renameSession = async (sessionID, title) => {
-      const handle = this.manager.get(sessionID)
+    threads.closeNativeSession = (threadID) => this.manager.dispose(threadID)
+    threads.renameNativeSession = async (threadID, title) => {
+      const handle = this.manager.get(threadID)
       if (!handle) return false
       await handle.client.request({ type: 'set_session_name', name: title }, COMMAND_TIMEOUT_MS)
       this.manager.markBusy(handle, handle.busy)
@@ -150,10 +150,10 @@ export class PiRuntime {
     }
   }
 
-  async prompt(sessionID: string, input: PromptInput): Promise<ClaraSessionInboxUser> {
-    const item: ClaraSessionInboxUser = {
+  async prompt(threadID: string, input: PromptInput): Promise<ClaraThreadInboxUser> {
+    const item: ClaraThreadInboxUser = {
       id: randomUUID(),
-      sessionID,
+      threadID,
       type: 'user',
       delivery: input.delivery ?? 'steer',
       payload: {
@@ -163,14 +163,14 @@ export class PiRuntime {
       time: { created: Date.now() },
     }
     const identity: PromptIdentity = { id: item.id, kind: 'user' }
-    await this.submit(sessionID, input.text, input.files, identity, item, 'prompt')
+    await this.submit(threadID, input.text, input.files, identity, item, 'prompt')
     return item
   }
 
-  async synthetic(sessionID: string, input: SyntheticInput): Promise<ClaraSessionInboxSynthetic> {
-    const item: ClaraSessionInboxSynthetic = {
+  async synthetic(threadID: string, input: SyntheticInput): Promise<ClaraThreadInboxSynthetic> {
+    const item: ClaraThreadInboxSynthetic = {
       id: randomUUID(),
-      sessionID,
+      threadID,
       type: 'synthetic',
       delivery: input.delivery ?? 'steer',
       payload: {
@@ -185,7 +185,7 @@ export class PiRuntime {
       ...(input.description ? { description: input.description } : {}),
     }
     await this.submit(
-      sessionID,
+      threadID,
       input.text,
       undefined,
       identity,
@@ -196,11 +196,11 @@ export class PiRuntime {
     return item
   }
 
-  async command(sessionID: string, input: CommandInput): Promise<void> {
+  async command(threadID: string, input: CommandInput): Promise<void> {
     const text = `/${input.name}${input.text?.trim() ? ` ${input.text}` : ''}`
-    const item: ClaraSessionInboxUser = {
+    const item: ClaraThreadInboxUser = {
       id: randomUUID(),
-      sessionID,
+      threadID,
       type: 'user',
       delivery: input.delivery ?? 'steer',
       payload: {
@@ -210,7 +210,7 @@ export class PiRuntime {
       time: { created: Date.now() },
     }
     await this.submit(
-      sessionID,
+      threadID,
       text,
       input.files,
       { id: item.id, kind: 'user' },
@@ -221,16 +221,16 @@ export class PiRuntime {
     )
   }
 
-  async compact(sessionID: string, input: CompactInput): Promise<ClaraSessionInboxCompaction> {
-    const item: ClaraSessionInboxCompaction = {
+  async compact(threadID: string, input: CompactInput): Promise<ClaraThreadInboxCompaction> {
+    const item: ClaraThreadInboxCompaction = {
       id: randomUUID(),
-      sessionID,
+      threadID,
       type: 'compaction',
       delivery: input.delivery ?? 'queue',
       payload: {},
       time: { created: Date.now() },
     }
-    const active = this.turns.get(sessionID)
+    const active = this.turns.get(threadID)
     if (active && active.busy) {
       active.queue.push({
         item,
@@ -239,27 +239,27 @@ export class PiRuntime {
         images: [],
         action: 'compact',
       })
-      this.emit('session.inbox.enqueued', { sessionID, inboxID: item.id, item })
+      this.emit('thread.inbox.enqueued', { threadID, inboxID: item.id, item })
       return item
     }
-    this.emit('session.inbox.delivered', { sessionID, inboxID: item.id, item })
-    void this.compactNow(sessionID, input.customInstructions)
+    this.emit('thread.inbox.delivered', { threadID, inboxID: item.id, item })
+    void this.compactNow(threadID, input.customInstructions)
     return item
   }
 
-  async interrupt(sessionID: string): Promise<{ interrupted: boolean }> {
-    const active = this.turns.get(sessionID)
+  async interrupt(threadID: string): Promise<{ interrupted: boolean }> {
+    const active = this.turns.get(threadID)
     if (!active || !active.busy) return { interrupted: false }
     active.interrupted = true
-    this.cancelUiRequests(sessionID, 'The user interrupted the run')
+    this.cancelUiRequests(threadID, 'The user interrupted the run')
     void active.handle.client.request({ type: 'abort' }, 60_000).catch(() => {
       // agent_settled or an exit still completes the turn.
     })
     return { interrupted: true }
   }
 
-  async setModel(sessionID: string, model: ClaraModelRef): Promise<void> {
-    const target = await this.sessions.target(sessionID)
+  async setModel(threadID: string, model: ClaraModelRef): Promise<void> {
+    const target = await this.threads.target(threadID)
     const handle = await this.manager.open(target)
     const previous = handle.state.model
       ? { id: handle.state.model.id, providerID: handle.state.model.provider }
@@ -278,40 +278,40 @@ export class PiRuntime {
     }
     handle.state.model = { ...state, name: state.name ?? state.id }
     this.manager.markBusy(handle, handle.busy)
-    this.emit('session.model.selected', {
-      sessionID,
+    this.emit('thread.model.selected', {
+      threadID,
       model: { id: state.id, providerID: state.provider },
       ...(previous ? { previous } : {}),
     })
-    this.sessions.invalidateProjects()
+    this.threads.invalidateProjects()
   }
 
-  async setAgent(sessionID: string, agent: string): Promise<void> {
+  async setAgent(threadID: string, agent: string): Promise<void> {
     if (agent !== 'pi') {
       throw new AdapterError(400, 'invalid_request', 'Pi runs a single built-in agent')
     }
-    this.emit('session.agent.selected', { sessionID, agent: 'pi' })
+    this.emit('thread.agent.selected', { threadID, agent: 'pi' })
   }
 
-  activeSessions(): Record<string, { type: 'running' }> {
+  activeThreads(): Record<string, { type: 'running' }> {
     const result: Record<string, { type: 'running' }> = {}
-    for (const [sessionID, active] of this.turns) {
-      if (active.busy) result[sessionID] = { type: 'running' }
+    for (const [threadID, active] of this.turns) {
+      if (active.busy) result[threadID] = { type: 'running' }
     }
     return result
   }
 
-  inbox(sessionID: string): ClaraSessionInboxInfo[] {
-    return this.turns.get(sessionID)?.queue.map((entry) => entry.item) ?? []
+  inbox(threadID: string): ClaraThreadInboxInfo[] {
+    return this.turns.get(threadID)?.queue.map((entry) => entry.item) ?? []
   }
 
-  async cancelInbox(sessionID: string, inboxID: string): Promise<void> {
-    const active = this.turns.get(sessionID)
+  async cancelInbox(threadID: string, inboxID: string): Promise<void> {
+    const active = this.turns.get(threadID)
     if (!active) return
     const index = active.queue.findIndex((entry) => entry.item.id === inboxID)
     if (index < 0) return
     const [removed] = active.queue.splice(index, 1)
-    this.emit('session.inbox.cancelled', { sessionID, inboxID })
+    this.emit('thread.inbox.cancelled', { threadID, inboxID })
     if (active.busy) {
       try {
         await active.handle.client.request({ type: 'clear_queue' }, COMMAND_TIMEOUT_MS)
@@ -347,73 +347,73 @@ export class PiRuntime {
   }
 
   async replyPermission(
-    sessionID: string,
+    threadID: string,
     requestID: string,
     decision: 'once' | 'always' | 'reject',
     message?: string
   ): Promise<void> {
     const pending = this.pendingPermissions.get(requestID)
-    if (!pending || pending.sessionID !== sessionID) {
+    if (!pending || pending.threadID !== threadID) {
       throw new AdapterError(404, 'PermissionNotFoundError', 'That permission request is gone')
     }
     this.pendingPermissions.delete(requestID)
     clearTimeout(pending.timer)
-    this.emit('permission.replied', { sessionID, requestID, reply: decision })
+    this.emit('permission.replied', { threadID, requestID, reply: decision })
     if (decision === 'reject') {
-      this.handleFor(sessionID)?.client.respond({
+      this.handleFor(threadID)?.client.respond({
         id: pending.requestID,
         confirmed: false,
       })
       if (message) console.error(`[pi] extension confirmation rejected: ${message}`)
       return
     }
-    this.handleFor(sessionID)?.client.respond({ id: pending.requestID, confirmed: true })
+    this.handleFor(threadID)?.client.respond({ id: pending.requestID, confirmed: true })
   }
 
-  forms(sessionID: string): ClaraForm[] {
+  forms(threadID: string): ClaraForm[] {
     return [...this.pendingForms.values()]
-      .filter((pending) => pending.sessionID === sessionID)
+      .filter((pending) => pending.threadID === threadID)
       .map((pending) => pending.form)
   }
 
   async replyForm(
-    sessionID: string,
+    threadID: string,
     formID: string,
     answer: Record<string, ClaraFormValue>
   ): Promise<void> {
     const pending = this.pendingForms.get(formID)
-    if (!pending || pending.sessionID !== sessionID) {
+    if (!pending || pending.threadID !== threadID) {
       throw new AdapterError(404, 'FormNotFoundError', 'That question is no longer waiting')
     }
     this.pendingForms.delete(formID)
     clearTimeout(pending.timer)
-    this.emit('form.replied', { id: formID, sessionID, answer })
+    this.emit('form.replied', { id: formID, threadID, answer })
     const value = answer.value
-    this.handleFor(sessionID)?.client.respond({
+    this.handleFor(threadID)?.client.respond({
       id: pending.requestID,
       value: Array.isArray(value) ? value.join(', ') : String(value ?? ''),
     })
   }
 
-  async cancelForm(sessionID: string, formID: string): Promise<void> {
+  async cancelForm(threadID: string, formID: string): Promise<void> {
     const pending = this.pendingForms.get(formID)
-    if (!pending || pending.sessionID !== sessionID) {
+    if (!pending || pending.threadID !== threadID) {
       throw new AdapterError(404, 'FormNotFoundError', 'That question is no longer waiting')
     }
     this.pendingForms.delete(formID)
     clearTimeout(pending.timer)
-    this.emit('form.cancelled', { id: formID, sessionID })
-    this.handleFor(sessionID)?.client.respond({ id: pending.requestID, cancelled: true })
+    this.emit('form.cancelled', { id: formID, threadID })
+    this.handleFor(threadID)?.client.respond({ id: pending.requestID, cancelled: true })
   }
 
-  async fork(sessionID: string, before?: string): Promise<ClaraSession> {
-    if (this.manager.get(sessionID)?.busy) {
-      throw new AdapterError(409, 'session_busy', 'Interrupt the run before forking this session')
+  async fork(threadID: string, before?: string): Promise<ClaraThread> {
+    if (this.manager.get(threadID)?.busy) {
+      throw new AdapterError(409, 'thread_busy', 'Interrupt the run before forking this thread')
     }
-    const parent = await this.sessions.read(sessionID)
+    const parent = await this.threads.read(threadID)
     const branch = activeBranch(parent.session.entries)
     const boundary = before
-      ? boundaryIndex(branch, before, this.sessions.identities(sessionID))
+      ? boundaryIndex(branch, before, this.threads.identities(threadID))
       : branch.length
     if (boundary <= 0) {
       throw new AdapterError(400, 'invalid_request', 'There is no message to fork before')
@@ -446,27 +446,27 @@ export class PiRuntime {
     const path = join(directory, `${time.toISOString().replace(/[:.]/g, '-')}_${newID}.jsonl`)
     mkdirSync(directory, { recursive: true, mode: 0o700 })
     writeFileSync(path, `${lines.join('\n')}\n`, { mode: 0o600 })
-    this.sessions.invalidateProjects()
-    this.emit('session.forked', {
-      sessionID: newID,
-      parentID: sessionID,
+    this.threads.invalidateProjects()
+    this.emit('thread.forked', {
+      threadID: newID,
+      parentID: threadID,
       boundary: { type: 'before', messageID: before ?? '' },
     })
-    return this.sessions.fromPath(path)
+    return this.threads.fromPath(path)
   }
 
   async close(): Promise<void> {
     this.closed = true
     for (const pending of this.pendingPermissions.values()) {
       clearTimeout(pending.timer)
-      this.handleFor(pending.sessionID)?.client.respond({
+      this.handleFor(pending.threadID)?.client.respond({
         id: pending.requestID,
         cancelled: true,
       })
     }
     for (const pending of this.pendingForms.values()) {
       clearTimeout(pending.timer)
-      this.handleFor(pending.sessionID)?.client.respond({
+      this.handleFor(pending.threadID)?.client.respond({
         id: pending.requestID,
         cancelled: true,
       })
@@ -478,16 +478,16 @@ export class PiRuntime {
   }
 
   private async submit(
-    sessionID: string,
+    threadID: string,
     text: string,
     files: unknown[] | undefined,
     identity: PromptIdentity,
-    item: ClaraSessionInboxInfo,
+    item: ClaraThreadInboxInfo,
     action: 'prompt' | 'compact',
     delivery: 'steer' | 'queue' = 'steer',
     announce = true
   ): Promise<void> {
-    const active = this.turns.get(sessionID)
+    const active = this.turns.get(threadID)
     if (active?.busy) {
       const request = delivery === 'queue' ? 'follow_up' : 'steer'
       const { message, images } = composePrompt(text, files)
@@ -499,9 +499,9 @@ export class PiRuntime {
         active.pending.push(identity)
         if (delivery === 'queue' && announce) {
           active.queue.push({ item, identity, text: message, images, action })
-          this.emit('session.inbox.enqueued', { sessionID, inboxID: item.id, item })
+          this.emit('thread.inbox.enqueued', { threadID, inboxID: item.id, item })
         } else if (announce) {
-          this.emit('session.inbox.delivered', { sessionID, inboxID: item.id, item })
+          this.emit('thread.inbox.delivered', { threadID, inboxID: item.id, item })
         }
         return
       } catch {
@@ -509,20 +509,20 @@ export class PiRuntime {
       }
     }
 
-    const target = await this.sessions.target(sessionID)
+    const target = await this.threads.target(threadID)
     const handle = await this.manager.open(target)
     const turn = this.startTurn(handle, identity)
     if (action === 'compact') {
-      if (announce) this.emit('session.inbox.delivered', { sessionID, inboxID: item.id, item })
-      void this.compactNow(sessionID, undefined)
+      if (announce) this.emit('thread.inbox.delivered', { threadID, inboxID: item.id, item })
+      void this.compactNow(threadID, undefined)
       return
     }
     const { message, images } = composePrompt(text, files)
-    this.emit('session.execution.started', { sessionID })
-    this.emit('session.status', { sessionID, status: { type: 'busy' } })
+    this.emit('thread.execution.started', { threadID })
+    this.emit('thread.status', { threadID, status: { type: 'busy' } })
     if (identity.kind === 'synthetic') {
-      this.emit('session.synthetic', {
-        sessionID,
+      this.emit('thread.synthetic', {
+        threadID,
         text,
         ...(identity.description ? { description: identity.description } : {}),
       })
@@ -532,7 +532,7 @@ export class PiRuntime {
 
   private startTurn(handle: PiSessionHandle, identity: PromptIdentity): ActiveTurn {
     const turn: ActiveTurn = {
-      sessionID: handle.sessionID,
+      threadID: handle.sessionID,
       handle,
       directory: handle.cwd,
       busy: true,
@@ -558,7 +558,7 @@ export class PiRuntime {
     turn: ActiveTurn,
     message: string,
     images: PiImage[],
-    item?: ClaraSessionInboxInfo
+    item?: ClaraThreadInboxInfo
   ): Promise<void> {
     const command = {
       type: 'prompt',
@@ -589,8 +589,8 @@ export class PiRuntime {
         }, 750)
         timer.unref?.()
       } else if (item) {
-        this.emit('session.inbox.delivered', {
-          sessionID: turn.sessionID,
+        this.emit('thread.inbox.delivered', {
+          threadID: turn.threadID,
           inboxID: item.id,
           item,
         })
@@ -600,18 +600,18 @@ export class PiRuntime {
     }
   }
 
-  private async compactNow(sessionID: string, customInstructions?: string): Promise<void> {
+  private async compactNow(threadID: string, customInstructions?: string): Promise<void> {
     if (this.closed) return
-    const target = await this.sessions.target(sessionID)
+    const target = await this.threads.target(threadID)
     const handle = await this.manager.open(target)
     const turn =
-      this.turns.get(sessionID) ?? this.startTurn(handle, { id: randomUUID(), kind: 'user' })
+      this.turns.get(threadID) ?? this.startTurn(handle, { id: randomUUID(), kind: 'user' })
     turn.busy = true
     turn.compactionCommand = true
     this.manager.markBusy(handle, true)
-    this.emit('session.execution.started', { sessionID })
-    this.emit('session.status', { sessionID, status: { type: 'busy' } })
-    this.emit('session.compaction.started', { sessionID, reason: 'manual' })
+    this.emit('thread.execution.started', { threadID })
+    this.emit('thread.status', { threadID, status: { type: 'busy' } })
+    this.emit('thread.compaction.started', { threadID, reason: 'manual' })
     try {
       const result = await handle.client.request<{
         summary?: string
@@ -623,8 +623,8 @@ export class PiRuntime {
         },
         5 * 60_000
       )
-      this.emit('session.compaction.ended', {
-        sessionID,
+      this.emit('thread.compaction.ended', {
+        threadID,
         reason: 'manual',
         text: result?.summary ?? 'Context compacted',
         cost: usageCost(result?.usage),
@@ -632,8 +632,8 @@ export class PiRuntime {
       })
       this.settle(turn, false)
     } catch (cause) {
-      this.emit('session.compaction.failed', {
-        sessionID,
+      this.emit('thread.compaction.failed', {
+        threadID,
         reason: 'manual',
         error: {
           type: 'pi_error',
@@ -644,23 +644,23 @@ export class PiRuntime {
     }
   }
 
-  private handleFor(sessionID: string): PiSessionHandle | undefined {
-    return this.manager.get(sessionID) ?? this.turns.get(sessionID)?.handle
+  private handleFor(threadID: string): PiSessionHandle | undefined {
+    return this.manager.get(threadID) ?? this.turns.get(threadID)?.handle
   }
 
   private onEvent(handle: PiSessionHandle, event: PiRpcRecord): void {
     let turn = this.turns.get(handle.sessionID)
     if (!turn && event.type === 'agent_start') {
       turn = this.startTurn(handle, { id: `pi-auto-${Date.now()}`, kind: 'user' })
-      this.emit('session.execution.started', { sessionID: turn.sessionID })
-      this.emit('session.status', { sessionID: turn.sessionID, status: { type: 'busy' } })
+      this.emit('thread.execution.started', { threadID: turn.threadID })
+      this.emit('thread.status', { threadID: turn.threadID, status: { type: 'busy' } })
     }
     if (!turn) return
     switch (event.type) {
       case 'agent_start':
         turn.busy = true
         turn.sawStart = true
-        this.emit('session.status', { sessionID: turn.sessionID, status: { type: 'busy' } })
+        this.emit('thread.status', { threadID: turn.threadID, status: { type: 'busy' } })
         return
       case 'message_start':
         this.onMessageStart(turn, event)
@@ -682,8 +682,8 @@ export class PiRuntime {
         return
       case 'compaction_start':
         if (turn.compactionCommand) return
-        this.emit('session.compaction.started', {
-          sessionID: turn.sessionID,
+        this.emit('thread.compaction.started', {
+          threadID: turn.threadID,
           reason: event.reason === 'manual' ? 'manual' : 'auto',
         })
         return
@@ -695,15 +695,15 @@ export class PiRuntime {
         this.onRetryStart(turn, event)
         return
       case 'auto_retry_end':
-        this.emit('session.status', { sessionID: turn.sessionID, status: { type: 'busy' } })
+        this.emit('thread.status', { threadID: turn.threadID, status: { type: 'busy' } })
         return
       case 'agent_settled':
         this.settle(turn, event.aborted === true)
         return
       case 'session_info_changed':
         if (typeof event.name === 'string' && event.name.trim()) {
-          this.emit('session.renamed', { sessionID: turn.sessionID, title: event.name })
-          this.sessions.invalidateProjects()
+          this.emit('thread.renamed', { threadID: turn.threadID, title: event.name })
+          this.threads.invalidateProjects()
         }
         return
       case 'extension_error':
@@ -723,13 +723,13 @@ export class PiRuntime {
       const timestamp = typeof message.timestamp === 'number' ? message.timestamp : undefined
       const identity = turn.pending.shift()
       if (identity && timestamp !== undefined) {
-        this.sessions.rememberPrompt(turn.sessionID, identity, timestamp)
+        this.threads.rememberPrompt(turn.threadID, identity, timestamp)
         const queued = turn.queue.findIndex((entry) => entry.identity.id === identity.id)
         if (queued >= 0) {
           const [entry] = turn.queue.splice(queued, 1)
           if (entry) {
-            this.emit('session.inbox.delivered', {
-              sessionID: turn.sessionID,
+            this.emit('thread.inbox.delivered', {
+              threadID: turn.threadID,
               inboxID: entry.item.id,
               item: entry.item,
             })
@@ -751,16 +751,16 @@ export class PiRuntime {
     const ordinal = this.ordinalFor(turn, index)
     switch (update.type) {
       case 'text_start':
-        this.emit('session.text.started', {
-          sessionID: turn.sessionID,
+        this.emit('thread.text.started', {
+          threadID: turn.threadID,
           assistantMessageID: turn.assistantMessageID,
           ordinal,
         })
         return
       case 'text_delta':
         if (typeof update.delta !== 'string') return
-        this.emit('session.text.delta', {
-          sessionID: turn.sessionID,
+        this.emit('thread.text.delta', {
+          threadID: turn.threadID,
           assistantMessageID: turn.assistantMessageID,
           ordinal,
           delta: update.delta,
@@ -768,24 +768,24 @@ export class PiRuntime {
         return
       case 'text_end':
         turn.completed.add(partKey(turn.assistantMessageID, index, 'text'))
-        this.emit('session.text.ended', {
-          sessionID: turn.sessionID,
+        this.emit('thread.text.ended', {
+          threadID: turn.threadID,
           assistantMessageID: turn.assistantMessageID,
           ordinal,
           text: typeof update.content === 'string' ? update.content : '',
         })
         return
       case 'thinking_start':
-        this.emit('session.reasoning.started', {
-          sessionID: turn.sessionID,
+        this.emit('thread.reasoning.started', {
+          threadID: turn.threadID,
           assistantMessageID: turn.assistantMessageID,
           ordinal,
         })
         return
       case 'thinking_delta':
         if (typeof update.delta !== 'string') return
-        this.emit('session.reasoning.delta', {
-          sessionID: turn.sessionID,
+        this.emit('thread.reasoning.delta', {
+          threadID: turn.threadID,
           assistantMessageID: turn.assistantMessageID,
           ordinal,
           delta: update.delta,
@@ -793,8 +793,8 @@ export class PiRuntime {
         return
       case 'thinking_end':
         turn.completed.add(partKey(turn.assistantMessageID, index, 'thinking'))
-        this.emit('session.reasoning.ended', {
-          sessionID: turn.sessionID,
+        this.emit('thread.reasoning.ended', {
+          threadID: turn.threadID,
           assistantMessageID: turn.assistantMessageID,
           ordinal,
           text: typeof update.content === 'string' ? update.content : '',
@@ -806,8 +806,8 @@ export class PiRuntime {
         if (!id) return
         turn.tools.add(id)
         turn.toolByIndex.set(index, id)
-        this.emit('session.tool.input.started', {
-          sessionID: turn.sessionID,
+        this.emit('thread.tool.input.started', {
+          threadID: turn.threadID,
           assistantMessageID: turn.assistantMessageID,
           id,
           name,
@@ -817,8 +817,8 @@ export class PiRuntime {
       case 'toolcall_delta': {
         const id = turn.toolByIndex.get(index)
         if (!id || typeof update.delta !== 'string') return
-        this.emit('session.tool.input.delta', {
-          sessionID: turn.sessionID,
+        this.emit('thread.tool.input.delta', {
+          threadID: turn.threadID,
           assistantMessageID: turn.assistantMessageID,
           id,
           delta: update.delta,
@@ -829,8 +829,8 @@ export class PiRuntime {
         const tool = isRecord(update.toolCall) ? update.toolCall : undefined
         const id = typeof tool?.id === 'string' ? tool.id : turn.toolByIndex.get(index)
         if (!id) return
-        this.emit('session.tool.input.ended', {
-          sessionID: turn.sessionID,
+        this.emit('thread.tool.input.ended', {
+          threadID: turn.threadID,
           assistantMessageID: turn.assistantMessageID,
           id,
           text: JSON.stringify(isRecord(tool?.arguments) ? tool.arguments : {}),
@@ -855,8 +855,8 @@ export class PiRuntime {
       if (block.type === 'text' && typeof block.text === 'string') {
         if (turn.completed.has(partKey(assistantMessageID, index, 'text'))) return
         turn.completed.add(partKey(assistantMessageID, index, 'text'))
-        this.emit('session.text.ended', {
-          sessionID: turn.sessionID,
+        this.emit('thread.text.ended', {
+          threadID: turn.threadID,
           assistantMessageID,
           ordinal,
           text: block.text,
@@ -866,8 +866,8 @@ export class PiRuntime {
       if (block.type === 'thinking' && typeof block.thinking === 'string') {
         if (turn.completed.has(partKey(assistantMessageID, index, 'thinking'))) return
         turn.completed.add(partKey(assistantMessageID, index, 'thinking'))
-        this.emit('session.reasoning.ended', {
-          sessionID: turn.sessionID,
+        this.emit('thread.reasoning.ended', {
+          threadID: turn.threadID,
           assistantMessageID,
           ordinal,
           text: block.thinking,
@@ -877,14 +877,14 @@ export class PiRuntime {
       if (block.type === 'toolCall' && typeof block.id === 'string') {
         if (turn.tools.has(block.id)) return
         turn.tools.add(block.id)
-        this.emit('session.tool.input.started', {
-          sessionID: turn.sessionID,
+        this.emit('thread.tool.input.started', {
+          threadID: turn.threadID,
           assistantMessageID,
           id: block.id,
           name: typeof block.name === 'string' ? block.name : 'tool',
         })
-        this.emit('session.tool.input.ended', {
-          sessionID: turn.sessionID,
+        this.emit('thread.tool.input.ended', {
+          threadID: turn.threadID,
           assistantMessageID,
           id: block.id,
           text: JSON.stringify(isRecord(block.arguments) ? block.arguments : {}),
@@ -895,8 +895,8 @@ export class PiRuntime {
     const finish = finishOf(typeof message.stopReason === 'string' ? message.stopReason : undefined)
     if (!turn.endedSteps.has(assistantMessageID)) {
       turn.endedSteps.add(assistantMessageID)
-      this.emit('session.step.ended', {
-        sessionID: turn.sessionID,
+      this.emit('thread.step.ended', {
+        threadID: turn.threadID,
         assistantMessageID,
         finish,
         ...(typeof message.stopReason === 'string' ? { rawFinish: message.stopReason } : {}),
@@ -915,8 +915,8 @@ export class PiRuntime {
     const assistantMessageID = turn.assistantMessageID ?? this.ensureToolStep(turn)
     const input = isRecord(event.args) ? event.args : {}
     turn.tools.add(id)
-    this.emit('session.tool.called', {
-      sessionID: turn.sessionID,
+    this.emit('thread.tool.called', {
+      threadID: turn.threadID,
       assistantMessageID,
       id,
       input: input as Record<string, ClaraJsonValue>,
@@ -929,8 +929,8 @@ export class PiRuntime {
     if (!id || !turn.assistantMessageID) return
     const output = toolOutput(event.partialResult)
     if (!output) return
-    this.emit('session.tool.progress', {
-      sessionID: turn.sessionID,
+    this.emit('thread.tool.progress', {
+      threadID: turn.threadID,
       assistantMessageID: turn.assistantMessageID,
       id,
       metadata: { output },
@@ -944,8 +944,8 @@ export class PiRuntime {
     const result = isRecord(event.result) ? event.result : undefined
     const content = toolContentOf(result?.content as PiMessage['content'])
     if (event.isError === true) {
-      this.emit('session.tool.failed', {
-        sessionID: turn.sessionID,
+      this.emit('thread.tool.failed', {
+        threadID: turn.threadID,
         assistantMessageID,
         id,
         error: {
@@ -957,8 +957,8 @@ export class PiRuntime {
       })
       return
     }
-    this.emit('session.tool.success', {
-      sessionID: turn.sessionID,
+    this.emit('thread.tool.success', {
+      threadID: turn.threadID,
       assistantMessageID,
       id,
       content,
@@ -970,8 +970,8 @@ export class PiRuntime {
     const result = isRecord(event.result) ? event.result : undefined
     const reason = event.reason === 'manual' ? 'manual' : 'auto'
     if (!result) {
-      this.emit('session.compaction.failed', {
-        sessionID: turn.sessionID,
+      this.emit('thread.compaction.failed', {
+        threadID: turn.threadID,
         reason,
         error: {
           type: 'pi_error',
@@ -982,8 +982,8 @@ export class PiRuntime {
       return
     }
     const usage = isRecord(result.usage) ? result.usage : undefined
-    this.emit('session.compaction.ended', {
-      sessionID: turn.sessionID,
+    this.emit('thread.compaction.ended', {
+      threadID: turn.threadID,
       reason,
       text: typeof result.summary === 'string' ? result.summary : 'Context compacted',
       cost: usageCost(usage),
@@ -996,15 +996,15 @@ export class PiRuntime {
     const message = typeof event.errorMessage === 'string' ? event.errorMessage : 'Retrying'
     const delay = typeof event.delayMs === 'number' ? event.delayMs : 1_000
     const assistantMessageID = turn.assistantMessageID ?? `pi-retry-${Date.now()}`
-    this.emit('session.retry.scheduled', {
-      sessionID: turn.sessionID,
+    this.emit('thread.retry.scheduled', {
+      threadID: turn.threadID,
       assistantMessageID,
       attempt,
       at: Date.now() + delay,
       error: { type: 'pi_retry', message },
     })
-    this.emit('session.status', {
-      sessionID: turn.sessionID,
+    this.emit('thread.status', {
+      threadID: turn.threadID,
       status: {
         type: 'retry',
         attempt,
@@ -1024,7 +1024,7 @@ export class PiRuntime {
       const requestID = `pi-ui-${request.id}`
       const permission: ClaraPermissionRequest = {
         id: requestID,
-        sessionID: handle.sessionID,
+        threadID: handle.sessionID,
         action: 'extension',
         resources: [title],
         message: [title, message].filter(Boolean).join('\n\n'),
@@ -1034,7 +1034,7 @@ export class PiRuntime {
         this.pendingPermissions.delete(requestID)
         handle.client.respond({ id: request.id, cancelled: true })
         this.emit('permission.replied', {
-          sessionID: handle.sessionID,
+          threadID: handle.sessionID,
           requestID,
           reply: 'reject',
         })
@@ -1042,7 +1042,7 @@ export class PiRuntime {
       timer.unref?.()
       this.pendingPermissions.set(requestID, {
         request: permission,
-        sessionID: handle.sessionID,
+        threadID: handle.sessionID,
         directory: handle.cwd,
         requestID: request.id,
         timer,
@@ -1056,12 +1056,12 @@ export class PiRuntime {
     const timer = setTimeout(() => {
       this.pendingForms.delete(form.id)
       handle.client.respond({ id: request.id, cancelled: true })
-      this.emit('form.cancelled', { id: form.id, sessionID: handle.sessionID })
+      this.emit('form.cancelled', { id: form.id, threadID: handle.sessionID })
     }, uiTimeout(request.timeout))
     timer.unref?.()
     this.pendingForms.set(form.id, {
       form,
-      sessionID: handle.sessionID,
+      threadID: handle.sessionID,
       directory: handle.cwd,
       requestID: request.id,
       timer,
@@ -1076,15 +1076,15 @@ export class PiRuntime {
   }
 
   private settle(turn: ActiveTurn, aborted: boolean): void {
-    if (!this.turns.has(turn.sessionID)) return
+    if (!this.turns.has(turn.threadID)) return
     const queuedCompact = turn.queue.find((entry) => entry.action === 'compact')
-    this.turns.delete(turn.sessionID)
+    this.turns.delete(turn.threadID)
     this.manager.markBusy(turn.handle, false)
-    this.cancelUiRequests(turn.sessionID, 'The run finished')
+    this.cancelUiRequests(turn.threadID, 'The run finished')
     if (turn.assistantMessageID && !turn.endedSteps.has(turn.assistantMessageID)) {
       turn.endedSteps.add(turn.assistantMessageID)
-      this.emit('session.step.ended', {
-        sessionID: turn.sessionID,
+      this.emit('thread.step.ended', {
+        threadID: turn.threadID,
         assistantMessageID: turn.assistantMessageID,
         finish: 'stop',
         cost: 0,
@@ -1092,62 +1092,62 @@ export class PiRuntime {
       })
     }
     if (turn.interrupted || aborted) {
-      this.emit('session.execution.interrupted', { sessionID: turn.sessionID, reason: 'user' })
+      this.emit('thread.execution.interrupted', { threadID: turn.threadID, reason: 'user' })
     } else if (turn.failed) {
-      this.emit('session.execution.failed', {
-        sessionID: turn.sessionID,
+      this.emit('thread.execution.failed', {
+        threadID: turn.threadID,
         error: { type: 'pi_error', message: turn.failed },
       })
     } else {
-      this.emit('session.execution.succeeded', { sessionID: turn.sessionID })
+      this.emit('thread.execution.succeeded', { threadID: turn.threadID })
     }
-    this.emit('session.status', { sessionID: turn.sessionID, status: { type: 'idle' } })
-    this.emit('session.idle', { sessionID: turn.sessionID })
-    void this.emitUsage(turn.sessionID)
+    this.emit('thread.status', { threadID: turn.threadID, status: { type: 'idle' } })
+    this.emit('thread.idle', { threadID: turn.threadID })
+    void this.emitUsage(turn.threadID)
     if (queuedCompact && !turn.failed && !turn.interrupted && !aborted) {
-      this.emit('session.inbox.delivered', {
-        sessionID: turn.sessionID,
+      this.emit('thread.inbox.delivered', {
+        threadID: turn.threadID,
         inboxID: queuedCompact.item.id,
         item: queuedCompact.item,
       })
-      this.afterSettle(() => this.compactNow(turn.sessionID, undefined))
+      this.afterSettle(() => this.compactNow(turn.threadID, undefined))
     } else if (queuedCompact) {
-      this.emit('session.inbox.cancelled', {
-        sessionID: turn.sessionID,
+      this.emit('thread.inbox.cancelled', {
+        threadID: turn.threadID,
         inboxID: queuedCompact.item.id,
       })
     }
   }
 
   private fail(turn: ActiveTurn, cause: unknown): void {
-    if (!this.turns.has(turn.sessionID)) return
+    if (!this.turns.has(turn.threadID)) return
     const message = cause instanceof Error ? cause.message : String(cause)
-    this.turns.delete(turn.sessionID)
+    this.turns.delete(turn.threadID)
     this.manager.markBusy(turn.handle, false)
-    this.cancelUiRequests(turn.sessionID, 'The run failed')
+    this.cancelUiRequests(turn.threadID, 'The run failed')
     if (turn.assistantMessageID && !turn.endedSteps.has(turn.assistantMessageID)) {
       turn.endedSteps.add(turn.assistantMessageID)
-      this.emit('session.step.failed', {
-        sessionID: turn.sessionID,
+      this.emit('thread.step.failed', {
+        threadID: turn.threadID,
         assistantMessageID: turn.assistantMessageID,
         error: { type: 'pi_error', message },
       })
     }
-    this.emit('session.execution.failed', {
-      sessionID: turn.sessionID,
+    this.emit('thread.execution.failed', {
+      threadID: turn.threadID,
       error: { type: 'pi_error', message },
     })
-    this.emit('session.status', { sessionID: turn.sessionID, status: { type: 'idle' } })
-    this.emit('session.idle', { sessionID: turn.sessionID })
-    void this.emitUsage(turn.sessionID)
+    this.emit('thread.status', { threadID: turn.threadID, status: { type: 'idle' } })
+    this.emit('thread.idle', { threadID: turn.threadID })
+    void this.emitUsage(turn.threadID)
   }
 
-  private async emitUsage(sessionID: string): Promise<void> {
+  private async emitUsage(threadID: string): Promise<void> {
     try {
-      const { session } = await this.sessions.read(sessionID)
+      const { session } = await this.threads.read(threadID)
       const usage = sessionUsage(session.entries)
-      this.emit('session.usage.updated', {
-        sessionID,
+      this.emit('thread.usage.updated', {
+        threadID,
         cost: usage.cost,
         tokens: usage.tokens,
       })
@@ -1167,8 +1167,8 @@ export class PiRuntime {
     }
     if (turn.assistantMessageID && !turn.endedSteps.has(turn.assistantMessageID)) {
       turn.endedSteps.add(turn.assistantMessageID)
-      this.emit('session.step.ended', {
-        sessionID: turn.sessionID,
+      this.emit('thread.step.ended', {
+        threadID: turn.threadID,
         assistantMessageID: turn.assistantMessageID,
         finish: 'tool-calls',
         cost: 0,
@@ -1182,8 +1182,8 @@ export class PiRuntime {
     turn.completed.clear()
     turn.tools.clear()
     turn.toolByIndex.clear()
-    this.emit('session.step.started', {
-      sessionID: turn.sessionID,
+    this.emit('thread.step.started', {
+      threadID: turn.threadID,
       assistantMessageID,
       agent: 'pi',
       model,
@@ -1205,21 +1205,21 @@ export class PiRuntime {
     return ordinal
   }
 
-  private cancelUiRequests(sessionID: string, reason: string): void {
+  private cancelUiRequests(threadID: string, reason: string): void {
     for (const [id, pending] of this.pendingPermissions) {
-      if (pending.sessionID !== sessionID) continue
+      if (pending.threadID !== threadID) continue
       clearTimeout(pending.timer)
       this.pendingPermissions.delete(id)
-      this.handleFor(sessionID)?.client.respond({ id: pending.requestID, cancelled: true })
-      this.emit('permission.replied', { sessionID, requestID: id, reply: 'reject' })
+      this.handleFor(threadID)?.client.respond({ id: pending.requestID, cancelled: true })
+      this.emit('permission.replied', { threadID, requestID: id, reply: 'reject' })
       console.error(`[pi] cancelled extension confirmation: ${reason}`)
     }
     for (const [id, pending] of this.pendingForms) {
-      if (pending.sessionID !== sessionID) continue
+      if (pending.threadID !== threadID) continue
       clearTimeout(pending.timer)
       this.pendingForms.delete(id)
-      this.emit('form.cancelled', { id, sessionID })
-      this.handleFor(sessionID)?.client.respond({ id: pending.requestID, cancelled: true })
+      this.emit('form.cancelled', { id, threadID })
+      this.handleFor(threadID)?.client.respond({ id: pending.requestID, cancelled: true })
     }
   }
 
@@ -1306,7 +1306,7 @@ function toolOutput(result: unknown): string | undefined {
   return text.trim() ? text : undefined
 }
 
-function uiForm(sessionID: string, request: PiUiRequest): ClaraForm | undefined {
+function uiForm(threadID: string, request: PiUiRequest): ClaraForm | undefined {
   const id = `pi-form-${request.id}`
   const title =
     typeof request.title === 'string'
@@ -1321,7 +1321,7 @@ function uiForm(sessionID: string, request: PiUiRequest): ClaraForm | undefined 
     if (options.length === 0) return undefined
     return {
       id,
-      sessionID,
+      threadID,
       title,
       fields: [
         {
@@ -1336,7 +1336,7 @@ function uiForm(sessionID: string, request: PiUiRequest): ClaraForm | undefined 
   }
   return {
     id,
-    sessionID,
+    threadID,
     title,
     fields: [
       {
@@ -1424,7 +1424,7 @@ function composePrompt(
   }
 }
 
-function filesPayload(files: unknown[]): NonNullable<ClaraSessionInboxUser['payload']['files']> {
+function filesPayload(files: unknown[]): NonNullable<ClaraThreadInboxUser['payload']['files']> {
   return files.flatMap((file) => {
     if (!isRecord(file)) return []
     const uri = typeof file.uri === 'string' ? file.uri : undefined

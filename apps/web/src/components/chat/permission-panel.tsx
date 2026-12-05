@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Brain, ChevronRight, ShieldAlert, ShieldCheck, ShieldX } from 'lucide-react'
-import type { ClaraPermissionRequest, ClaraSessionMessage } from '@clara/api-contract'
+import type { ClaraPermissionRequest, ClaraThreadMessage } from '@clara/api-contract'
 import { RequestCard } from '@/components/chat/request-card'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
@@ -16,24 +16,22 @@ import { usePendingPermissions, useReplyPermission } from '@/features/chat/use-p
 import { cn } from '@clara/ui/lib/utils'
 
 export function PermissionPanel({
-  sessionID,
+  threadID,
   directory,
   harnessID,
   messages,
   verbosity,
 }: {
-  sessionID: string
+  threadID: string
   directory: string | undefined
-  /** The session's harness, so approvals are read from the right one. */
+  /** The thread's harness, so approvals are read from the right one. */
   harnessID?: string
-  messages: ClaraSessionMessage[]
+  messages: ClaraThreadMessage[]
   verbosity: Verbosity
 }) {
   const permissionsQuery = usePendingPermissions(directory, harnessID)
   const reply = useReplyPermission()
-  const requests = (permissionsQuery.data ?? []).filter(
-    (request) => request.sessionID === sessionID
-  )
+  const requests = (permissionsQuery.data ?? []).filter((request) => request.threadID === threadID)
 
   if (requests.length === 0) return null
 
@@ -41,7 +39,7 @@ export function PermissionPanel({
     <div className="shrink-0 space-y-2 border-b bg-violet-500/5 p-2 md:p-3">
       {requests.map((request) => (
         <RequestCard
-          key={`${sessionID}:${request.id}`}
+          key={`${threadID}:${request.id}`}
           title="Permission required"
           icon={ShieldAlert}
           tone="violet"
@@ -69,7 +67,7 @@ export function PermissionPanel({
             <Button
               size="sm"
               className="h-7 text-xs max-md:h-11 max-md:px-3 max-md:text-sm"
-              onClick={() => reply.mutate({ sessionID, requestID: request.id, decision: 'once' })}
+              onClick={() => reply.mutate({ threadID, requestID: request.id, decision: 'once' })}
               disabled={reply.isPending}
             >
               <ShieldCheck className="size-3.5 max-md:size-5" /> Allow once
@@ -78,7 +76,7 @@ export function PermissionPanel({
               size="sm"
               variant="outline"
               className="h-7 text-xs max-md:h-11 max-md:px-3 max-md:text-sm"
-              onClick={() => reply.mutate({ sessionID, requestID: request.id, decision: 'always' })}
+              onClick={() => reply.mutate({ threadID, requestID: request.id, decision: 'always' })}
               disabled={reply.isPending}
             >
               Always allow
@@ -87,7 +85,7 @@ export function PermissionPanel({
               size="sm"
               variant="ghost"
               className="h-7 text-xs text-destructive max-md:h-11 max-md:px-3 max-md:text-sm"
-              onClick={() => reply.mutate({ sessionID, requestID: request.id, decision: 'reject' })}
+              onClick={() => reply.mutate({ threadID, requestID: request.id, decision: 'reject' })}
               disabled={reply.isPending}
             >
               <ShieldX className="size-3.5 max-md:size-5" /> Reject
@@ -104,7 +102,7 @@ function PermissionThinking({
   messages,
 }: {
   request: ClaraPermissionRequest
-  messages: ClaraSessionMessage[]
+  messages: ClaraThreadMessage[]
 }) {
   const [open, setOpen] = useState(false)
   const thinking = findPermissionThinking(messages, request)

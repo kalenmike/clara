@@ -157,10 +157,10 @@ describe('push payloads', () => {
   it('uses the Clara attention labels and keeps the reason readable', () => {
     const error = buildPushPayload({
       kind: 'error',
-      sessionID: 's1',
-      sessionTitle: 'Fix the relay',
+      threadID: 's1',
+      threadTitle: 'Fix the relay',
       detail: 'provider quota',
-      url: '/s/p1/s/s1',
+      url: '/s/p1/t/s1',
     })
     expect(error.title).toBe('Error')
     expect(error.body).toContain('Fix the relay')
@@ -169,27 +169,27 @@ describe('push payloads', () => {
     expect(
       buildPushPayload({
         kind: 'question',
-        sessionID: 's1',
-        sessionTitle: 'Fix the relay',
+        threadID: 's1',
+        threadTitle: 'Fix the relay',
         url: '/',
       }).title
     ).toBe('Needs Input')
     expect(
       buildPushPayload({
         kind: 'plan',
-        sessionID: 's1',
-        sessionTitle: 'Fix the relay',
+        threadID: 's1',
+        threadTitle: 'Fix the relay',
         url: '/',
       }).title
     ).toBe('Ready for Review')
     expect(
       buildPushPayload({
         kind: 'review',
-        sessionID: 's1',
-        sessionTitle: 'Fix the relay',
+        threadID: 's1',
+        threadTitle: 'Fix the relay',
         url: '/',
       }).title
-    ).toBe('Brief Complete')
+    ).toBe('Thread Complete')
   })
 })
 
@@ -211,14 +211,14 @@ describe('PushService', () => {
 
     const payload = buildPushPayload({
       kind: 'review',
-      sessionID: 's1',
-      sessionTitle: 'A session',
+      threadID: 's1',
+      threadTitle: 'A thread',
       url: '/',
     })
     await service.notify(payload)
 
     expect(sent).toHaveLength(1)
-    expect(JSON.parse(sent[0]).title).toBe('Brief Complete')
+    expect(JSON.parse(sent[0]).title).toBe('Thread Complete')
     expect(store.list()[0]?.lastSuccessAt).toBeTypeOf('number')
   })
 
@@ -245,8 +245,8 @@ describe('PushService', () => {
 
     const payload = buildPushPayload({
       kind: 'review',
-      sessionID: 'worker',
-      sessionTitle: 'A worker',
+      threadID: 'worker',
+      threadTitle: 'A worker',
       url: '/',
     })
 
@@ -314,8 +314,8 @@ describe('PushService', () => {
 
     const payload = buildPushPayload({
       kind: 'review',
-      sessionID: 's1',
-      sessionTitle: 'A session',
+      threadID: 's1',
+      threadTitle: 'A thread',
       url: '/',
     })
 
@@ -343,8 +343,8 @@ describe('PushService', () => {
     await service.notify(
       buildPushPayload({
         kind: 'error',
-        sessionID: 's1',
-        sessionTitle: 'A session',
+        threadID: 's1',
+        threadTitle: 'A thread',
         url: '/',
       })
     )
@@ -375,7 +375,7 @@ describe('parseSse', () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(
-          encoder.encode(': keepalive\r\n\r\ndata: {"type":"session.idle"}\r\n\r\n')
+          encoder.encode(': keepalive\r\n\r\ndata: {"type":"thread.idle"}\r\n\r\n')
         )
         controller.enqueue(encoder.encode('data: {"type":"permission.asked"}\n\n'))
         controller.close()
@@ -385,6 +385,6 @@ describe('parseSse', () => {
     const events: unknown[] = []
     for await (const event of parseSse(stream)) events.push(event)
 
-    expect(events).toEqual([{ type: 'session.idle' }, { type: 'permission.asked' }])
+    expect(events).toEqual([{ type: 'thread.idle' }, { type: 'permission.asked' }])
   })
 })

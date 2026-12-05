@@ -164,7 +164,7 @@ describe('AdapterTransport authentication', () => {
     transport.close()
   })
 
-  it('ignores sealed frames for another session', async () => {
+  it('ignores sealed frames for another connection', async () => {
     const hub = await startHub()
     const logs: string[] = []
     const transport = createTransport(hub, logs)
@@ -173,7 +173,7 @@ describe('AdapterTransport authentication', () => {
     const hello = await hub.hello()
     await waitFor(() => logs.includes('adapter handshake complete'))
 
-    hub.sendForeignSealed('another-session')
+    hub.sendForeignSealed('another-connection')
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(logs).not.toContain('adapter could not open a frame')
     expect(hub.isOpen()).toBe(true)
@@ -184,7 +184,7 @@ describe('AdapterTransport authentication', () => {
     transport.close()
   })
 
-  it('ignores error frames for another session', async () => {
+  it('ignores error frames for another connection', async () => {
     const hub = await startHub()
     const logs: string[] = []
     const transport = createTransport(hub, logs)
@@ -193,10 +193,10 @@ describe('AdapterTransport authentication', () => {
     const hello = await hub.hello()
     await waitFor(() => logs.includes('adapter handshake complete'))
 
-    hub.sendError('another-session')
+    hub.sendError('another-connection')
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(hub.isOpen()).toBe(true)
-    expect(logs.some((line) => line.startsWith('adapter session error'))).toBe(false)
+    expect(logs.some((line) => line.startsWith('adapter connection error'))).toBe(false)
 
     await hub.sendSealed(hello, { type: 'ready', agent: { version: 'test', protocol: 4 } })
     await waitFor(() => logs.includes('adapter authenticated'))
@@ -580,7 +580,7 @@ async function startHub(options: StartHubOptions = {}): Promise<FakeHub> {
     hello: () => hello,
     sendSealed: async (value, payload, sendOptions = {}) => {
       const seq = sendOptions.seq ?? 0
-      const sessionKeys = sendOptions.signingKey
+      const connectionKeys = sendOptions.signingKey
         ? (
             await deriveV4SessionKeys({
               staticKey: sendOptions.signingKey,
@@ -595,7 +595,7 @@ async function startHub(options: StartHubOptions = {}): Promise<FakeHub> {
           ).keys
         : value.keys
       const box = await seal(
-        sessionKeys.s2c,
+        connectionKeys.s2c,
         { sid: value.sid, direction: 's2c', seq },
         utf8(JSON.stringify(payload))
       )

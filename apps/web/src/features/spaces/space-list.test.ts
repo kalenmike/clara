@@ -146,19 +146,19 @@ describe('filterVisibleSpaces', () => {
     expect(filterVisibleSpaces(spaces, new Map([['empty', false]]), true)).toEqual(spaces)
   })
 
-  it('hides spaces known to have no sessions', () => {
-    const hasSessions = new Map([
+  it('hides spaces known to have no threads', () => {
+    const hasThreads = new Map([
       ['active', true],
       ['empty', false],
       ['unknown', true],
     ])
-    expect(filterVisibleSpaces(spaces, hasSessions, false).map((space) => space.id)).toEqual([
+    expect(filterVisibleSpaces(spaces, hasThreads, false).map((space) => space.id)).toEqual([
       'active',
       'unknown',
     ])
   })
 
-  it('keeps spaces whose session lookup is unknown', () => {
+  it('keeps spaces whose thread lookup is unknown', () => {
     expect(filterVisibleSpaces(spaces, new Map([['empty', false]]), false)).toEqual([
       spaces[0],
       spaces[2],
@@ -166,12 +166,12 @@ describe('filterVisibleSpaces', () => {
   })
 
   it('keeps spaces with an incomplete harness answer when counts look empty', () => {
-    const hasSessions = new Map([
+    const hasThreads = new Map([
       ['active', false],
       ['empty', false],
     ])
     expect(
-      filterVisibleSpaces(spaces, hasSessions, false, new Set(['active'])).map((space) => space.id)
+      filterVisibleSpaces(spaces, hasThreads, false, new Set(['active'])).map((space) => space.id)
     ).toEqual(['active', 'unknown'])
   })
 })

@@ -13,8 +13,8 @@ import {
 } from './install.ts'
 import { ClaudeRuntime } from './runtime.ts'
 import { AgentSdkGateway } from './sdk.ts'
-import { SessionService } from './sessions.ts'
-import { SessionStore } from './store.ts'
+import { ThreadService } from './threads.ts'
+import { ThreadStore } from './store.ts'
 import { verifyClaude } from './verify.ts'
 
 const ADAPTER_NAME = 'claude'
@@ -24,7 +24,7 @@ type Harness = { claude: ClaudeConfig }
 
 let cachedGateway: { key: string; value: AgentSdkGateway } | undefined
 let cachedEvents: EventBus | undefined
-let cachedSessions: { key: string; value: SessionService } | undefined
+let cachedThreads: { key: string; value: ThreadService } | undefined
 let cachedRuntime: { key: string; value: ClaudeRuntime } | undefined
 
 function gateway(config: Harness): AgentSdkGateway {
@@ -45,27 +45,27 @@ function runtime(config: Harness): ClaudeRuntime {
   if (!cachedRuntime || cachedRuntime.key !== key) {
     cachedRuntime = {
       key,
-      value: new ClaudeRuntime(gateway(config), sessions(config), events(), config.claude),
+      value: new ClaudeRuntime(gateway(config), threads(config), events(), config.claude),
     }
   }
   return cachedRuntime.value
 }
 
-function sessions(config: Harness): SessionService {
+function threads(config: Harness): ThreadService {
   const gatewayInstance = gateway(config)
   const key = JSON.stringify(config.claude)
-  if (!cachedSessions || cachedSessions.key !== key) {
-    cachedSessions = {
+  if (!cachedThreads || cachedThreads.key !== key) {
+    cachedThreads = {
       key,
-      value: new SessionService(
+      value: new ThreadService(
         gatewayInstance,
-        new SessionStore(join(claudePaths().dataDir, 'catalog.json')),
+        new ThreadStore(join(claudePaths().dataDir, 'catalog.json')),
         ADAPTER_VERSION,
         (event) => events().publish(event)
       ),
     }
   }
-  return cachedSessions.value
+  return cachedThreads.value
 }
 
 const HELP = `Clara Claude Code adapter
@@ -90,12 +90,12 @@ Install options:
   --base-url <url>               Anthropic-compatible endpoint, such as Ollama
   --provider-id <id>             Clara provider id for that endpoint
   --provider-name <name>         Display name for that provider
-  --model <model>                Default model for new sessions
-  --agent <agent>                Default agent for new sessions
+  --model <model>                Default model for new threads
+  --agent <agent>                Default agent for new threads
   --permission-mode <mode>       default, acceptEdits, plan, bypassPermissions, dontAsk, auto
   --max-turns <n>                Maximum agent turns per prompt
   --max-budget <usd>             Maximum spend per prompt
-  --concurrency <n>              Concurrent active sessions (default 2)
+  --concurrency <n>              Concurrent active threads (default 2)
   --additional-directory <path>  Extra directory Claude may access (repeatable)
   --skip-auth-check              Do not warn when the machine is signed out
   --no-service                   Write config without installing a user service
@@ -108,7 +108,7 @@ The clara command runs the real Clara CLI. When it is missing, it downloads
 the signed release into the standard version store; the adapter never bundles
 the Clara services.
 
-The adapter connects out to the hub over the same WebSocket and E2EE session
+The adapter connects out to the hub over the same encrypted WebSocket connection
 as the browser. It never listens on an inbound port.`
 
 function definition(): AdapterDefinition<Harness> {
@@ -122,7 +122,7 @@ function definition(): AdapterDefinition<Harness> {
     createApp: ({ config, info }) =>
       createAdapterApp({
         claude: gateway(config),
-        sessions: sessions(config),
+        threads: threads(config),
         runtime: runtime(config),
         info,
         events: events(),

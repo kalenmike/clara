@@ -1,0 +1,193 @@
+/* eslint-disable react-refresh/only-export-components */
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { useLocation, useMatches, useNavigate } from 'react-router'
+import { resolveActiveSpace } from '@/features/spaces/active-space'
+import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
+import { useInboxThreads } from '@/features/threads/use-inbox-threads'
+import { spaceHomePath } from '@/lib/routes'
+import { readInboxMonitor, readLastSpace, saveInboxMonitor } from '@/lib/storage'
+
+type InboxMonitorContextValue = {
+  active: boolean
+  toggle: () => void
+  setActive: (active: boolean) => void
+  advance: (currentThreadID?: string) => void
+  inboxCount: number
+  outboxCount: number
+  topTitle: string | undefined
+  pending: boolean
+  isError: boolean
+  spaceID: string | undefined
+}
+
+const InboxMonitorContext = createContext<InboxMonitorContextValue | null>(null)
+
+/**
+ * Move between Inbox threads on explicit actions only: turning the monitor on,
+ * Done, Send, and saving a draft. Manual navigation and inbox updates never
+ * redirect the open view.
+ */
+export function InboxMonitorProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const matches = useMatches()
+  const spacesQuery = useSpaces()
+  const archivedSpacesQuery = useArchivedSpaces()
+  const spaces = useMemo(
+    () => [...(spacesQuery.data ?? []), ...(archivedSpacesQuery.data ?? [])],
+    [archivedSpacesQuery.data, spacesQuery.data]
+  )
+
+  const routeParams = useMemo(() => {
+    let spaceID: string | undefined
+    let threadID: string | undefined
+    for (const match of matches) {
+      if (match.params.spaceId) spaceID = match.params.spaceId
+      if (match.params.threadId) threadID = match.params.threadId
+    }
+    return { spaceID, threadID }
+  }, [matches])
+
+  const space = useMemo(
+    () => resolveActiveSpace(spaces, routeParams.spaceID, readLastSpace()),
+    [spaces, routeParams.spaceID]
+  )
+  const { inbox, outboxCount, top, pending, isError } = useInboxThreads(
+    space?.id ?? null,
+    space ? space.projects.flatMap((project) => project.locations) : []
+  )
+  const [active, setActiveState] = useState(readInboxMonitor)
+  /** A one-shot jump requested while the Inbox was still loading. */
+  const pendingJump = useRef<{ pathname: string } | null>(null)
+  const onHome = location.pathname === '/'
+  /** Inbox IDs already present when the start view was opened. */
+  const seenOnHome = useRef<Set<string> | null>(null)
+
+  const goTo = useCallback(
+    (threadID: string | undefined) => {
+      if (!space) return
+      const target = threadID ? `/s/${space.id}/t/${threadID}` : spaceHomePath(space.id)
+      if (location.pathname !== target) navigate(target, { replace: true })
+    },
+    [location.pathname, navigate, space]
+  )
+
+  const jumpToFirst = useCallback(() => {
+    goTo(top?.id)
+  }, [goTo, top?.id])
+
+  const setActive = useCallback((next: boolean) => {
+    setActiveState(next)
+    saveInboxMonitor(next)
+  }, [])
+
+  const toggle = useCallback(() => {
+    if (active) {
+      pendingJump.current = null
+      setActive(false)
+      return
+    }
+
+    setActive(true)
+    if (pending) {
+      pendingJump.current = { pathname: location.pathname }
+      return
+    }
+    jumpToFirst()
+  }, [active, jumpToFirst, location.pathname, pending, setActive])
+
+  /**
+   * Resume a jump requested while the Inbox was loading. Any manual navigation
+   * before it resolves cancels the jump so users are never redirected later.
+   */
+  useEffect(() => {
+    const request = pendingJump.current
+    if (!request) return
+    if (location.pathname !== request.pathname || !active) {
+      pendingJump.current = null
+      return
+    }
+    if (pending) return
+    pendingJump.current = null
+    jumpToFirst()
+  }, [active, jumpToFirst, location.pathname, pending])
+
+  /**
+   * While monitoring from the start view, open a thread as soon as it newly
+   * enters the Inbox. Threads already there when the view opened never
+   * redirect, so manual navigation and the switch stay usable.
+   */
+  useEffect(() => {
+    if (!active || !onHome) {
+      seenOnHome.current = null
+      return
+    }
+    if (pending) return
+
+    const ids = new Set(inbox.map((thread) => thread.id))
+    const previous = seenOnHome.current
+    seenOnHome.current = ids
+
+    if (previous === null) return
+
+    const arrived = inbox.find((thread) => !previous.has(thread.id))
+    if (arrived) goTo(arrived.id)
+  }, [active, goTo, inbox, onHome, pending])
+
+  const advance = useCallback(
+    (currentThreadID?: string) => {
+      if (!active) return
+      const next = currentThreadID
+        ? inbox.find((thread) => thread.id !== currentThreadID)
+        : inbox[0]
+      goTo(next?.id)
+    },
+    [active, goTo, inbox]
+  )
+
+  const topTitle = top ? top.title || 'Untitled thread' : undefined
+
+  const value = useMemo(
+    () => ({
+      active,
+      toggle,
+      setActive,
+      advance,
+      inboxCount: inbox.length,
+      outboxCount,
+      topTitle,
+      pending,
+      isError,
+      spaceID: space?.id,
+    }),
+    [
+      active,
+      advance,
+      inbox.length,
+      isError,
+      outboxCount,
+      pending,
+      space?.id,
+      setActive,
+      toggle,
+      topTitle,
+    ]
+  )
+
+  return <InboxMonitorContext.Provider value={value}>{children}</InboxMonitorContext.Provider>
+}
+
+export function useInboxMonitor() {
+  const value = useContext(InboxMonitorContext)
+  if (!value) throw new Error('useInboxMonitor must be used inside InboxMonitorProvider')
+  return value
+}

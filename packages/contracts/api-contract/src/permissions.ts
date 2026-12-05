@@ -17,7 +17,7 @@ export const claraPermissionSourceSchema = passthroughObject({
 
 export const claraPermissionRequestSchema = passthroughObject({
   id: z.string(),
-  sessionID: z.string(),
+  threadID: z.string(),
   action: z.string(),
   resources: z.array(z.string()),
   save: z.array(z.string()).optional(),

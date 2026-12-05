@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { harnessKey, queryKeys } from '../src/query-keys.ts'
 
 describe('queryKeys space aggregates', () => {
-  it('keeps presence and stats out of the session-list prefix', () => {
-    expect(queryKeys.spacePresence('space')[0]).not.toBe('sessions')
-    expect(queryKeys.spaceStats('space')[0]).not.toBe('sessions')
+  it('keeps presence and stats out of the thread-list prefix', () => {
+    expect(queryKeys.spacePresence('space')[0]).not.toBe('threads')
+    expect(queryKeys.spaceStats('space')[0]).not.toBe('threads')
   })
 })
 
-describe('queryKeys session lists', () => {
-  it('keeps archived lists out of the active session prefix', () => {
-    expect(queryKeys.archivedSessions('space')).toEqual(['archived-sessions', 'space'])
-    expect(queryKeys.archivedSessions(null)).toEqual(['archived-sessions', 'all'])
-    expect(queryKeys.archivedSessions('space')[0]).not.toBe('sessions')
-    expect(queryKeys.archivedSessions('space').slice(0, 1)).toEqual(queryKeys.archivedSessionsRoot)
+describe('queryKeys thread lists', () => {
+  it('keeps archived lists out of the active thread prefix', () => {
+    expect(queryKeys.archivedThreads('space')).toEqual(['archived-threads', 'space'])
+    expect(queryKeys.archivedThreads(null)).toEqual(['archived-threads', 'all'])
+    expect(queryKeys.archivedThreads('space')[0]).not.toBe('threads')
+    expect(queryKeys.archivedThreads('space').slice(0, 1)).toEqual(queryKeys.archivedThreadsRoot)
   })
 })
 

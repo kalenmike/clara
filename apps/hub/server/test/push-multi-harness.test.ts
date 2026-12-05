@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ClaraSession } from '@clara/api-contract'
+import type { ClaraThread } from '@clara/api-contract'
 import type { HarnessManager } from '../src/harness/manager.ts'
 import type { PushNotificationPayload } from '../src/push/payload.ts'
 import { PushMonitor } from '../src/push/monitor.ts'
@@ -19,7 +19,7 @@ const connection = (harnessID: string, online: boolean, active: boolean) => ({
   updatedAt: 1,
 })
 
-const remoteSession: ClaraSession = {
+const remoteSession: ClaraThread = {
   id: 's-b',
   harnessProjectID: 'hp-b',
   cost: 0,
@@ -41,7 +41,7 @@ function json(value: unknown, status = 200): Response {
 function fakeHarness(
   options: {
     online?: () => Set<string>
-    session?: ClaraSession
+    session?: ClaraThread
   } = {}
 ) {
   const calls: string[] = []
@@ -83,8 +83,8 @@ function fakeHarness(
       })
     }
     // Adapters answer with the bare session and a bare forms array, not envelopes.
-    if (input.path === `/sessions/${activeSession.id}`) return json(activeSession)
-    if (input.path === `/sessions/${activeSession.id}/messages`) {
+    if (input.path === `/threads/${activeSession.id}`) return json(activeSession)
+    if (input.path === `/threads/${activeSession.id}/messages`) {
       const type = new URLSearchParams(input.search).get('type')
       return json({
         data: [
@@ -94,7 +94,7 @@ function fakeHarness(
         ],
       })
     }
-    if (input.path === `/sessions/${activeSession.id}/forms`) return json([])
+    if (input.path === `/threads/${activeSession.id}/forms`) return json([])
     return json({ error: { code: 'not_found', message: 'not found' } }, 404)
   }
 
@@ -102,7 +102,7 @@ function fakeHarness(
     list: () =>
       [...online()].map((harnessID) => connection(harnessID, true, harnessID === 'harness-a')),
     requestFor,
-    overlaySession: (_harnessID: string, session: ClaraSession) => session,
+    overlayThread: (_harnessID: string, session: ClaraThread) => session,
     spaces: {
       spaceForHarnessProject: (harnessID: string, projectID: string) =>
         harnessID === 'harness-b' && projectID === 'hp-b' ? { id: 's_remote' } : undefined,
@@ -140,25 +140,25 @@ describe('PushMonitor across harnesses', () => {
         .get('harness-b')
         ?.enqueue(
           fake.encoder.encode(
-            `data: ${JSON.stringify({ type: 'session.idle', data: { sessionID: 's-b' } })}\n\n`
+            `data: ${JSON.stringify({ type: 'thread.idle', data: { threadID: 's-b' } })}\n\n`
           )
         )
 
       await vi.waitFor(() => expect(notifications).toHaveLength(1))
       expect(notifications[0]).toMatchObject({
         kind: 'review',
-        sessionID: 's-b',
-        url: '/s/s_remote/s/s-b',
+        threadID: 's-b',
+        url: '/s/s_remote/t/s-b',
       })
-      expect(fake.calls).toContain('harness-b:/sessions/s-b')
-      expect(fake.calls).not.toContain('harness-a:/sessions/s-b')
+      expect(fake.calls).toContain('harness-b:/threads/s-b')
+      expect(fake.calls).not.toContain('harness-a:/threads/s-b')
     } finally {
       monitor.close()
     }
   })
 
-  it('skips a delegated sub-agent session', async () => {
-    const child: ClaraSession = {
+  it('skips a delegated sub-agent thread', async () => {
+    const child: ClaraThread = {
       ...remoteSession,
       id: 's-child',
       parentID: 's-b',
@@ -177,11 +177,11 @@ describe('PushMonitor across harnesses', () => {
         .get('harness-b')
         ?.enqueue(
           fake.encoder.encode(
-            `data: ${JSON.stringify({ type: 'session.idle', data: { sessionID: 's-child' } })}\n\n`
+            `data: ${JSON.stringify({ type: 'thread.idle', data: { threadID: 's-child' } })}\n\n`
           )
         )
 
-      await vi.waitFor(() => expect(fake.calls).toContain('harness-b:/sessions/s-child/messages'))
+      await vi.waitFor(() => expect(fake.calls).toContain('harness-b:/threads/s-child/messages'))
       await new Promise((resolve) => setTimeout(resolve, 50))
       expect(notifications).toHaveLength(0)
     } finally {
@@ -206,7 +206,7 @@ describe('PushMonitor across harnesses', () => {
         .get('harness-b')
         ?.enqueue(
           fake.encoder.encode(
-            `data: ${JSON.stringify({ type: 'session.idle', data: { sessionID: 's-b' } })}\n\n`
+            `data: ${JSON.stringify({ type: 'thread.idle', data: { threadID: 's-b' } })}\n\n`
           )
         )
 

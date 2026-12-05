@@ -447,7 +447,7 @@ export function HarnessConnectionsCard({
           }
           description={
             updateTarget
-              ? `The adapter restarts from v${updateTarget.connection.adapterVersion ?? 'unknown'} to v${updateTarget.to}. Active runs on Claude Code or Pi may be interrupted; OpenCode sessions stay in the harness. The adapter must reconnect to the hub when it is done.`
+              ? `The adapter restarts from v${updateTarget.connection.adapterVersion ?? 'unknown'} to v${updateTarget.to}. Active runs on Claude Code or Pi may be interrupted; OpenCode threads stay in the harness. The adapter must reconnect to the hub when it is done.`
               : ''
           }
           confirmLabel="Update"

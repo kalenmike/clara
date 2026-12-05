@@ -5,9 +5,9 @@ import {
   type ClaraEvent,
   type ClaraForm,
   type ClaraModelRef,
-  type ClaraSession,
+  type ClaraThread,
   type ClaraSpace,
-  type SessionMailboxSignals,
+  type ThreadMailboxSignals,
 } from '@clara/sdk'
 import { useMemo, useSyncExternalStore } from 'react'
 import { useEffect, useRef } from 'react'
@@ -20,7 +20,7 @@ import type {
   PickerKind,
   PickerState,
   QuestionPrompt,
-  SessionStatusKind,
+  ThreadStatusKind,
   TuiActions,
   TuiConfig,
   TuiController,
@@ -29,8 +29,8 @@ import type {
 } from '../types.ts'
 import { tuiVersion } from '../version.ts'
 import {
-  countRunningSubagentSessions,
-  filterSpaceAttentionSessions,
+  countRunningSubagentThreads,
+  filterSpaceAttentionThreads,
   slotViews,
   summarizeSpaceAttention,
 } from './attention.ts'
@@ -43,7 +43,7 @@ import {
   loadMessages,
   loadPermissions,
   loadRunning,
-  loadSessions,
+  loadThreads,
   loadSignals,
   loadWorkspace,
 } from './loader.ts'
@@ -69,8 +69,8 @@ import {
   resolveThreadID,
   startable,
 } from './selection.ts'
-import { resolveSessionStatus } from './session-status.ts'
-import { groupThreads, isSnoozedSession, isSessionUnread } from './threads.ts'
+import { resolveThreadStatus } from './thread-status.ts'
+import { groupThreads, isSnoozedThread, isThreadUnread } from './threads.ts'
 
 const EMPTY_CHAT: ChatSnapshot = {
   messages: [],
@@ -86,9 +86,9 @@ const EMPTY_CATALOG = emptyCatalog()
 
 type StoreState = TuiSnapshot & {
   config: TuiConfig
-  sessionsBySpace: Map<string, ClaraSession[]>
-  answeredBySession: Map<string, AnsweredQuestion[]>
-  signals: Map<string, SessionMailboxSignals>
+  threadsBySpace: Map<string, ClaraThread[]>
+  answeredByThread: Map<string, AnsweredQuestion[]>
+  signals: Map<string, ThreadMailboxSignals>
   running?: Readonly<Record<string, unknown>>
   activeThreadID?: string
 }
@@ -101,23 +101,23 @@ const THREAD_GROUPS: Record<string, string> = {
 }
 
 const REFRESH_EVENTS = new Set([
-  'session.execution.started',
-  'session.execution.succeeded',
-  'session.execution.failed',
-  'session.execution.interrupted',
-  'session.status',
-  'session.idle',
-  'session.created',
-  'session.renamed',
-  'session.archived',
-  'session.deleted',
-  'session.agent.selected',
-  'session.model.selected',
-  'session.metadata.updated',
-  'session.inbox.delivered',
-  'session.inbox.enqueued',
-  'session.inbox.cancelled',
-  'session.inbox.delivery.changed',
+  'thread.execution.started',
+  'thread.execution.succeeded',
+  'thread.execution.failed',
+  'thread.execution.interrupted',
+  'thread.status',
+  'thread.idle',
+  'thread.created',
+  'thread.renamed',
+  'thread.archived',
+  'thread.deleted',
+  'thread.agent.selected',
+  'thread.model.selected',
+  'thread.metadata.updated',
+  'thread.inbox.delivered',
+  'thread.inbox.enqueued',
+  'thread.inbox.cancelled',
+  'thread.inbox.delivery.changed',
   'permission.asked',
   'permission.replied',
   'space.updated',
@@ -160,7 +160,7 @@ export class TuiStore {
       toggleSpaceSlot: (spaceID) => this.toggleSpaceSlot(spaceID),
       selectProject: (projectID) => this.selectProject(projectID),
       selectLocation: (locationID) => this.selectLocation(locationID),
-      selectThread: (sessionID) => this.selectThread(sessionID),
+      selectThread: (threadID) => this.selectThread(threadID),
       startNewThread: () => this.startNewThread(),
       send: (text) => this.send(text),
       interrupt: () => this.interrupt(),
@@ -312,32 +312,32 @@ export class TuiStore {
     const spaces = this.#state.spaces
     const slotSpaces = spaces.filter((space) => this.#state.config.spaceIDs.includes(space.id))
     const results = await Promise.allSettled(
-      slotSpaces.map((space) => loadSessions(client, space.id))
+      slotSpaces.map((space) => loadThreads(client, space.id))
     )
 
-    const sessionsBySpace = new Map(this.#state.sessionsBySpace)
+    const threadsBySpace = new Map(this.#state.threadsBySpace)
     let failed = 0
     results.forEach((result, index) => {
       const space = slotSpaces[index]
       if (!space) return
-      if (result.status === 'fulfilled') sessionsBySpace.set(space.id, result.value)
+      if (result.status === 'fulfilled') threadsBySpace.set(space.id, result.value)
       else failed += 1
     })
     if (failed > 0) this.#notice('error', 'Could not load every Space.')
 
-    const sessions = uniqueSessions([...sessionsBySpace.values()].flat())
+    const threads = uniqueThreads([...threadsBySpace.values()].flat())
     const threadID = this.#state.activeThreadID
     const [signals, running, permissions, forms] = await Promise.all([
-      loadSignals(client, sessions).catch((cause: unknown) => {
+      loadSignals(client, threads).catch((cause: unknown) => {
         this.#notice('error', `Could not load thread signals: ${errorMessage(cause)}`)
-        return new Map<string, SessionMailboxSignals>()
+        return new Map<string, ThreadMailboxSignals>()
       }),
       loadRunning(client),
       loadPermissions(client, spaces).catch(() => []),
       threadID ? loadForms(client, threadID).catch(() => [] as ClaraForm[]) : Promise.resolve([]),
     ])
 
-    this.#update({ sessionsBySpace, signals, running, pendingPermissions: permissions })
+    this.#update({ threadsBySpace, signals, running, pendingPermissions: permissions })
     if (threadID && threadID === this.#state.activeThreadID) this.#syncForms(forms)
     if (permissions.length > 0 && !this.#state.permission) {
       this.#update({ permission: permissions[0] })
@@ -350,33 +350,33 @@ export class TuiStore {
   async #restoreThread(): Promise<void> {
     const space = this.#state.activeSpace
     if (!space) return
-    const sessions = this.#state.sessionsBySpace.get(space.id) ?? []
+    const threads = this.#state.threadsBySpace.get(space.id) ?? []
     const requested = this.#state.config.lastThreadBySpace[space.id]
-    const threadID = resolveThreadID(sessions, requested)
+    const threadID = resolveThreadID(threads, requested)
     if (threadID) await this.#openThread(threadID)
     else this.#clearThread()
   }
 
-  async #openThread(sessionID: string, force = true): Promise<void> {
-    if (!force && this.#state.activeThreadID === sessionID) return
-    const session = this.#findSession(sessionID)
-    if (!session) return
+  async #openThread(threadID: string, force = true): Promise<void> {
+    if (!force && this.#state.activeThreadID === threadID) return
+    const thread = this.#findThread(threadID)
+    if (!thread) return
     const space = this.#state.activeSpace
     const project =
-      space?.projects.find((candidate) => candidate.id === session.projectID) ??
+      space?.projects.find((candidate) => candidate.id === thread.projectID) ??
       space?.projects.find((candidate) =>
-        candidate.locations.some((location) => location.harnessID === session.harnessID)
+        candidate.locations.some((location) => location.harnessID === thread.harnessID)
       )
     const location =
       project?.locations.find(
         (candidate) =>
-          candidate.harnessID === session.harnessID &&
-          samePath(candidate.canonical ?? candidate.directory, session.location.directory)
+          candidate.harnessID === thread.harnessID &&
+          samePath(candidate.canonical ?? candidate.directory, thread.location.directory)
       ) ?? (project ? resolveLocation(project) : undefined)
 
     const config = { ...this.#state.config }
     if (space) {
-      config.lastThreadBySpace = { ...config.lastThreadBySpace, [space.id]: session.id }
+      config.lastThreadBySpace = { ...config.lastThreadBySpace, [space.id]: thread.id }
       if (project) {
         config.lastProjectBySpace = { ...config.lastProjectBySpace, [space.id]: project.id }
       }
@@ -395,35 +395,35 @@ export class TuiStore {
     this.#chatUnsubscribe?.()
     this.#chatUnsubscribe = null
     this.#update({
-      activeThreadID: session.id,
+      activeThreadID: thread.id,
       config,
       chat: EMPTY_CHAT,
       forms: [],
       question: undefined,
     })
     this.#setConfig(config)
-    this.#onChat(session.id, token)
-    this.#chatUnsubscribe = chatStore.subscribe(session.id, () => this.#onChat(session.id, token))
+    this.#onChat(thread.id, token)
+    this.#chatUnsubscribe = chatStore.subscribe(thread.id, () => this.#onChat(thread.id, token))
 
     const runtime = this.#runtime
     if (!runtime) return
     try {
       const [page, forms] = await Promise.all([
-        loadMessages(runtime.client, session.id),
-        loadForms(runtime.client, session.id).catch(() => [] as ClaraForm[]),
+        loadMessages(runtime.client, thread.id),
+        loadForms(runtime.client, thread.id).catch(() => [] as ClaraForm[]),
       ])
       if (token !== this.#threadToken) return
-      chatStore.hydrate(session.id, page.data, page.cursor.previous ?? null)
+      chatStore.hydrate(thread.id, page.data, page.cursor.previous ?? null)
       chatStore.seedStatus(
-        session.id,
-        this.#state.running?.[session.id] ? { type: 'busy' } : { type: 'idle' }
+        thread.id,
+        this.#state.running?.[thread.id] ? { type: 'busy' } : { type: 'idle' }
       )
-      this.#onChat(session.id, token)
+      this.#onChat(thread.id, token)
       this.#syncForms(forms)
       await this.#loadCatalog()
-      if (isSessionUnread(session) && session.time.idle !== undefined) {
-        await runtime.client.session
-          .view({ sessionID: session.id, idle: session.time.idle })
+      if (isThreadUnread(thread) && thread.time.idle !== undefined) {
+        await runtime.client.thread
+          .view({ threadID: thread.id, idle: thread.time.idle })
           .catch(() => undefined)
         this.#scheduleRefresh(250)
       }
@@ -433,9 +433,9 @@ export class TuiStore {
     }
   }
 
-  #onChat(sessionID: string, token: number): void {
-    if (token !== this.#threadToken || this.#state.activeThreadID !== sessionID) return
-    const chat = chatStore.getSnapshot(sessionID)
+  #onChat(threadID: string, token: number): void {
+    if (token !== this.#threadToken || this.#state.activeThreadID !== threadID) return
+    const chat = chatStore.getSnapshot(threadID)
     this.#update({ chat, busy: chat.status.type !== 'idle' })
   }
 
@@ -520,9 +520,9 @@ export class TuiStore {
       return
     }
     if (event.type === 'form.replied' || event.type === 'form.cancelled') {
-      this.#onFormSettled(event.data.id, event.data.sessionID)
+      this.#onFormSettled(event.data.id, event.data.threadID)
       this.#scheduleRefresh()
-      if (event.data.sessionID === this.#state.activeThreadID) {
+      if (event.data.threadID === this.#state.activeThreadID) {
         this.#scheduleRehydrate(300)
       }
       return
@@ -531,7 +531,7 @@ export class TuiStore {
   }
 
   #onFormCreated(form: ClaraForm): void {
-    if (form.sessionID !== this.#state.activeThreadID) return
+    if (form.threadID !== this.#state.activeThreadID) return
     if (this.#handledForms.has(form.id)) return
     const exists = this.#state.forms.some((candidate) => candidate.id === form.id)
     const forms = exists
@@ -541,8 +541,8 @@ export class TuiStore {
     this.#update({ forms, question })
   }
 
-  #onFormSettled(id: string, sessionID: string): void {
-    if (sessionID !== this.#state.activeThreadID) return
+  #onFormSettled(id: string, threadID: string): void {
+    if (threadID !== this.#state.activeThreadID) return
     this.#removeForm(id)
   }
 
@@ -576,10 +576,10 @@ export class TuiStore {
   }
 
   #rememberAnswered(record: AnsweredQuestion): void {
-    const answeredBySession = new Map(this.#state.answeredBySession)
-    const current = answeredBySession.get(record.sessionID) ?? []
-    answeredBySession.set(record.sessionID, [...current, record])
-    this.#update({ answeredBySession })
+    const answeredByThread = new Map(this.#state.answeredByThread)
+    const current = answeredByThread.get(record.threadID) ?? []
+    answeredByThread.set(record.threadID, [...current, record])
+    this.#update({ answeredByThread })
   }
 
   #scheduleRefresh(delay = 350): void {
@@ -648,12 +648,12 @@ export class TuiStore {
     this.#update({ notices: [...this.#state.notices.slice(-2), { tone, text }] })
   }
 
-  #findSession(sessionID: string): ClaraSession | undefined {
-    for (const sessions of this.#state.sessionsBySpace.values()) {
-      const found = sessions.find((session) => session.id === sessionID)
+  #findThread(threadID: string): ClaraThread | undefined {
+    for (const threads of this.#state.threadsBySpace.values()) {
+      const found = threads.find((thread) => thread.id === threadID)
       if (found) return found
     }
-    return this.#state.activeThread?.id === sessionID ? this.#state.activeThread : undefined
+    return this.#state.activeThread?.id === threadID ? this.#state.activeThread : undefined
   }
 
   setActiveSlot(index: number): void {
@@ -738,13 +738,13 @@ export class TuiStore {
     await this.#loadCatalog()
   }
 
-  async selectThread(sessionID: string | null): Promise<void> {
+  async selectThread(threadID: string | null): Promise<void> {
     this.openPicker(null)
-    if (!sessionID || sessionID === '__new__') {
+    if (!threadID || threadID === '__new__') {
       this.startNewThread()
       return
     }
-    await this.#openThread(sessionID)
+    await this.#openThread(threadID)
   }
 
   startNewThread(): void {
@@ -790,25 +790,25 @@ export class TuiStore {
       return
     }
 
-    const session = await this.#ensureThread()
-    if (!session || !this.#runtime) return
+    const thread = await this.#ensureThread()
+    if (!thread || !this.#runtime) return
     this.#remember(value)
 
     try {
       if (plan.kind === 'command') {
-        await this.#runtime.client.session.command({
-          sessionID: session.id,
+        await this.#runtime.client.thread.command({
+          threadID: thread.id,
           name: plan.name,
           text: plan.text,
         })
         this.#notice('info', `Ran /${plan.name}`)
       } else {
-        const item = await this.#runtime.client.session.prompt({
-          sessionID: session.id,
+        const item = await this.#runtime.client.thread.prompt({
+          threadID: thread.id,
           text: plan.text,
         })
-        chatStore.deliverUser(session.id, item)
-        this.#onChat(session.id, this.#threadToken)
+        chatStore.deliverUser(thread.id, item)
+        this.#onChat(thread.id, this.#threadToken)
       }
       this.#scheduleRefresh(300)
     } catch (cause) {
@@ -816,7 +816,7 @@ export class TuiStore {
     }
   }
 
-  async #ensureThread(): Promise<ClaraSession | undefined> {
+  async #ensureThread(): Promise<ClaraThread | undefined> {
     if (this.#state.activeThread) return this.#state.activeThread
     const location = this.#state.activeLocation
     const space = this.#state.activeSpace
@@ -831,18 +831,18 @@ export class TuiStore {
 
     const config = this.#state.config
     try {
-      const session = await this.#runtime.client.session.create({
+      const thread = await this.#runtime.client.thread.create({
         location: { directory: location.canonical ?? location.directory },
         harnessID: location.harnessID,
         agent: config.lastAgentByHarness[location.harnessID],
         model: config.lastModelByHarness[location.harnessID],
       })
-      const sessionsBySpace = new Map(this.#state.sessionsBySpace)
-      const existing = sessionsBySpace.get(session.spaceID ?? space?.id ?? '') ?? []
-      sessionsBySpace.set(session.spaceID ?? space?.id ?? '', [session, ...existing])
-      this.#update({ sessionsBySpace })
-      await this.#openThread(session.id)
-      return session
+      const threadsBySpace = new Map(this.#state.threadsBySpace)
+      const existing = threadsBySpace.get(thread.spaceID ?? space?.id ?? '') ?? []
+      threadsBySpace.set(thread.spaceID ?? space?.id ?? '', [thread, ...existing])
+      this.#update({ threadsBySpace })
+      await this.#openThread(thread.id)
+      return thread
     } catch (cause) {
       this.#notice('error', `Could not create a thread: ${errorMessage(cause)}`)
       return undefined
@@ -850,10 +850,10 @@ export class TuiStore {
   }
 
   async interrupt(): Promise<void> {
-    const session = this.#state.activeThread
-    if (!session || !this.#runtime) return
+    const thread = this.#state.activeThread
+    if (!thread || !this.#runtime) return
     try {
-      const result = await this.#runtime.client.session.interrupt({ sessionID: session.id })
+      const result = await this.#runtime.client.thread.interrupt({ threadID: thread.id })
       this.#notice('info', result.interrupted ? 'Interrupted.' : 'The thread is not busy.')
       this.#scheduleRefresh(200)
     } catch (cause) {
@@ -866,7 +866,7 @@ export class TuiStore {
     if (!request || !this.#runtime) return
     try {
       await this.#runtime.client.permission.reply({
-        sessionID: request.sessionID,
+        threadID: request.threadID,
         requestID,
         decision,
       })
@@ -933,8 +933,8 @@ export class TuiStore {
     this.#handledForms.add(form.id)
     this.#removeForm(form.id)
     try {
-      await runtime.client.session.form.reply({
-        sessionID: form.sessionID,
+      await runtime.client.thread.form.reply({
+        threadID: form.threadID,
         formID: form.id,
         answer,
       })
@@ -958,8 +958,8 @@ export class TuiStore {
     this.#handledForms.add(form.id)
     this.#removeForm(form.id)
     try {
-      await runtime.client.session.form.cancel({
-        sessionID: form.sessionID,
+      await runtime.client.thread.form.cancel({
+        threadID: form.threadID,
         formID: form.id,
       })
       this.#notice('info', 'Skipped the question.')
@@ -974,20 +974,20 @@ export class TuiStore {
   }
 
   async switchModel(model: ClaraModelRef): Promise<void> {
-    const session = this.#state.activeThread
-    const harnessID = session?.harnessID ?? this.#state.activeLocation?.harnessID
+    const thread = this.#state.activeThread
+    const harnessID = thread?.harnessID ?? this.#state.activeLocation?.harnessID
     const config = { ...this.#state.config }
     if (harnessID) {
       config.lastModelByHarness = { ...config.lastModelByHarness, [harnessID]: model }
       this.#setConfig(config)
     }
-    if (!session || !this.#runtime) {
+    if (!thread || !this.#runtime) {
       this.#notice('info', 'Model set for the next thread.')
       this.openPicker(null)
       return
     }
     try {
-      await this.#runtime.client.session.switchModel({ sessionID: session.id, model })
+      await this.#runtime.client.thread.switchModel({ threadID: thread.id, model })
       this.#notice('info', `Model switched to ${model.id}.`)
       this.openPicker(null)
       this.#scheduleRefresh(200)
@@ -997,20 +997,20 @@ export class TuiStore {
   }
 
   async switchAgent(agent: string): Promise<void> {
-    const session = this.#state.activeThread
-    const harnessID = session?.harnessID ?? this.#state.activeLocation?.harnessID
+    const thread = this.#state.activeThread
+    const harnessID = thread?.harnessID ?? this.#state.activeLocation?.harnessID
     const config = { ...this.#state.config }
     if (harnessID) {
       config.lastAgentByHarness = { ...config.lastAgentByHarness, [harnessID]: agent }
       this.#setConfig(config)
     }
-    if (!session || !this.#runtime) {
+    if (!thread || !this.#runtime) {
       this.#notice('info', 'Agent set for the next thread.')
       this.openPicker(null)
       return
     }
     try {
-      await this.#runtime.client.session.switchAgent({ sessionID: session.id, agent })
+      await this.#runtime.client.thread.switchAgent({ threadID: thread.id, agent })
       this.#notice('info', `Agent switched to ${agent}.`)
       this.openPicker(null)
       this.#scheduleRefresh(200)
@@ -1205,8 +1205,8 @@ function initialState(config: TuiConfig): StoreState {
     height: terminalRows(),
     history: config.promptHistory,
     config,
-    sessionsBySpace: new Map(),
-    answeredBySession: new Map(),
+    threadsBySpace: new Map(),
+    answeredByThread: new Map(),
     signals: new Map(),
   }
 }
@@ -1219,7 +1219,7 @@ function derive(state: StoreState): StoreState {
     : spaceIDs[0]
   const activeSpace = state.spaces.find((space) => space.id === activeSpaceID)
   const activeThread = state.activeThreadID
-    ? findSessionInMaps(state.sessionsBySpace, state.activeThreadID)
+    ? findThreadInMaps(state.threadsBySpace, state.activeThreadID)
     : undefined
 
   let activeProject = activeSpace?.projects.find(
@@ -1241,13 +1241,13 @@ function derive(state: StoreState): StoreState {
     )
   }
 
-  const awaitingInput = new Set(state.pendingPermissions.map((request) => request.sessionID))
-  const sessions = activeSpaceID ? (state.sessionsBySpace.get(activeSpaceID) ?? []) : []
-  const threads = groupThreads(sessions, state.signals, state.running, awaitingInput)
-  const activeRow = threads.find((row) => row.session.id === state.activeThreadID)
-  const threadStatus: SessionStatusKind | undefined = state.activeThread
+  const awaitingInput = new Set(state.pendingPermissions.map((request) => request.threadID))
+  const spaceThreads = activeSpaceID ? (state.threadsBySpace.get(activeSpaceID) ?? []) : []
+  const threads = groupThreads(spaceThreads, state.signals, state.running, awaitingInput)
+  const activeRow = threads.find((row) => row.thread.id === state.activeThreadID)
+  const threadStatus: ThreadStatusKind | undefined = state.activeThread
     ? activeRow
-      ? resolveSessionStatus({ active: activeRow.running, attention: activeRow.kind })
+      ? resolveThreadStatus({ active: activeRow.running, attention: activeRow.kind })
       : 'idle'
     : undefined
   const harnessID = activeThread?.harnessID ?? activeLocation?.harnessID
@@ -1259,21 +1259,21 @@ function derive(state: StoreState): StoreState {
   const summaries = new Map<string, { kind: AttentionKind | null; running: number }>()
   for (const space of state.spaces) {
     if (!spaceIDs.includes(space.id)) continue
-    const spaceSessions = state.sessionsBySpace.get(space.id) ?? []
-    const live = spaceSessions.filter((session) => !isSnoozedSession(session))
-    const candidates = filterSpaceAttentionSessions(live).slice(0, 12)
+    const spaceThreads = state.threadsBySpace.get(space.id) ?? []
+    const live = spaceThreads.filter((thread) => !isSnoozedThread(thread))
+    const candidates = filterSpaceAttentionThreads(live).slice(0, 12)
     const summary = summarizeSpaceAttention({
-      sessions: candidates,
+      threads: candidates,
       signals: state.signals,
       running: state.running,
       awaitingInput,
-      runningSubagents: countRunningSubagentSessions(live, state.running),
+      runningSubagents: countRunningSubagentThreads(live, state.running),
     })
     summaries.set(space.id, { kind: summary.kind, running: summary.running })
   }
 
   const answeredQuestions = state.activeThreadID
-    ? (state.answeredBySession.get(state.activeThreadID) ?? [])
+    ? (state.answeredByThread.get(state.activeThreadID) ?? [])
     : []
   const busy = activeThread ? chatStore.getSnapshot(activeThread.id).status.type !== 'idle' : false
   return {
@@ -1384,14 +1384,14 @@ function buildPicker(kind: PickerKind, state: StoreState): PickerState {
           group: 'Start',
         },
         ...state.threads.map((row): PickerItem => ({
-          id: row.session.id,
-          value: row.session.id,
-          label: row.session.title?.trim() || 'Untitled thread',
-          description: threadDescription(row.session),
+          id: row.thread.id,
+          value: row.thread.id,
+          label: row.thread.title?.trim() || 'Untitled thread',
+          description: threadDescription(row.thread),
           group: THREAD_GROUPS[row.group],
           accent: row.kind ?? (row.running ? 'running' : 'idle'),
           badge:
-            state.config.lastThreadBySpace[state.activeSpace?.id ?? ''] === row.session.id
+            state.config.lastThreadBySpace[state.activeSpace?.id ?? ''] === row.thread.id
               ? 'current'
               : undefined,
         })),
@@ -1414,7 +1414,7 @@ function buildPicker(kind: PickerKind, state: StoreState): PickerState {
           value: request.id,
           label: request.action,
           description: request.resources.join(', '),
-          group: request.sessionID,
+          group: request.threadID,
         })),
         emptyText: 'No pending approvals.',
       }
@@ -1426,23 +1426,23 @@ function buildPicker(kind: PickerKind, state: StoreState): PickerState {
 function slotBadge(state: StoreState, spaceID: string): string | undefined {
   const space = state.spaces.find((candidate) => candidate.id === spaceID)
   if (!space) return undefined
-  const live = (state.sessionsBySpace.get(space.id) ?? []).filter(
-    (session) => !isSnoozedSession(session)
+  const live = (state.threadsBySpace.get(space.id) ?? []).filter(
+    (thread) => !isSnoozedThread(thread)
   )
   const summary = summarizeSpaceAttention({
-    sessions: filterSpaceAttentionSessions(live).slice(0, 12),
+    threads: filterSpaceAttentionThreads(live).slice(0, 12),
     signals: state.signals,
     running: state.running,
-    awaitingInput: new Set(state.pendingPermissions.map((request) => request.sessionID)),
-    runningSubagents: countRunningSubagentSessions(live, state.running),
+    awaitingInput: new Set(state.pendingPermissions.map((request) => request.threadID)),
+    runningSubagents: countRunningSubagentThreads(live, state.running),
   })
   return summary.kind ?? (summary.running > 0 ? 'running' : undefined)
 }
 
-function threadDescription(session: ClaraSession): string {
+function threadDescription(thread: ClaraThread): string {
   const project =
-    session.location.directory.split('/').filter(Boolean).at(-1) ?? session.location.directory
-  return `${project} · ${relativeTime(session.time.updated)}`
+    thread.location.directory.split('/').filter(Boolean).at(-1) ?? thread.location.directory
+  return `${project} · ${relativeTime(thread.time.updated)}`
 }
 
 function relativeTime(time: number): string {
@@ -1476,20 +1476,20 @@ function addSpace(
   return next
 }
 
-function findSessionInMaps(
-  sessionsBySpace: ReadonlyMap<string, readonly ClaraSession[]>,
-  sessionID: string
-): ClaraSession | undefined {
-  for (const sessions of sessionsBySpace.values()) {
-    const found = sessions.find((session) => session.id === sessionID)
+function findThreadInMaps(
+  threadsBySpace: ReadonlyMap<string, readonly ClaraThread[]>,
+  threadID: string
+): ClaraThread | undefined {
+  for (const threads of threadsBySpace.values()) {
+    const found = threads.find((thread) => thread.id === threadID)
     if (found) return found
   }
   return undefined
 }
 
-function uniqueSessions(sessions: readonly ClaraSession[]): ClaraSession[] {
-  const byID = new Map<string, ClaraSession>()
-  for (const session of sessions) byID.set(session.id, session)
+function uniqueThreads(threads: readonly ClaraThread[]): ClaraThread[] {
+  const byID = new Map<string, ClaraThread>()
+  for (const thread of threads) byID.set(thread.id, thread)
   return [...byID.values()]
 }
 

@@ -1,0 +1,173 @@
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ClaraThread } from '@clara/api-contract'
+import { isSnoozedThread, snoozeMetadata, unsnoozeMetadata } from '@/features/threads/thread-snooze'
+import { queryKeys } from '@clara/sdk'
+import { useClaraConnection } from '@clara/sdk-react'
+
+/** Archived rows are older and read on demand instead of with the active list. */
+const ARCHIVED_THREADS_PAGE_SIZE = 20
+
+export function useThreads(spaceID: string | null, search: string, enabled = true) {
+  const { client } = useClaraConnection()
+  return useQuery({
+    queryKey: [...queryKeys.threads(spaceID), search],
+    queryFn: () =>
+      client!.thread.list({
+        space: spaceID ?? undefined,
+        search: search.trim() || undefined,
+        archived: false,
+        limit: 50,
+      }),
+    enabled: Boolean(client) && enabled,
+  })
+}
+
+export function useArchivedThreads(spaceID: string | null, search: string, enabled = true) {
+  const { client } = useClaraConnection()
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.archivedThreads(spaceID), search],
+    queryFn: ({ pageParam }) =>
+      client!.thread.list({
+        space: spaceID ?? undefined,
+        search: search.trim() || undefined,
+        archived: true,
+        limit: ARCHIVED_THREADS_PAGE_SIZE,
+        cursor: pageParam,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.cursor?.next ?? undefined,
+    enabled: Boolean(client) && enabled,
+  })
+}
+
+export function useThread(threadID: string | null) {
+  const { client } = useClaraConnection()
+  return useQuery({
+    queryKey: threadID ? queryKeys.thread(threadID) : ['thread', 'none'],
+    queryFn: () => client!.thread.get({ threadID: threadID! }),
+    enabled: Boolean(client && threadID),
+  })
+}
+
+export function useActiveThreads() {
+  const { client } = useClaraConnection()
+  return useQuery({
+    queryKey: queryKeys.activeThreads,
+    queryFn: () => client!.thread.active(),
+    enabled: Boolean(client),
+    refetchInterval: 10_000,
+  })
+}
+
+export type CreateThreadInput = {
+  title?: string
+  agent?: string
+  model?: { id: string; providerID: string; variant?: string }
+  /** Routes creation to a paired harness; the hub strips it before forwarding. */
+  harnessID?: string
+}
+
+export function useCreateThread() {
+  const { client } = useClaraConnection()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: CreateThreadInput & { directory: string }) =>
+      client!.thread.create({
+        title: input.title || undefined,
+        agent: input.agent,
+        model: input.model,
+        harnessID: input.harnessID,
+        location: { directory: input.directory },
+      }),
+    onSuccess: (thread: ClaraThread) => {
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
+      queryClient.setQueryData(queryKeys.thread(thread.id), thread)
+    },
+  })
+}
+
+export function useRenameThread(threadID: string) {
+  const { client } = useClaraConnection()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (title: string) => client!.thread.update({ threadID, title }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.archivedThreadsRoot })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
+    },
+  })
+}
+
+export function useArchiveThread(threadID: string) {
+  const { client } = useClaraConnection()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (archived: boolean) => client!.thread.update({ threadID, archived }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.archivedThreadsRoot })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
+    },
+  })
+}
+
+export function useMarkThreadUnread() {
+  const { client } = useClaraConnection()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (thread: ClaraThread) =>
+      client!.thread.update({ threadID: thread.id, unread: true }),
+    onSuccess: (_result, thread) => {
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.thread(thread.id) })
+    },
+  })
+}
+
+export function useSnoozeThread() {
+  const { client } = useClaraConnection()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ thread, snoozed }: { thread: ClaraThread; snoozed: boolean }) =>
+      client!.thread.update({
+        threadID: thread.id,
+        metadata: snoozed ? snoozeMetadata(thread.metadata) : unsnoozeMetadata(thread.metadata),
+      }),
+    onSuccess: (_result, { thread }) => {
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.thread(thread.id) })
+    },
+  })
+}
+
+/** Reopen a thread, clearing its archived flag and any snooze metadata. */
+export function useReopenThread() {
+  const { client } = useClaraConnection()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ thread }: { thread: ClaraThread }) =>
+      client!.thread.update({
+        threadID: thread.id,
+        archived: false,
+        ...(isSnoozedThread(thread) ? { metadata: unsnoozeMetadata(thread.metadata) } : {}),
+      }),
+    onSuccess: (_result, { thread }) => {
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.archivedThreadsRoot })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.thread(thread.id) })
+    },
+  })
+}
+
+export function useDeleteThread() {
+  const { client } = useClaraConnection()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (threadID: string) => client!.thread.remove({ threadID }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.archivedThreadsRoot })
+    },
+  })
+}

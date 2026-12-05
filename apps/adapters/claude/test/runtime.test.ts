@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest'
 import type { ClaraEvent } from '@clara/api-contract'
 import { EventBus } from '../src/events.ts'
 import { ClaudeRuntime } from '../src/runtime.ts'
-import { SessionService } from '../src/sessions.ts'
-import { SessionStore } from '../src/store.ts'
+import { ThreadService } from '../src/threads.ts'
+import { ThreadStore } from '../src/store.ts'
 import { FakeClaudeGateway } from './fake-claude.ts'
 
 function fixture() {
@@ -14,10 +14,10 @@ function fixture() {
   const events = new EventBus()
   const received: ClaraEvent[] = []
   events.subscribe((event) => received.push(event))
-  const store = new SessionStore(join(tmpdir(), `clara-claude-runtime-${randomUUID()}.json`))
-  const sessions = new SessionService(gateway, store, '0.1.0', (event) => events.publish(event))
-  const runtime = new ClaudeRuntime(gateway, sessions, events, {})
-  return { gateway, events, received, store, sessions, runtime }
+  const store = new ThreadStore(join(tmpdir(), `clara-claude-runtime-${randomUUID()}.json`))
+  const threads = new ThreadService(gateway, store, '0.1.0', (event) => events.publish(event))
+  const runtime = new ClaudeRuntime(gateway, threads, events, {})
+  return { gateway, events, received, store, threads, runtime }
 }
 
 function waitFor(received: ClaraEvent[], type: ClaraEvent['type']) {
@@ -32,19 +32,19 @@ function waitFor(received: ClaraEvent[], type: ClaraEvent['type']) {
   })
 }
 
-async function create(runtime: SessionService) {
+async function create(runtime: ThreadService) {
   return runtime.create({ location: { directory: '/tmp' } })
 }
 
 describe('Claude runtime', () => {
   it('streams text, usage, and an idle turn', async () => {
-    const { gateway, received, sessions, runtime } = fixture()
-    const session = await create(sessions)
-    const sessionId = session.id
+    const { gateway, received, threads, runtime } = fixture()
+    const thread = await create(threads)
+    const threadId = thread.id
     gateway.script = async (request, emit) => {
       emit({
         type: 'init',
-        sessionId,
+        sessionId: threadId,
         model: 'claude-sonnet',
         version: '2.1.325',
         cwd: '/tmp',
@@ -70,7 +70,7 @@ describe('Claude runtime', () => {
       emit({
         type: 'result',
         subtype: 'success',
-        sessionId,
+        sessionId: threadId,
         costUsd: 0.01,
         usage: { input: 10, output: 5, reasoning: 0, cacheRead: 2, cacheWrite: 1 },
         modelUsage: {
@@ -82,41 +82,41 @@ describe('Claude runtime', () => {
       })
     }
 
-    const prompt = await runtime.prompt(sessionId, { text: 'Hi' })
-    await waitFor(received, 'session.idle')
+    const prompt = await runtime.prompt(threadId, { text: 'Hi' })
+    await waitFor(received, 'thread.idle')
 
     expect(prompt).toMatchObject({ type: 'user', payload: { text: 'Hi' } })
     expect(received.map((event) => event.type)).toEqual(
       expect.arrayContaining([
-        'session.execution.started',
-        'session.step.started',
-        'session.text.delta',
-        'session.step.ended',
-        'session.usage.updated',
-        'session.execution.succeeded',
-        'session.idle',
+        'thread.execution.started',
+        'thread.step.started',
+        'thread.text.delta',
+        'thread.step.ended',
+        'thread.usage.updated',
+        'thread.execution.succeeded',
+        'thread.idle',
       ])
     )
-    const step = received.find((event) => event.type === 'session.step.started')
+    const step = received.find((event) => event.type === 'thread.step.started')
     expect(step).toMatchObject({ data: { model: { providerID: 'anthropic' } } })
-    const delivered = received.find((event) => event.type === 'session.inbox.delivered')
+    const delivered = received.find((event) => event.type === 'thread.inbox.delivered')
     expect(delivered).toMatchObject({
       data: { inboxID: prompt.id, item: { id: prompt.id, type: 'user', payload: { text: 'Hi' } } },
     })
     expect(gateway.turns[0]?.userMessageID).toBe(prompt.id)
-    expect((await sessions.get(sessionId)).cost).toBe(0.01)
+    expect((await threads.get(threadId)).cost).toBe(0.01)
   })
 
   it('uses the resolved provider and default model', async () => {
-    const { gateway, received, sessions, runtime } = fixture()
+    const { gateway, received, threads, runtime } = fixture()
     gateway.providerValue = { id: 'ollama', name: 'Ollama' }
     gateway.defaultModelValue = 'gemma4:26b'
-    const session = await create(sessions)
-    const sessionId = session.id
+    const thread = await create(threads)
+    const threadId = thread.id
     gateway.script = async (request, emit) => {
       emit({
         type: 'init',
-        sessionId,
+        sessionId: threadId,
         model: 'gemma4:26b',
         version: '2.1.325',
         cwd: '/tmp',
@@ -150,24 +150,24 @@ describe('Claude runtime', () => {
       })
     }
 
-    await runtime.prompt(sessionId, { text: 'Hi' })
-    await waitFor(received, 'session.idle')
+    await runtime.prompt(threadId, { text: 'Hi' })
+    await waitFor(received, 'thread.idle')
 
     expect(gateway.turns[0]?.model).toBe('gemma4:26b')
-    const step = received.find((event) => event.type === 'session.step.started')
+    const step = received.find((event) => event.type === 'thread.step.started')
     expect(step).toMatchObject({
       data: { model: { id: 'gemma4:26b', providerID: 'ollama' } },
     })
-    expect((await sessions.get(sessionId)).model).toMatchObject({
+    expect((await threads.get(threadId)).model).toMatchObject({
       id: 'gemma4:26b',
       providerID: 'ollama',
     })
   })
 
   it('round-trips a permission request', async () => {
-    const { gateway, received, sessions, runtime } = fixture()
-    const session = await create(sessions)
-    const sessionId = session.id
+    const { gateway, received, threads, runtime } = fixture()
+    const thread = await create(threads)
+    const threadId = thread.id
     let decision: { behavior: string } | undefined
     gateway.script = async (request, emit) => {
       decision = await request.onPermission({
@@ -181,7 +181,7 @@ describe('Claude runtime', () => {
       emit({
         type: 'result',
         subtype: 'success',
-        sessionId,
+        sessionId: threadId,
         costUsd: 0,
         usage: { input: 1, output: 1, reasoning: 0, cacheRead: 0, cacheWrite: 0 },
         modelUsage: {},
@@ -190,11 +190,11 @@ describe('Claude runtime', () => {
       })
     }
 
-    await runtime.prompt(sessionId, { text: 'Run it' })
+    await runtime.prompt(threadId, { text: 'Run it' })
     const asked = await waitFor(received, 'permission.asked')
     if (asked.type !== 'permission.asked') throw new Error('missing permission event')
-    await runtime.replyPermission(sessionId, asked.data.id, 'once')
-    await waitFor(received, 'session.idle')
+    await runtime.replyPermission(threadId, asked.data.id, 'once')
+    await waitFor(received, 'thread.idle')
 
     expect(decision).toEqual({ behavior: 'allow', updatedInput: { command: 'ls' } })
     expect(received.map((event) => event.type)).toContain('permission.replied')
@@ -203,9 +203,9 @@ describe('Claude runtime', () => {
 
 describe('Claude question forms', () => {
   it('maps AskUserQuestion to a Clara form and returns answers', async () => {
-    const { gateway, received, sessions, runtime } = fixture()
-    const session = await create(sessions)
-    const sessionId = session.id
+    const { gateway, received, threads, runtime } = fixture()
+    const thread = await create(threads)
+    const threadId = thread.id
     let decision: { behavior: string; updatedInput?: Record<string, unknown> } | undefined
     gateway.script = async (request, emit) => {
       decision = await request.onPermission({
@@ -227,7 +227,7 @@ describe('Claude question forms', () => {
       emit({
         type: 'result',
         subtype: 'success',
-        sessionId,
+        sessionId: threadId,
         costUsd: 0,
         usage: { input: 1, output: 1, reasoning: 0, cacheRead: 0, cacheWrite: 0 },
         modelUsage: {},
@@ -236,7 +236,7 @@ describe('Claude question forms', () => {
       })
     }
 
-    await runtime.prompt(sessionId, { text: 'Ask me' })
+    await runtime.prompt(threadId, { text: 'Ask me' })
     const created = await waitFor(received, 'form.created')
     if (created.type !== 'form.created') throw new Error('missing form')
     expect(created.data.form.fields[0]).toMatchObject({
@@ -246,8 +246,8 @@ describe('Claude question forms', () => {
       options: [{ value: 'Yes' }, { value: 'No' }],
     })
 
-    await runtime.replyForm(sessionId, created.data.form.id, { q0: 'Yes' })
-    await waitFor(received, 'session.idle')
+    await runtime.replyForm(threadId, created.data.form.id, { q0: 'Yes' })
+    await waitFor(received, 'thread.idle')
 
     expect(decision).toMatchObject({
       behavior: 'allow',

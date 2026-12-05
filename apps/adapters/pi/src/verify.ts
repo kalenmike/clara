@@ -14,11 +14,11 @@ import { findPiBinary, piProcessEnv, probePi } from './discover.ts'
 import { PiRpcClient, type PiState } from './pi/client.ts'
 import { SessionIndex } from './pi/indexer.ts'
 import { PromptMap } from './prompt-map.ts'
-import { SessionService } from './sessions.ts'
+import { ThreadService } from './threads.ts'
 
 /**
  * Check the paired adapter against the user's Pi installation and session
- * store. The default run is read-only; `--write` creates a scratch session,
+ * store. The default run is read-only; `--write` creates a scratch thread,
  * opens it with the user's `pi` binary, then removes it.
  */
 export async function verifyPi(
@@ -110,7 +110,7 @@ export async function verifyPi(
     checks.push({
       name: 'round-trip',
       status: 'skip',
-      detail: 'pass --write to create and remove a scratch session',
+      detail: 'pass --write to create and remove a scratch thread',
     })
   } else {
     await roundTrip(config, directory, binary, index, checks)
@@ -127,18 +127,18 @@ async function roundTrip(
   checks: AdapterVerifyCheck[]
 ): Promise<void> {
   const storeDirectory = mkdtempSync(join(tmpdir(), 'clara-pi-verify-'))
-  const sessions = new SessionService(
+  const threads = new ThreadService(
     config.pi,
     index,
     new PromptMap(join(storeDirectory, 'prompt-ids.json')),
     'verify',
     () => {}
   )
-  let sessionID: string | undefined
+  let threadID: string | undefined
   try {
-    const created = await sessions.create({ location: { directory } })
-    sessionID = created.id
-    const target = await sessions.target(created.id)
+    const created = await threads.create({ location: { directory } })
+    threadID = created.id
+    const target = await threads.target(created.id)
     const client = await PiRpcClient.start({
       binary,
       cwd: directory,
@@ -162,10 +162,10 @@ async function roundTrip(
   } catch (cause) {
     checks.push({ name: 'round-trip', status: 'fail', detail: messageOf(cause) })
   } finally {
-    if (sessionID) {
+    if (threadID) {
       try {
-        await sessions.remove(sessionID)
-        checks.push({ name: 'cleanup', status: 'ok', detail: `removed ${sessionID}` })
+        await threads.remove(threadID)
+        checks.push({ name: 'cleanup', status: 'ok', detail: `removed ${threadID}` })
       } catch (cause) {
         checks.push({ name: 'cleanup', status: 'fail', detail: messageOf(cause) })
       }

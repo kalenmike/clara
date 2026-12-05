@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraSessionMessage } from '@clara/api-contract'
+import type { ClaraThreadMessage } from '@clara/api-contract'
 import {
-  lastSessionActivity,
+  lastThreadActivity,
   parseConventionalHeader,
   resolveWorktrees,
   splitCommitBody,
 } from './use-git'
 
-describe('lastSessionActivity', () => {
-  function user(created: number): ClaraSessionMessage {
+describe('lastThreadActivity', () => {
+  function user(created: number): ClaraThreadMessage {
     return { id: `user-${created}`, time: { created }, type: 'user', text: 'hi' }
   }
 
-  function assistant(created: number, completed?: number): ClaraSessionMessage {
+  function assistant(created: number, completed?: number): ClaraThreadMessage {
     return {
       id: `assistant-${created}`,
       time: { created, ...(completed !== undefined ? { completed } : {}) },
@@ -24,15 +24,15 @@ describe('lastSessionActivity', () => {
   }
 
   it('uses the assistant completion time, not its creation time', () => {
-    expect(lastSessionActivity([user(100), assistant(200, 500)])).toBe(500)
+    expect(lastThreadActivity([user(100), assistant(200, 500)])).toBe(500)
   })
 
   it('uses the newest creation when no message has completed', () => {
-    expect(lastSessionActivity([user(100), assistant(200)])).toBe(200)
+    expect(lastThreadActivity([user(100), assistant(200)])).toBe(200)
   })
 
-  it('returns undefined for an empty session', () => {
-    expect(lastSessionActivity([])).toBeUndefined()
+  it('returns undefined for an empty thread', () => {
+    expect(lastThreadActivity([])).toBeUndefined()
   })
 })
 

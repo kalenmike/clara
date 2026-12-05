@@ -61,7 +61,7 @@ export type ClaraSettingsSyncProviderProps<C extends string, S extends string> =
 }
 
 /**
- * Runs the generic settings-sync engine for the connected session. The
+ * Runs the generic settings-sync engine for the connected hub. The
  * frontend declares every category, field, and preference store.
  */
 export function ClaraSettingsSyncProvider<C extends string, S extends string>({

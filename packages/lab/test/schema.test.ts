@@ -29,7 +29,7 @@ const startSchema = {
       description: 'Who submitted the request',
       type: 'object',
       properties: {
-        session_id: { type: ['string', 'null'] },
+        thread_id: { type: ['string', 'null'] },
         harness: { type: ['string', 'null'] },
         kind: { type: 'string', enum: ['human', 'agent', 'api', 'worker'] },
       },
@@ -77,7 +77,7 @@ describe('tool input derivation', () => {
     const children = origin.children ?? []
     expect(fieldOf(children, 'kind').kind).toBe('enum')
     expect(fieldOf(children, 'kind').enumValues).toEqual(['human', 'agent', 'api', 'worker'])
-    expect(fieldHints(fieldOf(children, 'session_id'))).toEqual(['string', 'optional', 'nullable'])
+    expect(fieldHints(fieldOf(children, 'thread_id'))).toEqual(['string', 'optional', 'nullable'])
   })
 
   it('falls back to a JSON field for opaque schemas', () => {
@@ -225,13 +225,13 @@ describe('form values', () => {
       valuesFromArgs(fields, {
         prompt: 'Hi',
         workspace: '/repo',
-        origin: { session_id: null, harness: 'opencode', kind: 'worker' },
+        origin: { thread_id: null, harness: 'opencode', kind: 'worker' },
       })
     ).toEqual({
       prompt: 'Hi',
       workspace: '/repo',
       target: '',
-      origin: { session_id: '', harness: 'opencode', kind: 'worker' },
+      origin: { thread_id: '', harness: 'opencode', kind: 'worker' },
     })
   })
 
@@ -239,7 +239,7 @@ describe('form values', () => {
     const fields = fieldsOf(startSchema)
     const base = initialValues(fields)
     const next = setFieldValue(base, ['origin', 'kind'], 'agent')
-    expect(base.origin).toEqual({ session_id: '', harness: '', kind: '' })
-    expect(next.origin).toEqual({ session_id: '', harness: '', kind: 'agent' })
+    expect(base.origin).toEqual({ thread_id: '', harness: '', kind: '' })
+    expect(next.origin).toEqual({ thread_id: '', harness: '', kind: 'agent' })
   })
 })

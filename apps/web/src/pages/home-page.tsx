@@ -3,14 +3,14 @@ import { Link, useParams } from 'react-router'
 import { Loader2, Plus, Settings } from 'lucide-react'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
-import { EmptySessionView } from '@/components/chat/empty-session-view'
+import { EmptyThreadView } from '@/components/chat/empty-thread-view'
 import { InboxMonitorToggle } from '@/components/chat/inbox-monitor-toggle'
 import { resolveActiveSpace } from '@/features/spaces/active-space'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
 import { resolveSpaceLocationTarget } from '@/features/projects/project-locations'
-import { useSessions } from '@/features/sessions/use-sessions'
-import { useStartSession } from '@/features/sessions/use-start-session'
+import { useThreads } from '@/features/threads/use-threads'
+import { useStartThread } from '@/features/threads/use-start-thread'
 import { settingsSpacePath } from '@/lib/routes'
 import { readLastLocation, readLastProject, readLastSpace } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -36,9 +36,9 @@ export function HomePage() {
     [lastLocationID, lastProjectID, space]
   )
   const location = target.location
-  const sessionsQuery = useSessions(space?.id ?? null, '', Boolean(space?.projects.length))
-  const latest = sessionsQuery.data?.data[0]
-  const { startSession, pending } = useStartSession({
+  const threadsQuery = useThreads(space?.id ?? null, '', Boolean(space?.projects.length))
+  const latest = threadsQuery.data?.data[0]
+  const { startThread, pending } = useStartThread({
     spaceID: space?.id,
     space: space ?? undefined,
     location,
@@ -57,14 +57,14 @@ export function HomePage() {
   if (!space) {
     if (spaceId) {
       return (
-        <EmptySessionView
+        <EmptyThreadView
           title="Space not found"
           description="It may have been removed from the server."
         />
       )
     }
     return (
-      <EmptySessionView
+      <EmptyThreadView
         title="No spaces yet"
         description="Create a Clara space from the sidebar, then add a project on a paired harness."
       />
@@ -73,7 +73,7 @@ export function HomePage() {
 
   if (!location) {
     return (
-      <EmptySessionView
+      <EmptyThreadView
         title="Add a project"
         description="This space has no project location yet. Add a directory from Settings → Spaces."
       />
@@ -82,7 +82,7 @@ export function HomePage() {
 
   if (!target.startable) {
     return (
-      <EmptySessionView
+      <EmptyThreadView
         title={`${[location.harnessLabel || 'The harness', harnessHostSummary(location.harnessHost)]
           .filter(Boolean)
           .join(' · ')} is offline`}
@@ -93,12 +93,12 @@ export function HomePage() {
   }
 
   return (
-    <EmptySessionView
+    <EmptyThreadView
       title="What's next on the list?"
       description="Give Clara something to work on!"
       actionLabel={`New thread`}
       actionIcon={<Plus className="size-4" />}
-      onAction={() => startSession()}
+      onAction={() => startThread()}
       actionPending={pending}
       secondaryAction={
         <Button

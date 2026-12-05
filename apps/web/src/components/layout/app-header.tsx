@@ -9,13 +9,13 @@ import { AppHeaderActionsSlot, AppHeaderSlot } from '@/components/layout/app-hea
 import { ConnectionHealth } from '@/components/layout/connection-health'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { claraBuildStamp, claraSurfaceLabel, claraVersion } from '@/lib/build-info'
-import { isChatPath, isSessionPath } from '@/lib/routes'
+import { isChatPath, isThreadPath } from '@/lib/routes'
 import { cn } from '@clara/ui/lib/utils'
 
 /**
  * Fixed chrome for every connected surface. One row keeps the Clara mark, the
  * stream health, and the current screen's controls; phones add the drawer
- * button, and every surface without a session shows a way back to chat.
+ * button, and every surface without a thread shows a way back to chat.
  */
 export function AppHeader({
   onOpenNav,
@@ -30,7 +30,7 @@ export function AppHeader({
   const headerStyle = hasSidebar
     ? ({ '--sidebar-width': `${sidebarWidth}px` } as CSSProperties)
     : undefined
-  const hideMobileBrand = isSessionPath(pathname)
+  const hideMobileBrand = isThreadPath(pathname)
   const hideMobileHealth = isChatPath(pathname)
 
   return (

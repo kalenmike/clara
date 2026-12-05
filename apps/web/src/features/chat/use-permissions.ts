@@ -5,7 +5,7 @@ import type {
   ClaraPermissionRequestListOutput,
   ClaraProjectLocation,
 } from '@clara/api-contract'
-import { clearSessionMailboxOnEngage } from '@/features/sessions/engage'
+import { clearThreadMailboxOnEngage } from '@/features/threads/engage'
 import { harnessLocation, useHarnessScope } from '@/features/harness/harness-scope'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -28,7 +28,7 @@ export function usePendingPermissions(
 }
 
 /**
- * Pending approvals for every location on a project. A project-wide session
+ * Pending approvals for every location on a project. A project-wide thread
  * list must not miss an approval that is waiting on another harness.
  */
 export function useLocationPendingPermissions(
@@ -72,12 +72,12 @@ export function useReplyPermission() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (input: {
-      sessionID: string
+      threadID: string
       requestID: string
       decision: 'once' | 'always' | 'reject'
       message?: string
     }) => {
-      await clearSessionMailboxOnEngage(client!, queryClient, input.sessionID)
+      await clearThreadMailboxOnEngage(client!, queryClient, input.threadID)
       return client!.permission.reply(input)
     },
     onSuccess: () => {

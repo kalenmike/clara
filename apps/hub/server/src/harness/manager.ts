@@ -1,4 +1,4 @@
-import type { ClaraSession } from '@clara/api-contract'
+import type { ClaraThread } from '@clara/api-contract'
 import { HarnessClient, isHarnessProtocolOutdated } from '@clara/harness-protocol'
 import type { HarnessInfo } from '@clara/harness-protocol'
 import type {
@@ -438,8 +438,8 @@ export class HarnessManager {
     return () => this.listeners.delete(listener)
   }
 
-  overlaySession(harnessId: string, session: ClaraSession): ClaraSession {
-    return this.metadata.overlaySession(harnessId, session)
+  overlayThread(harnessId: string, thread: ClaraThread): ClaraThread {
+    return this.metadata.overlayThread(harnessId, thread)
   }
 
   private bump(): void {

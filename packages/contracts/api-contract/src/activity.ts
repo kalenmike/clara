@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import { claraPlanTodoSchema } from './plan.ts'
 import { passthroughObject } from './schema.ts'
-import { claraSessionSchema } from './sessions.ts'
+import { claraThreadSchema } from './threads.ts'
 
-/** One paired harness and whether its session lookup succeeded. */
+/** One paired harness and whether its thread lookup succeeded. */
 export const claraActivityHarnessSchema = passthroughObject({
   harnessID: z.string(),
   kind: z.string(),
@@ -19,23 +19,23 @@ export const claraActivityMailboxSchema = z.enum(['inbox', 'outbox']).meta({
   id: 'ClaraActivityMailbox',
 })
 
-/** A session in the Inbox or Outbox, with its current todo plan when available. */
-export const claraActivitySessionSchema = passthroughObject({
+/** A thread in the Inbox or Outbox, with its current todo plan when available. */
+export const claraActivityThreadSchema = passthroughObject({
   harnessID: z.string(),
-  session: claraSessionSchema,
+  thread: claraThreadSchema,
   mailbox: claraActivityMailboxSchema,
   todos: z.array(claraPlanTodoSchema).optional(),
   todosUnavailable: z.boolean().optional(),
-  /** Plans are loaded for the most recently active sessions, not every row. */
+  /** Plans are loaded for the most recently active threads, not every row. */
   todosSkipped: z.boolean().optional(),
-}).meta({ id: 'ClaraActivitySession' })
+}).meta({ id: 'ClaraActivityThread' })
 
-export const claraActivitySessionsResponseSchema = passthroughObject({
-  data: z.array(claraActivitySessionSchema),
+export const claraActivityThreadsResponseSchema = passthroughObject({
+  data: z.array(claraActivityThreadSchema),
   harnesses: z.array(claraActivityHarnessSchema),
-}).meta({ id: 'ClaraActivitySessionsResponse' })
+}).meta({ id: 'ClaraActivityThreadsResponse' })
 
 export type ClaraActivityHarness = z.infer<typeof claraActivityHarnessSchema>
 export type ClaraActivityMailbox = z.infer<typeof claraActivityMailboxSchema>
-export type ClaraActivitySession = z.infer<typeof claraActivitySessionSchema>
-export type ClaraActivitySessionsResponse = z.infer<typeof claraActivitySessionsResponseSchema>
+export type ClaraActivityThread = z.infer<typeof claraActivityThreadSchema>
+export type ClaraActivityThreadsResponse = z.infer<typeof claraActivityThreadsResponseSchema>

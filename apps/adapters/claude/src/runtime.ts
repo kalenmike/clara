@@ -7,10 +7,10 @@ import type {
   ClaraFormValue,
   ClaraModelRef,
   ClaraPermissionRequest,
-  ClaraSessionInboxCompaction,
-  ClaraSessionInboxInfo,
-  ClaraSessionInboxSynthetic,
-  ClaraSessionInboxUser,
+  ClaraThreadInboxCompaction,
+  ClaraThreadInboxInfo,
+  ClaraThreadInboxSynthetic,
+  ClaraThreadInboxUser,
   ClaraTokenUsage,
 } from '@clara/api-contract'
 import type { ClaudeConfig } from './config.ts'
@@ -25,7 +25,7 @@ import type {
   ClaudeTurnEvent,
   ClaudeUsage,
 } from './sdk.ts'
-import type { SessionService } from './sessions.ts'
+import type { ThreadService } from './threads.ts'
 import { emptyTokens } from './store.ts'
 
 export type PromptInput = {
@@ -66,7 +66,7 @@ type TurnInput = {
 }
 
 type Queued = {
-  item: ClaraSessionInboxInfo
+  item: ClaraThreadInboxInfo
   input: TurnInput
 }
 
@@ -76,7 +76,7 @@ type ToolOwner = {
 }
 
 type ActiveTurn = {
-  sessionId: string
+  threadId: string
   directory: string
   model?: string
   provider: ClaudeProvider
@@ -100,7 +100,7 @@ type ActiveTurn = {
 type PendingForm = {
   form: ClaraForm
   questions: QuestionInput[]
-  sessionId: string
+  threadId: string
   resolve: (decision: ClaudePermissionDecision) => void
 }
 
@@ -114,7 +114,7 @@ type QuestionInput = {
 type PendingPermission = {
   request: ClaraPermissionRequest
   input: Record<string, unknown>
-  sessionId: string
+  threadId: string
   directory: string
   toolUseID: string
   suggestions?: unknown[]
@@ -135,12 +135,12 @@ function deferred<T>(): Deferred<T> {
 }
 
 /**
- * Owns per-session prompt queues, live turns, permission prompts, and the
+ * Owns per-thread prompt queues, live turns, permission prompts, and the
  * translation from Agent SDK events to Clara events.
  */
 export class ClaudeRuntime {
   private readonly claude: ClaudeGateway
-  private readonly sessions: SessionService
+  private readonly threads: ThreadService
   private readonly bus: EventBus
   private readonly config: ClaudeConfig
   private readonly activeTurns = new Map<string, ActiveTurn>()
@@ -152,30 +152,25 @@ export class ClaudeRuntime {
   >()
   private closed = false
 
-  constructor(
-    claude: ClaudeGateway,
-    sessions: SessionService,
-    bus: EventBus,
-    config: ClaudeConfig
-  ) {
+  constructor(claude: ClaudeGateway, threads: ThreadService, bus: EventBus, config: ClaudeConfig) {
     this.claude = claude
-    this.sessions = sessions
+    this.threads = threads
     this.bus = bus
     this.config = config
   }
 
-  private modelFor(session: { model?: { id: string } }): string | undefined {
-    return session.model?.id ?? this.config.model ?? this.claude.defaultModel()
+  private modelFor(thread: { model?: { id: string } }): string | undefined {
+    return thread.model?.id ?? this.config.model ?? this.claude.defaultModel()
   }
 
-  async prompt(sessionId: string, input: PromptInput): Promise<ClaraSessionInboxUser> {
-    const session = await this.sessions.get(sessionId)
-    const directory = session.location.directory
-    if (!directory) throw new AdapterError(400, 'invalid_request', 'The session has no directory')
+  async prompt(threadId: string, input: PromptInput): Promise<ClaraThreadInboxUser> {
+    const thread = await this.threads.get(threadId)
+    const directory = thread.location.directory
+    if (!directory) throw new AdapterError(400, 'invalid_request', 'The thread has no directory')
     const delivery = input.delivery ?? 'steer'
-    const item: ClaraSessionInboxUser = {
+    const item: ClaraThreadInboxUser = {
       id: randomUUID(),
-      sessionID: sessionId,
+      threadID: threadId,
       type: 'user',
       delivery,
       payload: {
@@ -184,21 +179,21 @@ export class ClaudeRuntime {
       },
       time: { created: Date.now() },
     }
-    const model = this.modelFor(session)
+    const model = this.modelFor(thread)
     const turnInput: TurnInput = {
       text: input.text,
       files: fileUris(input.files),
       ...(model ? { model } : {}),
-      agent: session.agent ?? this.config.agent ?? 'claude',
+      agent: thread.agent ?? this.config.agent ?? 'claude',
       synthetic: false,
       compact: false,
     }
 
-    const active = this.activeTurns.get(sessionId)
+    const active = this.activeTurns.get(threadId)
     if (active) {
       if (delivery === 'queue' || !active.turn || active.synthetic) {
         active.queue.push({ item, input: turnInput })
-        this.emit('session.inbox.enqueued', { sessionID: sessionId, inboxID: item.id, item })
+        this.emit('thread.inbox.enqueued', { threadID: threadId, inboxID: item.id, item })
       } else {
         active.turn.push({
           text: turnInput.text,
@@ -206,8 +201,8 @@ export class ClaudeRuntime {
           priority: 'next',
           userMessageID: String(item.id),
         })
-        this.emit('session.inbox.delivered', {
-          sessionID: sessionId,
+        this.emit('thread.inbox.delivered', {
+          threadID: threadId,
           inboxID: String(item.id),
           item,
         })
@@ -215,18 +210,18 @@ export class ClaudeRuntime {
       return item
     }
 
-    void this.start(sessionId, directory, turnInput, item)
+    void this.start(threadId, directory, turnInput, item)
     return item
   }
 
-  async synthetic(sessionId: string, input: SyntheticInput): Promise<ClaraSessionInboxSynthetic> {
-    const session = await this.sessions.get(sessionId)
-    const directory = session.location.directory
-    if (!directory) throw new AdapterError(400, 'invalid_request', 'The session has no directory')
+  async synthetic(threadId: string, input: SyntheticInput): Promise<ClaraThreadInboxSynthetic> {
+    const thread = await this.threads.get(threadId)
+    const directory = thread.location.directory
+    if (!directory) throw new AdapterError(400, 'invalid_request', 'The thread has no directory')
     const delivery = input.delivery ?? 'steer'
-    const item: ClaraSessionInboxSynthetic = {
+    const item: ClaraThreadInboxSynthetic = {
       id: randomUUID(),
-      sessionID: sessionId,
+      threadID: threadId,
       type: 'synthetic',
       delivery,
       payload: {
@@ -238,118 +233,118 @@ export class ClaudeRuntime {
     const turnInput: TurnInput = {
       text: input.text,
       files: [],
-      agent: session.agent ?? this.config.agent ?? 'claude',
+      agent: thread.agent ?? this.config.agent ?? 'claude',
       synthetic: true,
       compact: false,
       ...(input.description ? { syntheticDescription: input.description } : {}),
     }
-    const active = this.activeTurns.get(sessionId)
+    const active = this.activeTurns.get(threadId)
     if (active) {
       active.queue.push({ item, input: turnInput })
-      this.emit('session.inbox.enqueued', { sessionID: sessionId, inboxID: item.id, item })
+      this.emit('thread.inbox.enqueued', { threadID: threadId, inboxID: item.id, item })
     } else {
-      void this.start(sessionId, directory, turnInput, item)
+      void this.start(threadId, directory, turnInput, item)
     }
     return item
   }
 
-  async compact(sessionId: string, input: CompactInput): Promise<ClaraSessionInboxCompaction> {
-    const session = await this.sessions.get(sessionId)
-    const directory = session.location.directory
-    if (!directory) throw new AdapterError(400, 'invalid_request', 'The session has no directory')
+  async compact(threadId: string, input: CompactInput): Promise<ClaraThreadInboxCompaction> {
+    const thread = await this.threads.get(threadId)
+    const directory = thread.location.directory
+    if (!directory) throw new AdapterError(400, 'invalid_request', 'The thread has no directory')
     const delivery = input.delivery ?? 'queue'
-    const item: ClaraSessionInboxCompaction = {
+    const item: ClaraThreadInboxCompaction = {
       id: randomUUID(),
-      sessionID: sessionId,
+      threadID: threadId,
       type: 'compaction',
       delivery,
       payload: {},
       time: { created: Date.now() },
     }
-    const model = this.modelFor(session)
+    const model = this.modelFor(thread)
     const turnInput: TurnInput = {
       text: '/compact',
       files: [],
       ...(model ? { model } : {}),
-      agent: session.agent ?? this.config.agent ?? 'claude',
+      agent: thread.agent ?? this.config.agent ?? 'claude',
       synthetic: false,
       compact: true,
     }
-    const active = this.activeTurns.get(sessionId)
+    const active = this.activeTurns.get(threadId)
     if (active) {
       active.queue.push({ item, input: turnInput })
-      this.emit('session.inbox.enqueued', { sessionID: sessionId, inboxID: item.id, item })
+      this.emit('thread.inbox.enqueued', { threadID: threadId, inboxID: item.id, item })
     } else {
-      void this.start(sessionId, directory, turnInput, item)
+      void this.start(threadId, directory, turnInput, item)
     }
     return item
   }
 
-  async command(sessionId: string, input: CommandInput): Promise<void> {
+  async command(threadId: string, input: CommandInput): Promise<void> {
     const text = `/${input.name}${input.text?.trim() ? ` ${input.text}` : ''}`
-    await this.prompt(sessionId, {
+    await this.prompt(threadId, {
       text,
       ...(input.files ? { files: input.files } : {}),
       ...(input.delivery ? { delivery: input.delivery } : {}),
     })
   }
 
-  async interrupt(sessionId: string): Promise<{ interrupted: boolean }> {
-    const active = this.activeTurns.get(sessionId)
+  async interrupt(threadId: string): Promise<{ interrupted: boolean }> {
+    const active = this.activeTurns.get(threadId)
     if (!active?.turn) return { interrupted: false }
     active.interrupted = true
     await active.turn.interrupt()
     return { interrupted: true }
   }
 
-  async setModel(sessionId: string, model: ClaraModelRef): Promise<void> {
-    const session = await this.sessions.get(sessionId)
-    const directory = session.location.directory
-    if (!directory) throw new AdapterError(400, 'invalid_request', 'The session has no directory')
-    this.sessions.setSelection(sessionId, { directory, model })
-    const active = this.activeTurns.get(sessionId)
+  async setModel(threadId: string, model: ClaraModelRef): Promise<void> {
+    const thread = await this.threads.get(threadId)
+    const directory = thread.location.directory
+    if (!directory) throw new AdapterError(400, 'invalid_request', 'The thread has no directory')
+    this.threads.setSelection(threadId, { directory, model })
+    const active = this.activeTurns.get(threadId)
     if (active?.turn) {
       await active.turn.setModel(model.id)
       active.model = model.id
     }
-    this.emit('session.model.selected', {
-      sessionID: sessionId,
+    this.emit('thread.model.selected', {
+      threadID: threadId,
       model,
-      ...(session.model ? { previous: session.model } : {}),
+      ...(thread.model ? { previous: thread.model } : {}),
     })
   }
 
-  async setAgent(sessionId: string, agent: string): Promise<void> {
-    const session = await this.sessions.get(sessionId)
-    const directory = session.location.directory
-    if (!directory) throw new AdapterError(400, 'invalid_request', 'The session has no directory')
-    this.sessions.setSelection(sessionId, { directory, agent })
-    this.emit('session.agent.selected', {
-      sessionID: sessionId,
+  async setAgent(threadId: string, agent: string): Promise<void> {
+    const thread = await this.threads.get(threadId)
+    const directory = thread.location.directory
+    if (!directory) throw new AdapterError(400, 'invalid_request', 'The thread has no directory')
+    this.threads.setSelection(threadId, { directory, agent })
+    this.emit('thread.agent.selected', {
+      threadID: threadId,
       agent,
-      ...(session.agent ? { previous: session.agent } : {}),
+      ...(thread.agent ? { previous: thread.agent } : {}),
     })
   }
 
-  activeSessions(): Record<string, { type: 'running' }> {
+  activeThreads(): Record<string, { type: 'running' }> {
     const result: Record<string, { type: 'running' }> = {}
     for (const active of this.activeTurns.values()) {
-      if (!active.synthetic) result[active.sessionId] = { type: 'running' }
+      if (!active.synthetic) result[active.threadId] = { type: 'running' }
     }
     return result
   }
 
-  inbox(sessionId: string): ClaraSessionInboxInfo[] {
-    return this.activeTurns.get(sessionId)?.queue.map((entry) => entry.item) ?? []
+  inbox(threadId: string): ClaraThreadInboxInfo[] {
+    return this.activeTurns.get(threadId)?.queue.map((entry) => entry.item) ?? []
   }
 
-  cancelInbox(sessionId: string, inboxID: string): void {
-    const active = this.activeTurns.get(sessionId)
+  cancelInbox(threadId: string, inboxID: string): void {
+    const active = this.activeTurns.get(threadId)
     if (!active) return
     const index = active.queue.findIndex((entry) => entry.item.id === inboxID)
     if (index < 0) return
     active.queue.splice(index, 1)
-    this.emit('session.inbox.cancelled', { sessionID: sessionId, inboxID })
+    this.emit('thread.inbox.cancelled', { threadID: threadId, inboxID })
   }
 
   permissions(directory?: string): ClaraPermissionRequest[] {
@@ -362,18 +357,18 @@ export class ClaudeRuntime {
   }
 
   async replyPermission(
-    sessionId: string,
+    threadId: string,
     requestID: string,
     decision: 'once' | 'always' | 'reject',
     message?: string
   ): Promise<void> {
     const pending = this.pending.get(requestID)
-    if (!pending || pending.sessionId !== sessionId) {
+    if (!pending || pending.threadId !== threadId) {
       throw new AdapterError(404, 'PermissionNotFoundError', 'That permission request is gone')
     }
     this.pending.delete(requestID)
     this.emit('permission.replied', {
-      sessionID: sessionId,
+      threadID: threadId,
       requestID,
       reply: decision,
     })
@@ -394,23 +389,23 @@ export class ClaudeRuntime {
     })
   }
 
-  forms(sessionId: string): ClaraForm[] {
+  forms(threadId: string): ClaraForm[] {
     return [...this.pendingForms.values()]
-      .filter((pending) => pending.sessionId === sessionId)
+      .filter((pending) => pending.threadId === threadId)
       .map((pending) => pending.form)
   }
 
   async replyForm(
-    sessionId: string,
+    threadId: string,
     formID: string,
     answer: Record<string, ClaraFormValue>
   ): Promise<void> {
     const pending = this.pendingForms.get(formID)
-    if (!pending || pending.sessionId !== sessionId) {
+    if (!pending || pending.threadId !== threadId) {
       throw new AdapterError(404, 'FormNotFoundError', 'That question is no longer waiting')
     }
     this.pendingForms.delete(formID)
-    this.emit('form.replied', { id: formID, sessionID: sessionId, answer })
+    this.emit('form.replied', { id: formID, threadID: threadId, answer })
     const answers: Record<string, string | string[]> = {}
     for (let index = 0; index < pending.questions.length; index += 1) {
       const question = pending.questions[index]
@@ -431,13 +426,13 @@ export class ClaudeRuntime {
     })
   }
 
-  async cancelForm(sessionId: string, formID: string): Promise<void> {
+  async cancelForm(threadId: string, formID: string): Promise<void> {
     const pending = this.pendingForms.get(formID)
-    if (!pending || pending.sessionId !== sessionId) {
+    if (!pending || pending.threadId !== threadId) {
       throw new AdapterError(404, 'FormNotFoundError', 'That question is no longer waiting')
     }
     this.pendingForms.delete(formID)
-    this.emit('form.cancelled', { id: formID, sessionID: sessionId })
+    this.emit('form.cancelled', { id: formID, threadID: threadId })
     pending.resolve({ behavior: 'deny', message: 'The user dismissed the question' })
   }
 
@@ -460,13 +455,13 @@ export class ClaudeRuntime {
   }
 
   private async start(
-    sessionId: string,
+    threadId: string,
     directory: string,
     input: TurnInput,
-    item: ClaraSessionInboxInfo
+    item: ClaraThreadInboxInfo
   ): Promise<void> {
     const active: ActiveTurn = {
-      sessionId,
+      threadId,
       directory,
       ...(input.model ? { model: input.model } : {}),
       provider: this.claude.provider(),
@@ -484,32 +479,32 @@ export class ClaudeRuntime {
       finished: false,
       done: deferred<void>(),
     }
-    this.activeTurns.set(sessionId, active)
+    this.activeTurns.set(threadId, active)
 
     if (!active.synthetic) {
-      this.emit('session.execution.started', { sessionID: sessionId })
-      this.emit('session.status', { sessionID: sessionId, status: { type: 'busy' } })
+      this.emit('thread.execution.started', { threadID: threadId })
+      this.emit('thread.status', { threadID: threadId, status: { type: 'busy' } })
     }
-    this.emit('session.inbox.delivered', {
-      sessionID: sessionId,
+    this.emit('thread.inbox.delivered', {
+      threadID: threadId,
       inboxID: String(item.id),
       item,
     })
     if (active.synthetic) {
-      this.emit('session.synthetic', {
-        sessionID: sessionId,
+      this.emit('thread.synthetic', {
+        threadID: threadId,
         text: input.text,
         ...(input.syntheticDescription ? { description: input.syntheticDescription } : {}),
         ...(input.syntheticMetadata ? { metadata: input.syntheticMetadata } : {}),
       })
     }
     if (active.compact) {
-      this.emit('session.compaction.started', { sessionID: sessionId, reason: 'manual' })
+      this.emit('thread.compaction.started', { threadID: threadId, reason: 'manual' })
     }
 
     try {
       const turn = await this.claude.startTurn({
-        sessionId,
+        sessionId: threadId,
         directory,
         text: input.text,
         ...(input.files.length > 0 ? { files: input.files } : {}),
@@ -538,12 +533,12 @@ export class ClaudeRuntime {
     }
 
     await active.done.promise
-    this.activeTurns.delete(sessionId)
-    this.lastFinish.delete(sessionId)
+    this.activeTurns.delete(threadId)
+    this.lastFinish.delete(threadId)
     this.cancelPermissions(active)
     const next = this.closed ? undefined : active.queue.shift()
     if (next) {
-      void this.start(sessionId, directory, next.input, next.item)
+      void this.start(threadId, directory, next.input, next.item)
     }
   }
 
@@ -565,23 +560,23 @@ export class ClaudeRuntime {
         return
       case 'text-started':
         active.streamed.add(event.assistantMessageID)
-        this.emit('session.text.started', {
-          sessionID: active.sessionId,
+        this.emit('thread.text.started', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           ordinal: this.ordinalFor(active, event.assistantMessageID, event.ordinal),
         })
         return
       case 'text-delta':
-        this.emit('session.text.delta', {
-          sessionID: active.sessionId,
+        this.emit('thread.text.delta', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           ordinal: this.ordinalFor(active, event.assistantMessageID, event.ordinal),
           delta: event.delta,
         })
         return
       case 'text-ended':
-        this.emit('session.text.ended', {
-          sessionID: active.sessionId,
+        this.emit('thread.text.ended', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           ordinal: this.ordinalFor(active, event.assistantMessageID, event.ordinal),
           text: event.text ?? '',
@@ -589,23 +584,23 @@ export class ClaudeRuntime {
         return
       case 'reasoning-started':
         active.streamed.add(event.assistantMessageID)
-        this.emit('session.reasoning.started', {
-          sessionID: active.sessionId,
+        this.emit('thread.reasoning.started', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           ordinal: this.ordinalFor(active, event.assistantMessageID, event.ordinal),
         })
         return
       case 'reasoning-delta':
-        this.emit('session.reasoning.delta', {
-          sessionID: active.sessionId,
+        this.emit('thread.reasoning.delta', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           ordinal: this.ordinalFor(active, event.assistantMessageID, event.ordinal),
           delta: event.delta,
         })
         return
       case 'reasoning-ended':
-        this.emit('session.reasoning.ended', {
-          sessionID: active.sessionId,
+        this.emit('thread.reasoning.ended', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           ordinal: this.ordinalFor(active, event.assistantMessageID, event.ordinal),
           text: event.text ?? '',
@@ -619,8 +614,8 @@ export class ClaudeRuntime {
           assistantMessageID: event.assistantMessageID,
           ordinal,
         })
-        this.emit('session.tool.input.started', {
-          sessionID: active.sessionId,
+        this.emit('thread.tool.input.started', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           id: event.toolID,
           name: event.name,
@@ -628,24 +623,24 @@ export class ClaudeRuntime {
         return
       }
       case 'tool-input-delta':
-        this.emit('session.tool.input.delta', {
-          sessionID: active.sessionId,
+        this.emit('thread.tool.input.delta', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           id: event.toolID,
           delta: event.delta,
         })
         return
       case 'tool-input-ended':
-        this.emit('session.tool.input.ended', {
-          sessionID: active.sessionId,
+        this.emit('thread.tool.input.ended', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           id: event.toolID,
           text: event.text,
         })
         return
       case 'tool-called':
-        this.emit('session.tool.called', {
-          sessionID: active.sessionId,
+        this.emit('thread.tool.called', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           id: event.toolID,
           input: event.input as Record<string, ClaraJsonValue>,
@@ -666,8 +661,8 @@ export class ClaudeRuntime {
         this.toolResult(active, event.toolID, event.content, event.isError)
         return
       case 'compact':
-        this.emit('session.compaction.ended', {
-          sessionID: active.sessionId,
+        this.emit('thread.compaction.ended', {
+          threadID: active.threadId,
           reason: event.trigger,
           text: 'Context compacted',
         })
@@ -683,8 +678,8 @@ export class ClaudeRuntime {
   private startStep(active: ActiveTurn, assistantMessageID: string, model: string): void {
     if (active.assistantMessageID === assistantMessageID) return
     if (active.assistantMessageID && !active.endedSteps.has(active.assistantMessageID)) {
-      this.emit('session.step.ended', {
-        sessionID: active.sessionId,
+      this.emit('thread.step.ended', {
+        threadID: active.threadId,
         assistantMessageID: active.assistantMessageID,
         finish: 'tool-calls',
         cost: 0,
@@ -693,8 +688,8 @@ export class ClaudeRuntime {
       active.endedSteps.add(active.assistantMessageID)
     }
     active.assistantMessageID = assistantMessageID
-    this.emit('session.step.started', {
-      sessionID: active.sessionId,
+    this.emit('thread.step.started', {
+      threadID: active.threadId,
       assistantMessageID,
       agent: active.agent,
       model: { id: model, providerID: active.provider.id },
@@ -707,31 +702,31 @@ export class ClaudeRuntime {
     event: Extract<ClaudeTurnEvent, { type: 'assistant' }>
   ): void {
     this.startStep(active, event.assistantMessageID, event.model)
-    this.lastFinish.set(active.sessionId, finishOf(event.stopReason))
+    this.lastFinish.set(active.threadId, finishOf(event.stopReason))
     if (active.streamed.has(event.assistantMessageID)) return
 
     event.content.forEach((block, index) => {
       const ordinal = this.ordinalFor(active, event.assistantMessageID, index)
       if (block.type === 'text') {
-        this.emit('session.text.started', {
-          sessionID: active.sessionId,
+        this.emit('thread.text.started', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           ordinal,
         })
-        this.emit('session.text.ended', {
-          sessionID: active.sessionId,
+        this.emit('thread.text.ended', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           ordinal,
           text: block.text,
         })
       } else if (block.type === 'thinking') {
-        this.emit('session.reasoning.started', {
-          sessionID: active.sessionId,
+        this.emit('thread.reasoning.started', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           ordinal,
         })
-        this.emit('session.reasoning.ended', {
-          sessionID: active.sessionId,
+        this.emit('thread.reasoning.ended', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           ordinal,
           text: block.text,
@@ -741,20 +736,20 @@ export class ClaudeRuntime {
           assistantMessageID: event.assistantMessageID,
           ordinal,
         })
-        this.emit('session.tool.input.started', {
-          sessionID: active.sessionId,
+        this.emit('thread.tool.input.started', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           id: block.id,
           name: block.name,
         })
-        this.emit('session.tool.input.ended', {
-          sessionID: active.sessionId,
+        this.emit('thread.tool.input.ended', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           id: block.id,
           text: JSON.stringify(block.input),
         })
-        this.emit('session.tool.called', {
-          sessionID: active.sessionId,
+        this.emit('thread.tool.called', {
+          threadID: active.threadId,
           assistantMessageID: event.assistantMessageID,
           id: block.id,
           input: block.input as Record<string, ClaraJsonValue>,
@@ -769,8 +764,8 @@ export class ClaudeRuntime {
     if (!owner) return
     const text = truncate(content)
     if (isError) {
-      this.emit('session.tool.failed', {
-        sessionID: active.sessionId,
+      this.emit('thread.tool.failed', {
+        threadID: active.threadId,
         assistantMessageID: owner.assistantMessageID,
         id: toolID,
         error: { type: 'tool_error', message: text || 'The tool failed' },
@@ -778,8 +773,8 @@ export class ClaudeRuntime {
         executed: true,
       })
     } else {
-      this.emit('session.tool.success', {
-        sessionID: active.sessionId,
+      this.emit('thread.tool.success', {
+        threadID: active.threadId,
         assistantMessageID: owner.assistantMessageID,
         id: toolID,
         content: [{ type: 'text' as const, text }],
@@ -798,7 +793,7 @@ export class ClaudeRuntime {
     const owner = active.toolOwners.get(request.toolUseID)
     const claraRequest: ClaraPermissionRequest = {
       id: randomUUID(),
-      sessionID: active.sessionId,
+      threadID: active.threadId,
       action: request.toolName,
       resources: permissionResources(request.toolName, request.input),
       metadata: {
@@ -817,7 +812,7 @@ export class ClaudeRuntime {
     this.pending.set(claraRequest.id, {
       request: claraRequest,
       input: request.input,
-      sessionId: active.sessionId,
+      threadId: active.threadId,
       directory: active.directory,
       toolUseID: request.toolUseID,
       ...(request.suggestions ? { suggestions: request.suggestions } : {}),
@@ -831,11 +826,11 @@ export class ClaudeRuntime {
     if (active.finished) return
     active.finished = true
     if (active.assistantMessageID && !active.endedSteps.has(active.assistantMessageID)) {
-      this.emit('session.step.ended', {
-        sessionID: active.sessionId,
+      this.emit('thread.step.ended', {
+        threadID: active.threadId,
         assistantMessageID: active.assistantMessageID,
         finish:
-          result.errors.length > 0 ? 'error' : (this.lastFinish.get(active.sessionId) ?? 'stop'),
+          result.errors.length > 0 ? 'error' : (this.lastFinish.get(active.threadId) ?? 'stop'),
         cost: result.costUsd,
         tokens: claraTokens(result.usage),
       })
@@ -850,7 +845,7 @@ export class ClaudeRuntime {
           ? 'succeeded'
           : 'failed'
     const error = result.errors.join('\n') || `Claude Code stopped: ${result.subtype}`
-    const recorded = this.sessions.recordTurn(active.sessionId, {
+    const recorded = this.threads.recordTurn(active.threadId, {
       directory: active.directory,
       costUsd: result.costUsd,
       tokens,
@@ -861,26 +856,26 @@ export class ClaudeRuntime {
       agent: active.agent,
       ...(outcome === 'failed' ? { error } : {}),
     })
-    this.emit('session.usage.updated', {
-      sessionID: active.sessionId,
+    this.emit('thread.usage.updated', {
+      threadID: active.threadId,
       cost: recorded.cost,
       tokens: recorded.tokens,
     })
     if (outcome === 'interrupted') {
-      this.emit('session.execution.interrupted', {
-        sessionID: active.sessionId,
+      this.emit('thread.execution.interrupted', {
+        threadID: active.threadId,
         reason: 'user',
       })
     } else if (outcome === 'failed') {
-      this.emit('session.execution.failed', {
-        sessionID: active.sessionId,
+      this.emit('thread.execution.failed', {
+        threadID: active.threadId,
         error: { type: result.subtype, message: error },
       })
     } else {
-      this.emit('session.execution.succeeded', { sessionID: active.sessionId })
+      this.emit('thread.execution.succeeded', { threadID: active.threadId })
     }
-    this.emit('session.idle', { sessionID: active.sessionId })
-    this.emit('session.status', { sessionID: active.sessionId, status: { type: 'idle' } })
+    this.emit('thread.idle', { threadID: active.threadId })
+    this.emit('thread.status', { threadID: active.threadId, status: { type: 'idle' } })
     active.turn?.close()
     active.done.resolve()
   }
@@ -890,13 +885,13 @@ export class ClaudeRuntime {
     active.finished = true
     const message = cause instanceof Error ? cause.message : String(cause)
     if (active.assistantMessageID) {
-      this.emit('session.step.failed', {
-        sessionID: active.sessionId,
+      this.emit('thread.step.failed', {
+        threadID: active.threadId,
         assistantMessageID: active.assistantMessageID,
         error: { type: 'claude_error', message },
       })
     }
-    this.sessions.recordTurn(active.sessionId, {
+    this.threads.recordTurn(active.threadId, {
       directory: active.directory,
       costUsd: 0,
       tokens: emptyTokens(),
@@ -907,12 +902,12 @@ export class ClaudeRuntime {
       agent: active.agent,
       error: message,
     })
-    this.emit('session.execution.failed', {
-      sessionID: active.sessionId,
+    this.emit('thread.execution.failed', {
+      threadID: active.threadId,
       error: { type: 'claude_error', message },
     })
-    this.emit('session.idle', { sessionID: active.sessionId })
-    this.emit('session.status', { sessionID: active.sessionId, status: { type: 'idle' } })
+    this.emit('thread.idle', { threadID: active.threadId })
+    this.emit('thread.status', { threadID: active.threadId, status: { type: 'idle' } })
     active.done.resolve()
   }
 
@@ -957,7 +952,7 @@ export class ClaudeRuntime {
     })
     const form: ClaraForm = {
       id: formID,
-      sessionID: active.sessionId,
+      threadID: active.threadId,
       title: request.title ?? 'Claude Code needs input',
       fields: fields as [ClaraFormField, ...ClaraFormField[]],
     }
@@ -965,7 +960,7 @@ export class ClaudeRuntime {
     this.pendingForms.set(formID, {
       form,
       questions,
-      sessionId: active.sessionId,
+      threadId: active.threadId,
       resolve: waiting.resolve,
     })
     this.emit('form.created', { form })
@@ -974,16 +969,16 @@ export class ClaudeRuntime {
 
   private cancelPermissions(active: ActiveTurn): void {
     for (const [id, pending] of this.pendingForms) {
-      if (pending.sessionId !== active.sessionId) continue
+      if (pending.threadId !== active.threadId) continue
       this.pendingForms.delete(id)
-      this.emit('form.cancelled', { id, sessionID: active.sessionId })
+      this.emit('form.cancelled', { id, threadID: active.threadId })
       pending.resolve({
         behavior: 'deny',
         message: 'The run ended before the question was answered',
       })
     }
     for (const [id, pending] of this.pending) {
-      if (pending.sessionId !== active.sessionId) continue
+      if (pending.threadId !== active.threadId) continue
       this.pending.delete(id)
       pending.resolve({
         behavior: 'deny',
@@ -1060,7 +1055,7 @@ function permissionResources(toolName: string, input: Record<string, unknown>): 
   return [toolName]
 }
 
-function filesPayload(files: unknown[]): NonNullable<ClaraSessionInboxUser['payload']['files']> {
+function filesPayload(files: unknown[]): NonNullable<ClaraThreadInboxUser['payload']['files']> {
   return files.flatMap((file) => {
     if (!isRecord(file)) return []
     const uri = typeof file.uri === 'string' ? file.uri : undefined

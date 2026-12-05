@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ClaraProjectLocation, ClaraSession } from '@clara/api-contract'
+import type { ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
 import { Composer } from '@/components/chat/composer'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
 import { ComposerTabStrip } from '@/components/chat/composer-tab-strip'
 import { useComposer } from '@/features/chat/composer-provider'
 import { autoHideComposerMode } from '@/features/chat/composer-layout'
-import { composerSessionTitle } from '@/features/chat/composer-session'
+import { composerThreadTitle } from '@/features/chat/composer-thread'
 import type { ComposerDraft } from '@/features/chat/composer-tabs'
 import { useComposerMenuOpen } from '@/features/chat/use-composer-menu-open'
 import { useComposerTarget } from '@/features/chat/use-composer-target'
@@ -33,19 +33,19 @@ export function ComposerPanel({
   harnessID?: string
   /** The pointer is over the message history above the composer. */
   historyHovered: boolean
-  /** Called after the session on screen is archived or deleted. */
+  /** Called after the thread on screen is archived or deleted. */
   onDone: () => void
   onSwitchDraftLocation?: (
-    session: ClaraSession,
+    thread: ClaraThread,
     location: ClaraProjectLocation,
     selection: HarnessModelSelection
   ) => void
 }) {
-  const { selectedSessionID } = useComposer()
-  if (!selectedSessionID) return null
+  const { selectedThreadID } = useComposer()
+  if (!selectedThreadID) return null
   return (
     <ConnectedComposer
-      sessionID={selectedSessionID}
+      threadID={selectedThreadID}
       harnessID={harnessID}
       historyHovered={historyHovered}
       onDone={onDone}
@@ -55,18 +55,18 @@ export function ComposerPanel({
 }
 
 function ConnectedComposer({
-  sessionID,
+  threadID,
   harnessID,
   historyHovered,
   onDone,
   onSwitchDraftLocation,
 }: {
-  sessionID: string
+  threadID: string
   harnessID?: string
   historyHovered: boolean
   onDone: () => void
   onSwitchDraftLocation?: (
-    session: ClaraSession,
+    thread: ClaraThread,
     location: ClaraProjectLocation,
     selection: HarnessModelSelection
   ) => void
@@ -83,7 +83,7 @@ function ConnectedComposer({
     stagedFor,
     setStagedAgent,
     setStagedVariant,
-    currentSessionID,
+    currentThreadID,
     selectTab,
     closeTab,
     toggleCollapse,
@@ -110,7 +110,7 @@ function ConnectedComposer({
   const menuOpen = useComposerMenuOpen(sectionRef, autoHideEnabled)
 
   /**
-   * The header's controls are portaled from the transcript and session header,
+   * The header's controls are portaled from the transcript and thread header,
    * so React's synthetic enter events follow those trees instead of this DOM.
    * A native listener treats every pointer over the composer, including the
    * portaled controls, as composer hover.
@@ -122,21 +122,21 @@ function ConnectedComposer({
     section.addEventListener('pointerenter', reveal)
     return () => section.removeEventListener('pointerenter', reveal)
   }, [autoHideEnabled])
-  const { session, directory, busy, ready, empty, menuMode, planReady, disabled } =
-    useComposerTarget(sessionID)
-  const targetHarnessID = session?.harnessID ?? harnessID
+  const { thread, directory, busy, ready, empty, menuMode, planReady, disabled } =
+    useComposerTarget(threadID)
+  const targetHarnessID = thread?.harnessID ?? harnessID
   const agentsQuery = useAgents(targetHarnessID)
   const agents = useMemo(() => primaryAgents(agentsQuery.data), [agentsQuery.data])
-  const staged = stagedFor(sessionID)
-  const title = composerSessionTitle(session?.title)
-  const initialDraft: ComposerDraft = draftFor(sessionID) ?? {
-    text: readDraft(sessionID),
+  const staged = stagedFor(threadID)
+  const title = composerThreadTitle(thread?.title)
+  const initialDraft: ComposerDraft = draftFor(threadID) ?? {
+    text: readDraft(threadID),
     files: [],
   }
-  const startText = handoff?.sessionID === sessionID ? handoff.text : undefined
-  const startFiles = handoff?.sessionID === sessionID ? handoff.files : undefined
-  const handoffID = handoff?.sessionID === sessionID ? handoff.id : undefined
-  const edit = editFor(sessionID)
+  const startText = handoff?.threadID === threadID ? handoff.text : undefined
+  const startFiles = handoff?.threadID === threadID ? handoff.files : undefined
+  const handoffID = handoff?.threadID === threadID ? handoff.id : undefined
+  const edit = editFor(threadID)
 
   useEffect(() => {
     if (handoff) consumeHandoff()
@@ -152,48 +152,48 @@ function ConnectedComposer({
   }, [openAgents, openModels])
 
   const handleDraftChange = useCallback(
-    (draft: ComposerDraft) => setDraft(sessionID, draft),
-    [sessionID, setDraft]
+    (draft: ComposerDraft) => setDraft(threadID, draft),
+    [threadID, setDraft]
   )
 
   const handleSwitchDraftLocation = useCallback(
     (location: ClaraProjectLocation, selection: HarnessModelSelection) => {
-      if (session) onSwitchDraftLocation?.(session, location, selection)
+      if (thread) onSwitchDraftLocation?.(thread, location, selection)
     },
-    [onSwitchDraftLocation, session]
+    [onSwitchDraftLocation, thread]
   )
 
   const handleStageAgent = useCallback(
-    (agent: string | undefined) => setStagedAgent(sessionID, agent),
-    [sessionID, setStagedAgent]
+    (agent: string | undefined) => setStagedAgent(threadID, agent),
+    [threadID, setStagedAgent]
   )
 
   const handleStageVariant = useCallback(
-    (variant: StagedVariant | undefined) => setStagedVariant(sessionID, variant),
-    [sessionID, setStagedVariant]
+    (variant: StagedVariant | undefined) => setStagedVariant(threadID, variant),
+    [threadID, setStagedVariant]
   )
 
   const handleSent = useCallback(() => {
-    notifySent(sessionID)
-    if (sessionID !== currentSessionID) closeTab(sessionID)
-  }, [closeTab, currentSessionID, notifySent, sessionID])
+    notifySent(threadID)
+    if (threadID !== currentThreadID) closeTab(threadID)
+  }, [closeTab, currentThreadID, notifySent, threadID])
 
   const handleDone = useCallback(
-    (doneSessionID: string) => {
-      if (doneSessionID === currentSessionID) onDone()
-      else closeTab(doneSessionID)
+    (doneThreadID: string) => {
+      if (doneThreadID === currentThreadID) onDone()
+      else closeTab(doneThreadID)
     },
-    [closeTab, currentSessionID, onDone]
+    [closeTab, currentThreadID, onDone]
   )
 
   const cycleAgent = useCallback(
     (direction: 1 | -1) => {
       if (agents.length === 0) return
-      const index = agents.findIndex((agent) => agent.id === (staged.agent ?? session?.agent))
+      const index = agents.findIndex((agent) => agent.id === (staged.agent ?? thread?.agent))
       const next = agents[(index + direction + agents.length) % agents.length]
-      if (next) setStagedAgent(sessionID, stageAgent(session?.agent, next.id))
+      if (next) setStagedAgent(threadID, stageAgent(thread?.agent, next.id))
     },
-    [agents, session?.agent, sessionID, setStagedAgent, staged.agent]
+    [agents, thread?.agent, threadID, setStagedAgent, staged.agent]
   )
 
   /**
@@ -287,8 +287,8 @@ function ConnectedComposer({
           mode={displayMode}
           autoHide={autoHideEnabled}
           pinned={pinned}
-          currentSessionID={currentSessionID}
-          selectedSessionID={sessionID}
+          currentThreadID={currentThreadID}
+          selectedThreadID={threadID}
           onSelect={selectTab}
           onClose={closeTab}
           onToggleExpand={toggleExpand}
@@ -308,9 +308,9 @@ function ConnectedComposer({
         )}
       >
         <Composer
-          key={sessionID}
-          session={session}
-          sessionID={sessionID}
+          key={threadID}
+          thread={thread}
+          threadID={threadID}
           directory={directory}
           harnessID={targetHarnessID}
           busy={busy}
@@ -327,10 +327,10 @@ function ConnectedComposer({
           startFiles={startFiles}
           handoffID={handoffID}
           edit={edit}
-          revert={session?.revert}
+          revert={thread?.revert}
           onDraftChange={handleDraftChange}
-          onEditComplete={() => endEdit(sessionID)}
-          onEditFilesChange={(files) => setEditFiles(sessionID, files)}
+          onEditComplete={() => endEdit(threadID)}
+          onEditFilesChange={(files) => setEditFiles(threadID, files)}
           onSent={handleSent}
           onDone={handleDone}
           onCycleAgent={cycleAgent}

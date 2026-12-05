@@ -7,8 +7,8 @@ import { isLocationRecoveryError } from '@/features/chat/location-recovery'
 import { claraEventMetadata } from '@/features/chat/system-events'
 import { useSendSynthetic } from '@/features/chat/use-chat'
 
-export function DraftStartPanel({ sessionID, count }: { sessionID: string; count: number }) {
-  const sendSynthetic = useSendSynthetic(sessionID)
+export function DraftStartPanel({ threadID, count }: { threadID: string; count: number }) {
+  const sendSynthetic = useSendSynthetic(threadID)
   const [starting, setStarting] = useState(false)
   const pending = starting || sendSynthetic.isPending
 

@@ -1,9 +1,9 @@
-import type { ClaraSession } from '@clara/sdk'
+import type { ClaraThread } from '@clara/sdk'
 import {
-  isSubagentSession,
+  isSubagentThread,
   resolveAttentionKind,
-  resolveSessionMailbox,
-  type SessionMailboxSignals,
+  resolveThreadMailbox,
+  type ThreadMailboxSignals,
 } from '@clara/sdk'
 import type { ThreadGroup, ThreadRow } from '../types.ts'
 
@@ -11,61 +11,61 @@ const SNOOZE_KEY = 'snoozed'
 
 /**
  * The order the `/threads` picker renders. Inbox needs a person first, then
- * work that has not started, runs in flight, and sessions the person parked.
+ * work that has not started, runs in flight, and threads the person parked.
  */
 const GROUP_ORDER: readonly ThreadGroup[] = ['inbox', 'drafts', 'outbox', 'snoozed']
 
-/** A session is snoozed only when the server metadata says so. */
-export function isSnoozedSession(session: Pick<ClaraSession, 'metadata'>): boolean {
-  return session.metadata?.[SNOOZE_KEY] === true
+/** A thread is snoozed only when the server metadata says so. */
+export function isSnoozedThread(thread: Pick<ClaraThread, 'metadata'>): boolean {
+  return thread.metadata?.[SNOOZE_KEY] === true
 }
 
-/** A session is archived only when the server says so; titles never decide it. */
-export function isArchivedSession(session: Pick<ClaraSession, 'time'>): boolean {
-  return session.time.archived != null
+/** A thread is archived only when the server says so; titles never decide it. */
+export function isArchivedThread(thread: Pick<ClaraThread, 'time'>): boolean {
+  return thread.time.archived != null
 }
 
 /**
- * A session is unread when its newest completed turn has not been viewed.
+ * A thread is unread when its newest completed turn has not been viewed.
  * The harness records the idle transition timestamp and advances `viewed` when a
  * client reports that it saw that transition.
  */
-export function isSessionUnread(session: Pick<ClaraSession, 'time'>): boolean {
-  const { idle, viewed, unread } = session.time
+export function isThreadUnread(thread: Pick<ClaraThread, 'time'>): boolean {
+  const { idle, viewed, unread } = thread.time
   if (unread !== undefined) return true
   return idle !== undefined && (viewed === undefined || idle > viewed)
 }
 
 /**
- * Fold sessions into the `/threads` picker rows.
+ * Fold threads into the `/threads` picker rows.
  *
- * Archived sessions never appear and delegated child runs stay in their
- * parent's Sub-agents dock. A snoozed session lands in Snoozed regardless of
- * what the mailbox would say, so parking a session always takes it out of the
+ * Archived threads never appear and delegated child runs stay in their
+ * parent's Sub-agents dock. A snoozed thread lands in Snoozed regardless of
+ * what the mailbox would say, so parking a thread always takes it out of the
  * active groups. Everything else resolves through the shared mailbox helper.
  */
 export function groupThreads(
-  sessions: readonly ClaraSession[],
-  signals: ReadonlyMap<string, SessionMailboxSignals>,
+  threads: readonly ClaraThread[],
+  signals: ReadonlyMap<string, ThreadMailboxSignals>,
   running: Readonly<Record<string, unknown>> | undefined,
   awaitingInput: ReadonlySet<string>
 ): ThreadRow[] {
   const rows: ThreadRow[] = []
 
-  for (const session of sessions) {
-    if (isArchivedSession(session)) continue
-    if (isSubagentSession(session)) continue
+  for (const thread of threads) {
+    if (isArchivedThread(thread)) continue
+    if (isSubagentThread(thread)) continue
 
-    const isRunning = Boolean(running?.[session.id])
-    const isAwaiting = awaitingInput.has(session.id)
-    const signalsForSession = signals.get(session.id)
-    const kind = resolveAttentionKind(signalsForSession, session.agent, isAwaiting)
+    const isRunning = Boolean(running?.[thread.id])
+    const isAwaiting = awaitingInput.has(thread.id)
+    const signalsForThread = signals.get(thread.id)
+    const kind = resolveAttentionKind(signalsForThread, thread.agent, isAwaiting)
 
     let group: ThreadGroup
-    if (isSnoozedSession(session)) {
+    if (isSnoozedThread(thread)) {
       group = 'snoozed'
     } else {
-      const mailbox = resolveSessionMailbox(signalsForSession, {
+      const mailbox = resolveThreadMailbox(signalsForThread, {
         running: isRunning,
         awaitingInput: isAwaiting,
       })
@@ -73,11 +73,11 @@ export function groupThreads(
     }
 
     rows.push({
-      session,
+      thread,
       group,
       kind,
       running: isRunning,
-      unread: isSessionUnread(session),
+      unread: isThreadUnread(thread),
     })
   }
 
@@ -85,7 +85,7 @@ export function groupThreads(
   rows.sort((a, b) => {
     const groupDelta = (rank.get(a.group) ?? 0) - (rank.get(b.group) ?? 0)
     if (groupDelta !== 0) return groupDelta
-    return b.session.time.updated - a.session.time.updated
+    return b.thread.time.updated - a.thread.time.updated
   })
 
   return rows
