@@ -72,21 +72,21 @@ full-width, left-aligned row with a small avatar, sender, and timestamp above it
    assistant text, or the shell command. Collapse state lives in memory for the
    open thread. The fold-all button collapses every message unless they are
    already all collapsed, and only that state expands them again.
-5. The composer header's **Verbosity** menu independently switches detail levels.
-   **Focus** is on by default: prompts, replies, provider errors, approvals,
-   question answers, and Clara plan or confirmation rows. **Activity** adds
+5. The composer header's **Verbosity** menu independently switches **Activity**
+   and **Debug**. Prompts, replies, provider errors, approvals, question answers,
+   and Clara plan or confirmation rows are always shown. **Activity** adds
    reasoning, tool calls, shell commands, and skills. **Debug** adds navigation,
    model and agent switches, compaction, reminders, and untagged notices. The
    choice persists locally and syncs with **Preferences**. Pending approvals
    always stay visible; their **Agent's thinking** block follows **Activity**.
-   Failed turns stay visible under **Focus**.
+   Failed turns stay visible.
 6. Token and cost details sit in a muted footer under the content, following the
-   **Cost display** setting. While **Focus** is on and **Activity** is off, the
-   next visible reply absorbs hidden steps and shows one combined footer. A live
-   turn that ends on hidden work keeps only three typing dots, even when system
-   rows split the steps. The status bar shows the active run's thinking, tokens,
-   cost, tools, and turns, then **Idle**, **Waiting on you**, or **Waiting on
-   subagents** while a child run is active. Whole-thread totals stay in the [thread panel](../thread-panel.md).
+   **Cost display** setting. While **Activity** is off, the next visible reply
+   absorbs hidden steps and shows one combined footer. A live turn that ends on
+   hidden work keeps only three typing dots, even when system rows split the
+   steps. The status bar shows the active run's thinking, tokens, cost, tools,
+   and turns, then **Idle**, **Waiting on you**, or **Waiting on subagents** while
+   a child run is active. Whole-thread totals stay in the [thread panel](../thread-panel.md).
 
 ## Edge cases
 
