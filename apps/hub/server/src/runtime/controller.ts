@@ -1367,6 +1367,14 @@ export class RuntimeController {
     }
   }
 
+  async setHarnessOfflineAlerts(
+    id: string,
+    enabled: boolean
+  ): Promise<PanelHarnessMutationResponse> {
+    await harnessCall(async () => this.options.harness.setNotifyWhenOffline(id, enabled))
+    return this.harnessMutation()
+  }
+
   async deleteHarness(id: string): Promise<PanelHarnessMutationResponse> {
     const adapterId = this.options.harness.adapterIdFor(id)
     await harnessCall(async () => this.options.harness.remove(id))

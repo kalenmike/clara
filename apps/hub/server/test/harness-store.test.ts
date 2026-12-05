@@ -136,6 +136,17 @@ describe('harness store', () => {
     expect(store.list()[0]?.online).toBe(false)
   })
 
+  it('stores an offline-alert choice and keeps it across reconnects', async () => {
+    const first = await enroll({ harnessId: 'same' })
+    expect(store.get(first.connection.id)?.notifyWhenOffline).toBe(true)
+    expect(store.setNotifyWhenOffline(first.connection.id, false)).toBe(true)
+    expect(store.get(first.connection.id)?.notifyWhenOffline).toBe(false)
+    expect(store.setNotifyWhenOffline(first.connection.id, false)).toBe(false)
+
+    const second = await enroll({ harnessId: 'same', adapterId: 'adapter-b' })
+    expect(second.connection.notifyWhenOffline).toBe(false)
+  })
+
   it('reuses the same connection when the stable identity pairs again', async () => {
     const first = await enroll({ harnessId: 'same', adapterId: 'one' })
     const second = await enroll({ harnessId: 'same', adapterId: 'two' })

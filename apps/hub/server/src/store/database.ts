@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 21
+export const SCHEMA_VERSION = 22
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1025,6 +1025,19 @@ const MIGRATIONS: Migration[] = [
       ALTER TABLE harness_connections ADD COLUMN adapter_provider TEXT;
       ALTER TABLE harness_connections ADD COLUMN adapter_source_url TEXT;
     `)
+  },
+  /**
+   * An adapter can be intentionally offline. This per-harness choice keeps that
+   * reachability state from raising a warning; protocol warnings still apply.
+   */
+  (db) => {
+    const table = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'harness_connections'")
+      .get()
+    if (!table) return
+    db.exec(
+      'ALTER TABLE harness_connections ADD COLUMN notify_when_offline INTEGER NOT NULL DEFAULT 1'
+    )
   },
 ]
 

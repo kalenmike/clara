@@ -1082,6 +1082,23 @@ async function handleHarness(
       return
     }
 
+    if (method === 'POST' && id && action === 'offline-alerts') {
+      const body = await readJsonBody(request)
+      if (!body.ok) return sendBodyFailure(response, method, body)
+      if (!isRecord(body.value) || typeof body.value.enabled !== 'boolean') {
+        return sendJson(response, method, 400, {
+          error: { code: 'invalid_body', message: 'The request must name an enabled boolean' },
+        })
+      }
+      sendJson(
+        response,
+        method,
+        200,
+        await controls.setHarnessOfflineAlerts(id, body.value.enabled)
+      )
+      return
+    }
+
     if (method === 'POST' && id && action === 'forget') {
       sendJson(response, method, 200, await controls.forgetHarness(id))
       return

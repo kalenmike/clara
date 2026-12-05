@@ -25,6 +25,7 @@ export function toPanelHarness(connection: HarnessConnection): PanelHarness {
       : {}),
     requiredProtocolVersion: HARNESS_PROTOCOL_VERSION,
     outdated: isHarnessProtocolOutdated(connection.protocolVersion),
+    notifyWhenOffline: connection.notifyWhenOffline !== false,
     ...(connection.harnessVersion ? { harnessVersion: connection.harnessVersion } : {}),
     ...(connection.capabilities ? { capabilities: connection.capabilities } : {}),
     credentialConfigured: connection.credentialConfigured,

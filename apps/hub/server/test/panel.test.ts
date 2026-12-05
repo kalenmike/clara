@@ -413,6 +413,10 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
       checkedAt: new Date(0).toISOString(),
     }),
     updateHarness: async () => ({ from: '0.1.0', to: '0.2.0' }),
+    setHarnessOfflineAlerts: async () => ({
+      harnesses: [],
+      harness: { configured: true, paired: 1, online: 1, desired: true, effective: true },
+    }),
     deleteHarness: async () => ({
       harnesses: [],
       harness: { configured: false, paired: 0, online: 0, desired: false, effective: false },
@@ -638,6 +642,9 @@ describe('panel server', () => {
     const updated = await post(server, 'harnesses/harness-1/update', {})
     expect(updated.status).toBe(200)
     expect(await updated.json()).toEqual({ from: '0.1.0', to: '0.2.0' })
+
+    const alerts = await post(server, 'harnesses/harness-1/offline-alerts', { enabled: false })
+    expect(alerts.status).toBe(200)
   })
 
   it('serves the adapter registry and issues setup offers', async () => {

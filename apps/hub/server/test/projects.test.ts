@@ -248,6 +248,7 @@ describe('space routes', () => {
         protocolVersion: 1,
         requiredProtocolVersion: HARNESS_PROTOCOL_VERSION,
         outdated: true,
+        notifyWhenOffline: true,
       }),
     ])
   })
