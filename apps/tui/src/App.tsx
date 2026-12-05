@@ -482,7 +482,6 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
         version={controller.version}
         width={width}
         connection={controller.connection}
-        threadStatus={controller.threadStatus}
         notice={notice}
         scrollHint={scrollHint}
       />
@@ -492,6 +491,7 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
         project={controller.activeProject}
         location={controller.activeLocation}
         threadTitle={threadTitle}
+        threadStatus={controller.threadStatus}
         width={width}
       />
       <Box height={paneRows} flexDirection="column" overflow="hidden">

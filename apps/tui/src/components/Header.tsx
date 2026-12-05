@@ -7,10 +7,9 @@ import {
   reducedLogoRows,
   type LogoRow,
 } from '../brand/logo.ts'
-import { THREAD_STATUS_LABELS, threadStatusColor } from '../state/thread-status.ts'
 import { displayWidth, truncate } from '../transcript/wrap.ts'
 import { COLORS } from '../theme.ts'
-import type { ConnectionView, Notice, ThreadStatusKind } from '../types.ts'
+import type { ConnectionView, Notice } from '../types.ts'
 import { headerVersion } from '../version.ts'
 
 const STREAM_LABELS: Record<StreamState, string> = {
@@ -39,49 +38,39 @@ export type HeaderProps = {
   version: string
   width: number
   connection: ConnectionView
-  threadStatus?: ThreadStatusKind
   notice?: Notice
   scrollHint?: string
 }
 
 /**
  * The top of the screen: the aperture mark beside the product name, the
- * connection state, the active thread's state, and the latest notice. It never
- * animates, so the header stays stable across re-renders.
+ * connection transport and any non-live stream state on the first row, then
+ * the live signal beside the latest notice or scroll position. The breadcrumb
+ * below carries the active thread's state. It never animates, so the header
+ * stays stable across re-renders.
  */
-export function Header({
-  version,
-  width,
-  connection,
-  threadStatus,
-  notice,
-  scrollHint,
-}: HeaderProps) {
+export function Header({ version, width, connection, notice, scrollHint }: HeaderProps) {
   const label = headerVersion(version, width)
-  const statusText = threadStatus ? `● ${THREAD_STATUS_LABELS[threadStatus]}` : undefined
-  const statusColor = threadStatus ? threadStatusColor(threadStatus) : undefined
   const detail: Detail | undefined = notice
     ? { text: notice.text, color: NOTICE_COLORS[notice.tone] }
     : scrollHint
       ? { text: scrollHint, color: COLORS.muted }
       : undefined
   const connectionText = connectionLabel(connection)
+  const liveWidth = liveLabelWidth(connection)
 
   if (width < 40) {
-    const fittedStatus =
-      statusText === undefined ? undefined : truncate(statusText, Math.max(1, width - 6))
-    const statusWidth = fittedStatus === undefined ? 0 : displayWidth(fittedStatus)
-    const brandWidth = Math.max(0, width - statusWidth - (fittedStatus === undefined ? 0 : 1))
-    const detailWidth = detail ? Math.max(0, width - displayWidth(connectionText) - 1) : 0
-    const fittedConnection = detailWidth > 0 ? displayWidth(connectionText) : Math.max(0, width - 1)
+    const connectionWidth = Math.min(displayWidth(connectionText), Math.max(0, width - 1))
+    const brandWidth = Math.max(0, width - connectionWidth - (connectionWidth > 0 ? 1 : 0))
+    const detailWidth = detail ? Math.max(0, width - liveWidth - (liveWidth > 0 ? 1 : 0)) : 0
     return (
       <Box flexDirection="column" width={width}>
         <Box width={width} justifyContent="space-between">
           <Brand label={label} width={brandWidth} />
-          {fittedStatus ? <Text color={statusColor}>{fittedStatus}</Text> : null}
+          <ConnectionState connection={connection} maxWidth={Math.max(0, width - 1)} />
         </Box>
-        <Box width={width} justifyContent="space-between">
-          <ConnectionState connection={connection} maxWidth={fittedConnection} />
+        <Box width={width} justifyContent="space-between" minHeight={1}>
+          <LiveState connection={connection} />
           {detail ? (
             <Text color={detail.color} wrap="truncate-end">
               {truncate(detail.text, detailWidth)}
@@ -96,10 +85,10 @@ export function Header({
   const rows = compact ? reducedLogoRows() : logoRows()
   const logoWidth = compact ? REDUCED_LOGO_WIDTH : LOGO_WIDTH
   const rightWidth = Math.max(1, width - logoWidth - 1)
-  const statusWidth = statusText === undefined ? 0 : displayWidth(statusText)
-  const brandWidth = Math.max(0, rightWidth - statusWidth - (statusText === undefined ? 0 : 1))
+  const connectionWidth = Math.min(displayWidth(connectionText), Math.max(0, rightWidth - 1))
+  const brandWidth = Math.max(0, rightWidth - connectionWidth - (connectionWidth > 0 ? 1 : 0))
   const detailWidth = detail
-    ? Math.max(0, rightWidth - displayWidth(connectionText) - 1)
+    ? Math.max(0, rightWidth - liveWidth - (liveWidth > 0 ? 1 : 0))
     : undefined
 
   return (
@@ -108,10 +97,10 @@ export function Header({
       <Box flexDirection="column" marginLeft={1} width={rightWidth}>
         <Box width={rightWidth} justifyContent="space-between">
           <Brand label={label} width={brandWidth} />
-          {statusText ? <Text color={statusColor}>{statusText}</Text> : null}
-        </Box>
-        <Box width={rightWidth} justifyContent="space-between">
           <ConnectionState connection={connection} />
+        </Box>
+        <Box width={rightWidth} justifyContent="space-between" minHeight={1}>
+          <LiveState connection={connection} />
           {detail ? (
             <Text color={detail.color} wrap="truncate-end">
               {truncate(detail.text, detailWidth ?? 0)}
@@ -152,6 +141,10 @@ function Logo({ rows }: { rows: readonly LogoRow[] }) {
   )
 }
 
+/**
+ * The transport on the first row. A healthy stream shows only the transport so
+ * the live dot can stay beside the notice; every other state travels with it.
+ */
 function ConnectionState({
   connection,
   maxWidth,
@@ -159,22 +152,42 @@ function ConnectionState({
   connection: ConnectionView
   maxWidth?: number
 }) {
+  const transport = connection.relay ? 'relay' : 'local'
   const stream = connection.stream
+  if (stream === 'live') {
+    return (
+      <Text dimColor>{maxWidth === undefined ? transport : truncate(transport, maxWidth)}</Text>
+    )
+  }
+  const text = `● ${STREAM_LABELS[stream]} · ${transport}`
   if (maxWidth !== undefined) {
     return (
       <Text color={STREAM_COLORS[stream]} wrap="truncate-end">
-        {truncate(connectionLabel(connection), maxWidth)}
+        {truncate(text, maxWidth)}
       </Text>
     )
   }
   return (
-    <>
+    <Text>
       <Text color={STREAM_COLORS[stream]}>● {STREAM_LABELS[stream]}</Text>
-      {connection.relay ? <Text dimColor> · relay</Text> : null}
-    </>
+      <Text dimColor> · {transport}</Text>
+    </Text>
   )
 }
 
+/** The live dot keeps its place on the second row while the stream is healthy. */
+function LiveState({ connection }: { connection: ConnectionView }) {
+  if (connection.stream !== 'live') return <Box />
+  return <Text color={STREAM_COLORS.live}>● {STREAM_LABELS[connection.stream]}</Text>
+}
+
 function connectionLabel(connection: ConnectionView): string {
-  return `● ${STREAM_LABELS[connection.stream]}${connection.relay ? ' · relay' : ''}`
+  const transport = connection.relay ? 'relay' : 'local'
+  return connection.stream === 'live'
+    ? transport
+    : `● ${STREAM_LABELS[connection.stream]} · ${transport}`
+}
+
+function liveLabelWidth(connection: ConnectionView): number {
+  return connection.stream === 'live' ? displayWidth(`● ${STREAM_LABELS.live}`) : 0
 }
