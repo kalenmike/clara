@@ -1,9 +1,11 @@
 import { cn } from '@clara/ui/lib/utils'
 
 /**
- * The Clara aperture mark. Draws with `currentColor`, so it follows the active
- * palette in the header, drawer, and empty states. The app icons use the badge
- * variants in `public/`, which bake in the brand gradient.
+ * The Clara aperture mark. Draws with `currentColor` by default and follows the
+ * active palette in the header, drawer, and empty states. The bundled palette
+ * paints it with the brand gradient from the `index.html` sprite; see the
+ * `clara-mark` rule in `index.css`. The app icons use the badge variants in
+ * `public/`, which bake in the same gradient.
  */
 export function ClaraMark({ className }: { className?: string }) {
   return (
@@ -11,7 +13,7 @@ export function ClaraMark({ className }: { className?: string }) {
       viewBox="0 0 64 64"
       aria-hidden="true"
       focusable="false"
-      className={cn('shrink-0', className)}
+      className={cn('clara-mark shrink-0', className)}
       fill="none"
       stroke="currentColor"
       strokeLinecap="round"
