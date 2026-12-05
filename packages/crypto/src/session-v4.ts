@@ -1,21 +1,21 @@
 import { base64UrlToBytes, bytesToBase64Url, equalBytes, getCrypto, utf8 } from './codec.ts'
-import { importSessionKey } from './keys.ts'
+import { importSessionKey, type ClaraCryptoKey } from './keys.ts'
 
 const P256_PUBLIC_KEY_BYTES = 65
 const P256_UNCOMPRESSED_PREFIX = 0x04
 const V4_LABEL = 'clara/v4'
 
 export type V4EphemeralKeyPair = {
-  privateKey: CryptoKey
+  privateKey: ClaraCryptoKey
   /** Base64url raw uncompressed P-256 point. */
   publicKey: string
 }
 
 export type V4SessionKeys = {
   /** Client to hub. */
-  c2s: CryptoKey
+  c2s: ClaraCryptoKey
   /** Hub to client. */
-  s2c: CryptoKey
+  s2c: ClaraCryptoKey
 }
 
 export type V4HandshakeInput = {
@@ -23,7 +23,7 @@ export type V4HandshakeInput = {
    * The device key, enrollment token, or adapter credential as raw base64url
    * bytes, or the non-extractable HKDF key a browser holds in IndexedDB.
    */
-  staticKey: string | CryptoKey
+  staticKey: string | ClaraCryptoKey
   sid: string
   /** Client hello nonce. */
   nonceC: string
@@ -34,9 +34,9 @@ export type V4HandshakeInput = {
   /** Hub ephemeral public point, base64url. */
   ephS: string
   /** This side's ephemeral private key. */
-  privateKey: CryptoKey
+  privateKey: ClaraCryptoKey
   /** The peer's ephemeral public key or its base64url point. */
-  peerPublicKey: CryptoKey | string
+  peerPublicKey: ClaraCryptoKey | string
 }
 
 export type V4SessionMaterial = {
@@ -98,7 +98,7 @@ export async function verifyV4HelloMac(
 async function deriveMaterial(input: V4HandshakeInput): Promise<{
   keys: V4SessionKeys
   mac: string
-  macKey: CryptoKey
+  macKey: ClaraCryptoKey
 }> {
   const subtle = getCrypto().subtle
   const base =
@@ -131,7 +131,7 @@ function buildTranscript(input: V4HandshakeInput): Uint8Array<ArrayBuffer> {
   )
 }
 
-async function importPeerPublicKey(value: CryptoKey | string): Promise<CryptoKey> {
+async function importPeerPublicKey(value: ClaraCryptoKey | string): Promise<ClaraCryptoKey> {
   if (typeof value !== 'string') return value
   const bytes = base64UrlToBytes(value)
   if (bytes.length !== P256_PUBLIC_KEY_BYTES || bytes[0] !== P256_UNCOMPRESSED_PREFIX) {
@@ -146,7 +146,11 @@ async function importPeerPublicKey(value: CryptoKey | string): Promise<CryptoKey
   )
 }
 
-async function deriveAesKey(base: CryptoKey, salt: BufferSource, info: string): Promise<CryptoKey> {
+async function deriveAesKey(
+  base: ClaraCryptoKey,
+  salt: BufferSource,
+  info: string
+): Promise<ClaraCryptoKey> {
   return getCrypto().subtle.deriveKey(
     { name: 'HKDF', hash: 'SHA-256', salt, info: utf8(info) },
     base,
@@ -157,10 +161,10 @@ async function deriveAesKey(base: CryptoKey, salt: BufferSource, info: string): 
 }
 
 async function deriveHmacKey(
-  base: CryptoKey,
+  base: ClaraCryptoKey,
   salt: BufferSource,
   info: string
-): Promise<CryptoKey> {
+): Promise<ClaraCryptoKey> {
   return getCrypto().subtle.deriveKey(
     { name: 'HKDF', hash: 'SHA-256', salt, info: utf8(info) },
     base,
