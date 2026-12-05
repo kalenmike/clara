@@ -77,20 +77,39 @@ test('deploy dry-run forwards unknown options to the deploy step only', () => {
   assert.doesNotMatch(stdout, /pnpm build --branch/)
 })
 
-test('release help lists adapters, all, registry, desktop, tui, and cli channels', () => {
+test('release help lists status, adapters, all, registry, desktop, tui, and cli channels', () => {
   const result = run(['release', '--help'])
   assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /status\s+Compare published releases with main/)
   assert.match(result.stdout, /adapters\s+Bump and dispatch adapter releases/)
   assert.match(result.stdout, /all\s+Bump and release every channel/)
   assert.match(result.stdout, /registry\s+Dispatch the registry workflow/)
   assert.match(result.stdout, /desktop\s+Tag and push a desktop release/)
   assert.match(result.stdout, /tui\s+Tag and push a terminal-client release/)
   assert.match(result.stdout, /cli\s+Tag and push a packaged-command release/)
+  assert.match(result.stdout, /pnpm task release status/)
   assert.match(result.stdout, /pnpm task release cli patch/)
   assert.match(result.stdout, /pnpm task release all patch/)
   assert.match(result.stdout, /pnpm task release registry --dry-run/)
   assert.match(result.stdout, /pnpm build:registry/)
   assert.match(result.stdout, /--registry/)
+})
+
+test('release status help documents offline, JSON, check, and registry options', () => {
+  const result = run(['release', 'status', '--help'])
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /published releases with main/)
+  assert.match(result.stdout, /--json/)
+  assert.match(result.stdout, /--offline/)
+  assert.match(result.stdout, /--verbose/)
+  assert.match(result.stdout, /--check/)
+  assert.match(result.stdout, /--ref <ref>/)
+  assert.match(result.stdout, /--repo <owner\/repo>/)
+  assert.match(result.stdout, /--registry <url>/)
+  assert.match(result.stdout, /--no-registry/)
+  assert.match(result.stdout, /GITHUB_TOKEN/)
+  assert.match(result.stdout, /docs and tests do not force a release/)
+  assert.match(result.stdout, /pnpm task release status --offline/)
 })
 
 test('release cli help documents the bump and release options', () => {

@@ -246,8 +246,12 @@ export async function main(tree, argv = process.argv.slice(2)) {
       return
     }
 
-    const code = await node.run(args, { path, tree })
-    if ((code ?? 0) === 0) {
+    // A command may return a number, or { code, notes: false } to suppress the
+    // group's post-run reminders for machine-readable output.
+    const outcome = await node.run(args, { path, tree })
+    const code = typeof outcome === 'object' && outcome !== null ? outcome.code : outcome
+    const printNotes = !(typeof outcome === 'object' && outcome !== null && outcome.notes === false)
+    if ((code ?? 0) === 0 && printNotes) {
       const notes = rememberLines(collectNotes(tree, path))
       if (notes.length > 0) {
         console.log('')

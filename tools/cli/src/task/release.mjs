@@ -32,6 +32,7 @@ import {
 } from '../lib/release-sources.mjs'
 import { fail, root, runNode } from '../lib/router.mjs'
 import { git, gitOutput } from '../lib/worktree.mjs'
+import { releaseStatusCommand } from './release-status.mjs'
 
 const ADAPTER_SCRIPT = join(root, 'tools/adapters/release.mjs')
 const REGISTRY_WORKFLOW = 'registry-releases.yml'
@@ -43,6 +44,7 @@ const notes = [
   'Pass `--registry` to dispatch `registry-releases.yml` after the release; it is opt-in.',
   'Build and deploy the registry locally with `pnpm build:registry`, `pnpm check:registry`, and `pnpm task deploy registry`.',
   '`adapters` bumps, commits, tags, and dispatches each selected adapter workflow; `all` releases every channel in one commit.',
+  'Run `pnpm task release status` to compare published releases with main before bumping.',
 ]
 
 const CHANNEL_SUMMARIES = {
@@ -1195,6 +1197,7 @@ const releaseCommand = {
   summary: 'Bump and publish adapter, desktop, terminal, or packaged-command releases.',
   notes,
   examples: [
+    'pnpm task release status',
     'pnpm task release adapters patch',
     'pnpm task release cli patch',
     'pnpm task release desktop minor --dry-run',
@@ -1203,6 +1206,7 @@ const releaseCommand = {
     'pnpm task release registry --dry-run',
   ],
   commands: [
+    releaseStatusCommand,
     {
       name: 'adapters',
       summary: 'Bump and dispatch adapter releases; CI builds every platform',
