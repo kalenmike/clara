@@ -1,5 +1,9 @@
-import type { ClaraJsonValue, ClaraSessionMessageAssistantTool } from '@clara/sdk'
-import type { TranscriptLine } from '../types.ts'
+import type {
+  ClaraJsonValue,
+  ClaraSessionMessage,
+  ClaraSessionMessageAssistantTool,
+} from '@clara/sdk'
+import type { AnsweredQuestion, TranscriptLine } from '../types.ts'
 
 type QuestionInput = {
   header?: string
@@ -74,6 +78,60 @@ export function formatQuestionTool(tool: ClaraSessionMessageAssistantTool): Tran
   }
 
   return lines
+}
+
+/** Render a submitted answer even when the harness never projects the tool. */
+export function formatAnsweredQuestion(record: AnsweredQuestion): TranscriptLine[] {
+  const count = record.items.length
+  const label = count === 1 ? 'Answered 1 question' : `Answered ${count} questions`
+  const lines: TranscriptLine[] = [{ text: `question  ${label}`, tone: 'question', bold: true }]
+  for (const item of record.items) {
+    lines.push({ text: `Q  ${item.question}`, tone: 'assistant' })
+    lines.push({
+      text: `A  ${item.answer}`,
+      tone: item.answer === 'Unanswered' ? 'dim' : 'success',
+    })
+  }
+  return lines
+}
+
+/** Stable identity for matching a local answer to a completed question tool. */
+export function answeredQuestionSignature(record: AnsweredQuestion): string {
+  return record.items
+    .map((item) => `${normalize(item.question)}\u0000${normalize(item.answer)}`)
+    .join('\u0001')
+}
+
+/** Completed question tools that already carry the answers in history. */
+export function completedQuestionSignatures(
+  messages: readonly ClaraSessionMessage[]
+): Array<{ signature: string; time: number }> {
+  const entries: Array<{ signature: string; time: number }> = []
+  for (const message of messages) {
+    if (message.type !== 'assistant') continue
+    for (const part of message.content) {
+      if (part.type !== 'tool' || !isQuestionTool(part)) continue
+      const state = part.state
+      if (state.status === 'streaming' || state.status === 'running') continue
+      const questions = readQuestions(state.input)
+      if (questions.length === 0) continue
+      const answers = readAnswers(state.metadata)
+      const signature = questions
+        .map(
+          (question, index) =>
+            `${normalize(question.question)}\u0000${normalize(
+              answers[index]?.join(', ').trim() || 'Unanswered'
+            )}`
+        )
+        .join('\u0001')
+      entries.push({ signature, time: part.time.completed ?? part.time.created })
+    }
+  }
+  return entries
+}
+
+function normalize(value: string): string {
+  return value.replace(/\s+/g, ' ').trim().toLowerCase()
 }
 
 function readQuestions(input: Record<string, ClaraJsonValue>): QuestionInput[] {
