@@ -34,7 +34,7 @@ describe('ContextBar', () => {
     expect(frame).toContain('New thread')
   })
 
-  it('puts the thread state at the right edge of the breadcrumb row', () => {
+  it('puts the thread state after the thread name', () => {
     const { lastFrame } = render(
       <ContextBar
         space={space}
@@ -48,9 +48,7 @@ describe('ContextBar', () => {
     const lines = (lastFrame() ?? '').trimEnd().split('\n')
 
     expect(lines).toHaveLength(1)
-    expect(lines[0]).toContain('My New Thread Name')
-    expect(lines[0]).toContain('● Running')
-    expect(lines[0]?.trimEnd().endsWith('● Running')).toBe(true)
+    expect(lines[0]).toContain('My New Thread Name ● Running')
   })
 
   it('leaves room for the thread state when the breadcrumb is long', () => {
