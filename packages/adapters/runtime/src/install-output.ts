@@ -66,7 +66,6 @@ export function createInstallReporter(input: InstallReporterInput): InstallRepor
 
       if (mode === 'quiet') {
         printWarnings(warnings)
-        printDetails(logPath, wroteLog)
         return
       }
 
