@@ -6,9 +6,20 @@ import { loadThemes } from '../src/themes.ts'
 import { THEMES_DIR } from './helpers.ts'
 
 describe('theme loading', () => {
-  it('loads and validates the official sample theme', () => {
+  it('loads and validates the official themes', () => {
     const themes = loadThemes(THEMES_DIR)
-    expect(themes.map((theme) => theme.id)).toContain('aurora')
+    expect(themes).toHaveLength(7)
+    expect(themes.map((theme) => theme.id)).toEqual(
+      expect.arrayContaining([
+        'aurora',
+        'catppuccin',
+        'gruvbox',
+        'nord',
+        'rose-pine',
+        'solarized',
+        'tokyo-night',
+      ])
+    )
     const aurora = themes.find((theme) => theme.id === 'aurora')!
     expect(aurora.version).toBe('1.0.0')
     expect(aurora.name).toBe('Aurora')

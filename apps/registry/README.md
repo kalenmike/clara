@@ -114,7 +114,7 @@ irm https://registry.clara.kalenmichael.com/install.ps1 | iex
 
 ## Themes
 
-Registry themes are additional to the built-in palettes in `@clara/theme`.
+Registry themes are additional to the bundled Clara palette in `@clara/theme`.
 Author them under `themes/clara/<id>.json`; see
 [`themes/README.md`](themes/README.md). Each file is validated with
 `@clara/theme`, hashed, and published as an immutable versioned theme file.
