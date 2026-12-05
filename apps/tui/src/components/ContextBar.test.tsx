@@ -1,11 +1,11 @@
 import { cleanup, render } from 'ink-testing-library'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ContextBar, truncateToWidth } from './ContextBar.tsx'
-import { DEMO_SPACES } from '../demo/fixtures.ts'
+import { TEST_SPACES } from '../../test/fixtures.ts'
 
 afterEach(cleanup)
 
-const space = DEMO_SPACES[0]
+const space = TEST_SPACES[0]
 const project = space?.projects[0]
 const location = project?.locations[0]
 

@@ -11,10 +11,8 @@ import {
 import { useMemo, useSyncExternalStore } from 'react'
 import { useEffect, useRef } from 'react'
 import { planSend } from '../commands/dispatch.ts'
-import { DEMO_SPACES, DEMO_THREADS } from '../demo/fixtures.ts'
 import type {
   AttentionKind,
-  Catalog,
   Notice,
   PickerItem,
   PickerKind,
@@ -33,7 +31,7 @@ import {
   summarizeSpaceAttention,
 } from './attention.ts'
 import { emptyCatalog, modelsByProvider, primaryAgents } from './catalogs.ts'
-import { defaultConfig, loadConfig, rememberPrompt, saveConfig } from './config.ts'
+import { loadConfig, rememberPrompt, saveConfig } from './config.ts'
 import {
   findFiles,
   loadCatalog,
@@ -132,7 +130,7 @@ export class TuiStore {
 
   constructor(options: TuiOptions) {
     this.#options = options
-    this.#state = options.demo ? demoState(defaultConfig()) : initialState(loadConfig())
+    this.#state = initialState(loadConfig())
     this.actions = {
       connectWithPairing: (code) => this.connectWithPairing(code),
       setActiveSlot: (index) => this.setActiveSlot(index),
@@ -180,7 +178,6 @@ export class TuiStore {
     if (this.#started) return
     this.#started = true
     this.#update({ version: tuiVersion() })
-    if (this.#options.demo) return
     await this.#connect()
   }
 
@@ -514,7 +511,6 @@ export class TuiStore {
   }
 
   #queueSave(): void {
-    if (this.#options.demo) return
     if (this.#saveTimer) clearTimeout(this.#saveTimer)
     this.#saveTimer = setTimeout(() => {
       this.#saveTimer = null
@@ -899,12 +895,10 @@ export class TuiStore {
 
   quit(): void {
     if (this.#saveTimer) clearTimeout(this.#saveTimer)
-    if (!this.#options.demo) {
-      try {
-        saveConfig(this.#state.config)
-      } catch {
-        // Best effort on exit.
-      }
+    try {
+      saveConfig(this.#state.config)
+    } catch {
+      // Best effort on exit.
     }
     this.stop()
     process.exit(0)
@@ -966,99 +960,6 @@ export class TuiStore {
     if (!picker || picker.kind !== 'spaces') return picker
     return { ...picker, selected: spaceIDs }
   }
-}
-
-function demoState(config: TuiConfig): StoreState {
-  const demoConfig: TuiConfig = {
-    ...config,
-    spaceIDs: DEMO_SPACES.slice(0, 5).map((space) => space.id),
-    activeSpaceID: DEMO_SPACES[0]?.id,
-    lastProjectBySpace: { [DEMO_SPACES[0]?.id ?? '']: DEMO_SPACES[0]?.projects[0]?.id ?? '' },
-    lastLocationBySpace: {
-      [DEMO_SPACES[0]?.id ?? '']: DEMO_SPACES[0]?.projects[0]?.locations[0]?.id ?? '',
-    },
-    lastThreadBySpace: { [DEMO_SPACES[0]?.id ?? '']: DEMO_THREADS[0]?.id ?? '' },
-  }
-  const signals = new Map<string, SessionMailboxSignals>([
-    [
-      DEMO_THREADS[0]?.id ?? '',
-      { last: 'assistant', awaitingInput: true, lastError: false, planReply: false },
-    ],
-    [
-      DEMO_THREADS[1]?.id ?? '',
-      { last: 'user', awaitingInput: false, lastError: false, planReply: false },
-    ],
-    [
-      DEMO_THREADS[2]?.id ?? '',
-      { last: 'assistant', awaitingInput: false, lastError: false, planReply: true },
-    ],
-  ])
-  const catalog: Catalog = {
-    ...emptyCatalog('harness-opencode', '/home/clara/clara'),
-    loaded: true,
-    commands: [
-      { name: 'review', description: 'Review the working tree' },
-      { name: 'init', description: 'Create project guidance' },
-    ],
-    files: ['src/main.tsx', 'src/state/use-tui.ts', 'docs/features/tui.md'],
-    providers: [{ id: 'openai', name: 'OpenAI', activation: 'enabled', package: '@ai-sdk/openai' }],
-    models: [
-      {
-        id: 'openai/gpt-5',
-        modelID: 'gpt-5',
-        providerID: 'openai',
-        name: 'GPT-5',
-        capabilities: { tools: true, input: ['text'], output: ['text'] },
-        variants: [],
-        time: { released: 0 },
-        cost: [],
-        status: 'active',
-        enabled: true,
-        limit: { context: 400_000, output: 128_000 },
-      },
-    ],
-    agents: [
-      {
-        id: 'build',
-        name: 'Build',
-        request: { settings: {}, headers: {}, body: {} },
-        mode: 'primary',
-        hidden: false,
-        permissions: [],
-      },
-    ],
-    skills: [
-      {
-        id: 'skill-docs',
-        name: 'docs',
-        description: 'Write user documentation',
-        path: 'docs',
-        content: '',
-      },
-    ],
-    references: [
-      {
-        name: 'AGENTS.md',
-        path: 'AGENTS.md',
-        description: 'Repository contract',
-        source: { type: 'local', path: 'AGENTS.md' },
-      },
-    ],
-  }
-
-  return derive({
-    ...initialState(demoConfig),
-    screen: 'ready',
-    connecting: false,
-    connection: { status: 'connected', stream: 'live', relay: false },
-    version: tuiVersion(),
-    spaces: DEMO_SPACES,
-    activeThreadID: DEMO_THREADS[0]?.id,
-    sessionsBySpace: new Map([[DEMO_SPACES[0]?.id ?? '', DEMO_THREADS]]),
-    signals,
-    running: { [DEMO_THREADS[1]?.id ?? '']: { type: 'running' } },
-    catalog,
-  })
 }
 
 function initialState(config: TuiConfig): StoreState {

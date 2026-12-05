@@ -5,7 +5,6 @@ import { logoPlainRows, LOGO_WIDTH } from './brand/logo.ts'
 import { HELP, parseArgs } from './cli.ts'
 import { planSend } from './commands/dispatch.ts'
 import { parseLocalCommand } from './commands/local.ts'
-import { DEMO_SLOTS, DEMO_THREADS, DEMO_TRANSCRIPT } from './demo/fixtures.ts'
 import type { TuiOptions } from './types.ts'
 import { tuiVersion } from './version.ts'
 
@@ -66,10 +65,6 @@ function runSelfCheck(): void {
   })
   const checks: Array<[boolean, string]> = [
     [version.length > 0, `version ${version}`],
-    [DEMO_SLOTS.length === 5, 'five Space slots'],
-    [DEMO_SLOTS.filter((slot) => slot.space).length === 2, 'filled Space slots'],
-    [DEMO_THREADS.length === 3, 'three demo threads'],
-    [DEMO_TRANSCRIPT.length > 0, 'demo transcript'],
     [logo.length === 4 && logo[0]?.length === LOGO_WIDTH, 'pixel logo rows'],
     [local?.name === 'spaces', 'local command parsing'],
     [localPlan?.kind === 'local', 'reserved command wins'],

@@ -9,7 +9,6 @@ Options:
   --pair <code>    Pair this terminal with a clara1_ code or pairing link.
   --store <path>   Device store path. Defaults to the SDK state directory.
   --ws <url>       Override the relay endpoint (ws:// or wss://).
-  --demo           Render sample Clara data without connecting.
   --self-check     Run offline checks and exit.
   --help, -h       Show this help.
 
@@ -28,7 +27,6 @@ Keys:
 
 export function parseArgs(argv: readonly string[]): TuiOptions {
   const options: TuiOptions = {
-    demo: false,
     selfCheck: false,
     help: false,
   }
@@ -51,9 +49,6 @@ export function parseArgs(argv: readonly string[]): TuiOptions {
       case '--ws':
         options.ws = nextValue(argv, index, arg)
         index += 1
-        break
-      case '--demo':
-        options.demo = true
         break
       case '--self-check':
         options.selfCheck = true

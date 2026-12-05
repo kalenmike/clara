@@ -4,7 +4,6 @@ import { buildPalette, type PaletteItem } from './composer/palette.ts'
 import { createEditor, reduceEditor, type EditorState } from './composer/editor.ts'
 import { findToken, replaceToken } from './composer/token.ts'
 import { LOCAL_COMMANDS } from './commands/local.ts'
-import { DEMO_TRANSCRIPT } from './demo/fixtures.ts'
 import { Composer } from './components/Composer.tsx'
 import { ContextBar } from './components/ContextBar.tsx'
 import { Header } from './components/Header.tsx'
@@ -77,11 +76,8 @@ export function App({ options }: { options: TuiOptions }) {
   }, [controller.activeThread?.id])
 
   const transcriptLines = useMemo(
-    () =>
-      options.demo
-        ? DEMO_TRANSCRIPT
-        : formatTranscript(controller.chat, { verbosity: controller.verbosity }),
-    [options.demo, controller.chat, controller.verbosity]
+    () => formatTranscript(controller.chat, { verbosity: controller.verbosity }),
+    [controller.chat, controller.verbosity]
   )
 
   const composerHeight = estimateComposerHeight(editor.text, width)

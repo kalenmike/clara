@@ -86,7 +86,7 @@ every harness through the hub and a paired adapter.
 - **Terminal resize** — wrapped lines and the transcript viewport are recomputed
   from the current width and height.
 - **`NO_COLOR` or a dumb terminal** — colors degrade; the app refuses to start
-  without an interactive TTY. `--demo` renders fixtures without a hub.
+  without an interactive TTY. `--self-check` verifies the offline surface.
 
 ## Out of scope
 
@@ -115,7 +115,7 @@ every harness through the hub and a paired adapter.
   `skill.list`, `reference.list`, and `file.find`.
 - Config: `CLARA_TUI_CONFIG`, else `$XDG_STATE_HOME/clara/tui.json`, else
   `~/.local/state/clara/tui.json`; Windows uses `%LOCALAPPDATA%`.
-- Offline: `pnpm tui -- --self-check` and `pnpm tui -- --demo`.
+- Offline: `pnpm tui -- --self-check`.
 - Boundaries: the app imports the SDK, Ink, React, string-width, and Node
   built-ins only. `pnpm check:boundaries` enforces that rule.
 
