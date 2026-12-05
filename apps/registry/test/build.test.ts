@@ -209,6 +209,27 @@ describe('registry generation', () => {
     }
   })
 
+  it('renders every version while keeping the stable latest', () => {
+    const fixture = buildFixtureRegistry()
+    try {
+      const html = readFileSync(join(fixture.dir, 'index.html'), 'utf8')
+      const coreRow = /<tr><td><strong>clara<\/strong>.*?<\/tr>/s.exec(html)?.[0] ?? ''
+      expect(coreRow).toContain('<td><code>0.2.0</code></td>')
+      expect(coreRow).toContain('2 versions')
+      expect(coreRow).toContain('/v1/core/clara/0.1.0.json')
+      expect(coreRow).toContain('/v1/core/clara/0.2.0.json')
+
+      const adapterRow = /<tr><td><strong>opencode<\/strong>.*?<\/tr>/s.exec(html)?.[0] ?? ''
+      expect(adapterRow).toContain('<td><code>0.2.1</code></td>')
+      expect(adapterRow).toContain('3 versions')
+      for (const version of ['0.1.0', '0.2.0', '0.2.1']) {
+        expect(adapterRow).toContain(`/v1/providers/clara/adapters/opencode/${version}.json`)
+      }
+    } finally {
+      fixture.cleanup()
+    }
+  })
+
   it('publishes the terminal interface for every platform', () => {
     const fixture = buildFixtureRegistry()
     try {
