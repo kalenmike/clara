@@ -1,0 +1,212 @@
+import type {
+  ClaraAgent,
+  ClaraCommand,
+  ClaraHarnessConnection,
+  ClaraModel,
+  ClaraModelRef,
+  ClaraPermissionRequest,
+  ClaraProject,
+  ClaraProjectLocation,
+  ClaraProvider,
+  ClaraReference,
+  ClaraSession,
+  ClaraSkill,
+  ClaraSpace,
+  ConnectionStatus,
+  StreamState,
+} from '@clara/sdk'
+
+/** The four Inbox states Clara already uses on the web client. */
+export type AttentionKind = 'question' | 'error' | 'plan' | 'review'
+
+/** Problems, approvals, replies, and work with no result yet. */
+export type ThreadGroup = 'inbox' | 'drafts' | 'outbox' | 'snoozed'
+
+/** How much of an assistant turn the transcript shows. */
+export type Verbosity = 'focus' | 'activity' | 'debug'
+
+/** A terminal app can only be connecting, pairing, ready, or finished. */
+export type Screen = 'connecting' | 'pairing' | 'ready' | 'fatal'
+
+export type NoticeTone = 'info' | 'error' | 'success'
+
+export type Notice = {
+  tone: NoticeTone
+  text: string
+}
+
+/** One rendered transcript line. Styling stays out of the message formatter. */
+export type TranscriptTone = 'user' | 'assistant' | 'dim' | 'error' | 'system' | 'success'
+
+export type TranscriptLine = {
+  text: string
+  tone: TranscriptTone
+  bold?: boolean
+  /** Paint the whole terminal width, used for user messages. */
+  block?: boolean
+}
+
+/** One of the five Space slots in the header. */
+export type SpaceSlot = {
+  index: number
+  space?: ClaraSpace
+  kind: AttentionKind | null
+  running: number
+  active: boolean
+}
+
+/** One row in the `/threads` picker. */
+export type ThreadRow = {
+  session: ClaraSession
+  group: ThreadGroup
+  kind: AttentionKind | null
+  running: boolean
+  unread: boolean
+}
+
+export type LocalCommandName =
+  | 'spaces'
+  | 'projects'
+  | 'harness'
+  | 'models'
+  | 'agents'
+  | 'threads'
+  | 'new'
+  | 'interrupt'
+  | 'permissions'
+  | 'help'
+  | 'quit'
+
+export type LocalCommand = {
+  name: LocalCommandName
+  args: string[]
+}
+
+/** The action the composer should take for one submission. */
+export type SendPlan =
+  | { kind: 'local'; command: LocalCommand }
+  | { kind: 'command'; name: string; text: string }
+  | { kind: 'prompt'; text: string }
+
+export type PickerKind =
+  'spaces' | 'projects' | 'harness' | 'models' | 'agents' | 'threads' | 'permissions' | 'help'
+
+export type PickerItem = {
+  id: string
+  label: string
+  description?: string
+  group?: string
+  badge?: string
+  disabled?: boolean
+  /** The attention/running color for a thread or Space row. */
+  accent?: AttentionKind | 'running' | 'idle'
+}
+
+export type PickerState = {
+  kind: PickerKind
+  title: string
+  items: PickerItem[]
+  index: number
+  /** Selected slot IDs for `/spaces`. */
+  selected?: readonly string[]
+  emptyText?: string
+}
+
+export type Catalog = {
+  models: ClaraModel[]
+  providers: ClaraProvider[]
+  agents: ClaraAgent[]
+  commands: ClaraCommand[]
+  skills: ClaraSkill[]
+  references: ClaraReference[]
+  files: string[]
+  harnessID?: string
+  directory?: string
+  loaded: boolean
+  error?: string
+}
+
+export type ConnectionView = {
+  status: ConnectionStatus
+  stream: StreamState
+  relay: boolean
+  hubVersion?: string
+  error?: string
+}
+
+export type TuiConfig = {
+  version: 1
+  spaceIDs: string[]
+  activeSpaceID?: string
+  lastProjectBySpace: Record<string, string>
+  lastLocationBySpace: Record<string, string>
+  lastThreadBySpace: Record<string, string>
+  lastAgentByHarness: Record<string, string>
+  lastModelByHarness: Record<string, ClaraModelRef>
+  promptHistory: string[]
+}
+
+export type TuiOptions = {
+  pair?: string
+  store?: string
+  ws?: string
+  demo: boolean
+  selfCheck: boolean
+  help: boolean
+}
+
+/**
+ * Everything the terminal screen reads and the actions it can take. The App
+ * owns focus and key routing; the controller owns Clara state.
+ */
+export type TuiController = {
+  screen: Screen
+  fatalError?: string
+  connecting: boolean
+  connection: ConnectionView
+  version: string
+  spaces: ClaraSpace[]
+  harnesses: ClaraHarnessConnection[]
+  slots: SpaceSlot[]
+  activeSpace?: ClaraSpace
+  activeProject?: ClaraProject
+  activeLocation?: ClaraProjectLocation
+  activeThread?: ClaraSession
+  threads: ThreadRow[]
+  catalog: Catalog
+  pendingPermissions: ClaraPermissionRequest[]
+  notices: Notice[]
+  picker: PickerState | null
+  helpOpen: boolean
+  permission?: ClaraPermissionRequest
+  busy: boolean
+  verbosity: Verbosity
+  width: number
+  height: number
+  history: readonly string[]
+
+  connectWithPairing: (code: string) => Promise<void>
+  setActiveSlot: (index: number) => void
+  activateSpace: (spaceID: string) => void
+  toggleSpaceSlot: (spaceID: string) => void
+  selectProject: (projectID: string) => void
+  selectLocation: (locationID: string) => void
+  selectThread: (sessionID: string | null) => void
+  startNewThread: () => void
+  send: (text: string) => Promise<void>
+  interrupt: () => Promise<void>
+  replyPermission: (requestID: string, decision: 'once' | 'always' | 'reject') => Promise<void>
+  switchModel: (model: ClaraModelRef) => Promise<void>
+  switchAgent: (agent: string) => Promise<void>
+  openPicker: (kind: PickerKind) => void
+  closePicker: () => void
+  movePicker: (direction: 1 | -1) => void
+  choosePicker: () => void
+  togglePickerSlot: () => void
+  openHelp: () => void
+  closeHelp: () => void
+  cycleVerbosity: () => void
+  dismissNotice: () => void
+  refresh: () => void
+  quit: () => void
+}

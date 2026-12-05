@@ -1,0 +1,36 @@
+{
+  "name": "@clara/tui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Full-screen Clara terminal client.",
+  "bin": {
+    "clara-tui": "./dist/main.js"
+  },
+  "exports": {
+    ".": "./src/main.tsx"
+  },
+  "scripts": {
+    "clean": "node ../../tools/build/clean.mjs dist",
+    "start": "tsx src/main.tsx",
+    "dev": "tsx src/main.tsx",
+    "build": "tsup src/main.tsx --format esm --out-dir dist --sourcemap --clean",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@clara/sdk": "workspace:*",
+    "ink": "^8.0.0",
+    "react": "^19.3.1",
+    "string-width": "^9.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "ink-testing-library": "^4.0.0",
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.5"
+  }
+}
