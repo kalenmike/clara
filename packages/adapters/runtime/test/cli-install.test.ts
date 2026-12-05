@@ -1,9 +1,9 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { readAdapterRecords } from '@clara/adapter-state'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { runAdapterCli, type AdapterDefinition } from '../src/index.ts'
+import { installLogPath, runAdapterCli, type AdapterDefinition } from '../src/index.ts'
 import { adapterPaths } from '../src/paths.ts'
 import type { AdapterConfig } from '../src/types.ts'
 
@@ -34,7 +34,7 @@ afterEach(() => {
 
 type Harness = { fake: { url: string } }
 
-function definition(): AdapterDefinition<Harness> {
+function definition(reportInstall = false): AdapterDefinition<Harness> {
   return {
     name: 'fake',
     version: '0.1.0',
@@ -56,6 +56,11 @@ function definition(): AdapterDefinition<Harness> {
         fake: { url: 'http://127.0.0.1:1' },
         label: 'Fake',
       } as AdapterConfig<Harness>)
+      if (reportInstall) {
+        helpers.report?.(['write adapter config', 'start adapter process'])
+        helpers.warn?.('The harness is not ready')
+        helpers.summary?.('Found the harness')
+      }
     },
   }
 }
@@ -84,6 +89,32 @@ describe('adapter CLI install', () => {
       entry: 'index.js',
     })
     expect(state.adapters.fake?.pairedAt).toBeTruthy()
+  })
+
+  it('prints a summary and writes the full action log', async () => {
+    const script = join(root, 'src', 'index.js')
+    mkdirSync(join(root, 'src'), { recursive: true })
+    writeFileSync(script, '')
+    process.argv = [process.execPath, script, 'install']
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let printed = ''
+    try {
+      await runAdapterCli(definition(true), ['install'])
+      printed = log.mock.calls.map((call) => String(call[0])).join('\n')
+    } finally {
+      log.mockRestore()
+      error.mockRestore()
+    }
+
+    expect(printed).toContain('Clara Fake adapter 0.1.0')
+    expect(printed).toContain('✓ Found the harness')
+    expect(printed).not.toContain('start adapter process')
+    expect(printed).toContain(`Details: ${installLogPath(adapterPaths('fake', env))}`)
+
+    const logPath = installLogPath(adapterPaths('fake', env))
+    expect(existsSync(logPath)).toBe(true)
+    expect(readFileSync(logPath, 'utf8')).toContain('start adapter process')
   })
 
   it('removes the record on uninstall', async () => {

@@ -1,5 +1,6 @@
-import { createInterface } from 'node:readline/promises'
+import { basename } from 'node:path'
 import { stdin, stdout } from 'node:process'
+import { createInterface } from 'node:readline/promises'
 import type { Hono } from 'hono'
 import { HARNESS_PROTOCOL_VERSION } from '@clara/harness-protocol'
 import {
@@ -22,6 +23,7 @@ import { enrollAdapter } from './enroll.ts'
 import { describeError } from './errors.ts'
 import { createHostMetrics } from './host.ts'
 import { readHostIdentity } from './host-identity.ts'
+import { createInstallReporter, type InstallReporter } from './install-output.ts'
 import {
   adapterInstallCommand,
   adapterProcessStatus,
@@ -130,6 +132,12 @@ export type AdapterInstallHelpers<THarness> = {
   config(): AdapterConfig<THarness> | undefined
   writeConfig(config: AdapterConfig<THarness>): void
   installService(): ServiceResult
+  /** Add a verbose action to the install log. */
+  report?(actions: string | readonly string[]): void
+  /** Show a warning even when the install output is concise. */
+  warn?(warnings: string | readonly string[]): void
+  /** Add a short line to the user-facing install summary. */
+  summary?(lines: string | readonly string[]): void
 }
 
 export async function runAdapterCli<THarness>(
@@ -150,27 +158,44 @@ export async function runAdapterCli<THarness>(
     return
   }
   if (command === 'install') {
-    if (hasFlag(args, '--reuse-pairing') && !hasFlag(args, '--dry-run')) {
-      for (const action of stopAdapter(definition.name, definition.paths)) console.log(action)
-    }
-    recordInstallProvenance({
-      kind: definition.name,
+    const reporter = createInstallReporter({
+      label: definition.label,
       version: definition.version,
+      paths: definition.paths,
       args,
-      env: process.env,
     })
-    const helpers = installHelpers(definition)
-    if (definition.install) await definition.install(args, helpers)
-    else await helpers.pair(args)
-    if (!hasFlag(args, '--dry-run') && !hasFlag(args, '--help') && !hasFlag(args, '-h')) {
-      const result = recordAdapterInstall({
-        name: definition.name,
+    const helpers = installHelpers(definition, reporter)
+    let failed = false
+    try {
+      if (hasFlag(args, '--reuse-pairing') && !hasFlag(args, '--dry-run')) {
+        reporter.action(stopAdapter(definition.name, definition.paths))
+      }
+      recordInstallProvenance({
+        kind: definition.name,
         version: definition.version,
         args,
-        paired: Boolean(readAdapterConfig<THarness>(definition.paths)),
+        env: process.env,
       })
-      if (result?.link) console.log(`link ${result.link.path}`)
-      if (result?.warning) console.error(`warn ${result.warning}`)
+      if (definition.install) await definition.install(args, helpers)
+      else await helpers.pair(args)
+      if (!hasFlag(args, '--dry-run') && !hasFlag(args, '--help') && !hasFlag(args, '-h')) {
+        const result = recordAdapterInstall({
+          name: definition.name,
+          version: definition.version,
+          args,
+          paired: Boolean(readAdapterConfig<THarness>(definition.paths)),
+        })
+        if (result?.link) {
+          reporter.action(`link ${result.link.path}`)
+          reporter.summary(`Linked ${basename(result.link.path)}`)
+        }
+        if (result?.warning) reporter.warning(result.warning)
+      }
+    } catch (cause) {
+      failed = true
+      throw cause
+    } finally {
+      reporter.flush({ failed })
     }
     return
   }
@@ -505,7 +530,8 @@ export async function pair<THarness>(
 }
 
 function installHelpers<THarness>(
-  definition: AdapterDefinition<THarness>
+  definition: AdapterDefinition<THarness>,
+  reporter?: InstallReporter
 ): AdapterInstallHelpers<THarness> {
   return {
     paths: definition.paths,
@@ -520,6 +546,9 @@ function installHelpers<THarness>(
         entry: selfEntry(),
         paths: definition.paths,
       }),
+    report: (actions) => reporter?.action(actions),
+    warn: (warnings) => reporter?.warning(warnings),
+    summary: (lines) => reporter?.summary(lines),
   }
 }
 
