@@ -10,8 +10,6 @@
 export {}
 
 declare global {
-  type Crypto = import('node:crypto').webcrypto.Crypto
-  type CryptoKey = import('node:crypto').webcrypto.CryptoKey
   type BufferSource = ArrayBufferView | ArrayBuffer
   type RequestInfo = Request | string
   var requestAnimationFrame: ((callback: () => void) => number) | undefined

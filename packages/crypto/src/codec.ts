@@ -1,4 +1,4 @@
-export function getCrypto(): Crypto {
+export function getCrypto(): typeof globalThis.crypto {
   const value = globalThis.crypto
   if (!value?.subtle) throw new Error('WebCrypto is not available in this runtime')
   return value
