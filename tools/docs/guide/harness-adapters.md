@@ -215,14 +215,16 @@ first.
 The Claude Code installer accepts the same pairing flow. It installs only the
 adapter and its user service; it does not install the Clara orchestration
 binding. Use `--claude-path` to target a specific Claude Code binary, `--model`
-to choose a default model, and `--permission-mode` to set how Claude asks for
-approval. Approvals and clarifying questions appear in Clara while a thread is
-open.
+to choose a default model, and `--permission-mode` to set the initial permission
+mode. Clara maps Plan to Claude's native plan mode and Act to the configured write
+baseline; the thread settings list also offers Auto, Accept Edits, Don't Ask, and
+Bypass Permissions when the install allows it. Approvals and clarifying questions
+appear in Clara while a thread is open.
 
 Clara lists the slash commands, skills, and subagents your Claude Code
 installation already has. User, project-level, and plugin skills are read from
 their `SKILL.md` files; built-in skills also appear as slash commands. Subagents are
-listed read-only in the agent picker because Claude invokes them through its
+listed read-only in the thread settings because Claude invokes them through its
 delegation tool. Commands that belong to the local terminal are hidden.
 
 To use a local Ollama server, give the adapter its Anthropic-compatible endpoint

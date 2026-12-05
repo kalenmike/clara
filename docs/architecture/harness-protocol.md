@@ -221,28 +221,31 @@ The harness project id is the canonical thread directory, and the harness
 session id is the OpenCode session, and an assistant step is one OpenCode assistant message. The model is
 `{ providerID, id }`; approvals are OpenCode permission requests and clarifying
 questions are form requests. Archive, unarchive, and delete map to bulk harness session
-actions. Catalogs, commands, skills, agents, and references come from OpenCode;
-files, VCS, and git queries run inside the adapter.
+actions. Catalogs, commands, skills, agents, and references come from OpenCode. A thread
+mode maps Plan to the `plan` agent and Act to `build`, while any other primary
+agent is a custom mode; the adapter reports the selected agent as the effective
+mode. Files, VCS, and git queries run inside the adapter.
 
 ### Claude Code
 
-| Clara concept        | Claude Code mapping                                                                 |
-| -------------------- | ----------------------------------------------------------------------------------- |
-| Harness project id   | Canonical session directory                                                         |
-| Harness session id   | Claude Code session UUID                                                            |
-| Assistant step       | Claude API message; transcript blocks sharing a message id are one step             |
-| Model                | `{ providerID: <resolved provider>, id: <model> }`                                  |
-| Harness session list | Claude transcripts merged with the adapter's sidecar catalog                        |
-| Messages             | Transcript entries grouped by API message id; tool results fold in                  |
-| Streaming            | Agent SDK stream events translated to one Clara step per API response               |
-| Approvals            | `canUseTool` → Clara permission cards                                               |
-| Clarifying questions | `AskUserQuestion` → Clara forms                                                     |
-| Commands             | Claude slash commands, including plugin commands; terminal-only ones hide           |
-| Skills               | User, project-level, and plugin `SKILL.md` files; built-ins also appear as commands |
-| Agents               | Subagent definitions listed read-only; Claude's Task tool invokes them              |
-| Usage                | Turn result cost and model usage, cumulative in the sidecar catalog                 |
-| Files, VCS, git      | Read-only filesystem and git queries inside the adapter                             |
-| Archive/delete       | Unsupported on the harness; Clara applies its own state                             |
+| Clara concept        | Claude Code mapping                                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| Harness project id   | Canonical session directory                                                               |
+| Harness session id   | Claude Code session UUID                                                                  |
+| Assistant step       | Claude API message; transcript blocks sharing a message id are one step                   |
+| Model                | `{ providerID: <resolved provider>, id: <model> }`                                        |
+| Harness session list | Claude transcripts merged with the adapter's sidecar catalog                              |
+| Messages             | Transcript entries grouped by API message id; tool results fold in                        |
+| Streaming            | Agent SDK stream events translated to one Clara step per API response                     |
+| Approvals            | `canUseTool` → Clara permission cards                                                     |
+| Clarifying questions | `AskUserQuestion` → Clara forms                                                           |
+| Commands             | Claude slash commands, including plugin commands; terminal-only ones hide                 |
+| Skills               | User, project-level, and plugin `SKILL.md` files; built-ins also appear as commands       |
+| Agents               | Subagent definitions listed read-only; Claude's Task tool invokes them                    |
+| Thread mode          | `permissionMode`: Plan is `plan`; Act is the configured write baseline; others are custom |
+| Usage                | Turn result cost and model usage, cumulative in the sidecar catalog                       |
+| Files, VCS, git      | Read-only filesystem and git queries inside the adapter                                   |
+| Archive/delete       | Unsupported on the harness; Clara applies its own state                                   |
 
 Claude streams one assistant message per completed content block, each with its
 own wrapper UUID, while frames for one model response share the Anthropic API
@@ -279,6 +282,7 @@ backend.
 | Questions            | Extension `select`, `input`, and `editor` dialogs → Clara forms               |
 | Usage                | Pi message usage and `usage` entries, summed across the harness session       |
 | Commands/skills      | `get_commands`, split by `source`                                             |
+| Thread mode          | No Plan or selectable agent; every thread is Act                              |
 | Archive/delete       | Unsupported on the harness; Clara applies its own archive state               |
 
 Harness sessions are the JSONL files under `~/.pi/agent/sessions/--<cwd>--/` (or a

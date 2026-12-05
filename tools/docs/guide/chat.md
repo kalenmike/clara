@@ -25,9 +25,10 @@ The header shows the thread title and thread controls. The agent's avatar is
 that harness's own mark. On a phone the thread header drops the Clara logo and
 stream-health dot; the health dot moves into the navigation drawer beside its
 logo, while the thread controls stay at the right of the header. The status bar
-below the header names the active agent and says whether it is thinking, idle,
-waiting on you, or waiting on its sub-agents. Select the agent name there to
-switch the thread immediately to another primary agent.
+below the header names the effective Plan or Act mode and says whether it is
+thinking, idle, waiting on you, or waiting on its sub-agents. Select the mode to
+switch immediately; when the harness cannot enforce Plan, it is dimmed and stays
+on Act.
 The arrows in the composer header, just left of the pin, step through messages;
 a press first brings the top of the message at the top edge into view, including
 the newest message when you are at the bottom. Double-press to jump to the
@@ -126,7 +127,7 @@ the two actions stay separate.
 ## Plan handoff
 
 When a Plan run finishes, the send button's chevron menu offers **Start work**.
-With an empty editor, Start work switches to the working agent, begins, and logs
+With an empty editor, Start work switches the thread to Act, begins, and logs
 a **You** row with a **Confirmation** chip and the preview **Confirmed. Start
 Work**. With a message in the editor, Start work sends that message to the
 working agent as the first prompt; Send instead delivers it to the planner as an

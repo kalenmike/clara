@@ -31,10 +31,10 @@ than fake prompts.
    question tool, so the summary survives a reload.
 7. When a Plan run ends with a final reply, the composer tab's status mark turns
    blue and the send menu offers **Start work**. With an empty editor, Start
-   work switches to the working agent and sends a short synthetic handoff; the
+   work switches the thread to Act and sends a short synthetic handoff; the
    thread shows a **You** row with a **Confirmation** chip and **Confirmed. Start
    Work**. With text in the editor, Start work sends that text as the first Build
-   prompt instead. Send leaves the agent on Plan and delivers the text as an
+   prompt instead. Send leaves the thread in Plan and delivers the text as an
    adjustment.
 8. On a thread with a saved draft, the queued message appears in the thread with
    a Start card above it. **Start** sends a short synthetic approval, delivers
@@ -66,7 +66,7 @@ than fake prompts.
    them once. Only the selected form is answered; other pending forms stay in the
    stack.
 5. The plan-ready handoff appears only while the thread is idle, the thread
-   agent is Plan, and the newest user or assistant message is a Plan reply that
+   mode is Plan, and the newest user or assistant message is a Plan reply that
    finished with `stop` and no error. It is absent on archived threads and in
    worker mode, and Start work is hidden while a question form is pending. Both
    Start work and Send disable while a request is in flight.
@@ -99,7 +99,7 @@ than fake prompts.
 - **Thread switch** — every request card returns to expanded; fold state is
   never stored across threads or reloads.
 - **Plan reply without `stop`** — a Plan run that ends on a tool call, an error,
-  or a non-stop finish does not show the handoff. A failed agent switch leaves
+  or a non-stop finish does not show the handoff. A failed mode switch leaves
   Start work in place; a failed handoff asks the person to send from the reply
   box and Monitor Inbox does not advance.
 
@@ -137,7 +137,7 @@ than fake prompts.
   `src/components/chat/draft-start-panel.tsx`, and
   `client.thread.synthetic({ ..., delivery: 'steer' })`
 - Plan handoff: `src/features/chat/plan-ready.ts` detects it;
-  `src/features/chat/use-start-work.ts` switches to `build` and sends the
+  `src/features/chat/use-start-work.ts` switches to Act and sends the
   synthetic approval or the typed first Build prompt
 - Q&A rows: `src/features/chat/questions.ts` derives them from the completed
   `question` tool; `src/components/chat/system-event-row.tsx` renders them as
