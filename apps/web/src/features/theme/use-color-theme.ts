@@ -17,7 +17,7 @@ export function useColorTheme() {
   return { theme, setTheme }
 }
 
-/** The built-in palettes plus the custom themes stored on this device. */
+/** The bundled Clara palette plus the custom themes stored on this device. */
 export function useColorThemes() {
   return useSyncExternalStore(subscribeColorThemes, readColorThemes, readColorThemes)
 }

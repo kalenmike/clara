@@ -41,7 +41,7 @@ describe('local registry mode', () => {
         outDir: fixture.outDir,
         baseUrl: BASE_URL,
       })
-      expect(result.themeCount).toBe(1)
+      expect(result.themeCount).toBe(7)
       expect(result.adapterVersions).toEqual({ opencode: '0.1.0', claude: '0.1.0', pi: '0.1.0' })
 
       const master = JSON.parse(readFileSync(join(fixture.outDir, 'v1/index.json'), 'utf8')) as {
@@ -90,7 +90,7 @@ describe('local registry mode', () => {
         outDir: fixture.outDir,
         baseUrl: BASE_URL,
       })
-      expect(result.themeCount).toBe(1)
+      expect(result.themeCount).toBe(7)
       expect(
         checkRegistry({ dir: fixture.outDir, local: true, baseUrl: BASE_URL }).problems
       ).toEqual([])

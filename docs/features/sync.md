@@ -65,7 +65,7 @@ synchronized. See [connection](connection.md) for pairing and
    `clara.theme`, `clara.colorTheme`, `clara.customThemes`, and `clara.userProfile`;
    each list or profile is one value that a pull replaces whole, with the hub's
    copy winning. The catalog applies before the selection so an arrived theme
-   resolves; a missing id falls back to Default and repairs on the next push.
+   resolves; a missing id falls back to Clara and repairs on the next push.
 6. **Saved state and isolated choices.** A remote last Space updates the
    remembered value and never moves the current screen; the device's next Space
    selection can overwrite it normally. The isolated **Orchestrator mode** setting
@@ -92,7 +92,7 @@ synchronized. See [connection](connection.md) for pairing and
 - **Model visibility conflict** — a pull replaces the entire per-harness hidden
   model group; individual toggles from the losing device are not merged.
 - **Custom theme conflicts** — the list is one value, so a pull replaces it. A
-  theme removed elsewhere makes the selected id fall back to Default and the
+  theme removed elsewhere makes the selected id fall back to Clara and the
   next push repairs it; two simultaneous additions keep the hub's list, and the
   losing theme can be imported again.
 - **Theme catalog over the limit** — the hub rejects a value over 64 KB and the
