@@ -5,7 +5,12 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildRegistry } from '../src/build.ts'
 import { createFixtureReleases } from '../src/fixtures.ts'
-import { adapterReleaseFrom, coreReleaseFrom, desktopReleaseFrom } from '../src/materials.ts'
+import {
+  adapterReleaseFrom,
+  coreReleaseFrom,
+  desktopReleaseFrom,
+  tuiReleaseFrom,
+} from '../src/materials.ts'
 import { loadThemes } from '../src/themes.ts'
 import type { BuildRegistryResult } from '../src/types.ts'
 
@@ -32,6 +37,7 @@ export function buildFixtureRegistry(
     baseUrl: TEST_BASE_URL,
     core: coreReleaseFrom(releases.core),
     desktop: desktopReleaseFrom(releases.desktop),
+    tui: tuiReleaseFrom(releases.tui),
     adapters: adapterReleaseFrom(releases.adapters, ['opencode', 'claude', 'pi']),
     themes: loadThemes(THEMES_DIR),
     signingKey: keyPair.privateKey,
