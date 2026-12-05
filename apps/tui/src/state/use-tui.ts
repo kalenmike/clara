@@ -13,6 +13,7 @@ import { useMemo, useSyncExternalStore } from 'react'
 import { useEffect, useRef } from 'react'
 import { planSend } from '../commands/dispatch.ts'
 import type {
+  AnsweredQuestion,
   AttentionKind,
   Notice,
   PickerItem,
@@ -47,6 +48,7 @@ import {
   loadWorkspace,
 } from './loader.ts'
 import {
+  answeredQuestionFromPrompt,
   backspaceQuestionAnswer as backspaceQuestionAnswerPrompt,
   confirmQuestion as confirmQuestionPrompt,
   createQuestionPrompt,
@@ -85,6 +87,7 @@ const EMPTY_CATALOG = emptyCatalog()
 type StoreState = TuiSnapshot & {
   config: TuiConfig
   sessionsBySpace: Map<string, ClaraSession[]>
+  answeredBySession: Map<string, AnsweredQuestion[]>
   signals: Map<string, SessionMailboxSignals>
   running?: Readonly<Record<string, unknown>>
   activeThreadID?: string
@@ -134,6 +137,7 @@ export class TuiStore {
   #runtime: TuiRuntime | null = null
   #chatUnsubscribe: (() => void) | null = null
   #refreshTimer: ReturnType<typeof setTimeout> | null = null
+  #rehydrateTimer: ReturnType<typeof setTimeout> | null = null
   #saveTimer: ReturnType<typeof setTimeout> | null = null
   #fileTimer: ReturnType<typeof setTimeout> | null = null
   #threadToken = 0
@@ -212,6 +216,7 @@ export class TuiStore {
     this.#chatUnsubscribe?.()
     this.#chatUnsubscribe = null
     if (this.#refreshTimer) clearTimeout(this.#refreshTimer)
+    if (this.#rehydrateTimer) clearTimeout(this.#rehydrateTimer)
     if (this.#saveTimer) clearTimeout(this.#saveTimer)
     if (this.#fileTimer) clearTimeout(this.#fileTimer)
   }
@@ -517,6 +522,9 @@ export class TuiStore {
     if (event.type === 'form.replied' || event.type === 'form.cancelled') {
       this.#onFormSettled(event.data.id, event.data.sessionID)
       this.#scheduleRefresh()
+      if (event.data.sessionID === this.#state.activeThreadID) {
+        this.#scheduleRehydrate(300)
+      }
       return
     }
     if (REFRESH_EVENTS.has(event.type)) this.#scheduleRefresh()
@@ -567,11 +575,27 @@ export class TuiStore {
     this.#update({ forms, question })
   }
 
+  #rememberAnswered(record: AnsweredQuestion): void {
+    const answeredBySession = new Map(this.#state.answeredBySession)
+    const current = answeredBySession.get(record.sessionID) ?? []
+    answeredBySession.set(record.sessionID, [...current, record])
+    this.#update({ answeredBySession })
+  }
+
   #scheduleRefresh(delay = 350): void {
     if (this.#refreshTimer) clearTimeout(this.#refreshTimer)
     this.#refreshTimer = setTimeout(() => {
       this.#refreshTimer = null
       void this.#refreshNow()
+    }, delay)
+  }
+
+  /** Reload the open transcript after a form settles on the server. */
+  #scheduleRehydrate(delay = 300): void {
+    if (this.#rehydrateTimer) clearTimeout(this.#rehydrateTimer)
+    this.#rehydrateTimer = setTimeout(() => {
+      this.#rehydrateTimer = null
+      void this.#rehydrate()
     }, delay)
   }
 
@@ -914,8 +938,10 @@ export class TuiStore {
         formID: form.id,
         answer,
       })
+      this.#rememberAnswered(answeredQuestionFromPrompt(result.prompt, Date.now()))
       this.#notice('info', 'Answered the question.')
       this.#scheduleRefresh(150)
+      this.#scheduleRehydrate()
     } catch (cause) {
       this.#handledForms.delete(form.id)
       this.#restoreForm(result.prompt)
@@ -938,6 +964,7 @@ export class TuiStore {
       })
       this.#notice('info', 'Skipped the question.')
       this.#scheduleRefresh(150)
+      this.#scheduleRehydrate()
     } catch (cause) {
       this.#handledForms.delete(form.id)
       this.#restoreForm(prompt)
@@ -1168,6 +1195,7 @@ function initialState(config: TuiConfig): StoreState {
     chat: EMPTY_CHAT,
     pendingPermissions: [],
     forms: [],
+    answeredQuestions: [],
     notices: [],
     picker: null,
     helpOpen: false,
@@ -1178,6 +1206,7 @@ function initialState(config: TuiConfig): StoreState {
     history: config.promptHistory,
     config,
     sessionsBySpace: new Map(),
+    answeredBySession: new Map(),
     signals: new Map(),
   }
 }
@@ -1243,6 +1272,9 @@ function derive(state: StoreState): StoreState {
     summaries.set(space.id, { kind: summary.kind, running: summary.running })
   }
 
+  const answeredQuestions = state.activeThreadID
+    ? (state.answeredBySession.get(state.activeThreadID) ?? [])
+    : []
   const busy = activeThread ? chatStore.getSnapshot(activeThread.id).status.type !== 'idle' : false
   return {
     ...state,
@@ -1254,6 +1286,7 @@ function derive(state: StoreState): StoreState {
     threadStatus,
     activeProject,
     activeLocation,
+    answeredQuestions,
     threads,
     slots: slotViews(state.spaces, spaceIDs, summaries, activeSpaceID),
     busy,

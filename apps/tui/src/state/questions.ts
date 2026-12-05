@@ -1,5 +1,10 @@
 import type { ClaraForm, ClaraFormField, ClaraFormOption } from '@clara/sdk'
-import type { FormAnswerValue, QuestionPrompt } from '../types.ts'
+import type {
+  AnsweredQuestion,
+  AnsweredQuestionItem,
+  FormAnswerValue,
+  QuestionPrompt,
+} from '../types.ts'
 
 /** Options shown at once before the list windows around the active row. */
 export const QUESTION_OPTION_ROWS = 5
@@ -175,6 +180,56 @@ export function questionAnswerPayload(prompt: QuestionPrompt): Record<string, Fo
     }
   }
   return answers
+}
+
+/**
+ * The submitted form as a transcript record. It is kept locally so an answer is
+ * visible immediately even when the harness does not project the question tool
+ * into persisted messages.
+ */
+export function answeredQuestionFromPrompt(prompt: QuestionPrompt, time: number): AnsweredQuestion {
+  const items: AnsweredQuestionItem[] = []
+  for (const field of prompt.fields) {
+    if (field.type === 'external') continue
+    items.push({
+      question: field.description?.trim() || field.title?.trim() || field.key,
+      answer: formatFieldAnswer(field, prompt.answers[field.key]),
+    })
+  }
+  return {
+    id: `question:${prompt.form.id}`,
+    sessionID: prompt.form.sessionID,
+    time,
+    title: prompt.form.title,
+    items,
+  }
+}
+
+function formatFieldAnswer(
+  field: Exclude<ClaraFormField, { type: 'external' }>,
+  value: FormAnswerValue | undefined
+): string {
+  if (field.type === 'boolean') return value === true ? 'Yes' : 'No'
+
+  if (field.type === 'multiselect') {
+    if (!Array.isArray(value) || value.length === 0) return 'Unanswered'
+    return value.map((item) => optionLabel(field.options, item)).join(', ')
+  }
+
+  if (field.type === 'string' && field.options && field.options.length > 0) {
+    if (typeof value !== 'string' || value.trim() === '') return 'Unanswered'
+    return optionLabel(field.options, value)
+  }
+
+  if (field.type === 'number' || field.type === 'integer') {
+    return typeof value === 'number' && Number.isFinite(value) ? String(value) : 'Unanswered'
+  }
+
+  return typeof value === 'string' && value.trim() !== '' ? value : 'Unanswered'
+}
+
+function optionLabel(options: readonly ClaraFormOption[], value: string): string {
+  return options.find((option) => option.value === value)?.label ?? value
 }
 
 /** Rows the panel reserves, including its border, for the App's layout. */

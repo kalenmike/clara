@@ -1,6 +1,8 @@
 import type { ClaraForm, ClaraFormField } from '@clara/sdk'
 import { describe, expect, it } from 'vitest'
+import type { QuestionPrompt } from '../types.ts'
 import {
+  answeredQuestionFromPrompt,
   backspaceQuestionAnswer,
   confirmQuestion,
   createQuestionPrompt,
@@ -127,5 +129,64 @@ describe('question prompts', () => {
   it('reserves rows for the progress line, field, options, and border', () => {
     const prompt = createQuestionPrompt(form([choice]))
     expect(questionPromptHeight(prompt)).toBe(7)
+  })
+})
+
+describe('answered question records', () => {
+  it('maps every field type to the labels the person chose', () => {
+    const fields: ClaraFormField[] = [
+      choice,
+      {
+        key: 'targets',
+        type: 'multiselect',
+        title: 'Targets',
+        options: [
+          { value: 'web', label: 'Web' },
+          { value: 'tui', label: 'Terminal' },
+        ],
+      },
+      { key: 'enabled', type: 'boolean', title: 'Enabled' },
+      { key: 'notes', type: 'string', title: 'Notes' },
+      { key: 'count', type: 'integer', title: 'Count' },
+      { key: 'link', type: 'external', title: 'Link', url: 'https://example.com' },
+    ]
+    const prompt: QuestionPrompt = {
+      form: form(fields, 'Clara needs input'),
+      fields,
+      index: 0,
+      option: 0,
+      answers: {
+        approach: 'small',
+        targets: ['web', 'tui'],
+        enabled: true,
+        notes: 'ship it',
+        count: 3,
+      },
+      text: '',
+    }
+
+    const record = answeredQuestionFromPrompt(prompt, 123)
+    expect(record).toMatchObject({
+      id: 'question:form-1',
+      sessionID: 'session-1',
+      time: 123,
+      title: 'Clara needs input',
+    })
+    expect(record.items).toEqual([
+      { question: 'Choose one.', answer: 'Small change' },
+      { question: 'Targets', answer: 'Web, Terminal' },
+      { question: 'Enabled', answer: 'Yes' },
+      { question: 'Notes', answer: 'ship it' },
+      { question: 'Count', answer: '3' },
+    ])
+  })
+
+  it('marks empty answers as unanswered', () => {
+    const prompt = createQuestionPrompt(form([choice, notes]))
+    const record = answeredQuestionFromPrompt(prompt, 5)
+    expect(record.items).toEqual([
+      { question: 'Choose one.', answer: 'Unanswered' },
+      { question: 'Anything else?', answer: 'Unanswered' },
+    ])
   })
 })
