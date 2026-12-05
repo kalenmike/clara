@@ -1,4 +1,5 @@
 import { readFileSync, rmSync } from 'node:fs'
+import { clearDeadRuntimeState } from '@clara/runtime-state'
 import type { ClaraPaths } from '../paths.ts'
 import type { ServiceName } from '../ports.ts'
 import {
@@ -222,6 +223,7 @@ function removeStackState(paths: ClaraPaths, supervisorPid: number | undefined):
     rmSync(paths.supervisorPidFile, { force: true })
   }
   clearDeadEnginePid(paths.dataDir)
+  clearDeadRuntimeState()
 }
 
 /** Keep the known pids so a later stop or start can still find them. */

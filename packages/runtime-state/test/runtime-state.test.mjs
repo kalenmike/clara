@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   acquireRuntimeLock,
+  clearDeadRuntimeState,
   isRuntimeLive,
   readRuntimeState,
   runtimeFile,
@@ -40,6 +41,17 @@ function state(patch = {}) {
     panel: { host: '127.0.0.1', port: 54322, url: 'http://127.0.0.1:54322/' },
     ...patch,
   }
+}
+
+function deadPid() {
+  for (let pid = 900_000; pid < 901_000; pid += 1) {
+    try {
+      process.kill(pid, 0)
+    } catch (error) {
+      if (error?.code === 'ESRCH') return pid
+    }
+  }
+  throw new Error('could not find a free pid')
 }
 
 afterEach(() => {
@@ -79,6 +91,27 @@ describe('runtime state', () => {
     expect(value?.state).toBe('stopped')
     expect(value?.panel?.port).toBe(54322)
     expect(isRuntimeLive(value)).toBe(false)
+  })
+
+  it('keeps the running state when the stopped pid does not match', () => {
+    const file = tempFile()
+    writeRuntimeState(state(), file)
+
+    stopRuntimeState(file, process.pid + 1)
+
+    expect(readRuntimeState(file)?.state).toBe('running')
+  })
+
+  it('marks a dead runtime stopped but leaves a live one running', () => {
+    const dead = tempFile()
+    writeRuntimeState(state({ pid: deadPid() }), dead)
+    clearDeadRuntimeState(dead)
+    expect(readRuntimeState(dead)?.state).toBe('stopped')
+
+    const live = tempFile()
+    writeRuntimeState(state(), live)
+    clearDeadRuntimeState(live)
+    expect(readRuntimeState(live)?.state).toBe('running')
   })
 
   it('serializes hub startup with a lock and replaces a stale lock', () => {
