@@ -15,7 +15,7 @@ snapshot and advances state; an adapter runs agent/router steps and a runner run
 2. The adapter claims the first order and records the caller as run origin.
 3. A managed worker gets one prompt and finishes through a control tool.
 4. A runner claims script steps and reports output and result.
-5. A terminal run is delivered to the origin session as a synthetic prompt.
+5. A terminal run is delivered to the origin thread as a synthetic prompt.
 
 ## Core business rules
 
@@ -62,7 +62,7 @@ seconds; the model never heartbeats itself, so a long turn is not a stall.
 The watchdog runs every ten seconds. A step whose heartbeat is older than
 `CLARA_ENGINE_STALLED_MS` (five minutes) or whose lease expired is requeued
 while attempts remain, or failed with a `stalled` alert. A managed worker that
-loses its lease is stopped; a fallback binding of the parent session detaches.
+loses its lease is stopped; a fallback binding of the parent thread detaches.
 
 ## Invariants and attempts
 
@@ -86,7 +86,7 @@ The engine renders the list, substitutes `[ROUTES]`, appends it under
 `## Routes` when absent, and pins the prompt; a router returns one enum key.
 
 The engine does not call a model, but every dispatched step carries the model
-and provider that own it so the harness can pin the worker session. Standard
+and provider that own it so the harness can pin the worker thread. Standard
 packages inherit workspace defaults; precedence is defined in
 [packages.md](packages.md). The OpenCode adapter creates its managed worker with
 the order's `{ providerID, id }` and a primary agent, then verifies agent, model,
@@ -112,7 +112,7 @@ under `# Reference: original request` unless `request: false`, and one finish
 instruction. A router's request is its primary input under `# Request`; the
 prompt repeats no run id, path, token, model, enforcement, attempt, or budget.
 
-A worker finishes through a control tool. An idle managed session gets one
+A worker finishes through a control tool. An idle managed thread gets one
 corrective turn, then its final text is recorded as an inferred completion;
 routers never infer. A router sees `clara_route` and `clara_fail`; an agent
 also sees `clara_complete`, `clara_fail`, and `clara_spawn`.
@@ -129,7 +129,7 @@ also sees `clara_complete`, `clara_fail`, and `clara_spawn`.
 
 ## Out of scope
 
-- The engine calling a model, creating a session, or spawning a process; MCP-only strict enforcement without an adapter or sandbox.
+- The engine calling a model, creating a thread, or spawning a process; MCP-only strict enforcement without an adapter or sandbox.
 
 ## Known gaps
 

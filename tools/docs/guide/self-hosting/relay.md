@@ -232,7 +232,7 @@ address that only works on the same machine or network.
 | Another hub connected | The Relay card reports another hub in the room; stop the second hub and rotate the hub token.               |
 | Room full             | The room already has 32 connections, or eight from this address; close an unused device or reconnect later. |
 | Rate limited          | A connection that sends too many frames or bytes is disconnected and reconnects with backoff.               |
-| Hub at capacity       | The hub is already serving its maximum relay sessions; the client retries shortly.                          |
+| Hub at capacity       | The hub is already serving its maximum relay connections; the client retries shortly.                       |
 | Revoked device        | The hub rejects the device; the client stops reconnecting once the rejection repeats.                       |
 | Version mismatch      | Update the web client and hub together.                                                                     |
 
@@ -241,7 +241,7 @@ address that only works on the same machine or network.
 - The relay sees ciphertext, frame sizes, timing, room ids, and connection
   metadata. It does not see prompts or replies.
 - Relay access uses a signed grant per device or adapter, not a shared client
-  token. A grant is not the encryption key, and the relay binds each session to
+  token. A grant is not the encryption key, and the relay binds each connection to
   the connection that opened it. A leaked grant can open sockets and add traffic
   within the room limits until it expires, but it cannot read or act without the
   device key. Grants last thirty days and are refreshed on each connect.

@@ -2,12 +2,12 @@
 
 ## Summary
 
-The chat view reads and steers a harness session as an email-style thread,
-streams new output, exposes tool activity behind a Verbosity menu, and pauses for
-approval when the agent needs permission. Prompt and reply text renders as
-GitHub-flavored Markdown with line breaks preserved, wide tables scroll
-horizontally, and the composer stays plain text. Each message is a full-width,
-left-aligned row with a small avatar, sender name, and timestamp above the content.
+The chat view reads and steers one Thread, backed by a harness session, in an
+email-style timeline, streams new output, exposes tool activity behind a
+Verbosity menu, and pauses for approval when the agent needs permission. Prompt
+and reply text renders as GitHub-flavored Markdown with line breaks preserved,
+wide tables scroll and the composer stays plain text. Each message is a
+full-width, left-aligned row with a small avatar, sender, and timestamp above it.
 
 ## Read when
 
@@ -15,12 +15,12 @@ left-aligned row with a small avatar, sender name, and timestamp above the conte
 | ---------------------------- | ------------------------------------------------------------------------------- |
 | [approvals.md](approvals.md) | You are working on permission prompts, thinking, questions, or the plan handoff |
 | [composer.md](composer.md)   | You are working on the prompt box, its tabs, attachments, or send menu          |
-| [fork.md](fork.md)           | You are working on forking a session or forwarding a message                    |
+| [fork.md](fork.md)           | You are working on forking a thread or forwarding a message                     |
 | [edit.md](edit.md)           | You are working on retracting, editing, or undoing a sent message               |
 
 ## User flow
 
-1. Open a session from the sidebar or Settings → Spaces. The app header hosts
+1. Open a thread from the sidebar or Settings → Spaces. The app header hosts
    the title, menus, and side-panel toggle; the status bar below it names the
    active agent and whether it is thinking, idle, waiting on you, or waiting on
    its sub-agents. Its agent name switches immediately; composer choices apply on send.
@@ -70,7 +70,7 @@ left-aligned row with a small avatar, sender name, and timestamp above the conte
    fails, so the prompt stays expanded while the agent thinks. A collapsed
    message shows its header and one line: the prompt's first line, the first
    assistant text, or the shell command. Collapse state lives in memory for the
-   open session. The fold-all button collapses every message unless they are
+   open thread. The fold-all button collapses every message unless they are
    already all collapsed, and only that state expands them again.
 5. The composer header's **Verbosity** menu independently switches detail levels.
    **Focus** is on by default: prompts, replies, provider errors, approvals,
@@ -86,7 +86,7 @@ left-aligned row with a small avatar, sender name, and timestamp above the conte
    turn that ends on hidden work keeps only three typing dots, even when system
    rows split the steps. The status bar shows the active run's thinking, tokens,
    cost, tools, and turns, then **Idle**, **Waiting on you**, or **Waiting on
-   subagents** while a child run is active. Whole-session totals stay in the [session panel](../session-panel.md).
+   subagents** while a child run is active. Whole-thread totals stay in the [thread panel](../thread-panel.md).
 
 ## Edge cases
 
@@ -95,11 +95,11 @@ left-aligned row with a small avatar, sender name, and timestamp above the conte
   even while **Activity** is off. The error stays attached after a reload.
 - **Stream disconnect** — the header health indicator becomes **Retry**, the
   provider reconnects with backoff, and missed queries refetch.
-- **Session missing** — a "Session not found" state returns to the Space view in
+- **Thread missing** — a "Thread not found" state returns to the Space view in
   Settings.
 - **Empty draft** — the New message view replaces the message list; the composer
   stays open and the send menu offers **Delete empty draft**.
-- **Running session opened mid-run** — the stop button appears from the active
+- **Running thread opened mid-run** — the stop button appears from the active
   map and clears when the run ends.
 - **Very long conversation** — older pages load near the top and the first
   visible message stays in place while pages are prepended.
@@ -109,14 +109,14 @@ left-aligned row with a small avatar, sender name, and timestamp above the conte
 - **No preview text** — a collapsed row falls back to its first tool name,
   attachment count, or header.
 - **Streaming while collapsed** — a folded message stays folded as text streams in.
-- **Narrow viewport** — the session header keeps the drawer button, title, menus,
+- **Narrow viewport** — the thread header keeps the drawer button, title, menus,
   and right-side controls; the mark and health dot move to the drawer, and stop stays pinned.
 
 ## Out of scope
 
 - Diff review, revert, or snapshot browsing
-- Todos, worktrees, interactive PTY sessions, or MCP management
-- Message search inside a session
+- Todos, worktrees, interactive PTY threads, or MCP management
+- Message search inside a thread
 
 ## Known gaps
 
@@ -128,11 +128,11 @@ left-aligned row with a small avatar, sender name, and timestamp above the conte
 <details>
 <summary>Routes, data, and references</summary>
 
-- Route: `/s/:spaceId/s/:sessionId`; start views `/` and `/s/:spaceId`
+- Route: `/s/:spaceId/t/:threadId`; start views `/` and `/s/:spaceId`
 - History: `message.list` loads the newest 100 in reverse; older pages use the
   cursor form and merge by ID into `chatStore`
 - Stream: `client.event.subscribe()` through `EventProvider`
-- Send: `client.session.prompt({ sessionID, text, files, delivery })`
+- Send: `client.thread.prompt({ threadID, text, files, delivery })`
 - Store: `chat-store.ts`; timeline rows come from `timeline.ts`
 - Message rows: `message-item.tsx`; list, scroll, and arrows live in
   `message-list.tsx` via `composer-header-slot.tsx`, plus `message-navigation.ts`
@@ -140,11 +140,11 @@ left-aligned row with a small avatar, sender name, and timestamp above the conte
   `chat-header.tsx` and portals into `composer-header-slot.tsx`
 - Verbosity: `src/features/chat/verbosity.ts`, `use-verbosity.ts`,
   `message-visibility.ts`, `usage-summary.ts`, and `hidden-activity-row.tsx`
-- Status bar: `session-status-bar.tsx` with `agent-quick-switch.tsx`; active
+- Status bar: `thread-status-bar.tsx` with `agent-quick-switch.tsx`; active
   agent, live turn summary, waiting state, and the run stop control
 - System events: `src/features/chat/system-events.ts`,
   `src/features/chat/questions.ts`, and `system-event-row.tsx`
-- Run state: `src/features/chat/use-session-status.ts`
-- Message edit: `use-retract-message.ts`, `session-revert.ts`, and [edit.md](edit.md)
+- Run state: `src/features/chat/use-thread-status.ts`
+- Message edit: `use-retract-message.ts`, `thread-revert.ts`, and [edit.md](edit.md)
 
 </details>

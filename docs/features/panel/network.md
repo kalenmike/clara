@@ -17,7 +17,7 @@ sync, local orchestration, and adapter setup.
 
 1. In **Network**, the **Local transport** switch controls the WebSocket browsers
    and adapters pair with. The card shows the URL, host and port, desired and
-   effective state, socket connections, and E2EE sessions.
+   effective state, socket connections, and E2EE connections.
 2. **Listen on** chooses **This machine only**, **This machine and local Docker
    containers**, **All interfaces**, or **Custom address**. Save direct access to
    rebind only that listener; the card lists the resulting loopback, Docker, and

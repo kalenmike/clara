@@ -7,7 +7,7 @@ sidebar_position: 0
 # Clara user guide
 
 Clara is a browser and home-screen client for agent harnesses. It lets you open
-Spaces and Projects, start and steer sessions, and read what your agents are
+Spaces and Projects, start and steer threads, and read what your agents are
 doing without sitting at the machine that runs the harness. The hub reaches a harness through
 a paired adapter; OpenCode is the adapter included with this release.
 
@@ -18,9 +18,9 @@ This guide has two tracks. Pick the one that matches what you are doing.
 Someone gave you a Clara URL and a pairing code.
 
 - [Getting started](getting-started.md) — pair a device and send your first prompt.
-- [Understand the screen](concepts.md) — hubs, Spaces, Projects, sessions, and agents.
+- [Understand the screen](concepts.md) — hubs, Spaces, Projects, threads, and agents.
 - [Connect a device](connect.md) — QR codes, links, relay, and revocation.
-- [Spaces and sessions](spaces-and-sessions.md) — the mailbox and session actions.
+- [Spaces and threads](spaces-and-threads.md) — the mailbox and thread actions.
 - [Chat and approvals](chat.md) — replies, tools, questions, and plan handoff.
 - [The reply composer](composer.md) — commands, mentions, attachments, and drafts.
 - [Models and usage](models-and-usage.md) — model visibility, tokens, and cost.

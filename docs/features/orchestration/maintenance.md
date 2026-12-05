@@ -141,7 +141,7 @@ test failure is routed to a software bug run, not to maintenance recovery.
   and `GET /v1/diagnostics?days=30`; the analyzer is
   `packages/orchestration/engine/src/diagnostics.ts`.
 - Health: engine `/health` and `/v1/config`, Lab `/api/health`, panel and local
-  hub `/health`, web `/healthz`; the panel's detailed status needs a session.
+  hub `/health`, web `/healthz`; the panel's detailed status needs a panel login.
 - Restart order: web, Lab, hub, engine, using systemd when active, then the
   captured PID.
 - See [execution.md](execution.md) for runs and leases and

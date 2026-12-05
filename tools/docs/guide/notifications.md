@@ -6,7 +6,7 @@ sidebar_position: 9
 
 # Notifications
 
-Clara can tell you when a session needs attention, even when the window is in the
+Clara can tell you when a thread needs attention, even when the window is in the
 background or closed. Alerts are optional and can be tuned per device.
 
 ## The four Inbox states
@@ -16,11 +16,11 @@ background or closed. Alerts are optional and can be tuned per device.
 | **Needs Input**      | A run is waiting on an approval or a question. |
 | **Error**            | The latest reply failed.                       |
 | **Ready for Review** | A finished, error-free Plan reply is waiting.  |
-| **Brief Complete**   | Any other finished agent reply.                |
+| **Thread Complete**  | Any other finished agent reply.                |
 
-A session that is open and focused never alerts. Delegated sub-agent sessions
-do not alert; their parent session reports the result. Archived and snoozed
-sessions, sessions whose latest message is from you, and interrupted runs do not
+A thread that is open and focused never alerts. Delegated sub-agent threads
+do not alert; their parent thread reports the result. Archived and snoozed
+threads, threads whose latest message is from you, and interrupted runs do not
 alert.
 
 ## Sounds
@@ -54,7 +54,7 @@ notifications work while the window is running.
 - On iPhone and iPad, add Clara to the Home Screen and open it from that icon
   before turning push on.
 - **Send test** proves delivery.
-- Tapping a notification focuses Clara and opens the session.
+- Tapping a notification focuses Clara and opens the thread.
 
 While a desktop Clara window or the Clara Desktop app is visible and recently
 used, mobile pushes are held so the desk is alerted once. The idle window is
@@ -64,8 +64,8 @@ minimizing the window, locking the screen, or closing the tab releases the phone
 ## Alerts from orchestration
 
 When orchestration is reachable, a failed, stalled, or budget-killed run, or a
-finished result, is delivered into the Clara session that started it. The
-session moves to Needs Input or Ready for Review. A client that uses the
+finished result, is delivered into the Clara thread that started it. The
+thread moves to Needs Input or Ready for Review. A client that uses the
 engine surface holds worker-session alerts; other clients receive them
 normally.
 

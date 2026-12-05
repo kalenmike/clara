@@ -263,7 +263,7 @@ clara-engine analyze --json
 clara-engine inspect --run <id> --json
 ```
 
-An alert or a finished run is delivered back into the Clara session that started
+An alert or a finished run is delivered back into the Clara thread that started
 it. A client that uses the engine surface holds worker-session alerts;
 other clients receive them normally.
 

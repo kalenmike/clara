@@ -5,7 +5,7 @@
 Paired devices can share a small set of non-secret preferences through the Clara
 hub. Each device chooses which categories, and which isolated single settings, it
 syncs from **Settings → Sync**; the hub stores the values over the end-to-end
-encrypted session and wins when a device disagrees. The hub panel gates the
+encrypted connection and wins when a device disagrees. The hub panel gates the
 feature and sets how often clients check, and the Sync tab itself is never
 synchronized. See [connection](connection.md) for pairing and
 [E2EE](../architecture/e2ee.md) for the transport.
@@ -55,8 +55,8 @@ synchronized. See [connection](connection.md) for pairing and
    cadence (30 seconds by default), broadcast with the status to every client.
 4. **Records move whole and per harness.** **Models** carries `clara.hiddenModels`;
    **Preferences** carries the v2 per-harness `clara.defaultAgent` and
-   `clara.lastAgent` records plus flat `clara.sessionWording`, `clara.costDisplay`,
-   and `clara.verbosity` values. A local toggle rewrites one group, a pull
+   `clara.lastAgent` records plus flat `clara.costDisplay` and `clara.verbosity`
+   values. A local toggle rewrites one group, a pull
    replaces it whole, v1 values are rejected, and an agent chosen on one harness
    never applies to another. Notifications sync only sounds, UI sounds, volume,
    per-state switches, and the desk idle window, while permission, the desktop
@@ -124,7 +124,7 @@ synchronized. See [connection](connection.md) for pairing and
   - Theme: `clara.theme`, `clara.colorTheme`, `clara.customThemes`, and
     `clara.userProfile` (v1); see [theme](theme.md)
   - Preferences: `clara.defaultAgent`, `clara.lastAgent` (both v2, per harness),
-    `clara.sessionWording`, `clara.costDisplay`, `clara.verbosity`
+    `clara.costDisplay`, `clara.verbosity`
   - Models: `clara.hiddenModels` (v2, per harness); see [models](models.md)
   - Notifications: `clara.notifications` (sounds, UI sounds, volume,
     `soundKinds`, `deskIdleMs` only)

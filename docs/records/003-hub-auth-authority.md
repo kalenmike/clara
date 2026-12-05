@@ -9,6 +9,10 @@ created: 2026-12-03T00:00:00.000Z
 
 # 003 — Hub auth authority
 
+> **Historical record.** This record predates the Thread rename
+> (2026-12-05) and uses the old vocabulary: "session" or "brief" here
+> means a Clara **Thread**, and "E2EE session" means a **connection**.
+
 ## Status
 
 Accepted for delivery. This record describes the authority model and is the

@@ -72,7 +72,7 @@ from the web or desktop client at `/hub`, it follows that client's mode and colo
 theme instead, hides the panel's own switch, and lets the app header replace the
 panel title bar.
 
-Sensitive values such as device IDs, paths, endpoints, relay rooms, and session
+Sensitive values such as device IDs, paths, endpoints, relay rooms, and thread
 IDs start masked. Open **Settings → Sensitive data** and turn on **Reveal
 sensitive data** to show them for the current tab. **Refresh** is the first item
 on the left of the status bar.

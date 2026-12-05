@@ -3,7 +3,7 @@
 ## Summary
 
 Clara reaches a harness through an adapter daemon on the harness machine. It
-connects out over the same local or relay WebSocket and E2EE session as a
+connects out over the same local or relay WebSocket and E2EE connection as a
 browser client, then speaks the Clara Harness Protocol. The hub routes typed
 `/v1` calls to the owning adapter by capability, not harness kind.
 
@@ -30,7 +30,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 6. The adapter enrolls, stores its credential, and starts a service or background
    process. The panel shows **Connected** only after an authenticated link; a
    failed start prints the adapter state and log in the install card.
-7. Open the web client; sessions and harness projects arrive through the
+7. Open the web client; threads and harness projects arrive through the
    adapter, and Clara groups them into its Spaces and Projects.
 8. A newer release shows **Update** on the paired harness row; the adapter pulls, verifies, restarts, and reconnects, and older installs get a repair command. An adapter behind the current harness protocol shows **Outdated** in the panel and raises a short banner in the web client only when the open Space has a linked project location on it. The web banner's **Fix** opens **Harness** in the hub panel, where the row carries `protocol <reported or unknown> · needs <required>` and the repair command. A persistent panel banner names the count of outdated adapters on every tab.
 
@@ -52,11 +52,11 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 4. On the target the adapter authenticates the harness, keeps its password in
    `config.json`, translates traffic into Clara frames, and samples its machine.
 5. A stable harness identity means reinstall and re-pair reconnect the same
-   sessions and Clara metadata. **Forget** revokes the credential and ends its
-   live session; **Delete** removes it all. The hub rechecks before every action.
+   threads and Clara metadata. **Forget** revokes the credential and ends its
+   live connection; **Delete** removes it all. The hub rechecks before every action.
 6. The hub owns Clara metadata: adapters return harness-native data and never
    store snooze, archive, view, or Space and Project settings. Archive, unarchive, and
-   delete are capability-gated per harness; OpenCode maps them to bulk session
+   delete are capability-gated per harness; OpenCode maps them to bulk harness session
    actions, while Claude Code and Pi report unsupported and Clara applies its
    own state. A harness bump changes only that adapter.
 7. Adapters are pulled, never shipped. The hub embeds no artifact and runs no
@@ -66,8 +66,8 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    pulls and verifies updates from the registry source it recorded at install.
 8. Pi runs the user's own `pi` binary over `pi --mode rpc`, never the SDK, so
    Clara follows its version, auth, `models.json`, extensions, skills, packages,
-   MCP servers, and project-level trust. It has one built-in agent, no session move,
-   and no session lock; extension dialogs become Clara forms.
+   MCP servers, and project-level trust. It has one built-in agent, no harness session move,
+   and no harness session lock; extension dialogs become Clara forms.
 9. A container-backed record describes an adapter already running in Docker. The
    install reads its version and pairing inside the container and writes an
    `adapters.json` record with no host path or pid, so lifecycle commands address
@@ -120,11 +120,11 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 
 ## Known gaps
 
-- Claude Code subagent sessions are not separate Clara sessions, and subagent
+- Claude Code subagent sessions are not separate Clara Threads, and subagent
   definitions are read-only; it keeps no per-step cost and one API backend per
   process.
-- Pi exposes no session lock or move: concurrent writes create branches, and a
-  session is bound to its working directory.
+- Pi exposes no harness session lock or move: concurrent writes create branches,
+  and a harness session is bound to its working directory.
 - A Pi extension confirmation maps to a permission card, but **Always** behaves
   as **Once** because the extension owns the policy.
 

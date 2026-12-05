@@ -2,10 +2,10 @@
 
 ## Summary
 
-Clara alerts the person when a session lands in the Inbox with a system
+Clara alerts the person when a thread lands in the Inbox with a system
 notification and a distinct sound per state. The browser and desktop client use
 operating-system alerts, Web Push reaches a phone after the last browser window
-closes, and orchestration delivers run results into the origin session.
+closes, and orchestration delivers run results into the origin thread.
 
 ## User flow
 
@@ -22,22 +22,22 @@ closes, and orchestration delivers run results into the origin session.
 5. On iPhone and iPad, add Clara to the Home Screen and open it from that icon
    before turning push on.
 6. A run ends, a question arrives, a plan finishes, or a run fails: Clara plays
-   the matching sound and, when no visible window is focused on that session,
+   the matching sound and, when no visible window is focused on that thread,
    raises an alert.
 7. With every browser window hidden or closed, the hub sends the push. Tapping a
-   push or a Clara Desktop notification focuses Clara and opens the session.
-8. Orchestration delivers alerts and finished results into the origin session,
+   push or a Clara Desktop notification focuses Clara and opens the thread.
+8. Orchestration delivers alerts and finished results into the origin thread,
    and Done or Start work plays its UI chime when **UI sounds** is on.
 
 ## Core business rules
 
 1. **Four attention states, live events only.** Needs Input, Error, Ready for
-   Review, and Brief Complete, in that precedence, come from the event stream,
+   Review, and Thread Complete, in that precedence, come from the event stream,
    never page load or reconnect. Questions and failures have their own events,
    review and Plan debounce 750 ms, an interruption suppresses the next
    evaluation, and the same state is not announced twice within five seconds.
-2. **Open work does not alert.** An open, visible, focused session never alerts,
-   nor do delegated sub-agent sessions, archived or snoozed sessions, sessions
+2. **Open work does not alert.** An open, visible, focused thread never alerts,
+   nor do delegated sub-agent threads, archived or snoozed threads, threads
    whose latest message is from the person, or interrupted runs. The dot stays.
 3. **Sounds are per state; chimes are separate.** Inbox sounds keep one switch per
    state and share the volume with UI sounds. Done and Build are UI chimes.
@@ -52,9 +52,9 @@ closes, and orchestration delivers run results into the origin session.
    desktop client is at the desk and recently active, then released by hiding,
    minimizing, locking, closing, or passing the idle window.
 5. **Orchestration reuses the same states.** The adapter delivers new alerts and
-   finished root runs into the origin session as queued synthetic prompts, at
+   finished root runs into the origin thread as queued synthetic prompts, at
    most one completion prompt per root run. A client in orchestrator mode holds
-   alerts for automation sessions while the hub feature is on, because the
+   alerts for automation threads while the hub feature is on, because the
    origin conversation is the actionable one; other clients keep worker alerts.
    See [orchestration](orchestration/index.md).
 
@@ -81,8 +81,8 @@ closes, and orchestration delivers run results into the origin session.
   while a Clara window is visible, so the person is alerted once.
 - **Native click limits** — Windows reports a click only while the toast is on
   screen, and macOS may deliver a banner to Notification Center without popping
-  it; the session opens whenever the click is reported.
-- **Origin session gone** — the alert stays in the inbox and no prompt is queued,
+  it; the thread opens whenever the click is reported.
+- **Origin thread gone** — the alert stays in the inbox and no prompt is queued,
   and a completed run is never delivered twice because the adapter keeps a
   delivery cursor.
 
@@ -119,13 +119,13 @@ closes, and orchestration delivers run results into the origin session.
 <details>
 <summary>Events, storage, and references</summary>
 
-- Events: `permission.asked`, `form.created`, `session.execution.failed`,
-  `.interrupted`, `.succeeded`, and `session.idle`, debounced 750 ms
-- State precedence: `packages/contracts/shared-types/src/session-signals.ts`,
+- Events: `permission.asked`, `form.created`, `thread.execution.failed`,
+  `.interrupted`, `.succeeded`, and `thread.idle`, debounced 750 ms
+- State precedence: `packages/contracts/shared-types/src/thread-signals.ts`,
   shared by the web and the hub
 - Desktop notification: the web uses service-worker `showNotification` with
   `silent: true`; Clara Desktop uses `tauri-plugin-notification`, carries
-  `{ url, sessionID, kind }` in `extra`, and focuses the window from `onAction`
+  `{ url, threadID, kind }` in `extra`, and focuses the window from `onAction`
 - Sounds: Web Audio motifs in `src/features/notifications/sounds.ts`; settings in
   `clara.notifications` (`desktop`, `push`, `sounds`, `uiSounds`, `volume`,
   `soundKinds`, `deskIdleMs`)

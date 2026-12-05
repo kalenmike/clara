@@ -78,9 +78,9 @@ Clara works; the guide describes how to use it.
 | [hub-service.md](features/hub-service.md)                 | You are working on the hub executable, ports, or service lifecycle      |
 | [harness-adapters.md](features/harness-adapters.md)       | You are working on harness adapters, install, or adapter transport      |
 | [registry.md](features/registry.md)                       | You are working on registry sources, installs, or the theme gallery     |
-| [session-panel.md](features/session-panel.md)             | You are working on the Info, Git, Terminal, or Plan side panel          |
+| [thread-panel.md](features/thread-panel.md)               | You are working on the Info, Git, Terminal, or Plan side panel          |
 | [chat/index.md](features/chat/index.md)                   | You are working on chat, approvals, the composer, or fork/forward       |
-| [sessions/index.md](features/sessions/index.md)           | You are working on the Space browser or session lifecycle               |
+| [threads/index.md](features/threads/index.md)             | You are working on the Space browser or thread lifecycle                |
 | [panel/index.md](features/panel/index.md)                 | You are working on the hub panel, its controls, or its network view     |
 | [orchestration/index.md](features/orchestration/index.md) | You are working on the engine, packages, runs, or Clara Lab             |
 | [install.md](features/install.md)                         | You are working on install, updates, caching, or offline behavior       |

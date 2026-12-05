@@ -57,9 +57,9 @@ stays visible. Touch devices do not show the setting or use it.
 
 ## Tabs
 
-The header is a tab strip with one tab per session. On a phone the tabs become a
-selector: its trigger shows the selected session, and its menu lists every open
-one. The session you are viewing cannot be closed.
+The header is a tab strip with one tab per thread. On a phone the tabs become a
+selector: its trigger shows the selected thread, and its menu lists every open
+one. The thread you are viewing cannot be closed.
 
 Every tab carries the same status mark and colors as its sidebar row. A filled
 mark means unread and a hollow ring means already seen:
@@ -76,20 +76,20 @@ the waiting mark. A finished plan does not add a number; its blue status mark
 already shows that it is ready to review. Question cards use the same violet as
 the waiting mark.
 
-- Leave a session while its composer still has text or attachments, and its tab
+- Leave a thread while its composer still has text or attachments, and its tab
   stays so you can come back to the draft.
 - Select another tab to edit that draft without leaving the chat you are reading.
-- The arrow on a tab opens that session. On a phone, the go-to button beside the
+- The arrow on a tab opens that thread. On a phone, the go-to button beside the
   selector does the same.
 - Close a tab to remove the shortcut. Its saved draft stays, so opening the
-  session again restores the text. On a phone, the close button sits beside the
-  selector when the selected tab is not the session on screen.
+  thread again restores the text. On a phone, the close button sits beside the
+  selector when the selected tab is not the thread on screen.
 - Tabs and their text drafts survive a reload. Attachments are kept for the visit
   only.
 
 ## Keep the draft
 
-Unsent text is stored per session in local storage. Attachments stay with the
+Unsent text is stored per thread in local storage. Attachments stay with the
 open tab and are not kept across a reload.
 
 ## Commands and mentions
@@ -97,7 +97,7 @@ open tab and are not kept across a reload.
 - Type `/` to open the command palette. Commands run when you send.
 - Type `@` to mention a file, agent, skill, or reference. Mentions insert a path
   reference; they do not upload the file contents. Only agents that can run the
-  session appear here; model-invoked subagents do not.
+  thread appear here; model-invoked subagents do not.
 - The toolbar has no commands or files buttons; typing still opens the same
   palettes.
 
@@ -108,14 +108,14 @@ appear as removable chips.
 
 ## Choose the model and agent
 
-The bottom toolbar sets the model and agent for the session. The model dialog
+The bottom toolbar sets the model and agent for the thread. The model dialog
 includes a harness selector that shows which adapter owns the model. A new
 thread stays editable there until its first message is sent or saved as a draft:
 you can switch both the harness and model. After that the harness stays fixed and
-later changes only switch the model. A live session stays on its harness. The
+later changes only switch the model. A live thread stays on its harness. The
 agent's gear menu lists the current model's variants when it has any. Attach is
 on the left; the model, agent, **Skip** when needed, Send, and send-options
-chevron are on the right. Model and harness changes apply to the session
+chevron are on the right. Model and harness changes apply to the thread
 immediately; agent and variant choices wait until you send. There is no **To**
 row.
 
@@ -128,12 +128,12 @@ menu with a refresh action.
 
 Choosing an agent or a variant stages it for the next send; the agent control
 shows a small dot until the choice is applied. Sending applies both choices
-before the prompt, so cancelling an unsent message leaves the session's agent and
+before the prompt, so cancelling an unsent message leaves the thread's agent and
 variant unchanged. Tab and `Ctrl+.` stage the next agent, and `Ctrl+T` stages the
 next variant. The section is hidden when the model has no variants.
 
 The status bar's agent name is the immediate shortcut: it opens the primary
-agents for the session, without subagents or variants, and applying one takes
+agents for the thread, without subagents or variants, and applying one takes
 effect at once. Models hidden in **Settings → Models** do not appear.
 
 ## Save, queue, finish, or steer
@@ -144,15 +144,15 @@ The send button's chevron menu holds everything that is not the primary send:
   message in the editor becomes the first Build prompt.
 - **Save as draft** before the first reply stores the prompt without starting.
 - **Send as queued** while the agent works waits for the current run to settle.
-- **Done** archives an idle session and returns to the Space's start view.
+- **Done** archives an idle thread and returns to the Space's start view.
 - **Delete empty draft** removes an empty draft.
-- **Reopen** brings an archived or snoozed session back without sending a
+- **Reopen** brings an archived or snoozed thread back without sending a
   message; sending already clears the archive.
 - **Steer** is the normal send while a run is active.
 
 ## Answer requests in the composer
 
-A session tab shows a badge when a question form or a finished plan is waiting.
+A thread tab shows a badge when a question form or a finished plan is waiting.
 Select the tab to see those question cards stacked above the editor.
 
 - A question card can be answered alone, with a message, or skipped.
@@ -164,12 +164,12 @@ Select the tab to see those question cards stacked above the editor.
   becomes an adjustment when you press Send, or the first Build prompt when you
   choose Start work.
 
-## Work across sessions
+## Work across threads
 
-Each tab keeps its own draft. The composer follows the session you open, and a
+Each tab keeps its own draft. The composer follows the thread you open, and a
 tab you leave behind keeps its text and attachments until you send or clear it.
 Selecting a tab only changes what the composer is editing; use the tab's arrow to
-open that session in the chat.
+open that thread in the chat.
 
 ## Related
 

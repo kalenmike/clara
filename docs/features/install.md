@@ -18,7 +18,7 @@ the other build target; see [desktop.md](desktop.md).
    update.
 4. **Update** asks the new worker to take over, waits until it controls the
    page, and only then reloads onto the new build.
-5. **Later** keeps the current build for this session. Closing every Clara
+5. **Later** keeps the current build for this launch. Closing every Clara
    window installs the update for the next launch.
 6. Settings → Advanced shows the surface label, running version, and build,
    reports whether an update is ready, and offers **Clear cached app data**.

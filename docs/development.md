@@ -12,6 +12,9 @@ Task worktrees live under `../clara-worktrees` next to the repository. Set
 
 ## Task worktrees
 
+The `session` in these commands is the developer worktree session; it is
+unrelated to a Clara Thread.
+
 ```bash
 pnpm task session start my-change   # create and install
 pnpm task session list              # name, branch, state, path
@@ -24,7 +27,7 @@ creates the worktree from `HEAD` (or `--base <ref>`), installs dependencies with
 `--no-install` to skip the install. A task name is optional; without one the
 command generates a timestamped name.
 
-Move the OpenCode session into the printed directory, or `cd` there. Do all
+Move the OpenCode session (the harness session) into the printed directory, or `cd` there. Do all
 edits, tests, and commits in the worktree. Do not reuse a worktree for a
 different task.
 
@@ -326,9 +329,9 @@ and [features/registry.md](features/registry.md).
 
 `packages/panel` (`@clara/panel`) owns the shared panel UI. The hub service serves
 it on the loopback panel listener, and the web and desktop clients render the
-same package at `/hub` over the paired E2EE session. Hosts differ only in the API
-transport and capability set: the served panel keeps its HttpOnly session
-cookie, while a tunneled panel uses a session bearer token and disables controls
+same package at `/hub` over the paired E2EE connection. Hosts differ only in the API
+transport and capability set: the served panel keeps its HttpOnly panel login
+cookie, while a tunneled panel uses a panel login bearer token and disables controls
 that would cut its own connection.
 
 `packages/ui` (`@clara/ui`) owns the component library shared by every surface:
@@ -491,7 +494,7 @@ pnpm task checkout mcp install [--api]        # checkout-only MCP bridge
 `clara adapter list` shows every installed adapter and its runtime state.
 `clara adapter status <kind>` prints the hub link and harness health;
 `clara adapter verify <kind>` runs the native-store checks, with `--directory`
-and `--write` for a scratch session. `clara adapter install <kind>` issues a
+and `--write` for a scratch harness session. `clara adapter install <kind>` issues a
 fresh code from the hub when `--pair` is omitted. Pass `--from <package|dist>`
 to install a build from a checkout instead of a registry release; an existing
 pairing is reused unless `--pair` is also given. `clara adapter upgrade` reruns

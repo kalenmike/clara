@@ -13,39 +13,39 @@ MCP / local tools
 
 The browser never calls a harness directly. The hub only exposes `/v1`; there is
 no generic `/api/*` proxy. Every WebSocket request arrives on a connection the
-hub access gate authenticated and bound to its E2EE session; the loopback HTTP
+hub access gate authenticated and bound to its E2EE connection; the loopback HTTP
 listener keeps its separate bearer token. Each request goes to one harness: the
-session's owner, the Location that holds the directory, an explicit
+thread's owner, the Location that holds the directory, an explicit
 `harnessID`, or the active harness as the default.
 
 ## API surface
 
-| Area        | Endpoints                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Meta        | `GET /v1/info`, `GET /v1/harness/info`                                                                                                                                                                                                                                                                                                                                                                             |
-| Harness     | `GET /v1/harnesses`, `POST /v1/harness/pairings`, `GET /v1/harness/adapters/:kind`                                                                                                                                                                                                                                                                                                                                 |
-| Activity    | `GET /v1/activity/sessions?space=`, `GET /v1/activity/running?space=` (deprecated alias)                                                                                                                                                                                                                                                                                                                           |
-| Spaces      | `GET /v1/spaces`, `GET /v1/spaces/:spaceID`, `POST /v1/spaces`, `PATCH/DELETE /v1/spaces/:spaceID`, `POST .../archive`, `.../unarchive`, `.../sync`, `GET .../projects/available`, `GET /v1/harnesses`, `GET /v1/locations`                                                                                                                                                                                        |
-| Projects    | `POST /v1/spaces/:spaceID/projects`, `PATCH /v1/spaces/:spaceID/projects/:projectID`, `PATCH/DELETE /v1/spaces/:spaceID/projects/:projectID/locations/:locationID`                                                                                                                                                                                                                                                 |
-| Sessions    | `GET /v1/sessions?space=`, `GET /v1/sessions?project=`, `POST /v1/sessions`, `GET /v1/sessions/active`, `GET /v1/sessions/signals`, `GET/PATCH/DELETE /v1/sessions/:sessionID`, `POST .../fork`, `.../move`, `.../view`, `.../prompt`, `.../synthetic`, `.../command`, `.../interrupt`, `.../retract`, `DELETE .../retract`, `POST .../retract/commit`, `.../compact`, `.../agent`, `.../model`, `GET .../context` |
-| Messages    | `GET /v1/sessions/:sessionID/messages`                                                                                                                                                                                                                                                                                                                                                                             |
-| Forms       | `GET /v1/sessions/:sessionID/forms`, `POST .../forms/:formID/reply`, `DELETE .../forms/:formID`                                                                                                                                                                                                                                                                                                                    |
-| Inbox       | `GET /v1/sessions/:sessionID/inbox`, `DELETE .../inbox/:inboxID`                                                                                                                                                                                                                                                                                                                                                   |
-| Permissions | `GET /v1/permissions`, `POST /v1/sessions/:sessionID/permissions/:requestID/reply`                                                                                                                                                                                                                                                                                                                                 |
-| Catalog     | `GET /v1/agents`, `/v1/models`, `/v1/providers`, `/v1/commands`, `/v1/skills`, `/v1/references`                                                                                                                                                                                                                                                                                                                    |
-| Files       | `GET /v1/files/find`, `GET /v1/files/list`, `GET /v1/files/read`                                                                                                                                                                                                                                                                                                                                                   |
-| VCS         | `GET /v1/vcs`, `/v1/vcs/base`, `/v1/vcs/status`, `/v1/vcs/diff`                                                                                                                                                                                                                                                                                                                                                    |
-| Worktrees   | `GET /v1/worktrees`, `POST /v1/worktrees/refresh`                                                                                                                                                                                                                                                                                                                                                                  |
-| Clara       | `GET /v1/git/log`, `GET /v1/events`                                                                                                                                                                                                                                                                                                                                                                                |
-| Themes      | `GET /v1/themes`, `GET /v1/themes/:registryId/:provider/:product/:version/:file`                                                                                                                                                                                                                                                                                                                                   |
-| Lab         | `ALL /v1/lab/*` (authenticated bridge to the lab service next to the engine)                                                                                                                                                                                                                                                                                                                                       |
+| Area        | Endpoints                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Meta        | `GET /v1/info`, `GET /v1/harness/info`                                                                                                                                                                                                                                                                                                                                                                      |
+| Harness     | `GET /v1/harnesses`, `POST /v1/harness/pairings`, `GET /v1/harness/adapters/:kind`                                                                                                                                                                                                                                                                                                                          |
+| Activity    | `GET /v1/activity/threads?space=`, `GET /v1/activity/running?space=` (deprecated alias)                                                                                                                                                                                                                                                                                                                     |
+| Spaces      | `GET /v1/spaces`, `GET /v1/spaces/:spaceID`, `POST /v1/spaces`, `PATCH/DELETE /v1/spaces/:spaceID`, `POST .../archive`, `.../unarchive`, `.../sync`, `GET .../projects/available`, `GET /v1/harnesses`, `GET /v1/locations`                                                                                                                                                                                 |
+| Projects    | `POST /v1/spaces/:spaceID/projects`, `PATCH /v1/spaces/:spaceID/projects/:projectID`, `PATCH/DELETE /v1/spaces/:spaceID/projects/:projectID/locations/:locationID`                                                                                                                                                                                                                                          |
+| Threads     | `GET /v1/threads?space=`, `GET /v1/threads?project=`, `POST /v1/threads`, `GET /v1/threads/active`, `GET /v1/threads/signals`, `GET/PATCH/DELETE /v1/threads/:threadID`, `POST .../fork`, `.../move`, `.../view`, `.../prompt`, `.../synthetic`, `.../command`, `.../interrupt`, `.../retract`, `DELETE .../retract`, `POST .../retract/commit`, `.../compact`, `.../agent`, `.../model`, `GET .../context` |
+| Messages    | `GET /v1/threads/:threadID/messages`                                                                                                                                                                                                                                                                                                                                                                        |
+| Forms       | `GET /v1/threads/:threadID/forms`, `POST .../forms/:formID/reply`, `DELETE .../forms/:formID`                                                                                                                                                                                                                                                                                                               |
+| Inbox       | `GET /v1/threads/:threadID/inbox`, `DELETE .../inbox/:inboxID`                                                                                                                                                                                                                                                                                                                                              |
+| Permissions | `GET /v1/permissions`, `POST /v1/threads/:threadID/permissions/:requestID/reply`                                                                                                                                                                                                                                                                                                                            |
+| Catalog     | `GET /v1/agents`, `/v1/models`, `/v1/providers`, `/v1/commands`, `/v1/skills`, `/v1/references`                                                                                                                                                                                                                                                                                                             |
+| Files       | `GET /v1/files/find`, `GET /v1/files/list`, `GET /v1/files/read`                                                                                                                                                                                                                                                                                                                                            |
+| VCS         | `GET /v1/vcs`, `/v1/vcs/base`, `/v1/vcs/status`, `/v1/vcs/diff`                                                                                                                                                                                                                                                                                                                                             |
+| Worktrees   | `GET /v1/worktrees`, `POST /v1/worktrees/refresh`                                                                                                                                                                                                                                                                                                                                                           |
+| Clara       | `GET /v1/git/log`, `GET /v1/events`                                                                                                                                                                                                                                                                                                                                                                         |
+| Themes      | `GET /v1/themes`, `GET /v1/themes/:registryId/:provider/:product/:version/:file`                                                                                                                                                                                                                                                                                                                            |
+| Lab         | `ALL /v1/lab/*` (authenticated bridge to the lab service next to the engine)                                                                                                                                                                                                                                                                                                                                |
 
 `GET /v1/events` streams one harness and requires `?harnessID=`. A client that
 needs every harness opens one stream per online harness. The wire payloads are typed as the Clara `ClaraEvent` union from
 `@clara/api-contract`; adapters translate their harness events into that union.
 Web Push is supervised apart from the browser: while the hub runs, it keeps one
 event stream per online harness, so a closed client is still notified for
-sessions on any paired harness.
+threads on any paired harness.
 
 ### Adapter setup
 
@@ -119,8 +119,8 @@ Every request is answered by one harness. The hub resolves it in this order:
 
 1. An explicit `harnessID`, given as a query parameter or request field. A hint
    that names a harness that is no longer paired fails with `harness_missing`.
-2. The session record, for session-scoped routes. Clara records which harness
-   owns each session it has listed, so `messages`, `prompt`, `command`, `fork`,
+2. The thread record, for thread-scoped routes. Clara records which harness
+   owns each thread it has listed, so `messages`, `prompt`, `command`, `fork`,
    `view`, `context`, permissions, and forms need no hint. If the record is
    missing, the client must send `harnessID` or the request fails with
    `harness_required`.
@@ -136,8 +136,8 @@ chooses the first paired or most recently used adapter.
 
 `harnessID` is a hub routing hint and is never forwarded to the adapter. A Space
 or Project list ignores it because that list always fans out; see below.
-`POST /v1/sessions` accepts an optional `harnessID` and otherwise resolves the
-parent session or a unique directory Location. If none of those name a harness,
+`POST /v1/threads` accepts an optional `harnessID` and otherwise resolves the
+parent thread or a unique directory Location. If none of those name a harness,
 it fails with `harness_required`.
 
 ### Spaces, projects, and locations
@@ -165,7 +165,7 @@ adapter translates it into its harness's own wire shape; the hub must not send
 OpenCode's nested `location[directory]` form. A harness project record has one
 Clara owner: if a Location resolves to a record already linked to another Clara
 Project, the hub reports `project_conflict` and leaves the existing links and
-sessions alone. A successful sync removes links that the harness no longer
+threads alone. A successful sync removes links that the harness no longer
 reports for that Location.
 
 `GET /v1/spaces` reads Clara only; the harness project list never creates, hides,
@@ -178,7 +178,7 @@ not roll back the Clara action.
 
 ### Space- and Project-scoped lists
 
-`GET /v1/sessions?space=` and `GET /v1/worktrees?space=` accept a Clara Space ID
+`GET /v1/threads?space=` and `GET /v1/worktrees?space=` accept a Clara Space ID
 and fan out to every harness that owns a record linked to the Space's Projects
 and their Locations; `?project=` narrows the same fan-out to one Project. Each
 page is overlaid with the harness that produced it, then merged, deduplicated,
@@ -196,50 +196,50 @@ paired harness; an unlinked Location is resolved once through the harness
 location and retried before that error is returned. The hub never forwards a
 Clara ID to a harness.
 
-`GET /v1/sessions/signals?sessions=id@updated,...` answers mailbox signals for
-up to 100 sessions in one request. The hub resolves each session's owning
+`GET /v1/threads/signals?threads=id@updated,...` answers mailbox signals for
+up to 100 threads in one request. The hub resolves each thread's owning
 harness and reads its latest user and assistant message plus pending forms, with
-at most six harness reads in flight and a 2.5-second cap per session so one slow
+at most six harness reads in flight and a 2.5-second cap per thread so one slow
 harness cannot hold the batch. A batch reads fresh signals, because a sidebar
-refetches a single session after an event, and seeds the cache shared with the
-cross-harness activity view. The browser coalesces a render's per-session
+refetches a single thread after an event, and seeds the cache shared with the
+cross-harness activity view. The browser coalesces a render's per-thread
 lookups into this request, so a sidebar costs one relay frame instead of three
-per session.
+per thread.
 
 `GET /v1/git/log` is the only host command Clara runs, and it runs on the
 Location's harness, not on the hub host. The hub builds a fixed `git log`
-command from validated timestamps and the session directory, resolves the
+command from validated timestamps and the thread directory, resolves the
 harness that owns that directory, and forwards the command through that
 adapter's shell capability. There is no arbitrary shell endpoint.
 
 ### Cross-harness activity
 
-`GET /v1/activity/sessions` is the read-only cross-harness view. Pass `space`
+`GET /v1/activity/threads` is the read-only cross-harness view. Pass `space`
 with a Clara Space ID to scope the fan-out to that Space: the hub resolves the
 Space's Projects and Locations, reads only the harnesses that host them, overlays
 the result with Clara Space, Project, title, archive, and snooze metadata, and
-keeps only sessions whose overlaid Space matches. Without `space`, the endpoint
+keeps only threads whose overlaid Space matches. Without `space`, the endpoint
 keeps the legacy unscoped fan-out for older clients.
 
-For each scoped harness it asks for `/sessions/active`, pending
-`/permissions`, and every page of non-archived `/sessions`. The response contains
-sessions in the Inbox or Outbox; archived and snoozed sessions are dropped.
+For each scoped harness it asks for `/threads/active`, pending
+`/permissions`, and every page of non-archived `/threads`. The response contains
+threads in the Inbox or Outbox; archived and snoozed threads are dropped.
 Per-harness status stays in the response so offline or partially failing Space
-harnesses do not hide results from the others. Each session also carries mailbox
+harnesses do not hide results from the others. Each thread also carries mailbox
 signals and, within the per-harness plan budget, its newest completed `todowrite`
 plan from a bounded assistant-message page. Signal and plan lookups are cached
-per harness and session; pass `?refresh=true` to bypass both caches. The browser
+per harness and thread; pass `?refresh=true` to bypass both caches. The browser
 polls this endpoint rather than expecting a cross-harness event stream.
 
 `GET /v1/activity/running` remains as a deprecated alias that returns only the
-sessions the harness reports as running and accepts the same optional space or
+threads the harness reports as running and accepts the same optional space or
 project scope, so an older cached client still works.
 
 ## Authentication
 
 | Transport        | Authentication                          |
 | ---------------- | --------------------------------------- |
-| WebSocket        | E2EE device session                     |
+| WebSocket        | E2EE device connection                  |
 | Loopback HTTP    | `Authorization: Bearer <token>`         |
 | Read-only client | bearer token plus `x-clara-readonly: 1` |
 
@@ -270,7 +270,8 @@ must not import it.
 ## Client SDK
 
 `@clara/api-client` is a fetch-based SDK for the hub API. It follows the familiar
-harness method names but returns Clara DTOs from `@clara/api-contract`. Pass the
+harness method names but returns Clara DTOs from `@clara/api-contract`. A Thread
+is a `ClaraThread`, and every thread-scoped call takes a `threadID`. Pass the
 E2EE transport's `fetch` in the browser, or global `fetch` with a bearer header
 in Node and MCP tools.
 
@@ -279,7 +280,7 @@ const client = createClaraClient({ fetch: transport.fetch })
 
 const spaces = await client.space.list()
 const projects = spaces[0]?.projects ?? []
-const session = await client.session.get({ sessionID })
+const thread = await client.thread.get({ threadID })
 for await (const event of client.event.subscribe()) {
   // handle a ClaraEvent
 }

@@ -11,13 +11,13 @@ sidebar_position: 1
 The hub panel is the authenticated control surface served by the hub service. It
 uses the Clara Lab workbench layout when the hub serves it; inside Clara Web and
 Desktop, the app header takes the title bar's place. It shows live state,
-transports, clients, adapters, sessions, push, configuration, storage, and
-traffic without exposing secrets. Every paired harness is a peer; a request naming neither a session nor a Project must name its harness.
+transports, clients, adapters, threads, push, configuration, storage, and
+traffic without exposing secrets. Every paired harness is a peer; a request naming neither a thread nor a Project must name its harness.
 
 It is also the setup surface for the owner account, browser pairing, and
 adapters. On first run it serves only a local setup screen until the owner
 exists. The UI is `@clara/panel`, so `/hub` mounts the same views through the
-paired E2EE session and `/v1/hub-panel` bridge; the served page remains the
+paired E2EE connection and `/v1/hub-panel` bridge; the served page remains the
 first-run, headless, and emergency surface.
 
 ## User flow
@@ -45,12 +45,12 @@ first-run, headless, and emergency surface.
    title and a **Pair** shortcut top right. Tiles open their view (Hub → Settings,
    Orchestration → Network); **Go offline** sits at the far right of the served panel, and **Sign out** replaces it inside Clara.
 6. The activity rail holds **Home** (Overview), **Harness**, **Clients**,
-   **Network**, **Traffic**, **Activity**, **Sessions**, and **Settings**. Views
+   **Network**, **Traffic**, **Activity**, **Threads**, and **Settings**. Views
    are hash links and keep scroll; cards open from their header, and a feature
    that is off cannot expand. Every Network card starts collapsed.
 7. The served panel's title bar carries **Sign out**. **Reveal sensitive data**
    is a Settings card that unmasks ids, fingerprints, paths, endpoints, relay
-   room, and session ids for the tab; **Refresh** is first in the status bar.
+   room, and connection ids for the tab; **Refresh** is first in the status bar.
 8. In Clara, open **Hub** for the same views at `/hub`; Clara's app header
    replaces the panel title bar, the app holds the token, disables tunnel-cutting
    controls, and polls every five seconds while visible. **Sign out** sits in the
@@ -61,16 +61,16 @@ first-run, headless, and emergency surface.
 ## Core business rules
 
 1. **Authenticated and loopback by default.** The panel listens on
-   `127.0.0.1:8790`; every API request except health, session, setup, and assets
-   needs a superadmin session. `CLARA_PANEL_BIND_HOST` and
+   `127.0.0.1:8790`; every API request except health, login, setup, and assets
+   needs a panel login. `CLARA_PANEL_BIND_HOST` and
    `CLARA_PANEL_ALLOW_REMOTE` are exposure controls, but the `Host`/`Origin`
    guard still expects loopback, so remote access uses an SSH tunnel. The panel
    is never served through the relay or Pages.
 2. **First run blocks the hub.** With no owner account, panel API routes except
-   health, assets, session, and setup return `503 setup_required`; transports and
+   health, assets, login, and setup return `503 setup_required`; transports and
    pairing stay stopped. The password is scrypt-hashed; only host-side
    `clara-server admin reset` can recover it, with a one-time token that revokes
-   sessions. Session token hashes last 30 minutes idle and 12 hours absolute, or
+   panel logins. Panel login token hashes last 30 minutes idle and 12 hours absolute, or
    30 days and 90 days when remembered.
 3. **Secrets stay out of the snapshot.** The snapshot is an allowlist. Device
    keys, one-time codes, adapter credentials, the relay token, push endpoints,
@@ -109,7 +109,7 @@ first-run, headless, and emergency surface.
 - **Lost superadmin password** — the reset token link appears on sign-in until
   the token is used or expires; there is no HTTP reset route. A wrong or expired
   setup token returns a generic error and keeps the form.
-- **Session expires or is revoked** — the next poll returns `401`, sign-in
+- **Panel login expires or is revoked** — the next poll returns `401`, sign-in
   replaces the dashboard, and no stale data is shown.
 - **Panel not built or its port is busy** — the page asks for `pnpm build`; the
   JSON API still works. A busy port falls back to an ephemeral one.
@@ -133,7 +133,7 @@ first-run, headless, and emergency surface.
   change it, and `CLARA_PANEL_ALLOW_REMOTE=1` is the other exposure control.
 - Page `GET /`; health `GET /health` (no secrets, including `setupRequired` and
   `setupTokenRequired`); snapshot `GET /panel/api/v1/status` (API version `13`);
-  session `GET|POST|DELETE /panel/api/v1/session`; setup
+  login `GET|POST|DELETE /panel/api/v1/login`; setup
   `POST /panel/api/v1/setup` with `username`, `password`, and an optional token.
 - Mutations `POST` features, agent stop, orchestration, monitoring, sync,
   config, relay, relay room, and password; registry sources use

@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Open Clara, pair a device, and start your first session.
+description: Open Clara, pair a device, and start your first thread.
 sidebar_position: 1
 ---
 
@@ -38,16 +38,13 @@ If you are hosting Clara yourself, start with
 The full flow, including local and relay pairings, is in
 [Connect a device](connect.md).
 
-## Start a session
+## Start a thread
 
 1. Pick a Space in the sidebar. Clara remembers the last one.
-2. Choose **New session** and type a prompt.
+2. Choose **New thread** and type a prompt.
 3. Press Enter to send. The reply streams into the thread.
 4. When the agent stops, type in the composer to continue, or choose **Done**
-   from its send menu to archive the session.
-
-A session is called a **Brief** by default. You can rename the noun in
-**Settings → Preferences**.
+   from its send menu to archive the thread.
 
 ## Install it like an app
 
@@ -65,7 +62,7 @@ service you run separately.
 
 ## Next steps
 
-- [Understand the screen](concepts.md) — Spaces, Projects, sessions, and the mailbox.
+- [Understand the screen](concepts.md) — Spaces, Projects, threads, and the mailbox.
 - [Connect a device](connect.md) — pairing, relay, and device management.
 - [Chat and approvals](chat.md) — steer a run and answer permission prompts.
 - [Troubleshooting](troubleshooting.md) — if a code or connection fails.
