@@ -4,8 +4,9 @@
 #
 # Storage lives under `.verdaccio/` at the repository root. Verdaccio resolves
 # relative paths against this file, so `../../` reaches the checkout root.
-# This config is for local testers only; it stays bound to loopback and allows
-# anonymous publish under the `@clara` scope.
+# This config is for loopback development only. Publishing requires a local
+# publisher account (`npm adduser --registry http://127.0.0.1:4873`); those
+# credentials stay in your npm config, never in the repository.
 storage: ../../.verdaccio/storage
 auth:
   htpasswd:
