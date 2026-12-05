@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ClaraJsonValue, ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
+import type {
+  ClaraJsonValue,
+  ClaraThread,
+  ClaraThreadMessage,
+  ClaraThreadModes,
+} from '@clara/api-contract'
 import { toast } from 'sonner'
 export type PromptFile = {
   uri: string
   name?: string
   description?: string
 }
-import { saveLastAgent } from '@/features/agents/default-agent'
+import { saveLastMode } from '@/features/agents/default-mode'
 import { chatStore, type ChatSnapshot } from '@clara/sdk'
 import { withLocationRecovery } from '@/features/chat/location-recovery'
 import { clearThreadMailboxOnEngage } from '@/features/threads/engage'
@@ -270,10 +275,36 @@ export function useSwitchAgent(threadID: string) {
       withLocationRecovery({ client: client!, queryClient, threadID }, () =>
         client!.thread.switchAgent({ threadID, agent })
       ),
-    onSuccess: (_data, agent) => {
-      const thread = queryClient.getQueryData<ClaraThread>(queryKeys.thread(threadID))
-      saveLastAgent(thread?.harnessID, agent)
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
+    },
+  })
+}
+
+export function useThreadModes(threadID: string, enabled = true) {
+  const { client } = useClaraConnection()
+  return useQuery<ClaraThreadModes>({
+    queryKey: ['thread-modes', threadID],
+    queryFn: () => client!.thread.modes({ threadID }),
+    enabled: Boolean(client && threadID && enabled),
+    staleTime: 60_000,
+  })
+}
+
+export function useSwitchMode(threadID: string) {
+  const { client } = useClaraConnection()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { mode?: 'plan' | 'act'; optionID?: string }) =>
+      withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+        client!.thread.switchMode({ threadID, ...input })
+      ),
+    onSuccess: (mode) => {
+      const thread = queryClient.getQueryData<ClaraThread>(queryKeys.thread(threadID))
+      saveLastMode(thread?.harnessID, mode)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
+      void queryClient.invalidateQueries({ queryKey: ['thread-modes', threadID] })
     },
   })
 }

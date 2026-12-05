@@ -10,10 +10,10 @@ export { isFinishedPlanReply }
  */
 export function findPlanReadyReply(
   messages: ClaraThreadMessage[],
-  threadAgent: string | undefined,
+  threadMode: string | undefined,
   busy: boolean
 ): ClaraThreadMessageAssistant | undefined {
-  if (busy || threadAgent !== 'plan') return undefined
+  if (busy || threadMode !== 'plan') return undefined
 
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index]

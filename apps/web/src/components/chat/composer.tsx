@@ -73,6 +73,7 @@ import {
   stageAgent,
   stageVariant,
   stagedVariantMatchesModel,
+  type StagedMode,
   type StagedVariant,
 } from '@/features/chat/composer-staging'
 import {
@@ -91,6 +92,7 @@ import {
   useSaveDraft,
   useSendPrompt,
   useSwitchAgent,
+  useSwitchMode,
   useSwitchModel,
   type PromptFile,
 } from '@/features/chat/use-chat'
@@ -147,10 +149,12 @@ export function Composer({
   onEditFilesChange,
   onSent,
   onDone,
-  onCycleAgent,
+  onCycleMode,
   stagedAgent,
+  stagedMode,
   stagedVariant,
   onStageAgent,
+  onStageMode,
   onStageVariant,
   onSwitchDraftLocation,
 }: {
@@ -187,12 +191,15 @@ export function Composer({
   onSent: () => void
   /** Archives or deletes the thread and closes its tab. */
   onDone: (threadID: string) => void
-  onCycleAgent: (direction: 1 | -1) => void
+  onCycleMode: () => void
   /** An agent chosen in the composer, applied with the next send. */
   stagedAgent?: string
+  /** A mode chosen in the composer, applied with the next send. */
+  stagedMode?: StagedMode
   /** A model variant chosen in the composer, applied with the next send. */
   stagedVariant?: StagedVariant
   onStageAgent: (agent: string | undefined) => void
+  onStageMode: (mode: StagedMode | undefined) => void
   onStageVariant: (variant: StagedVariant | undefined) => void
   /** Recreates an unsent draft on another harness in the same directory. */
   onSwitchDraftLocation?: (location: ClaraProjectLocation, selection: HarnessModelSelection) => void
@@ -238,6 +245,7 @@ export function Composer({
   const formsQuery = useThreadForms(threadID)
   const startWork = useStartWork(threadID)
   const switchAgent = useSwitchAgent(threadID)
+  const switchMode = useSwitchMode(threadID)
   const switchModel = useSwitchModel(threadID)
 
   const commands = useMemo(() => commandsQuery.data ?? [], [commandsQuery.data])
@@ -529,6 +537,30 @@ export function Composer({
     }
   }
 
+  /** Apply the staged mode before a send, if it differs from the thread's. */
+  const applyStagedMode = async (): Promise<boolean> => {
+    if (!stagedMode || (!stagedMode.mode && !stagedMode.optionID)) return true
+    const current = thread?.mode
+    if (
+      current &&
+      (stagedMode.optionID
+        ? current.optionID === stagedMode.optionID
+        : current.kind === stagedMode.mode)
+    ) {
+      return true
+    }
+    try {
+      await switchMode.mutateAsync(stagedMode)
+      return true
+    } catch (cause) {
+      if (isLocationRecoveryError(cause)) return false
+      toast.error('Could not switch modes', {
+        description: describeConnectionError(cause),
+      })
+      return false
+    }
+  }
+
   /** Apply the staged agent before a send, if it differs from the thread's. */
   const applyStagedAgent = async (): Promise<boolean> => {
     if (!stagedAgent || stagedAgent === thread?.agent) return true
@@ -545,7 +577,7 @@ export function Composer({
   }
 
   const applyStagedSelection = async (): Promise<boolean> =>
-    (await applyStagedVariant()) && (await applyStagedAgent())
+    (await applyStagedVariant()) && (await applyStagedMode()) && (await applyStagedAgent())
 
   const submitActiveForm = async (): Promise<boolean> => {
     if (!activeForm) return true
@@ -616,6 +648,7 @@ export function Composer({
     }
     // Starting work always hands the plan to the working agent.
     onStageAgent(undefined)
+    onStageMode(undefined)
     const started = await startWork.start(value ? { text: value, files } : undefined)
     releaseSend()
     if (started) clear()
@@ -993,7 +1026,7 @@ export function Composer({
 
     if (event.key === 'Tab') {
       event.preventDefault()
-      onCycleAgent(event.shiftKey ? -1 : 1)
+      onCycleMode()
       return
     }
 
@@ -1254,9 +1287,21 @@ export function Composer({
             thread={thread}
             harnessID={harnessID}
             selectedAgent={stagedAgent ?? thread?.agent}
+            selectedMode={stagedMode}
             selectedVariant={selectedVariant(stagedVariant, thread?.model)}
-            staged={Boolean(stagedAgent || stagedVariant)}
-            onSelectAgent={(agentID) => onStageAgent(stageAgent(thread?.agent, agentID))}
+            staged={Boolean(stagedAgent || stagedMode || stagedVariant)}
+            onSelectAgent={(agentID) => {
+              onStageAgent(stageAgent(thread?.agent, agentID))
+              onStageMode(undefined)
+            }}
+            onSelectMode={(option) => {
+              onStageMode(
+                option.kind === 'plan' || option.kind === 'act'
+                  ? { mode: option.kind }
+                  : { optionID: option.id }
+              )
+              onStageAgent(undefined)
+            }}
             onSelectVariant={(variantID) =>
               onStageVariant(
                 stageVariant(thread?.model, thread?.model?.variant ?? 'default', variantID)

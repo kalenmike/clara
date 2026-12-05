@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { onlineHarnessIDs, queryKeys, type ClaraEvent, type ClaraThread } from '@clara/sdk'
 import { ClaraEventsProvider } from '@clara/sdk-react'
-import { saveLastAgent } from '@/features/agents/default-agent'
+import { saveLastMode } from '@/features/agents/default-mode'
 import { useHarnesses } from '@/features/spaces/use-spaces'
 
 const RECONNECT_NOTICE_MS = 5_000
@@ -30,9 +30,9 @@ export function LiveEvents({ children }: { children: ReactNode }) {
           description: error.status ? `${error.message} (${error.status})` : error.message,
         })
       }
-      if (event.type === 'thread.agent.selected') {
+      if (event.type === 'thread.mode.selected') {
         const thread = queryClient.getQueryData<ClaraThread>(queryKeys.thread(event.data.threadID))
-        saveLastAgent(thread?.harnessID, event.data.agent)
+        saveLastMode(thread?.harnessID, event.data.mode)
       }
     },
     [queryClient]

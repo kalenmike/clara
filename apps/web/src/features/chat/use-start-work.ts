@@ -5,7 +5,7 @@ import { claraEventMetadata } from '@/features/chat/system-events'
 import {
   useSendPrompt,
   useSendSynthetic,
-  useSwitchAgent,
+  useSwitchMode,
   type PromptFile,
 } from '@/features/chat/use-chat'
 import { useNotificationSettings } from '@/features/notifications/use-notification-settings'
@@ -17,7 +17,7 @@ import { playStartWorkSound } from '@/features/notifications/sounds'
  * free of a fake user prompt.
  */
 export function useStartWork(threadID: string) {
-  const switchAgent = useSwitchAgent(threadID)
+  const switchMode = useSwitchMode(threadID)
   const sendSynthetic = useSendSynthetic(threadID)
   const sendPrompt = useSendPrompt(threadID)
   const { settings } = useNotificationSettings()
@@ -33,7 +33,7 @@ export function useStartWork(threadID: string) {
     const text = input?.text?.trim()
     let switched = false
     try {
-      await switchAgent.mutateAsync('build')
+      await switchMode.mutateAsync({ mode: 'act' })
       switched = true
       if (text) {
         await sendPrompt.mutateAsync({ text, files: input?.files, delivery: 'steer' })
@@ -51,8 +51,8 @@ export function useStartWork(threadID: string) {
       if (isLocationRecoveryError(cause)) return false
       toast.error(
         switched
-          ? 'Switched agents, but could not start work. Send a message from the reply box.'
-          : 'Could not switch agents. Try again.'
+          ? 'Switched modes, but could not start work. Send a message from the reply box.'
+          : 'Could not switch modes. Try again.'
       )
       return false
     } finally {
@@ -63,6 +63,6 @@ export function useStartWork(threadID: string) {
 
   return {
     start,
-    pending: starting || switchAgent.isPending || sendSynthetic.isPending || sendPrompt.isPending,
+    pending: starting || switchMode.isPending || sendSynthetic.isPending || sendPrompt.isPending,
   }
 }

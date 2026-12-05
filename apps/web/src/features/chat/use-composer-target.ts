@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { ClaraThreadInboxUser } from '@clara/api-contract'
 import { composerMenuMode, type ComposerMenuMode } from '@/features/chat/composer-menu'
 import { findPlanReadyReply } from '@/features/chat/plan-ready'
+import { threadModeOf } from '@/features/chat/thread-mode'
 import { inboxDraftToMessage, mergeThreadMessages } from '@/features/chat/thread-messages'
 import { useChatSnapshot, useThreadInbox, useThreadMessages } from '@/features/chat/use-chat'
 import { isArchivedThread } from '@/features/threads/thread-archive'
@@ -52,7 +53,7 @@ export function useComposerTarget(threadID: string) {
   const planReady = useMemo(
     () =>
       thread && !isArchivedThread(thread)
-        ? findPlanReadyReply(messages, thread.agent, busy) !== undefined
+        ? findPlanReadyReply(messages, threadModeOf(thread).kind, busy) !== undefined
         : false,
     [busy, messages, thread]
   )

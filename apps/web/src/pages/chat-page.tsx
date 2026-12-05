@@ -37,9 +37,8 @@ import { ComposerPanel } from '@/components/chat/composer-panel'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
 import { ThreadStatusBar } from '@/components/chat/thread-status-bar'
 import { SidePanel } from '@/components/layout/side-panel'
-import { useDefaultAgent } from '@/features/agents/use-default-agent'
-import { primaryAgents } from '@/features/agents/default-agent'
-import { useAgents, useModels } from '@/features/catalog/use-catalog'
+import { resolveDefaultModeRequest } from '@/features/agents/default-mode'
+import { useModels } from '@/features/catalog/use-catalog'
 import { ComposerProvider, useComposer } from '@/features/chat/composer-provider'
 import { inboxDraftToMessage, mergeThreadMessages } from '@/features/chat/thread-messages'
 import { buildTimeline } from '@/features/chat/timeline'
@@ -53,11 +52,8 @@ import {
   useThreadInbox,
   useThreadMessages,
 } from '@/features/chat/use-chat'
-import {
-  stageAgent,
-  stageVariant,
-  stagedVariantMatchesModel,
-} from '@/features/chat/composer-staging'
+import { stageVariant, stagedVariantMatchesModel } from '@/features/chat/composer-staging'
+import { nextMode, threadModeOf } from '@/features/chat/thread-mode'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import {
   laterMessageCount,
@@ -194,6 +190,7 @@ function ChatPageContent() {
     endEdit,
     stagedFor,
     setStagedAgent,
+    setStagedMode,
     setStagedVariant,
   } = useComposer()
   const storedHasLocalDraft = useMemo(
@@ -294,16 +291,7 @@ function ChatPageContent() {
   const openFilePath = searchParams.get('file') ?? undefined
   const isDesktop = useMediaQuery('(min-width: 1280px)')
 
-  const agentsQuery = useAgents(harnessID)
-  const agents = useMemo(() => primaryAgents(agentsQuery.data), [agentsQuery.data])
-  const { settings: defaultAgentSettings } = useDefaultAgent(harnessID)
-  const fixedDefaultAgent =
-    defaultAgentSettings.mode === 'fixed' &&
-    defaultAgentSettings.agent != null &&
-    agents.some((agent) => agent.id === defaultAgentSettings.agent)
-      ? defaultAgentSettings.agent
-      : null
-  const draftAgentReset = useRef<string | null>(null)
+  const draftModeReset = useRef<string | null>(null)
   const { visibility } = useModelVisibility(harnessID)
   const compact = useCompactThread(threadId ?? '')
   const retract = useRetractMessage(threadId ?? '')
@@ -422,17 +410,28 @@ function ChatPageContent() {
   )
 
   /**
-   * A fixed default agent also applies to empty drafts created before the
-   * setting changed. Only the first evaluation of an open draft is corrected so
-   * a manual switch inside that draft is not immediately undone.
+   * The default mode also applies to empty drafts created before the setting
+   * changed. Only the first evaluation of an open draft is corrected so a manual
+   * switch inside that draft is not immediately undone.
    */
   useEffect(() => {
-    if (!fixedDefaultAgent || !isDraftThread || inboxQuery.isPending || draftCount > 0) return
-    if (!thread || draftAgentReset.current === thread.id) return
-
-    draftAgentReset.current = thread.id
-    if (thread.agent !== fixedDefaultAgent) setStagedAgent(thread.id, fixedDefaultAgent)
-  }, [draftCount, fixedDefaultAgent, inboxQuery.isPending, isDraftThread, thread, setStagedAgent])
+    if (!thread || !isDraftThread || inboxQuery.isPending || draftCount > 0) return
+    if (draftModeReset.current === thread.id) return
+    draftModeReset.current = thread.id
+    const request = resolveDefaultModeRequest(thread.harnessID)
+    const current = threadModeOf(thread)
+    const differs = request.modeID
+      ? current.optionID !== request.modeID
+      : request.mode
+        ? current.kind !== request.mode
+        : false
+    if (differs) {
+      setStagedMode(
+        thread.id,
+        request.modeID ? { optionID: request.modeID } : { mode: request.mode }
+      )
+    }
+  }, [draftCount, inboxQuery.isPending, isDraftThread, thread, setStagedMode])
 
   const directory =
     thread?.location.directory ?? targetLocation?.canonical ?? targetLocation?.directory
@@ -440,7 +439,6 @@ function ChatPageContent() {
     spaceID: spaceId,
     space: space ?? undefined,
     location: targetLocation,
-    agent: thread?.agent,
   })
   const composeState = location.state as ChatComposeState | null
   const clearComposeState = useCallback(() => {
@@ -616,16 +614,13 @@ function ChatPageContent() {
     toast.success('Copied last reply')
   }, [snapshot.messages])
 
-  const cycleAgent = useCallback(
-    (direction: 1 | -1) => {
-      if (!threadId || agents.length === 0) return
-      const current = stagedFor(threadId).agent ?? thread?.agent
-      const index = agents.findIndex((agent) => agent.id === current)
-      const next = agents[(index + direction + agents.length) % agents.length]
-      if (next) setStagedAgent(threadId, stageAgent(thread?.agent, next.id))
-    },
-    [agents, thread?.agent, threadId, setStagedAgent, stagedFor]
-  )
+  const cycleMode = useCallback(() => {
+    if (!threadId) return
+    const mode = threadModeOf(thread)
+    if (!mode.planAvailable) return
+    setStagedMode(threadId, { mode: nextMode(mode) })
+    setStagedAgent(threadId, undefined)
+  }, [thread, threadId, setStagedMode, setStagedAgent])
 
   useKeybinds({
     onNewThread: startThread,
@@ -643,7 +638,7 @@ function ChatPageContent() {
     onToggleMessages: toggleAll,
     onOpenModels: () => window.dispatchEvent(new Event('clara:open-models')),
     onOpenAgents: () => window.dispatchEvent(new Event('clara:open-agents')),
-    onCycleAgent: cycleAgent,
+    onCycleMode: cycleMode,
     onCycleVariant: () => window.dispatchEvent(new Event('clara:cycle-variant')),
     onToggleTheme: () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'),
   })
@@ -718,11 +713,10 @@ function ChatPageContent() {
               />
               <ThreadStatusBar
                 thread={thread}
-                harnessID={harnessID}
                 active={busy}
                 summary={activeSummary}
                 onStopped={handleStopped}
-                onAgentSwitched={() => threadId && setStagedAgent(threadId, undefined)}
+                onModeChanged={() => threadId && setStagedMode(threadId, undefined)}
               />
               {openFilePath && directory ? (
                 <>

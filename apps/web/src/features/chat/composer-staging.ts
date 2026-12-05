@@ -7,9 +7,16 @@ export type StagedVariant = {
   providerID: string
 }
 
+/** A thread mode staged for the composer's next send. */
+export type StagedMode = {
+  mode?: 'plan' | 'act'
+  optionID?: string
+}
+
 /** Choices in the composer that wait for the next send. */
 export type ComposerStaging = {
   agent?: string
+  mode?: StagedMode
   variant?: StagedVariant
 }
 
