@@ -50,7 +50,10 @@ active palette and mode instead of inverting to a light chip in dark mode.
 The one theme-coupled component is `sonner`. The shared surface takes a `theme`
 prop; the web client maps next-themes to it in
 `apps/web/src/components/sonner.tsx`. Panel and lab hosts pass their own mode if
-they ever mount toasts.
+they ever mount toasts. Toasts paint the `--popover` surface with
+`--popover-foreground` text and `--border`, and use `--primary` (or
+`--destructive` for errors) for the icon and left edge, so a type never
+introduces a status hue the palette did not choose.
 
 Popups portal to `document.body` by default. That includes `SelectContent`,
 whose menu then paints behind a native `<dialog>` opened with `showModal()`:
