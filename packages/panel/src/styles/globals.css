@@ -69,3 +69,12 @@
   height: auto;
   min-height: 0;
 }
+
+/*
+ * The sign-in screen fills the host slot rather than the viewport. Without
+ * this, signing out inside Clara pushes the form under the app header.
+ */
+.panel-root .panel-auth {
+  min-height: 0;
+  overflow-y: auto;
+}

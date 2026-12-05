@@ -11,6 +11,7 @@ import { usePanelTab } from './lib/use-panel-tab.ts'
 import { useOnboarding } from './lib/use-onboarding.ts'
 import { buildHealth, needsAttention, storageHealth, type HealthTone } from './lib/health.ts'
 import type { PanelTab } from './lib/tabs.ts'
+import { usePanelCapabilities } from './lib/capabilities-context.ts'
 import { AuthScreen } from './components/auth-screen.tsx'
 import { SetupModal } from './components/onboarding/setup-modal.tsx'
 import { ActivityView } from './components/views/activity.tsx'
@@ -57,6 +58,7 @@ function Panel({
 }) {
   const { data, error, loading, refreshing, updatedAt, now, refresh } = state
   const { redact } = usePeek()
+  const { embedded } = usePanelCapabilities()
   const clock = now ?? updatedAt ?? 0
   const [tab, setTab] = usePanelTab()
   const badges = useMemo(() => (data ? buildBadges(data) : {}), [data])
@@ -67,12 +69,8 @@ function Panel({
   }, [initialPairingCode, setTab])
 
   return (
-    <div className="panel-shell">
-      <TitleBar
-        refreshing={refreshing}
-        onRefresh={refresh}
-        onLogout={() => void session.logout()}
-      />
+    <div className={`panel-shell${embedded ? ' is-embedded' : ''}`}>
+      {embedded ? null : <TitleBar onLogout={() => void session.logout()} />}
 
       <Rail active={tab} onSelect={setTab} badges={badges} />
 
@@ -107,7 +105,13 @@ function Panel({
         ) : data ? (
           <>
             <div className="panel-view-slot" hidden={tab !== 'overview'}>
-              <OverviewView snapshot={data} now={clock} onChanged={refresh} onSelect={setTab} />
+              <OverviewView
+                snapshot={data}
+                now={clock}
+                onChanged={refresh}
+                onSelect={setTab}
+                onLogout={() => void session.logout()}
+              />
             </div>
             <div className="panel-view-slot" hidden={tab !== 'harness'}>
               <HarnessView
@@ -150,7 +154,7 @@ function Panel({
         )}
       </main>
 
-      <StatusBar data={data} onSelect={setTab} />
+      <StatusBar data={data} onSelect={setTab} refreshing={refreshing} onRefresh={refresh} />
 
       {data ? (
         <SetupModal
