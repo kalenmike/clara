@@ -49,6 +49,29 @@ test('the example may only import the SDK packages', (t) => {
   assert.ok(violations.some((value) => value.includes('@clara/api-client')))
 })
 
+test('the TUI example may import the Node SDK entry and Node built-ins', (t) => {
+  const root = fixture(t, {
+    'examples/minimal-tui/src/main.ts': [
+      "import { createInterface } from 'node:readline/promises'",
+      "import { connectClara } from '@clara/sdk/node'",
+      "import { write } from './render.ts'",
+      '',
+    ].join('\n'),
+  })
+
+  assert.deepEqual(findBoundaryViolations(root), [])
+})
+
+test('the TUI example may not import a lower-level Clara package directly', (t) => {
+  const root = fixture(t, {
+    'examples/minimal-tui/src/main.ts': "import { createClaraClient } from '@clara/api-client'\n",
+  })
+
+  const violations = findBoundaryViolations(root)
+
+  assert.ok(violations.some((value) => value.includes('@clara/api-client')))
+})
+
 test('an SDK package with only allowed imports is clean', (t) => {
   const root = fixture(t, {
     'packages/client/sdk/package.json': JSON.stringify({
