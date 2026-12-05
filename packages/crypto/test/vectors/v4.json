@@ -1,0 +1,42 @@
+{
+  "note": "Test-only conformance vector. These keys protect nothing; never use them with a real hub.",
+  "protocol": 4,
+  "hkdf": {
+    "hash": "SHA-256",
+    "staticKeyInfo": "HKDF base is the raw 32-byte device key. The ECDH secret is mixed as salt = SHA-256(transcript || ecdh); the info label selects the output.",
+    "labels": {
+      "c2s": "clara/v4/c2s",
+      "s2c": "clara/v4/s2c",
+      "mac": "clara/v4/mac"
+    },
+    "transcript": "clara/v4|conformance-sid-0001|conformance-client-nonce|conformance-hub-nonce|BL4B6zraZ_9eanqNy1sEFlF-sXF4bMQKk0YAmp3yv2WNzUi5xWEJgyJqD9Bc8uIDUEIQpIXWyGgifiBfIzzq_P0|BD4AsF2bXv9bpJ8_eaTRqFPg1-QAiYHUw8CqLg4XBtU3O7RpJgDGl2t8LGq9chDFDdp_wICZ31sVybVEKwZ7qh8"
+  },
+  "staticKey": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+  "sid": "conformance-sid-0001",
+  "nonceC": "conformance-client-nonce",
+  "nonceS": "conformance-hub-nonce",
+  "clientEphemeral": {
+    "privateKey": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgXpJFC0JtbF4WI4MuXkAPXFsTI5D3qys6iB5OSlJdgt2hRANCAAS-Aes62mf_Xmp6jctbBBZRfrFxeGzECpNGAJqd8r9ljc1IucVhCYMiag_QXPLiA1BCEKSF1shoIn4gXyM86vz9",
+    "publicKey": "BL4B6zraZ_9eanqNy1sEFlF-sXF4bMQKk0YAmp3yv2WNzUi5xWEJgyJqD9Bc8uIDUEIQpIXWyGgifiBfIzzq_P0"
+  },
+  "hubEphemeral": {
+    "privateKey": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgFceOn84ORtkB_0fGlmW8gTLrkGV6bdxPVopySmstAK2hRANCAAQ-ALBdm17_W6SfP3mk0ahT4NfkAImB1MPAqi4OFwbVNzu0aSYAxpdrfCxqvXIQxQ3af8CAmd9bFcm1RCsGe6of",
+    "publicKey": "BD4AsF2bXv9bpJ8_eaTRqFPg1-QAiYHUw8CqLg4XBtU3O7RpJgDGl2t8LGq9chDFDdp_wICZ31sVybVEKwZ7qh8"
+  },
+  "expected": {
+    "ecdhSharedSecret": "ueBcyUHSnTzCPP64ek9i9q3LN14WFWbo-w2Tsp6TTqw",
+    "salt": "uvJFwkvLv7ieVBZGIh7pCtrIpmuoYY0lTywzPI-4Whg",
+    "c2sKey": "7mzTJCpXljZsi4jTefxbXexO7jvu9aoiHzWlweuhRH4",
+    "s2cKey": "vdMc4YQqBXSahYdamQm58NXbklUrthpPXleEZe5UuSk",
+    "macKey": "cWpbBYKYS7sfd9SUJHhXCSatWZ0Dp7SVZJbl5FVY554",
+    "helloMac": "ZW-kyw688GzD0BOD_1HVb--an_iagUuqUOo7nykg_ck"
+  },
+  "sealedFrame": {
+    "direction": "c2s",
+    "seq": 0,
+    "iv": "oKGio6Slpqeoqaqr",
+    "plaintext": "eyJ0eXBlIjoicGluZyIsImF0IjoxODAwMDAwMDAwMDAwfQ",
+    "aad": "clara/v1|conformance-sid-0001|c2s|0",
+    "ciphertext": "7asx9VystoXGFCGdOFXBN8CbohNSgMvbKk0OIWpFVglgQJnYUarXxohuPSTvy62YocM"
+  }
+}

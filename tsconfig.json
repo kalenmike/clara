@@ -92,6 +92,9 @@
       "path": "./packages/client/sdk"
     },
     {
+      "path": "./examples/minimal-tui"
+    },
+    {
       "path": "./packages/client/sdk-react"
     },
     {

@@ -1,4 +1,5 @@
 import { base64UrlToBytes, bytesToBase64Url, getCrypto, randomBytes, utf8 } from './codec.ts'
+import type { ClaraCryptoKey } from './keys.ts'
 
 export const SECRET_KEY_BYTES = 32
 const SECRET_IV_BYTES = 12
@@ -22,7 +23,7 @@ export function parseSecretKey(value: string): Uint8Array<ArrayBuffer> {
 }
 
 /** Import a base64url secret key once and reuse it for every stored secret. */
-export async function loadSecretKey(value: string): Promise<CryptoKey> {
+export async function loadSecretKey(value: string): Promise<ClaraCryptoKey> {
   return getCrypto().subtle.importKey('raw', parseSecretKey(value), { name: 'AES-GCM' }, false, [
     'encrypt',
     'decrypt',
@@ -30,7 +31,7 @@ export async function loadSecretKey(value: string): Promise<CryptoKey> {
 }
 
 export async function sealSecret(
-  key: CryptoKey,
+  key: ClaraCryptoKey,
   aad: string,
   plaintext: string
 ): Promise<SecretBox> {
@@ -46,7 +47,11 @@ export async function sealSecret(
   }
 }
 
-export async function openSecret(key: CryptoKey, aad: string, box: SecretBox): Promise<string> {
+export async function openSecret(
+  key: ClaraCryptoKey,
+  aad: string,
+  box: SecretBox
+): Promise<string> {
   const iv = base64UrlToBytes(box.iv)
   if (iv.length !== SECRET_IV_BYTES) throw new Error('The stored secret has an invalid nonce')
   const plaintext = await getCrypto().subtle.decrypt(

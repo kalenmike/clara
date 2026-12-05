@@ -1,6 +1,6 @@
 # Client SDK
 
-Clara's browser runtime is available as two reusable packages:
+Clara's client runtime is available as reusable packages:
 
 ```text
 @clara/api-contract      wire DTOs, event vocabulary, zod schemas
@@ -111,9 +111,89 @@ type ClaraPlatform = {
 
 `@clara/sdk/browser` exports the browser defaults, including
 `createBrowserDeviceStore`, `capturePairingLink`, and `connectClara`.
-`@clara/sdk/node` exports the memory store and Node defaults. A frontend may
-inject `presence` and `scheduleNotify`; the web client keeps its notification
-and activity tracking in `apps/web` and passes them in.
+`@clara/sdk/node` exports the file-backed and memory stores plus Node defaults.
+A frontend may inject `presence` and `scheduleNotify`; the web client keeps its
+notification and activity tracking in `apps/web` and passes them in.
+
+## Terminal and non-browser hosts
+
+`@clara/sdk/node` runs a persistent client in Node 22 and newer: a TUI, a CLI,
+or a background daemon. Node 22 supplies WebCrypto and a global `WebSocket`. An
+older runtime, or a host with a different socket implementation, injects
+`platform.webSocket` through `createNodePlatform` instead of failing deep in
+the transport with an undefined constructor.
+
+```ts
+import { connectClara, createFileDeviceStore } from '@clara/sdk/node'
+
+const clara = await connectClara({
+  storage: createFileDeviceStore(),
+  pairing: process.env.CLARA_PAIRING_CODE,
+})
+```
+
+The entry point exports:
+
+- `connectClara` — the Node-default connection, with a memory store, hostname
+  device label, and `createNodePlatform`.
+- `createFileDeviceStore` — the file-backed `ClaraDeviceStore`.
+- `createMemoryDeviceStore` — the process-local store for tests and ephemeral
+  clients.
+- `createNodePlatform` — Node defaults, including the guarded global
+  `WebSocket`.
+- `nodeDeviceLabel` — the machine hostname as a device label.
+- `ClaraSecretStore` and `FileDeviceStoreOptions` — types for an injected
+  secret store and the file store options.
+
+### Device key custody
+
+`StoredDevice.key` is a non-extractable `CryptoKey`, as in the browser. A
+non-browser store cannot put that handle in a file, so the store contract adds
+an optional `saveSecret(secret: ClaraDeviceSecret)` that receives the raw
+base64url key at enrollment; `load` must import it again. Browser stores keep
+the `CryptoKey` and do not implement `saveSecret`.
+
+`createFileDeviceStore` writes a versioned JSON file with the metadata and,
+unless an injected `ClaraSecretStore` is configured, the raw key. On POSIX it
+creates the directory `0700`, writes the file `0600`, tightens a pre-existing
+group/world-accessible directory to `0700`, replaces the file atomically through
+a temporary rename, and reports a file or directory it cannot tighten through
+`onWarning`. Windows relies on the user profile ACLs instead of POSIX modes. An
+injected secret store can keep the key in an OS keychain or credential manager
+while the JSON file holds only metadata.
+
+A raw key file is only as protected as its filesystem permissions. It is
+equivalent to a private key file and should be handled like one. The browser's
+non-extractable IndexedDB key remains the stronger default where a browser is
+available.
+
+### Default store path
+
+The file store resolves its path in this order:
+
+1. `CLARA_DEVICE_STORE`.
+2. `%LOCALAPPDATA%\clara\device.json` on Windows.
+3. `$XDG_STATE_HOME/clara/device.json`.
+4. `~/.local/state/clara/device.json` on POSIX.
+
+### Presence
+
+Presence is optional. A terminal client that supplies no `ClaraPresence` sends
+a bare ping and reports no browser visibility. A client that wants focus or
+idle signaling injects its own `presence` into the platform.
+
+### Preview distribution
+
+The SDK chain can be packed or published before npm:
+
+- `pnpm packages:pack` builds the five packages and writes installable
+  tarballs.
+- `pnpm packages:registry` runs a loopback Verdaccio registry, and
+  `pnpm packages:publish:local` publishes a `preview` tag to it.
+
+npm publishing is deferred; the same publish-ready builds switch to it later.
+See [development.md](../development.md#preview-client-packages) for the
+commands and the tarball set.
 
 ## Connection lifecycle
 
@@ -180,9 +260,14 @@ native notifications, and the service-worker registration lifecycle.
 
 ## Packaging
 
-Both packages are workspace-private during development. They expose source for
-in-repo consumers and build ESM plus `.d.ts` through `tsup`; `publishConfig`
-switches exports to `dist` when the packages are packed or published.
+The packages are workspace-private in source. They expose source for in-repo
+consumers and build ESM plus `.d.ts` through `tsup`; `publishConfig` switches
+exports to `dist` when a package is packed or published. The five-package SDK
+chain is publish-ready now: `pnpm packages:pack` writes tarballs and
+`pnpm packages:publish:local` publishes a preview version to a loopback
+Verdaccio registry, while the source manifests stay `private: true`. npm
+publishing is a later switch. See
+[development.md](../development.md#preview-client-packages).
 
 ## Boundaries
 
@@ -201,3 +286,6 @@ switches exports to `dist` when the packages are packed or published.
 - PWA/service-worker registration
 - app-specific query hooks, routing, and UI
 - stored notification preferences and sounds
+- SDKs in other languages are not shipped yet; the
+  [client protocol](client-protocol.md) and its conformance vectors let one be
+  built

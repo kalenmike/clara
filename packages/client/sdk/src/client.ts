@@ -1,7 +1,8 @@
 import { createClaraClient, type ClaraClient } from '@clara/api-client'
 import type { ApiInfo, ClaraServerInfo } from '@clara/api-contract'
 import type { ClaraAction, RelayGrantState } from '@clara/shared-types'
-import type { ClaraPlatform } from './platform.ts'
+import type { ClaraDeviceSecret } from './device-store.ts'
+import type { ClaraCryptoKey, ClaraPlatform } from './platform.ts'
 import {
   createRelayTransport,
   type EnrolledDevice,
@@ -21,7 +22,7 @@ export type DeviceConnection = {
   /** Unix milliseconds; zero for a local pairing. */
   grantExpiresAt: number
   deviceId: string
-  key: CryptoKey
+  key: ClaraCryptoKey
   fingerprint: string
   label: string
 }
@@ -43,6 +44,8 @@ export type ConnectionConfig = DeviceConnection | EnrollmentConnection
 /** Called when the hub refreshes the device grant in a sealed `ready` action. */
 export type ClientHandlers = {
   onRelayGrant?: (grant: RelayGrantState) => void
+  /** Called at enrollment when the store can persist the raw device key itself. */
+  onEnrollSecret?: (secret: ClaraDeviceSecret) => Promise<void> | void
 }
 
 /** Non-secret connection metadata for the settings and connect screens. */
@@ -127,6 +130,7 @@ export function createClient(
     wsUrl: config.wsUrl,
     grant: config.grant,
     ...(handlers.onRelayGrant ? { onRelayGrant: handlers.onRelayGrant } : {}),
+    ...(handlers.onEnrollSecret ? { onEnrollSecret: handlers.onEnrollSecret } : {}),
     ...(platform ? { platform } : {}),
     credential:
       config.kind === 'device'

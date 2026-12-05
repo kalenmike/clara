@@ -1,4 +1,5 @@
 import { base64UrlToBytes, bytesToBase64Url, getCrypto, randomBytes, utf8 } from './codec.ts'
+import type { ClaraCryptoKey } from './keys.ts'
 
 const IV_BYTES = 12
 
@@ -16,7 +17,7 @@ export type SealedBox = {
 }
 
 export async function seal(
-  key: CryptoKey,
+  key: ClaraCryptoKey,
   context: EnvelopeContext,
   plaintext: Uint8Array<ArrayBufferLike>
 ): Promise<SealedBox> {
@@ -33,7 +34,7 @@ export async function seal(
 }
 
 export async function open(
-  key: CryptoKey,
+  key: ClaraCryptoKey,
   context: EnvelopeContext,
   box: SealedBox
 ): Promise<Uint8Array<ArrayBuffer>> {

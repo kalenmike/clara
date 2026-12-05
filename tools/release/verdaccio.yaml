@@ -1,0 +1,33 @@
+# Local preview registry for the client SDK chain.
+#
+#   pnpm packages:registry
+#
+# Storage lives under `.verdaccio/` at the repository root. Verdaccio resolves
+# relative paths against this file, so `../../` reaches the checkout root.
+# This config is for loopback development only. Publishing requires a local
+# publisher account (`npm adduser --registry http://127.0.0.1:4873`); those
+# credentials stay in your npm config, never in the repository.
+storage: ../../.verdaccio/storage
+auth:
+  htpasswd:
+    file: ../../.verdaccio/htpasswd
+    max_users: 1000
+uplinks:
+  npmjs:
+    url: https://registry.npmjs.org/
+packages:
+  '@clara/*':
+    access: $all
+    publish: $authenticated
+    unpublish: $authenticated
+  '**':
+    access: $all
+    publish: $none
+    proxy: npmjs
+server:
+  keepAliveTimeout: 60
+middlewares:
+  audit:
+    enabled: true
+log: { type: stdout, format: pretty, level: warn }
+listen: 127.0.0.1:4873

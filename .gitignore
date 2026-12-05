@@ -35,6 +35,9 @@ apps/desktop/src-tauri/icons/64x64.png
 .dev.vars
 **/.dev.vars
 
+# Local preview registry storage
+.verdaccio/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
