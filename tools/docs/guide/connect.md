@@ -51,9 +51,11 @@ until you choose **Sign out**, change the password, or the session expires after
 30 days without use (90 days at most). The password itself is never stored.
 
 The app reaches the panel through its encrypted hub connection, so a remote hub
-works without opening a port or visiting its loopback address. Controls that
-would cut that connection are disabled there; use the hub host's own panel for
-those and for first-run owner setup. See [Desktop app](desktop.md).
+works without opening a port or visiting its loopback address. The app header
+replaces the panel title bar. **Go offline** is hidden and **Sign out** appears
+in its place; controls that would cut or retarget the connection are disabled.
+Use the hub host's own panel for those and for first-run owner setup. See
+[Desktop app](desktop.md).
 
 ## Local and relay pairings
 

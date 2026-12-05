@@ -61,9 +61,9 @@ paired hub's bridge; the app runs neither service.
 8. The app is a client, not a hub host. It never starts the hub service, a panel
    listener, or a relay. `/hub` uses the same E2EE session as chat and the typed
    `/v1/hub-panel` bridge, holding a panel session token but neither the served
-   panel's HttpOnly cookie nor harness credentials. The bundled panel disables
-   the controls that would cut its own connection and keeps the rest; see
-   [panel/index.md](panel/index.md).
+   panel's HttpOnly cookie nor harness credentials. The bundled panel hides its
+   title bar under the app header, hides **Go offline** and shows **Sign out** in
+   its place, and disables the controls that would cut its own connection while keeping the rest; see [panel/index.md](panel/index.md).
 9. The lab is a route, not a sidecar. `/lab` renders `@clara/lab` and calls the
    hub bridge under `/v1/lab`. The app runs no lab process and holds no engine
    token; the lab service lives next to the engine. See

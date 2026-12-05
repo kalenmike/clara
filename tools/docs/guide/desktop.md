@@ -117,15 +117,19 @@ expires after 30 days without use (90 days at most). The password itself is not
 saved; your system password manager can save it for you.
 
 The panel shows hub health, paired harnesses, sessions, clients, traffic, and
-settings in the same views as the hub host's own page. Adapter setup works from
-the Harness view: the hub issues a one-time code and command, and the app's
-adapter host can install on this computer, an SSH host, or a local Docker
-container. A `clara://adapter` link opens that view with the code ready.
+settings in the same views as the hub host's own page. The app header replaces
+the panel's own title bar. Adapter setup works from the Harness view: the hub
+issues a one-time code and command, and the app's adapter host can install on
+this computer, an SSH host, or a local Docker container. A `clara://adapter`
+link opens that view with the code ready.
 
 A few controls belong only to the hub host: **Go offline**, the local
-connection switch that carries this app, and relay target or room changes. They
-are disabled in the app because they would cut or redirect its own connection.
-Use the hub's own panel for those.
+connection switch that carries this app, and relay target or room changes.
+**Go offline** is hidden in the app and **Sign out** appears in its place; the
+transport switch and relay edits are disabled because they would cut or redirect
+the app's own connection. **Reveal sensitive data** lives under Settings, and
+**Refresh** sits first in the status bar. Use the hub's own panel for host-only
+controls.
 
 ### First run
 

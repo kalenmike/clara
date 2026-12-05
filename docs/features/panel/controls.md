@@ -31,9 +31,11 @@ state, and survives a hub restart.
    web Sync tab and rejects sync requests, but keeps the stored namespace and
    each device's category choices.
 5. Choose **Go offline** at the far right of the **Overview** header and confirm.
-   External connections close, E2EE sessions reset, the Hub tile reads
-   **Connections inactive**, and an offline banner explains that the panel is
-   still available. Feature switches are disabled while connections are off.
+   The served panel keeps that control; inside Clara it is hidden and **Sign
+   out** takes its place. External connections close, E2EE sessions reset, the
+   Hub tile reads **Connections inactive**, and an offline banner explains that
+   the panel is still available. Feature switches are disabled while
+   connections are off.
 6. Choose **Go online** in the same place to restore every saved on/off choice,
    including features that were off before the stop. Monitoring, client-sync,
    and orchestration controls stay editable because they start no Clara
