@@ -29,7 +29,7 @@ export function HarnessSessionsCard({
   return (
     <CollapsibleCard
       title="Connected adapters"
-      description="Live end-to-end encrypted harness adapter sessions"
+      description="Live end-to-end encrypted harness adapter connections"
       icon={<Cable className="size-4" aria-hidden="true" />}
       action={
         <Badge tone={clients.length > 0 ? 'info' : 'neutral'}>{clients.length} connected</Badge>
@@ -48,7 +48,7 @@ export function HarnessSessionsCard({
                     Transport
                   </th>
                   <th scope="col" className="px-1 py-2 font-medium">
-                    Session
+                    Connection
                   </th>
                   <th scope="col" className="px-1 py-2 font-medium">
                     Harness
@@ -159,7 +159,7 @@ export function HarnessSessionsCard({
           </div>
         )}
         <p className="pt-2 text-xs text-muted-foreground">
-          Adapter sessions use the same encrypted transport as a browser client. They appear here
+          Adapter connections use the same encrypted transport as a browser client. They appear here
           instead of Clients because they have no device identity. The fingerprint matches the
           paired harness credential.
         </p>
