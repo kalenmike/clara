@@ -2,9 +2,9 @@
 // Install an existing build of the packaged `clara` command into the current
 // user's version store, or remove it again.
 //
-//   pnpm cli:install
-//   pnpm cli:install --from <dir> --dry-run
-//   pnpm cli:uninstall [--purge]
+//   pnpm task cli install
+//   pnpm task cli install --from <dir> --dry-run
+//   pnpm task cli uninstall [--purge]
 //
 // The source is a build that already exists: `pnpm cli:build` writes
 // `apps/cli/dist/package/<bun-target>/clara`. The script never builds. It uses
@@ -38,8 +38,8 @@ const target = hostTarget()
 
 const help = `Install the built Clara command for the current user.
 
-Usage: pnpm cli:install [options]
-       pnpm cli:uninstall [--purge]
+Usage: pnpm task cli install [options]
+       pnpm task cli uninstall [--purge]
 
 Options:
   --from <file|dir>  Build to install (default: apps/cli/dist/package/${target}/${binaryName})

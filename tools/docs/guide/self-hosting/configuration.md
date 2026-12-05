@@ -92,7 +92,7 @@ CLI, hub, and panel share one file at `~/.config/clara/config.json` (or
   `https://registry.clara.kalenmichael.com/v1`. It is always present and cannot
   be removed or disabled, though its priority and trust may change.
 - **dev** — an optional local source for development. Build and serve it from a
-  checkout with `pnpm adapters:build` and `pnpm registry:dev`, then add it:
+  checkout with `pnpm build:adapters` and `pnpm dev:registry`, then add it:
 
   ```bash
   clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted

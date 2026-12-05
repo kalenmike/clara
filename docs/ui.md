@@ -92,9 +92,9 @@ The Clara wordmark and mark live with the web client:
   installable icons, `clara-mark-badge-maskable.svg` is its full-bleed variant,
   and `clara-mark-badge-small.svg` is the heavier favicon cut.
 
-Run `pnpm icons` after editing an SVG. It renders the favicon, Apple touch icon,
-PWA 192/512/maskable icons, the 1024px Tauri source, and the docs copies. Run
-`pnpm desktop:icons` after that when the desktop icon set should change.
+Run `pnpm task icons` after editing an SVG. It renders the favicon, Apple touch
+icon, PWA 192/512/maskable icons, the 1024px Tauri source, and the docs copies.
+Run `pnpm task desktop icons` after that when the desktop icon set should change.
 
 ## Host requirements
 

@@ -349,7 +349,7 @@ without the flag. The manual Wrangler path below remains the supported fallback.
 2. Set `VITE_CLARA_WS_URL=wss://relay.example` in the Pages build environment,
    using your own relay host. This is optional: leave it unset to follow each
    pairing payload's own relay URL and room.
-3. Deploy the Worker with `pnpm deploy:relay`; it creates the DO namespace. Add
+3. Deploy the Worker with `pnpm task deploy relay`; it creates the DO namespace. Add
    your own custom domain route in `infra/relay/wrangler.jsonc` or the
    Cloudflare dashboard, or use the workers.dev URL.
 4. Set the Worker secret, then open the hub panel's **Relay** card and save the

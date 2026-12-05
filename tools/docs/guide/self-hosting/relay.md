@@ -87,7 +87,7 @@ pnpm exec wrangler secret put CLARA_AGENT_TOKEN
 pnpm exec wrangler deploy
 ```
 
-From the repository root, the same deploy is `pnpm deploy:relay`.
+From the repository root, the same deploy is `pnpm task deploy relay`.
 
 Use one random value. The hub token must be 32 to 512 characters with no spaces
 or commas; the panel refuses to save one that breaks the rule. The Worker uses it
@@ -95,7 +95,7 @@ for the hub's agent role and to sign per-device relay grants. Rotate it if it
 leaks, then redeploy the Worker and pair every device again.
 
 If the hub panel reports that the relay is outdated, redeploy the Worker with
-`pnpm deploy:relay`, or use **Deploy relay** in the panel. The hub and the Worker
+`pnpm task deploy relay`, or use **Deploy relay** in the panel. The hub and the Worker
 must run the same relay version; until both are updated, remote access stays
 offline.
 

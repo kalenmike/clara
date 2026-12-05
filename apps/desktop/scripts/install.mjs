@@ -2,16 +2,16 @@
 // Install an existing Clara desktop build into the current user's XDG
 // directories, or remove it again.
 //
-//   pnpm desktop:install
-//   pnpm desktop:install --dry-run
-//   pnpm desktop:uninstall [--purge]
+//   pnpm task desktop install
+//   pnpm task desktop install --dry-run
+//   pnpm task desktop uninstall [--purge]
 //
 // This handles Linux only. The Windows and macOS installers already install per
 // user, so there is nothing to copy there.
 //
 // The source is a build that already exists: `dist/desktop` from the Docker
 // build, then `apps/desktop/src-tauri/target/release` from a host build. The
-// script never builds; run `pnpm desktop:build:docker` or `pnpm desktop:build`
+// script never builds; run `pnpm task desktop docker` or `pnpm desktop:build`
 // first. Both the app and its bundled adapter host are installed side by side,
 // because the shell looks for the sidecar next to its own executable.
 
@@ -52,8 +52,8 @@ const icons = [
 
 const help = `Install the built Clara desktop app for the current user.
 
-Usage: pnpm desktop:install [options]
-       pnpm desktop:uninstall [--purge]
+Usage: pnpm task desktop install [options]
+       pnpm task desktop uninstall [--purge]
 
 Options:
   --from <dir>     Build directory to install (default: dist/desktop, then
@@ -66,7 +66,7 @@ Options:
   -h, --help       Show this help
 
 The build must include ${sidecarBinary}. Rebuild with
-\`pnpm desktop:build:docker\` (or \`pnpm desktop:build\` on the host) when it is
+\`pnpm task desktop docker\` (or \`pnpm desktop:build\` on the host) when it is
 missing. Linux only: the Windows and macOS installers already install per user.
 `
 
@@ -181,7 +181,7 @@ function resolveSource(from) {
     if (existsSync(join(candidate, mainBinary))) {
       fail(
         `${displayPath(candidate)} has ${mainBinary} but not ${sidecarBinary}. ` +
-          'Rebuild so the bundled adapter host is included: `pnpm desktop:build:docker`, ' +
+          'Rebuild so the bundled adapter host is included: `pnpm task desktop docker`, ' +
           'or `pnpm desktop:build` on the host.'
       )
     }
@@ -189,7 +189,7 @@ function resolveSource(from) {
 
   fail(
     `no desktop build found in ${candidates.map(displayPath).join(' or ')}. ` +
-      'Run `pnpm desktop:build:docker`, or `pnpm desktop:build` on the host, then install again.'
+      'Run `pnpm task desktop docker`, or `pnpm desktop:build` on the host, then install again.'
   )
 }
 
