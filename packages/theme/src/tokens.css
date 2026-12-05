@@ -4,10 +4,10 @@
  * The web client, the hub panel, and the lab read this file. The web client
  * owns the active mode (`.dark`) and color theme, so an embedded surface
  * inherits them without its own palette. A hosted surface imports the same
- * defaults and never applies a theme, so it keeps the Default palette.
- * Standalone entries choose `.dark` themselves. Named palettes live in
- * `themes.json` and are applied by the web client as the same custom
- * properties; this file keeps the hardcoded Default base.
+ * defaults and never applies a theme, so it keeps the Clara palette.
+ * Standalone entries choose `.dark` themselves. Other palettes live in the
+ * registry and are applied by the web client as the same custom properties;
+ * this file keeps the hardcoded Clara base.
  *
  * This file is plain CSS: no Tailwind at-rules, so non-Tailwind hosts can
  * import it. Tailwind hosts import `theme.css`, which adds the `dark` variant
@@ -100,9 +100,9 @@
 }
 
 /*
- * The Default palette above is the hardcoded base. It styles the app before
+ * The Clara palette above is the hardcoded base. It styles the app before
  * JavaScript applies a saved theme, and it remains the fallback for hosts that
- * do not select one. Named palettes live in `themes.json`; the client applies
+ * do not select one. Other palettes live in the registry; the client applies
  * them at runtime as the same custom properties, so CSS is never generated
  * from user input.
  */

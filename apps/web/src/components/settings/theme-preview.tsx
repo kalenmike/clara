@@ -14,7 +14,7 @@ type ThemePreviewProps = {
 /**
  * A scoped sample of an imported theme. Only allowlisted tokens are set as
  * inline custom properties on this element; unspecified tokens fall back to the
- * hardcoded Default palette.
+ * hardcoded Clara palette.
  */
 export function ThemePreview({ theme, mode }: ThemePreviewProps) {
   const ref = useRef<HTMLDivElement>(null)

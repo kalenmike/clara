@@ -10,8 +10,8 @@ export function ThemeImportPreview({ theme }: { theme: ThemeDefinition }) {
         <ThemePreview theme={theme} mode="dark" />
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Unspecified tokens use the Default palette. The theme is stored on this device and joins
-        Theme sync when it is enabled.
+        Unspecified tokens use the Clara palette. The theme is stored on this device and joins Theme
+        sync when it is enabled.
       </p>
     </div>
   )

@@ -5,7 +5,7 @@
  * `@clara/theme`. On the desktop route the workbench is mounted inside the
  * client, so it inherits the chosen mode (`.dark`) and color theme
  * (`data-theme`) without its own palette. The standalone page imports the same
- * tokens and applies the Default palette.
+ * tokens and applies the Clara palette.
  */
 
 .lab-root {
