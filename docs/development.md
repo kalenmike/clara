@@ -211,6 +211,48 @@ The release workflow builds every manifest target: Linux glibc and musl on x64
 and arm64, macOS on x64 and arm64, and Windows on x64 and arm64. Native runners
 smoke-test their own build; cross builds are compile-only.
 
+### Preview client packages
+
+External TUI testers install the browser SDK chain from tarballs or a local
+registry until the packages are published to npm. The source manifests stay
+`private: true`; both paths stage a publishable copy.
+
+```bash
+pnpm packages:pack
+```
+
+This builds `@clara/api-contract`, `@clara/shared-types`, `@clara/crypto`,
+`@clara/api-client`, and `@clara/sdk`, then writes npm tarballs plus
+`dist/packages/install.md` to `dist/packages`. Install all five together in a
+fresh project because their manifests reference each other by version:
+
+```bash
+npm install ./clara-api-contract-0.1.0.tgz ./clara-shared-types-0.1.0.tgz \
+  ./clara-crypto-0.1.0.tgz ./clara-api-client-0.1.0.tgz ./clara-sdk-0.1.0.tgz zod
+```
+
+For a registry-based loop, run Verdaccio and publish a preview version in
+separate terminals:
+
+```bash
+pnpm packages:registry        # 127.0.0.1:4873, storage in .verdaccio/
+pnpm packages:publish:local   # adds -preview.<timestamp> and publishes tag preview
+```
+
+Then install the shared preview tag:
+
+```bash
+npm install @clara/sdk@preview zod --registry http://127.0.0.1:4873
+```
+
+If the registry asks for a publisher login, run
+`npm adduser --registry http://127.0.0.1:4873` once; credentials stay in your npm
+config, never in the repository. Reset the registry with `rm -rf .verdaccio`.
+
+`yalc` is convenient for a single-package edit loop, but it does not model this
+five-package dependency chain well. Use the tarball set or the local registry so
+sibling versions resolve together.
+
 ### Registry site
 
 `apps/registry` (`@clara/registry-site`) is the static Cloudflare Pages site that
