@@ -8,8 +8,8 @@ import type {
 } from '@clara/api-contract'
 import { MessageItem } from '@/components/chat/message-item'
 
-const FOCUS_ONLY = { focus: true, activity: false, debug: false }
-const ACTIVITY_ON = { focus: true, activity: true, debug: false }
+const BASE = { activity: false, debug: false }
+const ACTIVITY_ON = { activity: true, debug: false }
 
 function userMessage(text: string): ClaraThreadMessageUser {
   return { id: 'user-1', type: 'user', time: { created: 1 }, text }
@@ -52,12 +52,7 @@ function userMessageWithFile(name: string): ClaraThreadMessageUser {
 
 function renderUser(text: string, pending = false) {
   return renderToStaticMarkup(
-    <MessageItem
-      message={userMessage(text)}
-      streaming={false}
-      verbosity={FOCUS_ONLY}
-      pending={pending}
-    />
+    <MessageItem message={userMessage(text)} streaming={false} verbosity={BASE} pending={pending} />
   )
 }
 
@@ -66,7 +61,7 @@ function renderUserUndo(created: number, metadata?: ClaraThreadMessageUser['meta
     <MessageItem
       message={{ ...userMessage('take me back'), time: { created }, metadata }}
       streaming={false}
-      verbosity={FOCUS_ONLY}
+      verbosity={BASE}
       onUndo={() => {}}
     />
   )
@@ -135,7 +130,7 @@ describe('message row layout', () => {
       <MessageItem
         message={userMessage('short')}
         streaming={false}
-        verbosity={FOCUS_ONLY}
+        verbosity={BASE}
         collapsed
         onToggle={() => {}}
       />
@@ -171,7 +166,7 @@ describe('model names', () => {
       <MessageItem
         message={assistantMessage()}
         streaming={false}
-        verbosity={FOCUS_ONLY}
+        verbosity={BASE}
         modelName={() => 'GPT-5'}
       />
     )
@@ -182,7 +177,7 @@ describe('model names', () => {
 
   it('keeps the model id in the assistant header when no catalog name is available', () => {
     const html = renderToStaticMarkup(
-      <MessageItem message={assistantMessage()} streaming={false} verbosity={FOCUS_ONLY} />
+      <MessageItem message={assistantMessage()} streaming={false} verbosity={BASE} />
     )
 
     expect(html).toContain('openai/gpt-5')
@@ -209,9 +204,9 @@ describe('model names', () => {
 })
 
 describe('assistant verbosity', () => {
-  it('shows only text at Focus', () => {
+  it('always shows text with Activity off', () => {
     const html = renderToStaticMarkup(
-      <MessageItem message={assistantMessage()} streaming={false} verbosity={FOCUS_ONLY} />
+      <MessageItem message={assistantMessage()} streaming={false} verbosity={BASE} />
     )
 
     expect(html).toContain('Visible reply')
@@ -234,7 +229,7 @@ describe('user message attachments', () => {
   it('caps a long attachment name instead of widening the transcript', () => {
     const name = `${'a'.repeat(120)}.png`
     const html = renderToStaticMarkup(
-      <MessageItem message={userMessageWithFile(name)} streaming={false} verbosity={FOCUS_ONLY} />
+      <MessageItem message={userMessageWithFile(name)} streaming={false} verbosity={BASE} />
     )
 
     expect(html).toContain('max-w-full')

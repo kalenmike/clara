@@ -5,14 +5,14 @@ export const VERBOSITY_KEY = 'clara.verbosity'
 /** The old internal-output toggle; migrated once when the new key is absent. */
 const LEGACY_INTERNAL_MESSAGES_KEY = 'clara.internalMessages'
 
-export const VERBOSITY_LEVELS = ['focus', 'activity', 'debug'] as const
+/** Prompt and reply content is never hideable, so only the extra levels toggle. */
+export const VERBOSITY_LEVELS = ['activity', 'debug'] as const
 
 export type VerbosityLevel = (typeof VERBOSITY_LEVELS)[number]
 
 export type Verbosity = Record<VerbosityLevel, boolean>
 
 export const DEFAULT_VERBOSITY: Verbosity = {
-  focus: true,
   activity: false,
   debug: false,
 }
@@ -24,11 +24,6 @@ export type VerbosityOption = {
 }
 
 export const VERBOSITY_OPTIONS: readonly VerbosityOption[] = [
-  {
-    id: 'focus',
-    label: 'Focus',
-    description: 'Prompts, replies, errors, and approvals',
-  },
   {
     id: 'activity',
     label: 'Activity',
@@ -48,19 +43,24 @@ function cloneDefaults(): Verbosity {
   return { ...DEFAULT_VERBOSITY }
 }
 
-/** Fill missing or invalid levels from the default so older values stay usable. */
+/**
+ * Fill missing or invalid levels from the default so older values stay usable.
+ * A stored `focus` key from before the level was removed is ignored.
+ */
 export function normalizeVerbosity(value: unknown): Verbosity {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return cloneDefaults()
 
   const record = value as Record<string, unknown>
   return {
-    focus: typeof record.focus === 'boolean' ? record.focus : DEFAULT_VERBOSITY.focus,
     activity: typeof record.activity === 'boolean' ? record.activity : DEFAULT_VERBOSITY.activity,
     debug: typeof record.debug === 'boolean' ? record.debug : DEFAULT_VERBOSITY.debug,
   }
 }
 
-/** A complete value that a sync peer may apply. */
+/**
+ * A complete value that a sync peer may apply. Extra keys, such as the old
+ * `focus` level, are ignored so values from older clients still arrive.
+ */
 export function isVerbosityValue(value: unknown): value is Verbosity {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const record = value as Record<string, unknown>
@@ -70,7 +70,7 @@ export function isVerbosityValue(value: unknown): value is Verbosity {
 function readLegacyVerbosity(): Verbosity | null {
   try {
     if (window.localStorage.getItem(LEGACY_INTERNAL_MESSAGES_KEY) !== 'shown') return null
-    return { focus: true, activity: true, debug: false }
+    return { activity: true, debug: false }
   } catch {
     return null
   }

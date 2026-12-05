@@ -7,9 +7,9 @@ import { isClaraSynthetic } from '@/features/chat/system-events'
 export { assistantHasFailed }
 
 /**
- * Each message belongs to one detail level. Focus is the conversation, Activity
- * is the work behind it, and Debug is thread plumbing such as navigation and
- * agent changes. A message is visible when its level is enabled.
+ * Focus content — the conversation itself — is always visible. Activity adds the
+ * work behind it, and Debug adds thread plumbing such as navigation and agent
+ * changes. A message is visible when its extra level is enabled.
  */
 export function getVisibleMessages(
   messages: ClaraThreadMessage[],
@@ -25,9 +25,9 @@ export function getVisibleMessages(
       case 'location-switched':
         return verbosity.debug
       case 'user':
-        return verbosity.focus
+        return true
       case 'synthetic':
-        return isClaraSynthetic(message) ? verbosity.focus : verbosity.debug
+        return isClaraSynthetic(message) ? true : verbosity.debug
       case 'skill':
         return verbosity.activity
       case 'compaction':
@@ -59,12 +59,12 @@ export function assistantHasContent(
   message: ClaraThreadMessageAssistant,
   verbosity: Verbosity
 ): boolean {
-  if (message.error && verbosity.focus) return true
+  if (message.error) return true
 
   return message.content.some((part) => {
-    if (part.type === 'text') return verbosity.focus && part.text.trim().length > 0
+    if (part.type === 'text') return part.text.trim().length > 0
     if (part.type === 'reasoning') return verbosity.activity && part.text.trim().length > 0
-    if (isQuestionTool(part)) return verbosity.focus
+    if (isQuestionTool(part)) return true
     return verbosity.activity
   })
 }
