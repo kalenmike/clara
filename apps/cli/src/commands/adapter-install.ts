@@ -268,6 +268,7 @@ function installDeps(
   return {
     registry: createRegistrySet(),
     paths,
+    captureOutput: true,
     ...(json
       ? {}
       : {
