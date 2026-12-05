@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/to
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { ConnectionHealth } from '@/components/layout/connection-health'
+import { harnessNeedsAttention } from '@/components/layout/harness-banner-state'
 import { NewThreadMenu } from '@/components/layout/new-thread-menu'
 import { ProjectFilterPopover } from '@/components/layout/project-filter-popover'
 import { AddSpaceDialog } from '@/components/spaces/add-space-dialog'
@@ -269,6 +270,7 @@ export function SidebarContent({
   const lastProjectID = selectedSpace ? readLastProject(selectedSpace.id) : null
   const harnessesQuery = useHarnesses()
   const harnesses = useMemo(() => harnessesQuery.data ?? [], [harnessesQuery.data])
+  const panelNeedsAttention = useMemo(() => harnessNeedsAttention(harnesses), [harnesses])
   const supportsHover = useMediaQuery('(hover: hover) and (pointer: fine)')
   const lastLocationID = lastProjectID ? readLastLocation(lastProjectID) : null
   const directoryRows = useMemo(
@@ -1145,13 +1147,14 @@ export function SidebarContent({
         {navItems.map((item) => {
           const Icon = item.icon
           const active = isSidebarNavItemActive(item, pathname)
+          const needsAttention = item.key === 'panel' && panelNeedsAttention
           return (
             <Tooltip key={item.key}>
               <TooltipTrigger asChild>
                 <Link
                   to={item.to}
                   onClick={onNavigate}
-                  aria-label={item.label}
+                  aria-label={needsAttention ? `${item.label}, needs attention` : item.label}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'flex h-11 min-w-11 flex-1 items-center justify-center rounded-md transition-colors md:h-8 md:min-w-0',
@@ -1161,11 +1164,21 @@ export function SidebarContent({
                       : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground'
                   )}
                 >
-                  <Icon className="size-5 md:size-4" />
+                  <span className="relative inline-flex">
+                    <Icon className="size-5 md:size-4" />
+                    {needsAttention ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -right-1 -top-1 size-2 rounded-full bg-amber-500 ring-2 ring-sidebar"
+                      />
+                    ) : null}
+                  </span>
                   <span className="sr-only">{item.label}</span>
                 </Link>
               </TooltipTrigger>
-              <TooltipContent side="top">{item.label}</TooltipContent>
+              <TooltipContent side="top">
+                {needsAttention ? `${item.label} · needs attention` : item.label}
+              </TooltipContent>
             </Tooltip>
           )
         })}
