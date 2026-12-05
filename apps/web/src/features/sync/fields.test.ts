@@ -82,20 +82,19 @@ describe('hidden models sync field', () => {
 })
 
 describe('verbosity sync field', () => {
-  it('shares the complete level set', () => {
+  it('shares the level set and ignores the removed Focus key', () => {
     storage.clear()
-    saveVerbosity({ focus: true, activity: false, debug: true })
+    saveVerbosity({ activity: false, debug: true })
 
     const field = buildSyncFields().preferences.find((item) => item.key === VERBOSITY_KEY)
     expect(field).toBeDefined()
     expect(JSON.parse(field!.read() as string)).toEqual({
-      focus: true,
       activity: false,
       debug: true,
     })
 
     expect(field!.apply(JSON.stringify({ focus: false, activity: true, debug: false }))).toBe(true)
-    expect(readVerbosity()).toEqual({ focus: false, activity: true, debug: false })
+    expect(readVerbosity()).toEqual({ activity: true, debug: false })
   })
 
   it('rejects incomplete or malformed values', () => {
@@ -104,6 +103,7 @@ describe('verbosity sync field', () => {
 
     expect(field!.apply('{}')).toBe(false)
     expect(field!.apply(JSON.stringify({ focus: true }))).toBe(false)
+    expect(field!.apply(JSON.stringify({ activity: true }))).toBe(false)
     expect(field!.apply('not-json')).toBe(false)
   })
 })

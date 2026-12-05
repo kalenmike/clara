@@ -45,11 +45,11 @@ moves to another folder, a **Navigation** row names the new folder at the
 
 ## Choose what the thread shows
 
-Use the **Verbosity** control in the composer header to choose which parts of the
-thread appear. Each level can be turned on or off independently:
+Use the **Verbosity** control in the composer header to choose how much extra
+detail the thread shows. Prompts, replies, provider errors, approvals, question
+answers, and plan or confirmation notices always appear; two extra levels can be
+turned on independently:
 
-- **Focus** is on by default: prompts, replies, provider errors, approvals,
-  question answers, and plan or confirmation notices.
 - **Activity** adds the agent's thinking, tool calls and their results, shell
   commands, and skill notices. Tool cards expand to show input, output,
   duration, and status.

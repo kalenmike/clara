@@ -118,15 +118,11 @@ function questionTool(
   }
 }
 
-const FOCUS_ONLY = { focus: true, activity: false, debug: false }
-const ACTIVITY_ON = { focus: true, activity: true, debug: false }
-const DEBUG_ON = { focus: true, activity: false, debug: true }
+const BASE = { activity: false, debug: false }
+const ACTIVITY_ON = { activity: true, debug: false }
+const DEBUG_ON = { activity: false, debug: true }
 
-function timeline(
-  messages: ClaraThreadMessage[],
-  verbosity: Verbosity = FOCUS_ONLY,
-  streaming = false
-) {
+function timeline(messages: ClaraThreadMessage[], verbosity: Verbosity = BASE, streaming = false) {
   return buildTimeline(messages, { verbosity, streaming })
 }
 
@@ -284,7 +280,7 @@ describe('buildTimeline', () => {
         metadata: {},
       },
     }
-    const items = timeline([assistant([running])], FOCUS_ONLY, true)
+    const items = timeline([assistant([running])], BASE, true)
 
     expect(items).toHaveLength(1)
     expect(items[0]).toMatchObject({ type: 'message' })
@@ -359,7 +355,7 @@ describe('buildTimeline', () => {
 
   it('keeps the typing dots while hidden work is streaming', () => {
     const hidden = assistant([{ type: 'reasoning', text: 'working' }], 3)
-    const items = timeline([user('Go'), hidden], FOCUS_ONLY, true)
+    const items = timeline([user('Go'), hidden], BASE, true)
 
     expect(items[1]).toEqual({ type: 'hidden-activity', key: 'hidden:assistant-3' })
   })
@@ -374,7 +370,7 @@ describe('buildTimeline', () => {
     const event = synthetic('User confirmed. Starting work.', { clara: { kind: 'build-start' } }, 4)
     const after = priced(assistant([{ type: 'reasoning', text: 'second' }], 5), 200, 20, 0.02)
 
-    const items = timeline([user('Go'), before, event, after], FOCUS_ONLY, true)
+    const items = timeline([user('Go'), before, event, after], BASE, true)
 
     expect(items.map((item) => item.type)).toEqual(['message', 'event', 'hidden-activity'])
   })
@@ -435,7 +431,7 @@ describe('buildTimeline', () => {
     const reply = priced(assistant([{ type: 'text', text: 'Done' }], 9), 100, 10, 0.01)
 
     const items = buildTimeline([user('Go'), reply], {
-      verbosity: FOCUS_ONLY,
+      verbosity: BASE,
       streaming: false,
       estimateCost: () => 0.02,
     })
@@ -450,7 +446,7 @@ describe('buildTimeline', () => {
     const reply = priced(assistant([{ type: 'text', text: 'Done' }], 9), 100, 10, 0.01)
 
     const items = buildTimeline([user('Go'), reply], {
-      verbosity: FOCUS_ONLY,
+      verbosity: BASE,
       streaming: false,
       estimateCost: () => undefined,
     })
@@ -471,29 +467,6 @@ describe('buildTimeline', () => {
     expect(items.every((item) => item.type !== 'message' || !item.usageSummary)).toBe(true)
   })
 
-  it('shows only activity content when Focus is off', () => {
-    const reply = assistant(
-      [{ type: 'text', text: 'Done' }, { type: 'reasoning', text: 'checking' }, toolPart('tool-1')],
-      3
-    )
-
-    const items = timeline([user('Go'), reply], { focus: false, activity: true, debug: false })
-
-    expect(items).toHaveLength(1)
-    expect(items[0]?.type).toBe('message')
-    expect(items[0]?.type === 'message' ? items[0].message.id : '').toBe('assistant-3')
-  })
-
-  it('hides question events when Focus is off', () => {
-    const items = timeline([assistant([questionTool([['Bun']])])], {
-      focus: false,
-      activity: true,
-      debug: false,
-    })
-
-    expect(items).toEqual([])
-  })
-
   it('renders agent changes at Debug only', () => {
     const message: ClaraThreadMessage = {
       id: 'agent-1',
@@ -507,15 +480,6 @@ describe('buildTimeline', () => {
     expect(timeline([message], DEBUG_ON)).toEqual([
       { type: 'message', key: 'message:agent-1', message },
     ])
-  })
-
-  it('suppresses the thinking summary when Focus is off', () => {
-    const hidden = assistant([{ type: 'reasoning', text: 'planning' }], 3)
-    const event = locationSwitched('/home/me/worktrees/feature', 4)
-
-    const items = timeline([hidden, event], { focus: false, activity: false, debug: true })
-
-    expect(items.map((item) => item.type)).toEqual(['event'])
   })
 
   it('keeps the old footer for a plain reply', () => {

@@ -43,25 +43,28 @@ function dispatchStorage(key: string) {
 }
 
 describe('verbosity preference', () => {
-  it('defaults to Focus only', async () => {
+  it('defaults to Activity and Debug off', async () => {
     const { readVerbosity } = await import('./verbosity')
 
-    expect(readVerbosity()).toEqual({ focus: true, activity: false, debug: false })
+    expect(readVerbosity()).toEqual({ activity: false, debug: false })
   })
 
-  it('migrates the old shown internal-output toggle to Focus and Activity', async () => {
+  it('migrates the old shown internal-output toggle to Activity', async () => {
     storage.set('clara.internalMessages', 'shown')
 
     const { readVerbosity } = await import('./verbosity')
 
-    expect(readVerbosity()).toEqual({ focus: true, activity: true, debug: false })
+    expect(readVerbosity()).toEqual({ activity: true, debug: false })
   })
 
   it('normalizes a partial or invalid value', async () => {
     const { DEFAULT_VERBOSITY, normalizeVerbosity } = await import('./verbosity')
 
     expect(normalizeVerbosity({ activity: true })).toEqual({
-      focus: true,
+      activity: true,
+      debug: false,
+    })
+    expect(normalizeVerbosity({ focus: false, activity: true, debug: false })).toEqual({
       activity: true,
       debug: false,
     })
@@ -73,20 +76,18 @@ describe('verbosity preference', () => {
     const { readVerbosity, saveVerbosity, setVerbosityLevel, VERBOSITY_KEY } =
       await import('./verbosity')
 
-    saveVerbosity({ focus: false, activity: true, debug: true })
+    saveVerbosity({ activity: true, debug: true })
     expect(JSON.parse(storage.get(VERBOSITY_KEY) as string)).toEqual({
-      focus: false,
       activity: true,
       debug: true,
     })
-    expect(readVerbosity()).toEqual({ focus: false, activity: true, debug: true })
+    expect(readVerbosity()).toEqual({ activity: true, debug: true })
 
     expect(setVerbosityLevel('activity', false)).toEqual({
-      focus: false,
       activity: false,
       debug: true,
     })
-    expect(readVerbosity()).toEqual({ focus: false, activity: false, debug: true })
+    expect(readVerbosity()).toEqual({ activity: false, debug: true })
   })
 
   it('notifies local listeners and reloads after a storage event', async () => {
@@ -94,17 +95,18 @@ describe('verbosity preference', () => {
     const listener = vi.fn()
     const unsubscribe = subscribeVerbosity(listener)
 
-    saveVerbosity({ focus: true, activity: false, debug: true })
+    saveVerbosity({ activity: false, debug: true })
     expect(listener).toHaveBeenCalledTimes(1)
 
-    storage.set('clara.verbosity', JSON.stringify({ focus: false, activity: false, debug: true }))
+    // An older client may still store the removed Focus level.
+    storage.set('clara.verbosity', JSON.stringify({ focus: false, activity: true, debug: true }))
     dispatchStorage('clara.verbosity')
 
-    expect(readVerbosity()).toEqual({ focus: false, activity: false, debug: true })
+    expect(readVerbosity()).toEqual({ activity: true, debug: true })
     expect(listener).toHaveBeenCalledTimes(2)
 
     unsubscribe()
-    saveVerbosity({ focus: true, activity: false, debug: false })
+    saveVerbosity({ activity: false, debug: false })
     expect(listener).toHaveBeenCalledTimes(2)
   })
 })

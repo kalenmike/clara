@@ -2,11 +2,7 @@ import type { ClaraThreadMessageAssistant, ClaraThreadMessage } from '@clara/api
 import { resolveDisplayCost, type DisplayCost } from '@/features/cost/estimate'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { isQuestionTool, questionEvent } from '@/features/chat/questions'
-import {
-  assistantHasContent,
-  assistantHasFailed,
-  getVisibleMessages,
-} from '@/features/chat/message-visibility'
+import { assistantHasContent, getVisibleMessages } from '@/features/chat/message-visibility'
 import type { SystemEvent } from '@/features/chat/system-events'
 import { locationEvent, readClaraEvent, readSystemReminder } from '@/features/chat/system-events'
 import { summarizeSteps, type UsageSummary } from '@/features/chat/usage-summary'
@@ -62,10 +58,9 @@ export function buildTimeline(
   }
 
   const pushThinking = (key: string) => {
-    // The dots stand in for hidden activity while Focus is on. With Activity
-    // enabled the real steps render instead, and with Focus off there is no
-    // live thinking row.
-    if (options.verbosity.activity || !options.verbosity.focus) return
+    // The dots stand in for hidden activity. With Activity enabled the real
+    // steps render instead, so there is no live thinking row.
+    if (options.verbosity.activity) return
     items.push({ type: 'hidden-activity', key: `hidden:${key}` })
   }
 
@@ -136,7 +131,6 @@ export function buildTimeline(
     }
     const keepAssistant =
       assistantHasContent(withoutQuestions, options.verbosity) ||
-      (options.verbosity.focus && assistantHasFailed(withoutQuestions)) ||
       (options.streaming && message.id === lastAssistantID)
 
     const usageSummary = summaryFor(withoutQuestions)
@@ -152,11 +146,9 @@ export function buildTimeline(
       pushThinking(message.id)
     }
 
-    if (options.verbosity.focus) {
-      for (const tool of questionTools) {
-        const event = questionEvent(tool)
-        if (event) items.push({ type: 'event', key: `event:${event.id}`, event })
-      }
+    for (const tool of questionTools) {
+      const event = questionEvent(tool)
+      if (event) items.push({ type: 'event', key: `event:${event.id}`, event })
     }
   })
 
