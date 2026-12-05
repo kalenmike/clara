@@ -9,7 +9,7 @@ import { readLastSpace } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
 import { spaceHarnessBanners } from './harness-banner-state.ts'
 
-const FIX_PATH = '/hub#harness'
+const FIX_PATH = '/hub#notifications'
 
 /**
  * The hub tunnel can be healthy while a harness adapter for the open Space is
@@ -73,7 +73,7 @@ function HarnessNotice({ title, description }: { title: string; description: str
         <span className="text-amber-800/80 dark:text-amber-100/80">{description}</span>
       </div>
       <Button asChild variant="outline" size="sm" className="h-7">
-        <Link to={FIX_PATH} aria-label="Fix this in the hub panel">
+        <Link to={FIX_PATH} aria-label="Fix this in the hub panel notifications">
           Fix
         </Link>
       </Button>
