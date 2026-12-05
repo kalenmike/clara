@@ -401,10 +401,88 @@ describe('adapter handler', () => {
     })
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual(inbox)
+    expect(await response.json()).toEqual({
+      id: 'inbox1',
+      threadID: 's1',
+      time: { created: 1 },
+      type: 'user',
+      payload: { text: 'hello' },
+      delivery: 'queue',
+    })
     expect(requests[0]?.method).toBe('POST')
     expect(requests[0]?.url.pathname).toBe('/api/session/s1/prompt')
     expect(JSON.parse(requests[0]?.body ?? '{}')).toEqual({ text: 'hello' })
+  })
+
+  it('maps queued synthetic, compaction, and inbox records to Clara thread IDs', async () => {
+    const synthetic = {
+      id: 'm2',
+      sessionID: 's1',
+      time: { created: 2 },
+      type: 'synthetic',
+      payload: { text: 'keep going' },
+      delivery: 'queue',
+    }
+    const compaction = {
+      id: 'm3',
+      sessionID: 's1',
+      time: { created: 3 },
+      type: 'compaction',
+      payload: {},
+      delivery: 'queue',
+    }
+    const user = {
+      id: 'm4',
+      sessionID: 's1',
+      time: { created: 4 },
+      type: 'user',
+      payload: { text: 'queued' },
+      delivery: 'steer',
+    }
+    const { fetch } = createFakeFetch((request) => {
+      switch (request.url.pathname) {
+        case '/api/session/s1/synthetic':
+          return jsonResponse({ data: synthetic })
+        case '/api/session/s1/compact':
+          return jsonResponse({ data: compaction })
+        case '/api/session/s1/inbox':
+          return jsonResponse({ data: [user] })
+        default:
+          return emptyResponse(404)
+      }
+    })
+    const app = createApp(fetch)
+
+    const syntheticResponse = await app.request('/harness/v1/threads/s1/synthetic', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: 'keep going' }),
+    })
+    const compactionResponse = await app.request('/harness/v1/threads/s1/compact', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({}),
+    })
+    const inboxResponse = await app.request('/harness/v1/threads/s1/inbox')
+
+    for (const [response, expected] of [
+      [syntheticResponse, synthetic],
+      [compactionResponse, compaction],
+    ] as const) {
+      expect(response.status).toBe(200)
+      const body = await response.json()
+      const { sessionID, ...record } = expected
+      void sessionID
+      expect(body).toMatchObject({ ...record, threadID: 's1' })
+      expect(body).not.toHaveProperty('sessionID')
+    }
+    expect(inboxResponse.status).toBe(200)
+    const inbox = await inboxResponse.json()
+    const { sessionID: _sessionID, ...inboxRecord } = user
+    void _sessionID
+    expect(inbox).toHaveLength(1)
+    expect(inbox[0]).toMatchObject({ ...inboxRecord, threadID: 's1' })
+    expect(inbox[0]).not.toHaveProperty('sessionID')
   })
 
   it('streams SDK events as SSE and cancels the upstream subscription', async () => {
