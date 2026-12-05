@@ -5,12 +5,13 @@ import type {
   ClaraSessionMessageAssistantTool,
 } from '@clara/sdk'
 import { describe, expect, it } from 'vitest'
-import type { AnsweredQuestion } from '../types.ts'
+import type { AnsweredQuestion, TranscriptLine } from '../types.ts'
 import { formatTranscript } from './format.ts'
 import {
   answeredQuestionSignature,
   completedQuestionSignatures,
   formatAnsweredQuestion,
+  formatQuestionTool,
   isQuestionTool,
 } from './questions.ts'
 
@@ -52,7 +53,11 @@ function format(tool: ClaraSessionMessageAssistantTool): string[] {
     historyRevision: 0,
     hasOlder: false,
   }
-  return formatTranscript(snapshot, { verbosity: 'focus' }).map((line) => line.text)
+  return withoutGaps(formatTranscript(snapshot, { verbosity: 'focus' })).map((line) => line.text)
+}
+
+function withoutGaps(lines: TranscriptLine[]): TranscriptLine[] {
+  return lines.filter((line) => line.text !== '' || line.tone !== 'dim')
 }
 
 describe('question transcript rows', () => {
@@ -126,28 +131,46 @@ function snapshot(messages: ChatSnapshot['messages']): ChatSnapshot {
 }
 
 describe('answered question transcript rows', () => {
-  it('renders the submitted answers', () => {
-    expect(formatAnsweredQuestion(answeredRecord()).map((line) => line.text)).toEqual([
+  it('renders the submitted answers with the user message background', () => {
+    const lines = formatAnsweredQuestion(answeredRecord())
+    expect(lines.map((line) => line.text)).toEqual([
       'question  Answered 1 question',
       'Q  Which approach should Clara take?',
       'A  Small change',
     ])
+    expect(lines.every((line) => line.block === true)).toBe(true)
+  })
+
+  it('uses the user background only once a question has settled', () => {
+    const pending = formatQuestionTool(questionTool({ status: 'running', input, metadata: {} }))
+    const completed = formatQuestionTool(
+      questionTool({
+        status: 'completed',
+        input,
+        content: [{ type: 'text', text: 'answered' }],
+        metadata: { answers: [['Small change']] },
+      })
+    )
+    expect(pending.every((line) => line.block !== true)).toBe(true)
+    expect(completed.every((line) => line.block === true)).toBe(true)
   })
 
   it('merges local answers with messages by time', () => {
-    const lines = formatTranscript(
-      snapshot([
-        { id: 'u1', type: 'user', text: 'before', time: { created: 1 } },
-        {
-          id: 'a1',
-          type: 'assistant',
-          agent: 'build',
-          model: { id: 'gpt-5', providerID: 'openai' },
-          content: [{ type: 'text', text: 'after' }],
-          time: { created: 4 },
-        },
-      ]),
-      { verbosity: 'focus', answeredQuestions: [answeredRecord(3)] }
+    const lines = withoutGaps(
+      formatTranscript(
+        snapshot([
+          { id: 'u1', type: 'user', text: 'before', time: { created: 1 } },
+          {
+            id: 'a1',
+            type: 'assistant',
+            agent: 'build',
+            model: { id: 'gpt-5', providerID: 'openai' },
+            content: [{ type: 'text', text: 'after' }],
+            time: { created: 4 },
+          },
+        ]),
+        { verbosity: 'focus', answeredQuestions: [answeredRecord(3)] }
+      )
     ).map((line) => line.text)
 
     expect(lines).toEqual([
