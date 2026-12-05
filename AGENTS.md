@@ -70,7 +70,8 @@ infra/docker                         Desktop build image and the OpenCode adapte
 ## Commands
 
 ```bash
-pnpm task                     # Grouped dashboard of task workflows and direct scripts
+pnpm task                     # Workflow index: worktrees, releases, artifacts, maintenance
+pnpm task scripts             # Show grouped direct pnpm scripts
 pnpm task session start <name> # Create a worktree under ../clara-worktrees
 pnpm task session list         # List task worktrees
 pnpm task session close <name> # Check, merge, and remove a task worktree
