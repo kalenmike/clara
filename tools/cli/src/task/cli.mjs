@@ -132,7 +132,7 @@ function cliReinstall(args) {
 const cliCommand = {
   name: 'cli',
   group: 'CLI',
-  summary: 'Build, install, and smoke-test the packaged `clara` command.',
+  summary: 'Install, smoke-test, or reinstall the packaged `clara` command.',
   notes,
   examples: ['pnpm task cli reinstall', 'pnpm task cli install --dry-run', 'pnpm task cli smoke'],
   commands: [
