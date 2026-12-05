@@ -8,27 +8,54 @@ afterEach(cleanup)
 const live: ConnectionView = { status: 'connected', stream: 'live', relay: false }
 
 describe('Header', () => {
-  it('renders the mark, name, version, and live state on a wide terminal', () => {
-    const { lastFrame } = render(<Header version="1.2.3" width={80} connection={live} />)
+  it('renders the mark, name, version, connection, thread state, and notice', () => {
+    const { lastFrame } = render(
+      <Header
+        version="1.2.3"
+        width={80}
+        connection={live}
+        threadStatus="review"
+        notice={{ tone: 'error', text: 'Connection failed' }}
+      />
+    )
     const frame = lastFrame() ?? ''
 
     expect(frame).toContain('Clara')
     expect(frame).toContain('1.2.3')
     expect(frame).toContain('live')
+    expect(frame).toContain('Brief Complete')
+    expect(frame).toContain('Connection failed')
     expect(frame).toMatch(/[▀▄█]/)
   })
 
-  it('drops the mark on a narrow terminal and keeps one row', () => {
+  it('uses the shared web wording for attention states', () => {
+    const question = render(
+      <Header version="1.2.3" width={80} connection={live} threadStatus="question" />
+    )
+    expect(question.lastFrame() ?? '').toContain('Needs Input')
+    question.unmount()
+
+    const plan = render(<Header version="1.2.3" width={80} connection={live} threadStatus="plan" />)
+    expect(plan.lastFrame() ?? '').toContain('Ready for Review')
+  })
+
+  it('drops the mark on a narrow terminal and uses two rows', () => {
     const { lastFrame } = render(
-      <Header version="1.2.3" width={30} connection={{ ...live, stream: 'offline' }} />
+      <Header
+        version="1.2.3"
+        width={30}
+        connection={{ ...live, stream: 'offline' }}
+        threadStatus="active"
+      />
     )
     const frame = lastFrame() ?? ''
 
     expect(frame).toContain('Clara')
     expect(frame).toContain('1.2.3')
     expect(frame).toContain('offline')
+    expect(frame).toContain('Running')
     expect(frame).not.toMatch(/[▀▄█]/)
-    expect(frame.trimEnd().split('\n')).toHaveLength(1)
+    expect(frame.trimEnd().split('\n')).toHaveLength(2)
   })
 
   it('uses the reduced mark between 40 and 60 columns', () => {
@@ -61,5 +88,29 @@ describe('Header', () => {
     )
 
     expect(lastFrame() ?? '').toContain('relay')
+  })
+
+  it('shows the scroll hint when there is no notice', () => {
+    const { lastFrame } = render(
+      <Header version="1.2.3" width={80} connection={live} scrollHint="↑ 12 lines · Esc" />
+    )
+
+    expect(lastFrame() ?? '').toContain('↑ 12 lines · Esc')
+  })
+
+  it('prefers the notice over the scroll hint', () => {
+    const { lastFrame } = render(
+      <Header
+        version="1.2.3"
+        width={80}
+        connection={live}
+        notice={{ tone: 'info', text: 'Paired' }}
+        scrollHint="↑ 12 lines · Esc"
+      />
+    )
+    const frame = lastFrame() ?? ''
+
+    expect(frame).toContain('Paired')
+    expect(frame).not.toContain('↑ 12 lines')
   })
 })
