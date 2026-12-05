@@ -33,6 +33,7 @@ import { hubCommand } from './task/hub.mjs'
 import { iconsCommand } from './task/icons.mjs'
 import { releaseCommand } from './task/release.mjs'
 import { STANDARD_SCRIPT_GROUPS, standardScriptSections } from './task/scripts.mjs'
+import { tuiCommand } from './task/tui.mjs'
 import {
   branchExists,
   commitCount,
@@ -421,6 +422,7 @@ const workflows = [
   releaseCommand,
   desktopCommand,
   cliCommand,
+  tuiCommand,
   hubCommand,
   iconsCommand,
 ].map((command) => ({ ...command, group: 'Workflows' }))

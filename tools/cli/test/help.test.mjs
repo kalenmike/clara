@@ -24,6 +24,10 @@ test('top-level help lists task groups', () => {
     result.stdout,
     / {2}cli\s+Install, smoke-test, or reinstall the packaged `clara` command\./
   )
+  assert.match(
+    result.stdout,
+    / {2}tui\s+Build, install, smoke-test, or reinstall the Clara terminal client\./
+  )
   assert.match(result.stdout, / {2}hub\s+Build the headless hub archive\./)
   assert.match(result.stdout, /Reference:\n {2}scripts\s+Show grouped direct pnpm scripts$/m)
   assert.doesNotMatch(result.stdout, /^Artifacts:|^Options:/m)
