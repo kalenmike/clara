@@ -10,8 +10,8 @@
 // bun-darwin-arm64, or bun-windows-x64. `--check` runs the dependency check
 // without compiling. `--skip-assets` embeds the existing panel and web builds
 // instead of rebuilding them; the Turborepo task restores those first. A
-// checkout build reports `<package version>-dev+<7-character commit>`; set
-// CLARA_VERSION for a release.
+// checkout build reports `<apps/cli package version>-dev+<7-character commit>`;
+// set CLARA_VERSION for a release.
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -213,9 +213,11 @@ function buildMetadata(buildId) {
   }
 }
 
+// The command channel owns its release version; the root manifest stays the
+// repository/tooling version.
 function readPackageVersion() {
   try {
-    const manifest = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'))
+    const manifest = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
     return typeof manifest.version === 'string' ? manifest.version : '0.0.0'
   } catch {
     return '0.0.0'

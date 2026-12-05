@@ -3,7 +3,11 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** `CLARA_VERSION` for a release, otherwise the checkout's version and commit. */
+/**
+ * `CLARA_VERSION` for a release, otherwise the checkout's version and commit.
+ * The terminal channel reads its version from apps/tui/package.json; the root
+ * manifest only versions the repository tooling.
+ */
 export function tuiVersion(): string {
   const configured = process.env.CLARA_VERSION?.trim()
   if (configured) return configured
@@ -23,7 +27,7 @@ export function headerVersion(version: string, width: number): string {
 
 function packageVersion(): string {
   try {
-    const manifest = JSON.parse(readFileSync(join(repositoryRoot(), 'package.json'), 'utf8')) as {
+    const manifest = JSON.parse(readFileSync(join(packageRoot(), 'package.json'), 'utf8')) as {
       version?: unknown
     }
     return typeof manifest.version === 'string' ? manifest.version : '0.0.0'
@@ -51,6 +55,10 @@ function commit(): string | undefined {
   return cachedCommit
 }
 
+function packageRoot(): string {
+  return join(dirname(fileURLToPath(import.meta.url)), '..')
+}
+
 function repositoryRoot(): string {
-  return join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  return join(packageRoot(), '..', '..')
 }

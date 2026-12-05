@@ -7,11 +7,13 @@ import { fileURLToPath } from 'node:url'
  * The packaged binary carries its build version at build time. A source
  * checkout identifies the commit it runs from, matching the builds under
  * `tools/build`, so `clara version` and the services report the same string.
+ * The command channel reads its version from apps/cli/package.json; the root
+ * manifest only versions the repository tooling.
  */
 export function version(): string {
   const configured = process.env.CLARA_VERSION?.trim()
   if (configured) return configured
-  return devVersion(repositoryVersion() ?? '0.0.0', repositoryCommit())
+  return devVersion(packageVersion() ?? '0.0.0', repositoryCommit())
 }
 
 export function devVersion(base: string, commit: string | undefined): string {
@@ -26,9 +28,9 @@ export function buildId(): string {
   return process.env.CLARA_BUILD_ID?.trim() || 'dev'
 }
 
-function repositoryVersion(): string | undefined {
+function packageVersion(): string | undefined {
   try {
-    const manifest = JSON.parse(readFileSync(join(repositoryRoot(), 'package.json'), 'utf8')) as {
+    const manifest = JSON.parse(readFileSync(join(packageRoot(), 'package.json'), 'utf8')) as {
       version?: unknown
     }
     return typeof manifest.version === 'string' ? manifest.version : undefined
@@ -57,6 +59,10 @@ function readCommit(): string | undefined {
   }
 }
 
+function packageRoot(): string {
+  return join(dirname(fileURLToPath(import.meta.url)), '..')
+}
+
 function repositoryRoot(): string {
-  return join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  return join(packageRoot(), '..', '..')
 }
