@@ -11,7 +11,6 @@ import {
   forwardTitleFromText,
 } from '@/features/sessions/forward'
 import type { ChatComposeState } from '@/features/sessions/use-start-session'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { queryKeys } from '@clara/sdk'
 import { saveDraft } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -35,7 +34,6 @@ export function useForwardMessage({ session, spaceID }: SessionTarget) {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const { lowerSingular } = useSessionWording()
   const { visibility } = useModelVisibility(session?.harnessID)
 
   return useMutation({
@@ -75,7 +73,7 @@ export function useForwardMessage({ session, spaceID }: SessionTarget) {
       navigate(`/s/${targetSpace}/s/${created.id}`, { state })
     },
     onError: () => {
-      toast.error(`Could not forward the message to a new ${lowerSingular}`)
+      toast.error(`Could not forward the message to a new thread`)
     },
   })
 }

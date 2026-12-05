@@ -24,7 +24,6 @@ import {
   type CommitWindow,
   type GitRange,
 } from '@/features/git/use-git'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { errorMessage } from '@/lib/errors'
 import { formatCount } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
@@ -61,7 +60,6 @@ export function GitPanel({
   const queryClient = useQueryClient()
   const infoQuery = useGitInfo(directory)
   const baseQuery = useGitBase(directory)
-  const { lowerSingular } = useSessionWording()
   const [range, setRange] = useState<GitRange>('working')
   const [view, setView] = useState<GitView>('changes')
   const [fallbackBase, setFallbackBase] = useState<string | undefined>()
@@ -132,7 +130,7 @@ export function GitPanel({
     return (
       <GitPanelMessage
         title="No directory"
-        description={`This ${lowerSingular} is not attached to a project directory.`}
+        description={`This thread is not attached to a project directory.`}
       />
     )
   }

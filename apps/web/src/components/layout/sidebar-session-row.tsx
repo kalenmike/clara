@@ -7,7 +7,6 @@ import { SidebarSessionContextMenu } from '@/components/layout/sidebar-session-c
 import { SessionStatusIcon } from '@/components/sessions/session-status-icon'
 import type { SessionBatchAction } from '@/features/sessions/session-menu'
 import type { SessionStatusKind } from '@/features/sessions/session-status'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { formatRelativeTime } from '@/lib/format'
 import { isDesktop } from '@/lib/runtime'
 import { cn } from '@clara/ui/lib/utils'
@@ -56,8 +55,6 @@ export function SidebarSessionRow({
   directoryLabel?: string
   supportsHover?: boolean
 }) {
-  const { lowerSingular } = useSessionWording()
-
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0) return
 
@@ -99,7 +96,7 @@ export function SidebarSessionRow({
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span className="min-w-0 flex-1 truncate text-sm font-medium md:text-xs">
-            {session.title || `Untitled ${lowerSingular}`}
+            {session.title || 'Untitled thread'}
           </span>
           <SessionStatusIcon
             status={status}

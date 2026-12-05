@@ -5,7 +5,6 @@ import type { ClaraSession } from '@clara/api-contract'
 import { isArchivedSession } from '@/features/sessions/session-archive'
 import { getSessionInfo } from '@/features/sessions/session-cache'
 import { isSnoozedSession } from '@/features/sessions/session-snooze'
-import { readSessionWording } from '@/features/sessions/wording'
 import type { AttentionKind } from '@/features/notifications/attention'
 import {
   readNotificationPermission,
@@ -201,7 +200,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 }
 
 function attentionBody(kind: AttentionKind, title: string | undefined, detail?: string): string {
-  const name = title?.trim() || `Untitled ${readSessionWording().lowerSingular}`
+  const name = title?.trim() || 'Untitled thread'
   const suffix = detail?.trim() ? `: ${clip(detail)}` : '.'
 
   switch (kind) {

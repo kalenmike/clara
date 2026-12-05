@@ -13,7 +13,6 @@ import { useAgents } from '@/features/catalog/use-catalog'
 import { primaryAgents } from '@/features/agents/default-agent'
 import { stageAgent, type StagedVariant } from '@/features/chat/composer-staging'
 import { useComposerAutoHide } from '@/features/settings/use-composer-auto-hide'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { useComposerHeight } from '@/hooks/use-composer-height'
 import { useElementHeight } from '@/hooks/use-element-height'
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
@@ -123,14 +122,13 @@ function ConnectedComposer({
     section.addEventListener('pointerenter', reveal)
     return () => section.removeEventListener('pointerenter', reveal)
   }, [autoHideEnabled])
-  const { lowerSingular } = useSessionWording()
   const { session, directory, busy, ready, empty, menuMode, planReady, disabled } =
     useComposerTarget(sessionID)
   const targetHarnessID = session?.harnessID ?? harnessID
   const agentsQuery = useAgents(targetHarnessID)
   const agents = useMemo(() => primaryAgents(agentsQuery.data), [agentsQuery.data])
   const staged = stagedFor(sessionID)
-  const title = composerSessionTitle(session?.title, lowerSingular)
+  const title = composerSessionTitle(session?.title)
   const initialDraft: ComposerDraft = draftFor(sessionID) ?? {
     text: readDraft(sessionID),
     files: [],

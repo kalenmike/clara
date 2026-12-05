@@ -9,7 +9,6 @@ import {
   CardTitle,
 } from '@clara/ui/components/card'
 import type { SpaceStats } from '@/features/spaces/space-stats'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { formatCount, formatDateTime } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -22,12 +21,11 @@ export function SpaceMetaCard({
   stats: SpaceStats | undefined
   statsPending: boolean
 }) {
-  const { lowerPlural } = useSessionWording()
   const sessions = stats
-    ? `${formatCount(stats.total)}${stats.truncated ? '+' : ''} ${lowerPlural}`
+    ? `${formatCount(stats.total)}${stats.truncated ? '+' : ''} threads`
     : statsPending
       ? 'Loading…'
-      : `— ${lowerPlural}`
+      : '— threads'
 
   return (
     <Card>

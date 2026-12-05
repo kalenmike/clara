@@ -119,57 +119,47 @@ describe('invalidateSessionAction', () => {
 })
 
 describe('describeSessionActionOutcome', () => {
-  const wording = { lowerSingular: 'brief', lowerPlural: 'briefs' }
-
   it('uses the action verb for success copy', () => {
     const result = { completed: ['a', 'b'], failed: [] }
 
-    expect(describeSessionActionOutcome('snooze', result, wording)).toEqual({
+    expect(describeSessionActionOutcome('snooze', result)).toEqual({
       tone: 'success',
-      title: 'Snoozed 2 briefs',
+      title: 'Snoozed 2 threads',
     })
-    expect(describeSessionActionOutcome('archive', result, wording)).toEqual({
+    expect(describeSessionActionOutcome('archive', result)).toEqual({
       tone: 'success',
-      title: 'Archived 2 briefs',
+      title: 'Archived 2 threads',
     })
-    expect(describeSessionActionOutcome('delete', result, wording)).toEqual({
+    expect(describeSessionActionOutcome('delete', result)).toEqual({
       tone: 'success',
-      title: 'Deleted 2 briefs',
+      title: 'Deleted 2 threads',
     })
   })
 
   it('describes a partial failure with the action verb', () => {
-    const copy = describeSessionActionOutcome(
-      'archive',
-      {
-        completed: ['a'],
-        failed: [{ session: session('b', 'Beta'), error: new Error('failed') }],
-      },
-      wording
-    )
+    const copy = describeSessionActionOutcome('archive', {
+      completed: ['a'],
+      failed: [{ session: session('b', 'Beta'), error: new Error('failed') }],
+    })
 
     expect(copy).toEqual({
       tone: 'error',
-      title: 'Archived 1 brief and failed to archive 1 brief',
+      title: 'Archived 1 thread and failed to archive 1 thread',
       description: 'Beta',
     })
   })
 
   it('never claims success when every write fails', () => {
-    const copy = describeSessionActionOutcome(
-      'snooze',
-      {
-        completed: [],
-        failed: [
-          { session: session('a', 'Alpha'), error: new Error('failed') },
-          { session: session('b', 'Beta'), error: new Error('failed') },
-        ],
-      },
-      wording
-    )
+    const copy = describeSessionActionOutcome('snooze', {
+      completed: [],
+      failed: [
+        { session: session('a', 'Alpha'), error: new Error('failed') },
+        { session: session('b', 'Beta'), error: new Error('failed') },
+      ],
+    })
 
     expect(copy?.tone).toBe('error')
-    expect(copy?.title).toBe('Could not snooze 2 briefs')
+    expect(copy?.title).toBe('Could not snooze 2 threads')
     expect(copy?.title).not.toContain('Snoozed 0')
   })
 })

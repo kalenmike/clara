@@ -4,7 +4,6 @@ import type { ClaraSession } from '@clara/api-contract'
 import { toast } from 'sonner'
 import type { MessageFork } from '@/features/sessions/fork'
 import { isSnoozedSession, unsnoozeMetadata } from '@/features/sessions/session-snooze'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 
@@ -18,7 +17,6 @@ export function useForkSession({ session, spaceID }: SessionTarget) {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const { lowerSingular } = useSessionWording()
 
   return useMutation({
     mutationFn: async (input: MessageFork = {}) => {
@@ -51,7 +49,7 @@ export function useForkSession({ session, spaceID }: SessionTarget) {
       if (targetSpace) navigate(`/s/${targetSpace}/s/${forked.id}`)
     },
     onError: () => {
-      toast.error(`Could not fork the ${lowerSingular}`)
+      toast.error(`Could not fork the thread`)
     },
   })
 }

@@ -23,13 +23,6 @@ vi.mock('@/features/sessions/use-sessions', () => ({
   useReopenSession: () => ({ isPending: false, mutate: vi.fn() }),
 }))
 
-vi.mock('@/features/sessions/use-wording', () => ({
-  useSessionWording: () => ({
-    singular: 'Brief',
-    lowerSingular: 'brief',
-  }),
-}))
-
 const SESSION = {
   id: 'session-1',
   harnessID: 'harness-1',

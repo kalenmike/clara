@@ -18,8 +18,8 @@ describe('composer paths', () => {
 })
 
 describe('composer header', () => {
-  it('uses the session title, falling back to the configured noun', () => {
-    expect(composerSessionTitle('Fix the composer', 'brief')).toBe('Fix the composer')
-    expect(composerSessionTitle('  ', 'task')).toBe('Untitled task')
+  it('uses the session title, falling back to the thread noun', () => {
+    expect(composerSessionTitle('Fix the composer')).toBe('Fix the composer')
+    expect(composerSessionTitle('  ')).toBe('Untitled thread')
   })
 })

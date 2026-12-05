@@ -14,64 +14,46 @@ function session(options: { snoozed?: boolean; archived?: boolean } = {}): Clara
   } as ClaraSession
 }
 
-const wording = { lowerSingular: 'brief' }
-
 describe('sessionMenuEntries', () => {
-  it('offers snooze, archive, and delete on an active session', () => {
-    expect(sessionMenuEntries(session(), wording)).toEqual([
-      { action: 'snooze', label: 'Snooze brief' },
-      { action: 'archive', label: 'Archive brief' },
-      { action: 'delete', label: 'Delete brief', destructive: true },
+  it('offers snooze, archive, and delete on an active thread', () => {
+    expect(sessionMenuEntries(session())).toEqual([
+      { action: 'snooze', label: 'Snooze thread' },
+      { action: 'archive', label: 'Archive thread' },
+      { action: 'delete', label: 'Delete thread', destructive: true },
     ])
   })
 
   it('offers unsnooze instead of snooze', () => {
-    expect(sessionMenuEntries(session({ snoozed: true }), wording)).toEqual([
+    expect(sessionMenuEntries(session({ snoozed: true }))).toEqual([
       { action: 'unsnooze', label: 'Remove from Snoozed' },
-      { action: 'archive', label: 'Archive brief' },
-      { action: 'delete', label: 'Delete brief', destructive: true },
+      { action: 'archive', label: 'Archive thread' },
+      { action: 'delete', label: 'Delete thread', destructive: true },
     ])
   })
 
-  it('hides snooze and reopens an archived session', () => {
-    expect(sessionMenuEntries(session({ archived: true }), wording)).toEqual([
-      { action: 'reopen', label: 'Reopen brief' },
-      { action: 'delete', label: 'Delete brief', destructive: true },
+  it('hides snooze and reopens an archived thread', () => {
+    expect(sessionMenuEntries(session({ archived: true }))).toEqual([
+      { action: 'reopen', label: 'Reopen thread' },
+      { action: 'delete', label: 'Delete thread', destructive: true },
     ])
-  })
-
-  it('follows the configured session noun', () => {
-    expect(sessionMenuEntries(session(), { lowerSingular: 'task' })[0]).toEqual({
-      action: 'snooze',
-      label: 'Snooze task',
-    })
   })
 
   it('prepends mark as unread when the row can be marked', () => {
-    expect(sessionMenuEntries(session(), wording, { canMarkUnread: true })).toEqual([
+    expect(sessionMenuEntries(session(), { canMarkUnread: true })).toEqual([
       { action: 'mark-unread', label: 'Mark as unread' },
-      { action: 'snooze', label: 'Snooze brief' },
-      { action: 'archive', label: 'Archive brief' },
-      { action: 'delete', label: 'Delete brief', destructive: true },
+      { action: 'snooze', label: 'Snooze thread' },
+      { action: 'archive', label: 'Archive thread' },
+      { action: 'delete', label: 'Delete thread', destructive: true },
     ])
   })
 })
 
 describe('sessionBatchMenuEntries', () => {
-  const wording = { lowerSingular: 'brief', lowerPlural: 'briefs' }
-
   it('offers snooze, archive, and delete for a selection', () => {
-    expect(sessionBatchMenuEntries(3, wording)).toEqual([
-      { action: 'snooze', label: 'Snooze 3 briefs' },
-      { action: 'archive', label: 'Archive 3 briefs' },
-      { action: 'delete', label: 'Delete 3 briefs', destructive: true },
+    expect(sessionBatchMenuEntries(3)).toEqual([
+      { action: 'snooze', label: 'Snooze 3 threads' },
+      { action: 'archive', label: 'Archive 3 threads' },
+      { action: 'delete', label: 'Delete 3 threads', destructive: true },
     ])
-  })
-
-  it('follows the configured session noun', () => {
-    expect(sessionBatchMenuEntries(2, { lowerSingular: 'task', lowerPlural: 'tasks' })[0]).toEqual({
-      action: 'snooze',
-      label: 'Snooze 2 tasks',
-    })
   })
 })

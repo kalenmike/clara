@@ -6,7 +6,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
-import { useSessionWording } from '@/features/sessions/use-wording'
 
 export function MessageActions({
   disabled,
@@ -31,7 +30,6 @@ export function MessageActions({
   onEdit?: () => void
   onSelect?: () => void
 }) {
-  const { lowerSingular } = useSessionWording()
   const forwardDisabled = disabled || !canForward
 
   return (
@@ -95,11 +93,11 @@ export function MessageActions({
             size="icon"
             onClick={onForward}
             disabled={forwardDisabled}
-            title={`Forward this message to a new ${lowerSingular}`}
+            title="Forward this message to a new thread"
             className="size-8"
           >
             <Forward className="size-3.5" />
-            <span className="sr-only">Forward this message to a new {lowerSingular}</span>
+            <span className="sr-only">Forward this message to a new thread</span>
           </Button>
         </div>
       </div>
@@ -135,7 +133,7 @@ export function MessageActions({
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onSelect={onForward} disabled={forwardDisabled}>
-              <Forward className="size-3.5" /> Forward to new {lowerSingular}
+              <Forward className="size-3.5" /> Forward to new thread
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

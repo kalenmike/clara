@@ -21,9 +21,6 @@ vi.mock('@/features/sessions/use-sessions', () => ({
 vi.mock('@/features/chat/use-forms', () => ({
   useSessionForms: () => ({ data: state.forms }),
 }))
-vi.mock('@/features/sessions/use-wording', () => ({
-  useSessionWording: () => ({ lowerSingular: 'session' }),
-}))
 vi.mock('@/features/chat/composer-header-slot', () => ({
   ChatToolsSlot: () => null,
   MessageNavSlot: () => null,

@@ -1,40 +1,35 @@
 import { describe, expect, it } from 'vitest'
 import { sessionActionDialogCopy } from './session-action-copy'
 
-const wording = { lowerSingular: 'brief', lowerPlural: 'briefs' }
-
 describe('sessionActionDialogCopy', () => {
-  it('describes snoozing one session', () => {
-    expect(sessionActionDialogCopy('snooze', 1, wording)).toEqual({
-      title: 'Snooze this brief?',
-      description: 'This moves the brief to Snoozed until you reply or reopen it.',
-      confirmLabel: 'Snooze brief',
+  it('describes snoozing one thread', () => {
+    expect(sessionActionDialogCopy('snooze', 1)).toEqual({
+      title: 'Snooze this thread?',
+      description: 'This moves the thread to Snoozed until you reply or reopen it.',
+      confirmLabel: 'Snooze thread',
       pendingLabel: 'Snoozing…',
       destructive: false,
     })
   })
 
-  it('describes archiving several sessions with a custom noun', () => {
-    const copy = sessionActionDialogCopy('archive', 3, {
-      lowerSingular: 'task',
-      lowerPlural: 'tasks',
-    })
+  it('describes archiving several threads', () => {
+    const copy = sessionActionDialogCopy('archive', 3)
 
-    expect(copy.title).toBe('Archive 3 tasks?')
-    expect(copy.description).toContain('3 tasks')
-    expect(copy.confirmLabel).toBe('Archive 3 tasks')
+    expect(copy.title).toBe('Archive 3 threads?')
+    expect(copy.description).toContain('3 threads')
+    expect(copy.confirmLabel).toBe('Archive 3 threads')
     expect(copy.destructive).toBe(false)
   })
 
   it('keeps delete destructive and singular-aware', () => {
-    const single = sessionActionDialogCopy('delete', 1, wording)
-    const many = sessionActionDialogCopy('delete', 2, wording)
+    const single = sessionActionDialogCopy('delete', 1)
+    const many = sessionActionDialogCopy('delete', 2)
 
-    expect(single.title).toBe('Delete this brief?')
-    expect(single.confirmLabel).toBe('Delete brief')
+    expect(single.title).toBe('Delete this thread?')
+    expect(single.confirmLabel).toBe('Delete thread')
     expect(single.pendingLabel).toBe('Deleting…')
     expect(single.destructive).toBe(true)
-    expect(many.title).toBe('Delete 2 briefs?')
-    expect(many.confirmLabel).toBe('Delete 2 briefs')
+    expect(many.title).toBe('Delete 2 threads?')
+    expect(many.confirmLabel).toBe('Delete 2 threads')
   })
 })

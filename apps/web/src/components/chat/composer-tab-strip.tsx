@@ -22,7 +22,6 @@ import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
 import { isSessionUnread } from '@/features/sessions/session-unread'
 import { ChatToolsSlot, MessageNavSlot } from '@/features/chat/composer-header-slot'
 import { useSessionForms } from '@/features/chat/use-forms'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { useSession } from '@/features/sessions/use-sessions'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@clara/ui/lib/utils'
@@ -166,7 +165,6 @@ export function ComposerTabStrip({
 }
 
 function useComposerTabMeta(tab: ComposerTab) {
-  const { lowerSingular } = useSessionWording()
   const session = useSession(tab.sessionID).data
   const status = useComposerTabStatus(session)
   const unread = session ? isSessionUnread(session) : false
@@ -176,7 +174,7 @@ function useComposerTabMeta(tab: ComposerTab) {
   // own status mark, so it adds no number.
   const requestCount = forms.length
   const requestKind: AttentionKind | null = forms.length > 0 ? 'question' : null
-  const title = composerSessionTitle(session?.title, lowerSingular)
+  const title = composerSessionTitle(session?.title)
   return { title, status, unread, requestCount, requestKind }
 }
 

@@ -13,7 +13,6 @@ import { useLocation, useMatches, useNavigate } from 'react-router'
 import { resolveActiveSpace } from '@/features/spaces/active-space'
 import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
 import { useInboxSessions } from '@/features/sessions/use-inbox-sessions'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { spaceHomePath } from '@/lib/routes'
 import { readInboxMonitor, readLastSpace, saveInboxMonitor } from '@/lib/storage'
 
@@ -41,7 +40,6 @@ export function InboxMonitorProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const location = useLocation()
   const matches = useMatches()
-  const { lowerSingular } = useSessionWording()
   const spacesQuery = useSpaces()
   const archivedSpacesQuery = useArchivedSpaces()
   const spaces = useMemo(
@@ -156,7 +154,7 @@ export function InboxMonitorProvider({ children }: { children: ReactNode }) {
     [active, goTo, inbox]
   )
 
-  const topTitle = top ? top.title || `Untitled ${lowerSingular}` : undefined
+  const topTitle = top ? top.title || 'Untitled thread' : undefined
 
   const value = useMemo(
     () => ({
