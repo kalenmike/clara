@@ -28,7 +28,7 @@ To build an archive with an install helper for a Linux systemd user unit, macOS
 LaunchAgent, or Windows sign-in task, run:
 
 ```bash
-pnpm hub:headless
+pnpm task hub headless
 ```
 
 The archive is written under `dist/headless`. Build each platform on its own

@@ -37,14 +37,14 @@ clara-adapter-pi-v0.1.0-dev+abc1234-linux-x64.tar.gz
 
 ## Dispatch a release from the latest commit
 
-`pnpm adapters:release` dispatches the workflow for the latest commit on `main`
+`pnpm task release adapters` dispatches the workflow for the latest commit on `main`
 (or `--ref`), waits for it, and verifies the release:
 
 ```bash
-pnpm adapters:release                 # dispatch, wait, and verify
-pnpm adapters:release --dry-run       # build without publishing a release
-pnpm adapters:release --kinds opencode
-pnpm adapters:release --registry      # retry the registry rebuild explicitly
+pnpm task release adapters                 # dispatch, wait, and verify
+pnpm task release adapters --dry-run       # build without publishing a release
+pnpm task release adapters --kinds opencode
+pnpm task release adapters --registry      # retry the registry rebuild explicitly
 ```
 
 The workflow uses its standard version `<package version>-dev+<short commit>`
@@ -57,10 +57,10 @@ Local builds default to the host target and write archives to `dist/adapters`;
 they do not update the canonical registry.
 
 ```bash
-pnpm adapters:build
-pnpm adapters:build --print-targets
-pnpm adapters:build --kind opencode --targets linux-x64,darwin-arm64
-pnpm adapters:build --all-targets   # deliberate full local build
+pnpm build:adapters
+pnpm build:adapters --print-targets
+pnpm build:adapters --kind opencode --targets linux-x64,darwin-arm64
+pnpm build:adapters --all-targets   # deliberate full local build
 ```
 
 Outputs:
@@ -70,12 +70,12 @@ Outputs:
 Publish these archives to a local `dev` registry source with the registry site:
 
 ```bash
-pnpm registry:dev                   # builds and serves http://127.0.0.1:8799/v1
+pnpm dev:registry                   # builds and serves http://127.0.0.1:8799/v1
 clara registry add dev http://127.0.0.1:8799/v1 --trusted
 clara adapter install opencode --registry dev
 ```
 
-`registry:dev` copies the archives under its generated tree and points the
+`dev:registry` copies the archives under its generated tree and points the
 manifests at the loopback URL. Use `--build-only`, `--adapters <dir>`,
 `--themes <dir>`, `--out <dir>`, `--host`, and `--port` on the registry command
 to override paths. The dev source is partial and unsigned; it is never deployed.

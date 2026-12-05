@@ -142,7 +142,7 @@ clara uninstall [--purge]
   `hub.json` is the hub consumer control and `hub-manager.pid` tracks its detached manager.
 - A release reports its release version; a checkout build reports
   `<package version>-dev+<7-character commit>`. `--json` output is stable and never colored.
-- Build: `pnpm hub:binary` embeds the panel and compiles one executable; `pnpm hub:headless` adds a service definition and install helper under
+- Build: `pnpm hub:binary` embeds the panel and compiles one executable; `pnpm task hub headless` adds a service definition and install helper under
   `dist/headless`; `pnpm cli:build` builds the packaged command.
 - See [installation](install.md), [adapters](harness-adapters.md), [registry](registry.md),
   [architecture overview](../architecture/overview.md), and [panel access](panel/access.md).

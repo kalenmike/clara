@@ -116,8 +116,8 @@ paired hub's bridge; the app runs neither service.
 <summary>Build wiring and code locations</summary>
 
 - `apps/desktop` owns the shell, Tauri configuration, and committed icons. It
-  has no `build` script, so `pnpm build` stays a web/Node build. Build, Docker,
-  release, and install commands are in [../development.md](../development.md).
+  has no `build` script, so `pnpm build` stays a web/Node build. Build and
+  install workflows are `pnpm task desktop ...`; see [../development.md](../development.md).
   The release workflow runs one platform per host; artifacts include
   `clara-desktop` and the `clara-adapter-host` sidecar. The registry maps DMG,
   AppImage, and NSIS installers onto `desktop` interface artifacts;

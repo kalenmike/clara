@@ -237,17 +237,19 @@ the panel are two views of one file.
 ## Dev registry workflow
 
 ```bash
-pnpm adapters:build                       # write dist/adapters/<kind>/*.tar.gz
-pnpm registry:dev                         # build and serve http://127.0.0.1:8799/v1
+pnpm build:adapters                       # write dist/adapters/<kind>/*.tar.gz
+pnpm dev:registry                         # build and serve http://127.0.0.1:8799/v1
 clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
 clara registry list
 clara install clara/themes/aurora         # themes install through the hub panel too
 ```
 
-`registry:dev` accepts `--adapters <dir>`, `--themes <dir>`, `--out <dir>`,
+`dev:registry` accepts `--adapters <dir>`, `--themes <dir>`, `--out <dir>`,
 `--host`, `--port`, and `--build-only`. Because `dev` defaults to priority `1000`
 and the workflow marks it trusted, a package it publishes wins over `official`
 while you test. Remove it with `clara registry remove dev` when you are done.
+Build the signed official tree with `pnpm build:registry`, verify it with
+`pnpm check:registry`, and deploy it with `pnpm task deploy registry`.
 
 ## No legacy endpoints
 
