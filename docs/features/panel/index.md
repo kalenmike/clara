@@ -55,8 +55,8 @@ first-run, headless, and emergency surface.
    replaces the panel title bar, the app holds the token, disables tunnel-cutting
    controls, and polls every five seconds while visible. **Sign out** sits in the
    Overview header and **Refresh** in the status bar. A warning dot on **Panel**
-   marks a paired adapter that needs attention; every panel tab counts outdated
-   adapters and links to **Harness**, where **Warn when offline** lives.
+   marks a harness with an issue in the current Space; every panel tab counts
+   outdated adapters and links to **Harness**, where **Warn when offline** lives.
 
 ## Core business rules
 
