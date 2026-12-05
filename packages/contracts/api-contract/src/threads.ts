@@ -148,6 +148,37 @@ export const claraThreadRevertSchema = passthroughObject({
   files: z.array(claraFileDiffSchema).optional(),
 }).meta({ id: 'ClaraThreadRevert' })
 
+/** The Clara access mode a thread runs in. */
+export const claraThreadModeKindSchema = z
+  .enum(['plan', 'act', 'custom'])
+  .meta({ id: 'ClaraThreadModeKind' })
+
+/**
+ * A thread's effective mode. `label` is what the harness calls it: Plan, Act,
+ * Auto, Build, or a custom agent name. `planAvailable` is false when the
+ * harness cannot enforce a read-only planning mode for this thread.
+ */
+export const claraThreadModeSchema = passthroughObject({
+  kind: claraThreadModeKindSchema,
+  label: z.string(),
+  optionID: z.string().optional(),
+  planAvailable: z.boolean(),
+}).meta({ id: 'ClaraThreadMode' })
+
+/** One selectable mode in the harness-specific settings modal. */
+export const claraThreadModeOptionSchema = passthroughObject({
+  id: z.string(),
+  label: z.string(),
+  description: z.string().optional(),
+  kind: claraThreadModeKindSchema,
+}).meta({ id: 'ClaraThreadModeOption' })
+
+export const claraThreadModesSchema = passthroughObject({
+  current: claraThreadModeSchema,
+  groupLabel: z.string().optional(),
+  options: z.array(claraThreadModeOptionSchema),
+}).meta({ id: 'ClaraThreadModes' })
+
 export const claraThreadSchema = passthroughObject({
   id: z.string(),
   /** The paired harness that owns this thread. */
@@ -164,6 +195,7 @@ export const claraThreadSchema = passthroughObject({
     boundary: claraThreadForkBoundarySchema,
   }).optional(),
   agent: z.string().optional(),
+  mode: claraThreadModeSchema.optional(),
   model: claraModelRefSchema.optional(),
   cost: z.number(),
   tokens: claraTokenUsageSchema,
@@ -351,6 +383,10 @@ export type ClaraProject = z.infer<typeof claraProjectSchema>
 export type ClaraProjectLocation = z.infer<typeof claraProjectLocationSchema>
 export type ClaraHarnessProject = z.infer<typeof claraHarnessProjectSchema>
 export type ClaraThreadStatus = z.infer<typeof claraThreadStatusSchema>
+export type ClaraThreadModeKind = z.infer<typeof claraThreadModeKindSchema>
+export type ClaraThreadMode = z.infer<typeof claraThreadModeSchema>
+export type ClaraThreadModeOption = z.infer<typeof claraThreadModeOptionSchema>
+export type ClaraThreadModes = z.infer<typeof claraThreadModesSchema>
 export type ClaraThreadForkBoundary = z.infer<typeof claraThreadForkBoundarySchema>
 export type ClaraThreadRevert = z.infer<typeof claraThreadRevertSchema>
 export type ClaraThread = z.infer<typeof claraThreadSchema>

@@ -11,10 +11,13 @@ import type {
   ClaraThreadInboxInfo,
   ClaraThreadInboxSynthetic,
   ClaraThreadInboxUser,
+  ClaraThreadMode,
+  ClaraThreadModes,
   ClaraTokenUsage,
 } from '@clara/api-contract'
-import type { ClaudeConfig } from './config.ts'
+import type { ClaudeConfig, ClaudePermissionMode } from './config.ts'
 import { AdapterError } from './errors.ts'
+import { modeOptionsFor, permissionModeFor, threadModeFor } from './mode.ts'
 import type { EventBus } from './events.ts'
 import type { ClaudeProvider } from './provider.ts'
 import type {
@@ -59,6 +62,7 @@ type TurnInput = {
   files: string[]
   model?: string
   agent: string
+  permissionMode?: ClaudePermissionMode
   synthetic: boolean
   compact: boolean
   syntheticDescription?: string
@@ -81,6 +85,7 @@ type ActiveTurn = {
   model?: string
   provider: ClaudeProvider
   agent: string
+  permissionMode?: ClaudePermissionMode
   synthetic: boolean
   compact: boolean
   turn?: ClaudeTurn
@@ -163,6 +168,21 @@ export class ClaudeRuntime {
     return thread.model?.id ?? this.config.model ?? this.claude.defaultModel()
   }
 
+  private permissionModeFor(thread: { mode?: { optionID?: string } }): ClaudePermissionMode {
+    const id = thread.mode?.optionID
+    if (
+      id === 'default' ||
+      id === 'acceptEdits' ||
+      id === 'plan' ||
+      id === 'bypassPermissions' ||
+      id === 'dontAsk' ||
+      id === 'auto'
+    ) {
+      return id
+    }
+    return this.config.permissionMode ?? 'default'
+  }
+
   async prompt(threadId: string, input: PromptInput): Promise<ClaraThreadInboxUser> {
     const thread = await this.threads.get(threadId)
     const directory = thread.location.directory
@@ -185,6 +205,7 @@ export class ClaudeRuntime {
       files: fileUris(input.files),
       ...(model ? { model } : {}),
       agent: thread.agent ?? this.config.agent ?? 'claude',
+      permissionMode: this.permissionModeFor(thread),
       synthetic: false,
       compact: false,
     }
@@ -234,6 +255,7 @@ export class ClaudeRuntime {
       text: input.text,
       files: [],
       agent: thread.agent ?? this.config.agent ?? 'claude',
+      permissionMode: this.permissionModeFor(thread),
       synthetic: true,
       compact: false,
       ...(input.description ? { syntheticDescription: input.description } : {}),
@@ -267,6 +289,7 @@ export class ClaudeRuntime {
       files: [],
       ...(model ? { model } : {}),
       agent: thread.agent ?? this.config.agent ?? 'claude',
+      permissionMode: this.permissionModeFor(thread),
       synthetic: false,
       compact: true,
     }
@@ -323,6 +346,48 @@ export class ClaudeRuntime {
       threadID: threadId,
       agent,
       ...(thread.agent ? { previous: thread.agent } : {}),
+    })
+  }
+
+  async modes(threadId: string): Promise<ClaraThreadModes> {
+    const thread = await this.threads.get(threadId)
+    return {
+      current: thread.mode ?? threadModeFor(undefined, this.config),
+      groupLabel: 'Permission mode',
+      options: modeOptionsFor(this.config),
+    }
+  }
+
+  async setMode(
+    threadId: string,
+    input: { mode?: 'plan' | 'act'; optionID?: string }
+  ): Promise<ClaraThreadMode> {
+    const thread = await this.threads.get(threadId)
+    const directory = thread.location.directory
+    if (!directory) throw new AdapterError(400, 'invalid_request', 'The thread has no directory')
+    const permissionMode = permissionModeFor(input, this.config)
+    this.threads.setSelection(threadId, { directory, permissionMode })
+    const active = this.activeTurns.get(threadId)
+    if (active) {
+      await active.turn?.setPermissionMode(permissionMode)
+      active.permissionMode = permissionMode
+    }
+    const mode = threadModeFor(permissionMode, this.config)
+    this.emit('thread.mode.selected', { threadID: threadId, mode })
+    return mode
+  }
+
+  /** A mode reported by the harness wins over the last requested mode. */
+  private observedPermissionMode(active: ActiveTurn, mode: ClaudePermissionMode): void {
+    if (active.permissionMode === mode) return
+    active.permissionMode = mode
+    this.threads.setSelection(active.threadId, {
+      directory: active.directory,
+      permissionMode: mode,
+    })
+    this.emit('thread.mode.selected', {
+      threadID: active.threadId,
+      mode: threadModeFor(mode, this.config),
     })
   }
 
@@ -466,6 +531,7 @@ export class ClaudeRuntime {
       ...(input.model ? { model: input.model } : {}),
       provider: this.claude.provider(),
       agent: input.agent,
+      permissionMode: input.permissionMode,
       synthetic: input.synthetic,
       compact: input.compact,
       nextOrdinal: new Map(),
@@ -510,16 +576,21 @@ export class ClaudeRuntime {
         ...(input.files.length > 0 ? { files: input.files } : {}),
         ...(input.model ? { model: input.model } : {}),
         agent: input.agent,
+        ...(input.permissionMode ? { permissionMode: input.permissionMode } : {}),
         synthetic: input.synthetic,
         ...(item.type === 'user' ? { userMessageID: String(item.id) } : {}),
         signal: new AbortController().signal,
         onEvent: (event) => this.onEvent(active, event),
         onPermission: (request) => this.onPermission(active, request),
+        onPermissionMode: (mode) => this.observedPermissionMode(active, mode),
         onStderr: (chunk) => {
           if (process.env.CLARA_ADAPTER_DEBUG === '1') console.error(`[claude] ${chunk}`)
         },
       })
       active.turn = turn
+      if (active.permissionMode && active.permissionMode !== input.permissionMode) {
+        await turn.setPermissionMode(active.permissionMode)
+      }
       if (active.finished) turn.close()
       if (active.synthetic) {
         const timer = setTimeout(() => {

@@ -166,13 +166,13 @@ describe('thread signals', () => {
       last: 'assistant',
       awaitingInput: true,
       lastError: false,
-      planReply: false,
+      planReply: true,
     })
     expect(body.data[1]?.signals).toEqual({
       last: 'assistant',
       awaitingInput: false,
       lastError: false,
-      planReply: false,
+      planReply: true,
     })
     // Three harness reads per resolved thread, never one per unknown thread.
     expect(fake.calls.filter((call) => call.startsWith('harness-a:'))).toHaveLength(6)

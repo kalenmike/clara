@@ -64,6 +64,7 @@ export async function loadThreadAttention(
   if (!thread || isArchivedThread(thread) || isSnoozedThread(thread)) return null
 
   const signals = await loadThreadSignals(client, threadID)
-  const kind = resolveAttentionKind(signals, thread.agent, false)
+  const mode = thread.mode?.kind ?? (thread.agent === 'plan' ? 'plan' : 'act')
+  const kind = resolveAttentionKind(signals, mode, false)
   return kind ? { kind, thread } : null
 }

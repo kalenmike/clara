@@ -34,6 +34,7 @@ export class FakeClaudeGateway implements ClaudeGateway {
     },
     interrupt: async () => {},
     setModel: async () => {},
+    setPermissionMode: async () => {},
     close: () => {},
   }
 

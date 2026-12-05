@@ -15,6 +15,7 @@ export const PI_CAPABILITIES = {
     interrupt: true,
     compact: true,
     agent: false,
+    mode: false,
     model: true,
     context: true,
   },

@@ -48,13 +48,13 @@ export function resolveThreadMailbox(
  */
 export function resolveAttentionKind(
   signals: ThreadMailboxSignals | undefined,
-  threadAgent: string | undefined,
+  threadMode: string | undefined,
   awaitingInput: boolean
 ): AttentionKind | null {
   if (awaitingInput || signals?.awaitingInput) return 'question'
   if (!signals || signals.last !== 'assistant') return null
   if (signals.lastError) return 'error'
-  if (signals.planReply && threadAgent === 'plan') return 'plan'
+  if (signals.planReply && threadMode === 'plan') return 'plan'
   return 'review'
 }
 
@@ -63,11 +63,7 @@ export function assistantHasFailed(message: { error?: unknown; finish?: string }
   return Boolean(message.error) || message.finish === 'error'
 }
 
-/** A finished Plan reply that carries no error and stopped on its own terms. */
-export function isFinishedPlanReply(message: {
-  agent?: string
-  finish?: string
-  error?: unknown
-}): boolean {
-  return message.agent === 'plan' && message.finish === 'stop' && !message.error
+/** A finished reply that carries no error and stopped on its own terms. */
+export function isFinishedPlanReply(message: { finish?: string; error?: unknown }): boolean {
+  return message.finish === 'stop' && !message.error
 }

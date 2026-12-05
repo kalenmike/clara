@@ -33,6 +33,8 @@ import type {
   ClaraThreadMessageType,
   ClaraThreadMessagesResponse,
   ClaraThreadMetadata,
+  ClaraThreadMode,
+  ClaraThreadModes,
   ClaraThreadRetractResult,
   ClaraThreadSignalsResponse,
   ClaraThreadsResponse,
@@ -213,6 +215,8 @@ export type ClaraThreadCreateInput = {
   readonly parentID?: string | null
   readonly title?: string | null
   readonly agent?: string | null
+  readonly mode?: 'plan' | 'act' | null
+  readonly modeID?: string | null
   readonly model?: ClaraModelRef | null
   /** Hub-owned routing field; stripped before the request reaches the adapter. */
   readonly harnessID?: string
@@ -301,6 +305,12 @@ export type ClaraThreadCompactInput = {
 export type ClaraThreadSwitchAgentInput = {
   readonly threadID: string
   readonly agent: string
+}
+
+export type ClaraThreadSwitchModeInput = {
+  readonly threadID: string
+  readonly mode?: 'plan' | 'act'
+  readonly optionID?: string
 }
 
 export type ClaraThreadSwitchModelInput = {
@@ -502,6 +512,11 @@ export type ClaraClient = {
       options?: RequestOptions
     ) => Promise<ClaraThreadInboxCompaction>
     switchAgent: (input: ClaraThreadSwitchAgentInput, options?: RequestOptions) => Promise<void>
+    modes: (input: { threadID: string }, options?: RequestOptions) => Promise<ClaraThreadModes>
+    switchMode: (
+      input: ClaraThreadSwitchModeInput,
+      options?: RequestOptions
+    ) => Promise<ClaraThreadMode>
     switchModel: (input: ClaraThreadSwitchModelInput, options?: RequestOptions) => Promise<void>
     context: (
       input: { threadID: string },

@@ -75,7 +75,11 @@ export function groupThreads(
     const isRunning = Boolean(running?.[thread.id])
     const isAwaiting = awaitingInput.has(thread.id)
     const signalsForThread = signals.get(thread.id)
-    const kind = resolveAttentionKind(signalsForThread, thread.agent, isAwaiting)
+    const kind = resolveAttentionKind(
+      signalsForThread,
+      thread.mode?.kind ?? (thread.agent === 'plan' ? 'plan' : 'act'),
+      isAwaiting
+    )
 
     let group: ThreadGroup
     if (isSnoozedThread(thread)) {

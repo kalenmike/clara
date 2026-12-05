@@ -174,10 +174,12 @@ export function invalidateForEvent(
       return
 
     case 'thread.agent.selected':
+    case 'thread.mode.selected':
     case 'thread.model.selected':
       if (threadID) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
         void queryClient.invalidateQueries({ queryKey: ['threads'] })
+        void queryClient.invalidateQueries({ queryKey: ['thread-modes', threadID] })
       }
       return
 
