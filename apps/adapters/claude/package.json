@@ -1,7 +1,7 @@
 {
   "name": "@clara/adapter-claude",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Clara Claude Code harness adapter",
   "bin": {
