@@ -39,9 +39,7 @@ async function main(): Promise<void> {
 }
 
 async function runClient(options: CliOptions): Promise<void> {
-  const storage = options.store
-    ? createFileDeviceStore({ path: options.store })
-    : createFileDeviceStore()
+  const storage = createFileDeviceStore({ path: options.store, onWarning: writeError })
 
   if (!options.pair && !(await loadStoredDevice(storage))) {
     writeError('No paired device was found. Pair this terminal client first:')

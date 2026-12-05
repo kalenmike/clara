@@ -16,7 +16,14 @@ import {
   type PendingPermissions,
   type PermissionDecision,
 } from './permissions.ts'
-import { describeLiveEvent, isBusyEvent, isIdleEvent, write, writeError } from './render.ts'
+import {
+  describeLiveEvent,
+  isBusyEvent,
+  isIdleEvent,
+  sessionIDOf,
+  write,
+  writeError,
+} from './render.ts'
 
 type SessionRuntime = {
   clara: ClaraRuntime
@@ -56,6 +63,7 @@ export async function runSession(
       busy = false
     }
   )
+  void seedPendingPermissions(clara, harnessID, session.id, pending)
 
   const shutdown = async (code = 0): Promise<void> => {
     if (closing) process.exit(code)
@@ -94,6 +102,7 @@ export async function runSession(
   rl.on('SIGINT', onSignal)
 
   await promptLoop(runtime)
+  await runtime.shutdown()
 }
 
 async function promptLoop(runtime: SessionRuntime): Promise<void> {
@@ -185,6 +194,17 @@ function startStream(
   onBusy: () => void,
   onIdle: () => void
 ): HarnessStreamHandle {
+  const recover = async (): Promise<void> => {
+    write('[stream] reconnected; refreshing transcript')
+    chatStore.resetHistory(sessionID)
+    try {
+      await hydrate(clara, sessionID)
+    } catch (cause) {
+      writeError(`Could not refresh the transcript: ${errorMessage(cause)}`)
+    }
+    await seedPendingPermissions(clara, harnessID, sessionID, pending)
+  }
+
   return superviseHarnessStream({
     client: clara.client,
     harnessID,
@@ -195,13 +215,25 @@ function startStream(
     },
     onError: (message) => writeError(`[stream] ${message}`),
     onRecovered: () => {
-      write('[stream] reconnected; refreshing transcript')
-      chatStore.resetHistory(sessionID)
-      void hydrate(clara, sessionID).catch((cause: unknown) => {
-        writeError(`Could not refresh the transcript: ${errorMessage(cause)}`)
-      })
+      void recover()
     },
   })
+}
+
+async function seedPendingPermissions(
+  clara: ClaraRuntime,
+  harnessID: string,
+  sessionID: string,
+  pending: PendingPermissions
+): Promise<void> {
+  try {
+    const response = await clara.client.permission.request.list({ harnessID })
+    for (const request of response.data) {
+      if (request.sessionID === sessionID) pending.set(request.id, request)
+    }
+  } catch (cause) {
+    writeError(`Could not list pending permissions: ${errorMessage(cause)}`)
+  }
 }
 
 function handleEvent(
@@ -226,6 +258,7 @@ function handleEvent(
     return
   }
 
+  if (sessionIDOf(event) !== sessionID) return
   if (isBusyEvent(event)) onBusy()
   if (isIdleEvent(event)) onIdle()
   for (const line of describeLiveEvent(event, sessionID)) write(line)
