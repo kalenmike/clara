@@ -23,6 +23,9 @@ import type {
 /** The four Inbox states Clara already uses on the web client. */
 export type AttentionKind = 'question' | 'error' | 'plan' | 'review'
 
+/** The six marks a session can show, matching the web client. */
+export type SessionStatusKind = AttentionKind | 'active' | 'idle'
+
 /** Problems, approvals, replies, and work with no result yet. */
 export type ThreadGroup = 'inbox' | 'drafts' | 'outbox' | 'snoozed'
 
@@ -192,6 +195,9 @@ export type TuiSnapshot = {
   activeProject?: ClaraProject
   activeLocation?: ClaraProjectLocation
   activeThread?: ClaraSession
+  activeModel?: ClaraModelRef
+  activeAgent?: string
+  threadStatus?: SessionStatusKind
   chat: ChatSnapshot
   threads: ThreadRow[]
   catalog: Catalog

@@ -1,35 +1,23 @@
 import { Box, Text } from 'ink'
 import stringWidth from 'string-width'
-import type { ClaraProject, ClaraProjectLocation, ClaraSpace, StreamState } from '@clara/sdk'
+import type { ClaraProject, ClaraProjectLocation, ClaraSpace } from '@clara/sdk'
 
 export type ContextBarProps = {
   space?: ClaraSpace
   project?: ClaraProject
   location?: ClaraProjectLocation
-  agent?: string
-  model?: string
-  stream: StreamState
+  sessionTitle: string
   width: number
 }
 
 /**
- * One dim line naming where the next prompt goes: Space, Project, and the
- * harness location, followed by the agent and model when the session has them.
+ * The breadcrumb under the Space slots: the Space, Project, and open thread.
+ * Harness, model, agent, and provider live in the details line under the
+ * composer.
  */
-export function ContextBar({
-  space,
-  project,
-  location,
-  agent,
-  model,
-  stream,
-  width,
-}: ContextBarProps) {
-  const trail = [spaceLabel(space), projectLabel(project, location), harnessLabel(location)]
-  const extras = [agent, model].filter((value): value is string => Boolean(value?.trim()))
-  let line = trail.join(' › ')
-  if (extras.length > 0) line += ` · ${extras.map((value) => value.trim()).join(' · ')}`
-  if (stream !== 'live') line += ` · ${stream}`
+export function ContextBar({ space, project, location, sessionTitle, width }: ContextBarProps) {
+  const title = sessionTitle.trim() || 'New thread'
+  const line = [spaceLabel(space), projectLabel(project, location), title].join(' › ')
 
   return (
     <Box>
@@ -52,10 +40,6 @@ function projectLabel(
     baseName(project?.canonical ?? location?.canonical) ||
     'No project'
   )
-}
-
-function harnessLabel(location: ClaraProjectLocation | undefined): string {
-  return location?.harnessLabel?.trim() || location?.harnessKind?.trim() || 'No harness'
 }
 
 function baseName(path: string | undefined): string | undefined {
