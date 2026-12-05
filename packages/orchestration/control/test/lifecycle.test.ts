@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { pidPath } from '../src/config.ts'
 import {
+  clearPidFile,
   collectStatus,
   formatStatus,
   readPidState,
@@ -244,6 +245,24 @@ describe('engine lifecycle', () => {
     } finally {
       await service.close()
     }
+  })
+})
+
+describe('clearPidFile', () => {
+  it('keeps a pid file that names another process', () => {
+    writePid(process.pid)
+
+    clearPidFile(deadPid())
+
+    expect(existsSync(pidPath())).toBe(true)
+  })
+
+  it('removes the pid file that names the stopped process', () => {
+    writePid(process.pid)
+
+    clearPidFile(process.pid)
+
+    expect(existsSync(pidPath())).toBe(false)
   })
 })
 
