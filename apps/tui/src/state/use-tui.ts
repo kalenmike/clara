@@ -3,6 +3,7 @@ import {
   type ChatSnapshot,
   type ClaraConnectionSnapshot,
   type ClaraEvent,
+  type ClaraForm,
   type ClaraModelRef,
   type ClaraSession,
   type ClaraSpace,
@@ -17,6 +18,7 @@ import type {
   PickerItem,
   PickerKind,
   PickerState,
+  QuestionPrompt,
   TuiActions,
   TuiConfig,
   TuiController,
@@ -35,6 +37,7 @@ import { loadConfig, rememberPrompt, saveConfig } from './config.ts'
 import {
   findFiles,
   loadCatalog,
+  loadForms,
   loadMessages,
   loadPermissions,
   loadRunning,
@@ -42,6 +45,18 @@ import {
   loadSignals,
   loadWorkspace,
 } from './loader.ts'
+import {
+  backspaceQuestionAnswer as backspaceQuestionAnswerPrompt,
+  confirmQuestion as confirmQuestionPrompt,
+  createQuestionPrompt,
+  currentQuestionField,
+  isTextAnswerField,
+  moveQuestionField as moveQuestionFieldPrompt,
+  moveQuestionOption as moveQuestionOptionPrompt,
+  questionAnswerPayload,
+  toggleQuestionOption as toggleQuestionOptionPrompt,
+  typeQuestionAnswer as typeQuestionAnswerPrompt,
+} from './questions.ts'
 import { NoPairedDeviceError, TuiRuntime } from './runtime.ts'
 import {
   normalizeSpaceIDs,
@@ -121,6 +136,7 @@ export class TuiStore {
   #fileTimer: ReturnType<typeof setTimeout> | null = null
   #threadToken = 0
   #catalogToken = 0
+  #handledForms = new Set<string>()
   #started = false
   #newThreadMode = false
   #reloading = false
@@ -143,6 +159,13 @@ export class TuiStore {
       send: (text) => this.send(text),
       interrupt: () => this.interrupt(),
       replyPermission: (requestID, decision) => this.replyPermission(requestID, decision),
+      moveQuestionOption: (direction) => this.moveQuestionOption(direction),
+      toggleQuestionOption: () => this.toggleQuestionOption(),
+      moveQuestionField: (direction) => this.moveQuestionField(direction),
+      confirmQuestion: () => this.confirmQuestion(),
+      typeQuestionAnswer: (text) => this.typeQuestionAnswer(text),
+      backspaceQuestionAnswer: () => this.backspaceQuestionAnswer(),
+      skipQuestion: () => this.skipQuestion(),
       switchModel: (model) => this.switchModel(model),
       switchAgent: (agent) => this.switchAgent(agent),
       searchFiles: (query) => this.searchFiles(query),
@@ -296,16 +319,19 @@ export class TuiStore {
     if (failed > 0) this.#notice('error', 'Could not load every Space.')
 
     const sessions = uniqueSessions([...sessionsBySpace.values()].flat())
-    const [signals, running, permissions] = await Promise.all([
+    const threadID = this.#state.activeThreadID
+    const [signals, running, permissions, forms] = await Promise.all([
       loadSignals(client, sessions).catch((cause: unknown) => {
         this.#notice('error', `Could not load thread signals: ${errorMessage(cause)}`)
         return new Map<string, SessionMailboxSignals>()
       }),
       loadRunning(client),
       loadPermissions(client, spaces).catch(() => []),
+      threadID ? loadForms(client, threadID).catch(() => [] as ClaraForm[]) : Promise.resolve([]),
     ])
 
     this.#update({ sessionsBySpace, signals, running, pendingPermissions: permissions })
+    if (threadID && threadID === this.#state.activeThreadID) this.#syncForms(forms)
     if (permissions.length > 0 && !this.#state.permission) {
       this.#update({ permission: permissions[0] })
     }
@@ -357,10 +383,17 @@ export class TuiStore {
 
     this.#threadToken += 1
     const token = this.#threadToken
+    this.#handledForms.clear()
     this.#newThreadMode = false
     this.#chatUnsubscribe?.()
     this.#chatUnsubscribe = null
-    this.#update({ activeThreadID: session.id, config, chat: EMPTY_CHAT })
+    this.#update({
+      activeThreadID: session.id,
+      config,
+      chat: EMPTY_CHAT,
+      forms: [],
+      question: undefined,
+    })
     this.#setConfig(config)
     this.#onChat(session.id, token)
     this.#chatUnsubscribe = chatStore.subscribe(session.id, () => this.#onChat(session.id, token))
@@ -368,7 +401,10 @@ export class TuiStore {
     const runtime = this.#runtime
     if (!runtime) return
     try {
-      const page = await loadMessages(runtime.client, session.id)
+      const [page, forms] = await Promise.all([
+        loadMessages(runtime.client, session.id),
+        loadForms(runtime.client, session.id).catch(() => [] as ClaraForm[]),
+      ])
       if (token !== this.#threadToken) return
       chatStore.hydrate(session.id, page.data, page.cursor.previous ?? null)
       chatStore.seedStatus(
@@ -376,6 +412,7 @@ export class TuiStore {
         this.#state.running?.[session.id] ? { type: 'busy' } : { type: 'idle' }
       )
       this.#onChat(session.id, token)
+      this.#syncForms(forms)
       await this.#loadCatalog()
       if (isSessionUnread(session) && session.time.idle !== undefined) {
         await runtime.client.session
@@ -401,10 +438,14 @@ export class TuiStore {
     const token = this.#threadToken
     if (!id || !this.#runtime) return
     try {
-      const page = await loadMessages(this.#runtime.client, id)
+      const [page, forms] = await Promise.all([
+        loadMessages(this.#runtime.client, id),
+        loadForms(this.#runtime.client, id).catch(() => [] as ClaraForm[]),
+      ])
       if (token !== this.#threadToken) return
       chatStore.hydrate(id, page.data, page.cursor.previous ?? null)
       this.#onChat(id, token)
+      this.#syncForms(forms)
     } catch (cause) {
       this.#notice('error', `Could not refresh the transcript: ${errorMessage(cause)}`)
     }
@@ -466,7 +507,62 @@ export class TuiStore {
       this.#scheduleRefresh()
       return
     }
+    if (event.type === 'form.created') {
+      this.#onFormCreated(event.data.form)
+      this.#scheduleRefresh()
+      return
+    }
+    if (event.type === 'form.replied' || event.type === 'form.cancelled') {
+      this.#onFormSettled(event.data.id, event.data.sessionID)
+      this.#scheduleRefresh()
+      return
+    }
     if (REFRESH_EVENTS.has(event.type)) this.#scheduleRefresh()
+  }
+
+  #onFormCreated(form: ClaraForm): void {
+    if (form.sessionID !== this.#state.activeThreadID) return
+    if (this.#handledForms.has(form.id)) return
+    const exists = this.#state.forms.some((candidate) => candidate.id === form.id)
+    const forms = exists
+      ? this.#state.forms.map((candidate) => (candidate.id === form.id ? form : candidate))
+      : [...this.#state.forms, form]
+    const question = this.#state.question ?? createQuestionPrompt(form)
+    this.#update({ forms, question })
+  }
+
+  #onFormSettled(id: string, sessionID: string): void {
+    if (sessionID !== this.#state.activeThreadID) return
+    this.#removeForm(id)
+  }
+
+  /** Replace the pending form list without resetting the open prompt. */
+  #syncForms(next: readonly ClaraForm[]): void {
+    const forms = next.filter((form) => !this.#handledForms.has(form.id))
+    const current = this.#state.question
+    const preserved = current ? forms.find((form) => form.id === current.form.id) : undefined
+    const question = preserved ? current : forms[0] ? createQuestionPrompt(forms[0]) : undefined
+    this.#update({ forms, question })
+  }
+
+  #removeForm(id: string): void {
+    const forms = this.#state.forms.filter((form) => form.id !== id)
+    const question =
+      this.#state.question?.form.id === id
+        ? forms[0]
+          ? createQuestionPrompt(forms[0])
+          : undefined
+        : this.#state.question
+    this.#update({ forms, question })
+  }
+
+  /** Put a form back after a failed reply or skip, keeping the typed answers. */
+  #restoreForm(question: QuestionPrompt): void {
+    if (this.#state.question?.form.id === question.form.id) return
+    const forms = this.#state.forms.some((form) => form.id === question.form.id)
+      ? this.#state.forms
+      : [question.form, ...this.#state.forms]
+    this.#update({ forms, question })
   }
 
   #scheduleRefresh(delay = 350): void {
@@ -633,6 +729,7 @@ export class TuiStore {
 
   #clearThread(): void {
     this.#threadToken += 1
+    this.#handledForms.clear()
     this.#newThreadMode = true
     this.#chatUnsubscribe?.()
     this.#chatUnsubscribe = null
@@ -643,7 +740,13 @@ export class TuiStore {
       delete lastThreadBySpace[space.id]
       config.lastThreadBySpace = lastThreadBySpace
     }
-    this.#update({ activeThreadID: undefined, chat: EMPTY_CHAT, busy: false })
+    this.#update({
+      activeThreadID: undefined,
+      chat: EMPTY_CHAT,
+      busy: false,
+      forms: [],
+      question: undefined,
+    })
     this.#setConfig(config)
   }
 
@@ -751,6 +854,93 @@ export class TuiStore {
       this.#scheduleRefresh(200)
     } catch (cause) {
       this.#notice('error', `Could not answer the permission: ${errorMessage(cause)}`)
+    }
+  }
+
+  moveQuestionOption(direction: 1 | -1): void {
+    const prompt = this.#state.question
+    if (!prompt) return
+    this.#update({ question: moveQuestionOptionPrompt(prompt, direction) })
+  }
+
+  toggleQuestionOption(): void {
+    const prompt = this.#state.question
+    if (!prompt) return
+    const field = currentQuestionField(prompt)
+    const next = isTextAnswerField(field)
+      ? typeQuestionAnswerPrompt(prompt, ' ')
+      : toggleQuestionOptionPrompt(prompt)
+    this.#update({ question: next })
+  }
+
+  moveQuestionField(direction: 1 | -1): void {
+    const prompt = this.#state.question
+    if (!prompt) return
+    this.#update({ question: moveQuestionFieldPrompt(prompt, direction) })
+  }
+
+  typeQuestionAnswer(text: string): void {
+    const prompt = this.#state.question
+    if (!prompt) return
+    this.#update({ question: typeQuestionAnswerPrompt(prompt, text) })
+  }
+
+  backspaceQuestionAnswer(): void {
+    const prompt = this.#state.question
+    if (!prompt) return
+    this.#update({ question: backspaceQuestionAnswerPrompt(prompt) })
+  }
+
+  async confirmQuestion(): Promise<void> {
+    const prompt = this.#state.question
+    if (!prompt) return
+    const result = confirmQuestionPrompt(prompt)
+    if (!result.submit) {
+      this.#update({ question: result.prompt })
+      return
+    }
+
+    const runtime = this.#runtime
+    if (!runtime) return
+    const form = result.prompt.form
+    const answer = questionAnswerPayload(result.prompt)
+    this.#handledForms.add(form.id)
+    this.#removeForm(form.id)
+    try {
+      await runtime.client.session.form.reply({
+        sessionID: form.sessionID,
+        formID: form.id,
+        answer,
+      })
+      this.#notice('info', 'Answered the question.')
+      this.#scheduleRefresh(150)
+    } catch (cause) {
+      this.#handledForms.delete(form.id)
+      this.#restoreForm(result.prompt)
+      this.#notice('error', `Could not answer the question: ${errorMessage(cause)}`)
+      this.#scheduleRefresh(0)
+    }
+  }
+
+  async skipQuestion(): Promise<void> {
+    const prompt = this.#state.question
+    const runtime = this.#runtime
+    if (!prompt || !runtime) return
+    const form = prompt.form
+    this.#handledForms.add(form.id)
+    this.#removeForm(form.id)
+    try {
+      await runtime.client.session.form.cancel({
+        sessionID: form.sessionID,
+        formID: form.id,
+      })
+      this.#notice('info', 'Skipped the question.')
+      this.#scheduleRefresh(150)
+    } catch (cause) {
+      this.#handledForms.delete(form.id)
+      this.#restoreForm(prompt)
+      this.#notice('error', `Could not skip the question: ${errorMessage(cause)}`)
+      this.#scheduleRefresh(0)
     }
   }
 
@@ -975,6 +1165,7 @@ function initialState(config: TuiConfig): StoreState {
     catalog: EMPTY_CATALOG,
     chat: EMPTY_CHAT,
     pendingPermissions: [],
+    forms: [],
     notices: [],
     picker: null,
     helpOpen: false,

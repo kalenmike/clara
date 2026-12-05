@@ -30,7 +30,11 @@ every harness through the hub and a paired adapter.
    thread. `/projects` and `/harness` choose where new work starts.
 6. `/models` and `/agents` choose the catalog for the active thread or the next
    one. `/spaces` manages which five Spaces occupy the header slots.
-7. Type `/` for commands and `@` for files, agents, skills, and references. Use
+7. When the agent asks a question, the transcript keeps its text and options and
+   a focused panel above the composer shows one question at a time. `↑/↓`
+   chooses, `Enter` records and moves on, `Space` toggles multi-select and
+   boolean answers, `←/→` move between questions, and `Esc` skips the form.
+8. Type `/` for commands and `@` for files, agents, skills, and references. Use
    `Ctrl+O` to change how much reasoning and activity the transcript shows, and
    `Alt+H` for the shortcut and command overlay. `/spaces` remains the fallback
    when a terminal does not send Alt combinations.
@@ -58,23 +62,30 @@ every harness through the hub and a paired adapter.
    deltas only update the open transcript.
 5. **The transcript is client-rendered.** User blocks use an explicit background
    and text color. Assistant messages use the terminal foreground. Reasoning,
-   tools, shell rows, and system plumbing are dim; errors are red. Long content
-   is wrapped by display width, including wide characters, and scrolled inside a
-   fixed viewport.
-6. **The composer is one focus owner.** While a picker or approval is open it
-   owns the keyboard. Otherwise Enter sends, `Ctrl+J` inserts a newline, and
-   `Ctrl+C` interrupts a run, clears input, or quits on a second press. Palette
-   selection replaces the active `/` or `@` token. The transcript scrolls with
-   `PgUp`/`PgDn` (page), `Shift+Up`/`Shift+Down` (one line), `Ctrl+U`/`Ctrl+D`
-   (half page), `Ctrl+Home`/`Ctrl+End` (oldest/newest), and the mouse wheel
-   (three lines). `Esc` returns to the newest tail when no palette or picker is
-   open. A scrolled viewport keeps its place while new replies arrive; sending,
-   switching threads, or starting a new thread returns to the tail.
-7. **New threads are created on first send.** The current Project and harness
+   tools, shell rows, and system plumbing are dim; errors are red. A question
+   tool keeps its text and options visible at Focus and shows the recorded
+   answers after it settles. Long content is wrapped by display width, including
+   wide characters, and scrolled inside a fixed viewport.
+6. **The composer is one focus owner.** While a picker, approval, or question is
+   open it owns the keyboard. Otherwise Enter sends, `Ctrl+J` inserts a newline,
+   and `Ctrl+C` interrupts a run, clears input, or quits on a second press.
+   Palette selection replaces the active `/` or `@` token. The transcript scrolls
+   with `PgUp`/`PgDn` (page), `Shift+Up`/`Shift+Down` (one line),
+   `Ctrl+U`/`Ctrl+D` (half page), `Ctrl+Home`/`Ctrl+End` (oldest/newest), and the
+   mouse wheel (three lines). `Esc` returns to the newest tail when no palette,
+   picker, or question is open. A scrolled viewport keeps its place while new
+   replies arrive; sending, switching threads, or starting a new thread returns
+   to the tail.
+7. **Questions are answered one field at a time.** Pending forms load for the
+   open thread and the first one takes focus. The panel steps through visible
+   fields, keeps defaults and earlier answers, and windows long option lists.
+   `Enter` submits the last field through the forms API; `Esc` cancels it.
+   Approvals win, and a thread switch discards the open prompt.
+8. **New threads are created on first send.** The current Project and harness
    location, plus the last model and agent chosen for that harness, seed the
    session. Choosing a different Project or harness clears the selected thread
    and returns the composer to new-thread mode.
-8. **Preferences are device-local.** Five Space IDs, active Space, last Project,
+9. **Preferences are device-local.** Five Space IDs, active Space, last Project,
    location, thread, agent, and model per harness, and prompt history live in the
    TUI state file. No credential, pairing code, or device key is written there.
 
@@ -89,6 +100,8 @@ every harness through the hub and a paired adapter.
   it as offline and cannot be selected for a new thread.
 - **Permission pending** — the approval request takes focus; `1` allows once,
   `2` always allows, and `3` rejects. The request remains queued until answered.
+- **Question pending** — the form takes focus after any approval. Empty optional
+  fields are omitted, and a failed reply or skip restores the form and answers.
 - **Stream drop** — the status line shows reconnecting; a recovered stream
   rehydrates the open transcript and refreshes badges because no event replay is
   guaranteed.
@@ -102,11 +115,9 @@ every harness through the hub and a paired adapter.
 
 ## Out of scope
 
-- Message editing, retract, fork, forward, and undo
-- Attachments and image uploads
-- Structured harness question forms; `session.signals` still marks needs input
-- Archived threads, search, diff, Git, and terminal side panels
-- Custom themes; the TUI uses the Clara brand colors and terminal colors
+- Message editing, retract, fork, forward, undo, attachments, and image uploads
+- Conditional form `when` rules and custom answers for option fields
+- Archived threads, search, diff, Git, terminal side panels, and custom themes
 - Packaging the TUI inside the `clara` Bun binary
 
 ## Technical appendix
@@ -119,18 +130,21 @@ every harness through the hub and a paired adapter.
 - Streams: one `superviseHarnessStream` per `onlineHarnessIDs`; all events go to
   `chatStore`.
 - Reads: `space.list`, `harness.list`, `session.list`, `session.signals`,
-  `session.active`, `permission.request.list`, `message.list`.
+  `session.active`, `permission.request.list`, `message.list`, and
+  `session.form.list`.
 - Writes: `session.create`, `session.prompt`, `session.command`,
   `session.switchAgent`, `session.switchModel`, `session.interrupt`,
-  `session.view`, and `permission.reply`.
+  `session.view`, `permission.reply`, `session.form.reply`, and
+  `session.form.cancel`.
+- Questions: `src/state/questions.ts`, `src/components/QuestionPrompt.tsx`, and
+  `src/transcript/questions.ts`.
 - Catalogs: `model.list`, `provider.list`, `agent.list`, `command.list`,
   `skill.list`, `reference.list`, and `file.find`.
 - Config: `CLARA_TUI_CONFIG`, else `$XDG_STATE_HOME/clara/tui.json`, else
   `~/.local/state/clara/tui.json`; Windows uses `%LOCALAPPDATA%`.
 - Terminal input: Ink's Kitty keyboard protocol runs in auto mode; SGR mouse
   reporting is enabled by default and `CLARA_TUI_MOUSE=0` disables it.
-- Offline: `pnpm tui -- --self-check`.
-- Boundaries: the app imports the SDK, Ink, React, string-width, and Node
-  built-ins only. `pnpm check:boundaries` enforces that rule.
+- Offline: `pnpm tui -- --self-check`. Boundaries: the app imports only the SDK,
+  Ink, React, string-width, and Node built-ins; `pnpm check:boundaries` enforces it.
 
 </details>
