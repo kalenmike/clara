@@ -71,6 +71,11 @@ export const claraHarnessConnectionSchema = z.object({
    * "not known to be outdated".
    */
   outdated: z.boolean().optional(),
+  /**
+   * Whether an offline adapter should raise a warning. Optional so a newer web
+   * client can still talk to an older hub; absence means "warn when offline".
+   */
+  notifyWhenOffline: z.boolean().optional(),
 })
 
 export const claraHarnessConnectionListSchema = z.array(claraHarnessConnectionSchema)

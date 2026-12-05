@@ -403,8 +403,16 @@ its metadata permanently.
 - **The adapter is offline** — **Paired harnesses** says **Paired · Offline**.
   A hub restart clears Online for that moment only; a running adapter retries
   and registers again by itself. If it stays offline, start the adapter service
-  and use **Test** in the panel. Clara stays connected and shows a harness
-  banner with **Retry**. Sessions on your other harnesses keep working.
+  and use **Test** in the panel. Clara shows a short harness banner with **Fix**,
+  which opens the panel; the **Panel** icon also carries a warning dot. Sessions
+  on your other harnesses keep working. An adapter you start only when needed
+  can turn off **Warn when offline** and then reads **Expected offline** without
+  raising those warnings.
+- **The adapter is outdated** — the panel shows **Outdated** and the web banner
+  says **Adapter outdated** with **Fix** only while the open Space uses that
+  harness. The panel keeps a count banner on every tab. Follow the row's
+  `clara adapter upgrade <kind>` command, or use **Update** when a newer release
+  is published.
 - **The panel says Online but requests time out** — run
   `clara adapter status claude` (or `opencode`). The **hub** and
   **link** lines show whether the adapter has an authenticated session with the

@@ -9,7 +9,7 @@
 import type { HarnessHost, HarnessInstallMethod, HostResourceMetrics } from './host.ts'
 import type { PanelInstallManifest, PanelInstallRegistry } from './registry.ts'
 
-export const PANEL_API_VERSION = 16
+export const PANEL_API_VERSION = 17
 
 export type PanelValueSource =
   'env' | 'file' | 'database' | 'default' | 'generated' | 'runtime' | 'none'
@@ -145,6 +145,11 @@ export type PanelHarness = {
   requiredProtocolVersion: number
   /** The adapter reports an older protocol and should be upgraded. */
   outdated: boolean
+  /**
+   * Whether an offline adapter should raise a warning. Defaults to true when an
+   * older hub omits the field.
+   */
+  notifyWhenOffline?: boolean
   harnessVersion?: string
   capabilities?: Record<string, unknown>
   /** Live host sample; absent while the adapter is offline or does not report it. */

@@ -54,7 +54,9 @@ first-run, headless, and emergency surface.
 8. In Clara, open **Hub** for the same views at `/hub`; Clara's app header
    replaces the panel title bar, the app holds the token, disables tunnel-cutting
    controls, and polls every five seconds while visible. **Sign out** sits in the
-   Overview header and **Refresh** in the status bar.
+   Overview header and **Refresh** in the status bar. A warning dot on **Panel**
+   marks a paired adapter that needs attention; every panel tab counts outdated
+   adapters and links to **Harness**, where **Warn when offline** lives.
 
 ## Core business rules
 
@@ -81,13 +83,11 @@ first-run, headless, and emergency surface.
    the VAPID contact in `vapid.json`, and the relay token in encrypted
    `relay-credentials.json`; registry sources live in `~/.config/clara/config.json`
    with the CLI. Appearance and peek are browser-local. A panel failure never stops the hub.
-5. **Guided setup is derived, and hosts differ.** Completion comes from the
-   snapshot: a local path, or an online relay with an HTTPS Web URL; one paired
-   harness; and one non-revoked device. Path, dismissal, completion, and
-   guide-seen timestamps live in `localStorage`. The served page allows every
-   control and keeps its title bar. `/hub` hides the title bar and **Go offline**
-   (showing **Sign out** in its place) and blocks its carrying transport switch
-   and relay target edits; the bridge adds no port and is not a proxy.
+5. **Guided setup is derived, and hosts differ.** Completion comes from a local
+   path or online relay, one paired harness, and one non-revoked device; path,
+   dismissal, completion, and guide-seen live in `localStorage`. `/hub` hides the
+   title bar and **Go offline** (showing **Sign out**) and blocks its carrying
+   transport switch and relay target edits; the bridge adds no port or proxy.
 
 ## Read when
 

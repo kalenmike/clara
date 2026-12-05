@@ -62,6 +62,10 @@ function Panel({
   const clock = now ?? updatedAt ?? 0
   const [tab, setTab] = usePanelTab()
   const badges = useMemo(() => (data ? buildBadges(data) : {}), [data])
+  const outdatedCount = useMemo(
+    () => data?.harnesses.filter((harness) => harness.outdated && !harness.forgottenAt).length ?? 0,
+    [data]
+  )
   const onboarding = useOnboarding(data)
 
   useEffect(() => {
@@ -96,6 +100,26 @@ function Panel({
                 Overview
               </Button>{' '}
               to go online.
+            </span>
+          </div>
+        ) : null}
+
+        {outdatedCount > 0 ? (
+          <div className="panel-banner warn" role="status">
+            <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              <strong>{outdatedCount === 1 ? 'Adapter outdated.' : 'Adapters outdated.'}</strong>{' '}
+              {outdatedCount === 1
+                ? '1 paired adapter is behind the current harness protocol.'
+                : `${outdatedCount} paired adapters are behind the current harness protocol.`}{' '}
+              <Button
+                type="button"
+                variant="link"
+                className="inline h-auto p-0 text-xs"
+                onClick={() => setTab('harness')}
+              >
+                Review harnesses
+              </Button>
             </span>
           </div>
         ) : null}
