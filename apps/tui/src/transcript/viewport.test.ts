@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { windowLines, windowRange } from './viewport.ts'
+import { anchorScrollOffset, clampOffset, windowLines, windowRange } from './viewport.ts'
 
 const lines = ['one', 'two', 'three', 'four']
 
@@ -64,5 +64,28 @@ describe('windowRange', () => {
 
   it('handles a fractional window size', () => {
     expect(windowRange(5, 2.9, 0)).toEqual({ start: 3, end: 5, maxOffset: 3 })
+  })
+})
+
+describe('clampOffset', () => {
+  it('keeps offsets inside the available range', () => {
+    expect(clampOffset(-2, 5)).toBe(0)
+    expect(clampOffset(9, 5)).toBe(5)
+    expect(clampOffset(Number.NaN, 5)).toBe(0)
+  })
+})
+
+describe('anchorScrollOffset', () => {
+  it('keeps following the tail at offset zero', () => {
+    expect(anchorScrollOffset(0, 10, 15, 10)).toBe(0)
+  })
+
+  it('adds new lines to a scrolled offset', () => {
+    expect(anchorScrollOffset(3, 10, 14, 10)).toBe(7)
+  })
+
+  it('clamps when the transcript shrinks or grows past the start', () => {
+    expect(anchorScrollOffset(8, 10, 12, 6)).toBe(6)
+    expect(anchorScrollOffset(9, 10, 10, 4)).toBe(4)
   })
 })

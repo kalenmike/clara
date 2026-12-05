@@ -1,4 +1,5 @@
 import stringWidth from 'string-width'
+import type { TranscriptLine } from '../types.ts'
 
 /** Visual width of plain text. Ink renders these strings directly, so there is no ANSI to strip. */
 export function displayWidth(text: string): number {
@@ -42,6 +43,25 @@ export function wrapLine(text: string, width: number): string[] {
 /** Wrap a list of logical lines, preserving their order. */
 export function wrapLines(lines: readonly string[], width: number): string[] {
   return lines.flatMap((line) => wrapLine(line, width))
+}
+
+/**
+ * Wrap formatted transcript rows while keeping their tone and block styling.
+ * The App uses this to know the real scroll range; the component uses the same
+ * result for painting.
+ */
+export function wrapTranscriptLines(
+  lines: readonly TranscriptLine[],
+  width: number
+): TranscriptLine[] {
+  const columns = Math.max(1, Math.trunc(width))
+  const wrapped: TranscriptLine[] = []
+  for (const line of lines) {
+    for (const segment of wrapLine(line.text, columns)) {
+      wrapped.push({ ...line, text: segment })
+    }
+  }
+  return wrapped
 }
 
 function wrapOne(line: string, width: number): string[] {
