@@ -41,7 +41,8 @@ export type RuntimeLock =
 export function runtimeFile(env?: NodeJS.ProcessEnv): string
 export function readRuntimeState(file?: string): RuntimeState | undefined
 export function writeRuntimeState(state: RuntimeState, file?: string): string
-export function stopRuntimeState(file?: string): void
+export function stopRuntimeState(file?: string, pid?: number): void
+export function clearDeadRuntimeState(file?: string): void
 export function isProcessAlive(pid: number): boolean
 export function isRuntimeLive(state: RuntimeState | undefined): boolean
 export function acquireRuntimeLock(file?: string): RuntimeLock

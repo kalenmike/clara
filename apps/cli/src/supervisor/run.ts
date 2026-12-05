@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { appendFileSync, closeSync, mkdirSync, openSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { clearDeadRuntimeState } from '@clara/runtime-state'
 import { serviceLogPath, type ClaraPaths } from '../paths.ts'
 import type { Ports, ServiceName } from '../ports.ts'
 import { selfCommand } from '../self.ts'
@@ -277,6 +278,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
       rmSync(options.paths.supervisorPidFile, { force: true })
       rmSync(options.paths.stateFile, { force: true })
       clearDeadEnginePidFile()
+      clearDeadRuntimeState()
       process.exit(1)
     }, SHUTDOWN_DEADLINE_MS)
 
@@ -309,6 +311,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     }
 
     clearDeadEnginePidFile()
+    clearDeadRuntimeState()
     clearTimeout(watchdog)
     clearStopRequest(options.paths.stopRequestFile)
     clearControlRequest(options.paths.controlRequestFile)
@@ -361,6 +364,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
       clearDeadEnginePidFile()
       await reconcileHubRunner()
     }
+    if (name === 'hub') clearDeadRuntimeState()
     log(`stopped ${name}`)
     return { name, state: 'stopped', already: false }
   }
