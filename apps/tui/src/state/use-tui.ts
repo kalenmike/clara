@@ -71,7 +71,13 @@ import {
   startable,
 } from './selection.ts'
 import { resolveThreadStatus } from './thread-status.ts'
-import { groupThreads, isSnoozedThread, isThreadUnread } from './threads.ts'
+import {
+  groupThreads,
+  isSnoozedThread,
+  isThreadUnread,
+  snoozeMetadata,
+  unsnoozeMetadata,
+} from './threads.ts'
 
 const EMPTY_CHAT: ChatSnapshot = {
   messages: [],
@@ -862,6 +868,45 @@ export class TuiStore {
     }
   }
 
+  async archiveThread(): Promise<void> {
+    const thread = this.#state.activeThread
+    if (!thread) {
+      this.#notice('info', 'Open a thread before archiving it.')
+      return
+    }
+    if (!this.#runtime) return
+    try {
+      await this.#runtime.client.thread.update({ threadID: thread.id, archived: true })
+      this.#update({ threadsBySpace: withoutThread(this.#state.threadsBySpace, thread.id) })
+      this.#clearThread()
+      this.#notice('info', 'Archived the thread. New thread ready.')
+      this.#scheduleRefresh(200)
+    } catch (cause) {
+      this.#notice('error', `Could not archive the thread: ${errorMessage(cause)}`)
+    }
+  }
+
+  async toggleSnooze(): Promise<void> {
+    const thread = this.#state.activeThread
+    if (!thread) {
+      this.#notice('info', 'Open a thread before snoozing it.')
+      return
+    }
+    if (!this.#runtime) return
+    const snoozed = isSnoozedThread(thread)
+    try {
+      const metadata = snoozed ? unsnoozeMetadata(thread.metadata) : snoozeMetadata(thread.metadata)
+      await this.#runtime.client.thread.update({ threadID: thread.id, metadata })
+      const updated = { ...thread, metadata }
+      this.#update({ threadsBySpace: replaceThread(this.#state.threadsBySpace, updated) })
+      this.#notice('info', snoozed ? 'Thread unsnoozed.' : 'Thread snoozed.')
+      this.#scheduleRefresh(200)
+    } catch (cause) {
+      const action = snoozed ? 'unsnooze' : 'snooze'
+      this.#notice('error', `Could not ${action} the thread: ${errorMessage(cause)}`)
+    }
+  }
+
   async replyPermission(requestID: string, decision: 'once' | 'always' | 'reject'): Promise<void> {
     const request = this.#state.pendingPermissions.find((item) => item.id === requestID)
     if (!request || !this.#runtime) return
@@ -1149,6 +1194,12 @@ export class TuiStore {
         return
       case 'new':
         this.startNewThread()
+        return
+      case 'archive':
+        void this.archiveThread()
+        return
+      case 'snooze':
+        void this.toggleSnooze()
         return
       case 'interrupt':
         void this.interrupt()
@@ -1486,6 +1537,34 @@ function findThreadInMaps(
     if (found) return found
   }
   return undefined
+}
+
+function withoutThread(
+  threadsBySpace: ReadonlyMap<string, readonly ClaraThread[]>,
+  threadID: string
+): Map<string, ClaraThread[]> {
+  const next = new Map<string, ClaraThread[]>()
+  for (const [spaceID, threads] of threadsBySpace) {
+    next.set(
+      spaceID,
+      threads.filter((thread) => thread.id !== threadID)
+    )
+  }
+  return next
+}
+
+function replaceThread(
+  threadsBySpace: ReadonlyMap<string, readonly ClaraThread[]>,
+  updated: ClaraThread
+): Map<string, ClaraThread[]> {
+  const next = new Map<string, ClaraThread[]>()
+  for (const [spaceID, threads] of threadsBySpace) {
+    next.set(
+      spaceID,
+      threads.map((thread) => (thread.id === updated.id ? updated : thread))
+    )
+  }
+  return next
 }
 
 function uniqueThreads(threads: readonly ClaraThread[]): ClaraThread[] {

@@ -109,6 +109,8 @@ export type LocalCommandName =
   | 'agents'
   | 'threads'
   | 'new'
+  | 'archive'
+  | 'snooze'
   | 'interrupt'
   | 'permissions'
   | 'help'

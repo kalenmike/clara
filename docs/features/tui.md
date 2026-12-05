@@ -42,9 +42,9 @@ hub and a paired adapter.
 ## Core business rules
 
 1. **Clara commands are local.** `/spaces`, `/projects`, `/harness`, `/models`,
-   `/agents`, `/threads`, `/new`, `/interrupt`, `/permissions`, `/help`, and
-   `/quit` never reach the harness. A reserved name always wins over a harness
-   command; any harness command stays reachable as `/<harness-kind>:<name>`.
+   `/agents`, `/threads`, `/new`, `/archive`, `/snooze`, `/interrupt`,
+   `/permissions`, `/help`, and `/quit` never reach the harness. Reserved names
+   win over harness commands; a harness command stays reachable as `/<kind>:<name>`.
 2. **Space slots mirror attention.** A filled slot shows violet for a pending
    question, red for an error, blue for a finished Plan, amber for an unread
    reply, green while work runs, and grey when quiet. The active slot keeps its
@@ -53,8 +53,8 @@ hub and a paired adapter.
 3. **Threads use the web mailbox.** Inbox means the person is needed, Drafts
    means no conversation has started, Outbox means the agent owes the next turn,
    and Snoozed reads `metadata.snoozed`. Delegated sub-agent runs never appear as
-   rows. Opening an unread thread reports the newest idle transition through the
-   view API so its indicator clears.
+   rows. Opening an unread thread reports its newest idle view; `/snooze` toggles
+   that marker in place and `/archive` clears the transcript for a new thread.
 4. **One event stream per online harness.** Every event feeds the shared chat
    store, so background threads keep their state. Derived badges and thread
    lists refresh after durable events and at a bounded stale interval; text
@@ -114,7 +114,7 @@ hub and a paired adapter.
 
 - Message editing, retract, fork, forward, undo, attachments, and image uploads
 - Conditional form `when` rules and custom answers for option fields
-- Archived threads, search, diff, Git, terminal side panels, and custom themes
+- Browsing archived threads, search, diff, Git, terminal side panels, and custom themes
 - Packaging the TUI inside the `clara` Bun binary
 
 ## Technical appendix
@@ -130,7 +130,7 @@ hub and a paired adapter.
   `thread.active`, `permission.request.list`, `message.list`, and
   `thread.form.list`.
 - Writes: `thread.create`, `thread.prompt`, `thread.command`,
-  `thread.switchAgent`, `thread.switchModel`, `thread.interrupt`,
+  `thread.switchAgent`, `thread.switchModel`, `thread.interrupt`, `thread.update`,
   `thread.view`, `permission.reply`, `thread.form.reply`, and
   `thread.form.cancel`.
 - Questions: `src/state/questions.ts`, `src/components/QuestionPrompt.tsx`, and

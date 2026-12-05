@@ -39,6 +39,21 @@ describe('local commands', () => {
     })
   })
 
+  it('routes archive and snooze locally even when the harness advertises them', () => {
+    const overlapping = {
+      harnessCommands: ['archive', 'snooze'],
+      harnessKind: 'opencode',
+    }
+    expect(planSend('/archive', overlapping)).toEqual({
+      kind: 'local',
+      command: { name: 'archive', args: [] },
+    })
+    expect(planSend('/snooze', overlapping)).toEqual({
+      kind: 'local',
+      command: { name: 'snooze', args: [] },
+    })
+  })
+
   it('does not send a namespaced reserved name to the harness', () => {
     expect(planSend('/opencode:help', options)).toEqual({
       kind: 'local',
