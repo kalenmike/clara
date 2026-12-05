@@ -44,9 +44,9 @@ export function dbPath(): string {
   return path
 }
 
-export function pidPath(): string {
-  const path = join(dataDir(), 'engine.pid')
-  const legacy = join(dataDir(), 'orchestrator.pid')
+export function pidPath(root = dataDir()): string {
+  const path = join(root, 'engine.pid')
+  const legacy = join(root, 'orchestrator.pid')
   return !existsSync(path) && existsSync(legacy) ? legacy : path
 }
 

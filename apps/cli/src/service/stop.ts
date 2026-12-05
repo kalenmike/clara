@@ -14,6 +14,7 @@ import {
   writeStopRequest,
   type StopRequest,
 } from '../state/stop-request.ts'
+import { clearDeadEnginePid } from './engine-pid.ts'
 import { waitFor } from './probe.ts'
 import { START_ORDER } from './specs.ts'
 
@@ -220,6 +221,7 @@ function removeStackState(paths: ClaraPaths, supervisorPid: number | undefined):
   if (recorded === undefined || supervisorPid === undefined || recorded === supervisorPid) {
     rmSync(paths.supervisorPidFile, { force: true })
   }
+  clearDeadEnginePid(paths.dataDir)
 }
 
 /** Keep the known pids so a later stop or start can still find them. */

@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { closeSync, existsSync, openSync, readFileSync, unlinkSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
-import { baseURL, dbPath, logPath, pidPath, type InstanceMode } from './config.ts'
+import { baseURL, dataDir, dbPath, logPath, pidPath, type InstanceMode } from './config.ts'
 
 export type ProbeMode = InstanceMode | 'unknown'
 
@@ -94,11 +94,12 @@ function processMatches(pid: number, patterns: string[]): boolean | undefined {
   return patterns.some((pattern) => command.includes(pattern))
 }
 
-export function readPidState(): PidState {
-  if (!existsSync(pidPath())) return { present: false, pid: null, alive: false }
+export function readPidState(root = dataDir()): PidState {
+  const path = pidPath(root)
+  if (!existsSync(path)) return { present: false, pid: null, alive: false }
   let raw: string
   try {
-    raw = readFileSync(pidPath(), 'utf8').trim()
+    raw = readFileSync(path, 'utf8').trim()
   } catch {
     return { present: false, pid: null, alive: false }
   }
@@ -107,12 +108,22 @@ export function readPidState(): PidState {
   return { present: true, pid, alive: isAlive(pid) }
 }
 
-function removePid(): void {
+function removePid(root = dataDir()): void {
   try {
-    unlinkSync(pidPath())
+    unlinkSync(pidPath(root))
   } catch {
     // Already gone.
   }
+}
+
+/**
+ * Remove the engine pid file when it names `pid` (or unconditionally). A
+ * supervisor uses this after stopping the engine: Windows terminates a child
+ * without running its SIGTERM handler, so the engine cannot remove its own file.
+ */
+export function clearPidFile(pid: number | undefined, root = dataDir()): void {
+  if (pid !== undefined && readPidState(root).pid !== pid) return
+  removePid(root)
 }
 
 export async function probeHealth(url = baseURL()): Promise<HealthProbe> {
