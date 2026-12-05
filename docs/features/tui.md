@@ -8,19 +8,16 @@ sidebar_position: 3
 
 ## Summary
 
-`apps/tui` is a full-screen Clara client, shipped as a standalone Bun
-`clara-tui` binary or run from a Node 22 checkout. It
-pairs a device through the same client SDK as the web app, keeps five Spaces
-close, lists threads by mailbox, streams a transcript, and sends prompts,
-harness commands, and mentions. Clara still reaches every harness through the
-hub and a paired adapter.
+`apps/tui` is a full-screen Clara client, shipped as a standalone Bun `clara-tui`
+binary or run from a Node 22 checkout. It pairs a device through the same client
+SDK as the web app, keeps five Spaces close, lists threads by mailbox, streams a
+transcript, and sends prompts, harness commands, and mentions. Clara still
+reaches every harness through the hub and a paired adapter.
 
 ## User flow
 
 1. Install from the registry with `clara tui install`, or run `pnpm tui` from a
-   checkout. `clara tui` launches the installed client, and `--pair` accepts a
-   code from `clara pair hub`. A device is stored in the SDK state directory and
-   reused on later runs.
+   checkout. `clara tui` launches it, and `--pair` accepts a `clara pair hub` code.
 2. The header shows the Clara mark, version, and connection state (`● live ·
 local` or `relay`) with the latest notice below. The breadcrumb row shows the
    open thread's state after its name.
@@ -118,17 +115,14 @@ local` or `relay`) with the latest notice below. The breadcrumb row shows the
 - Message editing, retract, fork, forward, undo, attachments, and image uploads
 - Conditional form `when` rules and custom answers for option fields
 - Archived threads, search, diff, Git, terminal side panels, and custom themes
-- Packaging the terminal inside the `clara` Bun binary instead of shipping the
-  separate `clara-tui` executable
+- Packaging the terminal inside the `clara` Bun binary instead of the separate `clara-tui`
 
 ## Technical appendix
 
 <details>
 <summary>Routes, data, and references</summary>
 
-- Entry: `pnpm tui` (`tsx`), `pnpm tui:build` (`tsup`), `pnpm tui:binary`
-  (`bun build --compile`), and `pnpm tui:test`; `pnpm task tui` manages the
-  checkout binary and `clara tui install` pulls the registry release.
+- Entry: `pnpm tui` (`tsx`), `pnpm tui:build` (`tsup`), `pnpm tui:binary` (`bun build --compile`), and `pnpm tui:test`; `pnpm task tui` manages the checkout binary and `clara tui install` pulls the registry release.
 - Connection: `connectClara` and `createFileDeviceStore` from `@clara/sdk/node`; transport comes from the paired room, not `relayStatus`.
 - Streams: one `superviseHarnessStream` per `onlineHarnessIDs`; all events go to
   `chatStore`.
@@ -150,8 +144,6 @@ local` or `relay`) with the latest notice below. The breadcrumb row shows the
   `~/.local/state/clara/tui.json`; Windows uses `%LOCALAPPDATA%`.
 - Terminal input: Ink's Kitty keyboard protocol runs in auto mode; SGR mouse
   reporting is enabled by default and `CLARA_TUI_MOUSE=0` disables it.
-- Offline: `pnpm tui -- --self-check`, or `clara-tui --self-check` for the
-  standalone binary. Boundaries: the app imports only the SDK,
-  Ink, React, string-width, and Node built-ins; `pnpm check:boundaries` enforces it.
+- Offline: `pnpm tui -- --self-check`, or `clara-tui --self-check` for the standalone binary. Boundaries: the app imports only the SDK, Ink, React, string-width, and Node built-ins; `pnpm check:boundaries` enforces it.
 
 </details>
