@@ -120,7 +120,7 @@ describe('relay client', () => {
         socket.send(
           JSON.stringify({
             t: 'route',
-            v: 4,
+            v: 5,
             p: 'peer-route',
             i: 'device-route',
             m: inner,

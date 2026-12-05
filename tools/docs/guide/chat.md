@@ -7,7 +7,7 @@ sidebar_position: 5
 # Chat and approvals
 
 The chat view streams the conversation and pauses when the agent needs a
-decision. You can read at your own pace; a running session keeps filling in.
+decision. You can read at your own pace; a running thread keeps filling in.
 
 ## Read the thread
 
@@ -21,13 +21,13 @@ not move the view; sending a prompt or using the message arrows brings you back.
 The fold control in the composer header collapses every message; once they are
 all collapsed it expands them again, and its icon shows which action comes next.
 
-The header shows the session title and session controls. The agent's avatar is
-that harness's own mark. On a phone the session header drops the Clara logo and
+The header shows the thread title and thread controls. The agent's avatar is
+that harness's own mark. On a phone the thread header drops the Clara logo and
 stream-health dot; the health dot moves into the navigation drawer beside its
-logo, while the session controls stay at the right of the header. The status bar
+logo, while the thread controls stay at the right of the header. The status bar
 below the header names the active agent and says whether it is thinking, idle,
 waiting on you, or waiting on its sub-agents. Select the agent name there to
-switch the session immediately to another primary agent.
+switch the thread immediately to another primary agent.
 The arrows in the composer header, just left of the pin, step through messages;
 a press first brings the top of the message at the top edge into view, including
 the newest message when you are at the bottom. Double-press to jump to the
@@ -39,14 +39,14 @@ sender name usually sits: **Announcement**, **Navigation**, **Plan**, **Skill**,
 handoffs are things you chose, so they use the normal **You** row with a
 category chip beside the name: **Questions** or **Confirmation**. Your chosen
 profile picture and color appear on your rows; set them in **Settings →
-Appearance**. When a session
+Appearance**. When a thread
 moves to another folder, a **Navigation** row names the new folder at the
 **Debug** level. Each row shows its first line and expands to the full text.
 
 ## Choose what the thread shows
 
 Use the **Verbosity** control in the composer header to choose which parts of the
-session appear. Each level can be turned on or off independently:
+thread appear. Each level can be turned on or off independently:
 
 - **Focus** is on by default: prompts, replies, provider errors, approvals,
   question answers, and plan or confirmation notices.
@@ -114,14 +114,14 @@ the two actions stay separate.
 
 ## Finish or continue
 
-- Type in the composer to continue the session. Sending clears an archive
-  automatically, so the session leaves Archived without a separate reopen step.
-- The send menu's **Done** archives the session and returns to the Space's
+- Type in the composer to continue the thread. Sending clears an archive
+  automatically, so the thread leaves Archived without a separate reopen step.
+- The send menu's **Done** archives the thread and returns to the Space's
   start view.
 - **Reopen** in the send menu clears an archive or snooze without sending a
   message. The header's more menu also offers Reopen instead of Archive once the
-  session is archived.
-- **Snooze** moves the session to the Snoozed section.
+  thread is archived.
+- **Snooze** moves the thread to the Snoozed section.
 
 ## Plan handoff
 
@@ -134,18 +134,18 @@ adjustment. Start work is hidden while a question is waiting.
 
 ## Fork and forward
 
-The session header can fork the whole session. Each user or assistant message
+The thread header can fork the whole thread. Each user or assistant message
 has fork and forward actions in a vertical rail at its right edge. On a long
 message the rail stays pinned below the header until the message ends, so you
 never have to scroll back up to reach it. On a phone, the same actions live in
 the message's overflow menu. **Select part** on a long reply lets you pick one
 paragraph, list, code block, table, quote, or heading section before forwarding.
-Fork and forward stay available while the session is running, so you can branch
-or copy a message into another session without interrupting the current run.
+Fork and forward stay available while the thread is running, so you can branch
+or copy a message into another thread without interrupting the current run.
 
 ## Browse files
 
-The session panel's **Files** tab has two views. **Tree** shows the session's
+The thread panel's **Files** tab has two views. **Tree** shows the thread's
 directory and loads each directory as you expand it; the search box finds a file
 anywhere below that directory. Selecting a file replaces the conversation with a
 read-only source view, and **Back to conversation** returns to the live chat with
@@ -174,12 +174,12 @@ run settles it reads **Idle**, **Waiting on you** for an approval or question, o
 **Waiting on 1 subagent** (or however many are running) while a delegated child
 run is still active. Select that count to list the running sub-agents. While
 waiting on sub-agents, the stop button confirms once and then stops the whole
-descendant tree. Whole-session totals and context detail stay in the session
+descendant tree. Whole-thread totals and context detail stay in the thread
 panel. See
 [Models and usage](models-and-usage.md) for the cost display modes.
 
 ## Related
 
 - [The reply composer](composer.md)
-- [Spaces and sessions](spaces-and-sessions.md)
+- [Spaces and threads](spaces-and-threads.md)
 - [Notifications](notifications.md)

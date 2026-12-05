@@ -5,16 +5,16 @@ import {
   type ClaraHarnessConnection,
   type ClaraPermissionRequest,
   type ClaraProjectLocation,
-  type ClaraSession,
-  type ClaraSessionMessagesResponse,
+  type ClaraThread,
+  type ClaraThreadMessagesResponse,
   type ClaraSpace,
-  type SessionMailboxSignals,
+  type ThreadMailboxSignals,
 } from '@clara/sdk'
 import type { Catalog } from '../types.ts'
 import { emptyCatalog } from './catalogs.ts'
 
-/** The sessions per Space the TUI considers for its badges and thread picker. */
-export const SESSION_FETCH_LIMIT = 50
+/** The threads per Space the TUI considers for its badges and thread picker. */
+export const THREAD_FETCH_LIMIT = 50
 /** The hub rejects a larger signals batch. */
 export const SIGNAL_BATCH_SIZE = 100
 
@@ -25,12 +25,12 @@ export async function loadWorkspace(
   return { spaces, harnesses }
 }
 
-export async function loadSessions(client: ClaraClient, spaceID: string): Promise<ClaraSession[]> {
+export async function loadThreads(client: ClaraClient, spaceID: string): Promise<ClaraThread[]> {
   try {
-    const response = await client.session.list({
+    const response = await client.thread.list({
       space: spaceID,
       archived: false,
-      limit: SESSION_FETCH_LIMIT,
+      limit: THREAD_FETCH_LIMIT,
     })
     return response.data
   } catch (cause) {
@@ -41,27 +41,27 @@ export async function loadSessions(client: ClaraClient, spaceID: string): Promis
   }
 }
 
-/** One batched signals request per 100 sessions, with a per-session fallback. */
+/** One batched signals request per 100 threads, with a per-thread fallback. */
 export async function loadSignals(
   client: ClaraClient,
-  sessions: readonly ClaraSession[]
-): Promise<Map<string, SessionMailboxSignals>> {
+  threads: readonly ClaraThread[]
+): Promise<Map<string, ThreadMailboxSignals>> {
   const unique = new Map<string, number>()
-  for (const session of sessions) unique.set(session.id, session.time.updated)
-  const entries = [...unique.entries()].map(([sessionID, updated]) => ({ sessionID, updated }))
-  const signals = new Map<string, SessionMailboxSignals>()
+  for (const thread of threads) unique.set(thread.id, thread.time.updated)
+  const entries = [...unique.entries()].map(([threadID, updated]) => ({ threadID, updated }))
+  const signals = new Map<string, ThreadMailboxSignals>()
 
   for (let offset = 0; offset < entries.length; offset += SIGNAL_BATCH_SIZE) {
     const batch = entries.slice(offset, offset + SIGNAL_BATCH_SIZE)
     try {
-      const response = await client.session.signals({ sessions: batch })
-      for (const entry of response.data) signals.set(entry.sessionID, entry.signals)
+      const response = await client.thread.signals({ threads: batch })
+      for (const entry of response.data) signals.set(entry.threadID, entry.signals)
     } catch (cause) {
       if (!(cause instanceof ClaraApiError) || cause.status !== 404) throw cause
       for (const entry of batch) {
         try {
-          const response = await client.session.signals({ sessions: [entry] })
-          for (const item of response.data) signals.set(item.sessionID, item.signals)
+          const response = await client.thread.signals({ threads: [entry] })
+          for (const item of response.data) signals.set(item.threadID, item.signals)
         } catch {
           // The thread stays in the historical Inbox fallback.
         }
@@ -75,7 +75,7 @@ export async function loadRunning(
   client: ClaraClient
 ): Promise<Readonly<Record<string, unknown>> | undefined> {
   try {
-    return await client.session.active()
+    return await client.thread.active()
   } catch {
     return undefined
   }
@@ -159,14 +159,14 @@ export async function findFiles(
 
 export async function loadMessages(
   client: ClaraClient,
-  sessionID: string
-): Promise<ClaraSessionMessagesResponse> {
-  return client.message.list({ sessionID, limit: 50 })
+  threadID: string
+): Promise<ClaraThreadMessagesResponse> {
+  return client.message.list({ threadID, limit: 50 })
 }
 
-/** Pending question forms for one open session. */
-export async function loadForms(client: ClaraClient, sessionID: string): Promise<ClaraForm[]> {
-  return client.session.form.list({ sessionID })
+/** Pending question forms for one open thread. */
+export async function loadForms(client: ClaraClient, threadID: string): Promise<ClaraForm[]> {
+  return client.thread.form.list({ threadID })
 }
 
 function dedupeLocations(spaces: readonly ClaraSpace[]): ClaraProjectLocation[] {

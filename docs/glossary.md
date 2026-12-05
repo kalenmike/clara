@@ -1,6 +1,6 @@
 ---
 title: Glossary
-description: The canonical Clara vocabulary for spaces, projects, locations, and sessions.
+description: The canonical Clara vocabulary for spaces, projects, locations, threads, and connections.
 sidebar_position: 1
 ---
 
@@ -26,13 +26,15 @@ disagree, this table wins; fix the page.
 | **Theme package**    | A registry `themes` package that publishes one or more validated theme files.                                                                                        | palette, color scheme                               | Importing a registry theme stores it as a custom theme in Settings → Appearance.                                                                                    |
 | **Space**            | The Clara container that groups projects; the top-level unit in the sidebar and project selector.                                                                    | workspace, folder, project                          | A Space may be empty. It owns its name, icon, avatar color, startup script, archive state, and default Project. Archive, restore, and remove are container actions. |
 | **Project**          | One directory or repository, with one Location per harness that can run work in it.                                                                                  | workspace, harness project, container               | A Project owns its canonical directory, label, and Locations. Container metadata such as name, icon, avatar color, and startup script belongs to the Space.         |
-| **Location**         | One harness binding under a Project: a `(harness, directory)` pair.                                                                                                  | workspace, project, checkout                        | A Project may have Locations on several harnesses. Session creation and location-scoped data use the Location's directory.                                          |
-| **Directory**        | A filesystem path on a machine, exactly as the harness reports it.                                                                                                   | workspace, project, repo                            | A repo is not a directory; a directory is one path. The session list uses an exact directory filter.                                                                |
-| **Session**          | One conversation thread with an agent, stored by the harness.                                                                                                        | Brief (in code and APIs), chat                      | `session` stays the type, route, API, and database name.                                                                                                            |
-| **Brief**            | The user-facing noun for a Session, configurable in Settings → Session wording.                                                                                      | internal field or type name                         | Use `session` in code and APIs. Use **Brief** only for the default UI noun or when quoting the interface.                                                           |
+| **Location**         | One harness binding under a Project: a `(harness, directory)` pair.                                                                                                  | workspace, project, checkout                        | A Project may have Locations on several harnesses. Thread creation and location-scoped data use the Location's directory.                                           |
+| **Directory**        | A filesystem path on a machine, exactly as the harness reports it.                                                                                                   | workspace, project, repo                            | A repo is not a directory; a directory is one path. The Thread list uses an exact directory filter.                                                                 |
+| **Thread**           | One Clara conversation with an agent. A Thread belongs to a Space and, when resolved, a Project, and is backed by one harness session.                               | session, Brief, chat                                | Use **Thread** for the Clara object everywhere: UI, routes, APIs, events, and database. A harness keeps its own session; write **harness session** for that.        |
+| **Harness session**  | The harness's own record for one conversation, such as an OpenCode session or a Claude Code session.                                                                 | Clara Thread, Thread (bare)                         | Always qualify it. A Thread names the harness session that backs it. Never use bare "session" for a Clara object.                                                   |
+| **Connection**       | The authenticated, end-to-end encrypted transport between a client and the hub, established by pairing.                                                              | session                                             | Use **connection** for auth and transport. A reconnect opens a new connection with fresh keys.                                                                      |
+| **Panel login**      | The hub owner's authenticated sign-in to the hub panel, stored as a token hash in SQLite.                                                                            | panel session                                       | Use **panel login** for panel auth. The browser `sessionStorage` platform name is unrelated.                                                                        |
 | **Engine**           | The deterministic pipeline service (`@clara/engine`, `clara-engine`, the `clara-engine` container).                                                                  | agent, LLM, worker                                  | Owns run state, leases, transitions, budgets, and alerts. It never calls a model or spawns a process.                                                               |
 | **Orchestration**    | The feature, package domain, and pipeline vocabulary around the engine.                                                                                              | the engine process                                  | `CLARA_ORCHESTRATION_*` is a compatibility name for one release.                                                                                                    |
-| **Run**              | One compiled pipeline executed step by step.                                                                                                                         | session, job, work order                            | A run records its origin session. A terminal run is final and is delivered to that session.                                                                         |
+| **Run**              | One compiled pipeline executed step by step.                                                                                                                         | thread, job, work order                             | A run records its origin Thread. A terminal run is final and is delivered to that Thread.                                                                           |
 | **Package**          | A directory of YAML and Markdown data (`index.yml`, pipelines, routers, agents, scripts, wrappers) that the engine compiles.                                         | npm package (unless it is one), plugin              | Packages are data. The engine ships standard packages and also loads a custom config.                                                                               |
 | **Pipeline**         | A named sequence of Steps inside a Package.                                                                                                                          | run, workflow                                       | The engine resolves imports and pins a snapshot before the run starts.                                                                                              |
 | **Step**             | One unit of work in a Pipeline: an agent, router, or script step.                                                                                                    | task, job                                           | A worker claims a Step through a lease. The engine advances state transactionally.                                                                                  |
@@ -45,8 +47,8 @@ disagree, this table wins; fix the page.
 ```text
 Space
   └─ Project            one directory or repo
-       ├─ Location       harness + directory (one per harness)
-       └─ Location       harness + directory (another harness)
+       ├─ Location      harness + directory (one per harness)
+       └─ Thread        one Clara conversation, backed by a harness session
 ```
 
 - **Space** is the container. It groups Projects, can exist before any Project is
@@ -60,6 +62,10 @@ Space
   directory it runs in. The same Project can be reachable on more than one
   machine. The Space stores a startup script setting; Clara does not execute it,
   and the adapter protocol does not consume it yet.
+- **Thread** is one Clara conversation. It is the object the sidebar lists, the
+  composer steers, and the API names `threadID`. A Thread is backed by exactly
+  one **harness session**; the harness session is the native record the adapter
+  reads and writes.
 - A **harness project** is the harness's own project record. It is not a Clara
   Project. Always write "harness project" and use `harnessProjectID`.
 - A **directory** is a filesystem path. It is never a synonym for a Clara
@@ -68,7 +74,7 @@ Space
 ## Reserved uses of workspace
 
 "Workspace" still appears in Clara for non-domain concepts. Keep these uses and
-do not generalize them to the Clara session object:
+do not generalize them to the Clara Thread object:
 
 | Use                                | What it means                                                                                             |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -81,31 +87,53 @@ do not generalize them to the Clara session object:
 If you mean a Clara Project or Location, write **Project** or **Location**, not
 "workspace".
 
+## Reserved uses of session
+
+"Session" still appears for harness-native and platform concepts. Keep these
+uses and never apply them to the Clara Thread object:
+
+| Use                     | What it means                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Harness session**     | The harness's native conversation record (OpenCode, Claude Code, Pi). Always qualify it; use `HarnessSession` in code.    |
+| **`pnpm task session`** | The developer worktree command that creates, lists, and closes a task worktree. It is a tool command, not a Clara object. |
+| **`sessionStorage`**    | The browser storage API. Keep the platform name exactly.                                                                  |
+| **`mcp-session-id`**    | The MCP transport header. Keep the protocol name exactly.                                                                 |
+
+If you mean a Clara conversation, write **Thread**, not "session". If you mean
+auth or transport, write **connection** or **panel login**.
+
 ## Deprecated terms
 
 The rename is complete. Old names remain only in the append-only database
-migration history and in harness-native code such as OpenCode's own project
-client. Do not use them in new prose, code, or UI copy.
+migration history, in harness-native code such as OpenCode's own project
+client, and in historical records under `docs/records/`. Do not use them in new
+prose, code, or UI copy.
 
-| Deprecated term           | Replacement                          | Since      | Notes                                                                                                                                 |
-| ------------------------- | ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Clara Project (container) | **Space**                            | 2026-12-04 | The old top-level container became a Space. The database and API now use the Space name with no alias.                                |
-| Clara Workspace           | **Project** (its link is a Location) | 2026-12-04 | An old workspace was a directory on one harness. That concept is now a Project plus a Location.                                       |
-| `session.workspaceID`     | `session.projectID`                  | 2026-12-04 | The wire and database field were renamed in schema version 20; the old name survives only in migration code and harness-native types. |
-| adapter `projectID`       | adapter `harnessProjectID`           | 2026-12-04 | The harness's own project id. It is never a Clara Project id.                                                                         |
+| Deprecated term           | Replacement                           | Since      | Notes                                                                                                                                 |
+| ------------------------- | ------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Clara Session**         | **Thread**                            | 2026-12-05 | The conversation object was renamed. `session` now means only a harness-native session; write **harness session**.                    |
+| **Brief**                 | **Thread**                            | 2026-12-05 | The configurable user-facing noun and its wording setting were removed. Every client says Thread.                                     |
+| **Session wording**       | None; the noun is fixed as **Thread** | 2026-12-05 | The rename setting is gone. The interface no longer renames the conversation noun.                                                    |
+| Clara Project (container) | **Space**                             | 2026-12-04 | The old top-level container became a Space. The database and API now use the Space name with no alias.                                |
+| Clara Workspace           | **Project** (its link is a Location)  | 2026-12-04 | An old workspace was a directory on one harness. That concept is now a Project plus a Location.                                       |
+| `session.workspaceID`     | `thread.projectID`                    | 2026-12-04 | The wire and database field were renamed in schema version 20; the old name survives only in migration code and harness-native types. |
+| adapter `projectID`       | adapter `harnessProjectID`            | 2026-12-04 | The harness's own project id. It is never a Clara Project id.                                                                         |
 
 ## Naming rules
 
 Do:
 
+- Use **Thread** for the Clara conversation object, and **Threads** for the
+  collection. Use `threadID`, `thread.*`, and `ClaraThread` in code and prose.
+- Write **harness session** in full for the harness's own record, and use
+  `HarnessSession` in code.
+- Use **connection** for auth and transport, and **panel login** for panel auth.
 - Use **Space** for the container, **Project** for the directory or repo, and
   **Location** for the `(harness, directory)` binding.
 - Write **harness project** in full for a harness record, and use
   `harnessProjectID` in code.
 - Use **directory** for a filesystem path and **Location** when you mean the
   harness binding.
-- Use `session` in code, routes, APIs, database fields, and tests. Use **Brief**
-  only for the configurable user-facing noun.
 - Use **hub service** for the process, **hub** for the installation, and **hub
   panel** for the dashboard.
 - Use **registry source** for `official` or `dev`, and **provider** for `clara`.
@@ -118,6 +146,9 @@ Do:
 
 Do not:
 
+- Use "session" or "Brief" for the Clara conversation object.
+- Use bare "session" for a harness record; write **harness session**.
+- Use "session" for auth or transport; write **connection** or **panel login**.
 - Use "workspace" for the Clara domain, including the container, a Project, or a
   Location. The reserved uses above are the only exceptions.
 - Use bare "project" for a harness record.
@@ -131,9 +162,9 @@ Do not:
 1. Add or edit the row here first, including **Not this** and **Notes**.
 2. Update the owning document:
    - Runtime and topology terms: [architecture/overview.md](architecture/overview.md).
-   - Space, Project, Location, and session lifecycle:
-     [features/sessions/spaces.md](features/sessions/spaces.md) and
-     [features/sessions/index.md](features/sessions/index.md).
+   - Space, Project, Location, and Thread lifecycle:
+     [features/threads/spaces.md](features/threads/spaces.md) and
+     [features/threads/index.md](features/threads/index.md).
    - User-facing wording: the guide page `tools/docs/guide/concepts.md`.
    - Wire fields and DTOs: [architecture/api.md](architecture/api.md) and
      `packages/contracts/api-contract`.

@@ -14,8 +14,8 @@ import { errorMessage } from '@/lib/errors'
 const CodeViewer = lazy(() => import('./code-viewer'))
 
 /**
- * Replaces the transcript and composer while a file is open. The session
- * header stays above it, and closing the view returns to the same live session
+ * Replaces the transcript and composer while a file is open. The thread
+ * header stays above it, and closing the view returns to the same live thread
  * without remounting the composer or its drafts.
  */
 export function FileViewer({
@@ -83,7 +83,7 @@ export function FileViewer({
       </div>
 
       {!directory ? (
-        <Centered>This session is not attached to a project directory.</Centered>
+        <Centered>This thread is not attached to a project directory.</Centered>
       ) : file.isPending ? (
         <Centered>
           <Loader2 className="mr-2 size-4 animate-spin" /> Loading file…

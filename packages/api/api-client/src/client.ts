@@ -16,20 +16,20 @@ import type {
   ClaraProject,
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
-  ClaraActivitySessionsResponse,
+  ClaraActivityThreadsResponse,
   ClaraServerInfo,
-  ClaraSession,
-  ClaraSessionActiveOutput,
-  ClaraSessionInboxCompaction,
-  ClaraSessionInboxInfo,
-  ClaraSessionInboxSynthetic,
-  ClaraSessionInboxUser,
-  ClaraSessionInterruptResponse,
-  ClaraSessionMessage,
-  ClaraSessionMessagesResponse,
-  ClaraSessionRetractResult,
-  ClaraSessionSignalsResponse,
-  ClaraSessionsResponse,
+  ClaraThread,
+  ClaraThreadActiveOutput,
+  ClaraThreadInboxCompaction,
+  ClaraThreadInboxInfo,
+  ClaraThreadInboxSynthetic,
+  ClaraThreadInboxUser,
+  ClaraThreadInterruptResponse,
+  ClaraThreadMessage,
+  ClaraThreadMessagesResponse,
+  ClaraThreadRetractResult,
+  ClaraThreadSignalsResponse,
+  ClaraThreadsResponse,
   ClaraSkillListOutput,
   ClaraSpace,
   ClaraSpaceArchiveResult,
@@ -99,8 +99,8 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
         request<Record<string, unknown>>('GET', '/openapi.json', { options: requestOptions }),
     },
     activity: {
-      sessions: (input, requestOptions) =>
-        request<ClaraActivitySessionsResponse>('GET', '/v1/activity/sessions', {
+      threads: (input, requestOptions) =>
+        request<ClaraActivityThreadsResponse>('GET', '/v1/activity/threads', {
           query: { space: input?.space, refresh: input?.refresh },
           options: requestOptions,
         }),
@@ -227,9 +227,9 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           options: requestOptions,
         }),
     },
-    session: {
+    thread: {
       list: (input, requestOptions) =>
-        request<ClaraSessionsResponse>('GET', '/v1/sessions', {
+        request<ClaraThreadsResponse>('GET', '/v1/threads', {
           query: {
             limit: input?.limit,
             order: input?.order,
@@ -246,180 +246,178 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           options: requestOptions,
         }),
       get: (input, requestOptions) =>
-        request<ClaraSession>('GET', `/v1/sessions/${encodeURIComponent(input.sessionID)}`, {
+        request<ClaraThread>('GET', `/v1/threads/${encodeURIComponent(input.threadID)}`, {
           options: requestOptions,
         }),
       create: (input, requestOptions) =>
-        request<ClaraSession>('POST', '/v1/sessions', {
+        request<ClaraThread>('POST', '/v1/threads', {
           body: input ?? {},
           options: requestOptions,
         }),
       update: (input, requestOptions) => {
-        const { sessionID, ...body } = input
-        return request<void>('PATCH', `/v1/sessions/${encodeURIComponent(sessionID)}`, {
+        const { threadID, ...body } = input
+        return request<void>('PATCH', `/v1/threads/${encodeURIComponent(threadID)}`, {
           body,
           options: requestOptions,
         })
       },
       remove: (input, requestOptions) =>
-        request<void>('DELETE', `/v1/sessions/${encodeURIComponent(input.sessionID)}`, {
+        request<void>('DELETE', `/v1/threads/${encodeURIComponent(input.threadID)}`, {
           options: requestOptions,
         }),
       fork: (input, requestOptions) => {
-        const { sessionID, ...body } = input
-        return request<ClaraSession>('POST', `/v1/sessions/${encodeURIComponent(sessionID)}/fork`, {
+        const { threadID, ...body } = input
+        return request<ClaraThread>('POST', `/v1/threads/${encodeURIComponent(threadID)}/fork`, {
           body,
           options: requestOptions,
         })
       },
       move: (input, requestOptions) => {
-        const { sessionID, ...body } = input
-        return request<void>('POST', `/v1/sessions/${encodeURIComponent(sessionID)}/move`, {
+        const { threadID, ...body } = input
+        return request<void>('POST', `/v1/threads/${encodeURIComponent(threadID)}/move`, {
           body,
           options: requestOptions,
         })
       },
       view: (input, requestOptions) => {
-        const { sessionID, ...body } = input
-        return request<void>('POST', `/v1/sessions/${encodeURIComponent(sessionID)}/view`, {
+        const { threadID, ...body } = input
+        return request<void>('POST', `/v1/threads/${encodeURIComponent(threadID)}/view`, {
           body,
           options: requestOptions,
         })
       },
       prompt: (input, requestOptions) => {
-        const { sessionID, ...body } = input
-        return request<ClaraSessionInboxUser>(
+        const { threadID, ...body } = input
+        return request<ClaraThreadInboxUser>(
           'POST',
-          `/v1/sessions/${encodeURIComponent(sessionID)}/prompt`,
+          `/v1/threads/${encodeURIComponent(threadID)}/prompt`,
           { body, options: requestOptions }
         )
       },
       synthetic: (input, requestOptions) => {
-        const { sessionID, ...body } = input
-        return request<ClaraSessionInboxSynthetic>(
+        const { threadID, ...body } = input
+        return request<ClaraThreadInboxSynthetic>(
           'POST',
-          `/v1/sessions/${encodeURIComponent(sessionID)}/synthetic`,
+          `/v1/threads/${encodeURIComponent(threadID)}/synthetic`,
           { body, options: requestOptions }
         )
       },
       command: (input, requestOptions) => {
-        const { sessionID, ...body } = input
-        return request<void>('POST', `/v1/sessions/${encodeURIComponent(sessionID)}/command`, {
+        const { threadID, ...body } = input
+        return request<void>('POST', `/v1/threads/${encodeURIComponent(threadID)}/command`, {
           body,
           options: requestOptions,
         })
       },
       interrupt: (input, requestOptions) => {
-        const { sessionID, ...body } = input
-        return request<ClaraSessionInterruptResponse>(
+        const { threadID, ...body } = input
+        return request<ClaraThreadInterruptResponse>(
           'POST',
-          `/v1/sessions/${encodeURIComponent(sessionID)}/interrupt`,
+          `/v1/threads/${encodeURIComponent(threadID)}/interrupt`,
           { body, options: requestOptions }
         )
       },
       retract: (input, requestOptions) => {
-        const { sessionID, ...body } = input
-        return request<ClaraSessionRetractResult>(
+        const { threadID, ...body } = input
+        return request<ClaraThreadRetractResult>(
           'POST',
-          `/v1/sessions/${encodeURIComponent(sessionID)}/retract`,
+          `/v1/threads/${encodeURIComponent(threadID)}/retract`,
           { body, options: requestOptions }
         )
       },
       unretract: (input, requestOptions) =>
-        request<void>('DELETE', `/v1/sessions/${encodeURIComponent(input.sessionID)}/retract`, {
+        request<void>('DELETE', `/v1/threads/${encodeURIComponent(input.threadID)}/retract`, {
           options: requestOptions,
         }),
       commitRetract: (input, requestOptions) =>
-        request<void>(
-          'POST',
-          `/v1/sessions/${encodeURIComponent(input.sessionID)}/retract/commit`,
-          { options: requestOptions }
-        ),
+        request<void>('POST', `/v1/threads/${encodeURIComponent(input.threadID)}/retract/commit`, {
+          options: requestOptions,
+        }),
       compact: (input, requestOptions) => {
-        const { sessionID, ...body } = input
-        return request<ClaraSessionInboxCompaction>(
+        const { threadID, ...body } = input
+        return request<ClaraThreadInboxCompaction>(
           'POST',
-          `/v1/sessions/${encodeURIComponent(sessionID)}/compact`,
+          `/v1/threads/${encodeURIComponent(threadID)}/compact`,
           { body, options: requestOptions }
         )
       },
       switchAgent: (input, requestOptions) => {
-        const { sessionID, agent } = input
-        return request<void>('POST', `/v1/sessions/${encodeURIComponent(sessionID)}/agent`, {
+        const { threadID, agent } = input
+        return request<void>('POST', `/v1/threads/${encodeURIComponent(threadID)}/agent`, {
           body: { agent },
           options: requestOptions,
         })
       },
       switchModel: (input, requestOptions) => {
-        const { sessionID, model } = input
-        return request<void>('POST', `/v1/sessions/${encodeURIComponent(sessionID)}/model`, {
+        const { threadID, model } = input
+        return request<void>('POST', `/v1/threads/${encodeURIComponent(threadID)}/model`, {
           body: { model },
           options: requestOptions,
         })
       },
       context: (input, requestOptions) =>
-        request<ClaraSessionMessage[]>(
+        request<ClaraThreadMessage[]>(
           'GET',
-          `/v1/sessions/${encodeURIComponent(input.sessionID)}/context`,
+          `/v1/threads/${encodeURIComponent(input.threadID)}/context`,
           { options: requestOptions }
         ),
       active: (input, requestOptions) =>
-        request<ClaraSessionActiveOutput>('GET', '/v1/sessions/active', {
+        request<ClaraThreadActiveOutput>('GET', '/v1/threads/active', {
           query: { harnessID: input?.harnessID },
           options: requestOptions,
         }),
       signals: (input, requestOptions) =>
-        request<ClaraSessionSignalsResponse>('GET', '/v1/sessions/signals', {
+        request<ClaraThreadSignalsResponse>('GET', '/v1/threads/signals', {
           query: {
-            sessions: input.sessions
-              .map((session) => `${session.sessionID}@${session.updated}`)
+            threads: input.threads
+              .map((thread) => `${thread.threadID}@${thread.updated}`)
               .join(','),
           },
           options: requestOptions,
         }),
       form: {
         list: (input, requestOptions) =>
-          request<ClaraForm[]>('GET', `/v1/sessions/${encodeURIComponent(input.sessionID)}/forms`, {
+          request<ClaraForm[]>('GET', `/v1/threads/${encodeURIComponent(input.threadID)}/forms`, {
             options: requestOptions,
           }),
         reply: (input, requestOptions) => {
-          const { sessionID, formID, answer } = input
+          const { threadID, formID, answer } = input
           return request<void>(
             'POST',
-            `/v1/sessions/${encodeURIComponent(sessionID)}/forms/${encodeURIComponent(formID)}/reply`,
+            `/v1/threads/${encodeURIComponent(threadID)}/forms/${encodeURIComponent(formID)}/reply`,
             { body: { answer }, options: requestOptions }
           )
         },
         cancel: (input, requestOptions) => {
-          const { sessionID, formID, message } = input
+          const { threadID, formID, message } = input
           return request<void>(
             'DELETE',
-            `/v1/sessions/${encodeURIComponent(sessionID)}/forms/${encodeURIComponent(formID)}`,
+            `/v1/threads/${encodeURIComponent(threadID)}/forms/${encodeURIComponent(formID)}`,
             { body: { message }, options: requestOptions }
           )
         },
       },
       inbox: {
         list: (input, requestOptions) =>
-          request<ClaraSessionInboxInfo[]>(
+          request<ClaraThreadInboxInfo[]>(
             'GET',
-            `/v1/sessions/${encodeURIComponent(input.sessionID)}/inbox`,
+            `/v1/threads/${encodeURIComponent(input.threadID)}/inbox`,
             { options: requestOptions }
           ),
         cancel: (input, requestOptions) =>
           request<void>(
             'DELETE',
-            `/v1/sessions/${encodeURIComponent(input.sessionID)}/inbox/${encodeURIComponent(input.inboxID)}`,
+            `/v1/threads/${encodeURIComponent(input.threadID)}/inbox/${encodeURIComponent(input.inboxID)}`,
             { options: requestOptions }
           ),
       },
     },
     message: {
       list: (input, requestOptions) => {
-        const { sessionID, ...query } = input
-        return request<ClaraSessionMessagesResponse>(
+        const { threadID, ...query } = input
+        return request<ClaraThreadMessagesResponse>(
           'GET',
-          `/v1/sessions/${encodeURIComponent(sessionID)}/messages`,
+          `/v1/threads/${encodeURIComponent(threadID)}/messages`,
           {
             query: {
               order: query.order,
@@ -441,10 +439,10 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           }),
       },
       reply: (input, requestOptions) => {
-        const { sessionID, requestID, decision, message } = input
+        const { threadID, requestID, decision, message } = input
         return request<void>(
           'POST',
-          `/v1/sessions/${encodeURIComponent(sessionID)}/permissions/${encodeURIComponent(requestID)}/reply`,
+          `/v1/threads/${encodeURIComponent(threadID)}/permissions/${encodeURIComponent(requestID)}/reply`,
           { body: { decision, message }, options: requestOptions }
         )
       },

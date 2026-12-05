@@ -33,7 +33,7 @@ export function tokenTotal(usage: ModelTokens | undefined): number {
 }
 
 // A cached input token is a fraction of the price of a fresh one, and a long
-// session re-reads its context every turn. Weight cache traffic down for budget
+// thread re-reads its context every turn. Weight cache traffic down for budget
 // enforcement so a step is not cut off by tokens it did not really spend. Step
 // rows and cost displays keep the raw count.
 const CACHE_READ_WEIGHT = 0.1

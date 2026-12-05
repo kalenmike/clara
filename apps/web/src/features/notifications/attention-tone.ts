@@ -14,7 +14,7 @@ export type AttentionTone = {
 }
 
 /**
- * The one palette for attention states. Session status marks, project badges,
+ * The one palette for attention states. Thread status marks, project badges,
  * and composer question accents all read this map so one state never drifts to
  * a different hue.
  */

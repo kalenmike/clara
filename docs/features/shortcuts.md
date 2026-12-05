@@ -2,16 +2,16 @@
 
 ## Summary
 
-Clara mirrors the OpenCode keyboard model so people can drive sessions without
-reaching for the mouse. A leader key covers session, model, agent, and info
+Clara mirrors the OpenCode keyboard model so people can drive threads without
+reaching for the mouse. A leader key covers thread, model, agent, and info
 actions; direct keys handle agent cycling, model variants, and sidebar selection.
 
 ## User flow
 
 1. Press `ctrl+x` (the leader) with focus outside a text field. Clara waits two
    seconds for the next key.
-2. Press `n` to create a session and focus its composer tab, `l` for the Space
-   session list, `s` to toggle the panel on its Info tab, `g` to open the Git
+2. Press `n` to create a thread and focus its composer tab, `l` for the Space
+   thread list, `s` to toggle the panel on its Info tab, `g` to open the Git
    tab, or `` ` `` to open the pair terminal.
 3. Press `m` for the model picker or `a` for the agent picker. Both restore the
    composer first if it is minimized.
@@ -23,7 +23,7 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
    status bar's agent control is the immediate switch.
 6. Press `ctrl+t` to stage the current model's next variant.
 7. Press Escape to close an open menu or dialog.
-8. In the sidebar, Shift+Enter on a focused session extends the selection from
+8. In the sidebar, Shift+Enter on a focused thread extends the selection from
    the anchor; Delete or Backspace opens the delete confirmation for the selected
    range.
 
@@ -40,10 +40,10 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
    apply with the next send.
 4. Escape is handled by the surface in focus: it closes an open menu or dialog,
    or cancels an active part selection, and it never interrupts a run. Use the
-   session header's stop button to interrupt.
-5. Shortcuts act on the selected session and Space; they do nothing when the
+   thread header's stop button to interrupt.
+5. Shortcuts act on the selected thread and Space; they do nothing when the
    action has no target.
-6. In the sidebar, Shift+Enter extends a session selection from the anchor, and
+6. In the sidebar, Shift+Enter extends a thread selection from the anchor, and
    Delete or Backspace opens the delete confirmation only when the selection is
    non-empty. Both are ignored inside inputs, textareas, selects,
    contenteditable text, open Clara dialogs, menus, popovers, or sheets, and
@@ -75,7 +75,7 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 - **Part selection active** — Escape cancels the selection and leaves the run
   alone, even while the agent is working.
 - **Shift+Enter in the composer** — inserts a newline; range selection applies
-  only to a focused sidebar session row.
+  only to a focused sidebar thread row.
 - **Delete or Backspace while typing** — the sidebar shortcut is ignored so the
   field keeps its native editing behavior.
 - **Delete or Backspace with no selection** — nothing happens and no dialog
@@ -111,8 +111,8 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 
 | Keys                            | Action                                                     |
 | ------------------------------- | ---------------------------------------------------------- |
-| `ctrl+x` `n`                    | New session                                                |
-| `ctrl+x` `l`                    | Space session list                                         |
+| `ctrl+x` `n`                    | New thread                                                 |
+| `ctrl+x` `l`                    | Space thread list                                          |
 | `ctrl+x` `m`                    | Model picker                                               |
 | `ctrl+x` `a`                    | Agent picker                                               |
 | `ctrl+x` `c`                    | Compact context                                            |
@@ -128,7 +128,7 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 | `ctrl+t`                        | Stage next model variant                                   |
 | `escape`                        | Close a menu or dialog, or cancel a part selection         |
 | `shift+enter`                   | Newline in the composer; extend the selected sidebar range |
-| `delete` / `backspace`          | Open bulk delete for selected sidebar sessions             |
+| `delete` / `backspace`          | Open bulk delete for selected sidebar threads              |
 | `alt+arrowup` / `alt+arrowdown` | Move the focused Space in the Spaces section               |
 
 `ctrl+x` only starts the leader when focus is outside a text field; inside one
@@ -144,6 +144,6 @@ open the confirmation only outside text-entry targets and open Clara dialogs.
 - Settings screen lists the same table on pointer devices: `/settings`
 - Device check: `src/hooks/use-is-touch-device.ts` (`pointer: coarse`)
 - Related: [composer](chat/composer.md), [chat](chat/index.md),
-  [session panel](session-panel.md)
+  [thread panel](thread-panel.md)
 
 </details>

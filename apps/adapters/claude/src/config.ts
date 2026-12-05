@@ -40,7 +40,7 @@ export type ClaudeConfig = {
   permissionPrompts?: 'host' | 'none'
   maxTurns?: number
   maxBudgetUsd?: number
-  /** Concurrent active sessions. Defaults to 2. */
+  /** Concurrent active threads. Defaults to 2. */
   concurrency?: number
   additionalDirectories?: string[]
   allowDangerouslySkipPermissions?: boolean

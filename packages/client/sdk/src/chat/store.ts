@@ -1,18 +1,18 @@
 import type {
-  ClaraSessionInboxUser,
-  ClaraSessionMessageAssistant,
-  ClaraSessionMessageAssistantReasoning,
-  ClaraSessionMessageAssistantText,
-  ClaraSessionMessageAssistantTool,
-  ClaraSessionMessage,
-  ClaraSessionMessageUser,
-  ClaraSessionStatus,
+  ClaraThreadInboxUser,
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessageAssistantReasoning,
+  ClaraThreadMessageAssistantText,
+  ClaraThreadMessageAssistantTool,
+  ClaraThreadMessage,
+  ClaraThreadMessageUser,
+  ClaraThreadStatus,
   ClaraTokenUsage,
   ClaraJsonValue,
   ClaraToolContent,
   ClaraEvent,
 } from '@clara/api-contract'
-function inboxDraftToMessage(item: ClaraSessionInboxUser): ClaraSessionMessageUser {
+function inboxDraftToMessage(item: ClaraThreadInboxUser): ClaraThreadMessageUser {
   return {
     id: item.id,
     metadata: item.payload.metadata,
@@ -26,16 +26,16 @@ function inboxDraftToMessage(item: ClaraSessionInboxUser): ClaraSessionMessageUs
 }
 
 export type ChatSnapshot = {
-  messages: ClaraSessionMessage[]
+  messages: ClaraThreadMessage[]
   /** User messages delivered to the harness but not yet in the transcript. */
-  sent: ClaraSessionMessageUser[]
-  status: ClaraSessionStatus
+  sent: ClaraThreadMessageUser[]
+  status: ClaraThreadStatus
   cost: number
   tokens?: ClaraTokenUsage
   revision: number
   /** Bumped only when an older page is merged, so the list can anchor itself. */
   historyRevision: number
-  /** Whether an older page can still be fetched for this session. */
+  /** Whether an older page can still be fetched for this thread. */
   hasOlder: boolean
 }
 
@@ -57,14 +57,14 @@ const EMPTY: ChatSnapshot = {
   hasOlder: false,
 }
 
-function isAssistant(message: ClaraSessionMessage): message is ClaraSessionMessageAssistant {
+function isAssistant(message: ClaraThreadMessage): message is ClaraThreadMessageAssistant {
   return message.type === 'assistant'
 }
 
 function contentAt(
-  message: ClaraSessionMessageAssistant,
+  message: ClaraThreadMessageAssistant,
   ordinal: number,
-  create: () => ClaraSessionMessageAssistant['content'][number]
+  create: () => ClaraThreadMessageAssistant['content'][number]
 ) {
   while (message.content.length < ordinal) {
     message.content.push({ type: 'text', text: '' })
@@ -76,9 +76,9 @@ function contentAt(
   return part
 }
 
-function findTool(message: ClaraSessionMessageAssistant, id: string) {
+function findTool(message: ClaraThreadMessageAssistant, id: string) {
   return message.content.find(
-    (part): part is ClaraSessionMessageAssistantTool => part.type === 'tool' && part.id === id
+    (part): part is ClaraThreadMessageAssistantTool => part.type === 'tool' && part.id === id
   )
 }
 
@@ -94,9 +94,9 @@ function cloneSnapshot(snapshot: ChatSnapshot): ChatSnapshot {
 
 /** Merge a page into the transcript without duplicating messages or reordering time. */
 function mergeMessages(
-  existing: ClaraSessionMessage[],
-  incoming: ClaraSessionMessage[]
-): ClaraSessionMessage[] {
+  existing: ClaraThreadMessage[],
+  incoming: ClaraThreadMessage[]
+): ClaraThreadMessage[] {
   if (existing.length === 0) return incoming
   if (incoming.length === 0) return existing
 
@@ -121,29 +121,29 @@ export class ChatStore {
       })
   }
 
-  getSnapshot = (sessionID: string): ChatSnapshot => this.snapshots.get(sessionID) ?? EMPTY
+  getSnapshot = (threadID: string): ChatSnapshot => this.snapshots.get(threadID) ?? EMPTY
 
-  subscribe = (sessionID: string, listener: () => void) => {
-    let listeners = this.listeners.get(sessionID)
+  subscribe = (threadID: string, listener: () => void) => {
+    let listeners = this.listeners.get(threadID)
     if (!listeners) {
       listeners = new Set()
-      this.listeners.set(sessionID, listeners)
+      this.listeners.set(threadID, listeners)
     }
     listeners.add(listener)
     return () => {
       listeners?.delete(listener)
-      if (listeners?.size === 0) this.listeners.delete(sessionID)
+      if (listeners?.size === 0) this.listeners.delete(threadID)
     }
   }
 
-  hydrate(sessionID: string, messages: ClaraSessionMessage[], cursor: string | null) {
-    const previous = this.snapshots.get(sessionID)
-    const history = this.histories.get(sessionID)
+  hydrate(threadID: string, messages: ClaraThreadMessage[], cursor: string | null) {
+    const previous = this.snapshots.get(threadID)
+    const history = this.histories.get(threadID)
     const replace = !previous || !history || history.replaceOnHydrate
     const pages = replace ? 0 : (history?.pages ?? 0)
     const nextCursor = pages === 0 ? cursor : (history?.cursor ?? null)
 
-    this.histories.set(sessionID, {
+    this.histories.set(threadID, {
       cursor: nextCursor,
       pages,
       replaceOnHydrate: false,
@@ -151,7 +151,7 @@ export class ChatStore {
     })
     const hydrated = replace ? messages : mergeMessages(previous.messages, messages)
     const ids = new Set(hydrated.map((message) => message.id))
-    this.snapshots.set(sessionID, {
+    this.snapshots.set(threadID, {
       messages: hydrated,
       // Keep a delivered prompt until the transcript owns its ID.
       sent: (previous?.sent ?? []).filter((message) => !ids.has(message.id)),
@@ -162,34 +162,34 @@ export class ChatStore {
       historyRevision: previous?.historyRevision ?? 0,
       hasOlder: nextCursor !== null,
     })
-    this.scheduleNotify(sessionID)
+    this.scheduleNotify(threadID)
   }
 
   /** Add a page that is older than everything already in the snapshot. */
   prependOlder(
-    sessionID: string,
-    messages: ClaraSessionMessage[],
+    threadID: string,
+    messages: ClaraThreadMessage[],
     cursor: string | null,
     generation: number
   ) {
-    const history = this.histories.get(sessionID)
+    const history = this.histories.get(threadID)
     if (!history || history.generation !== generation) return
 
-    const previous = this.snapshots.get(sessionID) ?? EMPTY
-    this.histories.set(sessionID, {
+    const previous = this.snapshots.get(threadID) ?? EMPTY
+    this.histories.set(threadID, {
       cursor,
       pages: history.pages + 1,
       replaceOnHydrate: false,
       generation: history.generation,
     })
-    this.snapshots.set(sessionID, {
+    this.snapshots.set(threadID, {
       ...previous,
       messages: mergeMessages(previous.messages, messages),
       hasOlder: cursor !== null,
       revision: previous.revision + 1,
       historyRevision: previous.historyRevision + 1,
     })
-    this.scheduleNotify(sessionID)
+    this.scheduleNotify(threadID)
   }
 
   /**
@@ -197,8 +197,8 @@ export class ChatStore {
    * server still returns those rows until the rollback is committed, so every
    * view trims locally from the same boundary.
    */
-  applyRevert(sessionID: string, messageID: string) {
-    const snapshot = this.snapshots.get(sessionID) ?? EMPTY
+  applyRevert(threadID: string, messageID: string) {
+    const snapshot = this.snapshots.get(threadID) ?? EMPTY
     const index = snapshot.messages.findIndex((message) => message.id === messageID)
     const sentBoundary = snapshot.sent.find((message) => message.id === messageID)
     if (index === -1 && !sentBoundary) return
@@ -206,7 +206,7 @@ export class ChatStore {
     const boundary =
       index === -1 ? sentBoundary?.time.created : snapshot.messages[index]?.time.created
     const created = boundary ?? Number.POSITIVE_INFINITY
-    this.update(sessionID, (current) => ({
+    this.update(threadID, (current) => ({
       ...current,
       messages: index === -1 ? current.messages : current.messages.slice(0, index),
       sent: current.sent.filter((message) => message.time.created < created),
@@ -214,8 +214,8 @@ export class ChatStore {
   }
 
   /** The cursor and generation that identify the next older page. */
-  getOlderPage(sessionID: string) {
-    const history = this.histories.get(sessionID)
+  getOlderPage(threadID: string) {
+    const history = this.histories.get(threadID)
     return { cursor: history?.cursor ?? null, generation: history?.generation ?? 0 }
   }
 
@@ -223,46 +223,46 @@ export class ChatStore {
    * Forget paginated history without dropping the visible transcript yet. The
    * next head refetch replaces it, which matters after compaction or a revert.
    */
-  resetHistory(sessionID: string) {
-    const previous = this.snapshots.get(sessionID)
-    this.histories.set(sessionID, {
+  resetHistory(threadID: string) {
+    const previous = this.snapshots.get(threadID)
+    this.histories.set(threadID, {
       cursor: null,
       pages: 0,
       replaceOnHydrate: true,
-      generation: (this.histories.get(sessionID)?.generation ?? 0) + 1,
+      generation: (this.histories.get(threadID)?.generation ?? 0) + 1,
     })
     if (!previous) return
 
-    this.snapshots.set(sessionID, {
+    this.snapshots.set(threadID, {
       ...previous,
       hasOlder: false,
       revision: previous.revision + 1,
     })
-    this.scheduleNotify(sessionID)
+    this.scheduleNotify(threadID)
   }
 
   /** History may have changed while the stream was down, so drop every page. */
   resetHistories() {
-    for (const sessionID of this.snapshots.keys()) this.resetHistory(sessionID)
+    for (const threadID of this.snapshots.keys()) this.resetHistory(threadID)
   }
 
-  forget(sessionID: string) {
-    const hadSnapshot = this.snapshots.delete(sessionID)
-    this.histories.delete(sessionID)
-    if (hadSnapshot) this.scheduleNotify(sessionID)
+  forget(threadID: string) {
+    const hadSnapshot = this.snapshots.delete(threadID)
+    this.histories.delete(threadID)
+    if (hadSnapshot) this.scheduleNotify(threadID)
   }
 
-  /** Drop every cached session, used when the client points at a different server. */
+  /** Drop every cached thread, used when the client points at a different server. */
   reset() {
-    const sessions = [...this.snapshots.keys()]
+    const threads = [...this.snapshots.keys()]
     this.snapshots.clear()
     this.histories.clear()
     this.pending.clear()
-    for (const sessionID of sessions) this.scheduleNotify(sessionID)
+    for (const threadID of threads) this.scheduleNotify(threadID)
   }
 
-  setUsage(sessionID: string, cost: number, tokens?: ClaraTokenUsage) {
-    this.update(sessionID, (snapshot) => ({ ...snapshot, cost, tokens }))
+  setUsage(threadID: string, cost: number, tokens?: ClaraTokenUsage) {
+    this.update(threadID, (snapshot) => ({ ...snapshot, cost, tokens }))
   }
 
   /**
@@ -270,9 +270,9 @@ export class ChatStore {
    * transcript. The transcript entry carries the same message ID, so hydration
    * replaces it instead of adding a duplicate.
    */
-  deliverUser(sessionID: string, item: ClaraSessionInboxUser) {
+  deliverUser(threadID: string, item: ClaraThreadInboxUser) {
     const message = inboxDraftToMessage(item)
-    this.update(sessionID, (snapshot) => {
+    this.update(threadID, (snapshot) => {
       if (snapshot.messages.some((existing) => existing.id === message.id)) return snapshot
       if (snapshot.sent.some((existing) => existing.id === message.id)) return snapshot
       return { ...snapshot, sent: [...snapshot.sent, message] }
@@ -280,32 +280,32 @@ export class ChatStore {
   }
 
   /**
-   * Reconcile the run state with the server's active-session map. The event
+   * Reconcile the run state with the server's active-thread map. The event
    * stream is live-only, so a terminal event can be missed while a thread opens
-   * or a stream is re-created. Every successful active-session fetch is
+   * or a stream is re-created. Every successful active-thread fetch is
    * therefore a chance to correct a stale label, not a one-shot seed. A live
    * event still provides the richer `retry` state when both agree a run is
    * active.
    */
-  seedStatus(sessionID: string, status: ClaraSessionStatus) {
-    const previous = this.snapshots.get(sessionID) ?? EMPTY
+  seedStatus(threadID: string, status: ClaraThreadStatus) {
+    const previous = this.snapshots.get(threadID) ?? EMPTY
     const busy = previous.status.type !== 'idle'
     if (busy === (status.type !== 'idle')) return
-    this.update(sessionID, (snapshot) => ({ ...snapshot, status }))
+    this.update(threadID, (snapshot) => ({ ...snapshot, status }))
   }
 
   dispatch(event: ClaraEvent) {
-    const data = 'data' in event ? (event.data as { sessionID?: string }) : undefined
-    const sessionID = data?.sessionID
-    if (!sessionID) return
+    const data = 'data' in event ? (event.data as { threadID?: string }) : undefined
+    const threadID = data?.threadID
+    if (!threadID) return
 
     switch (event.type) {
-      case 'session.inbox.delivered':
-        if (event.data.item?.type === 'user') this.deliverUser(sessionID, event.data.item)
+      case 'thread.inbox.delivered':
+        if (event.data.item?.type === 'user') this.deliverUser(threadID, event.data.item)
         return
 
-      case 'session.step.started':
-        this.update(sessionID, (snapshot) => {
+      case 'thread.step.started':
+        this.update(threadID, (snapshot) => {
           const messages = [...snapshot.messages]
           const index = messages.findIndex(
             (message) => message.id === event.data.assistantMessageID
@@ -324,35 +324,35 @@ export class ChatStore {
         })
         return
 
-      case 'session.text.started':
-      case 'session.text.delta':
-      case 'session.text.ended':
-        this.patchMessage(sessionID, event.data.assistantMessageID, (message) => {
+      case 'thread.text.started':
+      case 'thread.text.delta':
+      case 'thread.text.ended':
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
           const part = contentAt(message, event.data.ordinal, () => ({
             type: 'text',
             text: '',
-          })) as ClaraSessionMessageAssistantText
-          if (event.type === 'session.text.ended') part.text = event.data.text
-          else if (event.type === 'session.text.delta') part.text += event.data.delta
+          })) as ClaraThreadMessageAssistantText
+          if (event.type === 'thread.text.ended') part.text = event.data.text
+          else if (event.type === 'thread.text.delta') part.text += event.data.delta
         })
         return
 
-      case 'session.reasoning.started':
-      case 'session.reasoning.delta':
-      case 'session.reasoning.ended':
-        this.patchMessage(sessionID, event.data.assistantMessageID, (message) => {
+      case 'thread.reasoning.started':
+      case 'thread.reasoning.delta':
+      case 'thread.reasoning.ended':
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
           const part = contentAt(message, event.data.ordinal, () => ({
             type: 'reasoning',
             text: '',
-          })) as ClaraSessionMessageAssistantReasoning
-          if (event.type === 'session.reasoning.ended') part.text = event.data.text
-          else if (event.type === 'session.reasoning.delta') part.text += event.data.delta
-          if (event.type === 'session.reasoning.started') part.time = { created: event.created }
+          })) as ClaraThreadMessageAssistantReasoning
+          if (event.type === 'thread.reasoning.ended') part.text = event.data.text
+          else if (event.type === 'thread.reasoning.delta') part.text += event.data.delta
+          if (event.type === 'thread.reasoning.started') part.time = { created: event.created }
         })
         return
 
-      case 'session.tool.input.started':
-        this.patchMessage(sessionID, event.data.assistantMessageID, (message) => {
+      case 'thread.tool.input.started':
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
           if (findTool(message, event.data.id)) return
           message.content.push({
             type: 'tool',
@@ -364,23 +364,23 @@ export class ChatStore {
         })
         return
 
-      case 'session.tool.input.delta':
-        this.patchMessage(sessionID, event.data.assistantMessageID, (message) => {
+      case 'thread.tool.input.delta':
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
           const tool = findTool(message, event.data.id)
           if (tool?.state.status === 'streaming') tool.state.input += event.data.delta
         })
         return
 
-      case 'session.tool.input.ended':
-        this.patchMessage(sessionID, event.data.assistantMessageID, (message) => {
+      case 'thread.tool.input.ended':
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
           const tool = findTool(message, event.data.id)
           if (!tool) return
           tool.state = { status: 'running', input: parseToolInput(event.data.text), metadata: {} }
         })
         return
 
-      case 'session.tool.called':
-        this.patchMessage(sessionID, event.data.assistantMessageID, (message) => {
+      case 'thread.tool.called':
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
           const tool = findTool(message, event.data.id)
           if (tool) {
             tool.state = { status: 'running', input: event.data.input, metadata: {} }
@@ -398,8 +398,8 @@ export class ChatStore {
         })
         return
 
-      case 'session.tool.progress':
-        this.patchMessage(sessionID, event.data.assistantMessageID, (message) => {
+      case 'thread.tool.progress':
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
           const tool = findTool(message, event.data.id)
           if (!tool || tool.state.status !== 'running') return
           tool.state = {
@@ -409,8 +409,8 @@ export class ChatStore {
         })
         return
 
-      case 'session.tool.success':
-        this.patchMessage(sessionID, event.data.assistantMessageID, (message) => {
+      case 'thread.tool.success':
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
           const tool = findTool(message, event.data.id)
           if (!tool) return
           tool.state = {
@@ -424,8 +424,8 @@ export class ChatStore {
         })
         return
 
-      case 'session.tool.failed':
-        this.patchMessage(sessionID, event.data.assistantMessageID, (message) => {
+      case 'thread.tool.failed':
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
           const tool = findTool(message, event.data.id)
           if (!tool) return
           tool.state = {
@@ -439,8 +439,8 @@ export class ChatStore {
         })
         return
 
-      case 'session.step.failed':
-        this.patchMessage(sessionID, event.data.assistantMessageID, (message) => {
+      case 'thread.step.failed':
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
           message.finish = 'error'
           message.error = event.data.error
           message.time = { ...message.time, completed: event.created }
@@ -449,8 +449,8 @@ export class ChatStore {
         })
         return
 
-      case 'session.step.ended':
-        this.patchMessage(sessionID, event.data.assistantMessageID, (message) => {
+      case 'thread.step.ended':
+        this.patchMessage(threadID, event.data.assistantMessageID, (message) => {
           message.cost = event.data.cost
           message.tokens = event.data.tokens
           message.finish = event.data.finish
@@ -458,24 +458,24 @@ export class ChatStore {
         })
         return
 
-      case 'session.usage.updated':
-        this.update(sessionID, (snapshot) => ({
+      case 'thread.usage.updated':
+        this.update(threadID, (snapshot) => ({
           ...snapshot,
           cost: event.data.cost,
           tokens: event.data.tokens,
         }))
         return
 
-      case 'session.status':
-        this.update(sessionID, (snapshot) => ({ ...snapshot, status: event.data.status }))
+      case 'thread.status':
+        this.update(threadID, (snapshot) => ({ ...snapshot, status: event.data.status }))
         return
 
-      case 'session.execution.started':
-        this.update(sessionID, (snapshot) => ({ ...snapshot, status: { type: 'busy' } }))
+      case 'thread.execution.started':
+        this.update(threadID, (snapshot) => ({ ...snapshot, status: { type: 'busy' } }))
         return
 
-      case 'session.execution.failed':
-        this.update(sessionID, (snapshot) => {
+      case 'thread.execution.failed':
+        this.update(threadID, (snapshot) => {
           const messages = [...snapshot.messages]
           for (let index = messages.length - 1; index >= 0; index -= 1) {
             const message = messages[index]
@@ -494,10 +494,10 @@ export class ChatStore {
         })
         return
 
-      case 'session.execution.succeeded':
-      case 'session.execution.interrupted':
-      case 'session.idle':
-        this.update(sessionID, (snapshot) => ({ ...snapshot, status: { type: 'idle' } }))
+      case 'thread.execution.succeeded':
+      case 'thread.execution.interrupted':
+      case 'thread.idle':
+        this.update(threadID, (snapshot) => ({ ...snapshot, status: { type: 'idle' } }))
         return
 
       default:
@@ -506,14 +506,14 @@ export class ChatStore {
   }
 
   private patchMessage(
-    sessionID: string,
+    threadID: string,
     messageID: string,
-    patch: (message: ClaraSessionMessageAssistant) => void
+    patch: (message: ClaraThreadMessageAssistant) => void
   ) {
-    this.update(sessionID, (snapshot) => {
+    this.update(threadID, (snapshot) => {
       const index = snapshot.messages.findIndex((message) => message.id === messageID)
       if (index === -1) {
-        const message: ClaraSessionMessageAssistant = {
+        const message: ClaraThreadMessageAssistant = {
           id: messageID,
           type: 'assistant',
           time: { created: Date.now() },
@@ -527,7 +527,7 @@ export class ChatStore {
 
       const current = snapshot.messages[index]
       if (!isAssistant(current)) return snapshot
-      const next: ClaraSessionMessageAssistant = { ...current, content: [...current.content] }
+      const next: ClaraThreadMessageAssistant = { ...current, content: [...current.content] }
       patch(next)
       const messages = [...snapshot.messages]
       messages[index] = next
@@ -535,22 +535,22 @@ export class ChatStore {
     })
   }
 
-  private update(sessionID: string, update: (snapshot: ChatSnapshot) => ChatSnapshot) {
-    const previous = this.snapshots.get(sessionID) ?? EMPTY
+  private update(threadID: string, update: (snapshot: ChatSnapshot) => ChatSnapshot) {
+    const previous = this.snapshots.get(threadID) ?? EMPTY
     const next = update(cloneSnapshot(previous))
-    this.snapshots.set(sessionID, {
+    this.snapshots.set(threadID, {
       ...next,
       revision: previous.revision + 1,
     })
-    this.scheduleNotify(sessionID)
+    this.scheduleNotify(threadID)
   }
 
-  private scheduleNotify(sessionID: string) {
-    if (this.pending.has(sessionID)) return
-    this.pending.add(sessionID)
+  private scheduleNotify(threadID: string) {
+    if (this.pending.has(threadID)) return
+    this.pending.add(threadID)
     this.scheduleNotifyTask(() => {
-      this.pending.delete(sessionID)
-      this.listeners.get(sessionID)?.forEach((listener) => listener())
+      this.pending.delete(threadID)
+      this.listeners.get(threadID)?.forEach((listener) => listener())
     })
   }
 }

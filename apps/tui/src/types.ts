@@ -13,7 +13,7 @@ import type {
   ClaraProjectLocation,
   ClaraProvider,
   ClaraReference,
-  ClaraSession,
+  ClaraThread,
   ClaraSkill,
   ClaraSpace,
   ConnectionStatus,
@@ -23,8 +23,8 @@ import type {
 /** The four Inbox states Clara already uses on the web client. */
 export type AttentionKind = 'question' | 'error' | 'plan' | 'review'
 
-/** The six marks a session can show, matching the web client. */
-export type SessionStatusKind = AttentionKind | 'active' | 'idle'
+/** The six marks a thread can show, matching the web client. */
+export type ThreadStatusKind = AttentionKind | 'active' | 'idle'
 
 /** Problems, approvals, replies, and work with no result yet. */
 export type ThreadGroup = 'inbox' | 'drafts' | 'outbox' | 'snoozed'
@@ -53,7 +53,7 @@ export type AnsweredQuestionItem = {
 /** A form answer kept in the transcript even before the harness records it. */
 export type AnsweredQuestion = {
   id: string
-  sessionID: string
+  threadID: string
   time: number
   title: string
   items: AnsweredQuestionItem[]
@@ -94,7 +94,7 @@ export type SpaceSlot = {
 
 /** One row in the `/threads` picker. */
 export type ThreadRow = {
-  session: ClaraSession
+  thread: ClaraThread
   group: ThreadGroup
   kind: AttentionKind | null
   running: boolean
@@ -209,10 +209,10 @@ export type TuiSnapshot = {
   activeSpace?: ClaraSpace
   activeProject?: ClaraProject
   activeLocation?: ClaraProjectLocation
-  activeThread?: ClaraSession
+  activeThread?: ClaraThread
   activeModel?: ClaraModelRef
   activeAgent?: string
-  threadStatus?: SessionStatusKind
+  threadStatus?: ThreadStatusKind
   chat: ChatSnapshot
   threads: ThreadRow[]
   catalog: Catalog
@@ -238,7 +238,7 @@ export type TuiActions = {
   toggleSpaceSlot: (spaceID: string) => void
   selectProject: (projectID: string) => void
   selectLocation: (locationID: string) => void
-  selectThread: (sessionID: string | null) => void
+  selectThread: (threadID: string | null) => void
   startNewThread: () => void
   send: (text: string) => Promise<void>
   interrupt: () => Promise<void>

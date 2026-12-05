@@ -9,13 +9,11 @@ import { Skeleton } from '@clara/ui/components/skeleton'
 import { spaceLabel, spaceProjectSummary } from '@/features/spaces/space-list'
 import { describePartialHarnesses, type SpaceStats } from '@/features/spaces/space-stats'
 import { useSpaceStats } from '@/features/spaces/use-space-stats'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { formatCount, formatRelativeTime } from '@/lib/format'
 import { settingsSpacePath } from '@/lib/routes'
 
 export function SpaceCard({ space }: { space: ClaraSpace }) {
   const statsQuery = useSpaceStats(space.id)
-  const { lowerPlural } = useSessionWording()
   const stats = statsQuery.data
   const label = spaceLabel(space)
 
@@ -74,11 +72,11 @@ export function SpaceCard({ space }: { space: ClaraSpace }) {
             {formatRelativeTime(space.time.active)}
           </span>
           <span
-            title={stats?.truncated ? 'Counts are capped at the first 1000 sessions' : undefined}
+            title={stats?.truncated ? 'Counts are capped at the first 1000 threads' : undefined}
           >
             {stats
-              ? `${formatCount(stats.total)}${stats.truncated ? '+' : ''} ${lowerPlural}`
-              : `— ${lowerPlural}`}
+              ? `${formatCount(stats.total)}${stats.truncated ? '+' : ''} threads`
+              : '— threads'}
           </span>
         </div>
       </CardContent>

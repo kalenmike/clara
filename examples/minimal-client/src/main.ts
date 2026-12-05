@@ -46,31 +46,31 @@ async function run(pairing: string): Promise<void> {
   if (!project) throw new Error('No project with a location is available.')
   const location = project.locations[0]!
 
-  const sessions = await clara.sessions.list({ space: space.id })
-  append(`Sessions in ${space.name ?? space.id}: ${sessions.data.length}`)
+  const threads = await clara.threads.list({ space: space.id })
+  append(`Threads in ${space.name ?? space.id}: ${threads.data.length}`)
 
-  const session = await clara.sessions.create({
+  const thread = await clara.threads.create({
     location: { directory: location.directory },
     harnessID: location.harnessID,
   })
-  append(`Created session ${session.id}`)
+  append(`Created thread ${thread.id}`)
 
-  const harnessID = session.harnessID ?? location.harnessID
+  const harnessID = thread.harnessID ?? location.harnessID
   const controller = new AbortController()
   void consume(clara.events.subscribe({ harnessID, signal: controller.signal }))
 
-  await clara.sessions.prompt({ sessionID: session.id, text: 'Hello from the minimal SDK client.' })
+  await clara.threads.prompt({ threadID: thread.id, text: 'Hello from the minimal SDK client.' })
   append('Prompt sent.')
 }
 
 async function consume(events: AsyncIterable<ClaraEvent>): Promise<void> {
   for await (const event of events) {
     if (
-      event.type === 'session.text.delta' ||
-      event.type === 'session.text.ended' ||
-      event.type === 'session.reasoning.delta' ||
-      event.type === 'session.step.started' ||
-      event.type === 'session.step.ended'
+      event.type === 'thread.text.delta' ||
+      event.type === 'thread.text.ended' ||
+      event.type === 'thread.reasoning.delta' ||
+      event.type === 'thread.step.started' ||
+      event.type === 'thread.step.ended'
     ) {
       append(`[${event.type}]`)
     }

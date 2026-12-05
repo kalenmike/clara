@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { ClaraSession, ClaraSpace } from '@clara/api-contract'
+import type { ClaraThread, ClaraSpace } from '@clara/api-contract'
 import { toast } from 'sonner'
 
 import { describeConnectionError, type ClaraClient } from '@clara/sdk'
@@ -11,7 +11,7 @@ type LocationNotFoundError = {
   readonly message: string
 }
 
-/** The server uses this error when a session's directory no longer exists. */
+/** The server uses this error when a thread's directory no longer exists. */
 export function isMissingDirectoryError(error: unknown): error is LocationNotFoundError {
   return (
     typeof error === 'object' &&
@@ -39,12 +39,12 @@ export function isLocationRecoveryError(error: unknown): error is LocationRecove
 type RecoveryContext = {
   client: ClaraClient
   queryClient: QueryClient
-  sessionID: string
+  threadID: string
 }
 
 /**
- * Run a message-sending request, and if its session directory was deleted,
- * move the session back to the project's canonical location and retry once.
+ * Run a message-sending request, and if its thread directory was deleted,
+ * move the thread back to the project's canonical location and retry once.
  *
  * The retry reuses the same call so prompts, drafts, commands, and synthetic
  * input all recover without each caller duplicating the flow.
@@ -62,31 +62,31 @@ export async function withLocationRecovery<T>(
 }
 
 async function recoverMissingLocation<T>(
-  { client, queryClient, sessionID }: RecoveryContext,
+  { client, queryClient, threadID }: RecoveryContext,
   error: LocationNotFoundError,
   retry: () => Promise<T>
 ): Promise<T> {
-  const toastID = `missing-location:${sessionID}`
+  const toastID = `missing-location:${threadID}`
   try {
-    const baseDirectory = await resolveBaseDirectory(client, queryClient, sessionID)
+    const baseDirectory = await resolveBaseDirectory(client, queryClient, threadID)
     if (!baseDirectory || baseDirectory === error.location.directory) {
       toast.error('Location folder is missing', {
         id: toastID,
-        description: 'Clara could not find the project location to move this session back to.',
+        description: 'Clara could not find the project location to move this thread back to.',
       })
       throw new LocationRecoveryError('Could not resolve the project location', error)
     }
 
     toast.info('Location folder is missing', {
       id: toastID,
-      description: "Moving this session back to the project's main location and retrying.",
+      description: "Moving this thread back to the project's main location and retrying.",
     })
 
-    await client.session.move({ sessionID, directory: baseDirectory })
-    void queryClient.invalidateQueries({ queryKey: ['sessions'] })
-    void queryClient.invalidateQueries({ queryKey: queryKeys.archivedSessionsRoot })
-    void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
-    void queryClient.invalidateQueries({ queryKey: queryKeys.messages(sessionID) })
+    await client.thread.move({ threadID, directory: baseDirectory })
+    void queryClient.invalidateQueries({ queryKey: ['threads'] })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.archivedThreadsRoot })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.messages(threadID) })
 
     const result = await retry()
     toast.success('Location folder was reset', {
@@ -107,10 +107,10 @@ async function recoverMissingLocation<T>(
 async function resolveBaseDirectory(
   client: ClaraClient,
   queryClient: QueryClient,
-  sessionID: string
+  threadID: string
 ): Promise<string | null> {
-  const cachedSession = queryClient.getQueryData<ClaraSession>(queryKeys.session(sessionID))
-  const session = cachedSession ?? (await client.session.get({ sessionID }))
+  const cachedThread = queryClient.getQueryData<ClaraThread>(queryKeys.thread(threadID))
+  const thread = cachedThread ?? (await client.thread.get({ threadID }))
 
   let spaces = queryClient.getQueryData<ClaraSpace[]>(queryKeys.spaces)
   if (!spaces || spaces.length === 0) {
@@ -118,17 +118,17 @@ async function resolveBaseDirectory(
     queryClient.setQueryData(queryKeys.spaces, spaces)
   }
 
-  const projectID = session.projectID
+  const projectID = thread.projectID
   const project = spaces.flatMap((space) => space.projects).find((item) => item.id === projectID)
-  const directory = session.location.directory
+  const directory = thread.location.directory
   const sameDirectory = project?.locations.find(
     (location) =>
-      (!session.harnessID || location.harnessID === session.harnessID) &&
+      (!thread.harnessID || location.harnessID === thread.harnessID) &&
       (location.canonical === directory || location.directory === directory)
   )
   const location =
     sameDirectory ??
-    project?.locations.find((item) => !session.harnessID || item.harnessID === session.harnessID) ??
+    project?.locations.find((item) => !thread.harnessID || item.harnessID === thread.harnessID) ??
     project?.locations[0]
   return location?.canonical ?? location?.directory ?? null
 }

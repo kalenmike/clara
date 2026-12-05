@@ -1,7 +1,7 @@
 import type { ClaraTokenUsage } from '@clara/api-contract'
 import { readJsonFile, writeJsonFile } from '@clara/adapter-runtime'
 
-export type StoredSession = {
+export type StoredThread = {
   id: string
   directory: string
   canonical: string
@@ -12,7 +12,7 @@ export type StoredSession = {
   updatedAt: number
   cost: number
   tokens: ClaraTokenUsage
-  /** True once a Claude turn has written a transcript for this session. */
+  /** True once a Claude turn has written a transcript for this thread. */
   started: boolean
   archived?: boolean
   outcome?: 'succeeded' | 'failed' | 'interrupted'
@@ -22,7 +22,7 @@ export type StoredSession = {
 
 type CatalogState = {
   version: 1
-  sessions: Record<string, StoredSession>
+  threads: Record<string, StoredThread>
 }
 
 const EMPTY_TOKENS: ClaraTokenUsage = {
@@ -37,53 +37,53 @@ export function emptyTokens(): ClaraTokenUsage {
 }
 
 /**
- * Adapter-owned session metadata. Claude keeps transcripts on disk but has no
- * record for a session Clara creates before its first prompt, and no Clara
+ * Adapter-owned thread metadata. Claude keeps transcripts on disk but has no
+ * record for a thread Clara creates before its first prompt, and no Clara
  * usage/title overlay. The catalog is a small 0600 JSON file in the adapter
  * data directory.
  */
-export class SessionStore {
+export class ThreadStore {
   private state: CatalogState
   private readonly path: string
 
   constructor(path: string) {
     this.path = path
     const loaded = readJsonFile<CatalogState>(path)
-    this.state = loaded?.version === 1 && loaded.sessions ? loaded : { version: 1, sessions: {} }
+    this.state = loaded?.version === 1 && loaded.threads ? loaded : { version: 1, threads: {} }
   }
 
-  list(): StoredSession[] {
-    return Object.values(this.state.sessions)
+  list(): StoredThread[] {
+    return Object.values(this.state.threads)
   }
 
-  get(id: string): StoredSession | undefined {
-    return this.state.sessions[id]
+  get(id: string): StoredThread | undefined {
+    return this.state.threads[id]
   }
 
-  byDirectory(directory: string): StoredSession[] {
+  byDirectory(directory: string): StoredThread[] {
     return this.list().filter(
-      (session) => session.canonical === directory || session.directory === directory
+      (thread) => thread.canonical === directory || thread.directory === directory
     )
   }
 
-  put(session: StoredSession): StoredSession {
-    this.state.sessions[session.id] = session
+  put(thread: StoredThread): StoredThread {
+    this.state.threads[thread.id] = thread
     this.save()
-    return session
+    return thread
   }
 
-  patch(id: string, patch: Partial<StoredSession>): StoredSession | undefined {
-    const existing = this.state.sessions[id]
+  patch(id: string, patch: Partial<StoredThread>): StoredThread | undefined {
+    const existing = this.state.threads[id]
     if (!existing) return undefined
     const next = { ...existing, ...patch, updatedAt: patch.updatedAt ?? Date.now() }
-    this.state.sessions[id] = next
+    this.state.threads[id] = next
     this.save()
     return next
   }
 
   delete(id: string): void {
-    if (!this.state.sessions[id]) return
-    delete this.state.sessions[id]
+    if (!this.state.threads[id]) return
+    delete this.state.threads[id]
     this.save()
   }
 

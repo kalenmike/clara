@@ -7,10 +7,10 @@ import {
   reducedLogoRows,
   type LogoRow,
 } from '../brand/logo.ts'
-import { SESSION_STATUS_LABELS, sessionStatusColor } from '../state/session-status.ts'
+import { THREAD_STATUS_LABELS, threadStatusColor } from '../state/thread-status.ts'
 import { displayWidth, truncate } from '../transcript/wrap.ts'
 import { COLORS } from '../theme.ts'
-import type { ConnectionView, Notice, SessionStatusKind } from '../types.ts'
+import type { ConnectionView, Notice, ThreadStatusKind } from '../types.ts'
 import { headerVersion } from '../version.ts'
 
 const STREAM_LABELS: Record<StreamState, string> = {
@@ -39,7 +39,7 @@ export type HeaderProps = {
   version: string
   width: number
   connection: ConnectionView
-  threadStatus?: SessionStatusKind
+  threadStatus?: ThreadStatusKind
   notice?: Notice
   scrollHint?: string
 }
@@ -58,8 +58,8 @@ export function Header({
   scrollHint,
 }: HeaderProps) {
   const label = headerVersion(version, width)
-  const statusText = threadStatus ? `● ${SESSION_STATUS_LABELS[threadStatus]}` : undefined
-  const statusColor = threadStatus ? sessionStatusColor(threadStatus) : undefined
+  const statusText = threadStatus ? `● ${THREAD_STATUS_LABELS[threadStatus]}` : undefined
+  const statusColor = threadStatus ? threadStatusColor(threadStatus) : undefined
   const detail: Detail | undefined = notice
     ? { text: notice.text, color: NOTICE_COLORS[notice.tone] }
     : scrollHint

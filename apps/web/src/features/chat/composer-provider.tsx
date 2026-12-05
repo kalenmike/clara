@@ -22,7 +22,7 @@ import {
   routeComposerTarget,
   type ComposerMode,
   type ComposerTarget,
-} from '@/features/chat/composer-session'
+} from '@/features/chat/composer-thread'
 import {
   ensureComposerTab,
   hasComposerInput,
@@ -40,7 +40,7 @@ import { readComposerTabsRaw, readDraft, saveComposerTabsRaw } from '@/lib/stora
 
 type ComposerHandoff = {
   id: number
-  sessionID: string
+  threadID: string
   text?: string
   files?: PromptFile[]
 }
@@ -71,7 +71,7 @@ type BeginEditOptions = {
 }
 
 type SentSignal = {
-  sessionID: string
+  threadID: string
   nonce: number
 }
 
@@ -79,33 +79,33 @@ type ComposerContextValue = {
   mode: ComposerMode
   expanded: ExpandedComposerMode
   tabs: ComposerTab[]
-  currentSessionID: string | undefined
-  selectedSessionID: string | null
-  draftFor: (sessionID: string) => ComposerDraft | undefined
-  stagedFor: (sessionID: string) => ComposerStaging
-  setStagedAgent: (sessionID: string, agent: string | undefined) => void
-  setStagedVariant: (sessionID: string, variant: StagedVariant | undefined) => void
-  clearStaged: (sessionID: string) => void
+  currentThreadID: string | undefined
+  selectedThreadID: string | null
+  draftFor: (threadID: string) => ComposerDraft | undefined
+  stagedFor: (threadID: string) => ComposerStaging
+  setStagedAgent: (threadID: string, agent: string | undefined) => void
+  setStagedVariant: (threadID: string, variant: StagedVariant | undefined) => void
+  clearStaged: (threadID: string) => void
   handoff: ComposerHandoff | null
   focusSignal: number
   modelRequest: number
   agentRequest: number
   lastSent: SentSignal | null
-  editFor: (sessionID: string) => ComposerEdit | undefined
+  editFor: (threadID: string) => ComposerEdit | undefined
   open: (options?: OpenComposerOptions) => void
   beginEdit: (options: BeginEditOptions) => void
-  endEdit: (sessionID: string) => void
-  setEditFiles: (sessionID: string, files: boolean) => void
-  selectTab: (sessionID: string) => void
-  closeTab: (sessionID: string) => void
+  endEdit: (threadID: string) => void
+  setEditFiles: (threadID: string, files: boolean) => void
+  selectTab: (threadID: string) => void
+  closeTab: (threadID: string) => void
   toggleExpand: () => void
   toggleCollapse: () => void
   openModels: () => void
   openAgents: () => void
   consumeHandoff: () => void
-  setDraft: (sessionID: string, draft: ComposerDraft) => void
-  draftState: (sessionID: string | undefined) => boolean | undefined
-  notifySent: (sessionID: string) => void
+  setDraft: (threadID: string, draft: ComposerDraft) => void
+  draftState: (threadID: string | undefined) => boolean | undefined
+  notifySent: (threadID: string) => void
 }
 
 const ComposerContext = createContext<ComposerContextValue | null>(null)
@@ -115,20 +115,20 @@ function useComposerRoute() {
 
   return useMemo(() => {
     let spaceID: string | undefined
-    let sessionID: string | undefined
+    let threadID: string | undefined
     for (const match of matches) {
       if (match.params.spaceId) spaceID = match.params.spaceId
-      if (match.params.sessionId) sessionID = match.params.sessionId
+      if (match.params.threadId) threadID = match.params.threadId
     }
-    return routeComposerTarget(spaceID, sessionID)
+    return routeComposerTarget(spaceID, threadID)
   }, [matches])
 }
 
 function initialComposerTabs(route: ComposerTarget | null): ComposerTab[] {
   const stored = pruneComposerTabs(
     parseComposerTabs(readComposerTabsRaw()),
-    route?.sessionID,
-    (sessionID) => readDraft(sessionID).trim().length > 0
+    route?.threadID,
+    (threadID) => readDraft(threadID).trim().length > 0
   )
   return route ? ensureComposerTab(stored, route) : stored
 }
@@ -137,9 +137,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
   const route = useComposerRoute()
   const [layout, setLayout] = useState<ComposerLayout>(COMPOSER_LAYOUT_DEFAULT)
   const [tabs, setTabs] = useState<ComposerTab[]>(() => initialComposerTabs(route))
-  const [selectedSessionID, setSelectedSessionID] = useState<string | null>(
-    route?.sessionID ?? null
-  )
+  const [selectedThreadID, setSelectedThreadID] = useState<string | null>(route?.threadID ?? null)
   const [draftFlags, setDraftFlags] = useState<Record<string, boolean>>({})
   const [handoff, setHandoff] = useState<ComposerHandoff | null>(null)
   const [focusSignal, setFocusSignal] = useState(0)
@@ -154,37 +152,37 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
   const previousRoute = useRef<ComposerTarget | null>(route)
 
   const stagedFor = useCallback(
-    (sessionID: string): ComposerStaging => staging[sessionID] ?? {},
+    (threadID: string): ComposerStaging => staging[threadID] ?? {},
     [staging]
   )
 
-  const setStagedAgent = useCallback((sessionID: string, agent: string | undefined) => {
+  const setStagedAgent = useCallback((threadID: string, agent: string | undefined) => {
     setStaging((current) => {
-      const existing = current[sessionID]
+      const existing = current[threadID]
       if (!agent) {
         if (!existing?.agent) return current
         const next = { ...current }
         const rest = { ...existing }
         delete rest.agent
-        if (rest.variant) next[sessionID] = rest
-        else delete next[sessionID]
+        if (rest.variant) next[threadID] = rest
+        else delete next[threadID]
         return next
       }
       if (existing?.agent === agent) return current
-      return { ...current, [sessionID]: { ...existing, agent } }
+      return { ...current, [threadID]: { ...existing, agent } }
     })
   }, [])
 
-  const setStagedVariant = useCallback((sessionID: string, variant: StagedVariant | undefined) => {
+  const setStagedVariant = useCallback((threadID: string, variant: StagedVariant | undefined) => {
     setStaging((current) => {
-      const existing = current[sessionID]
+      const existing = current[threadID]
       if (!variant) {
         if (!existing?.variant) return current
         const next = { ...current }
         const rest = { ...existing }
         delete rest.variant
-        if (rest.agent) next[sessionID] = rest
-        else delete next[sessionID]
+        if (rest.agent) next[threadID] = rest
+        else delete next[threadID]
         return next
       }
       if (
@@ -194,54 +192,54 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       ) {
         return current
       }
-      return { ...current, [sessionID]: { ...existing, variant } }
+      return { ...current, [threadID]: { ...existing, variant } }
     })
   }, [])
 
-  const clearStaged = useCallback((sessionID: string) => {
+  const clearStaged = useCallback((threadID: string) => {
     setStaging((current) => {
-      if (!current[sessionID]) return current
+      if (!current[threadID]) return current
       const next = { ...current }
-      delete next[sessionID]
+      delete next[threadID]
       return next
     })
   }, [])
 
   /**
-   * The route owns the session on screen. Leaving a session keeps its tab only
-   * while that session's composer has unsent text or attachments.
+   * The route owns the thread on screen. Leaving a thread keeps its tab only
+   * while that thread's composer has unsent text or attachments.
    */
   useEffect(() => {
     const previous = previousRoute.current
     previousRoute.current = route
 
     if (!route) {
-      if (previous && !hasComposerInput(draftsRef.current[previous.sessionID])) {
-        clearStaged(previous.sessionID)
+      if (previous && !hasComposerInput(draftsRef.current[previous.threadID])) {
+        clearStaged(previous.threadID)
       }
-      setSelectedSessionID(null)
+      setSelectedThreadID(null)
       return
     }
 
-    if (previous && previous.sessionID !== route.sessionID) {
-      const hasInput = hasComposerInput(draftsRef.current[previous.sessionID])
-      if (!hasInput) clearStaged(previous.sessionID)
+    if (previous && previous.threadID !== route.threadID) {
+      const hasInput = hasComposerInput(draftsRef.current[previous.threadID])
+      if (!hasInput) clearStaged(previous.threadID)
       setTabs((current) =>
         leaveComposerTab({ tabs: current, leaving: previous, hasInput, next: route })
       )
     } else {
       setTabs((current) => ensureComposerTab(current, route))
     }
-    setSelectedSessionID(route.sessionID)
+    setSelectedThreadID(route.threadID)
   }, [clearStaged, route])
 
   useEffect(() => {
-    const current = route?.sessionID
+    const current = route?.threadID
     const persisted = tabs.filter(
-      (tab) => tab.sessionID === current || hasComposerInput(draftsRef.current[tab.sessionID])
+      (tab) => tab.threadID === current || hasComposerInput(draftsRef.current[tab.threadID])
     )
     saveComposerTabsRaw(serializeComposerTabs(persisted))
-  }, [draftFlags, route?.sessionID, tabs])
+  }, [draftFlags, route?.threadID, tabs])
 
   const open = useCallback(
     (options: OpenComposerOptions = {}) => {
@@ -249,13 +247,13 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       if (!target) return
 
       setTabs((current) => ensureComposerTab(current, target))
-      setSelectedSessionID(target.sessionID)
+      setSelectedThreadID(target.threadID)
       setLayout((current) => restoreComposer(current))
       if (options.text !== undefined || options.files !== undefined) {
         handoffSeq.current += 1
         setHandoff({
           id: handoffSeq.current,
-          sessionID: target.sessionID,
+          threadID: target.threadID,
           text: options.text,
           files: options.files,
         })
@@ -275,7 +273,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       if (!target) return
       setEdits((current) => ({
         ...current,
-        [target.sessionID]: {
+        [target.threadID]: {
           messageID: options.messageID,
           files: false,
           laterCount: options.laterCount ?? 0,
@@ -286,41 +284,39 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
     [open, route]
   )
 
-  const endEdit = useCallback((sessionID: string) => {
+  const endEdit = useCallback((threadID: string) => {
     setEdits((current) => {
-      if (!current[sessionID]) return current
+      if (!current[threadID]) return current
       const next = { ...current }
-      delete next[sessionID]
+      delete next[threadID]
       return next
     })
   }, [])
 
-  const setEditFiles = useCallback((sessionID: string, files: boolean) => {
+  const setEditFiles = useCallback((threadID: string, files: boolean) => {
     setEdits((current) => {
-      const edit = current[sessionID]
+      const edit = current[threadID]
       if (!edit || edit.files === files) return current
-      return { ...current, [sessionID]: { ...edit, files } }
+      return { ...current, [threadID]: { ...edit, files } }
     })
   }, [])
 
-  const editFor = useCallback((sessionID: string) => edits[sessionID], [edits])
+  const editFor = useCallback((threadID: string) => edits[threadID], [edits])
 
-  const selectTab = useCallback((sessionID: string) => {
-    setSelectedSessionID(sessionID)
+  const selectTab = useCallback((threadID: string) => {
+    setSelectedThreadID(threadID)
     setLayout((current) => restoreComposer(current))
     setFocusSignal((value) => value + 1)
   }, [])
 
   const closeTab = useCallback(
-    (sessionID: string) => {
-      if (sessionID === route?.sessionID) return
-      clearStaged(sessionID)
-      setTabs((current) => removeComposerTab(current, sessionID))
-      setSelectedSessionID((current) =>
-        current === sessionID ? (route?.sessionID ?? null) : current
-      )
+    (threadID: string) => {
+      if (threadID === route?.threadID) return
+      clearStaged(threadID)
+      setTabs((current) => removeComposerTab(current, threadID))
+      setSelectedThreadID((current) => (current === threadID ? (route?.threadID ?? null) : current))
     },
-    [clearStaged, route?.sessionID]
+    [clearStaged, route?.threadID]
   )
 
   const toggleExpand = useCallback(() => {
@@ -348,34 +344,34 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
     setHandoff(null)
   }, [])
 
-  const setDraft = useCallback((sessionID: string, draft: ComposerDraft) => {
-    const existing = draftsRef.current[sessionID]
+  const setDraft = useCallback((threadID: string, draft: ComposerDraft) => {
+    const existing = draftsRef.current[threadID]
     if (existing && existing.text === draft.text && existing.files === draft.files) return
-    draftsRef.current = { ...draftsRef.current, [sessionID]: draft }
+    draftsRef.current = { ...draftsRef.current, [threadID]: draft }
     const input = hasComposerInput(draft)
     setDraftFlags((current) =>
-      current[sessionID] === input ? current : { ...current, [sessionID]: input }
+      current[threadID] === input ? current : { ...current, [threadID]: input }
     )
   }, [])
 
   /** The latest text and attachments for a tab, without re-rendering on typing. */
-  const draftFor = useCallback((sessionID: string) => draftsRef.current[sessionID], [])
+  const draftFor = useCallback((threadID: string) => draftsRef.current[threadID], [])
 
   const draftState = useCallback(
-    (sessionID: string | undefined) => {
-      if (!sessionID) return undefined
-      return draftFlags[sessionID]
+    (threadID: string | undefined) => {
+      if (!threadID) return undefined
+      return draftFlags[threadID]
     },
     [draftFlags]
   )
 
   const notifySent = useCallback(
-    (sessionID: string) => {
-      if (route?.sessionID !== sessionID) return
+    (threadID: string) => {
+      if (route?.threadID !== threadID) return
       sentSeq.current += 1
-      setLastSent({ sessionID, nonce: sentSeq.current })
+      setLastSent({ threadID, nonce: sentSeq.current })
     },
-    [route?.sessionID]
+    [route?.threadID]
   )
 
   const value = useMemo(
@@ -383,8 +379,8 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       mode: layout.mode,
       expanded: layout.expanded,
       tabs,
-      currentSessionID: route?.sessionID,
-      selectedSessionID,
+      currentThreadID: route?.threadID,
+      selectedThreadID,
       draftFor,
       stagedFor,
       setStagedAgent,
@@ -431,9 +427,9 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
       open,
       openAgents,
       openModels,
-      route?.sessionID,
+      route?.threadID,
       selectTab,
-      selectedSessionID,
+      selectedThreadID,
       setDraft,
       setEditFiles,
       setStagedAgent,

@@ -1,13 +1,13 @@
 import type {
   ChatSnapshot,
   ClaraModelRef,
-  ClaraSessionMessage,
-  ClaraSessionMessageAssistant,
-  ClaraSessionMessageAssistantTool,
-  ClaraSessionMessageCompaction,
-  ClaraSessionMessageShell,
-  ClaraSessionMessageSkill,
-  ClaraSessionMessageSynthetic,
+  ClaraThreadMessage,
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessageAssistantTool,
+  ClaraThreadMessageCompaction,
+  ClaraThreadMessageShell,
+  ClaraThreadMessageSkill,
+  ClaraThreadMessageSynthetic,
   ClaraToolContent,
 } from '@clara/sdk'
 import type { AnsweredQuestion, TranscriptLine, Verbosity } from '../types.ts'
@@ -41,7 +41,7 @@ export function formatTranscript(
   options: { verbosity: Verbosity; answeredQuestions?: readonly AnsweredQuestion[] }
 ): TranscriptLine[] {
   const level = LEVEL[options.verbosity]
-  const messages: ClaraSessionMessage[] = [...snapshot.messages, ...snapshot.sent].sort(
+  const messages: ClaraThreadMessage[] = [...snapshot.messages, ...snapshot.sent].sort(
     (left, right) => left.time.created - right.time.created
   )
 
@@ -74,7 +74,7 @@ export function formatTranscript(
 
 const TRANSCRIPT_GAP: TranscriptLine = { text: '', tone: 'dim' }
 
-function formatMessage(message: ClaraSessionMessage, level: number): TranscriptLine[] {
+function formatMessage(message: ClaraThreadMessage, level: number): TranscriptLine[] {
   switch (message.type) {
     case 'user':
       return formatUser(message.text)
@@ -112,7 +112,7 @@ const LOCAL_ANSWER_MATCH_MS = 120_000
 
 /** Keep local answers that a completed question tool has not already logged. */
 function visibleAnsweredQuestions(
-  messages: readonly ClaraSessionMessage[],
+  messages: readonly ClaraThreadMessage[],
   records: readonly AnsweredQuestion[]
 ): AnsweredQuestion[] {
   if (records.length === 0) return []
@@ -135,7 +135,7 @@ function formatUser(text: string): TranscriptLine[] {
   return raw.map((line) => ({ text: line, tone: 'user', block: true }))
 }
 
-function formatAssistant(message: ClaraSessionMessageAssistant, level: number): TranscriptLine[] {
+function formatAssistant(message: ClaraThreadMessageAssistant, level: number): TranscriptLine[] {
   const lines: TranscriptLine[] = []
 
   for (const part of message.content) {
@@ -179,7 +179,7 @@ function formatAssistant(message: ClaraSessionMessageAssistant, level: number): 
   return lines
 }
 
-function formatTool(tool: ClaraSessionMessageAssistantTool): TranscriptLine {
+function formatTool(tool: ClaraThreadMessageAssistantTool): TranscriptLine {
   const state = tool.state
   const summary = toolSummary(tool)
 
@@ -195,7 +195,7 @@ function formatTool(tool: ClaraSessionMessageAssistantTool): TranscriptLine {
   return { text: `${tool.name}${detail} · ${state.status}`, tone: 'dim' }
 }
 
-function toolSummary(tool: ClaraSessionMessageAssistantTool): string {
+function toolSummary(tool: ClaraThreadMessageAssistantTool): string {
   const state = tool.state
 
   if (state.status === 'streaming') {
@@ -231,7 +231,7 @@ function toolSummary(tool: ClaraSessionMessageAssistantTool): string {
   return ''
 }
 
-function formatShell(message: ClaraSessionMessageShell): TranscriptLine {
+function formatShell(message: ClaraThreadMessageShell): TranscriptLine {
   const failed = shellFailed(message)
   const suffix = failed
     ? ` · ${shellReason(message)}`
@@ -244,12 +244,12 @@ function formatShell(message: ClaraSessionMessageShell): TranscriptLine {
   }
 }
 
-function formatSkill(message: ClaraSessionMessageSkill): TranscriptLine {
+function formatSkill(message: ClaraThreadMessageSkill): TranscriptLine {
   const detail = message.text.trim() === '' ? '' : `  ${compact(message.text, SUMMARY_WIDTH)}`
   return { text: `skill  ${message.name}${detail}`, tone: 'system' }
 }
 
-function formatCompaction(message: ClaraSessionMessageCompaction): TranscriptLine {
+function formatCompaction(message: ClaraThreadMessageCompaction): TranscriptLine {
   if (message.status === 'failed') {
     return {
       text: `compaction failed (${message.reason}) · ${compact(message.error.message, ERROR_WIDTH)}`,
@@ -262,17 +262,17 @@ function formatCompaction(message: ClaraSessionMessageCompaction): TranscriptLin
   return { text: `compaction running (${message.reason})`, tone: 'dim' }
 }
 
-function formatSynthetic(message: ClaraSessionMessageSynthetic): TranscriptLine {
+function formatSynthetic(message: ClaraThreadMessageSynthetic): TranscriptLine {
   const text = message.description?.trim() || message.text.trim() || 'synthetic input'
   return { text: `system  ${compact(text, ERROR_WIDTH)}`, tone: 'system' }
 }
 
-function shellFailed(message: ClaraSessionMessageShell): boolean {
+function shellFailed(message: ClaraThreadMessageShell): boolean {
   if (message.status === 'timeout' || message.status === 'killed') return true
   return message.status === 'exited' && typeof message.exit === 'number' && message.exit !== 0
 }
 
-function shellReason(message: ClaraSessionMessageShell): string {
+function shellReason(message: ClaraThreadMessageShell): string {
   if (message.status === 'timeout' || message.status === 'killed') return message.status
   if (typeof message.exit === 'number' && message.exit !== 0) return `exit ${message.exit}`
   return 'error'
@@ -294,6 +294,6 @@ function modelLabel(model: ClaraModelRef): string {
   return model.id.startsWith(`${model.providerID}/`) ? model.id : `${model.providerID}/${model.id}`
 }
 
-function assistantFailed(message: ClaraSessionMessageAssistant): boolean {
+function assistantFailed(message: ClaraThreadMessageAssistant): boolean {
   return Boolean(message.error) || message.finish === 'error'
 }

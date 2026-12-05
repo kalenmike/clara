@@ -1,6 +1,6 @@
-import type { ClaraProject, ClaraProjectLocation, ClaraSession, ClaraSpace } from '@clara/sdk'
-import { isSubagentSession } from '@clara/sdk'
-import { isArchivedSession } from './threads.ts'
+import type { ClaraProject, ClaraProjectLocation, ClaraThread, ClaraSpace } from '@clara/sdk'
+import { isSubagentThread } from '@clara/sdk'
+import { isArchivedThread } from './threads.ts'
 
 /** The header always shows five slots. */
 export const SPACE_SLOT_LIMIT = 5
@@ -100,30 +100,30 @@ export function resolveLocation(
 
 /**
  * Pick the thread a space's view should show. A requested thread wins while it
- * is still an active primary session; otherwise the most recently updated one
- * does. Archived sessions and delegated child runs are never opened here.
+ * is still an active primary thread; otherwise the most recently updated one
+ * does. Archived threads and delegated child runs are never opened here.
  */
 export function resolveThreadID(
-  sessions: readonly ClaraSession[],
+  threads: readonly ClaraThread[],
   requestedID?: string | null
 ): string | undefined {
-  const eligible = sessions.filter(
-    (session) => !isArchivedSession(session) && !isSubagentSession(session)
+  const eligible = threads.filter(
+    (thread) => !isArchivedThread(thread) && !isSubagentThread(thread)
   )
 
   if (requestedID) {
-    const requested = eligible.find((session) => session.id === requestedID)
+    const requested = eligible.find((thread) => thread.id === requestedID)
     if (requested) return requested.id
   }
 
-  let newest: ClaraSession | undefined
-  for (const session of eligible) {
-    if (!newest || session.time.updated > newest.time.updated) newest = session
+  let newest: ClaraThread | undefined
+  for (const thread of eligible) {
+    if (!newest || thread.time.updated > newest.time.updated) newest = thread
   }
   return newest?.id
 }
 
-/** A session can only start where the harness has linked and is reachable. */
+/** A thread can only start where the harness has linked and is reachable. */
 export function startable(location: ClaraProjectLocation | null | undefined): boolean {
   return Boolean(location?.linked && location.online)
 }

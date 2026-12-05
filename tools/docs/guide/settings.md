@@ -91,15 +91,13 @@ stored on this device and travels with **Theme** in **Settings → Sync**.
 ## Spaces
 
 **Spaces** lists every non-empty Space, with its Project summary, last activity,
-and active and archived session counts. The filter icon reveals empty and
+and active and archived thread counts. The filter icon reveals empty and
 archived Spaces. Choose a card to open that Space's detail in place; the back
 arrow returns to the list. Renaming, adding a Project, archiving, and deleting
-all happen here. See [Spaces and sessions](spaces-and-sessions.md).
+all happen here. See [Spaces and threads](spaces-and-threads.md).
 
 ## Preferences
 
-- **Session wording** — rename sessions in the interface. The default is
-  **Brief**. Presets include Task, Session, Action, Run, Job, and a custom word.
 - **Default agent** — per harness, the last agent selected there or a specific
   agent.
 - **Auto-hide composer** — keep the composer folded to its title bar. Point at

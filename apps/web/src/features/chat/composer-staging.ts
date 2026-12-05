@@ -13,7 +13,7 @@ export type ComposerStaging = {
   variant?: StagedVariant
 }
 
-/** Stage an agent unless the session already uses it. */
+/** Stage an agent unless the thread already uses it. */
 export function stageAgent(
   currentAgent: string | undefined,
   nextAgent: string
@@ -34,7 +34,7 @@ export function stageVariant(
   return { variant: nextVariant, modelID: model.id, providerID: model.providerID }
 }
 
-/** A staged variant only applies while its model is still the session's model. */
+/** A staged variant only applies while its model is still the thread's model. */
 export function stagedVariantMatchesModel(
   staged: StagedVariant | undefined,
   model: ClaraModelRef | undefined

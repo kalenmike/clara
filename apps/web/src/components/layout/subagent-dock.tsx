@@ -1,44 +1,44 @@
 import { useMemo, useState } from 'react'
 import { Bot, ChevronRight, Loader2 } from 'lucide-react'
-import type { ClaraSession } from '@clara/api-contract'
+import type { ClaraThread } from '@clara/api-contract'
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
 import { cn } from '@clara/ui/lib/utils'
-import { SubagentRow } from '@/components/sessions/subagent-row'
-import { subagentSessions } from '@/features/sessions/session-subagents'
-import { useActiveSessions } from '@/features/sessions/use-sessions'
-import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
-import { useSubagentSessions } from '@/features/sessions/use-subagent-sessions'
+import { SubagentRow } from '@/components/threads/subagent-row'
+import { subagentThreads } from '@/features/threads/thread-subagents'
+import { useActiveThreads } from '@/features/threads/use-threads'
+import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
+import { useSubagentThreads } from '@/features/threads/use-subagent-threads'
 
 /**
  * The open thread's delegated runs. A dock rather than a tab: it stays visible
- * over Info, Files, and Terminal, and every row opens its child session.
+ * over Info, Files, and Terminal, and every row opens its child thread.
  */
 export function SubagentDock({
-  session,
+  thread,
   spaceID,
 }: {
-  session: ClaraSession | undefined
+  thread: ClaraThread | undefined
   spaceID: string | undefined
 }) {
   const [open, setOpen] = useState(true)
-  const childrenQuery = useSubagentSessions(session?.id)
-  const activeQuery = useActiveSessions()
+  const childrenQuery = useSubagentThreads(thread?.id)
+  const activeQuery = useActiveThreads()
 
   const children = useMemo(() => childrenQuery.data?.data ?? [], [childrenQuery.data])
   const pending = childrenQuery.isPending
   const failed = childrenQuery.isError
 
-  const subagents = useMemo(() => subagentSessions(children), [children])
+  const subagents = useMemo(() => subagentThreads(children), [children])
   const ordered = useMemo(
     () => [...subagents].sort((a, b) => b.time.updated - a.time.updated),
     [subagents]
   )
-  const { signals } = useSessionMailboxSignals(ordered)
-  const targetSpace = spaceID ?? session?.spaceID
+  const { signals } = useThreadMailboxSignals(ordered)
+  const targetSpace = spaceID ?? thread?.spaceID
 
   return (
     <section aria-label="Sub-agents" className="shrink-0 border-t">
@@ -79,7 +79,7 @@ export function SubagentDock({
               ordered.map((child) => (
                 <SubagentRow
                   key={child.id}
-                  session={child}
+                  thread={child}
                   spaceID={targetSpace}
                   active={Boolean(activeQuery.data?.[child.id])}
                   signals={signals.get(child.id)}

@@ -171,7 +171,7 @@ export async function waitForAdapterAuthentication(
     }
     if (text.includes('adapter authenticated')) return true
     if (
-      text.includes('adapter session error') ||
+      text.includes('adapter connection error') ||
       text.includes('could not open a frame') ||
       text.includes('adapter socket error')
     ) {

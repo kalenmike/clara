@@ -13,7 +13,7 @@ const AppHeaderSlotContext = createContext<AppHeaderSlotContextValue | null>(nul
 
 /**
  * Shares the app header's content slots with the screen below it. Chat portals
- * the session title into the content slot and its compact actions into the
+ * the thread title into the content slot and its compact actions into the
  * right-hand slot so every surface keeps one header.
  */
 export function AppHeaderSlotProvider({ children }: { children: ReactNode }) {

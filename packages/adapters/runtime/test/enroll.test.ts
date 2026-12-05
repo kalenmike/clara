@@ -164,7 +164,7 @@ function baseInput(wsUrl: string): EnrollmentInput {
     adapterId: ADAPTER_ID,
     key: ADAPTER_KEY,
     adapterVersion: '0.1.0',
-    capabilities: { sessions: { list: true } },
+    capabilities: { threads: { list: true } },
     host: { hostname: 'test-host', platform: 'linux', arch: 'x64' },
     timeoutMs: 5_000,
   }

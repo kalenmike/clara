@@ -1,5 +1,5 @@
-import type { ClaraProjectLocation, ClaraSession } from '@clara/api-contract'
-import { sessionLocation } from '@/features/projects/project-locations'
+import type { ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
+import { threadLocation } from '@/features/projects/project-locations'
 import type { ProjectFilter } from '@/lib/project-filter'
 
 export type { ProjectFilter } from '@/lib/project-filter'
@@ -53,19 +53,19 @@ export function toggleProjectFilter(
 }
 
 /**
- * Keep the sessions whose project is in the filter. The session's own project
+ * Keep the threads whose project is in the filter. The thread's own project
  * wins; otherwise the directory resolves through the known locations. While a
- * filter is active, a session with no resolvable project is hidden.
+ * filter is active, a thread with no resolvable project is hidden.
  */
-export function filterSessionsByProject(
-  sessions: readonly ClaraSession[],
+export function filterThreadsByProject(
+  threads: readonly ClaraThread[],
   filter: ProjectFilter,
   locations: readonly ClaraProjectLocation[]
-): ClaraSession[] {
-  if (filter === null) return [...sessions]
+): ClaraThread[] {
+  if (filter === null) return [...threads]
   const allowed = new Set(filter)
-  return sessions.filter((session) => {
-    const projectID = session.projectID ?? sessionLocation(session, locations)?.projectID
+  return threads.filter((thread) => {
+    const projectID = thread.projectID ?? threadLocation(thread, locations)?.projectID
     return projectID !== undefined && allowed.has(projectID)
   })
 }

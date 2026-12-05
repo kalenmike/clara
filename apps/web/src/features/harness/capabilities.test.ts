@@ -4,15 +4,15 @@ import { harnessSupports } from './capabilities'
 describe('harnessSupports', () => {
   it('reads a nested flag', () => {
     expect(
-      harnessSupports({ capabilities: { sessions: { retract: true } } }, 'sessions.retract')
+      harnessSupports({ capabilities: { threads: { retract: true } } }, 'threads.retract')
     ).toBe(true)
   })
 
   it('rejects a missing or disabled flag', () => {
-    const harness = { capabilities: { sessions: { retract: false } } }
-    expect(harnessSupports(harness, 'sessions.retract')).toBe(false)
-    expect(harnessSupports(harness, 'sessions.fork')).toBe(false)
-    expect(harnessSupports({ capabilities: {} }, 'sessions.retract')).toBe(false)
-    expect(harnessSupports(undefined, 'sessions.retract')).toBe(false)
+    const harness = { capabilities: { threads: { retract: false } } }
+    expect(harnessSupports(harness, 'threads.retract')).toBe(false)
+    expect(harnessSupports(harness, 'threads.fork')).toBe(false)
+    expect(harnessSupports({ capabilities: {} }, 'threads.retract')).toBe(false)
+    expect(harnessSupports(undefined, 'threads.retract')).toBe(false)
   })
 })

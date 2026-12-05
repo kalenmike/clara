@@ -166,7 +166,7 @@ checkout or commit on `main`.
 1. From the primary checkout, run `pnpm task session start <name>`. This creates
    `../clara-worktrees/<name>` on branch `task/<name>` and installs
    dependencies. A name is optional, but name parallel work explicitly.
-2. Move the OpenCode session into the printed directory (or `cd` there) and do
+2. Move the OpenCode agent session (the harness session) into the printed directory (or `cd` there) and do
    all edits, tests, and commits there.
 3. Run `pnpm check` and `pnpm build` before finishing.
 4. From the primary checkout, run `pnpm task session close <name>`. It refuses
@@ -193,6 +193,11 @@ create a task worktree outside `../clara-worktrees` (override with
   OpenAPI components. The web, `@clara/api-client`, and `@clara/api-contract`
   must not import or depend on a harness SDK. The hub itself has no harness
   SDK; adapters connect out over the Clara Harness Protocol.
+- A Clara **Thread** is one conversation; the harness keeps its own **harness
+  session**, and the wire names the Clara object with `threadID`. Use
+  `/v1/threads` on the hub API, `/harness/v1/threads` on the adapter protocol,
+  `/panel/api/v1/threads` in the hub panel, and `/s/:spaceId/t/:threadId` in the
+  web client.
 - The browser connects only through the hub over the local or relay
   WebSocket, and only to the hub API under `/v1` through `@clara/api-client`.
   The adapter adds harness authentication; the browser never receives the
@@ -209,7 +214,7 @@ create a task worktree outside `../clara-worktrees` (override with
   adapter manifests and theme files through the hub and never contacts a source
   directly. Do not add a legacy `/release`, `/adapters`, or web-app `/install`
   path.
-- Session lists are scoped by Space and Project. A session record names
+- Thread lists are scoped by Space and Project. A thread record names
   `spaceID`, `projectID`, and `harnessProjectID`; `workspaceID` is gone. A
   harness can report `harnessProjectID: "global"`; always build links from the
   selected Space ID and resolve the Clara Project when the record names one.
@@ -231,6 +236,11 @@ transport, Worker, Durable Object, or crypto.
   **harness project** for a harness record, and never use "workspace" for the
   Clara domain. See the canonical [glossary](docs/glossary.md) and the
   [vocabulary](docs/architecture/overview.md#vocabulary).
+- Use **Thread** for the Clara conversation object, and **harness session** for
+  the harness's native record. Use **connection** for auth and transport and
+  **panel login** for panel auth. The `pnpm task session` command is the
+  developer worktree session; never use "session" or "Brief" for a Clara
+  conversation.
 - Use **engine** for the deterministic pipeline service (`@clara/engine`,
   `clara-engine`, the `clara-engine` container) and **orchestration** for the
   feature, packages, and pipelines. The engine is never an LLM or an agent.
@@ -265,7 +275,7 @@ transport, Worker, Durable Object, or crypto.
 
 - Do not turn a plan into tasks until the user confirms it. While planning,
   keep the plan in the conversation.
-- Once the user confirms the plan, record it in the session todo list and keep
+- Once the user confirms the plan, record it in the agent todo list and keep
   that list current: mark the active task `in_progress` when work starts and
   `completed` as soon as it is finished. Create the task worktree before making
   changes (see [Worktrees](#worktrees)).
@@ -308,14 +318,14 @@ step.
   only when they are not separable.
 - Stage explicit paths. Do not use `git add -A`; never commit secrets, generated
   output, or unrelated work.
-- Update the session todo list after each commit (see [Planning](#planning)).
+- Update the agent todo list after each commit (see [Planning](#planning)).
 - Do not force-push, rewrite published history, or amend commits unless the user
   asks.
 
 Examples:
 
 ```text
-feat(web): show plan-ready panel in the session side panel
+feat(web): show plan-ready panel in the thread side panel
 
 Keep the plan summary visible while the user reviews the task list.
 
@@ -328,7 +338,7 @@ Subject-only examples:
 ```text
 fix(server): keep push subscriptions across reconnects
 test(web): cover timeline gap detection
-docs(sessions): document archived session filters
+docs(threads): document archived thread filters
 ```
 
 ## Documentation map
@@ -348,10 +358,10 @@ is never published.
 
 ### User guide
 
-| Before you touch…                    | Read                                                                             |
-| ------------------------------------ | -------------------------------------------------------------------------------- |
-| Using Clara, pairing, sessions, chat | [tools/docs/guide/index.md](tools/docs/guide/index.md)                           |
-| Hosting the hub, relay               | [tools/docs/guide/self-hosting/index.md](tools/docs/guide/self-hosting/index.md) |
+| Before you touch…                   | Read                                                                             |
+| ----------------------------------- | -------------------------------------------------------------------------------- |
+| Using Clara, pairing, threads, chat | [tools/docs/guide/index.md](tools/docs/guide/index.md)                           |
+| Hosting the hub, relay              | [tools/docs/guide/self-hosting/index.md](tools/docs/guide/self-hosting/index.md) |
 
 ### Internal documentation
 
@@ -373,8 +383,8 @@ is never published.
 | Harness adapters and adapter install   | [docs/features/harness-adapters.md](docs/features/harness-adapters.md)         |
 | Registry sources, installs, themes     | [docs/features/registry.md](docs/features/registry.md)                         |
 | Hub panel, controls, network           | [docs/features/panel/index.md](docs/features/panel/index.md)                   |
-| Session panel, Git, terminal, plan     | [docs/features/session-panel.md](docs/features/session-panel.md)               |
-| Spaces, Projects, sessions, lifecycle  | [docs/features/sessions/index.md](docs/features/sessions/index.md)             |
+| Thread panel, Git, terminal, plan      | [docs/features/thread-panel.md](docs/features/thread-panel.md)                 |
+| Spaces, Projects, threads, lifecycle   | [docs/features/threads/index.md](docs/features/threads/index.md)               |
 | Messages, tools, approvals, composer   | [docs/features/chat/index.md](docs/features/chat/index.md)                     |
 | Engine, packages, runs, Lab            | [docs/features/orchestration/index.md](docs/features/orchestration/index.md)   |
 | Install, updates, offline caching      | [docs/features/install.md](docs/features/install.md)                           |

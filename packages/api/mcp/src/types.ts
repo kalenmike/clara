@@ -1,4 +1,4 @@
-export type SessionListQuery = {
+export type ThreadListQuery = {
   limit?: number
   order?: 'asc' | 'desc'
   search?: string
@@ -71,13 +71,13 @@ export interface ClaraApiReadBackend {
   openapi(): Promise<unknown>
   harnessInfo(harnessID: string): Promise<unknown>
   spaces(input?: { archived?: boolean }): Promise<unknown>
-  sessions(input?: SessionListQuery): Promise<unknown>
-  activeSessions(): Promise<unknown>
-  session(sessionID: string): Promise<unknown>
-  messages(sessionID: string, input?: MessageListQuery): Promise<unknown>
+  threads(input?: ThreadListQuery): Promise<unknown>
+  activeThreads(): Promise<unknown>
+  thread(threadID: string): Promise<unknown>
+  messages(threadID: string, input?: MessageListQuery): Promise<unknown>
   permissions(input?: { directory?: string }): Promise<unknown>
-  forms(sessionID: string): Promise<unknown>
-  inbox(sessionID: string): Promise<unknown>
+  forms(threadID: string): Promise<unknown>
+  inbox(threadID: string): Promise<unknown>
   agents(harnessID: string): Promise<unknown>
   models(harnessID: string): Promise<unknown>
   providers(harnessID: string): Promise<unknown>

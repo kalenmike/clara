@@ -1,25 +1,25 @@
 import type {
   ChatSnapshot,
-  ClaraSessionMessage,
-  ClaraSessionMessageAssistant,
-  ClaraSessionMessageCompaction,
-  ClaraSessionMessageShell,
-  ClaraSessionMessageSkill,
-  ClaraSessionMessageSynthetic,
-  ClaraSessionMessageUser,
+  ClaraThreadMessage,
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessageCompaction,
+  ClaraThreadMessageShell,
+  ClaraThreadMessageSkill,
+  ClaraThreadMessageSynthetic,
+  ClaraThreadMessageUser,
 } from '@clara/sdk'
 import { describe, expect, it } from 'vitest'
 import type { TranscriptLine } from '../types.ts'
 import { formatTranscript } from './format.ts'
 
-function user(id: string, text: string, created = 1): ClaraSessionMessageUser {
+function user(id: string, text: string, created = 1): ClaraThreadMessageUser {
   return { id, type: 'user', text, time: { created } }
 }
 
 function assistant(
-  content: ClaraSessionMessageAssistant['content'],
-  overrides: Partial<ClaraSessionMessageAssistant> = {}
-): ClaraSessionMessageAssistant {
+  content: ClaraThreadMessageAssistant['content'],
+  overrides: Partial<ClaraThreadMessageAssistant> = {}
+): ClaraThreadMessageAssistant {
   return {
     id: 'assistant',
     type: 'assistant',
@@ -32,8 +32,8 @@ function assistant(
 }
 
 function snapshot(
-  messages: ClaraSessionMessage[] = [],
-  sent: ClaraSessionMessageUser[] = []
+  messages: ClaraThreadMessage[] = [],
+  sent: ClaraThreadMessageUser[] = []
 ): ChatSnapshot {
   return {
     messages,
@@ -47,9 +47,9 @@ function snapshot(
 }
 
 function format(
-  messages: ClaraSessionMessage[],
+  messages: ClaraThreadMessage[],
   verbosity: 'focus' | 'activity' | 'debug',
-  sent: ClaraSessionMessageUser[] = []
+  sent: ClaraThreadMessageUser[] = []
 ): TranscriptLine[] {
   return withoutGaps(formatTranscript(snapshot(messages, sent), { verbosity }))
 }
@@ -234,7 +234,7 @@ describe('formatTranscript assistant content', () => {
 })
 
 describe('formatTranscript shell, skill, and compaction', () => {
-  const shell: ClaraSessionMessageShell = {
+  const shell: ClaraThreadMessageShell = {
     id: 'sh',
     type: 'shell',
     shellID: 'sh',
@@ -250,7 +250,7 @@ describe('formatTranscript shell, skill, and compaction', () => {
   })
 
   it('keeps a successful running shell dim', () => {
-    const running: ClaraSessionMessageShell = {
+    const running: ClaraThreadMessageShell = {
       ...shell,
       status: 'running',
       exit: undefined,
@@ -259,7 +259,7 @@ describe('formatTranscript shell, skill, and compaction', () => {
   })
 
   it('shows skills at activity with a system tone', () => {
-    const skill: ClaraSessionMessageSkill = {
+    const skill: ClaraThreadMessageSkill = {
       id: 'sk',
       type: 'skill',
       skill: 'docs',
@@ -274,7 +274,7 @@ describe('formatTranscript shell, skill, and compaction', () => {
   })
 
   it('shows compaction only at debug', () => {
-    const running: ClaraSessionMessageCompaction = {
+    const running: ClaraThreadMessageCompaction = {
       id: 'c1',
       type: 'compaction',
       status: 'running',
@@ -287,7 +287,7 @@ describe('formatTranscript shell, skill, and compaction', () => {
   })
 
   it('shows a failed compaction as an error at debug', () => {
-    const failed: ClaraSessionMessageCompaction = {
+    const failed: ClaraThreadMessageCompaction = {
       id: 'c2',
       type: 'compaction',
       status: 'failed',
@@ -302,7 +302,7 @@ describe('formatTranscript shell, skill, and compaction', () => {
 })
 
 describe('formatTranscript plumbing and system rows', () => {
-  const plumbing: ClaraSessionMessage[] = [
+  const plumbing: ClaraThreadMessage[] = [
     { id: 'a', type: 'agent-switched', agent: 'plan', time: { created: 1 } },
     {
       id: 'm',
@@ -332,7 +332,7 @@ describe('formatTranscript plumbing and system rows', () => {
   })
 
   it('skips system and idle messages at every level', () => {
-    const messages: ClaraSessionMessage[] = [
+    const messages: ClaraThreadMessage[] = [
       { id: 's', type: 'system', text: 'system note', time: { created: 1 } },
       { id: 'i', type: 'idle', outcome: 'succeeded', time: { created: 2 } },
     ]
@@ -340,7 +340,7 @@ describe('formatTranscript plumbing and system rows', () => {
   })
 
   it('renders synthetic messages as system rows at focus', () => {
-    const synthetic: ClaraSessionMessageSynthetic = {
+    const synthetic: ClaraThreadMessageSynthetic = {
       id: 'syn',
       type: 'synthetic',
       text: 'plan requested',

@@ -20,22 +20,22 @@ import type {
   ClaraProject,
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
-  ClaraActivitySessionsResponse,
+  ClaraActivityThreadsResponse,
   ClaraServerInfo,
-  ClaraSession,
-  ClaraSessionActiveOutput,
-  ClaraSessionInboxCompaction,
-  ClaraSessionInboxInfo,
-  ClaraSessionInboxSynthetic,
-  ClaraSessionInboxUser,
-  ClaraSessionInterruptResponse,
-  ClaraSessionMessage,
-  ClaraSessionMessageType,
-  ClaraSessionMessagesResponse,
-  ClaraSessionMetadata,
-  ClaraSessionRetractResult,
-  ClaraSessionSignalsResponse,
-  ClaraSessionsResponse,
+  ClaraThread,
+  ClaraThreadActiveOutput,
+  ClaraThreadInboxCompaction,
+  ClaraThreadInboxInfo,
+  ClaraThreadInboxSynthetic,
+  ClaraThreadInboxUser,
+  ClaraThreadInterruptResponse,
+  ClaraThreadMessage,
+  ClaraThreadMessageType,
+  ClaraThreadMessagesResponse,
+  ClaraThreadMetadata,
+  ClaraThreadRetractResult,
+  ClaraThreadSignalsResponse,
+  ClaraThreadsResponse,
   ClaraSkillListOutput,
   ClaraSpace,
   ClaraSpaceArchiveResult,
@@ -140,7 +140,7 @@ export type ClaraProjectLocationUpdateInput = {
   readonly label?: string | null
 }
 
-export type ClaraActivitySessionsInput = {
+export type ClaraActivityThreadsInput = {
   /** Restrict the result to one Clara space. */
   readonly space?: string
   /** Bypass the hub's activity caches for a manual refresh. */
@@ -180,7 +180,7 @@ export type ClaraPromptSkillInput = {
   readonly mention?: ClaraPromptMentionInput
 }
 
-export type ClaraSessionListInput = {
+export type ClaraThreadListInput = {
   readonly limit?: number
   readonly order?: 'asc' | 'desc'
   readonly search?: string
@@ -196,19 +196,19 @@ export type ClaraSessionListInput = {
   readonly cursor?: string
 }
 
-export type ClaraSessionActiveInput = {
+export type ClaraThreadActiveInput = {
   readonly harnessID?: string
 }
 
-export type ClaraSessionSignalsInput = {
-  readonly sessions: ReadonlyArray<{
-    readonly sessionID: string
-    /** The session's `time.updated`; the hub caches signals against it. */
+export type ClaraThreadSignalsInput = {
+  readonly threads: ReadonlyArray<{
+    readonly threadID: string
+    /** The thread's `time.updated`; the hub caches signals against it. */
     readonly updated: number
   }>
 }
 
-export type ClaraSessionCreateInput = {
+export type ClaraThreadCreateInput = {
   readonly id?: string | null
   readonly parentID?: string | null
   readonly title?: string | null
@@ -217,60 +217,60 @@ export type ClaraSessionCreateInput = {
   /** Hub-owned routing field; stripped before the request reaches the adapter. */
   readonly harnessID?: string
   readonly location?: { readonly directory: string } | null
-  readonly metadata?: ClaraSessionMetadata | null
+  readonly metadata?: ClaraThreadMetadata | null
   readonly permissions?: readonly ClaraPermissionRule[] | null
 }
 
-export type ClaraSessionUpdateInput = {
-  readonly sessionID: string
+export type ClaraThreadUpdateInput = {
+  readonly threadID: string
   readonly title?: string
-  readonly metadata?: ClaraSessionMetadata
+  readonly metadata?: ClaraThreadMetadata
   readonly permissions?: readonly ClaraPermissionRule[]
   readonly archived?: boolean
   /** Hub-owned marker; the adapter never receives it. */
   readonly unread?: boolean
 }
 
-export type ClaraSessionForkInput = {
-  readonly sessionID: string
+export type ClaraThreadForkInput = {
+  readonly threadID: string
   readonly before?: string
 }
 
-export type ClaraSessionMoveInput = {
-  readonly sessionID: string
+export type ClaraThreadMoveInput = {
+  readonly threadID: string
   readonly directory: string
   readonly delivery?: 'steer' | 'queue'
 }
 
-export type ClaraSessionViewInput = {
-  readonly sessionID: string
+export type ClaraThreadViewInput = {
+  readonly threadID: string
   readonly idle: number
 }
 
-export type ClaraSessionPromptInput = {
-  readonly sessionID: string
+export type ClaraThreadPromptInput = {
+  readonly threadID: string
   readonly id?: string | null
   readonly text: string
   readonly files?: readonly ClaraPromptFileInput[]
   readonly agents?: readonly ClaraPromptAgentInput[]
   readonly skills?: readonly ClaraPromptSkillInput[]
-  readonly metadata?: ClaraSessionMetadata
+  readonly metadata?: ClaraThreadMetadata
   readonly delivery?: 'steer' | 'queue' | null
   readonly resume?: boolean | null
 }
 
-export type ClaraSessionSyntheticInput = {
-  readonly sessionID: string
+export type ClaraThreadSyntheticInput = {
+  readonly threadID: string
   readonly id?: string | null
   readonly text: string
   readonly description?: string | null
-  readonly metadata?: ClaraSessionMetadata
+  readonly metadata?: ClaraThreadMetadata
   readonly delivery?: 'steer' | 'queue' | null
   readonly resume?: boolean | null
 }
 
-export type ClaraSessionCommandInput = {
-  readonly sessionID: string
+export type ClaraThreadCommandInput = {
+  readonly threadID: string
   readonly name: string
   readonly text: string
   readonly files?: readonly ClaraPromptFileInput[]
@@ -279,70 +279,70 @@ export type ClaraSessionCommandInput = {
   readonly delivery?: 'steer' | 'queue'
 }
 
-export type ClaraSessionInterruptInput = {
-  readonly sessionID: string
+export type ClaraThreadInterruptInput = {
+  readonly threadID: string
   readonly resume?: boolean
 }
 
-/** Stop the run that owns this message and roll the session back to it. */
-export type ClaraSessionRetractInput = {
-  readonly sessionID: string
+/** Stop the run that owns this message and roll the thread back to it. */
+export type ClaraThreadRetractInput = {
+  readonly threadID: string
   readonly messageID: string
   /** Restore tracked files changed by the removed turns. Defaults to false. */
   readonly files?: boolean
 }
 
-export type ClaraSessionCompactInput = {
-  readonly sessionID: string
+export type ClaraThreadCompactInput = {
+  readonly threadID: string
   readonly id?: string
   readonly delivery?: 'steer' | 'queue'
 }
 
-export type ClaraSessionSwitchAgentInput = {
-  readonly sessionID: string
+export type ClaraThreadSwitchAgentInput = {
+  readonly threadID: string
   readonly agent: string
 }
 
-export type ClaraSessionSwitchModelInput = {
-  readonly sessionID: string
+export type ClaraThreadSwitchModelInput = {
+  readonly threadID: string
   readonly model: ClaraModelRef
 }
 
 export type ClaraMessageListInput = {
-  readonly sessionID: string
+  readonly threadID: string
   readonly limit?: number
   readonly order?: 'asc' | 'desc'
   readonly cursor?: string
-  readonly type?: ClaraSessionMessageType
+  readonly type?: ClaraThreadMessageType
 }
 
-export type ClaraSessionFormListInput = {
-  readonly sessionID: string
+export type ClaraThreadFormListInput = {
+  readonly threadID: string
 }
 
-export type ClaraSessionFormReplyInput = {
-  readonly sessionID: string
+export type ClaraThreadFormReplyInput = {
+  readonly threadID: string
   readonly formID: string
   readonly answer: Record<string, string | number | boolean | string[]>
 }
 
-export type ClaraSessionFormCancelInput = {
-  readonly sessionID: string
+export type ClaraThreadFormCancelInput = {
+  readonly threadID: string
   readonly formID: string
   readonly message?: string
 }
 
-export type ClaraSessionInboxListInput = {
-  readonly sessionID: string
+export type ClaraThreadInboxListInput = {
+  readonly threadID: string
 }
 
-export type ClaraSessionInboxCancelInput = {
-  readonly sessionID: string
+export type ClaraThreadInboxCancelInput = {
+  readonly threadID: string
   readonly inboxID: string
 }
 
 export type ClaraPermissionReplyInput = {
-  readonly sessionID: string
+  readonly threadID: string
   readonly requestID: string
   readonly decision: 'once' | 'always' | 'reject'
   readonly message?: string
@@ -407,10 +407,10 @@ export type ClaraClient = {
     openapi: (options?: RequestOptions) => Promise<Record<string, unknown>>
   }
   activity: {
-    sessions: (
-      input?: ClaraActivitySessionsInput,
+    threads: (
+      input?: ClaraActivityThreadsInput,
       options?: RequestOptions
-    ) => Promise<ClaraActivitySessionsResponse>
+    ) => Promise<ClaraActivityThreadsResponse>
   }
   theme: {
     catalog: (options?: RequestOptions) => Promise<ClaraThemeCatalog>
@@ -469,73 +469,70 @@ export type ClaraClient = {
   location: {
     get: (input?: ClaraLocationInput, options?: RequestOptions) => Promise<ClaraLocation>
   }
-  session: {
-    list: (
-      input?: ClaraSessionListInput,
-      options?: RequestOptions
-    ) => Promise<ClaraSessionsResponse>
-    get: (input: { sessionID: string }, options?: RequestOptions) => Promise<ClaraSession>
-    create: (input?: ClaraSessionCreateInput, options?: RequestOptions) => Promise<ClaraSession>
-    update: (input: ClaraSessionUpdateInput, options?: RequestOptions) => Promise<void>
-    remove: (input: { sessionID: string }, options?: RequestOptions) => Promise<void>
-    fork: (input: ClaraSessionForkInput, options?: RequestOptions) => Promise<ClaraSession>
-    move: (input: ClaraSessionMoveInput, options?: RequestOptions) => Promise<void>
-    view: (input: ClaraSessionViewInput, options?: RequestOptions) => Promise<void>
+  thread: {
+    list: (input?: ClaraThreadListInput, options?: RequestOptions) => Promise<ClaraThreadsResponse>
+    get: (input: { threadID: string }, options?: RequestOptions) => Promise<ClaraThread>
+    create: (input?: ClaraThreadCreateInput, options?: RequestOptions) => Promise<ClaraThread>
+    update: (input: ClaraThreadUpdateInput, options?: RequestOptions) => Promise<void>
+    remove: (input: { threadID: string }, options?: RequestOptions) => Promise<void>
+    fork: (input: ClaraThreadForkInput, options?: RequestOptions) => Promise<ClaraThread>
+    move: (input: ClaraThreadMoveInput, options?: RequestOptions) => Promise<void>
+    view: (input: ClaraThreadViewInput, options?: RequestOptions) => Promise<void>
     prompt: (
-      input: ClaraSessionPromptInput,
+      input: ClaraThreadPromptInput,
       options?: RequestOptions
-    ) => Promise<ClaraSessionInboxUser>
+    ) => Promise<ClaraThreadInboxUser>
     synthetic: (
-      input: ClaraSessionSyntheticInput,
+      input: ClaraThreadSyntheticInput,
       options?: RequestOptions
-    ) => Promise<ClaraSessionInboxSynthetic>
-    command: (input: ClaraSessionCommandInput, options?: RequestOptions) => Promise<void>
+    ) => Promise<ClaraThreadInboxSynthetic>
+    command: (input: ClaraThreadCommandInput, options?: RequestOptions) => Promise<void>
     interrupt: (
-      input: ClaraSessionInterruptInput,
+      input: ClaraThreadInterruptInput,
       options?: RequestOptions
-    ) => Promise<ClaraSessionInterruptResponse>
+    ) => Promise<ClaraThreadInterruptResponse>
     retract: (
-      input: ClaraSessionRetractInput,
+      input: ClaraThreadRetractInput,
       options?: RequestOptions
-    ) => Promise<ClaraSessionRetractResult>
-    unretract: (input: { sessionID: string }, options?: RequestOptions) => Promise<void>
-    commitRetract: (input: { sessionID: string }, options?: RequestOptions) => Promise<void>
+    ) => Promise<ClaraThreadRetractResult>
+    unretract: (input: { threadID: string }, options?: RequestOptions) => Promise<void>
+    commitRetract: (input: { threadID: string }, options?: RequestOptions) => Promise<void>
     compact: (
-      input: ClaraSessionCompactInput,
+      input: ClaraThreadCompactInput,
       options?: RequestOptions
-    ) => Promise<ClaraSessionInboxCompaction>
-    switchAgent: (input: ClaraSessionSwitchAgentInput, options?: RequestOptions) => Promise<void>
-    switchModel: (input: ClaraSessionSwitchModelInput, options?: RequestOptions) => Promise<void>
+    ) => Promise<ClaraThreadInboxCompaction>
+    switchAgent: (input: ClaraThreadSwitchAgentInput, options?: RequestOptions) => Promise<void>
+    switchModel: (input: ClaraThreadSwitchModelInput, options?: RequestOptions) => Promise<void>
     context: (
-      input: { sessionID: string },
+      input: { threadID: string },
       options?: RequestOptions
-    ) => Promise<ClaraSessionMessage[]>
+    ) => Promise<ClaraThreadMessage[]>
     active: (
-      input?: ClaraSessionActiveInput,
+      input?: ClaraThreadActiveInput,
       options?: RequestOptions
-    ) => Promise<ClaraSessionActiveOutput>
+    ) => Promise<ClaraThreadActiveOutput>
     signals: (
-      input: ClaraSessionSignalsInput,
+      input: ClaraThreadSignalsInput,
       options?: RequestOptions
-    ) => Promise<ClaraSessionSignalsResponse>
+    ) => Promise<ClaraThreadSignalsResponse>
     form: {
-      list: (input: ClaraSessionFormListInput, options?: RequestOptions) => Promise<ClaraForm[]>
-      reply: (input: ClaraSessionFormReplyInput, options?: RequestOptions) => Promise<void>
-      cancel: (input: ClaraSessionFormCancelInput, options?: RequestOptions) => Promise<void>
+      list: (input: ClaraThreadFormListInput, options?: RequestOptions) => Promise<ClaraForm[]>
+      reply: (input: ClaraThreadFormReplyInput, options?: RequestOptions) => Promise<void>
+      cancel: (input: ClaraThreadFormCancelInput, options?: RequestOptions) => Promise<void>
     }
     inbox: {
       list: (
-        input: ClaraSessionInboxListInput,
+        input: ClaraThreadInboxListInput,
         options?: RequestOptions
-      ) => Promise<ClaraSessionInboxInfo[]>
-      cancel: (input: ClaraSessionInboxCancelInput, options?: RequestOptions) => Promise<void>
+      ) => Promise<ClaraThreadInboxInfo[]>
+      cancel: (input: ClaraThreadInboxCancelInput, options?: RequestOptions) => Promise<void>
     }
   }
   message: {
     list: (
       input: ClaraMessageListInput,
       options?: RequestOptions
-    ) => Promise<ClaraSessionMessagesResponse>
+    ) => Promise<ClaraThreadMessagesResponse>
   }
   permission: {
     reply: (input: ClaraPermissionReplyInput, options?: RequestOptions) => Promise<void>

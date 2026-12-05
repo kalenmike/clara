@@ -1,32 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ChevronRight, SquareTerminal } from 'lucide-react'
-import type { ClaraSessionMessage } from '@clara/api-contract'
+import type { ClaraThreadMessage } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
 import {
   buildTerminalLog,
   type TerminalEntry,
   type TerminalStatus,
 } from '@/features/chat/terminal-log'
-import { useSessionWording } from '@/features/sessions/use-wording'
 import { formatDuration } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import { useClaraEvents } from '@clara/sdk-react'
 
 export function PairTerminal({
-  sessionID,
+  threadID,
   title,
   directory,
   messages,
   status,
 }: {
-  sessionID: string
+  threadID: string
   title?: string
   directory?: string
-  messages: ClaraSessionMessage[]
+  messages: ClaraThreadMessage[]
   status: ChatSnapshot['status']
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
-  const { lowerSingular } = useSessionWording()
   const [follow, setFollow] = useState(true)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
   const log = useMemo(() => buildTerminalLog(messages), [messages])
@@ -36,7 +34,7 @@ export function PairTerminal({
   useEffect(() => {
     setFollow(true)
     setExpanded(new Set())
-  }, [sessionID])
+  }, [threadID])
 
   const toggle = (id: string) => {
     setExpanded((current) => {
@@ -54,7 +52,7 @@ export function PairTerminal({
       if (element) element.scrollTop = element.scrollHeight
     })
     return () => cancelAnimationFrame(frame)
-  }, [follow, log.entries, sessionID])
+  }, [follow, log.entries, threadID])
 
   const onScroll = () => {
     const element = scrollRef.current
@@ -85,7 +83,7 @@ export function PairTerminal({
         <div className="min-w-0 flex-1">
           <div className="truncate text-[11px] font-medium text-zinc-100">Pair terminal</div>
           <div className="truncate font-mono text-[10px] text-zinc-500">
-            {title || directory || `This ${lowerSingular}`}
+            {title || directory || 'This thread'}
           </div>
         </div>
         <div

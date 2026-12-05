@@ -14,7 +14,7 @@ export interface RunRow extends Row {
   root_run_id: number
   parent_run_id: number | null
   parent_step_path: string | null
-  origin_session_id: string | null
+  origin_thread_id: string | null
   origin_harness: string | null
   origin_agent: string | null
   /** Absolute workspace where the origin adapter runs the steps. */
@@ -163,7 +163,7 @@ export interface AdapterRow extends Row {
   labels: string
   platform: string | null
   version: string | null
-  session_id: string | null
+  thread_id: string | null
   workspace: string
   capabilities: string
   heartbeat_at: string
@@ -200,7 +200,7 @@ export class Store {
         root_run_id INTEGER NOT NULL,
         parent_run_id INTEGER,
         parent_step_path TEXT,
-        origin_session_id TEXT,
+        origin_thread_id TEXT,
         origin_harness TEXT,
         origin_agent TEXT,
         origin_workspace TEXT,
@@ -312,7 +312,7 @@ export class Store {
         role TEXT NOT NULL DEFAULT 'harness',
         machine TEXT,
         labels TEXT NOT NULL DEFAULT '[]',
-        session_id TEXT,
+        thread_id TEXT,
         workspace TEXT NOT NULL,
         capabilities TEXT NOT NULL,
         heartbeat_at TEXT NOT NULL,
@@ -324,12 +324,18 @@ export class Store {
         run_id INTEGER NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
         kind TEXT NOT NULL,
         ref_id INTEGER NOT NULL,
-        session_id TEXT,
+        thread_id TEXT,
         created_at TEXT NOT NULL,
         PRIMARY KEY (kind, ref_id)
       );
       CREATE INDEX IF NOT EXISTS idx_delivery_claims_run ON delivery_claims (run_id, kind);
     `)
+    // Rename the Clara conversation columns in place. Existing databases keep
+    // their runs, adapters, and delivery claims; fresh databases already use
+    // the thread names from the CREATE TABLE statements above.
+    this.copyColumn('runs', 'origin_session_id', 'origin_thread_id', 'TEXT')
+    this.copyColumn('delivery_claims', 'session_id', 'thread_id', 'TEXT')
+    this.copyColumn('adapters', 'session_id', 'thread_id', 'TEXT')
     this.ensureColumn('runs', 'origin_workspace', 'TEXT')
     this.ensureColumn('runs', 'origin_machine', 'TEXT')
     this.ensureColumn('steps', 'provider', 'TEXT')
@@ -358,6 +364,26 @@ export class Store {
     const columns = this.db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>
     if (columns.some((entry) => entry.name === column)) return
     this.db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`)
+  }
+
+  /**
+   * Move a legacy Clara conversation column to its thread name. The new column
+   * is added when needed, existing values are copied, and the old column is
+   * dropped when SQLite can do so safely. A database that cannot drop the old
+   * column keeps it, with the copied values still in place.
+   */
+  private copyColumn(table: string, from: string, to: string, type: string): void {
+    const columns = this.db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>
+    const names = new Set(columns.map((entry) => entry.name))
+    if (!names.has(from)) return
+    if (!names.has(to)) this.db.exec(`ALTER TABLE ${table} ADD COLUMN ${to} ${type}`)
+    this.db.exec(`UPDATE ${table} SET ${to} = ${from} WHERE ${to} IS NULL AND ${from} IS NOT NULL`)
+    try {
+      this.db.exec(`ALTER TABLE ${table} DROP COLUMN ${from}`)
+    } catch {
+      // Older SQLite builds cannot drop columns. The new column is populated,
+      // so the legacy column is ignored and the data is not lost.
+    }
   }
 
   run(id: number): RunRow | undefined {
@@ -456,7 +482,7 @@ export class Store {
     root_run_id: number
     parent_run_id: number | null
     parent_step_path: string | null
-    origin_session_id: string | null
+    origin_thread_id: string | null
     origin_harness: string | null
     origin_agent: string | null
     origin_workspace?: string | null
@@ -473,7 +499,7 @@ export class Store {
       .prepare(
         `INSERT INTO runs
           (workspace, prompt, target, state, root_run_id, parent_run_id, parent_step_path,
-           origin_session_id, origin_harness, origin_agent, origin_workspace, origin_machine,
+           origin_thread_id, origin_harness, origin_agent, origin_workspace, origin_machine,
            origin_kind, pipeline_ref, snapshot, hash, enforcement, notification,
            created_at, updated_at)
          VALUES (?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -485,7 +511,7 @@ export class Store {
         input.root_run_id,
         input.parent_run_id,
         input.parent_step_path,
-        input.origin_session_id,
+        input.origin_thread_id,
         input.origin_harness,
         input.origin_agent,
         input.origin_workspace ?? null,
@@ -641,31 +667,25 @@ export class Store {
 
   /**
    * Reserve a terminal run and/or its alerts for delivery to one origin
-   * session. Each kind is claimed at most once, so independent adapter
+   * thread. Each kind is claimed at most once, so independent adapter
    * processes cannot queue the same wake. A claim is written before the
    * adapter awaits its prompt and released explicitly when that prompt fails.
    */
   claimDelivery(input: {
     run_id: number
-    session_id?: string | null
+    thread_id?: string | null
     terminal?: boolean
     alert_ids?: number[]
   }): DeliveryClaimResult {
     const at = now()
     return this.transaction(() => {
       const insert = this.db.prepare(
-        `INSERT OR IGNORE INTO delivery_claims (run_id, kind, ref_id, session_id, created_at)
+        `INSERT OR IGNORE INTO delivery_claims (run_id, kind, ref_id, thread_id, created_at)
          VALUES (?, ?, ?, ?, ?)`
       )
       let terminal = false
       if (input.terminal) {
-        const info = insert.run(
-          input.run_id,
-          'terminal',
-          input.run_id,
-          input.session_id ?? null,
-          at
-        )
+        const info = insert.run(input.run_id, 'terminal', input.run_id, input.thread_id ?? null, at)
         terminal = info.changes === 1
         if (!terminal) return { terminal: false, alerts: [] }
       }
@@ -677,7 +697,7 @@ export class Store {
           const alertID = Number(value)
           if (!Number.isInteger(alertID) || alertID <= 0) continue
           if (!belongs.get(alertID, input.run_id)) continue
-          const info = insert.run(input.run_id, 'alert', alertID, input.session_id ?? null, at)
+          const info = insert.run(input.run_id, 'alert', alertID, input.thread_id ?? null, at)
           if (info.changes === 1) alerts.push(alertID)
         }
       }
@@ -719,14 +739,14 @@ export class Store {
     labels?: string[]
     platform?: string | null
     version?: string | null
-    session_id: string | null
+    thread_id: string | null
     workspace: string
     capabilities: string[]
   }): AdapterRow {
     const at = now()
     this.db
       .prepare(
-        `INSERT INTO adapters (id, runner_id, harness, role, machine, labels, platform, version, session_id, workspace, capabilities, heartbeat_at, created_at)
+        `INSERT INTO adapters (id, runner_id, harness, role, machine, labels, platform, version, thread_id, workspace, capabilities, heartbeat_at, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            runner_id = excluded.runner_id,
@@ -736,7 +756,7 @@ export class Store {
            labels = excluded.labels,
            platform = excluded.platform,
            version = excluded.version,
-           session_id = excluded.session_id,
+           thread_id = excluded.thread_id,
            workspace = excluded.workspace,
            capabilities = excluded.capabilities,
            heartbeat_at = excluded.heartbeat_at`
@@ -750,7 +770,7 @@ export class Store {
         JSON.stringify(input.labels ?? []),
         input.platform ?? null,
         input.version ?? null,
-        input.session_id,
+        input.thread_id,
         input.workspace,
         JSON.stringify(input.capabilities),
         at,

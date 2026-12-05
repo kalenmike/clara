@@ -193,7 +193,7 @@ export function AgentCard() {
         })}
 
         <p className="text-[11px] text-muted-foreground">
-          Applies when Clara creates a new message draft. Sessions that already have messages keep
+          Applies when Clara creates a new message draft. Threads that already have messages keep
           their agent.
         </p>
       </CardContent>

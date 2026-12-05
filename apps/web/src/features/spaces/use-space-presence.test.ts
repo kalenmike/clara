@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraSessionsHarnessStatus } from '@clara/api-contract'
+import type { ClaraThreadsHarnessStatus } from '@clara/api-contract'
 import {
   combineSpacePresence,
   type SpacePresenceAnswer,
@@ -9,7 +9,7 @@ import {
 function harness(
   harnessID: string,
   options: { ok?: boolean; online?: boolean } = {}
-): ClaraSessionsHarnessStatus {
+): ClaraThreadsHarnessStatus {
   return {
     harnessID,
     label: harnessID,
@@ -20,10 +20,10 @@ function harness(
 }
 
 function answer(
-  hasSessions: boolean,
-  harnesses: ReadonlyArray<ClaraSessionsHarnessStatus> = []
+  hasThreads: boolean,
+  harnesses: ReadonlyArray<ClaraThreadsHarnessStatus> = []
 ): SpacePresenceAnswer {
-  return { hasSessions, harnesses }
+  return { hasThreads, harnesses }
 }
 
 function result(
@@ -34,10 +34,10 @@ function result(
 }
 
 describe('combineSpacePresence', () => {
-  it('maps each project to its session answer', () => {
+  it('maps each project to its thread answer', () => {
     const presence = combineSpacePresence(['a', 'b'], [result(answer(true)), result(answer(false))])
 
-    expect(presence.hasSessions).toEqual(
+    expect(presence.hasThreads).toEqual(
       new Map([
         ['a', true],
         ['b', false],
@@ -54,7 +54,7 @@ describe('combineSpacePresence', () => {
       [result(answer(false, [harness('alpha'), harness('beta', { ok: false, online: false })]))]
     )
 
-    expect(presence.hasSessions.get('a')).toBe(false)
+    expect(presence.hasThreads.get('a')).toBe(false)
     expect(presence.incomplete.has('a')).toBe(true)
     expect(presence.failed).toBe(false)
     expect(presence.pending).toBe(false)
@@ -66,7 +66,7 @@ describe('combineSpacePresence', () => {
       [result(answer(true)), result(undefined, { isError: true })]
     )
 
-    expect(presence.hasSessions).toEqual(new Map([['a', true]]))
+    expect(presence.hasThreads).toEqual(new Map([['a', true]]))
     expect(presence.incomplete.size).toBe(0)
     expect(presence.failed).toBe(false)
   })
@@ -77,14 +77,14 @@ describe('combineSpacePresence', () => {
       [result(undefined, { isError: true }), result(undefined, { isError: true })]
     )
 
-    expect(presence.hasSessions.size).toBe(0)
+    expect(presence.hasThreads.size).toBe(0)
     expect(presence.failed).toBe(true)
   })
 
   it('keeps pending lookups out of the answered map', () => {
     const presence = combineSpacePresence(['a'], [result(undefined, { isPending: true })])
 
-    expect(presence.hasSessions.size).toBe(0)
+    expect(presence.hasThreads.size).toBe(0)
     expect(presence.pending).toBe(true)
     expect(presence.failed).toBe(false)
   })

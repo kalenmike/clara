@@ -59,17 +59,17 @@ export function sortSpacesByRecency(spaces: ClaraSpace[]): ClaraSpace[] {
 }
 
 /**
- * Hide spaces without sessions unless the person asked to show them. Spaces
- * whose session lookup is still unknown stay visible so a failed lookup cannot
+ * Hide spaces without threads unless the person asked to show them. Spaces
+ * whose thread lookup is still unknown stay visible so a failed lookup cannot
  * hide real work, and spaces with an offline or failed harness stay visible
- * because their sessions may simply not have been counted.
+ * because their threads may simply not have been counted.
  */
 export function filterVisibleSpaces(
   spaces: ClaraSpace[],
-  hasSessions: ReadonlyMap<string, boolean>,
+  hasThreads: ReadonlyMap<string, boolean>,
   showEmpty: boolean,
   incomplete: ReadonlySet<string> = new Set()
 ): ClaraSpace[] {
   if (showEmpty) return spaces
-  return spaces.filter((space) => incomplete.has(space.id) || hasSessions.get(space.id) !== false)
+  return spaces.filter((space) => incomplete.has(space.id) || hasThreads.get(space.id) !== false)
 }

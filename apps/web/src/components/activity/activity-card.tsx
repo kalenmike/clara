@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { ArrowUpRight, ListTodo } from 'lucide-react'
-import type { ClaraActivityHarness, ClaraActivitySession } from '@clara/api-contract'
+import type { ClaraActivityHarness, ClaraActivityThread } from '@clara/api-contract'
 import { PlanTodoList } from '@/components/chat/plan-todo-list'
 import { Badge } from '@clara/ui/components/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
@@ -12,27 +12,27 @@ export function ActivityCard({
   projectName,
   href,
 }: {
-  item: ClaraActivitySession
+  item: ClaraActivityThread
   harness: ClaraActivityHarness
   projectName: string
   href: string | null
 }) {
-  const { session, todos } = item
-  const title = session.title || 'Untitled session'
+  const { thread, todos } = item
+  const title = thread.title || 'Untitled thread'
   const done = todos?.filter((todo) => todo.status === 'completed').length ?? 0
   const total = todos?.length ?? 0
   const totalTokens =
-    session.tokens.input +
-    session.tokens.output +
-    session.tokens.reasoning +
-    session.tokens.cache.read +
-    session.tokens.cache.write
+    thread.tokens.input +
+    thread.tokens.output +
+    thread.tokens.reasoning +
+    thread.tokens.cache.read +
+    thread.tokens.cache.write
   const tokenDetail = [
-    `${formatTokens(session.tokens.input)} in`,
-    `${formatTokens(session.tokens.output)} out`,
-    `${formatTokens(session.tokens.reasoning)} reasoning`,
-    `${formatTokens(session.tokens.cache.read)} cache read`,
-    `${formatTokens(session.tokens.cache.write)} cache write`,
+    `${formatTokens(thread.tokens.input)} in`,
+    `${formatTokens(thread.tokens.output)} out`,
+    `${formatTokens(thread.tokens.reasoning)} reasoning`,
+    `${formatTokens(thread.tokens.cache.read)} cache read`,
+    `${formatTokens(thread.tokens.cache.write)} cache write`,
   ].join(' · ')
 
   return (
@@ -62,13 +62,13 @@ export function ActivityCard({
       <CardContent className="space-y-3 px-4">
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge variant="secondary" className="text-[10px]">
-            {session.agent ?? 'build'}
+            {thread.agent ?? 'build'}
           </Badge>
           <Badge variant="outline" className="max-w-[14rem] truncate text-[10px]">
-            {session.model?.id ?? 'default model'}
+            {thread.model?.id ?? 'default model'}
           </Badge>
           <span className="ml-auto text-[10px] text-muted-foreground">
-            updated {formatRelativeTime(session.time.updated)}
+            updated {formatRelativeTime(thread.time.updated)}
           </span>
         </div>
 
@@ -76,7 +76,7 @@ export function ActivityCard({
           <span className="font-mono" title={tokenDetail}>
             {formatTokens(totalTokens)} tokens
           </span>
-          <span className="font-mono">{formatCost(session.cost)}</span>
+          <span className="font-mono">{formatCost(thread.cost)}</span>
         </div>
 
         <div className="border-t pt-3">
@@ -96,7 +96,7 @@ export function ActivityCard({
           ) : item.todosSkipped ? (
             <p
               className="text-[10px] text-muted-foreground"
-              title="Plans load for Outbox and recently updated sessions."
+              title="Plans load for Outbox and recently updated threads."
             >
               Plan not loaded.
             </p>

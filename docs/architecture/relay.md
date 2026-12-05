@@ -16,15 +16,15 @@ joining the relay room.
 
 ## Components
 
-| Component       | Location                          | Responsibility                                                               |
-| --------------- | --------------------------------- | ---------------------------------------------------------------------------- |
-| Hub service     | `apps/hub/server`                 | Hub `/v1` API, adapter routing, E2EE sessions, peer binding, relay reconnect |
-| Adapter         | `apps/adapters/*`                 | Harness translation, harness auth, adapter E2EE and reconnect                |
-| Relay Worker    | `infra/relay`                     | Path routing, subprotocol/grant auth, static health endpoint                 |
-| `RelayRoom` DO  | `infra/relay`                     | One hub socket + N client sockets; peer tagging, limits, forwarding          |
-| Web transport   | `apps/web`                        | Fetch-over-WebSocket shim, E2EE, reconnect, heartbeat                        |
-| Shared protocol | `packages/contracts/shared-types` | Frame/action/state types and pairing payloads                                |
-| Crypto          | `packages/crypto`                 | device-key derivation, AES-GCM seal/open, replay guard                       |
+| Component       | Location                          | Responsibility                                                                  |
+| --------------- | --------------------------------- | ------------------------------------------------------------------------------- |
+| Hub service     | `apps/hub/server`                 | Hub `/v1` API, adapter routing, E2EE connections, peer binding, relay reconnect |
+| Adapter         | `apps/adapters/*`                 | Harness translation, harness auth, adapter E2EE and reconnect                   |
+| Relay Worker    | `infra/relay`                     | Path routing, subprotocol/grant auth, static health endpoint                    |
+| `RelayRoom` DO  | `infra/relay`                     | One hub socket + N client sockets; peer tagging, limits, forwarding             |
+| Web transport   | `apps/web`                        | Fetch-over-WebSocket shim, E2EE, reconnect, heartbeat                           |
+| Shared protocol | `packages/contracts/shared-types` | Frame/action/state types and pairing payloads                                   |
+| Crypto          | `packages/crypto`                 | device-key derivation, AES-GCM seal/open, replay guard                          |
 
 ## Example domain layout
 
@@ -47,10 +47,10 @@ only regenerates a fresh random value.
   socket a random peer id and keeps it in the socket attachment, so it survives
   hibernation. Every client frame is wrapped in a route envelope that carries
   that peer id before it reaches the hub. Hub frames are broadcast to every
-  client unchanged. The DO holds no per-session routing state: the hub binds
-  each session to the transport connection that opened it, using the relay peer
+  client unchanged. The DO holds no per-connection routing state: the hub binds
+  each connection to the transport connection that opened it, using the relay peer
   id as a transport hint.
-- Each client uses its own `sid` and per-session keys. The hello also carries a
+- Each client uses its own `sid` and per-connection keys. The hello also carries a
   stable `deviceId` for a browser or a stable adapter identity for an adapter, so
   the relay can correlate connections from one peer even though the `sid` is
   fresh. Foreign frames fail to decrypt and are dropped; the relay does not need
@@ -112,10 +112,10 @@ pnpm exec wrangler secret put CLARA_AGENT_TOKEN
 A grant is not an encryption key. It gates relay socket access for exactly one
 device, adapter, or enrollment, and it carries no key material. The hub does not
 treat the grant as identity: it authenticates the device or adapter key itself,
-binds each E2EE session to the transport connection that opened it, and serves a
+binds each E2EE connection to the transport connection that opened it, and serves a
 hello or sealed frame only from that connection. The relay's peer id and grant
 id are hints for consistency checks and telemetry, so a guessed `sid` cannot
-kill or hijack a session even if the relay metadata is wrong. Every client frame
+kill or hijack a connection even if the relay metadata is wrong. Every client frame
 still arrives wrapped in a route envelope, but the hub never treats the
 payload's `sid` as proof of ownership. A leaked grant can open a socket and add
 noise, but cannot read or act without the matching device or adapter key;
@@ -170,7 +170,7 @@ invalid.
 | Adapter    | `adapterId` | 30 days  | Enrollment `ready`, then every accepted one | Every accepted connect |
 
 Grants are not stored at the relay. A revoked id stops receiving refreshes and
-its live session ends; the relay still accepts the old grant until `exp`, which
+its live connection ends; the relay still accepts the old grant until `exp`, which
 is why revocation also has to hold at the hub.
 
 ### Connect sequence
@@ -181,7 +181,7 @@ is why revocation also has to hold at the hub.
 2. The client sends `hello v4 { sid, nonce, eph, deviceId | enrollId }`. The hub
    requires the hello identity to equal `route.i`, the id the relay verified.
 3. The hub answers `hello v4 { nonce, eph, mac }`. The client verifies the MAC
-   and derives the session keys.
+   and derives the connection keys.
 4. The client sends sealed frames. The hub sends sealed `ready { relayGrant }`
    and refreshes the grant on every accepted connect.
 
@@ -200,16 +200,16 @@ The route envelope and the handshake version move independently:
 [Relay version](#relay-version). v4 has no compatibility mode: a v3 client or hub
 is rejected with a protocol error, the old shared client token is gone from the
 wire and from hub configuration, and local mode keeps bare frames but uses the
-same v4 session crypto.
+same v4 connection crypto.
 
 ### Threat model delta
 
 | Threat                             | v4 outcome                                                                                                              |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Shared relay token leak            | Fixed. Grants are per-id and expire; the shared credential no longer exists.                                            |
-| Plaintext hello injection          | Fixed for clients. A forged hub hello cannot produce a valid MAC without the session's static key.                      |
-| Harvest now, decrypt later         | Fixed. The static key alone cannot rebuild the ECDH secret or the session keys for a recorded session.                  |
-| Cross-peer session poisoning       | Already fixed by the route envelope; v3 adds the verified grant id for identity binding.                                |
+| Plaintext hello injection          | Fixed for clients. A forged hub hello cannot produce a valid MAC without the connection's static key.                   |
+| Harvest now, decrypt later         | Fixed. The static key alone cannot rebuild the ECDH secret or the connection keys for a recorded connection.            |
+| Cross-peer connection poisoning    | Already fixed by the route envelope; v3 adds the verified grant id for identity binding.                                |
 | Agent token leak                   | Not fixed. The holder can replace the hub socket, mint grants, and inject hub frames, though sealed frames stay opaque. |
 | Hub compromise                     | Not fixed. Static keys and live ephemeral private keys are both available to the compromised process.                   |
 | Revoked device keeps a relay grant | Partly fixed. It can open a socket until `exp`, but the hub rejects the handshake and stops refreshing.                 |
@@ -266,7 +266,7 @@ relay URL or the room changes.
 
 The DO advertises `x-clara-relay-version: 3` on the upgrade response and speaks
 route envelope v3. Envelope v3 carries the verified grant id, so the hub can
-bind a session identity to the credential that opened the socket. The version
+bind a connection identity to the credential that opened the socket. The version
 and the envelope ship together, so the hub and the Worker must be redeployed
 together. A hub that reaches an older Worker closes the socket and reports
 **The relay is outdated; redeploy the Worker**; the hub also drops any unwrapped
@@ -368,24 +368,24 @@ without the flag. The manual Wrangler path below remains the supported fallback.
 
 ## Failure behavior
 
-| Failure                   | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Relay unreachable         | Hub retries with exponential backoff (1s–30s, jittered).                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Hub offline               | Clients connect, then close with `1013`; the connect screen shows failure.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Hub restarts              | DO closes clients with `1012`; both sides re-handshake.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Adapter offline           | Hub returns `harness_offline`; the adapter reconnects with backoff.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Wrong hub token or grant  | Worker returns `401` before upgrading.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Another hub took the room | The old hub socket closes with `4002`; the hub records a replacement warning and waits at least 30s to reconnect.                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Outdated relay            | Hub reports **The relay is outdated; redeploy the Worker** and stays offline until the Worker is updated.                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Unknown or revoked device | Hub sends an `error` frame; a transient code reconnects, a credential-dead code stops after three in a row.                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Room full                 | The DO refuses the 33rd client socket, or a 9th from one address, with `4008` and a reason naming the limit.                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Per-peer rate limited     | A browser above 60 frames/s or 512 KiB/s, or an adapter above 600 frames/s or 4 MiB/s, closes with `4008`; no later frame is forwarded. A frame above the hub's per-identity budget (120 frames/s or 2 MiB/s for a browser) returns a `rate_limited` error and ends that session. Both are throttle signals: the web client reconnects after five seconds at half its previous rate, reports **The relay is throttling this device** or **The hub is throttling this device**, and recovers its rate after a stable connection. |
-| Oversized client frame    | A frame above 128 KiB closes with `4009`; no later frame is forwarded.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Hub session limit         | A hello beyond 64 live sessions gets `not_allowed`; the client retries with backoff.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Hub per-identity limit    | The hub shares one frame/byte, connection, hello, and request budget per device or adapter across local and relay. A refusal ends that session; relay budgets remain the tighter outer gate.                                                                                                                                                                                                                                                                                                                                    |
-| Version mismatch          | Handshake is rejected; update web and hub together.                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Slow client               | DO closes above the buffered-output threshold.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Many clients              | Egress scales with client count because hub frames are broadcast.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Failure                   | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Relay unreachable         | Hub retries with exponential backoff (1s–30s, jittered).                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Hub offline               | Clients connect, then close with `1013`; the connect screen shows failure.                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Hub restarts              | DO closes clients with `1012`; both sides re-handshake.                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Adapter offline           | Hub returns `harness_offline`; the adapter reconnects with backoff.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Wrong hub token or grant  | Worker returns `401` before upgrading.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Another hub took the room | The old hub socket closes with `4002`; the hub records a replacement warning and waits at least 30s to reconnect.                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Outdated relay            | Hub reports **The relay is outdated; redeploy the Worker** and stays offline until the Worker is updated.                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Unknown or revoked device | Hub sends an `error` frame; a transient code reconnects, a credential-dead code stops after three in a row.                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Room full                 | The DO refuses the 33rd client socket, or a 9th from one address, with `4008` and a reason naming the limit.                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Per-peer rate limited     | A browser above 60 frames/s or 512 KiB/s, or an adapter above 600 frames/s or 4 MiB/s, closes with `4008`; no later frame is forwarded. A frame above the hub's per-identity budget (120 frames/s or 2 MiB/s for a browser) returns a `rate_limited` error and ends that connection. Both are throttle signals: the web client reconnects after five seconds at half its previous rate, reports **The relay is throttling this device** or **The hub is throttling this device**, and recovers its rate after a stable connection. |
+| Oversized client frame    | A frame above 128 KiB closes with `4009`; no later frame is forwarded.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Hub connection limit      | A hello beyond 64 live connections gets `not_allowed`; the client retries with backoff.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Hub per-identity limit    | The hub shares one frame/byte, connection, hello, and request budget per device or adapter across local and relay. A refusal ends that connection; relay budgets remain the tighter outer gate.                                                                                                                                                                                                                                                                                                                                    |
+| Version mismatch          | Handshake is rejected; update web and hub together.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Slow client               | DO closes above the buffered-output threshold.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Many clients              | Egress scales with client count because hub frames are broadcast.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Related
 

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { PanelAuthInfo, PanelSessionsResponse, PanelSnapshot } from '@clara/shared-types'
+import type { PanelAuthInfo, PanelThreadsResponse, PanelSnapshot } from '@clara/shared-types'
 import type { Agent, AgentSessionInfo } from '../src/agent.ts'
 import type { ServerConfig } from '../src/config.ts'
 import type { HarnessHostResources, HarnessManager } from '../src/harness/manager.ts'
@@ -12,7 +12,7 @@ import type { RelayClient, RelaySnapshot } from '../src/relay-client.ts'
 import type { DeviceInfo } from '../src/store/devices.ts'
 import { PanelLog } from '../src/panel/log.ts'
 import { PanelRuntime, type PanelRuntimeOptions } from '../src/panel/runtime.ts'
-import type { SessionMonitor } from '../src/sessions/monitor.ts'
+import type { ThreadMonitor } from '../src/threads/monitor.ts'
 import { TrafficMeter } from '../src/traffic.ts'
 
 const tempDirs: string[] = []
@@ -169,8 +169,8 @@ function createRuntime(
     traffic?: TrafficMeter
     localSessions?: AgentSessionInfo[]
     relaySessions?: AgentSessionInfo[]
-    sessions?: {
-      load: () => Promise<PanelSessionsResponse>
+    threads?: {
+      load: () => Promise<PanelThreadsResponse>
     }
   } = {}
 ): PanelRuntime {
@@ -233,7 +233,7 @@ function createRuntime(
     pairedDevices: () => devices().filter((device) => !device.revokedAt).length,
     startedAt: Date.now() - 60_000,
     secretKey: { path: join(dir, 'secrets.key'), source: 'generated' },
-    ...(options.sessions ? { sessions: options.sessions as unknown as SessionMonitor } : {}),
+    ...(options.threads ? { threads: options.threads as unknown as ThreadMonitor } : {}),
     log: new PanelLog(),
   }
   return new PanelRuntime(runtimeOptions)
@@ -337,14 +337,14 @@ describe('PanelRuntime', () => {
     expect(snapshot.relay).not.toHaveProperty('replacedAt')
   })
 
-  it('redacts secrets from session monitor errors', async () => {
+  it('redacts secrets from thread monitor errors', async () => {
     const dir = tempDir()
     writeFileSync(join(dir, 'server.json'), '{}', { mode: 0o600 })
     const runtime = createRuntime(dir, {
-      sessions: {
+      threads: {
         load: async () => ({
           generatedAt: new Date(0).toISOString(),
-          sessions: [],
+          threads: [],
           harnesses: [
             {
               harnessID: 'harness-a',
@@ -355,7 +355,7 @@ describe('PanelRuntime', () => {
               ok: false,
               code: 'upstream_error',
               message: 'adapter failed with sentinel-password',
-              sessionCount: 0,
+              threadCount: 0,
               runningCount: 0,
             },
           ],
@@ -364,7 +364,7 @@ describe('PanelRuntime', () => {
       },
     })
 
-    const result = await runtime.sessions({})
+    const result = await runtime.threads({})
     expect(result.harnesses[0]?.message).toContain('[redacted]')
     expect(result.harnesses[0]?.message).not.toContain('sentinel-password')
   })

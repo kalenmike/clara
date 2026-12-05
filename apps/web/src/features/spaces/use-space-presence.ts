@@ -1,11 +1,11 @@
 import { useQueries } from '@tanstack/react-query'
-import type { ClaraSessionsHarnessStatus } from '@clara/api-contract'
+import type { ClaraThreadsHarnessStatus } from '@clara/api-contract'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 
 export type SpacePresenceAnswer = {
-  hasSessions: boolean
-  harnesses: ReadonlyArray<ClaraSessionsHarnessStatus>
+  hasThreads: boolean
+  harnesses: ReadonlyArray<ClaraThreadsHarnessStatus>
 }
 
 export type PresenceQueryResult = {
@@ -15,7 +15,7 @@ export type PresenceQueryResult = {
 }
 
 export type SpacePresence = {
-  hasSessions: Map<string, boolean>
+  hasThreads: Map<string, boolean>
   /** Spaces with at least one linked harness that failed or was offline. */
   incomplete: Set<string>
   pending: boolean
@@ -32,17 +32,17 @@ export function combineSpacePresence(
   spaceIDs: string[],
   results: ReadonlyArray<PresenceQueryResult>
 ): SpacePresence {
-  const hasSessions = new Map<string, boolean>()
+  const hasThreads = new Map<string, boolean>()
   const incomplete = new Set<string>()
   results.forEach((result, index) => {
     if (result.data === undefined) return
     const spaceID = spaceIDs[index]
-    hasSessions.set(spaceID, result.data.hasSessions)
+    hasThreads.set(spaceID, result.data.hasThreads)
     if (result.data.harnesses.some((harness) => !harness.ok)) incomplete.add(spaceID)
   })
   const answered = results.some((result) => result.data !== undefined)
   return {
-    hasSessions,
+    hasThreads,
     incomplete,
     pending: results.some((result) => result.isPending),
     failed: results.length > 0 && !answered && results.every((result) => result.isError),
@@ -50,18 +50,18 @@ export function combineSpacePresence(
 }
 
 /**
- * Whether each space has at least one session. A limit of one keeps the
+ * Whether each space has at least one thread. A limit of one keeps the
  * lookup cheap enough to run for every space in the switcher.
  */
-export function useSpaceSessionPresence(spaceIDs: string[], enabled = true) {
+export function useSpaceThreadPresence(spaceIDs: string[], enabled = true) {
   const { client } = useClaraConnection()
 
   return useQueries({
     queries: spaceIDs.map((spaceID) => ({
       queryKey: queryKeys.spacePresence(spaceID),
       queryFn: async (): Promise<SpacePresenceAnswer> => {
-        const response = await client!.session.list({ space: spaceID, limit: 1 })
-        return { hasSessions: response.data.length > 0, harnesses: response.harnesses ?? [] }
+        const response = await client!.thread.list({ space: spaceID, limit: 1 })
+        return { hasThreads: response.data.length > 0, harnesses: response.harnesses ?? [] }
       },
       enabled: Boolean(client) && enabled,
       staleTime: 30_000,

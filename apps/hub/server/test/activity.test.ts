@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type {
   ClaraJsonValue,
-  ClaraSession,
-  ClaraSessionMessage,
-  ClaraSessionMessageAssistant,
+  ClaraThread,
+  ClaraThreadMessage,
+  ClaraThreadMessageAssistant,
 } from '@clara/api-contract'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
@@ -16,7 +16,7 @@ function json(value: unknown, status = 200): Response {
   })
 }
 
-type SessionOptions = {
+type ThreadOptions = {
   created?: number
   updated?: number
   archived?: number
@@ -24,7 +24,7 @@ type SessionOptions = {
   automation?: boolean
 }
 
-function session(id: string, options: SessionOptions = {}): ClaraSession {
+function thread(id: string, options: ThreadOptions = {}): ClaraThread {
   return {
     id,
     harnessProjectID: 'hp1',
@@ -48,9 +48,9 @@ function session(id: string, options: SessionOptions = {}): ClaraSession {
 }
 
 function assistant(
-  content: ClaraSessionMessageAssistant['content'],
+  content: ClaraThreadMessageAssistant['content'],
   created = 1
-): ClaraSessionMessageAssistant {
+): ClaraThreadMessageAssistant {
   return {
     id: `message-${created}`,
     type: 'assistant',
@@ -61,7 +61,7 @@ function assistant(
   }
 }
 
-function todoMessage(todos: ClaraJsonValue[]): ClaraSessionMessage[] {
+function todoMessage(todos: ClaraJsonValue[]): ClaraThreadMessage[] {
   return [
     assistant([
       {
@@ -114,15 +114,15 @@ type LastAuthor = 'user' | 'assistant' | 'none'
 type FakeHarness = {
   harness: HarnessManager
   calls: string[]
-  setTodos: (sessionID: string, todos: ClaraJsonValue[]) => void
-  failSignals: (sessionID: string, fail: boolean) => void
+  setTodos: (threadID: string, todos: ClaraJsonValue[]) => void
+  failSignals: (threadID: string, fail: boolean) => void
 }
 
 function fakeHarness(
   options: {
-    extraSessions?: number
+    extraThreads?: number
     projectHarnesses?: string[]
-    sessionProjects?: Record<string, string>
+    threadProjects?: Record<string, string>
   } = {}
 ): FakeHarness {
   const calls: string[] = []
@@ -149,33 +149,33 @@ function fakeHarness(
     ['s11', 'user'],
     ['s12', 'assistant'],
   ])
-  const sessions = new Map<string, ClaraSession[]>([
+  const threads = new Map<string, ClaraThread[]>([
     [
       'harness-a',
       [
-        session('s1', { created: 10 }),
-        session('s2', { created: 20 }),
-        session('s3', { created: 30 }),
-        session('s4', { created: 40, snoozed: true }),
-        session('s5', { created: 50, archived: 1 }),
-        session('s6', { created: 60 }),
-        session('s7', { created: 70, automation: true }),
-        session('s10', { created: 80 }),
+        thread('s1', { created: 10 }),
+        thread('s2', { created: 20 }),
+        thread('s3', { created: 30 }),
+        thread('s4', { created: 40, snoozed: true }),
+        thread('s5', { created: 50, archived: 1 }),
+        thread('s6', { created: 60 }),
+        thread('s7', { created: 70, automation: true }),
+        thread('s10', { created: 80 }),
       ],
     ],
     [
       'harness-b',
       [
-        session('s8', { created: 5 }),
-        session('s11', { created: 15 }),
-        session('s12', { created: 25 }),
+        thread('s8', { created: 5 }),
+        thread('s11', { created: 15 }),
+        thread('s12', { created: 25 }),
       ],
     ],
   ])
-  const harnessA = sessions.get('harness-a')!
-  for (let index = 0; index < (options.extraSessions ?? 0); index += 1) {
+  const harnessA = threads.get('harness-a')!
+  for (let index = 0; index < (options.extraThreads ?? 0); index += 1) {
     const id = `extra-${index}`
-    harnessA.push(session(id, { created: 100 + index }))
+    harnessA.push(thread(id, { created: 100 + index }))
     lastAuthors.set(id, 'assistant')
   }
   const connections = [
@@ -186,7 +186,7 @@ function fakeHarness(
   const permissions = [
     {
       id: 'permission-s3',
-      sessionID: 's3',
+      threadID: 's3',
       action: 'bash',
       resources: ['rm -rf build'],
     },
@@ -222,13 +222,13 @@ function fakeHarness(
             }
           : undefined,
     },
-    overlaySession: (harnessID: string, value: ClaraSession): ClaraSession => {
-      const inSpace = harnessID === 'harness-a' || options.sessionProjects?.[value.id] !== undefined
+    overlayThread: (harnessID: string, value: ClaraThread): ClaraThread => {
+      const inSpace = harnessID === 'harness-a' || options.threadProjects?.[value.id] !== undefined
       const defaultProjectID = harnessID === 'harness-a' ? 'p_demo' : value.projectID
       return {
         ...value,
-        ...(inSpace || options.sessionProjects?.[value.id] ? { spaceID: 's_demo' } : {}),
-        projectID: options.sessionProjects?.[value.id] ?? defaultProjectID,
+        ...(inSpace || options.threadProjects?.[value.id] ? { spaceID: 's_demo' } : {}),
+        projectID: options.threadProjects?.[value.id] ?? defaultProjectID,
       }
     },
     requestFor: async (harnessID: string, input: { path: string; search?: string }) => {
@@ -237,14 +237,14 @@ function fakeHarness(
         input.search?.startsWith('?') ? input.search.slice(1) : input.search
       )
       if (harnessID === 'harness-a') {
-        if (input.path === '/sessions/active') {
+        if (input.path === '/threads/active') {
           return json({ data: { s1: { type: 'running' }, s7: { type: 'running' } } })
         }
         if (input.path === '/permissions') {
           return json({ location: { directory: '/repo/demo' }, data: permissions })
         }
-        if (input.path === '/sessions') {
-          const list = sessions.get(harnessID) ?? []
+        if (input.path === '/threads') {
+          const list = threads.get(harnessID) ?? []
           const page = search.get('cursor')
           if (page === 'page-2') {
             return json({
@@ -257,21 +257,21 @@ function fakeHarness(
             cursor: { previous: null, next: 'page-2' },
           })
         }
-        const match = /^\/sessions\/([^/]+)\/(messages|forms|context)$/.exec(input.path)
+        const match = /^\/threads\/([^/]+)\/(messages|forms|context)$/.exec(input.path)
         if (match) {
-          const [, sessionID, endpoint] = match
+          const [, threadID, endpoint] = match
           if (endpoint === 'messages') {
-            if (failedSignals.has(sessionID!)) {
+            if (failedSignals.has(threadID!)) {
               return json({ error: { code: 'upstream_error', message: 'messages failed' } }, 500)
             }
             const limit = Number(search.get('limit') ?? '0')
             if (limit > 1) {
               return json({
-                data: todos.has(sessionID!) ? todoMessage(todos.get(sessionID!)!) : [],
+                data: todos.has(threadID!) ? todoMessage(todos.get(threadID!)!) : [],
                 cursor: { previous: null, next: null },
               })
             }
-            const last = lastAuthors.get(sessionID!) ?? 'none'
+            const last = lastAuthors.get(threadID!) ?? 'none'
             const type = search.get('type')
             if (last === 'none' || (type === 'user' && last === 'assistant')) {
               return json({ data: [] })
@@ -288,32 +288,32 @@ function fakeHarness(
         }
       }
       if (harnessID === 'harness-b') {
-        if (input.path === '/sessions/active') return json({ data: {} })
+        if (input.path === '/threads/active') return json({ data: {} })
         if (input.path === '/permissions') {
           return json({ location: { directory: '/repo/demo' }, data: [] })
         }
-        if (input.path === '/sessions') {
+        if (input.path === '/threads') {
           return json({
-            data: sessions.get(harnessID) ?? [],
+            data: threads.get(harnessID) ?? [],
             cursor: { previous: null, next: null },
           })
         }
-        const match = /^\/sessions\/([^/]+)\/(messages|forms|context)$/.exec(input.path)
+        const match = /^\/threads\/([^/]+)\/(messages|forms|context)$/.exec(input.path)
         if (match) {
-          const [, sessionID, endpoint] = match
-          calls.push(`${harnessID}:${sessionID}:${endpoint}`)
+          const [, threadID, endpoint] = match
+          calls.push(`${harnessID}:${threadID}:${endpoint}`)
           if (endpoint === 'messages') {
-            if (failedSignals.has(sessionID!)) {
+            if (failedSignals.has(threadID!)) {
               return json({ error: { code: 'upstream_error', message: 'messages failed' } }, 500)
             }
             const limit = Number(search.get('limit') ?? '0')
             if (limit > 1) {
               return json({
-                data: todos.has(sessionID!) ? todoMessage(todos.get(sessionID!)!) : [],
+                data: todos.has(threadID!) ? todoMessage(todos.get(threadID!)!) : [],
                 cursor: { previous: null, next: null },
               })
             }
-            const last = lastAuthors.get(sessionID!) ?? 'none'
+            const last = lastAuthors.get(threadID!) ?? 'none'
             const type = search.get('type')
             if (last === 'none' || (type === 'user' && last === 'assistant')) {
               return json({ data: [] })
@@ -337,12 +337,12 @@ function fakeHarness(
   return {
     harness,
     calls,
-    setTodos: (sessionID, next) => {
-      todos.set(sessionID, next)
+    setTodos: (threadID, next) => {
+      todos.set(threadID, next)
     },
-    failSignals: (sessionID, fail) => {
-      if (fail) failedSignals.add(sessionID)
-      else failedSignals.delete(sessionID)
+    failSignals: (threadID, fail) => {
+      if (fail) failedSignals.add(threadID)
+      else failedSignals.delete(threadID)
     },
   }
 }
@@ -368,7 +368,7 @@ function request(path: string): Request {
 type ActivityBody = {
   data: Array<{
     harnessID: string
-    session: ClaraSession
+    thread: ClaraThread
     mailbox: 'inbox' | 'outbox'
     todos?: Array<{ content: string; status: string }>
     todosUnavailable?: boolean
@@ -383,16 +383,16 @@ type ActivityBody = {
   }>
 }
 
-describe('activity sessions', () => {
-  it('lists inbox and outbox sessions from every online harness in a stable order', async () => {
+describe('activity threads', () => {
+  it('lists inbox and outbox threads from every online harness in a stable order', async () => {
     const fake = fakeHarness()
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(request('/v1/activity/sessions'))
+    const response = await api.fetch(request('/v1/activity/threads'))
     expect(response.status).toBe(200)
     const body = (await response.json()) as ActivityBody
 
-    expect(body.data.map((item) => `${item.harnessID}:${item.session.id}`)).toEqual([
+    expect(body.data.map((item) => `${item.harnessID}:${item.thread.id}`)).toEqual([
       'harness-b:s8',
       'harness-b:s11',
       'harness-b:s12',
@@ -402,7 +402,7 @@ describe('activity sessions', () => {
       'harness-a:s7',
       'harness-a:s10',
     ])
-    expect(body.data.map((item) => `${item.session.id}:${item.mailbox}`)).toEqual([
+    expect(body.data.map((item) => `${item.thread.id}:${item.mailbox}`)).toEqual([
       's8:inbox',
       's11:outbox',
       's12:inbox',
@@ -412,16 +412,16 @@ describe('activity sessions', () => {
       's7:outbox',
       's10:outbox',
     ])
-    expect(body.data[0]?.session.harnessProjectID).toBe('hp1')
-    expect(body.data.find((item) => item.session.id === 's1')?.session.projectID).toBe('p_demo')
-    expect(body.data.find((item) => item.session.id === 's1')?.todos).toEqual([
+    expect(body.data[0]?.thread.harnessProjectID).toBe('hp1')
+    expect(body.data.find((item) => item.thread.id === 's1')?.thread.projectID).toBe('p_demo')
+    expect(body.data.find((item) => item.thread.id === 's1')?.todos).toEqual([
       { content: 'Ship it', status: 'in_progress' },
       { content: 'Write docs', status: 'pending' },
     ])
-    expect(body.data.find((item) => item.session.id === 's7')?.mailbox).toBe('outbox')
-    expect(body.data.some((item) => item.session.id === 's4')).toBe(false)
-    expect(body.data.some((item) => item.session.id === 's5')).toBe(false)
-    expect(body.data.some((item) => item.session.id === 's6')).toBe(false)
+    expect(body.data.find((item) => item.thread.id === 's7')?.mailbox).toBe('outbox')
+    expect(body.data.some((item) => item.thread.id === 's4')).toBe(false)
+    expect(body.data.some((item) => item.thread.id === 's5')).toBe(false)
+    expect(body.data.some((item) => item.thread.id === 's6')).toBe(false)
 
     expect(body.harnesses).toMatchObject([
       { harnessID: 'harness-b', ok: true, online: true, createdAt: 1 },
@@ -434,15 +434,15 @@ describe('activity sessions', () => {
   it('scopes activity to one space across all of its projects, locations, and harnesses', async () => {
     const fake = fakeHarness({
       projectHarnesses: ['harness-a', 'harness-b'],
-      sessionProjects: { s8: 'p_demo' },
+      threadProjects: { s8: 'p_demo' },
     })
     const api = createTestApi(fake.harness)
 
     const body = (await (
-      await api.fetch(request('/v1/activity/sessions?space=s_demo'))
+      await api.fetch(request('/v1/activity/threads?space=s_demo'))
     ).json()) as ActivityBody
 
-    expect(body.data.map((item) => `${item.harnessID}:${item.session.id}`)).toEqual([
+    expect(body.data.map((item) => `${item.harnessID}:${item.thread.id}`)).toEqual([
       'harness-b:s8',
       'harness-a:s1',
       'harness-a:s2',
@@ -459,7 +459,7 @@ describe('activity sessions', () => {
     const api = createTestApi(fake.harness)
 
     const body = (await (
-      await api.fetch(request('/v1/activity/sessions?space=s_demo'))
+      await api.fetch(request('/v1/activity/threads?space=s_demo'))
     ).json()) as ActivityBody
 
     expect(body.data.every((item) => item.harnessID === 'harness-a')).toBe(true)
@@ -474,7 +474,7 @@ describe('activity sessions', () => {
     const api = createTestApi(fake.harness)
 
     const body = (await (
-      await api.fetch(request('/v1/activity/sessions?space=s_demo'))
+      await api.fetch(request('/v1/activity/threads?space=s_demo'))
     ).json()) as ActivityBody
 
     expect(body).toEqual({ data: [], harnesses: [] })
@@ -484,7 +484,7 @@ describe('activity sessions', () => {
     const fake = fakeHarness()
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(request('/v1/activity/sessions?space=missing'))
+    const response = await api.fetch(request('/v1/activity/threads?space=missing'))
 
     expect(response.status).toBe(404)
     const body = (await response.json()) as { error: { code: string } }
@@ -499,15 +499,15 @@ describe('activity sessions', () => {
       await api.fetch(request('/v1/activity/running?space=s_demo'))
     ).json()) as ActivityBody
 
-    expect(body.data.map((item) => item.session.id)).toEqual(['s1', 's7'])
+    expect(body.data.map((item) => item.thread.id)).toEqual(['s1', 's7'])
     expect(body.harnesses.map((item) => item.harnessID)).toEqual(['harness-a'])
   })
 
-  it('caps plan loading while keeping every session and its position', async () => {
-    const fake = fakeHarness({ extraSessions: 60 })
+  it('caps plan loading while keeping every thread and its position', async () => {
+    const fake = fakeHarness({ extraThreads: 60 })
     const api = createTestApi(fake.harness)
 
-    const body = (await (await api.fetch(request('/v1/activity/sessions'))).json()) as ActivityBody
+    const body = (await (await api.fetch(request('/v1/activity/threads'))).json()) as ActivityBody
 
     expect(body.data.length).toBeGreaterThan(60)
     expect(body.data.some((item) => item.todosSkipped)).toBe(true)
@@ -518,7 +518,7 @@ describe('activity sessions', () => {
       body.data.every(
         (item, index) =>
           index === 0 ||
-          item.session.time.created >= body.data[index - 1]!.session.time.created ||
+          item.thread.time.created >= body.data[index - 1]!.thread.time.created ||
           item.harnessID !== body.data[index - 1]!.harnessID
       )
     ).toBe(true)
@@ -527,51 +527,49 @@ describe('activity sessions', () => {
   it('bypasses signal and plan caches for a manual refresh', async () => {
     const fake = fakeHarness()
     const api = createTestApi(fake.harness)
-    const first = (await (await api.fetch(request('/v1/activity/sessions'))).json()) as ActivityBody
-    expect(first.data.find((item) => item.session.id === 's1')?.todos).toEqual([
+    const first = (await (await api.fetch(request('/v1/activity/threads'))).json()) as ActivityBody
+    expect(first.data.find((item) => item.thread.id === 's1')?.todos).toEqual([
       { content: 'Ship it', status: 'in_progress' },
       { content: 'Write docs', status: 'pending' },
     ])
 
     fake.setTodos('s1', [{ content: 'Finished', status: 'completed' }])
-    const cached = (await (
-      await api.fetch(request('/v1/activity/sessions'))
-    ).json()) as ActivityBody
-    expect(cached.data.find((item) => item.session.id === 's1')?.todos).toEqual([
+    const cached = (await (await api.fetch(request('/v1/activity/threads'))).json()) as ActivityBody
+    expect(cached.data.find((item) => item.thread.id === 's1')?.todos).toEqual([
       { content: 'Ship it', status: 'in_progress' },
       { content: 'Write docs', status: 'pending' },
     ])
 
     const refreshed = (await (
-      await api.fetch(request('/v1/activity/sessions?refresh=true'))
+      await api.fetch(request('/v1/activity/threads?refresh=true'))
     ).json()) as ActivityBody
-    expect(refreshed.data.find((item) => item.session.id === 's1')?.todos).toEqual([
+    expect(refreshed.data.find((item) => item.thread.id === 's1')?.todos).toEqual([
       { content: 'Finished', status: 'completed' },
     ])
   })
 
-  it('marks a harness partial when a session cannot be classified', async () => {
+  it('marks a harness partial when a thread cannot be classified', async () => {
     const fake = fakeHarness()
     fake.failSignals('s8', true)
     const api = createTestApi(fake.harness)
 
-    const body = (await (await api.fetch(request('/v1/activity/sessions'))).json()) as ActivityBody
+    const body = (await (await api.fetch(request('/v1/activity/threads'))).json()) as ActivityBody
 
     expect(body.harnesses).toMatchObject([
       { harnessID: 'harness-b', ok: false, code: 'partial', online: true },
       { harnessID: 'harness-a', ok: true, online: true },
       { harnessID: 'harness-c', ok: false, code: 'offline', online: false },
     ])
-    expect(body.data.find((item) => item.session.id === 's8')?.mailbox).toBe('inbox')
+    expect(body.data.find((item) => item.thread.id === 's8')?.mailbox).toBe('inbox')
   })
 
-  it('keeps only running sessions on the deprecated running route', async () => {
+  it('keeps only running threads on the deprecated running route', async () => {
     const fake = fakeHarness()
     const api = createTestApi(fake.harness)
 
     const body = (await (await api.fetch(request('/v1/activity/running'))).json()) as ActivityBody
 
-    expect(body.data.map((item) => item.session.id)).toEqual(['s1', 's7'])
+    expect(body.data.map((item) => item.thread.id)).toEqual(['s1', 's7'])
     expect(body.data.every((item) => item.mailbox === 'outbox')).toBe(true)
   })
 
@@ -586,7 +584,7 @@ describe('activity sessions', () => {
     } as unknown as HarnessManager
     const api = createTestApi(harness)
 
-    const response = await api.fetch(request('/v1/activity/sessions'))
+    const response = await api.fetch(request('/v1/activity/threads'))
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ data: [], harnesses: [] })
   })
@@ -603,7 +601,7 @@ describe('activity sessions', () => {
     }
     const api = createApiApp(deps, { token: 'secret' })
 
-    const response = await api.fetch(request('/v1/activity/sessions'))
+    const response = await api.fetch(request('/v1/activity/threads'))
     expect(response.status).toBe(403)
     const body = (await response.json()) as { error: { code: string } }
     expect(body.error.code).toBe('disabled')

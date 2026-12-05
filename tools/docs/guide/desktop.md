@@ -7,7 +7,7 @@ sidebar_position: 11.5
 # Desktop app
 
 Clara can run in its own native window as well as in the browser. The desktop
-app is the same client: your hub, Spaces, Projects, sessions, chat, and settings
+app is the same client: your hub, Spaces, Projects, threads, chat, and settings
 are unchanged. It is an extra way to open Clara, not a replacement for the web app
 or the home-screen install.
 
@@ -112,11 +112,11 @@ need to open the hub's loopback address, and a remote hub works the same way
 once the app is paired.
 
 **Keep me signed in** is on by default, so the app remembers the sign-in on this
-computer until you choose **Sign out**, change the password, or the session
+computer until you choose **Sign out**, change the password, or the connection
 expires after 30 days without use (90 days at most). The password itself is not
 saved; your system password manager can save it for you.
 
-The panel shows hub health, paired harnesses, sessions, clients, traffic, and
+The panel shows hub health, paired harnesses, threads, clients, traffic, and
 settings in the same views as the hub host's own page. The app header replaces
 the panel's own title bar. Adapter setup works from the Harness view: the hub
 issues a one-time code and command, and the app's adapter host can install on
@@ -172,7 +172,7 @@ available in Clara Desktop only.
   To update, install a newer build. The reload control on the pairing screen
   reloads the bundled app; it cannot fetch a newer one.
 - Clara uses your operating system's notifications. Turn them on in Settings,
-  and click one to focus the app on that session. Inbox sounds still play while
+  and click one to focus the app on that thread. Inbox sounds still play while
   the window is running.
 - Web Push is not available, because the app has no service worker; the push row
   is hidden. A visible window holds mobile pushes while you are at the desk.

@@ -1,8 +1,8 @@
 import type {
   ChatSnapshot,
   ClaraJsonValue,
-  ClaraSessionMessageAssistant,
-  ClaraSessionMessageAssistantTool,
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessageAssistantTool,
 } from '@clara/sdk'
 import { describe, expect, it } from 'vitest'
 import type { AnsweredQuestion, TranscriptLine } from '../types.ts'
@@ -29,14 +29,14 @@ const input = {
 } as Record<string, ClaraJsonValue>
 
 function questionTool(
-  state: ClaraSessionMessageAssistantTool['state'],
+  state: ClaraThreadMessageAssistantTool['state'],
   name = 'question'
-): ClaraSessionMessageAssistantTool {
+): ClaraThreadMessageAssistantTool {
   return { type: 'tool', id: 'q1', name, state, time: { created: 2 } }
 }
 
-function format(tool: ClaraSessionMessageAssistantTool): string[] {
-  const message: ClaraSessionMessageAssistant = {
+function format(tool: ClaraThreadMessageAssistantTool): string[] {
+  const message: ClaraThreadMessageAssistant = {
     id: 'assistant',
     type: 'assistant',
     agent: 'build',
@@ -111,7 +111,7 @@ describe('question transcript rows', () => {
 function answeredRecord(time = 3): AnsweredQuestion {
   return {
     id: 'question:form-1',
-    sessionID: 'session-1',
+    threadID: 'thread-1',
     time,
     title: 'Clara needs input',
     items: [{ question: 'Which approach should Clara take?', answer: 'Small change' }],
@@ -189,7 +189,7 @@ describe('answered question transcript rows', () => {
       content: [{ type: 'text', text: 'answered' }],
       metadata: { answers: [['Small change']] },
     })
-    const message: ClaraSessionMessageAssistant = {
+    const message: ClaraThreadMessageAssistant = {
       id: 'assistant',
       type: 'assistant',
       agent: 'build',

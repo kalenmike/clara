@@ -97,7 +97,7 @@ export default defineConfig(({ command, mode }) => {
                 name: 'Clara',
                 short_name: 'Clara',
                 description:
-                  'Clara brings clarity and order to your agent sessions, wherever you work.',
+                  'Clara brings clarity and order to your agent threads, wherever you work.',
                 theme_color: '#0a0a0a',
                 background_color: '#0a0a0a',
                 display: 'standalone',

@@ -17,8 +17,8 @@ import {
   type PanelInstallInfo,
   type PanelMutationResponse,
   type PanelRelayUpdate,
-  type PanelSessionsQuery,
-  type PanelSessionsResponse,
+  type PanelThreadsQuery,
+  type PanelThreadsResponse,
   type PanelSnapshot,
 } from '@clara/shared-types'
 import { PanelControlError, type PanelControlService } from '../src/panel/controls.ts'
@@ -473,7 +473,7 @@ async function start(
   })
   servers.push(server)
   databases.push(db)
-  cookies.set(server, `clara_panel_session=${login.token}`)
+  cookies.set(server, `clara_panel_login=${login.token}`)
   return server
 }
 
@@ -531,7 +531,7 @@ afterEach(async () => {
 })
 
 describe('panel server', () => {
-  it('keeps health open and requires a session for the status API', async () => {
+  it('keeps health open and requires a login for the status API', async () => {
     const server = await start()
 
     const health = await fetch(`${server.url}health`)
@@ -546,11 +546,11 @@ describe('panel server', () => {
     const anonymous = await fetch(`${server.url}panel/api/v1/status`)
     expect(anonymous.status).toBe(401)
 
-    const session = await fetch(`${server.url}panel/api/v1/session`)
-    expect(session.status).toBe(200)
-    expect(await session.json()).toMatchObject({ authenticated: false, setupRequired: false })
+    const loginStatus = await fetch(`${server.url}panel/api/v1/login`)
+    expect(loginStatus.status).toBe(200)
+    expect(await loginStatus.json()).toMatchObject({ authenticated: false, setupRequired: false })
 
-    const login = await fetch(`${server.url}panel/api/v1/session`, {
+    const login = await fetch(`${server.url}panel/api/v1/login`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -559,13 +559,13 @@ describe('panel server', () => {
       body: JSON.stringify({ username: 'admin', password: 'test-password' }),
     })
     expect(login.status).toBe(200)
-    expect(login.headers.get('set-cookie')).toContain('clara_panel_session=')
+    expect(login.headers.get('set-cookie')).toContain('clara_panel_login=')
   })
 
   it('sets a long-lived cookie only for a remembered sign-in', async () => {
     const server = await start()
     const login = (remember?: boolean) =>
-      fetch(`${server.url}panel/api/v1/session`, {
+      fetch(`${server.url}panel/api/v1/login`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-clara-panel': '1' },
         body: JSON.stringify({ username: 'admin', password: 'test-password', remember }),
@@ -582,7 +582,7 @@ describe('panel server', () => {
 
   it('rejects a non-boolean remember flag', async () => {
     const server = await start()
-    const response = await fetch(`${server.url}panel/api/v1/session`, {
+    const response = await fetch(`${server.url}panel/api/v1/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-clara-panel': '1' },
       body: JSON.stringify({ username: 'admin', password: 'test-password', remember: 'yes' }),
@@ -605,8 +605,8 @@ describe('panel server', () => {
       error: { code: 'setup_required' },
     })
 
-    const session = await fetch(`${server.url}panel/api/v1/session`)
-    expect(await session.json()).toMatchObject({
+    const loginStatus = await fetch(`${server.url}panel/api/v1/login`)
+    expect(await loginStatus.json()).toMatchObject({
       authenticated: false,
       setupRequired: true,
       setupTokenRequired: false,
@@ -617,10 +617,10 @@ describe('panel server', () => {
       password: 'a-long-password',
     })
     expect(created.status).toBe(200)
-    expect(created.headers.get('set-cookie')).toContain('clara_panel_session=')
+    expect(created.headers.get('set-cookie')).toContain('clara_panel_login=')
     expect(started).toBe(1)
 
-    expect(await (await fetch(`${server.url}panel/api/v1/session`)).json()).toMatchObject({
+    expect(await (await fetch(`${server.url}panel/api/v1/login`)).json()).toMatchObject({
       authenticated: false,
       setupRequired: false,
     })
@@ -847,11 +847,11 @@ describe('panel server', () => {
     expect(body.agent.version).toBe('0.1.0')
   })
 
-  it('reads sessions through the panel session endpoint', async () => {
-    const calls: PanelSessionsQuery[] = []
-    const response: PanelSessionsResponse = {
+  it('reads threads through the panel thread endpoint', async () => {
+    const calls: PanelThreadsQuery[] = []
+    const response: PanelThreadsResponse = {
       generatedAt: new Date(0).toISOString(),
-      sessions: [
+      threads: [
         {
           id: 'ses-1',
           harnessID: 'harness-a',
@@ -873,7 +873,7 @@ describe('panel server', () => {
           kind: 'opencode',
           online: true,
           ok: true,
-          sessionCount: 1,
+          threadCount: 1,
           runningCount: 1,
         },
       ],
@@ -881,7 +881,7 @@ describe('panel server', () => {
     }
     const server = await start(undefined, undefined, {
       snapshot: async () => snapshot(),
-      sessions: async (query) => {
+      threads: async (query) => {
         calls.push(query)
         return response
       },
@@ -889,7 +889,7 @@ describe('panel server', () => {
 
     const result = await get(
       server,
-      'panel/api/v1/sessions?harnessID=harness-a&running=true&archived=true&limit=50&q=parser'
+      'panel/api/v1/threads?harnessID=harness-a&running=true&archived=true&limit=50&q=parser'
     )
     expect(result.status).toBe(200)
     expect(await result.json()).toEqual(response)
@@ -903,19 +903,19 @@ describe('panel server', () => {
       },
     ])
 
-    const invalid = await get(server, 'panel/api/v1/sessions?running=maybe')
+    const invalid = await get(server, 'panel/api/v1/threads?running=maybe')
     expect(invalid.status).toBe(400)
     expect(await invalid.json()).toMatchObject({ error: { code: 'invalid_query' } })
   })
 
-  it('reads sessions from a source whose methods live on its prototype', async () => {
+  it('reads threads from a source whose methods live on its prototype', async () => {
     // A real PanelDataSource (PanelRuntime) keeps its state on the instance,
     // so its methods only work when the server calls them with a receiver.
     class PrototypeSource implements PanelDataSource {
-      readonly calls: PanelSessionsQuery[] = []
-      readonly response: PanelSessionsResponse = {
+      readonly calls: PanelThreadsQuery[] = []
+      readonly response: PanelThreadsResponse = {
         generatedAt: new Date(0).toISOString(),
-        sessions: [],
+        threads: [],
         harnesses: [],
         truncated: false,
       }
@@ -924,7 +924,7 @@ describe('panel server', () => {
         return snapshot()
       }
 
-      async sessions(query: PanelSessionsQuery): Promise<PanelSessionsResponse> {
+      async threads(query: PanelThreadsQuery): Promise<PanelThreadsResponse> {
         this.calls.push(query)
         return this.response
       }
@@ -936,17 +936,17 @@ describe('panel server', () => {
     const status = await get(server, 'panel/api/v1/status')
     expect(status.status).toBe(200)
 
-    const result = await get(server, 'panel/api/v1/sessions?running=true')
+    const result = await get(server, 'panel/api/v1/threads?running=true')
     expect(result.status).toBe(200)
     expect(await result.json()).toEqual(source.response)
     expect(source.calls).toEqual([{ runningOnly: true }])
   })
 
-  it('reports session monitoring as unavailable when the source has no monitor', async () => {
+  it('reports thread monitoring as unavailable when the source has no monitor', async () => {
     const server = await start()
-    const result = await get(server, 'panel/api/v1/sessions')
+    const result = await get(server, 'panel/api/v1/threads')
     expect(result.status).toBe(503)
-    expect(await result.json()).toMatchObject({ error: { code: 'sessions_unavailable' } })
+    expect(await result.json()).toMatchObject({ error: { code: 'threads_unavailable' } })
   })
 
   it('allows HEAD and rejects every mutating method', async () => {

@@ -1,6 +1,6 @@
 ---
 title: Understand the screen
-description: The vocabulary Clara uses for hubs, Spaces, Projects, sessions, and agents.
+description: The vocabulary Clara uses for hubs, Spaces, Projects, threads, and agents.
 sidebar_position: 2
 ---
 
@@ -21,53 +21,53 @@ own. These are the ones you will see most often.
 | **Space**       | A container for your work. It holds Projects, so one Space can span harnesses and machines.                                                  |
 | **Project**     | One directory or repository. A Project groups the Locations that reach it, so the same directory can run on several harnesses.               |
 | **Location**    | One harness binding under a Project: a harness plus the directory it runs in. A Project can have several Locations.                          |
-| **Session**     | One conversation with an agent. The interface calls it a **Brief** by default.                                                               |
+| **Thread**      | One conversation with an agent. The harness calls its underlying native record a session.                                                    |
 | **Agent**       | The LLM worker or agent definition that produces a reply. This never means the hub.                                                          |
-| **Model**       | The LLM a session uses, with an optional variant.                                                                                            |
+| **Model**       | The LLM a thread uses, with an optional variant.                                                                                             |
 | **Relay**       | The Cloudflare service that lets a browser or adapter reach a hub that is not publicly reachable. It only forwards encrypted frames.         |
 | **Device**      | A browser or installed app that has paired with the hub. Each device has its own revocable key.                                              |
 
 A **Space** is yours. Add a **Project** for each directory Clara should reach,
 and Clara keeps the work together even when the folders live on different
 machines. A Project's **Location** records which harness runs that directory. There
-is no global default harness: every session runs on the harness that owns its
+is no global default harness: every thread runs on the harness that owns its
 Location. Settings shows every paired harness so you can configure their models
 and agents independently.
 
 ## The mailbox
 
-The sidebar groups sessions by what they need from you.
+The sidebar groups threads by what they need from you.
 
-| Section      | What is in it                                                                                                           |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| **Inbox**    | Sessions that need a person: a pending approval or question, a failed run, a finished plan, or an idle reply to review. |
-| **Outbox**   | Sessions where the agent still owes a reply, including every running session.                                           |
-| **Drafts**   | Empty sessions and first prompts saved without starting a run.                                                          |
-| **Snoozed**  | Sessions you postponed.                                                                                                 |
-| **Archived** | Sessions you finished or archived on the server.                                                                        |
+| Section      | What is in it                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| **Inbox**    | Threads that need a person: a pending approval or question, a failed run, a finished plan, or an idle reply to review. |
+| **Outbox**   | Threads where the agent still owes a reply, including every running thread.                                            |
+| **Drafts**   | Empty threads and first prompts saved without starting a run.                                                          |
+| **Snoozed**  | Threads you postponed.                                                                                                 |
+| **Archived** | Threads you finished or archived on the server.                                                                        |
 
 A violet pulsing mark means a run is blocked on an approval or question, and a
 green pulsing mark means it is running. Red marks a failed run, blue a finished
 Plan waiting for **Steer** or **Build**, amber a reply to review, and grey a quiet
-session, including snoozed ones. A filled mark is unread and a hollow ring is
+thread, including snoozed ones. A filled mark is unread and a hollow ring is
 already seen, for every state. An Inbox row keeps its own hue and pulses while
 its delegated sub-agents are still running. In Clara Desktop, right-click a read
 Inbox or Outbox row and choose **Mark as unread** to fill its mark again until
-you open the session.
+you open the thread.
 
 On a computer, hover a row to preview its state, harness, provider, model, agent
 or variant, current branch, working folder, and cost. The preview also carries
-an archive icon, which reopens an archived session. The line under each title
-shows only how long ago the session changed.
+an archive icon, which reopens an archived thread. The line under each title
+shows only how long ago the thread changed.
 
 ## The chat screen
 
-- The app header shows the session title and session controls. The status bar
+- The app header shows the thread title and thread controls. The status bar
   below it names the active agent and whether it is thinking, idle, or waiting
   on you, with a stop button while it is working. The title starts at the chat
   column and follows the sidebar edge while it is resized. On a phone, the
-  session header drops the Clara logo and stream-health control, the control
-  moves into the navigation drawer, and the session controls stay at the right
+  thread header drops the Clara logo and stream-health control, the control
+  moves into the navigation drawer, and the thread controls stay at the right
   of the header.
 - A stream-health control sits beside the Clara logo only when the stream is not
   live: **Retry** appears when the connection is opening, reconnecting, or
@@ -103,6 +103,6 @@ person.
 
 ## Next steps
 
-- [Spaces and sessions](spaces-and-sessions.md)
+- [Spaces and threads](spaces-and-threads.md)
 - [Chat and approvals](chat.md)
 - [Security and privacy](security.md)

@@ -1,5 +1,5 @@
 import { assistantHasFailed } from '@clara/shared-types'
-import type { ClaraSessionMessageAssistant, ClaraSessionMessage } from '@clara/api-contract'
+import type { ClaraThreadMessageAssistant, ClaraThreadMessage } from '@clara/api-contract'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { isQuestionTool } from '@/features/chat/questions'
 import { isClaraSynthetic } from '@/features/chat/system-events'
@@ -8,13 +8,13 @@ export { assistantHasFailed }
 
 /**
  * Each message belongs to one detail level. Focus is the conversation, Activity
- * is the work behind it, and Debug is session plumbing such as navigation and
+ * is the work behind it, and Debug is thread plumbing such as navigation and
  * agent changes. A message is visible when its level is enabled.
  */
 export function getVisibleMessages(
-  messages: ClaraSessionMessage[],
+  messages: ClaraThreadMessage[],
   verbosity: Verbosity
-): ClaraSessionMessage[] {
+): ClaraThreadMessage[] {
   return messages.filter((message) => {
     switch (message.type) {
       case 'system':
@@ -47,7 +47,7 @@ export function getVisibleMessages(
  * Reasoning and tool-only steps still describe work in progress, so they do not
  * take the newest-message slot away from the prompt that started the run.
  */
-export function assistantHasReply(message: ClaraSessionMessageAssistant): boolean {
+export function assistantHasReply(message: ClaraThreadMessageAssistant): boolean {
   return (
     assistantHasFailed(message) ||
     message.content.some((part) => part.type === 'text' && part.text.trim().length > 0)
@@ -56,7 +56,7 @@ export function assistantHasReply(message: ClaraSessionMessageAssistant): boolea
 
 /** Whether an assistant message has anything that is shown at this detail level. */
 export function assistantHasContent(
-  message: ClaraSessionMessageAssistant,
+  message: ClaraThreadMessageAssistant,
   verbosity: Verbosity
 ): boolean {
   if (message.error && verbosity.focus) return true

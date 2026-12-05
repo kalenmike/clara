@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { ChevronRight, Inbox, Loader2, Search, X } from 'lucide-react'
-import type { ClaraProjectLocation, ClaraSession } from '@clara/api-contract'
+import type { ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -29,69 +29,64 @@ import {
   splitSidebarSections,
   visibleSidebarSections,
 } from '@/components/layout/sidebar-sections'
-import { SidebarSessionRow } from '@/components/layout/sidebar-session-row'
-import { SessionActionDialog } from '@/components/sessions/session-action-dialog'
+import { SidebarThreadRow } from '@/components/layout/sidebar-thread-row'
+import { ThreadActionDialog } from '@/components/threads/thread-action-dialog'
 import { useLocationPendingPermissions } from '@/features/chat/use-permissions'
 import { usePruneEmptyDrafts } from '@/features/chat/use-prune-empty-drafts'
 import { resolveAttentionKind } from '@/features/notifications/attention'
 import { addActiveSpace } from '@/features/spaces/active-spaces'
 import { resolveActiveSpace, resolveRouteSpace } from '@/features/spaces/active-space'
-import { filterSessionsByProject, visibleProjects } from '@/features/spaces/project-filter'
+import { filterThreadsByProject, visibleProjects } from '@/features/spaces/project-filter'
 import { filterVisibleSpaces, sortSpacesByRecency } from '@/features/spaces/space-list'
 import { useActiveSpaces } from '@/features/spaces/use-active-spaces'
 import { useProjectFilter } from '@/features/spaces/use-project-filter'
-import { useSpaceSessionPresence } from '@/features/spaces/use-space-presence'
+import { useSpaceThreadPresence } from '@/features/spaces/use-space-presence'
 import { useShowEmptySpaces } from '@/features/spaces/use-show-empty-spaces'
 import {
   isLocationStartable,
   locationHarnessLabels,
   preferredDirectoryLocation,
   resolveSpaceLocationTarget,
-  sessionDirectoryLabel,
-  sessionLocation as findSessionLocation,
+  threadDirectoryLabel,
+  threadLocation as findThreadLocation,
   spaceLocations,
   uniqueLocationDirectories,
   type LocationDirectory,
 } from '@/features/projects/project-locations'
 import { findSpace, useArchivedSpaces, useHarnesses, useSpaces } from '@/features/spaces/use-spaces'
-import { resolveDeleteFocusTarget } from '@/features/sessions/delete-focus'
-import { isArchivedSession } from '@/features/sessions/session-archive'
+import { resolveDeleteFocusTarget } from '@/features/threads/delete-focus'
+import { isArchivedThread } from '@/features/threads/thread-archive'
 import {
-  describeSessionActionOutcome,
-  sessionActionVerb,
-  useSessionAction,
-  type SessionAction,
-  type SessionActionOutcomeCopy,
-} from '@/features/sessions/session-action'
+  describeThreadActionOutcome,
+  threadActionVerb,
+  useThreadAction,
+  type ThreadAction,
+  type ThreadActionOutcomeCopy,
+} from '@/features/threads/thread-action'
 import {
-  groupSessionsByMailbox,
-  mergeSessionLists,
-  mergeSessionPages,
-} from '@/features/sessions/session-sections'
-import type { SessionBatchAction } from '@/features/sessions/session-menu'
-import { resolveSessionStatus } from '@/features/sessions/session-status'
+  groupThreadsByMailbox,
+  mergeThreadLists,
+  mergeThreadPages,
+} from '@/features/threads/thread-sections'
+import type { ThreadBatchAction } from '@/features/threads/thread-menu'
+import { resolveThreadStatus } from '@/features/threads/thread-status'
 import {
   mergeSelectionAfterDelete,
   pruneSelection,
   selectRange,
   type SelectionState,
-} from '@/features/sessions/session-selection'
-import { isSnoozedSession } from '@/features/sessions/session-snooze'
+} from '@/features/threads/thread-selection'
+import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import {
   runningSubagentParentIDs,
-  sessionListState,
-  sessionRows,
-} from '@/features/sessions/session-subagents'
-import { isSessionUnread } from '@/features/sessions/session-unread'
-import { useDeleteSessions } from '@/features/sessions/use-delete-sessions'
-import { useSessionMailboxSignals } from '@/features/sessions/use-session-mailbox'
-import {
-  useActiveSessions,
-  useArchivedSessions,
-  useSessions,
-} from '@/features/sessions/use-sessions'
-import { useStartSession } from '@/features/sessions/use-start-session'
-import { useSessionWording } from '@/features/sessions/use-wording'
+  threadListState,
+  threadRows,
+} from '@/features/threads/thread-subagents'
+import { isThreadUnread } from '@/features/threads/thread-unread'
+import { useDeleteThreads } from '@/features/threads/use-delete-threads'
+import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
+import { useActiveThreads, useArchivedThreads, useThreads } from '@/features/threads/use-threads'
+import { useStartThread } from '@/features/threads/use-start-thread'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { errorMessage } from '@/lib/errors'
@@ -114,7 +109,7 @@ import { cn } from '@clara/ui/lib/utils'
 type SidebarSectionView = {
   id: SidebarSection
   label: string
-  sessions: ClaraSession[]
+  threads: ClaraThread[]
   /** Older rows are available from the next cursor page. */
   hasMore?: boolean
 }
@@ -125,7 +120,7 @@ type FocusIntent =
   | { kind: 'acted'; ids: ReadonlySet<string> }
   | { kind: 'failure'; failed: ReadonlySet<string> }
 
-function showSessionActionOutcome(outcome: SessionActionOutcomeCopy): void {
+function showThreadActionOutcome(outcome: ThreadActionOutcomeCopy): void {
   if (outcome.tone === 'success') {
     toast.success(outcome.title)
   } else if (outcome.description) {
@@ -183,8 +178,7 @@ export function SidebarContent({
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const navItems = visibleSidebarNavItems(isDesktop)
-  const params = useParams<{ spaceId: string; sessionId?: string }>()
-  const { lowerSingular, lowerPlural } = useSessionWording()
+  const params = useParams<{ spaceId: string; threadId?: string }>()
   const spacesQuery = useSpaces()
   const archivedSpacesQuery = useArchivedSpaces()
   const spaces = useMemo(() => spacesQuery.data ?? [], [spacesQuery.data])
@@ -200,7 +194,7 @@ export function SidebarContent({
     selectedIDs: new Set(),
   })
   const [dialogOpen, setDialogOpen] = useState(false)
-  const [action, setAction] = useState<SessionAction>('delete')
+  const [action, setAction] = useState<ThreadAction>('delete')
   const [addSpaceOpen, setAddSpaceOpen] = useState(false)
   const [spaceSelectorOpen, setSpaceSelectorOpen] = useState(false)
   const [newThread, setNewThread] = useState<{
@@ -208,15 +202,15 @@ export function SidebarContent({
     locations: ClaraProjectLocation[]
   } | null>(null)
   const [newThreadOpen, setNewThreadOpen] = useState(false)
-  const [snapshot, setSnapshot] = useState<ClaraSession[]>([])
+  const [snapshot, setSnapshot] = useState<ClaraThread[]>([])
   const searchInputRef = useRef<HTMLInputElement>(null)
   const rowRefs = useRef(new Map<string, HTMLAnchorElement>())
   const focusBeforeDialogRef = useRef<HTMLElement | null>(null)
   const beforeOrderRef = useRef<string[]>([])
-  const pendingOutcomeRef = useRef<SessionActionOutcomeCopy | null>(null)
+  const pendingOutcomeRef = useRef<ThreadActionOutcomeCopy | null>(null)
   const focusIntentRef = useRef<FocusIntent>({ kind: 'dismiss' })
-  const batch = useSessionAction()
-  const deleteBatch = useDeleteSessions()
+  const batch = useThreadAction()
+  const deleteBatch = useDeleteThreads()
   const searching = search.trim().length > 0
 
   const spaceOptions = spaces
@@ -224,13 +218,13 @@ export function SidebarContent({
     () => spaceOptions.filter((space) => space.projects.length > 0).map((space) => space.id),
     [spaceOptions]
   )
-  const { hasSessions, incomplete: presenceIncomplete } = useSpaceSessionPresence(
+  const { hasThreads, incomplete: presenceIncomplete } = useSpaceThreadPresence(
     spaceIDs,
     !showEmpty
   )
   const visibleSpaceOptions = useMemo(
-    () => filterVisibleSpaces(spaceOptions, hasSessions, showEmpty, presenceIncomplete),
-    [hasSessions, presenceIncomplete, spaceOptions, showEmpty]
+    () => filterVisibleSpaces(spaceOptions, hasThreads, showEmpty, presenceIncomplete),
+    [hasThreads, presenceIncomplete, spaceOptions, showEmpty]
   )
 
   const selectedSpace = useMemo(
@@ -288,7 +282,7 @@ export function SidebarContent({
       }),
     [filteredProjectIDs, lastLocationID, lastProjectID, selectedSpace]
   )
-  const sessionLocationTarget = locationTarget.location
+  const threadLocationTarget = locationTarget.location
 
   const {
     spaceIDs: activeSpaceIDs,
@@ -319,10 +313,10 @@ export function SidebarContent({
   }, [activeSpaceIDs, spaceOptions, selectedSpace, visibleSpaceOptions])
 
   const spaceHasLocations = Boolean(filteredLocationList.length)
-  const sessionsQuery = useSessions(selectedSpace?.id ?? null, search, spaceHasLocations)
+  const threadsQuery = useThreads(selectedSpace?.id ?? null, search, spaceHasLocations)
   /** New-thread defaults must not follow the search filter. */
-  const recentSessionsQuery = useSessions(selectedSpace?.id ?? null, '', spaceHasLocations)
-  const archivedQuery = useArchivedSessions(selectedSpace?.id ?? null, search, spaceHasLocations)
+  const recentThreadsQuery = useThreads(selectedSpace?.id ?? null, '', spaceHasLocations)
+  const archivedQuery = useArchivedThreads(selectedSpace?.id ?? null, search, spaceHasLocations)
 
   // Only a space named by the route or chosen in the sidebar is remembered.
   // A derived fallback must never overwrite the person's last space.
@@ -330,92 +324,88 @@ export function SidebarContent({
     if (routeSpaceID) saveLastSpace(routeSpaceID)
   }, [routeSpaceID])
 
-  const sessions = useMemo(() => sessionsQuery.data?.data ?? [], [sessionsQuery.data])
-  const recentSessions = useMemo(
-    () => recentSessionsQuery.data?.data ?? [],
-    [recentSessionsQuery.data]
+  const threads = useMemo(() => threadsQuery.data?.data ?? [], [threadsQuery.data])
+  const recentThreads = useMemo(
+    () => recentThreadsQuery.data?.data ?? [],
+    [recentThreadsQuery.data]
   )
-  const archivedSessions = useMemo(
-    () => mergeSessionPages(archivedQuery.data?.pages.map((page) => page.data) ?? []),
+  const archivedThreads = useMemo(
+    () => mergeThreadPages(archivedQuery.data?.pages.map((page) => page.data) ?? []),
     [archivedQuery.data]
   )
-  const filteredSessions = useMemo(
-    () => filterSessionsByProject(sessions, projectFilter, spaceLocationList),
-    [projectFilter, sessions, spaceLocationList]
+  const filteredThreads = useMemo(
+    () => filterThreadsByProject(threads, projectFilter, spaceLocationList),
+    [projectFilter, threads, spaceLocationList]
   )
-  const filteredArchivedSessions = useMemo(
-    () => filterSessionsByProject(archivedSessions, projectFilter, spaceLocationList),
-    [archivedSessions, projectFilter, spaceLocationList]
+  const filteredArchivedThreads = useMemo(
+    () => filterThreadsByProject(archivedThreads, projectFilter, spaceLocationList),
+    [archivedThreads, projectFilter, spaceLocationList]
   )
-  const allSessions = useMemo(
-    () => mergeSessionLists(filteredSessions, filteredArchivedSessions),
-    [filteredArchivedSessions, filteredSessions]
+  const allThreads = useMemo(
+    () => mergeThreadLists(filteredThreads, filteredArchivedThreads),
+    [filteredArchivedThreads, filteredThreads]
   )
   /**
    * Roots and forks pass the gate; every other child is a delegated run that
    * belongs in its thread's Sub-agents dock. The decision never waits on a
    * harness catalog, so a failed or stale lookup cannot admit a sub-agent.
    */
-  const topLevelSessions = useMemo(() => sessionRows(allSessions), [allSessions])
+  const topLevelThreads = useMemo(() => threadRows(allThreads), [allThreads])
 
-  const activeQuery = useActiveSessions()
+  const activeQuery = useActiveThreads()
   const runningSubagentParents = useMemo(
-    () => runningSubagentParentIDs(allSessions, activeQuery.data),
-    [activeQuery.data, allSessions]
+    () => runningSubagentParentIDs(allThreads, activeQuery.data),
+    [activeQuery.data, allThreads]
   )
-  const mailboxSessions = useMemo(
-    () =>
-      topLevelSessions.filter(
-        (session) => !isArchivedSession(session) && !isSnoozedSession(session)
-      ),
-    [topLevelSessions]
+  const mailboxThreads = useMemo(
+    () => topLevelThreads.filter((thread) => !isArchivedThread(thread) && !isSnoozedThread(thread)),
+    [topLevelThreads]
   )
   const {
     signals: mailboxSignals,
     pending: mailboxesPending,
     pendingIDs: mailboxPendingIDs,
-  } = useSessionMailboxSignals(mailboxSessions)
+  } = useThreadMailboxSignals(mailboxThreads)
 
   /**
-   * A new session stays out of the mailbox until its own signals settle. Known
+   * A new thread stays out of the mailbox until its own signals settle. Known
    * rows keep rendering, so one cold lookup never blanks the list.
    */
-  const renderableSessions = useMemo(
-    () => topLevelSessions.filter((session) => !mailboxPendingIDs.has(session.id)),
-    [mailboxPendingIDs, topLevelSessions]
+  const renderableThreads = useMemo(
+    () => topLevelThreads.filter((thread) => !mailboxPendingIDs.has(thread.id)),
+    [mailboxPendingIDs, topLevelThreads]
   )
 
   usePruneEmptyDrafts({
-    sessions: mailboxSessions,
+    threads: mailboxThreads,
     signals: mailboxSignals,
     running: activeQuery.data,
-    enabled: !mailboxesPending && !params.sessionId,
+    enabled: !mailboxesPending && !params.threadId,
   })
 
   const { requests: permissions } = useLocationPendingPermissions(filteredLocationList)
   const awaitingInput = useMemo(
-    () => new Set(permissions.map((request) => request.sessionID)),
+    () => new Set(permissions.map((request) => request.threadID)),
     [permissions]
   )
 
   const grouped = useMemo(
-    // Group the full list: archived and snoozed sessions are filtered out of the
+    // Group the full list: archived and snoozed threads are filtered out of the
     // mailbox pool above, but they still need their own sections.
-    () =>
-      groupSessionsByMailbox(renderableSessions, mailboxSignals, activeQuery.data, awaitingInput),
-    [renderableSessions, mailboxSignals, activeQuery.data, awaitingInput]
+    () => groupThreadsByMailbox(renderableThreads, mailboxSignals, activeQuery.data, awaitingInput),
+    [renderableThreads, mailboxSignals, activeQuery.data, awaitingInput]
   )
 
   const sections = useMemo<SidebarSectionView[]>(
     () => [
-      { id: 'inbox', label: 'Inbox', sessions: grouped.inbox },
-      { id: 'drafts', label: 'Drafts', sessions: grouped.drafts },
-      { id: 'outbox', label: 'Outbox', sessions: grouped.outbox },
-      { id: 'snoozed', label: 'Snoozed', sessions: grouped.snoozed },
+      { id: 'inbox', label: 'Inbox', threads: grouped.inbox },
+      { id: 'drafts', label: 'Drafts', threads: grouped.drafts },
+      { id: 'outbox', label: 'Outbox', threads: grouped.outbox },
+      { id: 'snoozed', label: 'Snoozed', threads: grouped.snoozed },
       {
         id: 'archived',
         label: 'Archived',
-        sessions: grouped.archived,
+        threads: grouped.archived,
         hasMore: archivedQuery.hasNextPage,
       },
     ],
@@ -429,29 +419,29 @@ export function SidebarContent({
     const ids: string[] = []
     for (const section of sections) {
       if (searching || isSidebarSectionAlwaysExpanded(section.id) || openSections[section.id]) {
-        for (const session of section.sessions) ids.push(session.id)
+        for (const thread of section.threads) ids.push(thread.id)
       }
     }
     return ids
   }, [openSections, searching, sections])
 
   const projectOrderedIDs = useMemo(
-    () => sections.flatMap((section) => section.sessions.map((session) => session.id)),
+    () => sections.flatMap((section) => section.threads.map((thread) => thread.id)),
     [sections]
   )
 
-  const sessionByID = useMemo(
-    () => new Map(topLevelSessions.map((session) => [session.id, session])),
-    [topLevelSessions]
+  const threadByID = useMemo(
+    () => new Map(topLevelThreads.map((thread) => [thread.id, thread])),
+    [topLevelThreads]
   )
 
-  const selectedSessions = useMemo(
+  const selectedThreads = useMemo(
     () =>
       projectOrderedIDs.flatMap((id) => {
-        const session = sessionByID.get(id)
-        return session && selection.selectedIDs.has(id) ? [session] : []
+        const thread = threadByID.get(id)
+        return thread && selection.selectedIDs.has(id) ? [thread] : []
       }),
-    [projectOrderedIDs, selection.selectedIDs, sessionByID]
+    [projectOrderedIDs, selection.selectedIDs, threadByID]
   )
 
   const renderedIDsRef = useRef(renderedIDs)
@@ -460,11 +450,11 @@ export function SidebarContent({
   const selectionRef = useRef(selection)
   selectionRef.current = selection
 
-  const latest = renderableSessions[0]
-  const { startSession: newSession, pending: createPending } = useStartSession({
+  const latest = renderableThreads[0]
+  const { startThread: startNewThread, pending: createPending } = useStartThread({
     spaceID: selectedSpace?.id,
     space: selectedSpace ?? undefined,
-    location: sessionLocationTarget,
+    location: threadLocationTarget,
     agent: latest?.agent,
   })
 
@@ -475,12 +465,12 @@ export function SidebarContent({
     const candidates = startableLocations(directory)
     if (candidates.length === 0) return
     if (candidates.length === 1) {
-      newSession(candidates[0])
+      startNewThread(candidates[0])
       return
     }
-    const preferred = preferredDirectoryLocation(directory, recentSessions)
+    const preferred = preferredDirectoryLocation(directory, recentThreads)
     if (preferred) {
-      newSession(preferred)
+      startNewThread(preferred)
       return
     }
     setNewThread({ directory: directory.directory, locations: [...directory.locations] })
@@ -491,21 +481,21 @@ export function SidebarContent({
     location: ClaraProjectLocation,
     selection: { providerID: string; modelID: string }
   ) => {
-    newSession(location, {
+    startNewThread(location, {
       model: { id: selection.modelID, providerID: selection.providerID },
     })
   }
 
-  const sessionsLoading = sessionsQuery.isLoading || archivedQuery.isLoading
-  const sessionsError = sessionsQuery.isError || archivedQuery.isError
-  const sessionsAvailable = sessionsQuery.data !== undefined || archivedQuery.data !== undefined
-  const sessionsErrorDetail = sessionsError
-    ? errorMessage(sessionsQuery.error ?? archivedQuery.error)
+  const threadsLoading = threadsQuery.isLoading || archivedQuery.isLoading
+  const threadsError = threadsQuery.isError || archivedQuery.isError
+  const threadsAvailable = threadsQuery.data !== undefined || archivedQuery.data !== undefined
+  const threadsErrorDetail = threadsError
+    ? errorMessage(threadsQuery.error ?? archivedQuery.error)
     : null
-  const listState = sessionListState({
-    sessionsLoading,
-    rowCount: renderableSessions.length,
-    totalCount: allSessions.length,
+  const listState = threadListState({
+    threadsLoading,
+    rowCount: renderableThreads.length,
+    totalCount: allThreads.length,
     mailboxPending: mailboxPendingIDs.size > 0,
   })
   const listPending = listState === 'loading'
@@ -533,8 +523,8 @@ export function SidebarContent({
 
   const beginAction = useCallback(
     (
-      nextAction: SessionAction,
-      sessions: readonly ClaraSession[],
+      nextAction: ThreadAction,
+      threads: readonly ClaraThread[],
       focusTarget?: HTMLElement | null
     ) => {
       focusIntentRef.current = { kind: 'dismiss' }
@@ -543,30 +533,30 @@ export function SidebarContent({
       const active = document.activeElement
       focusBeforeDialogRef.current = focusTarget ?? (active instanceof HTMLElement ? active : null)
       setAction(nextAction)
-      setSnapshot([...sessions])
+      setSnapshot([...threads])
       setDialogOpen(true)
     },
     []
   )
 
   const openDeleteConfirm = useCallback(() => {
-    if (selectedSessions.length === 0) {
-      toast.message(`Select ${lowerPlural} to delete.`)
+    if (selectedThreads.length === 0) {
+      toast.message(`Select threads to delete.`)
       return
     }
 
-    beginAction('delete', selectedSessions)
-  }, [beginAction, lowerPlural, selectedSessions])
+    beginAction('delete', selectedThreads)
+  }, [beginAction, selectedThreads])
 
   const requestDelete = useCallback(
-    (session: ClaraSession) =>
-      beginAction('delete', [session], rowRefs.current.get(session.id) ?? null),
+    (thread: ClaraThread) =>
+      beginAction('delete', [thread], rowRefs.current.get(thread.id) ?? null),
     [beginAction]
   )
 
   const requestAction = useCallback(
-    (nextAction: SessionBatchAction, sessions: readonly ClaraSession[]) => {
-      beginAction(nextAction, sessions)
+    (nextAction: ThreadBatchAction, threads: readonly ClaraThread[]) => {
+      beginAction(nextAction, threads)
     },
     [beginAction]
   )
@@ -620,7 +610,7 @@ export function SidebarContent({
     if (
       previous?.isConnected &&
       previous instanceof HTMLElement &&
-      previous.dataset.sidebarSessionId
+      previous.dataset.sidebarThreadId
     ) {
       previous.focus()
       return
@@ -648,26 +638,23 @@ export function SidebarContent({
       setDialogOpen(false)
       deleteBatch.mutate(targets, {
         onSuccess: (result) => {
-          const outcome = describeSessionActionOutcome(
-            'delete',
-            { completed: result.deleted, failed: result.failed },
-            { lowerSingular, lowerPlural }
-          )
-          if (outcome) showSessionActionOutcome(outcome)
+          const outcome = describeThreadActionOutcome('delete', {
+            completed: result.deleted,
+            failed: result.failed,
+          })
+          if (outcome) showThreadActionOutcome(outcome)
 
           const completedIDs = new Set(result.deleted)
-          const failedIDs = new Set(result.failed.map((item) => item.session.id))
+          const failedIDs = new Set(result.failed.map((item) => item.thread.id))
           const firstFailed =
-            projectOrderedIDs.find((id) => failedIDs.has(id)) ??
-            result.failed[0]?.session.id ??
-            null
+            projectOrderedIDs.find((id) => failedIDs.has(id)) ?? result.failed[0]?.thread.id ?? null
 
           setSelection((current) =>
             mergeSelectionAfterDelete(current, completedIDs, failedIDs, firstFailed)
           )
 
           const spaceID = params.spaceId ?? selectedSpace?.id ?? targets[0]?.spaceID
-          if (params.sessionId && completedIDs.has(params.sessionId)) {
+          if (params.threadId && completedIDs.has(params.threadId)) {
             navigate(spaceHomeOrChatPath(spaceID))
           }
 
@@ -682,7 +669,7 @@ export function SidebarContent({
           })
         },
         onError: () => {
-          const noun = targets.length === 1 ? lowerSingular : lowerPlural
+          const noun = targets.length === 1 ? 'thread' : 'threads'
           toast.error(`Could not delete ${targets.length} ${noun}`)
         },
       })
@@ -690,14 +677,11 @@ export function SidebarContent({
     }
 
     batch.mutate(
-      { action: nextAction, sessions: targets },
+      { action: nextAction, threads: targets },
       {
         onSuccess: (result) => {
-          const outcome = describeSessionActionOutcome(nextAction, result, {
-            lowerSingular,
-            lowerPlural,
-          })
-          const failedIDs = new Set(result.failed.map((item) => item.session.id))
+          const outcome = describeThreadActionOutcome(nextAction, result)
+          const failedIDs = new Set(result.failed.map((item) => item.thread.id))
 
           if (!outcome) {
             focusIntentRef.current = { kind: 'dismiss' }
@@ -713,7 +697,7 @@ export function SidebarContent({
           } else {
             const firstFailed =
               projectOrderedIDs.find((id) => failedIDs.has(id)) ??
-              result.failed[0]?.session.id ??
+              result.failed[0]?.thread.id ??
               null
 
             focusIntentRef.current = { kind: 'failure', failed: failedIDs }
@@ -724,10 +708,10 @@ export function SidebarContent({
         },
         onError: () => {
           focusIntentRef.current = { kind: 'dismiss' }
-          const noun = targets.length === 1 ? lowerSingular : lowerPlural
+          const noun = targets.length === 1 ? 'thread' : 'threads'
           pendingOutcomeRef.current = {
             tone: 'error',
-            title: `Could not ${sessionActionVerb(nextAction)} ${targets.length} ${noun}`,
+            title: `Could not ${threadActionVerb(nextAction)} ${targets.length} ${noun}`,
           }
           setDialogOpen(false)
         },
@@ -737,11 +721,9 @@ export function SidebarContent({
     action,
     batch,
     deleteBatch,
-    lowerPlural,
-    lowerSingular,
     navigate,
     params.spaceId,
-    params.sessionId,
+    params.threadId,
     projectOrderedIDs,
     restoreFocus,
     selectedSpace?.id,
@@ -756,7 +738,7 @@ export function SidebarContent({
       pendingOutcomeRef.current = null
 
       requestAnimationFrame(() => {
-        if (outcome) showSessionActionOutcome(outcome)
+        if (outcome) showThreadActionOutcome(outcome)
         restoreFocus(intent)
       })
     },
@@ -772,17 +754,17 @@ export function SidebarContent({
     setSelection({ anchorID: null, selectedIDs: new Set() })
   }, [search])
 
-  const sessionsSucceeded = sessionsQuery.isSuccess
+  const threadsSucceeded = threadsQuery.isSuccess
   const archivedSucceeded = archivedQuery.isSuccess
 
   useEffect(() => {
-    if (!sessionsSucceeded || !archivedSucceeded) return
-    const availableIDs = new Set(topLevelSessions.map((session) => session.id))
+    if (!threadsSucceeded || !archivedSucceeded) return
+    const availableIDs = new Set(topLevelThreads.map((thread) => thread.id))
     const current = selectionRef.current
     const next = pruneSelection(current, availableIDs)
     if (next === current) return
     setSelection(next)
-  }, [topLevelSessions, archivedSucceeded, sessionsSucceeded])
+  }, [topLevelThreads, archivedSucceeded, threadsSucceeded])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -830,50 +812,50 @@ export function SidebarContent({
     })
   }
 
-  const renderSessionRows = (section: SidebarSectionView) => {
-    if (section.sessions.length === 0) {
+  const renderThreadRows = (section: SidebarSectionView) => {
+    if (section.threads.length === 0) {
       return (
         <div className="px-2 py-1 text-sm text-muted-foreground md:text-[11px]">
-          {section.id === 'inbox' ? 'Nothing to review' : `No ${lowerPlural}`}
+          {section.id === 'inbox' ? 'Nothing to review' : `No threads`}
         </div>
       )
     }
 
-    return section.sessions.map((session) => {
-      const signals = mailboxSignals.get(session.id)
-      const attention = resolveAttentionKind(signals, session.agent, awaitingInput.has(session.id))
-      const status = resolveSessionStatus({
-        active: Boolean(activeQuery.data?.[session.id]),
+    return section.threads.map((thread) => {
+      const signals = mailboxSignals.get(thread.id)
+      const attention = resolveAttentionKind(signals, thread.agent, awaitingInput.has(thread.id))
+      const status = resolveThreadStatus({
+        active: Boolean(activeQuery.data?.[thread.id]),
         attention: section.id === 'inbox' || attention === 'question' ? attention : null,
       })
       const watchUnread = section.id === 'inbox' || section.id === 'outbox'
-      const unread = watchUnread && isSessionUnread(session)
-      const location = findSessionLocation(session, spaceLocationList)
+      const unread = watchUnread && isThreadUnread(thread)
+      const location = findThreadLocation(thread, spaceLocationList)
       const harnessLabel = location
         ? locationLabels.get(location.id)
-        : harnesses.find((harness) => harness.harnessID === session.harnessID)?.label
+        : harnesses.find((harness) => harness.harnessID === thread.harnessID)?.label
       const directoryLabel =
         showDirectoryLabels && section.id !== 'drafts'
-          ? sessionDirectoryLabel(session, spaceLocationList)
+          ? threadDirectoryLabel(thread, spaceLocationList)
           : undefined
       return (
-        <SidebarSessionRow
-          key={session.id}
-          session={session}
-          spaceID={selectedSpace?.id ?? session.spaceID ?? ''}
-          selected={session.id === params.sessionId}
-          bulkSelected={selection.selectedIDs.has(session.id)}
+        <SidebarThreadRow
+          key={thread.id}
+          thread={thread}
+          spaceID={selectedSpace?.id ?? thread.spaceID ?? ''}
+          selected={thread.id === params.threadId}
+          bulkSelected={selection.selectedIDs.has(thread.id)}
           status={status}
-          subagentsRunning={section.id === 'inbox' && runningSubagentParents.has(session.id)}
+          subagentsRunning={section.id === 'inbox' && runningSubagentParents.has(thread.id)}
           unread={unread}
-          canMarkUnread={watchUnread && !unread && session.id !== params.sessionId}
-          onSelect={() => select(session.id)}
-          onExtend={() => extendTo(session.id)}
-          onContextTarget={() => targetRow(session.id)}
-          contextSessions={
-            selection.selectedIDs.has(session.id) && selectedSessions.length > 1
-              ? selectedSessions
-              : [session]
+          canMarkUnread={watchUnread && !unread && thread.id !== params.threadId}
+          onSelect={() => select(thread.id)}
+          onExtend={() => extendTo(thread.id)}
+          onContextTarget={() => targetRow(thread.id)}
+          contextThreads={
+            selection.selectedIDs.has(thread.id) && selectedThreads.length > 1
+              ? selectedThreads
+              : [thread]
           }
           onNavigate={onNavigate}
           onRequestAction={requestAction}
@@ -883,8 +865,8 @@ export function SidebarContent({
           directoryLabel={directoryLabel}
           supportsHover={supportsHover}
           linkRef={(element) => {
-            if (element) rowRefs.current.set(session.id, element)
-            else rowRefs.current.delete(session.id)
+            if (element) rowRefs.current.set(thread.id, element)
+            else rowRefs.current.delete(thread.id)
           }}
         />
       )
@@ -904,7 +886,7 @@ export function SidebarContent({
               <span className="ml-auto min-w-4 pr-1 text-right tabular-nums">{count}</span>
             )}
           </div>
-          {renderSessionRows(section)}
+          {renderThreadRows(section)}
         </div>
       )
     }
@@ -931,7 +913,7 @@ export function SidebarContent({
             )}
           </CollapsibleTrigger>
           <CollapsibleContent>
-            {renderSessionRows(section)}
+            {renderThreadRows(section)}
             {section.id === 'archived' && archivedQuery.hasNextPage && (
               <div className="px-2 pb-1">
                 <Button
@@ -1011,7 +993,7 @@ export function SidebarContent({
             ref={searchInputRef}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder={`Search ${lowerPlural}`}
+            placeholder={`Search threads`}
             className="h-10 pl-9 pr-14 text-base md:h-8 md:pl-8 md:pr-8 md:text-xs"
           />
           {search && (
@@ -1033,7 +1015,7 @@ export function SidebarContent({
         />
         <NewThreadMenu
           directories={directoryRows}
-          noun={lowerSingular}
+          noun="thread"
           disabled={!selectedSpace || shownProjects.length === 0}
           pending={createPending}
           onChoose={chooseDirectory}
@@ -1043,8 +1025,8 @@ export function SidebarContent({
       {selection.selectedIDs.size > 0 && (
         <span role="status" aria-live="polite" className="sr-only">
           {selection.selectedIDs.size === 1
-            ? `1 ${lowerSingular} selected`
-            : `${selection.selectedIDs.size} ${lowerPlural} selected`}
+            ? `1 thread selected`
+            : `${selection.selectedIDs.size} threads selected`}
         </span>
       )}
 
@@ -1069,74 +1051,74 @@ export function SidebarContent({
               className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground md:text-[11px]"
             >
               <Loader2 className="size-3.5 shrink-0 animate-spin" />
-              Checking {lowerPlural}…
+              Checking threads…
             </div>
           )}
 
-          {!listPending && sessionsError && !sessionsAvailable && (
+          {!listPending && threadsError && !threadsAvailable && (
             <div className="p-3 text-sm text-muted-foreground md:text-xs">
-              Could not load {lowerPlural}.{' '}
+              Could not load threads.{' '}
               <button
                 className="underline"
                 onClick={() => {
-                  void sessionsQuery.refetch()
+                  void threadsQuery.refetch()
                   void archivedQuery.refetch()
                 }}
               >
                 Retry
               </button>
-              {sessionsErrorDetail && (
+              {threadsErrorDetail && (
                 <span className="mt-1 block break-words text-[10px] text-muted-foreground/70">
-                  {sessionsErrorDetail}
+                  {threadsErrorDetail}
                 </span>
               )}
             </div>
           )}
 
-          {!listPending && sessionsError && sessionsAvailable && (
+          {!listPending && threadsError && threadsAvailable && (
             <div className="px-3 pb-2 text-[10px] text-muted-foreground md:text-[11px]">
-              Could not refresh {lowerPlural}.{' '}
+              Could not refresh threads.{' '}
               <button
                 className="underline"
                 onClick={() => {
-                  void sessionsQuery.refetch()
+                  void threadsQuery.refetch()
                   void archivedQuery.refetch()
                 }}
               >
                 Retry
               </button>
-              {sessionsErrorDetail && (
+              {threadsErrorDetail && (
                 <span className="mt-0.5 block break-words text-muted-foreground/70">
-                  {sessionsErrorDetail}
+                  {threadsErrorDetail}
                 </span>
               )}
             </div>
           )}
 
-          {!listPending && !listChecking && !sessionsError && renderableSessions.length === 0 && (
+          {!listPending && !listChecking && !threadsError && renderableThreads.length === 0 && (
             <div className="p-3 text-sm text-muted-foreground md:text-xs">
               {search ? (
-                `No ${lowerPlural} match your search.`
+                `No threads match your search.`
               ) : projectFilter !== null ? (
                 <>
-                  No {lowerPlural} in the selected projects.{' '}
+                  No threads in the selected projects.{' '}
                   <button className="underline" onClick={() => setProjectFilter(null)}>
                     Show all projects
                   </button>
                 </>
               ) : (
-                `No ${lowerPlural} yet. Start a new one.`
+                `No threads yet. Start a new one.`
               )}
             </div>
           )}
 
           {!listPending &&
             !listChecking &&
-            (!sessionsError || sessionsAvailable) &&
+            (!threadsError || threadsAvailable) &&
             sectionGroups.primary.map(renderSection)}
         </div>
 
-        {!listPending && !listChecking && (!sessionsError || sessionsAvailable) && (
+        {!listPending && !listChecking && (!threadsError || threadsAvailable) && (
           <div className="mt-auto shrink-0 border-t pt-1">
             {sectionGroups.pinned.map(renderSection)}
           </div>
@@ -1203,10 +1185,10 @@ export function SidebarContent({
 
       <AddSpaceDialog open={addSpaceOpen} onOpenChange={setAddSpaceOpen} />
 
-      <SessionActionDialog
+      <ThreadActionDialog
         action={action}
         open={dialogOpen}
-        sessions={snapshot}
+        threads={snapshot}
         pending={action === 'delete' ? false : batch.isPending}
         onOpenChange={(open) => {
           if (!open) closeDialog()

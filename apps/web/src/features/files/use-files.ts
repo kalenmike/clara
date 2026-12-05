@@ -8,7 +8,7 @@ import {
   useHarnessScope,
 } from '@/features/harness/harness-scope'
 
-/** List one directory under the session's project location. */
+/** List one directory under the thread's project location. */
 export function useFileList(
   directory: string | undefined,
   path: string,

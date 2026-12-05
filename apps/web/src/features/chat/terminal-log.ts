@@ -1,8 +1,8 @@
 import type {
   ClaraJsonValue,
-  ClaraSessionMessageAssistantTool,
-  ClaraSessionMessage,
-  ClaraSessionMessageShell,
+  ClaraThreadMessageAssistantTool,
+  ClaraThreadMessage,
+  ClaraThreadMessageShell,
   ClaraToolContent,
 } from '@clara/api-contract'
 
@@ -48,7 +48,7 @@ export type TerminalLog = {
   truncated: boolean
 }
 
-export function buildTerminalLog(messages: ClaraSessionMessage[]): TerminalLog {
+export function buildTerminalLog(messages: ClaraThreadMessage[]): TerminalLog {
   const entries: TerminalEntry[] = []
 
   for (const message of messages) {
@@ -78,7 +78,7 @@ export function buildTerminalLog(messages: ClaraSessionMessage[]): TerminalLog {
   }
 }
 
-function shellEntry(message: ClaraSessionMessageShell): TerminalEntry {
+function shellEntry(message: ClaraThreadMessageShell): TerminalEntry {
   return {
     kind: 'command',
     id: `shell:${message.id}`,
@@ -91,7 +91,7 @@ function shellEntry(message: ClaraSessionMessageShell): TerminalEntry {
   }
 }
 
-function toolEntry(messageID: string, tool: ClaraSessionMessageAssistantTool): TerminalEntry {
+function toolEntry(messageID: string, tool: ClaraThreadMessageAssistantTool): TerminalEntry {
   const id = `tool:${messageID}:${tool.id}`
   const status = toolStatus(tool)
 
@@ -146,24 +146,24 @@ function toolEntry(messageID: string, tool: ClaraSessionMessageAssistantTool): T
   }
 }
 
-function isCommandTool(tool: ClaraSessionMessageAssistantTool): boolean {
+function isCommandTool(tool: ClaraThreadMessageAssistantTool): boolean {
   if (SHELL_TOOLS.has(tool.name)) return true
   return tool.state.status !== 'streaming' && typeof tool.state.input.command === 'string'
 }
 
-function commandOf(tool: ClaraSessionMessageAssistantTool): string | undefined {
+function commandOf(tool: ClaraThreadMessageAssistantTool): string | undefined {
   if (tool.state.status === 'streaming') return undefined
   const command = tool.state.input.command
   return typeof command === 'string' && command.trim().length > 0 ? command : undefined
 }
 
-function inputString(tool: ClaraSessionMessageAssistantTool, key: string): string | undefined {
+function inputString(tool: ClaraThreadMessageAssistantTool, key: string): string | undefined {
   if (tool.state.status === 'streaming') return undefined
   const value = tool.state.input[key]
   return typeof value === 'string' && value.trim().length > 0 ? value : undefined
 }
 
-function toolSummary(tool: ClaraSessionMessageAssistantTool): string | undefined {
+function toolSummary(tool: ClaraThreadMessageAssistantTool): string | undefined {
   if (tool.state.status === 'streaming') return undefined
   const input = tool.state.input
   for (const key of ['command', 'path', 'filePath', 'pattern', 'query', 'url', 'description']) {
@@ -176,7 +176,7 @@ function toolSummary(tool: ClaraSessionMessageAssistantTool): string | undefined
   return first
 }
 
-function resultOf(tool: ClaraSessionMessageAssistantTool): {
+function resultOf(tool: ClaraThreadMessageAssistantTool): {
   output?: string
   error?: string
   exit?: number
@@ -216,7 +216,7 @@ function jsonNumber(metadata: { [key: string]: ClaraJsonValue } | undefined, key
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
-function toolStatus(tool: ClaraSessionMessageAssistantTool): TerminalStatus {
+function toolStatus(tool: ClaraThreadMessageAssistantTool): TerminalStatus {
   switch (tool.state.status) {
     case 'streaming':
       return 'preparing'
@@ -229,7 +229,7 @@ function toolStatus(tool: ClaraSessionMessageAssistantTool): TerminalStatus {
   }
 }
 
-function shellStatus(message: ClaraSessionMessageShell): TerminalStatus {
+function shellStatus(message: ClaraThreadMessageShell): TerminalStatus {
   if (message.status === 'running') return 'running'
   if (message.status === 'timeout') return 'timeout'
   if (message.status === 'killed') return 'killed'

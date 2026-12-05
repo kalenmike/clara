@@ -17,17 +17,17 @@ import {
   skillList,
 } from './catalog.ts'
 import type {
-  CreateSessionInput,
+  CreateThreadInput,
   MessageListInput,
-  SessionListInput,
-  SessionService,
-  UpdateSessionInput,
-} from './sessions.ts'
+  ThreadListInput,
+  ThreadService,
+  UpdateThreadInput,
+} from './threads.ts'
 import type { ClaudeRuntime } from './runtime.ts'
 
 export type AdapterContext = {
   claude: ClaudeGateway
-  sessions: SessionService
+  threads: ThreadService
   runtime: ClaudeRuntime
   info: AdapterInfo
   events: EventBus
@@ -66,10 +66,10 @@ export function createAdapterApp(context: AdapterContext): Hono {
   app.get('/harness/v1/locations', (c) => c.json(location(c)))
 
   app.get('/harness/v1/projects', async (c) =>
-    c.json(await context.sessions.projects(booleanQuery(c, 'archived') ?? false))
+    c.json(await context.threads.projects(booleanQuery(c, 'archived') ?? false))
   )
   app.patch('/harness/v1/projects/:projectID', async (c) => {
-    const projects = await context.sessions.projects(false)
+    const projects = await context.threads.projects(false)
     const project = projects.find((item) => item.id === c.req.param('projectID'))
     if (!project) {
       throw new AdapterError(404, 'ProjectNotFoundError', 'That project was not found')
@@ -80,114 +80,114 @@ export function createAdapterApp(context: AdapterContext): Hono {
   app.post('/harness/v1/projects/:projectID/unarchive', (c) => c.json({ affected: 0 }))
   app.delete('/harness/v1/projects/:projectID', (c) => c.json({ affected: 0 }))
 
-  app.get('/harness/v1/sessions', async (c) =>
-    c.json(await context.sessions.list(sessionListInput(c)))
+  app.get('/harness/v1/threads', async (c) =>
+    c.json(await context.threads.list(threadListInput(c)))
   )
-  app.post('/harness/v1/sessions', async (c) =>
-    c.json(await context.sessions.create(await jsonBody<CreateSessionInput>(c)))
+  app.post('/harness/v1/threads', async (c) =>
+    c.json(await context.threads.create(await jsonBody<CreateThreadInput>(c)))
   )
-  app.get('/harness/v1/sessions/active', (c) => c.json(context.runtime.activeSessions()))
+  app.get('/harness/v1/threads/active', (c) => c.json(context.runtime.activeThreads()))
 
-  app.get('/harness/v1/sessions/:sessionID', async (c) =>
+  app.get('/harness/v1/threads/:threadID', async (c) =>
     c.json(
-      await context.sessions.get(
-        c.req.param('sessionID'),
+      await context.threads.get(
+        c.req.param('threadID'),
         c.req.query('directory') ?? c.req.query('location[directory]')
       )
     )
   )
-  app.patch('/harness/v1/sessions/:sessionID', async (c) => {
-    await context.sessions.update(c.req.param('sessionID'), await jsonBody<UpdateSessionInput>(c))
+  app.patch('/harness/v1/threads/:threadID', async (c) => {
+    await context.threads.update(c.req.param('threadID'), await jsonBody<UpdateThreadInput>(c))
     return c.body(null, 204)
   })
-  app.delete('/harness/v1/sessions/:sessionID', async (c) => {
-    await context.sessions.remove(c.req.param('sessionID'))
+  app.delete('/harness/v1/threads/:threadID', async (c) => {
+    await context.threads.remove(c.req.param('threadID'))
     return c.body(null, 204)
   })
-  app.post('/harness/v1/sessions/:sessionID/fork', async (c) => {
+  app.post('/harness/v1/threads/:threadID/fork', async (c) => {
     const body = await jsonBody<{ before?: string }>(c)
-    return c.json(await context.sessions.fork(c.req.param('sessionID'), body.before))
+    return c.json(await context.threads.fork(c.req.param('threadID'), body.before))
   })
-  app.post('/harness/v1/sessions/:sessionID/move', async (c) => {
+  app.post('/harness/v1/threads/:threadID/move', async (c) => {
     const body = await jsonBody<{ directory?: string }>(c)
     if (!body.directory) {
       throw new AdapterError(400, 'invalid_request', 'A target directory is required')
     }
-    await context.sessions.move(c.req.param('sessionID'), body.directory)
+    await context.threads.move(c.req.param('threadID'), body.directory)
     return c.body(null, 204)
   })
-  app.post('/harness/v1/sessions/:sessionID/view', (c) => c.body(null, 204))
+  app.post('/harness/v1/threads/:threadID/view', (c) => c.body(null, 204))
 
-  app.get('/harness/v1/sessions/:sessionID/messages', async (c) =>
-    c.json(await context.sessions.messages(c.req.param('sessionID'), messageListInput(c)))
+  app.get('/harness/v1/threads/:threadID/messages', async (c) =>
+    c.json(await context.threads.messages(c.req.param('threadID'), messageListInput(c)))
   )
 
-  app.post('/harness/v1/sessions/:sessionID/prompt', async (c) => {
+  app.post('/harness/v1/threads/:threadID/prompt', async (c) => {
     const body = await jsonBody<PromptBody>(c)
-    return c.json(await context.runtime.prompt(c.req.param('sessionID'), body))
+    return c.json(await context.runtime.prompt(c.req.param('threadID'), body))
   })
-  app.post('/harness/v1/sessions/:sessionID/synthetic', async (c) => {
+  app.post('/harness/v1/threads/:threadID/synthetic', async (c) => {
     const body = await jsonBody<SyntheticBody>(c)
-    return c.json(await context.runtime.synthetic(c.req.param('sessionID'), body))
+    return c.json(await context.runtime.synthetic(c.req.param('threadID'), body))
   })
-  app.post('/harness/v1/sessions/:sessionID/command', async (c) => {
+  app.post('/harness/v1/threads/:threadID/command', async (c) => {
     const body = await jsonBody<CommandBody>(c)
-    await context.runtime.command(c.req.param('sessionID'), body)
+    await context.runtime.command(c.req.param('threadID'), body)
     return c.body(null, 204)
   })
-  app.post('/harness/v1/sessions/:sessionID/interrupt', async (c) =>
-    c.json(await context.runtime.interrupt(c.req.param('sessionID')))
+  app.post('/harness/v1/threads/:threadID/interrupt', async (c) =>
+    c.json(await context.runtime.interrupt(c.req.param('threadID')))
   )
-  app.post('/harness/v1/sessions/:sessionID/compact', async (c) => {
+  app.post('/harness/v1/threads/:threadID/compact', async (c) => {
     const body = await jsonBody<{ delivery?: 'steer' | 'queue' }>(c)
-    return c.json(await context.runtime.compact(c.req.param('sessionID'), body))
+    return c.json(await context.runtime.compact(c.req.param('threadID'), body))
   })
-  app.post('/harness/v1/sessions/:sessionID/agent', async (c) => {
+  app.post('/harness/v1/threads/:threadID/agent', async (c) => {
     const body = await jsonBody<{ agent?: string }>(c)
     if (!body.agent) throw new AdapterError(400, 'invalid_request', 'An agent is required')
-    await context.runtime.setAgent(c.req.param('sessionID'), body.agent)
+    await context.runtime.setAgent(c.req.param('threadID'), body.agent)
     return c.body(null, 204)
   })
-  app.post('/harness/v1/sessions/:sessionID/model', async (c) => {
+  app.post('/harness/v1/threads/:threadID/model', async (c) => {
     const body = await jsonBody<{ model?: ClaraModelRef }>(c)
     if (!body.model) throw new AdapterError(400, 'invalid_request', 'A model is required')
-    await context.runtime.setModel(c.req.param('sessionID'), body.model)
+    await context.runtime.setModel(c.req.param('threadID'), body.model)
     return c.body(null, 204)
   })
-  app.post('/harness/v1/sessions/:sessionID/permissions/:requestID/reply', async (c) => {
+  app.post('/harness/v1/threads/:threadID/permissions/:requestID/reply', async (c) => {
     const body = await jsonBody<{
       decision?: 'once' | 'always' | 'reject'
       message?: string
     }>(c)
     if (!body.decision) throw new AdapterError(400, 'invalid_request', 'A decision is required')
     await context.runtime.replyPermission(
-      c.req.param('sessionID'),
+      c.req.param('threadID'),
       c.req.param('requestID'),
       body.decision,
       body.message
     )
     return c.body(null, 204)
   })
-  app.get('/harness/v1/sessions/:sessionID/inbox', (c) =>
-    c.json(context.runtime.inbox(c.req.param('sessionID')))
+  app.get('/harness/v1/threads/:threadID/inbox', (c) =>
+    c.json(context.runtime.inbox(c.req.param('threadID')))
   )
-  app.delete('/harness/v1/sessions/:sessionID/inbox/:inboxID', (c) => {
-    context.runtime.cancelInbox(c.req.param('sessionID'), c.req.param('inboxID'))
+  app.delete('/harness/v1/threads/:threadID/inbox/:inboxID', (c) => {
+    context.runtime.cancelInbox(c.req.param('threadID'), c.req.param('inboxID'))
     return c.body(null, 204)
   })
 
-  app.get('/harness/v1/sessions/:sessionID/context', (c) => c.json([]))
-  app.get('/harness/v1/sessions/:sessionID/forms', (c) =>
-    c.json(context.runtime.forms(c.req.param('sessionID')))
+  app.get('/harness/v1/threads/:threadID/context', (c) => c.json([]))
+  app.get('/harness/v1/threads/:threadID/forms', (c) =>
+    c.json(context.runtime.forms(c.req.param('threadID')))
   )
-  app.post('/harness/v1/sessions/:sessionID/forms/:formID/reply', async (c) => {
+  app.post('/harness/v1/threads/:threadID/forms/:formID/reply', async (c) => {
     const body = await jsonBody<{ answer?: Record<string, ClaraFormValue> }>(c)
     if (!body.answer) throw new AdapterError(400, 'invalid_request', 'Answers are required')
-    await context.runtime.replyForm(c.req.param('sessionID'), c.req.param('formID'), body.answer)
+    await context.runtime.replyForm(c.req.param('threadID'), c.req.param('formID'), body.answer)
     return c.body(null, 204)
   })
-  app.delete('/harness/v1/sessions/:sessionID/forms/:formID', async (c) => {
-    await context.runtime.cancelForm(c.req.param('sessionID'), c.req.param('formID'))
+  app.delete('/harness/v1/threads/:threadID/forms/:formID', async (c) => {
+    await context.runtime.cancelForm(c.req.param('threadID'), c.req.param('formID'))
     return c.body(null, 204)
   })
   app.get('/harness/v1/permissions', (c) =>
@@ -342,7 +342,7 @@ function requiredDirectory(c: Context): string {
   return value
 }
 
-function sessionListInput(c: Context): SessionListInput {
+function threadListInput(c: Context): ThreadListInput {
   const order = c.req.query('order')
   return {
     ...(c.req.query('project') ? { project: c.req.query('project') } : {}),

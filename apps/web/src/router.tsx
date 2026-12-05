@@ -69,7 +69,7 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       { path: 's/:spaceId', element: <HomePage /> },
       {
-        path: 's/:spaceId/s/:sessionId',
+        path: 's/:spaceId/t/:threadId',
         lazy: () => import('@/pages/chat-page').then((m) => ({ Component: m.ChatPage })),
       },
     ],

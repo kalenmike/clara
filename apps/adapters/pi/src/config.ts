@@ -32,7 +32,7 @@ export type PiConfig = {
   agentDir?: string
   /** Pi session root. Defaults to the agent dir's settings or <agentDir>/sessions. */
   sessionDir?: string
-  /** Default model for new sessions, in Pi's `provider/id` form. */
+  /** Default model for new threads, in Pi's `provider/id` form. */
   model?: string
   thinkingLevel?: PiThinkingLevel
   trust?: PiTrust

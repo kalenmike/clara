@@ -10,7 +10,7 @@ import { SETTINGS_SPACES_PATH } from '@/lib/routes'
 
 /**
  * One space's projects and settings. It is mounted inside the Settings Spaces
- * tab, so the Settings page supplies the frame and scrolling surface. Sessions
+ * tab, so the Settings page supplies the frame and scrolling surface. Threads
  * stay out of this page because the sidebar already lists them.
  */
 export function SpaceView({ spaceID }: { spaceID: string }) {

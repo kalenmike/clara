@@ -1,40 +1,40 @@
 # Clara Harness Protocol
 
 The Clara Harness Protocol is version 2 and lives under `/harness/v1` on the
-adapter's own end-to-end encrypted WebSocket session. The URL prefix is the
+adapter's own end-to-end encrypted WebSocket connection. The URL prefix is the
 transport family and does not change with the protocol version; adapters report
 the version they speak in `/info`. The hub sends typed requests; the adapter runs
 them against its harness and streams the response back. The relay forwards these
 frames as ciphertext and never parses them. Pairing, install, and user-visible
 behavior are in [harness-adapters.md](../features/harness-adapters.md); the
-session crypto is in [E2EE](e2ee.md). The browser-side client transport is in
+connection crypto is in [E2EE](e2ee.md). The browser-side client transport is in
 [client-protocol.md](client-protocol.md).
 
 ## Transport and handshake
 
 - The adapter opens one outbound WebSocket to the hub's local listener or to the
   relay. Both use the v4 handshake; an adapter differs from a browser only in the
-  adapter flag, the adapter id, and the credential that seals the session.
+  adapter flag, the adapter id, and the credential that seals the connection.
 - A relay socket carries the adapter grant in its subprotocols. A local socket
   is bare. The relay verifies the grant before the upgrade, so an expired or
   unknown grant answers `401` and retrying cannot succeed.
 - The adapter hello carries `sid`, `nonce`, `role`, `eph`, its adapter id, and an
   adapter flag. The hub access gate resolves the adapter credential, rejects a
-  conflicting relay role or grant hint, and binds the session to the transport
+  conflicting relay role or grant hint, and binds the connection to the transport
   connection. The hub answers with a v4 hello whose MAC covers the transcript
   and is keyed by the adapter credential. The adapter verifies the MAC before
   adopting any derived key.
-- An enrollment session uses the one-time token as its static key. Its first
+- An enrollment connection uses the one-time token as its static key. Its first
   payload is `adapter.enroll`; the hub stores the adapter and answers
-  `adapter.enrolled`, then retires the enrollment session.
+  `adapter.enrolled`, then retires the enrollment connection.
 - After authentication the hub sends a sealed `ready` carrying hub info and a
   refreshed adapter grant. The adapter replies `ready.ack` and persists the
   grant for its next start.
-- When an authenticated adapter session registers, the hub reads `/info` in the
+- When an authenticated adapter connection registers, the hub reads `/info` in the
   background and replaces the stored adapter version, protocol version, harness
   version, and capabilities. A restart or upgrade therefore needs no new
   pairing.
-- Heartbeats are `ping`/`pong` every 20 seconds. A session with no hub frame for
+- Heartbeats are `ping`/`pong` every 20 seconds. A connection with no hub frame for
   45 seconds is treated as dead. The handshake has a 10-second budget.
 - A reconnect backs off from one second to thirty with jitter. The counter resets
   only after an authenticated frame, so a relay that accepts and immediately
@@ -95,7 +95,7 @@ session crypto is in [E2EE](e2ee.md). The browser-side client transport is in
 | `engine.end`       | hub → adapter | `id`                                                                                   |
 | `engine.error`     | hub → adapter | `id`, `message`, `code`                                                                |
 
-The engine frames reuse the adapter's sealed session. The hub attaches its own
+The engine frames reuse the adapter's sealed connection. The hub attaches its own
 engine bearer token, forwards only `/v1/` paths, and streams the response back.
 `AgentInfo.engine` carries the direct candidates, proxy support, hub-side
 health, and (direct mode only) the engine token. Browsers never receive it.
@@ -106,12 +106,12 @@ endpoint or credential.
 
 `host` is the adapter's own display identity: the OS or container hostname,
 `platform`, `arch`, and an optional `container.runtime`. It is not a hardware
-fingerprint and never leaves the sealed session. The adapter repeats it on
+fingerprint and never leaves the sealed connection. The adapter repeats it on
 `ready.ack`, so an upgraded adapter refreshes the stored host without a new
 pairing; the hub keeps the last report for offline harnesses.
 
 `ping`, `pong`, `ready`, `ready.ack`, and `agent.status` are shared with browser
-sessions. One `id` per call; chunks and the terminal frame repeat it. The adapter
+connections. One `id` per call; chunks and the terminal frame repeat it. The adapter
 aborts its harness request when `adapter.abort` names a live id, and the hub
 errors the caller's stream when an adapter disconnects.
 
@@ -131,10 +131,10 @@ errors the caller's stream when an adapter disconnects.
 - `/projects` is the harness project list and update; `POST /projects/:id/archive`,
   `.../unarchive`, and `DELETE /projects/:id` are capability-gated. These are
   harness project records, identified by `harnessProjectID`, not Clara Projects.
-- `/sessions` covers list, create, update, delete, fork, move, view,
+- `/threads` covers list, create, update, delete, fork, move, view,
   prompt, synthetic, command, interrupt, retract, compact, agent, model,
   context, messages, forms, inbox, and permissions replies. `POST
-/sessions/:id/retract` stops the run behind a prompt, waits for it to settle,
+/threads/:id/retract` stops the run behind a prompt, waits for it to settle,
   and stages a rollback; `DELETE .../retract` clears it and `POST
 .../retract/commit` keeps it without sending a replacement.
 - Files, VCS, git, and worktrees are read inside the adapter. `/files/list` and
@@ -148,19 +148,19 @@ errors the caller's stream when an adapter disconnects.
 The hub stores the capabilities an adapter sends at enrollment and reads them
 again from `/info`. It branches on flags, never on harness kind:
 
-| Flag                                                              | Gates                                                         |
-| ----------------------------------------------------------------- | ------------------------------------------------------------- |
-| `projects.list`, `.update`                                        | Harness project records and Location linking                  |
-| `projects.archive`, `.unarchive`                                  | Harness project archive; `unarchive` reads `archive`          |
-| `projects.delete`                                                 | Harness project deletion                                      |
-| `sessions.*`                                                      | Each session action, including `move`, `agent`, and `retract` |
-| `messages`, `forms`, `inbox`                                      | Message history, forms, and inbox items                       |
-| `permissions`                                                     | Approval cards and replies                                    |
-| `catalog.agents\|models\|providers\|commands\|skills\|references` | Composer and picker catalogs                                  |
-| `files.find\|list\|read`, `vcs`, `worktrees`, `git`               | Read-only host queries                                        |
-| `events`                                                          | The event stream                                              |
-| `host.metrics`                                                    | `/host` samples in the panel                                  |
-| `maintenance.update`                                              | Remote adapter update in the panel                            |
+| Flag                                                              | Gates                                                        |
+| ----------------------------------------------------------------- | ------------------------------------------------------------ |
+| `projects.list`, `.update`                                        | Harness project records and Location linking                 |
+| `projects.archive`, `.unarchive`                                  | Harness project archive; `unarchive` reads `archive`         |
+| `projects.delete`                                                 | Harness project deletion                                     |
+| `threads.*`                                                       | Each thread action, including `move`, `agent`, and `retract` |
+| `messages`, `forms`, `inbox`                                      | Message history, forms, and inbox items                      |
+| `permissions`                                                     | Approval cards and replies                                   |
+| `catalog.agents\|models\|providers\|commands\|skills\|references` | Composer and picker catalogs                                 |
+| `files.find\|list\|read`, `vcs`, `worktrees`, `git`               | Read-only host queries                                       |
+| `events`                                                          | The event stream                                             |
+| `host.metrics`                                                    | `/host` samples in the panel                                 |
+| `maintenance.update`                                              | Remote adapter update in the panel                           |
 
 A missing flag is reported as `unsupported` for that route, not as a failure;
 Clara still applies its own Space and Project state. A flag that changes is refreshed
@@ -172,9 +172,9 @@ new routes without a new pairing.
 | Flag                      | OpenCode | Claude Code | Pi  |
 | ------------------------- | -------- | ----------- | --- |
 | `projects.archive/delete` | yes      | no          | no  |
-| `sessions.move`           | yes      | yes         | no  |
-| `sessions.agent`          | yes      | yes         | no  |
-| `sessions.retract`        | yes      | no          | no  |
+| `threads.move`            | yes      | yes         | no  |
+| `threads.agent`           | yes      | yes         | no  |
+| `threads.retract`         | yes      | no          | no  |
 | `catalog.agents`          | yes      | yes         | no  |
 | `catalog.references`      | yes      | yes         | no  |
 | `host.metrics`            | yes      | yes         | yes |
@@ -217,10 +217,10 @@ code in the reason. The adapter keeps the last close for `adapter status`.
 
 ### OpenCode
 
-The harness project id is the canonical session directory, session id is the
-OpenCode session, and an assistant step is one OpenCode assistant message. The model is
+The harness project id is the canonical thread directory, and the harness
+session id is the OpenCode session, and an assistant step is one OpenCode assistant message. The model is
 `{ providerID, id }`; approvals are OpenCode permission requests and clarifying
-questions are form requests. Archive, unarchive, and delete map to bulk session
+questions are form requests. Archive, unarchive, and delete map to bulk harness session
 actions. Catalogs, commands, skills, agents, and references come from OpenCode;
 files, VCS, and git queries run inside the adapter.
 
@@ -229,10 +229,10 @@ files, VCS, and git queries run inside the adapter.
 | Clara concept        | Claude Code mapping                                                                 |
 | -------------------- | ----------------------------------------------------------------------------------- |
 | Harness project id   | Canonical session directory                                                         |
-| Session id           | Claude session UUID                                                                 |
+| Harness session id   | Claude Code session UUID                                                            |
 | Assistant step       | Claude API message; transcript blocks sharing a message id are one step             |
 | Model                | `{ providerID: <resolved provider>, id: <model> }`                                  |
-| Session list         | Claude transcripts merged with the adapter's sidecar catalog                        |
+| Harness session list | Claude transcripts merged with the adapter's sidecar catalog                        |
 | Messages             | Transcript entries grouped by API message id; tool results fold in                  |
 | Streaming            | Agent SDK stream events translated to one Clara step per API response               |
 | Approvals            | `canUseTool` → Clara permission cards                                               |
@@ -266,25 +266,25 @@ backend.
 
 ### Pi
 
-| Clara concept      | Pi mapping                                                                    |
-| ------------------ | ----------------------------------------------------------------------------- |
-| Harness project id | Canonical working directory from the session header                           |
-| Session id         | Pi session id; the file is the JSONL file Pi itself uses                      |
-| Assistant step     | One Pi assistant message; the id is derived from its timestamp                |
-| Model              | Pi `provider` and model id, optionally with a thinking-level variant          |
-| Session list       | Stat-indexed scan of the Pi session store                                     |
-| Messages           | Active branch entries; tool results fold into the requesting tool             |
-| Streaming          | RPC session events translated to Clara step, text, reasoning, and tool events |
-| Approvals          | Extension `confirm` dialog → Clara permission card                            |
-| Questions          | Extension `select`, `input`, and `editor` dialogs → Clara forms               |
-| Usage              | Pi message usage and `usage` entries, summed across the session               |
-| Commands/skills    | `get_commands`, split by `source`                                             |
-| Archive/delete     | Unsupported on the harness; Clara applies its own archive state               |
+| Clara concept        | Pi mapping                                                                    |
+| -------------------- | ----------------------------------------------------------------------------- |
+| Harness project id   | Canonical working directory from the session header                           |
+| Harness session id   | Pi session id; the file is the JSONL file Pi itself uses                      |
+| Assistant step       | One Pi assistant message; the id is derived from its timestamp                |
+| Model                | Pi `provider` and model id, optionally with a thinking-level variant          |
+| Harness session list | Stat-indexed scan of the Pi session store                                     |
+| Messages             | Active branch entries; tool results fold into the requesting tool             |
+| Streaming            | RPC session events translated to Clara step, text, reasoning, and tool events |
+| Approvals            | Extension `confirm` dialog → Clara permission card                            |
+| Questions            | Extension `select`, `input`, and `editor` dialogs → Clara forms               |
+| Usage                | Pi message usage and `usage` entries, summed across the harness session       |
+| Commands/skills      | `get_commands`, split by `source`                                             |
+| Archive/delete       | Unsupported on the harness; Clara applies its own archive state               |
 
-Sessions are the JSONL files under `~/.pi/agent/sessions/--<cwd>--/` (or a
-configured `sessionDir`); a session created in Clara opens with `pi --resume`.
+Harness sessions are the JSONL files under `~/.pi/agent/sessions/--<cwd>--/` (or a
+configured `sessionDir`); a harness session created in Clara opens with `pi --resume`.
 Titles come from Pi's `session_info` name. The adapter keeps one idle-evicted
-`pi` process per active session and restarts it before the next prompt when the
+`pi` process per active harness session and restarts it before the next prompt when the
 file changed underneath, so work done in the Pi TUI is followed rather than
 branched. Models and providers come from `get_available_models`.
 

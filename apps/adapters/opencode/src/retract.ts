@@ -12,7 +12,7 @@ export type RetractResult = { kind: 'cancelled' } | { kind: 'reverted'; revert: 
  *
  * A prompt that is still in the inbox never reached the transcript, so it is
  * cancelled and the active run keeps going. Once the prompt is in history the
- * run that owns it is interrupted, settled, and the session is rolled back to
+ * run that owns it is interrupted, settled, and the thread is rolled back to
  * its boundary. Sending the edited prompt commits that rollback.
  */
 export async function retractMessage(
@@ -35,7 +35,7 @@ export async function retractMessage(
   const exists = await messageExists(client, input.sessionID, input.messageID, signal)
   if (!exists) {
     if (queued) return { kind: 'cancelled' }
-    throw new AdapterError(404, 'MessageNotFoundError', 'That message is no longer in the session')
+    throw new AdapterError(404, 'MessageNotFoundError', 'That message is no longer in the thread')
   }
 
   // The target reached the transcript, so every other user prompt still waiting
@@ -111,7 +111,7 @@ async function waitForIdle(
     if (timeout.aborted) {
       throw new AdapterError(
         409,
-        'session_busy',
+        'thread_busy',
         'The run did not stop before the message could be retracted'
       )
     }

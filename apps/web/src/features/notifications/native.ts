@@ -36,7 +36,7 @@ type TauriGlobal = {
 
 type DesktopNotificationAction = {
   url?: string
-  sessionID?: string
+  threadID?: string
 }
 
 function tauri(): TauriGlobal | undefined {
@@ -92,13 +92,13 @@ export function subscribeNativeNotificationActions(
       if (event.actionId !== 'tap') return
       const extra = event.notification?.extra
       const url = typeof extra?.url === 'string' && extra.url.length > 0 ? extra.url : undefined
-      const sessionID =
-        typeof extra?.sessionID === 'string' && extra.sessionID.length > 0
-          ? extra.sessionID
+      const threadID =
+        typeof extra?.threadID === 'string' && extra.threadID.length > 0
+          ? extra.threadID
           : undefined
       handler({
         ...(url ? { url } : {}),
-        ...(sessionID ? { sessionID } : {}),
+        ...(threadID ? { threadID } : {}),
       })
     })
     .then((listener) => {

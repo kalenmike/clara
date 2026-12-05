@@ -36,7 +36,7 @@ export default function Home(): ReactNode {
           <article className={styles.card}>
             <h2>Start using Clara</h2>
             <p>
-              Pair your phone or browser, find your projects, and learn the session and chat basics.
+              Pair your phone or browser, find your projects, and learn the thread and chat basics.
             </p>
             <Link to="/guide/getting-started">Open the user guide →</Link>
           </article>

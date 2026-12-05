@@ -20,7 +20,7 @@ export type TunnelPanelTransportOptions = {
   fetch: PanelTunnelFetch
   /** Hub bridge mount point; defaults to `/v1/hub-panel`. */
   basePath?: string
-  /** Reads the session token from the panel session store, when one exists. */
+  /** Reads the login token from the panel login store, when one exists. */
   getToken?: () => string | null | undefined
 }
 
@@ -37,7 +37,7 @@ export function tunnelPanelPath(path: string, basePath: string = PANEL_TUNNEL_BA
 /**
  * Build the panel API transport for the `/hub` route. It keeps every header the
  * panel sets, including `x-clara-panel` and the JSON headers, and adds the
- * session token as a bearer credential when one exists. The server-served panel
+ * login token as a bearer credential when one exists. The server-served panel
  * never configures this transport and keeps its same-origin cookie.
  */
 export function createTunnelPanelTransport({

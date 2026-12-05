@@ -16,7 +16,7 @@ const ADAPTER_VERSION = adapterVersion('0.1.0')
 
 const CAPABILITIES = {
   projects: { list: true, update: true, archive: true, unarchive: true, delete: true },
-  sessions: {
+  threads: {
     list: true,
     create: true,
     update: true,
@@ -88,7 +88,7 @@ The clara command runs the real Clara CLI. When it is missing, it downloads
 the signed release into the standard version store; the adapter never bundles
 the Clara services.
 
-The adapter connects out to the hub over the same WebSocket and E2EE session
+The adapter connects out to the hub over the same encrypted WebSocket connection
 as the browser. It never listens on an inbound port.`
 
 function gateway(config: Harness): OpenCodeGateway {

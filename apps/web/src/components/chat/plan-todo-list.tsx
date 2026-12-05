@@ -1,8 +1,8 @@
 import { Circle, CircleCheck, CircleDot, CircleSlash } from 'lucide-react'
-import type { PlanTodo, PlanTodoStatus } from '@/features/chat/session-plan'
+import type { PlanTodo, PlanTodoStatus } from '@/features/chat/thread-plan'
 import { cn } from '@clara/ui/lib/utils'
 
-/** Read-only checklist shared by the session Plan dock and running agents. */
+/** Read-only checklist shared by the thread Plan dock and running agents. */
 export function PlanTodoList({
   todos,
   className,

@@ -27,7 +27,7 @@ hub and a paired adapter.
    attention states.
 4. Type a message and press Enter. User messages paint a full-width background;
    assistant text stays plain and activity stays dim. The breadcrumb names Space,
-   Project, and session; the details line names harness, model, agent, provider.
+   Project, and thread; the details line names harness, model, agent, provider.
 5. Open `/threads` to choose Inbox, Drafts, Outbox, or Snoozed work, or a new
    thread. `/projects` and `/harness` choose where new work starts.
 6. `/models` and `/agents` choose the catalog for the active thread or the next
@@ -76,13 +76,13 @@ hub and a paired adapter.
    answers, and `Enter` submits the last field; answers appear in the thread
    immediately, and `Esc` or a thread switch discards the open prompt.
 8. **New threads are created on first send.** The current Project and harness,
-   plus the last model and agent for that harness, seed the session. Choosing a
+   plus the last model and agent for that harness, seed the thread. Choosing a
    different Project or harness clears the selected thread.
 9. **Preferences are device-local.** Five Space IDs, active Space, last Project,
    location, thread, agent, and model per harness, and prompt history live in the
    TUI state file. No credential, pairing code, or device key is written there.
 10. **Thread state matches the web client.** The header resolves `Needs Input`,
-    `Error`, `Ready for Review`, `Brief Complete`, `Running`, or `Idle` with the
+    `Error`, `Ready for Review`, `Thread Complete`, `Running`, or `Idle` with the
     shared attention labels and web priority (question, running, attention,
     idle). The bottom hint is only `Alt+H help`.
 
@@ -91,7 +91,7 @@ hub and a paired adapter.
 - **No paired device** — the app shows the pairing screen instead of failing.
   A bad or expired code stays on that screen with the error.
 - **No Spaces or no project locations** — the header still renders and the
-  notice says what to create. A Space with no linked location has no sessions
+  notice says what to create. A Space with no linked location has no threads
   and is not an error.
 - **Offline harness** — its stream is not opened; catalog and location rows show
   it as offline and cannot be selected for a new thread.
@@ -126,20 +126,20 @@ hub and a paired adapter.
 - Connection: `connectClara` and `createFileDeviceStore` from `@clara/sdk/node`.
 - Streams: one `superviseHarnessStream` per `onlineHarnessIDs`; all events go to
   `chatStore`.
-- Reads: `space.list`, `harness.list`, `session.list`, `session.signals`,
-  `session.active`, `permission.request.list`, `message.list`, and
-  `session.form.list`.
-- Writes: `session.create`, `session.prompt`, `session.command`,
-  `session.switchAgent`, `session.switchModel`, `session.interrupt`,
-  `session.view`, `permission.reply`, `session.form.reply`, and
-  `session.form.cancel`.
+- Reads: `space.list`, `harness.list`, `thread.list`, `thread.signals`,
+  `thread.active`, `permission.request.list`, `message.list`, and
+  `thread.form.list`.
+- Writes: `thread.create`, `thread.prompt`, `thread.command`,
+  `thread.switchAgent`, `thread.switchModel`, `thread.interrupt`,
+  `thread.view`, `permission.reply`, `thread.form.reply`, and
+  `thread.form.cancel`.
 - Questions: `src/state/questions.ts`, `src/components/QuestionPrompt.tsx`, and
   `src/transcript/questions.ts`.
 - Catalogs: `model.list`, `provider.list`, `agent.list`, `command.list`,
   `skill.list`, `reference.list`, and `file.find`.
-- Status: `resolveSessionStatus` mirrors the web priority and reuses
+- Status: `resolveThreadStatus` mirrors the web priority and reuses
   `ATTENTION_LABELS` from the client SDK for `Needs Input`, `Error`,
-  `Ready for Review`, and `Brief Complete`.
+  `Ready for Review`, and `Thread Complete`.
 - Config: `CLARA_TUI_CONFIG`, else `$XDG_STATE_HOME/clara/tui.json`, else
   `~/.local/state/clara/tui.json`; Windows uses `%LOCALAPPDATA%`.
 - Terminal input: Ink's Kitty keyboard protocol runs in auto mode; SGR mouse

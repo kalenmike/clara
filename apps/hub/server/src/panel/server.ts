@@ -14,7 +14,7 @@ import {
   type PanelMutationResponse,
   type PanelRegistrySourceInput,
   type PanelRelayUpdate,
-  type PanelSessionsQuery,
+  type PanelThreadsQuery,
 } from '@clara/shared-types'
 import { SERVER_VERSION } from '../version.ts'
 import { PanelAuth, PanelAuthError, type PanelAuthUser, type PanelLoginResult } from './auth.ts'
@@ -26,12 +26,12 @@ import type { InstallService } from './install-service.ts'
 import type { RegistryService } from '../registry/registry-service.ts'
 
 const API_PATH = '/panel/api/v1/status'
-const SESSION_PATH = '/panel/api/v1/session'
+const LOGIN_PATH = '/panel/api/v1/login'
 const SETUP_PATH = '/panel/api/v1/setup'
 const PASSWORD_PATH = '/panel/api/v1/account/password'
 const FEATURES_PATH = '/panel/api/v1/features'
 const AGENT_PATH = '/panel/api/v1/agent'
-const SESSIONS_PATH = '/panel/api/v1/sessions'
+const THREADS_PATH = '/panel/api/v1/threads'
 const MONITORING_PATH = '/panel/api/v1/monitoring'
 const SYNC_PATH = '/panel/api/v1/sync'
 const ORCHESTRATION_PATH = '/panel/api/v1/orchestration'
@@ -220,8 +220,8 @@ async function handleRequest(
     return
   }
 
-  if (pathname === SESSION_PATH) {
-    await handleSession(request, response, context, method)
+  if (pathname === LOGIN_PATH) {
+    await handleLogin(request, response, context, method)
     return
   }
 
@@ -241,7 +241,7 @@ async function handleRequest(
       return
     }
 
-    const user = context.auth.session(sessionToken(request))
+    const user = context.auth.userForToken(loginToken(request))
     if (!user) {
       sendJson(response, method, 401, {
         error: { code: 'unauthorized', message: 'Sign in to the hub panel' },
@@ -266,8 +266,8 @@ async function handleRequest(
       if (handled) return
     }
 
-    if (pathname === SESSIONS_PATH) {
-      await handleSessions(request, response, context, method)
+    if (pathname === THREADS_PATH) {
+      await handleThreads(request, response, context, method)
       return
     }
 
@@ -399,7 +399,7 @@ async function handleRequest(
   }
 }
 
-async function handleSessions(
+async function handleThreads(
   request: IncomingMessage,
   response: ServerResponse,
   context: RequestContext,
@@ -408,7 +408,7 @@ async function handleSessions(
   if (method !== 'GET' && method !== 'HEAD') {
     response.setHeader('allow', 'GET, HEAD')
     sendJson(response, method, 405, {
-      error: { code: 'method_not_allowed', message: 'The sessions endpoint is read-only' },
+      error: { code: 'method_not_allowed', message: 'The threads endpoint is read-only' },
     })
     return
   }
@@ -416,15 +416,15 @@ async function handleSessions(
   // Call the source as the receiver: its methods are class methods, so a
   // detached call would run with an undefined `this`.
   const source = context.source
-  if (!source.sessions) {
+  if (!source.threads) {
     sendJson(response, method, 503, {
-      error: { code: 'sessions_unavailable', message: 'Session monitoring is unavailable' },
+      error: { code: 'threads_unavailable', message: 'Thread monitoring is unavailable' },
     })
     return
   }
 
   const url = new URL(request.url ?? '/', 'http://localhost')
-  const query = sessionsQuery(url.searchParams)
+  const query = threadsQuery(url.searchParams)
   if (!query.ok) {
     sendJson(response, method, 400, {
       error: { code: 'invalid_query', message: query.message },
@@ -433,19 +433,19 @@ async function handleSessions(
   }
 
   try {
-    sendJson(response, method, 200, await source.sessions(query.value))
+    sendJson(response, method, 200, await source.threads(query.value))
   } catch (cause) {
-    context.log?.('panel session monitor failed', cause)
+    context.log?.('panel thread monitor failed', cause)
     sendJson(response, method, 500, {
-      error: { code: 'sessions_failed', message: 'Could not read sessions from paired harnesses' },
+      error: { code: 'threads_failed', message: 'Could not read threads from paired harnesses' },
     })
   }
 }
 
-type SessionsQueryResult = { ok: true; value: PanelSessionsQuery } | { ok: false; message: string }
+type ThreadsQueryResult = { ok: true; value: PanelThreadsQuery } | { ok: false; message: string }
 
-function sessionsQuery(params: URLSearchParams): SessionsQueryResult {
-  const query: PanelSessionsQuery = {}
+function threadsQuery(params: URLSearchParams): ThreadsQueryResult {
+  const query: PanelThreadsQuery = {}
   const harnessID = params.get('harnessID')
   if (harnessID !== null) {
     const value = harnessID.trim()
@@ -487,21 +487,21 @@ function booleanParam(params: URLSearchParams, name: string): boolean | undefine
   return 'invalid'
 }
 
-async function handleSession(
+async function handleLogin(
   request: IncomingMessage,
   response: ServerResponse,
   context: RequestContext,
   method: string
 ): Promise<void> {
   if (method === 'GET' || method === 'HEAD') {
-    const status = context.auth.status(sessionToken(request))
+    const status = context.auth.status(loginToken(request))
     sendJson(response, method, 200, status)
     return
   }
 
   if (method === 'DELETE') {
-    const token = sessionToken(request)
-    const user = context.auth.session(token)
+    const token = loginToken(request)
+    const user = context.auth.userForToken(token)
     if (!user) {
       sendJson(response, method, 401, {
         error: { code: 'unauthorized', message: 'Sign in to the hub panel' },
@@ -523,7 +523,7 @@ async function handleSession(
   if (method !== 'POST') {
     response.setHeader('allow', 'GET, HEAD, POST, DELETE')
     sendJson(response, method, 405, {
-      error: { code: 'method_not_allowed', message: 'Unsupported session method' },
+      error: { code: 'method_not_allowed', message: 'Unsupported login method' },
     })
     return
   }
@@ -559,7 +559,7 @@ async function handleSession(
       requestSource(request),
       remember === true
     )
-    sendJson(response, method, 200, sessionBody(request, result), {
+    sendJson(response, method, 200, loginBody(request, result), {
       'set-cookie': context.auth.cookieHeader(result.token, result.maxAgeSeconds),
     })
   } catch (cause) {
@@ -619,7 +619,7 @@ async function handleSetup(
     } catch (cause) {
       context.log?.('the hub did not start after owner setup', cause)
     }
-    sendJson(response, method, 200, sessionBody(request, result), {
+    sendJson(response, method, 200, loginBody(request, result), {
       'set-cookie': context.auth.cookieHeader(result.token, result.maxAgeSeconds),
     })
   } catch (cause) {
@@ -665,9 +665,9 @@ async function handlePassword(
       user.id,
       currentPassword,
       newPassword,
-      context.auth.isRemembered(sessionToken(request))
+      context.auth.isRemembered(loginToken(request))
     )
-    sendJson(response, method, 200, sessionBody(request, result), {
+    sendJson(response, method, 200, loginBody(request, result), {
       'set-cookie': context.auth.cookieHeader(result.token, result.maxAgeSeconds),
     })
   } catch (cause) {
@@ -1660,7 +1660,7 @@ function authInfo(user: PanelAuthUser): PanelAuthInfo {
 }
 
 /** The cookie for the served panel, or a bearer token from the tunnel bridge. */
-function sessionToken(request: IncomingMessage): string | undefined {
+function loginToken(request: IncomingMessage): string | undefined {
   return (
     PanelAuth.readCookie(request.headers.cookie) ??
     PanelAuth.readBearer(request.headers.authorization)
@@ -1672,15 +1672,15 @@ function tunneled(request: IncomingMessage): boolean {
 }
 
 /**
- * A tunnel carries the session as a token because its cookie belongs to the
+ * A tunnel carries the login as a token because its cookie belongs to the
  * panel origin. The served panel keeps its cookie-only response.
  */
-function sessionBody(
+function loginBody(
   request: IncomingMessage,
   result: PanelLoginResult
-): { user: PanelAuthUser; sessionToken?: string; remember?: boolean } {
+): { user: PanelAuthUser; loginToken?: string; remember?: boolean } {
   return tunneled(request)
-    ? { user: result.user, sessionToken: result.token, remember: result.remember }
+    ? { user: result.user, loginToken: result.token, remember: result.remember }
     : { user: result.user }
 }
 

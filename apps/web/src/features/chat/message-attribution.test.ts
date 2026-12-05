@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraSessionMessage } from '@clara/api-contract'
+import type { ClaraThreadMessage } from '@clara/api-contract'
 import { isSyntheticMessage } from './message-attribution'
 
-function user(metadata?: ClaraSessionMessage['metadata']): ClaraSessionMessage {
+function user(metadata?: ClaraThreadMessage['metadata']): ClaraThreadMessage {
   return {
     id: 'msg_1',
     type: 'user',
     time: { created: 1 },
     text: 'handoff',
     metadata,
-  } as ClaraSessionMessage
+  } as ClaraThreadMessage
 }
 
 describe('isSyntheticMessage', () => {
@@ -29,7 +29,7 @@ describe('isSyntheticMessage', () => {
         agent: 'build',
         model: { id: 'model', providerID: 'provider' },
         content: [],
-      } as ClaraSessionMessage)
+      } as ClaraThreadMessage)
     ).toBe(false)
   })
 })

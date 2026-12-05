@@ -52,7 +52,7 @@ describe('Claude git helpers', () => {
     })
   })
 
-  it('reads commits in the session window', async () => {
+  it('reads commits in the thread window', async () => {
     const directory = repository()
     const commits = await gitLog(directory, { since: 0 })
     expect(commits[0]).toMatchObject({ subject: 'initial commit' })

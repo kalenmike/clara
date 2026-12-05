@@ -17,7 +17,7 @@ import {
 export type PanelTab =
   | 'overview'
   | 'harness'
-  | 'sessions'
+  | 'threads'
   | 'connections'
   | 'clients'
   | 'traffic'
@@ -95,12 +95,12 @@ export const PANEL_TABS: PanelTabMeta[] = [
     primary: true,
   },
   {
-    id: 'sessions',
-    label: 'Sessions',
+    id: 'threads',
+    label: 'Threads',
     icon: ListChecks,
     kicker: 'Agents',
-    title: 'Sessions',
-    description: 'Live and recently idle agent sessions across every paired harness.',
+    title: 'Threads',
+    description: 'Live and recently idle agent threads across every paired harness.',
     primary: true,
   },
   {

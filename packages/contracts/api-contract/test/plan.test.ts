@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   findPlanTodos,
   type ClaraJsonValue,
-  type ClaraSessionMessageAssistant,
+  type ClaraThreadMessageAssistant,
 } from '../src/index.ts'
 
 function assistant(
-  content: ClaraSessionMessageAssistant['content'],
+  content: ClaraThreadMessageAssistant['content'],
   created = 1
-): ClaraSessionMessageAssistant {
+): ClaraThreadMessageAssistant {
   return {
     id: 'message',
     type: 'assistant',
@@ -22,7 +22,7 @@ function assistant(
 function todoCall(
   todos: ClaraJsonValue[],
   status: 'completed' | 'running' = 'completed'
-): ClaraSessionMessageAssistant['content'][number] {
+): ClaraThreadMessageAssistant['content'][number] {
   return {
     type: 'tool',
     id: 'todo',

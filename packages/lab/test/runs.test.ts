@@ -19,7 +19,7 @@ function run(id: number, overrides: Partial<RunRow> = {}): RunRow {
     root_run_id: id,
     parent_run_id: null,
     parent_step_path: null,
-    origin_session_id: null,
+    origin_thread_id: null,
     origin_harness: 'opencode',
     origin_agent: 'clara',
     origin_kind: 'agent',

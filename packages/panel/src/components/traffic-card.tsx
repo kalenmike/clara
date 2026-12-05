@@ -28,13 +28,13 @@ const SPIKE_LABELS: Record<PanelTrafficSpike, string> = {
 const ERROR_LABELS: Array<[PanelTrafficErrorKey, string]> = [
   ['handshake', 'Failed handshakes'],
   ['crypto', 'Decrypt or replay rejects'],
-  ['orphan', 'Frames for unknown sessions'],
+  ['orphan', 'Frames for unknown connections'],
   ['dropped', 'Malformed frames'],
   ['misrouted', 'Frames from another relay peer'],
   ['refused', 'Refused requests'],
   ['limited', 'Request-limit refusals'],
   ['upstream', 'Upstream request errors'],
-  ['expired', 'Expired sessions'],
+  ['expired', 'Expired connections'],
 ]
 
 type SparkLine = {
@@ -167,7 +167,7 @@ export function TrafficCard({
                 {traffic.totals.framesIn} in · {traffic.totals.framesOut} out
               </KeyValue>
               <KeyValue label="Requests">{traffic.totals.requests}</KeyValue>
-              <KeyValue label="Sessions">
+              <KeyValue label="Connections">
                 {traffic.totals.sessionsOpened} opened · {traffic.totals.sessionsClosed} closed
               </KeyValue>
               <KeyValue label="Peak minute">

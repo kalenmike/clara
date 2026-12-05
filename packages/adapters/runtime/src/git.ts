@@ -172,7 +172,7 @@ export async function gitLog(
   input: { since: number; until?: number }
 ): Promise<GitCommit[]> {
   if (!Number.isFinite(input.since)) {
-    throw new AdapterError(400, 'invalid_request', 'A session start timestamp is required')
+    throw new AdapterError(400, 'invalid_request', 'A thread start timestamp is required')
   }
   const since = new Date(input.since).toISOString()
   const args = [

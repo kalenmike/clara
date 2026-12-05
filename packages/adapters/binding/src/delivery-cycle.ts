@@ -1,4 +1,4 @@
-// One serialized delivery cycle from the orchestrator into the origin session.
+// One serialized delivery cycle from the orchestrator into the origin thread.
 //
 // The adapter polls on a fixed interval while a queued prompt can take longer
 // than that interval. Without serialization two cycles both see a finished root
@@ -19,7 +19,7 @@ import {
 
 export interface DeliveryCycleInput {
   load: () => Promise<{ runs: DeliveryRun[]; alerts: DeliveryAlert[] }>
-  usableOrigin: (sessionID: string) => Promise<boolean>
+  usableOrigin: (threadID: string) => Promise<boolean>
   /**
    * Ask the orchestrator to claim the run and/or alerts for this instance.
    * Return null when another instance owns the message. The orchestrator is
@@ -40,7 +40,7 @@ export function createDeliveryCycle(input: DeliveryCycleInput): () => Promise<vo
   const report = (error: unknown): void => {
     const text = error instanceof Error ? error.message : String(error)
     if (input.onError) input.onError(text)
-    else console.error(`[clara-policy] delivery to the origin session failed: ${text}`)
+    else console.error(`[clara-policy] delivery to the origin thread failed: ${text}`)
   }
   return async () => {
     if (running) return
@@ -55,7 +55,7 @@ export function createDeliveryCycle(input: DeliveryCycleInput): () => Promise<vo
         interfaceAgent: input.interfaceAgent,
       })
       for (const planned of messages) {
-        if (!(await input.usableOrigin(planned.sessionID))) continue
+        if (!(await input.usableOrigin(planned.threadID))) continue
         let message = planned
         if (input.claim) {
           try {

@@ -9,7 +9,7 @@ import { EventBus } from '../src/events.ts'
 import { SessionIndex } from '../src/pi/indexer.ts'
 import { PromptMap } from '../src/prompt-map.ts'
 import { PiRuntime } from '../src/runtime.ts'
-import { SessionService } from '../src/sessions.ts'
+import { ThreadService } from '../src/threads.ts'
 
 const fake = fileURLToPath(new URL('./fake-pi.mjs', import.meta.url))
 const originalEnv = { ...process.env }
@@ -34,34 +34,34 @@ function fixture() {
   const bus = new EventBus()
   bus.subscribe((event) => events.push(event))
   const index = new SessionIndex(() => [join(root, 'sessions')])
-  const sessions = new SessionService(
+  const threads = new ThreadService(
     config,
     index,
     new PromptMap(join(root, 'prompt-ids.json')),
     '0.1.0',
     (event) => bus.publish(event)
   )
-  const runtime = new PiRuntime(config, fake, sessions, bus)
-  return { root, project, events, sessions, runtime }
+  const runtime = new PiRuntime(config, fake, threads, bus)
+  return { root, project, events, threads, runtime }
 }
 
-function idle(events: ClaraEvent[], sessionID: string, timeoutMs = 5_000): Promise<void> {
+function idle(events: ClaraEvent[], threadID: string, timeoutMs = 5_000): Promise<void> {
   const existing = events.find(
-    (event) => event.type === 'session.idle' && event.data.sessionID === sessionID
+    (event) => event.type === 'thread.idle' && event.data.threadID === threadID
   )
   if (existing) return Promise.resolve()
   return new Promise((resolve, reject) => {
     const started = Date.now()
     const timer = setInterval(() => {
       const found = events.find(
-        (event) => event.type === 'session.idle' && event.data.sessionID === sessionID
+        (event) => event.type === 'thread.idle' && event.data.threadID === threadID
       )
       if (found) {
         clearInterval(timer)
         resolve()
       } else if (Date.now() - started > timeoutMs) {
         clearInterval(timer)
-        reject(new Error('timed out waiting for session.idle'))
+        reject(new Error('timed out waiting for thread.idle'))
       }
     }, 20)
   })
@@ -69,26 +69,26 @@ function idle(events: ClaraEvent[], sessionID: string, timeoutMs = 5_000): Promi
 
 describe('Pi runtime', () => {
   it('streams a turn and reuses the inbox id in history', async () => {
-    const { project, events, sessions, runtime } = fixture()
-    const session = await sessions.create({ location: { directory: project }, title: 'Run' })
-    const item = await runtime.prompt(session.id, { text: 'hello' })
-    await idle(events, session.id)
+    const { project, events, threads, runtime } = fixture()
+    const thread = await threads.create({ location: { directory: project }, title: 'Run' })
+    const item = await runtime.prompt(thread.id, { text: 'hello' })
+    await idle(events, thread.id)
 
     const types = events.map((event) => event.type)
-    expect(types).toContain('session.execution.started')
-    expect(types).toContain('session.step.started')
-    expect(types).toContain('session.reasoning.delta')
-    expect(types).toContain('session.text.delta')
-    expect(types).toContain('session.step.ended')
-    expect(types).toContain('session.execution.succeeded')
-    expect(types).toContain('session.idle')
-    expect(types).toContain('session.usage.updated')
+    expect(types).toContain('thread.execution.started')
+    expect(types).toContain('thread.step.started')
+    expect(types).toContain('thread.reasoning.delta')
+    expect(types).toContain('thread.text.delta')
+    expect(types).toContain('thread.step.ended')
+    expect(types).toContain('thread.execution.succeeded')
+    expect(types).toContain('thread.idle')
+    expect(types).toContain('thread.usage.updated')
 
-    const step = events.find((event) => event.type === 'session.step.started')
-    if (step?.type !== 'session.step.started') throw new Error('no step')
+    const step = events.find((event) => event.type === 'thread.step.started')
+    if (step?.type !== 'thread.step.started') throw new Error('no step')
     expect(step.data.assistantMessageID).toMatch(/^pi-a-\d+$/)
 
-    const messages = await sessions.messages(session.id, { order: 'asc' })
+    const messages = await threads.messages(thread.id, { order: 'asc' })
     expect(messages.data).toHaveLength(2)
     expect(messages.data[0]).toMatchObject({ id: item.id, type: 'user', text: 'hello' })
     expect(messages.data[1]).toMatchObject({ type: 'assistant', agent: 'pi' })
@@ -97,63 +97,63 @@ describe('Pi runtime', () => {
     await runtime.close()
   })
 
-  it('forks a Pi-native session before a message', async () => {
-    const { project, events, sessions, runtime } = fixture()
-    const session = await sessions.create({ location: { directory: project }, title: 'Fork me' })
-    await runtime.prompt(session.id, { text: 'first' })
-    await idle(events, session.id)
-    const messages = await sessions.messages(session.id, { order: 'asc' })
+  it('forks a thread before a message', async () => {
+    const { project, events, threads, runtime } = fixture()
+    const thread = await threads.create({ location: { directory: project }, title: 'Fork me' })
+    await runtime.prompt(thread.id, { text: 'first' })
+    await idle(events, thread.id)
+    const messages = await threads.messages(thread.id, { order: 'asc' })
     const assistantID = messages.data.find((message) => message.type === 'assistant')?.id
     if (!assistantID) throw new Error('no assistant message')
 
-    const forked = await runtime.fork(session.id, assistantID)
-    expect(forked.id).not.toBe(session.id)
-    expect(forked.parentID).toBe(session.id)
+    const forked = await runtime.fork(thread.id, assistantID)
+    expect(forked.id).not.toBe(thread.id)
+    expect(forked.parentID).toBe(thread.id)
     expect(forked.title).toBe('Fork me (fork)')
 
-    const forkedMessages = await sessions.messages(forked.id, { order: 'asc' })
+    const forkedMessages = await threads.messages(forked.id, { order: 'asc' })
     expect(forkedMessages.data.map((message) => message.type)).toEqual(['user'])
     expect(forkedMessages.data[0]).toMatchObject({ text: 'first' })
     await runtime.close()
   })
 
   it('runs a manual compaction without blocking the request', async () => {
-    const { project, events, sessions, runtime } = fixture()
-    const session = await sessions.create({ location: { directory: project } })
-    const item = await runtime.compact(session.id, {})
-    expect(item).toMatchObject({ type: 'compaction', sessionID: session.id })
-    await idle(events, session.id)
-    expect(events.map((event) => event.type)).toContain('session.compaction.started')
-    expect(events.map((event) => event.type)).toContain('session.compaction.ended')
+    const { project, events, threads, runtime } = fixture()
+    const thread = await threads.create({ location: { directory: project } })
+    const item = await runtime.compact(thread.id, {})
+    expect(item).toMatchObject({ type: 'compaction', threadID: thread.id })
+    await idle(events, thread.id)
+    expect(events.map((event) => event.type)).toContain('thread.compaction.started')
+    expect(events.map((event) => event.type)).toContain('thread.compaction.ended')
     await runtime.close()
   })
 
   it('maps an extension confirm dialog to a permission request', async () => {
     process.env.FAKE_PI_UI = 'confirm'
-    const { project, events, sessions, runtime } = fixture()
-    const session = await sessions.create({ location: { directory: project } })
-    await runtime.prompt(session.id, { text: 'run it' })
+    const { project, events, threads, runtime } = fixture()
+    const thread = await threads.create({ location: { directory: project } })
+    await runtime.prompt(thread.id, { text: 'run it' })
 
     const started = Date.now()
     while (runtime.permissions().length === 0 && Date.now() - started < 5_000) {
       await new Promise((resolve) => setTimeout(resolve, 20))
     }
     const pending = runtime.permissions()[0]
-    expect(pending).toMatchObject({ sessionID: session.id, action: 'extension' })
+    expect(pending).toMatchObject({ threadID: thread.id, action: 'extension' })
     if (!pending) throw new Error('no pending permission')
-    await runtime.replyPermission(session.id, pending.id, 'once')
-    await idle(events, session.id)
+    await runtime.replyPermission(thread.id, pending.id, 'once')
+    await idle(events, thread.id)
     expect(events.map((event) => event.type)).toContain('permission.replied')
     await runtime.close()
   })
 
   it('reports a failed run when Pi ends the turn with an error', async () => {
     process.env.FAKE_PI_ERROR = '1'
-    const { project, events, sessions, runtime } = fixture()
-    const session = await sessions.create({ location: { directory: project } })
-    await runtime.prompt(session.id, { text: 'fail' })
-    await idle(events, session.id)
-    expect(events.map((event) => event.type)).toContain('session.execution.failed')
+    const { project, events, threads, runtime } = fixture()
+    const thread = await threads.create({ location: { directory: project } })
+    await runtime.prompt(thread.id, { text: 'fail' })
+    await idle(events, thread.id)
+    expect(events.map((event) => event.type)).toContain('thread.execution.failed')
     await runtime.close()
   })
 })

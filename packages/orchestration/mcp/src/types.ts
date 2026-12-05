@@ -1,5 +1,5 @@
 export interface OriginInput {
-  session_id?: string | null
+  thread_id?: string | null
   harness?: string | null
   agent?: string | null
   /** Absolute workspace on the caller's machine. */
@@ -96,7 +96,7 @@ export interface ClaraBackend {
     platform?: string | null
     version?: string | null
     workspace: string
-    session_id?: string | null
+    thread_id?: string | null
     capabilities: string[]
     id?: string
   }): Promise<unknown>

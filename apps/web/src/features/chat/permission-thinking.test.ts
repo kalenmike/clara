@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type {
   ClaraPermissionRequest,
-  ClaraSessionMessageAssistant,
-  ClaraSessionMessageAssistantTool,
-  ClaraSessionMessage,
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessageAssistantTool,
+  ClaraThreadMessage,
 } from '@clara/api-contract'
 import { findPermissionThinking } from './permission-thinking'
 
 function assistant(
   id: string,
-  content: ClaraSessionMessageAssistant['content'],
+  content: ClaraThreadMessageAssistant['content'],
   created = 3
-): ClaraSessionMessageAssistant {
+): ClaraThreadMessageAssistant {
   return {
     id,
     type: 'assistant',
@@ -26,7 +26,7 @@ function reasoning(text: string) {
   return { type: 'reasoning' as const, text }
 }
 
-function tool(id: string): ClaraSessionMessageAssistantTool {
+function tool(id: string): ClaraThreadMessageAssistantTool {
   return {
     type: 'tool',
     id,
@@ -39,7 +39,7 @@ function tool(id: string): ClaraSessionMessageAssistantTool {
 function request(source?: ClaraPermissionRequest['source']): ClaraPermissionRequest {
   return {
     id: 'permission-1',
-    sessionID: 'session-1',
+    threadID: 'thread-1',
     action: 'bash',
     resources: ['rm -rf build'],
     source,
@@ -52,7 +52,7 @@ function source(messageID: string, id: string): ClaraPermissionRequest['source']
 
 describe('findPermissionThinking', () => {
   it('returns reasoning before the tool that asked for permission', () => {
-    const messages: ClaraSessionMessage[] = [
+    const messages: ClaraThreadMessage[] = [
       assistant('assistant-1', [
         reasoning('Check the build output first.'),
         reasoning('The stale directory blocks the rebuild.'),
@@ -67,7 +67,7 @@ describe('findPermissionThinking', () => {
   })
 
   it('ignores reasoning from a different assistant step', () => {
-    const messages: ClaraSessionMessage[] = [
+    const messages: ClaraThreadMessage[] = [
       assistant('assistant-old', [reasoning('Old plan.')], 2),
       assistant('assistant-new', [reasoning('New reason.'), tool('tool-1')], 3),
     ]
@@ -78,7 +78,7 @@ describe('findPermissionThinking', () => {
   })
 
   it('falls back to the newest assistant step without a source', () => {
-    const messages: ClaraSessionMessage[] = [
+    const messages: ClaraThreadMessage[] = [
       assistant('assistant-old', [reasoning('Old reason.')], 2),
       assistant('assistant-new', [reasoning('Newest reason.')], 3),
     ]
@@ -87,7 +87,7 @@ describe('findPermissionThinking', () => {
   })
 
   it('falls back to the whole step when the tool is not found', () => {
-    const messages: ClaraSessionMessage[] = [
+    const messages: ClaraThreadMessage[] = [
       assistant('assistant-1', [reasoning('Reason one.'), reasoning('Reason two.')]),
     ]
 
@@ -97,7 +97,7 @@ describe('findPermissionThinking', () => {
   })
 
   it('returns an empty string when there is no reasoning', () => {
-    const messages: ClaraSessionMessage[] = [
+    const messages: ClaraThreadMessage[] = [
       assistant('assistant-1', [{ type: 'text', text: 'Done.' }, reasoning('   ')]),
     ]
 

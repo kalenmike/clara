@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type {
   ClaraModelCost,
   ClaraModel,
-  ClaraSessionMessage,
+  ClaraThreadMessage,
   ClaraTokenUsage,
 } from '@clara/api-contract'
 import {
-  estimateSessionCost,
+  estimateThreadCost,
   estimateStepCost,
   estimateUsageCost,
   findModel,
@@ -66,7 +66,7 @@ function tokens(overrides: Partial<ClaraTokenUsage> = {}): ClaraTokenUsage {
   }
 }
 
-function assistant(id: string, usage: ClaraTokenUsage | undefined): ClaraSessionMessage {
+function assistant(id: string, usage: ClaraTokenUsage | undefined): ClaraThreadMessage {
   return {
     id,
     type: 'assistant',
@@ -156,12 +156,12 @@ describe('estimateStepCost', () => {
   })
 })
 
-describe('estimateSessionCost', () => {
+describe('estimateThreadCost', () => {
   it('uses the supplied latest context size for tier selection', () => {
     const usage = tokens({ input: 100_000, output: 100_000 })
 
     expect(
-      estimateSessionCost(usage, { id: 'model', providerID: 'provider' }, [model(TIERED)], {
+      estimateThreadCost(usage, { id: 'model', providerID: 'provider' }, [model(TIERED)], {
         tierContextTokens: 250_000,
       })
     ).toBeCloseTo(0.6)

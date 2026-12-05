@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ClaraSessionMessage, ClaraVcsFileStatus, ClaraWorktree } from '@clara/api-contract'
+import type { ClaraThreadMessage, ClaraVcsFileStatus, ClaraWorktree } from '@clara/api-contract'
 import { ClaraApiError } from '@clara/api-client'
 import { harnessLocation, useHarnessScope } from '@/features/harness/harness-scope'
 import { queryKeys } from '@clara/sdk'
@@ -33,11 +33,11 @@ export type GitWorktree = ClaraWorktree & {
   isCurrent: boolean
 }
 
-/** The time window a session owns, in milliseconds. */
+/** The time window a thread owns, in milliseconds. */
 export type CommitWindow = {
-  /** The session's creation time. */
+  /** The thread's creation time. */
   since: number
-  /** The newest activity in the session, omitted while a turn is running. */
+  /** The newest activity in the thread, omitted while a turn is running. */
   until?: number
 }
 
@@ -103,7 +103,7 @@ export function useGitChanges(
 }
 
 /**
- * Commits from the session's own directory inside its window. The hub builds
+ * Commits from the thread's own directory inside its window. The hub builds
  * the fixed `git log` command from the window, so the browser never sends a
  * shell command.
  */
@@ -178,11 +178,11 @@ const CONVENTIONAL_HEADER = /^([a-z]+)(?:\(([^()]+)\))?(!)?:\s+(.+)$/i
 const CO_AUTHOR_TRAILER = /^co-authored-by:\s*(.*?)\s*<([^<>]+)>\s*$/i
 
 /**
- * The newest activity in the session. Assistant and shell messages carry a
+ * The newest activity in the thread. Assistant and shell messages carry a
  * completion time after the commits made during their turn, so it is the upper
  * bound when present. Every other message only has a creation time.
  */
-export function lastSessionActivity(messages: ClaraSessionMessage[]): number | undefined {
+export function lastThreadActivity(messages: ClaraThreadMessage[]): number | undefined {
   let latest: number | undefined
   for (const message of messages) {
     const time =
@@ -229,7 +229,7 @@ export function splitCommitBody(body: string): { message: string; coAuthors: Git
 
 /**
  * Worktrees are only directories on the wire. The default row is the project's
- * canonical directory and the current row is the session's own directory.
+ * canonical directory and the current row is the thread's own directory.
  */
 export function resolveWorktrees(
   worktrees: ClaraWorktree[],

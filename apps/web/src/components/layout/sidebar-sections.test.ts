@@ -8,11 +8,11 @@ import {
 } from './sidebar-sections'
 
 const sections = [
-  { id: 'inbox' as const, label: 'Inbox', sessions: [] as string[] },
-  { id: 'drafts' as const, label: 'Drafts', sessions: [] as string[] },
-  { id: 'outbox' as const, label: 'Outbox', sessions: [] as string[] },
-  { id: 'snoozed' as const, label: 'Snoozed', sessions: [] as string[] },
-  { id: 'archived' as const, label: 'Archived', sessions: [] as string[] },
+  { id: 'inbox' as const, label: 'Inbox', threads: [] as string[] },
+  { id: 'drafts' as const, label: 'Drafts', threads: [] as string[] },
+  { id: 'outbox' as const, label: 'Outbox', threads: [] as string[] },
+  { id: 'snoozed' as const, label: 'Snoozed', threads: [] as string[] },
+  { id: 'archived' as const, label: 'Archived', threads: [] as string[] },
 ]
 
 const ids = (list: readonly { id: string }[]) => list.map((section) => section.id)
@@ -51,16 +51,16 @@ describe('splitSidebarSections', () => {
 
 describe('sidebarSectionCountLabel', () => {
   it('hides an empty Inbox count', () => {
-    expect(sidebarSectionCountLabel({ sessions: [] }, { hideEmpty: true })).toBeNull()
+    expect(sidebarSectionCountLabel({ threads: [] }, { hideEmpty: true })).toBeNull()
   })
 
   it('keeps zero counts for sections that show them', () => {
-    expect(sidebarSectionCountLabel({ sessions: [] })).toBe('0')
+    expect(sidebarSectionCountLabel({ threads: [] })).toBe('0')
   })
 
   it('prints a plain count and a paged count', () => {
-    expect(sidebarSectionCountLabel({ sessions: ['one', 'two'] })).toBe('2')
-    expect(sidebarSectionCountLabel({ sessions: ['one'], hasMore: true })).toBe('1+')
+    expect(sidebarSectionCountLabel({ threads: ['one', 'two'] })).toBe('2')
+    expect(sidebarSectionCountLabel({ threads: ['one'], hasMore: true })).toBe('1+')
   })
 })
 
@@ -69,9 +69,9 @@ describe('visibleSidebarSections', () => {
     expect(ids(visibleSidebarSections(sections))).toEqual(['inbox', 'outbox'])
   })
 
-  it('shows each other section as soon as it holds a session', () => {
+  it('shows each other section as soon as it holds a thread', () => {
     const withRows = sections.map((section) =>
-      section.id === 'drafts' ? { ...section, sessions: ['draft-1'] } : section
+      section.id === 'drafts' ? { ...section, threads: ['draft-1'] } : section
     )
     expect(ids(visibleSidebarSections(withRows))).toEqual(['inbox', 'drafts', 'outbox'])
   })
@@ -79,7 +79,7 @@ describe('visibleSidebarSections', () => {
   it('keeps the given order and hides only the empty optional sections', () => {
     const mixed = sections.map((section) =>
       section.id === 'snoozed' || section.id === 'archived'
-        ? { ...section, sessions: [`${section.id}-1`] }
+        ? { ...section, threads: [`${section.id}-1`] }
         : section
     )
     expect(ids(visibleSidebarSections(mixed))).toEqual(['inbox', 'outbox', 'snoozed', 'archived'])
