@@ -24,6 +24,27 @@
     </script>
   </head>
   <body>
+    <!--
+      Paint server for the Clara mark. The stylesheet points the mark's stroke
+      here under the bundled palette; other palettes keep `currentColor`.
+      `userSpaceOnUse` spans the 64-unit viewBox so both arcs share one ramp.
+      Keep this outside `#root` so React never clears it.
+    -->
+    <svg width="0" height="0" aria-hidden="true" focusable="false" style="position: absolute">
+      <defs>
+        <linearGradient
+          id="clara-mark-gradient"
+          gradientUnits="userSpaceOnUse"
+          x1="0"
+          y1="0"
+          x2="64"
+          y2="0"
+        >
+          <stop offset="0" stop-color="#a21fd0" />
+          <stop offset="1" stop-color="#0f8f96" />
+        </linearGradient>
+      </defs>
+    </svg>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

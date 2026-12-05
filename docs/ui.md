@@ -88,8 +88,10 @@ The Clara wordmark and mark live with the web client:
   through `--font-display`. Only the wordmark uses the display face; UI text
   stays in Geist.
 - `apps/web/src/components/brand/clara-mark.tsx` is the aperture mark. It draws
-  inline with `currentColor`, so the header, drawer, and empty states follow the
-  active palette.
+  inline with `currentColor`, so imported palettes keep it in their own color.
+  Under the bundled Clara palette it instead strokes with the left-to-right
+  violet-to-teal ramp from the `index.html` sprite, matching the TUI logo and the
+  installable badge; the `clara-mark` rule in `apps/web/src/index.css` selects it.
 - `apps/web/public/clara-mark.svg` and `clara-mark-dark.svg` are the monochrome
   sources for the docs navbar. `clara-mark-badge.svg` is the gradient badge for
   installable icons, `clara-mark-badge-maskable.svg` is its full-bleed variant,

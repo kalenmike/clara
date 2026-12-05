@@ -32,7 +32,9 @@ setting.
 
 Choose **Light**, **Dark**, or **System** mode, then pick a palette. Clara is
 bundled, and every palette has light and dark variants. Clara uses the same
-violet accent as the terminal app.
+violet accent as the terminal app, and paints the logo mark with that app's
+violet-to-teal brand gradient. Imported palettes tint the mark with their own
+text color instead.
 
 Choose **Browse themes** to open the registry gallery, where the official source
 also offers Solarized, Tokyo Night, Gruvbox, Nord, Rose Pine, Catppuccin, and
