@@ -273,7 +273,7 @@ function utf8(value: string): Uint8Array<ArrayBuffer> {
   return new Uint8Array(new TextEncoder().encode(value))
 }
 
-function getCrypto(): typeof globalThis.crypto {
+function getCrypto() {
   if (typeof crypto === 'undefined' || !crypto.subtle) {
     throw new Error('WebCrypto is not available in this runtime')
   }
