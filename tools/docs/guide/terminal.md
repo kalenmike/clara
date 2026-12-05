@@ -54,8 +54,9 @@ directly. Use `--store <path>` to keep the device file somewhere else.
 
 ## Commands
 
-Type `/` to see commands. Clara commands stay in the terminal and are never sent
-to the harness:
+Type `/` to see commands. Keep typing to narrow the list; Clara matches command
+names first and searches descriptions only when no name matches. Clara commands
+stay in the terminal and are never sent to the harness:
 
 | Command        | What it does                                    |
 | -------------- | ----------------------------------------------- |
