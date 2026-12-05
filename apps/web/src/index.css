@@ -99,6 +99,22 @@ body {
   overflow: hidden;
 }
 
+/*
+ * The bundled Clara palette paints the mark with the same left-to-right
+ * violet-to-teal ramp as the TUI logo and the app badge. The paint server lives
+ * in `index.html`; imported palettes leave `currentColor` in place so the mark
+ * stays in their palette.
+ */
+:root[data-theme='default'] .clara-mark path {
+  stroke: url(#clara-mark-gradient);
+}
+
+@media (forced-colors: active) {
+  :root[data-theme='default'] .clara-mark path {
+    stroke: CanvasText;
+  }
+}
+
 .markdown {
   line-height: 1.65;
   overflow-wrap: anywhere;
