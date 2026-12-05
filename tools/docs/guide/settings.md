@@ -150,6 +150,9 @@ version with its build commit and update state, and recovery actions:
 - **Clear cached app data** resets the service worker and caches. Pairing,
   settings, and drafts are untouched.
 
+Hover the Clara mark in the app header to see the same surface, version, and
+build time without opening Settings.
+
 If the hub is unreachable, the error stays visible even in simplified mode.
 
 ## Related
