@@ -87,7 +87,10 @@ The build runs the desktop web bundle, the adapter-host sidecar, and Tauri on
 this machine. It cannot cross-compile: use a macOS runner for the macOS
 installers and a Windows runner for the Windows installers.
 
-Installers are unsigned, so the operating system may warn on the first launch.
+Set CLARA_TAURI_VERBOSE=1 to pass --verbose to the Tauri build; a failed bundle
+then prints the underlying tool output instead of only "failed to run
+linuxdeploy". Installers are unsigned, so the operating system may warn on the
+first launch.
 `
 
 function fail(message) {
@@ -347,11 +350,17 @@ function main() {
   run(process.execPath, [join(desktopRoot, 'host', 'scripts', 'build.mjs'), '--target', target], {
     env,
   })
-  run(
-    process.execPath,
-    [tauriCli, 'build', '--target', target, '--bundles', bundles.join(','), '--config', config],
-    { env, cwd: desktopRoot }
-  )
+  const tauriArgs = [
+    'build',
+    '--target',
+    target,
+    '--bundles',
+    bundles.join(','),
+    '--config',
+    config,
+  ]
+  if (process.env.CLARA_TAURI_VERBOSE === '1') tauriArgs.push('--verbose')
+  run(process.execPath, [tauriCli, ...tauriArgs], { env, cwd: desktopRoot })
 
   const targetDir = join(tauriRoot, 'target', target, 'release')
   const bundleDir = join(targetDir, 'bundle')

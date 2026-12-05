@@ -121,7 +121,7 @@ jobs:
         env:
           CLARA_RELEASE_PUBLIC_KEY: ${{ needs.prepare.outputs.public_key }}
           CLARA_VERSION: ${{ needs.prepare.outputs.version }}
-        run: pnpm --filter @clara/cli run build:binary -- --target=${{ matrix.bun-target }} --outfile="${{ github.workspace }}/dist/package/${{ matrix.platform }}/clara${{ runner.os == 'Windows' && '.exe' || '' }}"
+        run: pnpm --filter @clara/cli run build:binary -- --target "${{ matrix.bun-target }}" --outfile "${{ github.workspace }}/dist/package/${{ matrix.platform }}/clara${{ runner.os == 'Windows' && '.exe' || '' }}"
 
       - name: Smoke the binary
         if: matrix.native

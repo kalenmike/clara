@@ -143,7 +143,11 @@ pnpm task desktop docker --bundles deb --platform linux/amd64
 
 A Linux container cannot produce macOS or Windows installers; build those on
 their own hosts. AppImage bundling sets `NO_STRIP` and extract-and-run so
-linuxdeploy survives without FUSE; narrow the bundle list if it still fails. See
+linuxdeploy survives without FUSE. The adapter host is a Bun standalone, so its
+build also pins its RUNPATH to `$ORIGIN/../lib` with `patchelf`; otherwise
+linuxdeploy rewrites the sidecar and the AppImage fails to bundle. Host builds
+need `patchelf`. Set `CLARA_TAURI_VERBOSE=1` to surface the underlying bundle
+error, and narrow the bundle list if it still fails. See
 [features/desktop.md](features/desktop.md).
 
 ### Desktop release builds

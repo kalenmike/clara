@@ -77,9 +77,9 @@ paired hub's bridge; the app runs neither service.
 - A build host without Rust or the platform WebView development packages cannot
   produce an installer. The web build and deploy are unaffected.
 - The Docker builder targets Debian 12 and produces Linux bundles only; macOS
-  and Windows installers need their own hosts. If AppImage bundling fails,
-  `--bundles deb,rpm` avoids it. The Linux install script refuses a build
-  without the adapter-host sidecar.
+  and Windows installers need their own hosts. AppImage bundling pre-sets the
+  adapter host's RUNPATH with `patchelf` so linuxdeploy leaves it intact; host
+  builds need patchelf. Linux installs require the adapter-host sidecar.
 - Installers are unsigned, so the operating system may warn on first launch.
 - There is no service worker, so the PWA install prompt, update banner, and
   cache-recovery action do not appear; Settings reports updates as installed

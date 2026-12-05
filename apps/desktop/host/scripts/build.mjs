@@ -40,6 +40,7 @@ const result = spawnSync(
 )
 if (result.error) fail(`bun could not run: ${result.error.message}`)
 if (result.status !== 0) process.exit(result.status ?? 1)
+if (target.includes('linux')) setLinuxRunpath(outfile)
 console.log(`Adapter host: ${outfile}`)
 
 function resolveTarget(args) {
@@ -59,6 +60,26 @@ function resolveTarget(args) {
   if (process.platform === 'darwin') return `${arch}-apple-darwin`
   if (process.platform === 'win32') return `${arch}-pc-windows-msvc`
   return `${arch}-unknown-linux-gnu`
+}
+
+function setLinuxRunpath(file) {
+  // linuxdeploy rewrites the RUNPATH of every ELF file in usr/bin with the old
+  // patchelf it bundles. That corrupts a Bun standalone executable and makes
+  // the AppImage's later ldd pass fail. Set linuxdeploy's own value first so it
+  // finds the RUNPATH it wants and leaves the sidecar byte-identical.
+  const result = spawnSync('patchelf', ['--set-rpath', '$ORIGIN/../lib', file], {
+    encoding: 'utf8',
+  })
+  if (result.error?.code === 'ENOENT') {
+    console.warn(
+      'adapter host: patchelf is not installed; Linux AppImage bundling may fail ' +
+        '(install patchelf, or build only deb and rpm).'
+    )
+    return
+  }
+  if (result.status !== 0) {
+    fail(`patchelf could not set the sidecar RUNPATH: ${result.stderr.trim()}`)
+  }
 }
 
 function fail(message) {
