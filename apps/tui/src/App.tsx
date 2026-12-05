@@ -11,12 +11,14 @@ import { Palette } from './components/Palette.tsx'
 import { PairingScreen } from './components/PairingScreen.tsx'
 import { PermissionPrompt } from './components/PermissionPrompt.tsx'
 import { PickerPane } from './components/PickerPane.tsx'
+import { QuestionPrompt } from './components/QuestionPrompt.tsx'
 import { SpaceBar } from './components/SpaceBar.tsx'
 import { StatusBar } from './components/StatusBar.tsx'
 import { Transcript } from './components/Transcript.tsx'
 import { altCharacter, altSlotIndex, cycleSlotIndex } from './input/keys.ts'
 import type { WheelSource } from './input/mouse.ts'
 import { modelName } from './state/catalogs.ts'
+import { questionPromptHeight, questionPromptHint } from './state/questions.ts'
 import { useTui } from './state/use-tui.ts'
 import { formatTranscript } from './transcript/format.ts'
 import { anchorScrollOffset, clampOffset } from './transcript/viewport.ts'
@@ -84,12 +86,17 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
     [controller.chat, controller.verbosity]
   )
 
-  const composerHeight = estimateComposerHeight(editor.text, width)
-  const paletteHeight = paletteItems.length > 0 ? Math.min(8, paletteItems.length) + 1 : 0
+  const requestActive = Boolean(controller.permission || controller.question)
+  const composerHeight = requestActive ? 0 : estimateComposerHeight(editor.text, width)
+  const paletteHeight =
+    !requestActive && paletteItems.length > 0 ? Math.min(8, paletteItems.length) + 1 : 0
   const permissionHeight = controller.permission ? 6 : 0
+  const questionHeight =
+    !controller.permission && controller.question ? questionPromptHeight(controller.question) : 0
   const headerRows = headerHeight(width)
   const statusRows = 2
-  const chromeRows = headerRows + 2 + statusRows + composerHeight + paletteHeight + permissionHeight
+  const chromeRows =
+    headerRows + 2 + statusRows + composerHeight + paletteHeight + permissionHeight + questionHeight
   const paneRows = Math.max(1, height - chromeRows)
 
   const wrappedTranscript = useMemo(
@@ -201,6 +208,49 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
         void controller.replyPermission(controller.permission.id, 'always')
       } else if (input === '3' || input === 'r') {
         void controller.replyPermission(controller.permission.id, 'reject')
+      }
+      return
+    }
+
+    if (controller.question) {
+      if (key.escape) {
+        void controller.skipQuestion()
+        return
+      }
+      if (key.upArrow) {
+        controller.moveQuestionOption(-1)
+        return
+      }
+      if (key.downArrow) {
+        controller.moveQuestionOption(1)
+        return
+      }
+      if (key.leftArrow) {
+        controller.moveQuestionField(-1)
+        return
+      }
+      if (key.rightArrow) {
+        controller.moveQuestionField(1)
+        return
+      }
+      if (key.tab) {
+        controller.moveQuestionField(key.shift ? -1 : 1)
+        return
+      }
+      if (input === ' ') {
+        controller.toggleQuestionOption()
+        return
+      }
+      if (key.return) {
+        void controller.confirmQuestion()
+        return
+      }
+      if (key.backspace || key.delete) {
+        controller.backspaceQuestionAnswer()
+        return
+      }
+      if (input && !key.ctrl && !key.meta) {
+        controller.typeQuestionAnswer(input)
       }
       return
     }
@@ -407,14 +457,16 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
       : undefined
   const hint = controller.permission
     ? '1 allow once · 2 always · 3 reject'
-    : controller.picker
-      ? '↑/↓ move · Enter select · Space toggle · Esc close'
-      : controller.helpOpen
-        ? 'Esc close'
-        : paletteItems.length > 0
-          ? '↑/↓ move · Enter insert · Esc dismiss'
-          : (scrollHint ??
-            'Enter send · Ctrl+J newline · / commands · @ mentions · Alt+1..5 Spaces · Alt+H help')
+    : controller.question
+      ? questionPromptHint(controller.question)
+      : controller.picker
+        ? '↑/↓ move · Enter select · Space toggle · Esc close'
+        : controller.helpOpen
+          ? 'Esc close'
+          : paletteItems.length > 0
+            ? '↑/↓ move · Enter insert · Esc dismiss'
+            : (scrollHint ??
+              'Enter send · Ctrl+J newline · / commands · @ mentions · Alt+1..5 Spaces · Alt+H help')
 
   return (
     <Box flexDirection="column" width={width} height={height}>
@@ -446,8 +498,10 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
       </Box>
       {controller.permission ? (
         <PermissionPrompt request={controller.permission} width={width} />
+      ) : controller.question ? (
+        <QuestionPrompt prompt={controller.question} width={width} />
       ) : null}
-      {!controller.permission && paletteItems.length > 0 ? (
+      {!requestActive && paletteItems.length > 0 ? (
         <Palette
           title={token?.kind === 'command' ? 'Commands' : 'Mentions'}
           items={paletteItems}
@@ -463,7 +517,7 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
         hint={hint}
         width={width}
       />
-      {!controller.permission ? (
+      {!requestActive ? (
         <Composer
           value={editor.text}
           cursor={editor.cursor}

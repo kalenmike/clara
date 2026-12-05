@@ -1,6 +1,7 @@
 import {
   ClaraApiError,
   type ClaraClient,
+  type ClaraForm,
   type ClaraHarnessConnection,
   type ClaraPermissionRequest,
   type ClaraProjectLocation,
@@ -161,6 +162,11 @@ export async function loadMessages(
   sessionID: string
 ): Promise<ClaraSessionMessagesResponse> {
   return client.message.list({ sessionID, limit: 50 })
+}
+
+/** Pending question forms for one open session. */
+export async function loadForms(client: ClaraClient, sessionID: string): Promise<ClaraForm[]> {
+  return client.session.form.list({ sessionID })
 }
 
 function dedupeLocations(spaces: readonly ClaraSpace[]): ClaraProjectLocation[] {
