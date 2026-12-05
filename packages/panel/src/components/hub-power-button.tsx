@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { Power } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
-import { GO_OFFLINE_UNAVAILABLE_REASON, usePanelCapabilities } from '../lib/capabilities-context.ts'
+import { usePanelCapabilities } from '../lib/capabilities-context.ts'
 import { postPanel } from '../lib/panel-api.ts'
 import { ConfirmDialog } from './confirm-dialog.tsx'
 
 /**
  * The hub keeps its process and panel alive while external connections are
  * stopped. This control is shared by the Overview header and the Hub card in
- * Settings, so both places offer the same confirmed action.
+ * Settings, so both places offer the same confirmed action. A host that cannot
+ * go offline renders no control at all.
  */
 export function HubPowerButton({
   stopped,
@@ -45,7 +46,7 @@ export function HubPowerButton({
     void apply(false)
   }
 
-  if (!allowGoOffline) return <PowerUnavailable stopped={stopped} />
+  if (!allowGoOffline) return null
 
   return (
     <>
@@ -81,27 +82,5 @@ export function HubPowerButton({
         onConfirm={() => void apply(true)}
       />
     </>
-  )
-}
-
-/** The read-only stand-in the bundled panel shows in both of its host cards. */
-function PowerUnavailable({ stopped }: { stopped: boolean }) {
-  const label = stopped ? 'Go online' : 'Go offline'
-
-  return (
-    <Button
-      type="button"
-      disabled
-      aria-label={`${label}: unavailable in the bundled panel`}
-      title={GO_OFFLINE_UNAVAILABLE_REASON}
-      className={
-        stopped
-          ? 'bg-emerald-600 text-white hover:bg-emerald-600'
-          : 'bg-red-600 text-white hover:bg-red-600'
-      }
-    >
-      <Power className="size-3.5" aria-hidden="true" />
-      {label}
-    </Button>
   )
 }

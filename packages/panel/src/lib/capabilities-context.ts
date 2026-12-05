@@ -1,11 +1,14 @@
 import { createContext, useContext } from 'react'
 
 /**
- * Control areas a panel host may disable. The hub-served panel allows every
- * control; a remote host can switch off the ones that would cut its own
- * connection.
+ * Host environment and control areas a panel host may disable. The hub-served
+ * panel allows every control and owns its own chrome; a remote host can switch
+ * off the controls that would cut its own connection and hide the panel title
+ * bar behind its own app header.
  */
 export type PanelCapabilities = {
+  /** True when Clara Web or Desktop frames the panel under its own app header. */
+  embedded: boolean
   /** Controls that take the hub or its external connections offline. */
   hubControl: boolean
   /** Harness pairing, probing, and adapter removal. */
@@ -26,8 +29,9 @@ export type PanelCapabilities = {
   allowRelayTargetEdit: boolean
 }
 
-/** Every control is available, matching the hub-served panel. */
+/** Every control is available and the panel owns its chrome. */
 export const DEFAULT_PANEL_CAPABILITIES: PanelCapabilities = {
+  embedded: false,
   hubControl: true,
   harnessControl: true,
   deviceControl: true,
@@ -40,10 +44,6 @@ export const DEFAULT_PANEL_CAPABILITIES: PanelCapabilities = {
 }
 
 export const PanelCapabilitiesContext = createContext<PanelCapabilities>(DEFAULT_PANEL_CAPABILITIES)
-
-/** Why the bundled panel cannot take its own connection offline. */
-export const GO_OFFLINE_UNAVAILABLE_REASON =
-  "Transport changes belong in the hub's server panel. This panel cannot take its own connection offline."
 
 /** Why the switch for the transport carrying this panel is unavailable. */
 export const LOCAL_TRANSPORT_LOCK_REASON =

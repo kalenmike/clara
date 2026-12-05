@@ -1,6 +1,9 @@
 import { useState } from 'react'
+import { LogOut } from 'lucide-react'
+import { Button } from '@clara/ui/components/button'
 import { Card, CardContent, CardHeader } from '@clara/ui/components/card'
 import type { PanelEvent, PanelSnapshot, PanelStorageEntry } from '@clara/shared-types'
+import { usePanelCapabilities } from '../../lib/capabilities-context.ts'
 import type { PanelTab } from '../../lib/tabs.ts'
 import { formatRelative } from '../../lib/format.ts'
 import { needsAttention, overviewHealth, storageHealth, type HealthTone } from '../../lib/health.ts'
@@ -39,12 +42,15 @@ export function OverviewView({
   now,
   onChanged,
   onSelect,
+  onLogout,
 }: {
   snapshot: PanelSnapshot
   now: number
   onChanged: () => void
   onSelect: (tab: PanelTab) => void
+  onLogout: () => void
 }) {
+  const { embedded } = usePanelCapabilities()
   const health = overviewHealth(snapshot)
   const attention = health.filter(needsAttention)
   const [powerError, setPowerError] = useState<string>()
@@ -61,11 +67,18 @@ export function OverviewView({
       title="Overview"
       description="Live state of the hub, its harness, and the connections paired clients use."
       actions={
-        <HubPowerButton
-          stopped={snapshot.agent.stopped}
-          onChanged={onChanged}
-          onError={setPowerError}
-        />
+        embedded ? (
+          <Button type="button" variant="outline" onClick={onLogout}>
+            <LogOut className="size-3.5" aria-hidden="true" />
+            Sign out
+          </Button>
+        ) : (
+          <HubPowerButton
+            stopped={snapshot.agent.stopped}
+            onChanged={onChanged}
+            onError={setPowerError}
+          />
+        )
       }
     >
       {powerError ? <Notice tone="danger">{redact(powerError)}</Notice> : null}
