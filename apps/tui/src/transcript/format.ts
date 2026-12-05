@@ -12,6 +12,7 @@ import type {
 } from '@clara/sdk'
 import type { TranscriptLine, Verbosity } from '../types.ts'
 import { renderMarkdown } from './markdown.ts'
+import { formatQuestionTool, isQuestionTool } from './questions.ts'
 import { truncate } from './wrap.ts'
 
 /** Fixed compact widths; the component still wraps to the terminal width. */
@@ -112,6 +113,11 @@ function formatAssistant(message: ClaraSessionMessageAssistant, level: number): 
       if (level >= 1 && part.text.trim() !== '') {
         lines.push({ text: `thinking  ${compact(part.text, REASONING_WIDTH)}`, tone: 'dim' })
       }
+      continue
+    }
+
+    if (isQuestionTool(part)) {
+      lines.push(...formatQuestionTool(part))
       continue
     }
 

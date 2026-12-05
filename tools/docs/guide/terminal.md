@@ -78,6 +78,15 @@ Type `@` to insert a file, agent, skill, or reference into your message. Keep
 typing to narrow the list, then press Enter. Mentions are ordinary prompt text;
 `@` in the middle of a word is left alone.
 
+## Answer a question
+
+When an agent asks a question, the question and its options stay in the
+transcript and a question panel appears above the composer. The panel shows one
+question at a time. Use `Up`/`Down` to choose an option, `Enter` to record it and
+move on, and `Space` to toggle multi-select or a yes/no answer. `Left`/`Right`
+move between questions, and `Esc` skips the form. The last `Enter` sends the
+answers back to the agent.
+
 ## Threads and Spaces
 
 `/threads` groups work the same way as the web app:
@@ -111,5 +120,5 @@ the oldest slot that is not active. The active Space cannot be removed.
 - **No colors** — the terminal app respects `NO_COLOR` and still works without
   color.
 
-Structured question forms, message editing, forks, attachments, and the Git and
-terminal side panels are available in the web client but not in the terminal app.
+Message editing, forks, attachments, and the Git and terminal side panels are
+available in the web client but not in the terminal app.

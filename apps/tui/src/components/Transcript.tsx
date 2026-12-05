@@ -87,6 +87,8 @@ function toneColor(tone: TranscriptTone): string {
       return COLORS.error
     case 'success':
       return COLORS.success
+    case 'question':
+      return COLORS.question
     case 'dim':
     case 'system':
       return COLORS.muted

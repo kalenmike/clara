@@ -2,6 +2,9 @@ import type {
   ChatSnapshot,
   ClaraAgent,
   ClaraCommand,
+  ClaraForm,
+  ClaraFormField,
+  ClaraFormValue,
   ClaraHarnessConnection,
   ClaraModel,
   ClaraModelRef,
@@ -39,8 +42,23 @@ export type Notice = {
   text: string
 }
 
+export type FormAnswerValue = ClaraFormValue
+
+/** One pending question form, stepped through one field at a time. */
+export type QuestionPrompt = {
+  form: ClaraForm
+  fields: readonly ClaraFormField[]
+  index: number
+  /** Highlighted option for a choice or boolean field. */
+  option: number
+  answers: Record<string, FormAnswerValue>
+  /** The answer line for free-text and number fields. */
+  text: string
+}
+
 /** One rendered transcript line. Styling stays out of the message formatter. */
-export type TranscriptTone = 'user' | 'assistant' | 'dim' | 'error' | 'system' | 'success'
+export type TranscriptTone =
+  'user' | 'assistant' | 'dim' | 'error' | 'system' | 'success' | 'question'
 
 export type TranscriptLine = {
   text: string
@@ -184,10 +202,12 @@ export type TuiSnapshot = {
   threads: ThreadRow[]
   catalog: Catalog
   pendingPermissions: ClaraPermissionRequest[]
+  forms: ClaraForm[]
   notices: Notice[]
   picker: PickerState | null
   helpOpen: boolean
   permission?: ClaraPermissionRequest
+  question?: QuestionPrompt
   busy: boolean
   verbosity: Verbosity
   width: number
@@ -207,6 +227,13 @@ export type TuiActions = {
   send: (text: string) => Promise<void>
   interrupt: () => Promise<void>
   replyPermission: (requestID: string, decision: 'once' | 'always' | 'reject') => Promise<void>
+  moveQuestionOption: (direction: 1 | -1) => void
+  toggleQuestionOption: () => void
+  moveQuestionField: (direction: 1 | -1) => void
+  confirmQuestion: () => Promise<void>
+  typeQuestionAnswer: (text: string) => void
+  backspaceQuestionAnswer: () => void
+  skipQuestion: () => Promise<void>
   switchModel: (model: ClaraModelRef) => Promise<void>
   switchAgent: (agent: string) => Promise<void>
   searchFiles: (query: string) => void
