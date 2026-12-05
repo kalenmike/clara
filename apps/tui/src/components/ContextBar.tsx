@@ -1,4 +1,4 @@
-import { Box, Text } from 'ink'
+import { Text } from 'ink'
 import stringWidth from 'string-width'
 import type { ClaraProject, ClaraProjectLocation, ClaraSpace } from '@clara/sdk'
 import { THREAD_STATUS_LABELS, threadStatusColor } from '../state/thread-status.ts'
@@ -14,9 +14,9 @@ export type ContextBarProps = {
 }
 
 /**
- * The breadcrumb under the Space slots: the Space, Project, and open thread.
- * The thread's state sits at the right edge of the same row. Harness, model,
- * agent, and provider live in the details line under the composer.
+ * The breadcrumb under the Space slots: the Space, Project, and open thread,
+ * with the thread's state after its name. Harness, model, agent, and provider
+ * live in the details line under the composer.
  */
 export function ContextBar({
   space,
@@ -33,12 +33,12 @@ export function ContextBar({
   const lineWidth = Math.max(0, width - statusWidth - (statusLabel ? 1 : 0))
 
   return (
-    <Box width={width} justifyContent="space-between">
+    <Text wrap="truncate-end">
       <Text dimColor>{truncateToWidth(line, lineWidth)}</Text>
       {threadStatus ? (
-        <Text color={threadStatusColor(threadStatus)}>● {THREAD_STATUS_LABELS[threadStatus]}</Text>
+        <Text color={threadStatusColor(threadStatus)}> ● {THREAD_STATUS_LABELS[threadStatus]}</Text>
       ) : null}
-    </Box>
+    </Text>
   )
 }
 

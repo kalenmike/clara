@@ -17,27 +17,24 @@ describe('Header', () => {
         notice={{ tone: 'error', text: 'Connection failed' }}
       />
     )
-    const frame = lastFrame() ?? ''
+    const lines = (lastFrame() ?? '').split('\n')
+    const top = lines.findIndex((line) => line.includes('Clara'))
+    const notice = lines.findIndex((line) => line.includes('Connection failed'))
 
-    expect(frame).toContain('Clara')
-    expect(frame).toContain('1.2.3')
-    expect(frame).toContain('local')
-    expect(frame).toContain('live')
-    expect(frame).toContain('Connection failed')
-    expect(frame).toMatch(/[▀▄█]/)
+    expect(lines.join('\n')).toContain('1.2.3')
+    expect(lines.join('\n')).toContain('local')
+    expect(lines.join('\n')).toContain('live')
+    expect(lines.join('\n')).toMatch(/[▀▄█]/)
+    expect(notice).toBeGreaterThan(top)
   })
 
-  it('keeps the live signal on the second row and the transport on the first', () => {
+  it('keeps the live signal beside the transport on the first row', () => {
     const { lastFrame } = render(
       <Header version="1.2.3" width={80} connection={{ ...live, relay: true }} />
     )
-    const lines = (lastFrame() ?? '').split('\n')
-    const top = lines.find((line) => line.includes('Clara')) ?? ''
-    const signal = lines.find((line) => line.includes('● live')) ?? ''
+    const top = (lastFrame() ?? '').split('\n').find((line) => line.includes('Clara')) ?? ''
 
-    expect(top).toContain('relay')
-    expect(top).not.toContain('● live')
-    expect(signal).toContain('● live')
+    expect(top).toContain('● live · relay')
   })
 
   it('keeps a non-live stream state beside the transport', () => {
@@ -54,13 +51,21 @@ describe('Header', () => {
   })
 
   it('drops the mark on a narrow terminal and uses two rows', () => {
-    const { lastFrame } = render(<Header version="1.2.3" width={30} connection={live} />)
+    const { lastFrame } = render(
+      <Header
+        version="1.2.3"
+        width={30}
+        connection={live}
+        notice={{ tone: 'info', text: 'Paired' }}
+      />
+    )
     const frame = lastFrame() ?? ''
 
     expect(frame).toContain('Clara')
     expect(frame).toContain('1.2.3')
     expect(frame).toContain('live')
     expect(frame).toContain('local')
+    expect(frame).toContain('Paired')
     expect(frame).not.toMatch(/[▀▄█]/)
     expect(frame.trimEnd().split('\n')).toHaveLength(2)
   })

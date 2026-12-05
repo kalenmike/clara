@@ -18,9 +18,9 @@ hub and a paired adapter.
 
 1. Run `pnpm tui`, or pass `--pair` with a code from `clara pair hub`. A device
    is stored in the SDK state directory and reused on later runs.
-2. The header shows the Clara mark, version, and connection transport (`local`
-   or `relay`) with any non-live stream state, then the live signal and latest
-   notice. The breadcrumb row shows the open thread's state at its right.
+2. The header shows the Clara mark, version, and connection state (`● live ·
+local` or `relay`) with the latest notice below. The breadcrumb row shows the
+   open thread's state after its name.
 3. Press `Alt+1` through `Alt+5` to switch Spaces, or use `Ctrl+Left` and
    `Ctrl+Right` to cycle the filled slots. `Ctrl+1` through `Ctrl+5` also work
    on terminals that report those combinations. Slot colors follow the web
@@ -81,10 +81,10 @@ hub and a paired adapter.
 9. **Preferences are device-local.** Five Space IDs, active Space, last Project,
    location, thread, agent, and model per harness, and prompt history live in the
    TUI state file. No credential, pairing code, or device key is written there.
-10. **Thread state matches the web client.** The breadcrumb row's right edge
-    resolves `Needs Input`, `Error`, `Ready for Review`, `Thread Complete`,
-    `Running`, or `Idle` with the shared attention labels and web priority
-    (question, running, attention, idle). The bottom hint is only `Alt+H help`.
+10. **Thread state matches the web client.** The breadcrumb appends
+    `Needs Input`, `Error`, `Ready for Review`, `Thread Complete`, `Running`, or
+    `Idle` after the thread name with the shared attention labels and web
+    priority. The bottom hint is only `Alt+H help`.
 
 ## Edge cases
 
