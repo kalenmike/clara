@@ -19,21 +19,27 @@ every harness through the hub and a paired adapter.
 1. Run `pnpm tui`, or pass `--pair` with a code from `clara pair hub`. A device
    is stored in the SDK state directory and reused on later runs.
 2. The header shows the pixel aperture mark, the Clara version, the connection
-   state, and five numbered Space slots. The active slot is inverse.
+   state, five numbered Space slots, and the open thread's state or latest
+   notice at the top right (or how far the transcript is scrolled), using the
+   same wording and colors as the web client. The active slot is inverse.
 3. Press `Alt+1` through `Alt+5` to switch Spaces, or use `Ctrl+Left` and
    `Ctrl+Right` to cycle the filled slots. `Ctrl+1` through `Ctrl+5` also work
    on terminals that report those combinations. Slot colors follow the same
    attention states as the web sidebar.
 4. Type a message and press Enter. User messages paint a full-width background;
-   assistant text stays plain and reasoning or tool rows stay dim.
+   assistant text stays plain and reasoning or tool rows stay dim. The line
+   under the Space slots is a Space › Project › session breadcrumb, and the line
+   under the composer names the harness, model, agent, and provider the next
+   prompt will use.
 5. Open `/threads` to choose Inbox, Drafts, Outbox, or Snoozed work, or a new
    thread. `/projects` and `/harness` choose where new work starts.
 6. `/models` and `/agents` choose the catalog for the active thread or the next
    one. `/spaces` manages which five Spaces occupy the header slots.
-7. Type `/` for commands and `@` for files, agents, skills, and references. Use
-   `Ctrl+O` to change how much reasoning and activity the transcript shows, and
-   `Alt+H` for the shortcut and command overlay. `/spaces` remains the fallback
-   when a terminal does not send Alt combinations.
+7. Type `/` for commands and `@` for files, agents, skills, and references; the
+   composer placeholder names both. Use `Ctrl+O` to change how much reasoning
+   and activity the transcript shows, and `Alt+H` for the shortcut and command
+   overlay. `/spaces` remains the fallback when a terminal does not send Alt
+   combinations.
 
 ## Core business rules
 
@@ -77,6 +83,11 @@ every harness through the hub and a paired adapter.
 8. **Preferences are device-local.** Five Space IDs, active Space, last Project,
    location, thread, agent, and model per harness, and prompt history live in the
    TUI state file. No credential, pairing code, or device key is written there.
+9. **Thread state matches the web client.** The header resolves one state from
+   the active thread with the shared attention labels: `Needs Input`, `Error`,
+   `Ready for Review`, `Brief Complete`, `Running`, or `Idle`. A waiting question
+   wins over a running turn, then any finished attention state, then idle. The
+   bottom hint is only `Alt+H help`.
 
 ## Edge cases
 
@@ -89,9 +100,9 @@ every harness through the hub and a paired adapter.
   it as offline and cannot be selected for a new thread.
 - **Permission pending** — the approval request takes focus; `1` allows once,
   `2` always allows, and `3` rejects. The request remains queued until answered.
-- **Stream drop** — the status line shows reconnecting; a recovered stream
-  rehydrates the open transcript and refreshes badges because no event replay is
-  guaranteed.
+- **Stream drop** — the header shows reconnecting; a recovered stream clears
+  the latest notice, rehydrates the open transcript, and refreshes badges because
+  no event replay is guaranteed.
 - **Terminal resize** — wrapped lines and the transcript viewport are recomputed
   from the current width and height, and a scrolled offset is clamped back into
   range.
@@ -125,6 +136,9 @@ every harness through the hub and a paired adapter.
   `session.view`, and `permission.reply`.
 - Catalogs: `model.list`, `provider.list`, `agent.list`, `command.list`,
   `skill.list`, `reference.list`, and `file.find`.
+- Status: `resolveSessionStatus` mirrors the web priority and reuses
+  `ATTENTION_LABELS` from the client SDK for `Needs Input`, `Error`, `Ready for
+Review`, and `Brief Complete`.
 - Config: `CLARA_TUI_CONFIG`, else `$XDG_STATE_HOME/clara/tui.json`, else
   `~/.local/state/clara/tui.json`; Windows uses `%LOCALAPPDATA%`.
 - Terminal input: Ink's Kitty keyboard protocol runs in auto mode; SGR mouse
