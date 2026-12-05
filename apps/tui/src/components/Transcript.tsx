@@ -1,8 +1,28 @@
 import { Box, Text } from 'ink'
 import { COLORS } from '../theme.ts'
-import type { TranscriptLine } from '../types.ts'
+import { windowRange } from '../transcript/viewport.ts'
+import { wrapLine } from '../transcript/wrap.ts'
+import type { TranscriptLine, TranscriptTone } from '../types.ts'
 
-export function Transcript({ lines }: { lines: readonly TranscriptLine[] }) {
+export type TranscriptProps = {
+  lines: readonly TranscriptLine[]
+  width?: number
+  maxLines?: number
+  /** 0 shows the newest tail; positive values scroll up through older lines. */
+  scrollOffset?: number
+}
+
+/**
+ * Render the transcript viewport. The formatter already picked tones; this
+ * component wraps to the terminal width, windows the result, and paints it.
+ * Scrolling is owned by the App so keyboard handling stays in one place.
+ */
+export function Transcript({
+  lines,
+  width = process.stdout.columns ?? 80,
+  maxLines = process.stdout.rows ?? 24,
+  scrollOffset = 0,
+}: TranscriptProps) {
   if (lines.length === 0) {
     return (
       <Box>
@@ -11,29 +31,66 @@ export function Transcript({ lines }: { lines: readonly TranscriptLine[] }) {
     )
   }
 
+  const columns = Math.max(1, Math.trunc(width))
+  const wrapped: TranscriptLine[] = []
+  for (const line of lines) {
+    for (const segment of wrapLine(line.text, columns)) {
+      wrapped.push({ ...line, text: segment })
+    }
+  }
+
+  const range = windowRange(wrapped.length, maxLines, scrollOffset)
+  const visible = wrapped.slice(range.start, range.end)
+
   return (
     <Box flexDirection="column">
-      {lines.map((line, index) => (
-        <Text
-          key={`${index}-${line.text.slice(0, 12)}`}
-          color={
-            line.tone === 'error'
-              ? COLORS.error
-              : line.tone === 'success'
-                ? COLORS.success
-                : line.tone === 'user'
-                  ? COLORS.userText
-                  : line.tone === 'assistant'
-                    ? COLORS.assistant
-                    : COLORS.muted
-          }
-          backgroundColor={line.tone === 'user' ? COLORS.userBackground : undefined}
-          bold={line.bold}
-          dimColor={line.tone === 'dim' || line.tone === 'system'}
-        >
-          {line.text}
-        </Text>
+      {visible.map((line, index) => (
+        <TranscriptRow
+          key={`${range.start + index}-${line.text.slice(0, 16)}`}
+          line={line}
+          width={columns}
+        />
       ))}
     </Box>
   )
+}
+
+function TranscriptRow({ line, width }: { line: TranscriptLine; width: number }) {
+  const text = line.text === '' ? ' ' : line.text
+
+  if (line.block) {
+    return (
+      <Box width={width} backgroundColor={COLORS.userBackground}>
+        <Text color={COLORS.userText} bold={line.bold}>
+          {text}
+        </Text>
+      </Box>
+    )
+  }
+
+  return (
+    <Text
+      color={toneColor(line.tone)}
+      bold={line.bold}
+      dimColor={line.tone === 'dim' || line.tone === 'system'}
+    >
+      {text}
+    </Text>
+  )
+}
+
+function toneColor(tone: TranscriptTone): string {
+  switch (tone) {
+    case 'user':
+      return COLORS.userText
+    case 'assistant':
+      return COLORS.assistant
+    case 'error':
+      return COLORS.error
+    case 'success':
+      return COLORS.success
+    case 'dim':
+    case 'system':
+      return COLORS.muted
+  }
 }
