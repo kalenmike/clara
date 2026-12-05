@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { createServer, type Server } from 'node:http'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { WebSocketServer, type WebSocket } from 'ws'
 import {
   bytesToBase64Url,
@@ -530,6 +530,54 @@ describe('relay volume limits', () => {
       expect(seen[0]).toBe('initial-grant')
       expect(seen[1]).toBe('refreshed-grant')
     } finally {
+      await relay.close()
+    }
+  }, 15_000)
+})
+
+describe('relay shutdown while sending', () => {
+  it('rejects an in-flight request without an unhandled rejection', async () => {
+    const relay = await startRelay()
+    const rejections: unknown[] = []
+    const onRejection = (cause: unknown) => rejections.push(cause)
+    let restoreEncrypt: (() => void) | null = null
+
+    try {
+      await relay.transport.connect()
+      // Let the handshake's ready.ack leave the send chain so the delay below
+      // only holds the request under test.
+      await new Promise((resolve) => setTimeout(resolve, 50))
+
+      // Hold the frame inside seal(), after the request has registered its
+      // pending response but before doFetch has returned it to the caller.
+      let sealStarted: () => void = () => {}
+      const sealing = new Promise<void>((resolve) => {
+        sealStarted = resolve
+      })
+      const subtle = globalThis.crypto.subtle
+      const encrypt = subtle.encrypt.bind(subtle)
+      const spy = vi.spyOn(subtle, 'encrypt').mockImplementation(async (...args) => {
+        sealStarted()
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        return encrypt(...args)
+      })
+      restoreEncrypt = () => spy.mockRestore()
+
+      process.on('unhandledRejection', onRejection)
+      const request = relay.transport
+        .fetch('http://clara.relay/api/info', { signal: AbortSignal.timeout(3_000) })
+        .catch((cause: unknown) => cause)
+
+      await sealing
+      relay.transport.close()
+
+      await expect(request).resolves.toMatchObject({ message: 'Relay transport closed' })
+      // Give Node a turn to report any rejection the transport left unobserved.
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(rejections).toEqual([])
+    } finally {
+      restoreEncrypt?.()
+      process.off('unhandledRejection', onRejection)
       await relay.close()
     }
   }, 15_000)

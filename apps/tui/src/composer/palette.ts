@@ -48,8 +48,38 @@ export function buildPalette(input: PaletteInput): PaletteItem[] {
   if (!token) return []
 
   const query = token.query.trim().toLowerCase()
-  const candidates = token.kind === 'command' ? commandItems(input) : mentionItems(input)
-  return candidates.filter((item) => matches(item, query)).slice(0, MAX_ITEMS)
+  const candidates =
+    token.kind === 'command'
+      ? commandMatches(commandItems(input), query)
+      : mentionItems(input).filter((item) => matches(item, query))
+  return candidates.slice(0, MAX_ITEMS)
+}
+
+/**
+ * Commands match by name first, then by description. Keep only the best tier
+ * so `/t` resolves to `/threads` instead of an earlier command whose
+ * description happens to contain "t".
+ */
+function commandMatches(items: PaletteItem[], query: string): PaletteItem[] {
+  if (query.length === 0) return items
+
+  let best = Number.POSITIVE_INFINITY
+  const ranked = items.map((item) => {
+    const rank = commandRank(item, query)
+    if (rank < best) best = rank
+    return { item, rank }
+  })
+  if (best === Number.POSITIVE_INFINITY) return []
+  return ranked.filter(({ rank }) => rank === best).map(({ item }) => item)
+}
+
+function commandRank(item: PaletteItem, query: string): number {
+  const name = (item.label.startsWith('/') ? item.label.slice(1) : item.label).toLowerCase()
+  if (name === query) return 0
+  if (name.startsWith(query)) return 1
+  if (name.includes(query)) return 2
+  if (item.description?.toLowerCase().includes(query)) return 3
+  return Number.POSITIVE_INFINITY
 }
 
 function commandItems(input: PaletteInput): PaletteItem[] {

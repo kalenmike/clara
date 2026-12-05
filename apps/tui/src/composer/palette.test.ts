@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { LOCAL_COMMANDS } from '../commands/local.ts'
 import type { LocalCommandSpec } from '../commands/local.ts'
 import { buildPalette } from './palette.ts'
 import type { Token } from './token.ts'
@@ -35,17 +36,20 @@ describe('buildPalette commands', () => {
     expect(items.map((item) => item.value)).toEqual(['/spaces ', '/help ', '/build '])
   })
 
-  it('filters commands by label and description, case-insensitively', () => {
+  it('matches command names before descriptions, case-insensitively', () => {
     const input = {
       token: command('HELP'),
       localCommands: locals,
       harnessCommands: [{ name: 'build', description: 'Show the help output' }],
       harnessKind: 'opencode',
     }
-    expect(buildPalette(input).map((item) => item.label)).toEqual(['/help', '/build'])
-    expect(buildPalette({ ...input, token: command('switch') }).map((item) => item.label)).toEqual([
-      '/spaces',
-    ])
+    expect(buildPalette(input).map((item) => item.label)).toEqual(['/help'])
+  })
+
+  it('falls back to descriptions when no command name matches', () => {
+    expect(
+      buildPalette({ token: command('switch'), localCommands: locals }).map((item) => item.label)
+    ).toEqual(['/spaces'])
   })
 
   it('never offers a harness command that collides with a reserved name', () => {
@@ -73,6 +77,47 @@ describe('buildPalette commands', () => {
       group: 'Clara commands',
       badge: 'clara',
     })
+  })
+})
+
+describe('buildPalette command ranking', () => {
+  function labels(query: string): string[] {
+    return buildPalette({ token: command(query), localCommands: LOCAL_COMMANDS }).map(
+      (item) => item.label
+    )
+  }
+
+  it('narrows the real commands to the typed prefix', () => {
+    expect(labels('t')).toEqual(['/threads'])
+    expect(labels('th')).toEqual(['/threads'])
+    expect(labels('thr')).toEqual(['/threads'])
+  })
+
+  it('falls back to name substrings when no prefix matches', () => {
+    expect(labels('rupt')).toEqual(['/interrupt'])
+  })
+
+  it('keeps harness commands that share the typed prefix', () => {
+    const items = buildPalette({
+      token: command('th'),
+      localCommands: LOCAL_COMMANDS,
+      harnessCommands: [{ name: 'think', description: 'Think it through' }],
+      harnessKind: 'opencode',
+    })
+    expect(items.map((item) => item.label)).toEqual(['/threads', '/think'])
+  })
+
+  it('ranks an exact name above prefix and substring matches', () => {
+    const items = buildPalette({
+      token: command('new'),
+      localCommands: LOCAL_COMMANDS,
+      harnessCommands: [
+        { name: 'newer', description: 'Newer' },
+        { name: 'renew', description: 'Renew' },
+      ],
+      harnessKind: 'opencode',
+    })
+    expect(items.map((item) => item.label)).toEqual(['/new'])
   })
 })
 
