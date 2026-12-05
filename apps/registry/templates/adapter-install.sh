@@ -12,6 +12,13 @@ KIND='__KIND__'
 VERSION='__VERSION__'
 DEFAULT_ARGS='__DEFAULT_ARGS__'
 
+case "$KIND" in
+  opencode) LABEL='OpenCode' ;;
+  claude) LABEL='Claude Code' ;;
+  pi) LABEL='Pi' ;;
+  *) LABEL="$KIND" ;;
+esac
+
 say() { printf '%s\n' "$*"; }
 fail() {
   printf '%s\n' "$*" >&2
@@ -26,7 +33,11 @@ download() {
     case "$1" in
       http://127.0.0.1:* | http://localhost:* | http://\[::1\]:*) proto='=https,http' ;;
     esac
-    curl -fsSL --proto "$proto" --tlsv1.2 --connect-timeout 10 --max-time 300 "$1" -o "$2"
+    if [ -t 1 ]; then
+      curl -fL# --proto "$proto" --tlsv1.2 --connect-timeout 10 --max-time 300 "$1" -o "$2"
+    else
+      curl -fsSL --proto "$proto" --tlsv1.2 --connect-timeout 10 --max-time 300 "$1" -o "$2"
+    fi
   elif command -v wget >/dev/null 2>&1; then
     wget -qO "$2" "$1"
   else
@@ -72,7 +83,7 @@ case "$os" in
     ;;
 esac
 
-say "Clara $KIND $VERSION for $platform"
+say "Downloading Clara $LABEL adapter $VERSION ($platform)"
 
 case "$platform" in
 __ARTIFACT_CASES__
@@ -83,7 +94,6 @@ root="${CLARA_ADAPTER_DATA_DIR:-${CLARA_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/
 tmp=$(mktemp 2>/dev/null || echo "${TMPDIR:-/tmp}/clara-adapter-$$.tar.gz")
 trap 'rm -f "$tmp"' EXIT HUP INT TERM
 
-say "Downloading the $KIND adapter"
 download "$url" "$tmp"
 actual=$(sha256 "$tmp")
 [ "$actual" = "$sha" ] || fail "The adapter checksum did not match."
@@ -91,7 +101,8 @@ actual=$(sha256 "$tmp")
 mkdir -p "$root"
 tar -xzf "$tmp" -C "$root" || fail "Could not extract the adapter."
 chmod +x "$root/clara-adapter-$KIND"
-say "Installed to $root"
+say "  ✓ Downloaded and verified"
+say "  ✓ Installed to $root"
 
 : "${CLARA_ADAPTER_REGISTRY_URL:=__REGISTRY__}"
 export CLARA_ADAPTER_REGISTRY_URL
