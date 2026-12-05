@@ -14,7 +14,7 @@ const usageSchema = z
 
 const originSchema = z
   .object({
-    session_id: z.string().nullable().optional(),
+    thread_id: z.string().nullable().optional().describe('Clara thread that started the run'),
     harness: z.string().nullable().optional(),
     agent: z.string().nullable().optional(),
     workspace: z
@@ -75,7 +75,7 @@ clara_inbox instead.
 
 The OpenCode adapter is conductor mode. When it is installed, the Clara agent
 starts runs, background workers execute them, and the adapter delivers
-escalations and results back into the origin session. MCP callers do not see
+escalations and results back into the origin thread. MCP callers do not see
 that dispatch receipt.
 
 Never invent the next step; always use the response. The service owns state, leases, retries, budgets, and alerts.`
@@ -332,7 +332,11 @@ export function createClaraServer(backend: ClaraBackend, version = '0.1.0'): Mcp
         platform: z.string().nullable().optional(),
         version: z.string().nullable().optional(),
         workspace: z.string().min(1),
-        session_id: z.string().nullable().optional(),
+        thread_id: z
+          .string()
+          .nullable()
+          .optional()
+          .describe('Clara thread associated with this adapter registration'),
         capabilities: z.array(z.string()).min(1),
         id: z.string().optional(),
       },

@@ -1,0 +1,1363 @@
+import { describeRoute, resolver, validator } from 'hono-openapi'
+import type { Hono } from 'hono'
+import { z } from 'zod'
+import {
+  claraFormSchema,
+  claraPermissionRequestListOutputSchema,
+  claraThreadActiveOutputSchema,
+  claraThreadInboxCompactionSchema,
+  claraThreadInboxInfoSchema,
+  claraThreadInboxSyntheticSchema,
+  claraThreadInboxUserSchema,
+  claraThreadInterruptResponseSchema,
+  claraThreadMessageSchema,
+  claraThreadMessagesResponseSchema,
+  claraThreadRetractResultSchema,
+  claraThreadSchema,
+  claraThreadSignalsResponseSchema,
+  type ClaraThread,
+  type ClaraThreadsHarnessStatus,
+  type ClaraThreadsResponse,
+  claraThreadsResponseSchema,
+} from '@clara/api-contract'
+import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
+import { ThreadSignalsService, type ThreadSignalRequest } from '../../activity/thread-signals.ts'
+import {
+  forwardDtoTo,
+  parseClaraForms,
+  parseClaraPermissionRequests,
+  parseClaraThread,
+  parseClaraThreadActive,
+  parseClaraThreadInbox,
+  parseClaraThreadInboxCompaction,
+  parseClaraThreadInboxSynthetic,
+  parseClaraThreadInboxUser,
+  parseClaraThreadInterrupt,
+  parseClaraThreadMessages,
+  parseClaraThreadMessagesResponse,
+  parseClaraThreadRetract,
+  parseClaraThreads,
+} from '../dto.ts'
+import { forwardResultTo, locationQuery, query } from '../harness.ts'
+import {
+  requireHarness,
+  requireHarnessContext,
+  resolveHarnessForDirectory,
+  resolveHarnessForThread,
+  resolveHarnessProjectGroups,
+  type HarnessProjectGroup,
+  type SpaceProjectScope,
+} from '../harness-scope.ts'
+import { unmappedProjectError } from '../project-links.ts'
+import {
+  cursorForRecord,
+  decodeMergedThreadCursor,
+  mergeThreadPages,
+  type ThreadPage,
+} from '../thread-pages.ts'
+import { emptyResponse, jsonResponse, responses, statusResponses } from '../schemas.ts'
+import { optionalBooleanQuery, optionalPositiveIntQuery } from '../query.ts'
+
+const threadParam = z.object({ threadID: z.string().min(1) })
+const threadFormParam = z.object({
+  threadID: z.string().min(1),
+  formID: z.string().min(1),
+})
+const threadInboxParam = z.object({
+  threadID: z.string().min(1),
+  inboxID: z.string().min(1),
+})
+const threadPermissionParam = z.object({
+  threadID: z.string().min(1),
+  requestID: z.string().min(1),
+})
+
+const createBody = z
+  .object({
+    id: z.string().optional(),
+    harnessID: z.string().min(1).optional(),
+    parentID: z.string().optional(),
+    title: z.string().optional(),
+    agent: z.string().optional(),
+    model: z.unknown().optional(),
+    location: z.object({ directory: z.string().optional() }).optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+    permissions: z.unknown().optional(),
+  })
+  .passthrough()
+
+const updateBody = z
+  .object({
+    title: z.string().optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+    permissions: z.unknown().optional(),
+    archived: z.boolean().optional(),
+    unread: z.boolean().optional(),
+  })
+  .passthrough()
+
+const promptBody = z
+  .object({
+    id: z.string().optional(),
+    text: z.string(),
+    files: z.array(z.unknown()).optional(),
+    agents: z.array(z.unknown()).optional(),
+    skills: z.array(z.unknown()).optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+    delivery: z.enum(['steer', 'queue']).optional(),
+    resume: z.boolean().optional(),
+  })
+  .passthrough()
+
+const syntheticBody = z
+  .object({
+    id: z.string().optional(),
+    text: z.string(),
+    description: z.string().optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+    delivery: z.enum(['steer', 'queue']).optional(),
+    resume: z.boolean().optional(),
+  })
+  .passthrough()
+
+const commandBody = z
+  .object({
+    name: z.string().min(1),
+    text: z.string(),
+    files: z.array(z.unknown()).optional(),
+    agents: z.array(z.unknown()).optional(),
+    skills: z.array(z.unknown()).optional(),
+    delivery: z.enum(['steer', 'queue']).optional(),
+  })
+  .passthrough()
+
+const forkBody = z.object({ before: z.string().optional() }).passthrough()
+
+const moveBody = z
+  .object({
+    directory: z.string().min(1),
+    delivery: z.enum(['steer', 'queue']).optional(),
+  })
+  .passthrough()
+
+const viewBody = z.object({ idle: z.number().optional() }).passthrough()
+
+const interruptBody = z.object({ resume: z.boolean().optional() }).passthrough()
+
+const retractBody = z
+  .object({
+    messageID: z.string().min(1),
+    files: z.boolean().optional(),
+  })
+  .passthrough()
+
+const compactBody = z
+  .object({
+    id: z.string().optional(),
+    delivery: z.enum(['steer', 'queue']).optional(),
+  })
+  .passthrough()
+
+const agentBody = z.object({ agent: z.string().min(1) }).passthrough()
+
+const modelBody = z
+  .object({
+    model: z
+      .object({
+        id: z.string(),
+        providerID: z.string(),
+        variant: z.string().optional(),
+      })
+      .passthrough(),
+  })
+  .passthrough()
+
+const formReplyBody = z.object({
+  answer: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string())])),
+})
+
+const formCancelBody = z.object({ message: z.string().optional() }).passthrough()
+
+const permissionReplyBody = z.object({
+  decision: z.enum(['once', 'always', 'reject']),
+  message: z.string().optional(),
+})
+
+export function registerThreadRoutes(
+  app: Hono<{ Variables: ApiVariables }>,
+  deps: ApiDependencies,
+  signals: ThreadSignalsService
+): void {
+  app.get(
+    '/v1/threads',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'listThreads',
+      summary: 'List threads',
+      responses: responses(jsonResponse(resolver(claraThreadsResponseSchema), 'Threads')),
+    }),
+    validator(
+      'query',
+      z.object({
+        limit: optionalPositiveIntQuery,
+        order: z.enum(['asc', 'desc']).optional(),
+        search: z.string().optional(),
+        parentID: z.string().optional(),
+        archived: optionalBooleanQuery,
+        directory: z.string().optional(),
+        harnessID: z.string().min(1).optional(),
+        space: z.string().min(1).optional(),
+        project: z.string().min(1).optional(),
+        subpath: z.string().optional(),
+        cursor: z.string().optional(),
+      })
+    ),
+    async (c) => {
+      const params = c.req.valid('query')
+      // `harnessID` is a hub routing hint and must never reach the harness.
+      const { harnessID, space, project, ...filters } = params
+      let result: ClaraThreadsResponse
+      if (space || project) {
+        result = await listScopedThreads(
+          deps,
+          filters,
+          {
+            ...(space ? { spaceID: space } : {}),
+            ...(project ? { projectID: project } : {}),
+          },
+          c.req.raw.signal,
+          harnessID
+        )
+      } else {
+        const targetHarnessID = harnessID
+          ? requireHarness(deps, harnessID)
+          : params.directory
+            ? resolveHarnessForDirectory(deps, params.directory)
+            : params.parentID
+              ? resolveHarnessForThread(deps, params.parentID)
+              : requireHarnessContext(deps, undefined)
+        result = overlayThreadListFor(
+          deps,
+          targetHarnessID,
+          await forwardScopedDto(
+            deps,
+            targetHarnessID,
+            { method: 'GET', path: '/threads', search: query(filters) },
+            c.req.raw.signal,
+            parseClaraThreads
+          )
+        )
+      }
+      const data =
+        params.archived === undefined
+          ? result.data
+          : result.data.filter((thread) => Boolean(thread.time.archived) === params.archived)
+      return c.json({ ...result, data })
+    }
+  )
+
+  app.post(
+    '/v1/threads',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'createThread',
+      summary: 'Create a thread',
+      responses: responses(jsonResponse(resolver(claraThreadSchema), 'Created thread')),
+    }),
+    validator('json', createBody),
+    async (c) => {
+      const body = c.req.valid('json')
+      const { harnessID: requestedHarnessID, ...forward } = body
+      const harnessID = requestedHarnessID
+        ? requireHarness(deps, requestedHarnessID)
+        : body.location?.directory
+          ? resolveHarnessForDirectory(deps, body.location.directory)
+          : body.parentID
+            ? resolveHarnessForThread(deps, body.parentID)
+            : requireHarnessContext(deps, undefined)
+      const thread = await forwardScopedDto(
+        deps,
+        harnessID,
+        {
+          method: 'POST',
+          path: '/threads',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(forward),
+        },
+        c.req.raw.signal,
+        parseClaraThread,
+        true
+      )
+      return c.json(overlayThread(deps, harnessID, thread))
+    }
+  )
+
+  app.get(
+    '/v1/threads/active',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'listActiveThreads',
+      summary: 'List active thread state',
+      responses: responses(jsonResponse(resolver(claraThreadActiveOutputSchema), 'Active threads')),
+    }),
+    validator('query', z.object({ harnessID: z.string().min(1).optional() })),
+    async (c) => {
+      const requested = c.req.valid('query').harnessID
+      if (requested) {
+        const result = await forwardDtoTo(
+          deps,
+          requireHarness(deps, requested),
+          { method: 'GET', path: '/threads/active' },
+          c.req.raw.signal,
+          parseClaraThreadActive,
+          true
+        )
+        return c.json(result)
+      }
+
+      const connections = deps.harness.list().filter((connection) => connection.online)
+      if (connections.length === 0) return c.json({})
+
+      const results = await Promise.allSettled(
+        connections.map((connection) =>
+          forwardDtoTo(
+            deps,
+            connection.harnessId,
+            { method: 'GET', path: '/threads/active' },
+            c.req.raw.signal,
+            parseClaraThreadActive,
+            true
+          )
+        )
+      )
+      const merged: Record<string, { type: 'running' }> = {}
+      let succeeded = false
+      let firstError: unknown
+      for (const item of results) {
+        if (item.status === 'fulfilled') {
+          succeeded = true
+          Object.assign(merged, item.value)
+        } else if (firstError === undefined) {
+          firstError = item.reason
+        }
+      }
+      if (!succeeded) throw asApiError(firstError)
+      return c.json(merged)
+    }
+  )
+
+  app.get(
+    '/v1/threads/signals',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'listThreadSignals',
+      summary: 'Read mailbox signals for many threads at once',
+      description:
+        'Pass `threads` as a comma-separated list of `threadID@updated` pairs, ' +
+        'where `updated` is the value from the thread `time.updated`. Unknown ' +
+        'or offline threads are omitted.',
+      responses: responses(
+        jsonResponse(resolver(claraThreadSignalsResponseSchema), 'Thread mailbox signals')
+      ),
+    }),
+    validator(
+      'query',
+      z.object({
+        threads: z.string().min(1),
+      })
+    ),
+    async (c) => {
+      const requests = parseThreadSignalQuery(c.req.valid('query').threads)
+      return c.json({
+        // A sidebar refetches one thread at a time after an event, so the
+        // batch reads fresh signals instead of risking a stale form state.
+        data: await signals.load(requests, c.req.raw.signal, { refresh: true }),
+      })
+    }
+  )
+
+  app.get(
+    '/v1/threads/:threadID',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'getThread',
+      summary: 'Read one thread',
+      responses: responses(jsonResponse(resolver(claraThreadSchema), 'Thread')),
+    }),
+    validator('param', threadParam),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      const harnessID = resolveHarnessForThread(deps, threadID)
+      const thread = await forwardScopedDto(
+        deps,
+        harnessID,
+        {
+          method: 'GET',
+          path: `/threads/${encodeURIComponent(threadID)}`,
+        },
+        c.req.raw.signal,
+        parseClaraThread,
+        true
+      )
+      return c.json(overlayThread(deps, harnessID, thread))
+    }
+  )
+
+  app.patch(
+    '/v1/threads/:threadID',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'updateThread',
+      summary: 'Update thread metadata',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', threadParam),
+    validator('json', updateBody),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      const { unread, ...body } = c.req.valid('json')
+      const harnessID = resolveHarnessForThread(deps, threadID)
+      // The unread marker is hub-owned, so a lone mark never needs the harness
+      // and still works while that harness is offline.
+      if (Object.keys(body).length > 0) {
+        await forwardScopedResult(
+          deps,
+          harnessID,
+          {
+            method: 'PATCH',
+            path: `/threads/${encodeURIComponent(threadID)}`,
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+          },
+          c.req.raw.signal
+        )
+      }
+      if (harnessID) {
+        if (typeof body.archived === 'boolean') {
+          deps.harness.metadata.setArchived(harnessID, threadID, body.archived)
+        }
+        if (body.metadata && typeof body.metadata === 'object') {
+          deps.harness.metadata.setSnoozed(harnessID, threadID, body.metadata.snoozed === true)
+        }
+        if (typeof body.title === 'string') {
+          deps.harness.metadata.setTitle(harnessID, threadID, body.title)
+        }
+        if (typeof unread === 'boolean') {
+          deps.harness.metadata.setUnread(harnessID, threadID, unread)
+        }
+      }
+      return c.body(null, 204)
+    }
+  )
+
+  app.delete(
+    '/v1/threads/:threadID',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'deleteThread',
+      summary: 'Delete a thread',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', threadParam),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      await forwardScopedResult(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'DELETE',
+          path: `/threads/${encodeURIComponent(threadID)}`,
+        },
+        c.req.raw.signal
+      )
+      return c.body(null, 204)
+    }
+  )
+
+  app.post(
+    '/v1/threads/:threadID/fork',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'forkThread',
+      summary: 'Fork a thread',
+      responses: responses(jsonResponse(resolver(claraThreadSchema), 'Forked thread')),
+    }),
+    validator('param', threadParam),
+    validator('json', forkBody),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      const harnessID = resolveHarnessForThread(deps, threadID)
+      const thread = await forwardScopedDto(
+        deps,
+        harnessID,
+        {
+          method: 'POST',
+          path: `/threads/${encodeURIComponent(threadID)}/fork`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(c.req.valid('json')),
+        },
+        c.req.raw.signal,
+        parseClaraThread,
+        true
+      )
+      return c.json(overlayThread(deps, harnessID, thread))
+    }
+  )
+
+  app.post(
+    '/v1/threads/:threadID/move',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'moveThread',
+      summary: 'Move a thread to another directory',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', threadParam),
+    validator('json', moveBody),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      await forwardScopedResult(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'POST',
+          path: `/threads/${encodeURIComponent(threadID)}/move`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(c.req.valid('json')),
+        },
+        c.req.raw.signal
+      )
+      return c.body(null, 204)
+    }
+  )
+
+  app.post(
+    '/v1/threads/:threadID/view',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'viewThread',
+      summary: 'Mark a thread as viewed',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', threadParam),
+    validator('json', viewBody),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      const body = c.req.valid('json')
+      const harnessID = resolveHarnessForThread(deps, threadID)
+      await forwardScopedResult(
+        deps,
+        harnessID,
+        {
+          method: 'POST',
+          path: `/threads/${encodeURIComponent(threadID)}/view`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+        c.req.raw.signal
+      )
+      // Record the watermark the viewer actually saw, not the hub wall clock:
+      // the adapter may run on a machine with a different clock.
+      if (harnessID) deps.harness.metadata.setViewed(harnessID, threadID, body.idle)
+      return c.body(null, 204)
+    }
+  )
+
+  app.post(
+    '/v1/threads/:threadID/prompt',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'promptThread',
+      summary: 'Send a prompt to a thread',
+      responses: responses(jsonResponse(resolver(claraThreadInboxUserSchema), 'Queued prompt')),
+    }),
+    validator('param', threadParam),
+    validator('json', promptBody),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      const result = await forwardScopedDto(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'POST',
+          path: `/threads/${encodeURIComponent(threadID)}/prompt`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(c.req.valid('json')),
+        },
+        c.req.raw.signal,
+        parseClaraThreadInboxUser,
+        true
+      )
+      return c.json(result)
+    }
+  )
+
+  app.post(
+    '/v1/threads/:threadID/synthetic',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'syntheticThread',
+      summary: 'Send a synthetic prompt to a thread',
+      responses: responses(
+        jsonResponse(resolver(claraThreadInboxSyntheticSchema), 'Queued synthetic prompt')
+      ),
+    }),
+    validator('param', threadParam),
+    validator('json', syntheticBody),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      const result = await forwardScopedDto(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'POST',
+          path: `/threads/${encodeURIComponent(threadID)}/synthetic`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(c.req.valid('json')),
+        },
+        c.req.raw.signal,
+        parseClaraThreadInboxSynthetic,
+        true
+      )
+      return c.json(result)
+    }
+  )
+
+  app.post(
+    '/v1/threads/:threadID/command',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'runThreadCommand',
+      summary: 'Run a slash command in a thread',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', threadParam),
+    validator('json', commandBody),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      await forwardScopedResult(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'POST',
+          path: `/threads/${encodeURIComponent(threadID)}/command`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(c.req.valid('json')),
+        },
+        c.req.raw.signal
+      )
+      return c.body(null, 204)
+    }
+  )
+
+  app.post(
+    '/v1/threads/:threadID/interrupt',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'interruptThread',
+      summary: 'Interrupt a running thread',
+      responses: responses(
+        jsonResponse(resolver(claraThreadInterruptResponseSchema), 'Interrupt result')
+      ),
+    }),
+    validator('param', threadParam),
+    validator('json', interruptBody),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      const result = await forwardScopedDto(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'POST',
+          path: `/threads/${encodeURIComponent(threadID)}/interrupt`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(c.req.valid('json')),
+        },
+        c.req.raw.signal,
+        parseClaraThreadInterrupt,
+        true
+      )
+      return c.json(result)
+    }
+  )
+
+  app.post(
+    '/v1/threads/:threadID/retract',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'retractThreadMessage',
+      summary: 'Stop a run and roll the thread back to a message',
+      responses: responses(
+        jsonResponse(resolver(claraThreadRetractResultSchema), 'Retracted message')
+      ),
+    }),
+    validator('param', threadParam),
+    validator('json', retractBody),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      const result = await forwardScopedDto(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'POST',
+          path: `/threads/${encodeURIComponent(threadID)}/retract`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(c.req.valid('json')),
+        },
+        c.req.raw.signal,
+        parseClaraThreadRetract,
+        true
+      )
+      return c.json(result)
+    }
+  )
+
+  app.delete(
+    '/v1/threads/:threadID/retract',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'unretractThreadMessage',
+      summary: 'Undo a staged message retraction',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', threadParam),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      await forwardScopedResult(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'DELETE',
+          path: `/threads/${encodeURIComponent(threadID)}/retract`,
+        },
+        c.req.raw.signal
+      )
+      return c.body(null, 204)
+    }
+  )
+
+  app.post(
+    '/v1/threads/:threadID/retract/commit',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'commitThreadRetract',
+      summary: 'Discard the messages removed by a staged retraction',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', threadParam),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      await forwardScopedResult(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'POST',
+          path: `/threads/${encodeURIComponent(threadID)}/retract/commit`,
+        },
+        c.req.raw.signal
+      )
+      return c.body(null, 204)
+    }
+  )
+
+  app.post(
+    '/v1/threads/:threadID/compact',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'compactThread',
+      summary: 'Compact a thread',
+      responses: responses(
+        jsonResponse(resolver(claraThreadInboxCompactionSchema), 'Queued compaction')
+      ),
+    }),
+    validator('param', threadParam),
+    validator('json', compactBody),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      const result = await forwardScopedDto(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'POST',
+          path: `/threads/${encodeURIComponent(threadID)}/compact`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(c.req.valid('json')),
+        },
+        c.req.raw.signal,
+        parseClaraThreadInboxCompaction,
+        true
+      )
+      return c.json(result)
+    }
+  )
+
+  app.post(
+    '/v1/threads/:threadID/agent',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'switchThreadAgent',
+      summary: 'Switch the thread agent',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', threadParam),
+    validator('json', agentBody),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      await forwardScopedResult(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'POST',
+          path: `/threads/${encodeURIComponent(threadID)}/agent`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(c.req.valid('json')),
+        },
+        c.req.raw.signal
+      )
+      return c.body(null, 204)
+    }
+  )
+
+  app.post(
+    '/v1/threads/:threadID/model',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'switchThreadModel',
+      summary: 'Switch the thread model',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', threadParam),
+    validator('json', modelBody),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      await forwardScopedResult(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'POST',
+          path: `/threads/${encodeURIComponent(threadID)}/model`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(c.req.valid('json')),
+        },
+        c.req.raw.signal
+      )
+      return c.body(null, 204)
+    }
+  )
+
+  app.get(
+    '/v1/threads/:threadID/context',
+    describeRoute({
+      tags: ['threads'],
+      operationId: 'getThreadContext',
+      summary: 'Read thread context messages',
+      responses: responses(
+        jsonResponse(resolver(z.array(claraThreadMessageSchema)), 'Context messages')
+      ),
+    }),
+    validator('param', threadParam),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      const result = await forwardScopedDto(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'GET',
+          path: `/threads/${encodeURIComponent(threadID)}/context`,
+        },
+        c.req.raw.signal,
+        parseClaraThreadMessages,
+        true
+      )
+      return c.json(result)
+    }
+  )
+
+  app.get(
+    '/v1/threads/:threadID/messages',
+    describeRoute({
+      tags: ['messages'],
+      operationId: 'listMessages',
+      summary: 'List thread messages',
+      responses: responses(jsonResponse(resolver(claraThreadMessagesResponseSchema), 'Messages')),
+    }),
+    validator('param', threadParam),
+    validator(
+      'query',
+      z.object({
+        order: z.enum(['asc', 'desc']).optional(),
+        limit: optionalPositiveIntQuery,
+        cursor: z.string().optional(),
+        type: z.string().optional(),
+      })
+    ),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      const params = c.req.valid('query')
+      const result = await forwardScopedDto(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'GET',
+          path: `/threads/${encodeURIComponent(threadID)}/messages`,
+          search: query(params),
+        },
+        c.req.raw.signal,
+        parseClaraThreadMessagesResponse
+      )
+      return c.json(result)
+    }
+  )
+
+  app.get(
+    '/v1/threads/:threadID/forms',
+    describeRoute({
+      tags: ['forms'],
+      operationId: 'listForms',
+      summary: 'List pending thread forms',
+      responses: responses(jsonResponse(resolver(z.array(claraFormSchema)), 'Pending forms')),
+    }),
+    validator('param', threadParam),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      const result = await forwardScopedDto(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'GET',
+          path: `/threads/${encodeURIComponent(threadID)}/forms`,
+        },
+        c.req.raw.signal,
+        parseClaraForms,
+        true
+      )
+      return c.json(result)
+    }
+  )
+
+  app.post(
+    '/v1/threads/:threadID/forms/:formID/reply',
+    describeRoute({
+      tags: ['forms'],
+      operationId: 'replyForm',
+      summary: 'Answer a thread form',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', threadFormParam),
+    validator('json', formReplyBody),
+    async (c) => {
+      const { threadID, formID } = c.req.valid('param')
+      await forwardScopedResult(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'POST',
+          path: `/threads/${encodeURIComponent(threadID)}/forms/${encodeURIComponent(formID)}/reply`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(c.req.valid('json')),
+        },
+        c.req.raw.signal
+      )
+      return c.body(null, 204)
+    }
+  )
+
+  app.delete(
+    '/v1/threads/:threadID/forms/:formID',
+    describeRoute({
+      tags: ['forms'],
+      operationId: 'cancelForm',
+      summary: 'Cancel a thread form',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', threadFormParam),
+    validator('json', formCancelBody),
+    async (c) => {
+      const { threadID, formID } = c.req.valid('param')
+      await forwardScopedResult(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'DELETE',
+          path: `/threads/${encodeURIComponent(threadID)}/forms/${encodeURIComponent(formID)}`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(c.req.valid('json')),
+        },
+        c.req.raw.signal
+      )
+      return c.body(null, 204)
+    }
+  )
+
+  app.get(
+    '/v1/threads/:threadID/inbox',
+    describeRoute({
+      tags: ['inbox'],
+      operationId: 'listInbox',
+      summary: 'List a thread inbox',
+      responses: responses(
+        jsonResponse(resolver(z.array(claraThreadInboxInfoSchema)), 'Inbox items')
+      ),
+    }),
+    validator('param', threadParam),
+    async (c) => {
+      const { threadID } = c.req.valid('param')
+      const result = await forwardScopedDto(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'GET',
+          path: `/threads/${encodeURIComponent(threadID)}/inbox`,
+        },
+        c.req.raw.signal,
+        parseClaraThreadInbox,
+        true
+      )
+      return c.json(result)
+    }
+  )
+
+  app.delete(
+    '/v1/threads/:threadID/inbox/:inboxID',
+    describeRoute({
+      tags: ['inbox'],
+      operationId: 'cancelInbox',
+      summary: 'Cancel an inbox item',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', threadInboxParam),
+    async (c) => {
+      const { threadID, inboxID } = c.req.valid('param')
+      await forwardScopedResult(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'DELETE',
+          path: `/threads/${encodeURIComponent(threadID)}/inbox/${encodeURIComponent(inboxID)}`,
+        },
+        c.req.raw.signal
+      )
+      return c.body(null, 204)
+    }
+  )
+
+  app.get(
+    '/v1/permissions',
+    describeRoute({
+      tags: ['permissions'],
+      operationId: 'listPermissions',
+      summary: 'List pending permission requests',
+      responses: responses(
+        jsonResponse(resolver(claraPermissionRequestListOutputSchema), 'Permission requests')
+      ),
+    }),
+    validator(
+      'query',
+      z.object({
+        directory: z.string().optional(),
+        harnessID: z.string().min(1).optional(),
+      })
+    ),
+    async (c) => {
+      const { directory, harnessID } = c.req.valid('query')
+      const result = await forwardScopedDto(
+        deps,
+        resolveHarnessForDirectory(deps, directory, harnessID),
+        {
+          method: 'GET',
+          path: '/permissions',
+          search: locationQuery(directory),
+        },
+        c.req.raw.signal,
+        parseClaraPermissionRequests
+      )
+      return c.json(result)
+    }
+  )
+
+  app.post(
+    '/v1/threads/:threadID/permissions/:requestID/reply',
+    describeRoute({
+      tags: ['permissions'],
+      operationId: 'replyPermission',
+      summary: 'Answer a permission request',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', threadPermissionParam),
+    validator('json', permissionReplyBody),
+    async (c) => {
+      const { threadID, requestID } = c.req.valid('param')
+      await forwardScopedResult(
+        deps,
+        resolveHarnessForThread(deps, threadID),
+        {
+          method: 'POST',
+          path: `/threads/${encodeURIComponent(threadID)}/permissions/${encodeURIComponent(requestID)}/reply`,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(c.req.valid('json')),
+        },
+        c.req.raw.signal
+      )
+      return c.body(null, 204)
+    }
+  )
+}
+
+type ThreadListParams = {
+  limit?: number
+  order?: 'asc' | 'desc'
+  search?: string
+  parentID?: string
+  archived?: boolean
+  directory?: string
+  subpath?: string
+  cursor?: string
+}
+
+type GroupLoad = {
+  group: HarnessProjectGroup
+  pages: ThreadPage[]
+  error?: ApiRequestError
+}
+
+/**
+ * Fetch the scope's page from every harness that owns a linked record. A
+ * harness that is offline or fails is reported in `harnesses` instead of
+ * failing the whole list, so one unavailable machine never hides the others.
+ * The request only fails when no harness returned anything.
+ */
+async function listScopedThreads(
+  deps: ApiDependencies,
+  params: ThreadListParams,
+  scope: SpaceProjectScope,
+  signal: AbortSignal,
+  harnessID?: string
+): Promise<ClaraThreadsResponse> {
+  const groups = (await resolveHarnessProjectGroups(deps, scope, signal)).filter(
+    (group) => !harnessID || group.harnessID === harnessID
+  )
+  if (groups.length === 0) throw unmappedProjectError(scope.projectID ?? scope.spaceID ?? '')
+
+  const merged = decodeMergedThreadCursor(params.cursor)
+  const totalRecords = groups.reduce((count, group) => count + group.projectIDs.length, 0)
+  // A cursor that is not a hub envelope belongs to the harness. It can only be
+  // passed through when the project has exactly one harness record.
+  const passThrough = merged || totalRecords !== 1 ? undefined : params.cursor
+  const loads = await Promise.all(
+    groups.map((group) => loadGroup(deps, group, params, signal, merged, passThrough))
+  )
+  const pages = loads.flatMap((load) => load.pages)
+  if (pages.length === 0) {
+    const failure = loads.find((load) => load.error)?.error
+    throw failure ?? new ApiRequestError(502, 'upstream_error', 'No harness returned threads')
+  }
+  const harnesses =
+    groups.length > 1 || loads.some((load) => load.error)
+      ? loads.map((load) => harnessStatus(deps, load))
+      : undefined
+
+  const singlePage = totalRecords === 1 ? pages[0] : undefined
+  if (singlePage) {
+    return {
+      data: singlePage.data,
+      cursor: singlePage.cursor,
+      ...(harnesses ? { harnesses } : {}),
+    }
+  }
+
+  const result = mergeThreadPages(pages, params.order)
+  return { ...result, ...(harnesses ? { harnesses } : {}) }
+}
+
+async function loadGroup(
+  deps: ApiDependencies,
+  group: HarnessProjectGroup,
+  params: ThreadListParams,
+  signal: AbortSignal,
+  merged: ReturnType<typeof decodeMergedThreadCursor>,
+  passThrough: string | undefined
+): Promise<GroupLoad> {
+  const settled = await Promise.allSettled(
+    group.projectIDs.map((harnessProjectID) =>
+      loadRecord(deps, group.harnessID, harnessProjectID, params, signal, merged, passThrough)
+    )
+  )
+  const pages: ThreadPage[] = []
+  let error: ApiRequestError | undefined
+  for (const item of settled) {
+    if (item.status === 'fulfilled') pages.push(item.value)
+    else if (!error) error = asApiError(item.reason)
+  }
+  return { group, pages, ...(error ? { error } : {}) }
+}
+
+/**
+ * Archive state is hub-owned, so a harness page can be mostly rows the caller
+ * filters out. Bound how far one request scans before returning a short page
+ * and a cursor that resumes the scan on the next call.
+ */
+const ARCHIVED_SCAN_ROW_LIMIT = 500
+const ARCHIVED_SCAN_PAGE_LIMIT = 25
+
+/**
+ * Fetch one harness project record. Each record keeps its own cursor, so the
+ * hub can merge the pages without losing or repeating rows. An exhausted record
+ * returns no data and stays in the page list so the next cursor marks it done.
+ *
+ * An archived list reads further pages until the record fills the requested
+ * page with matching rows, because the harness does not know which threads
+ * Clara archived.
+ */
+async function loadRecord(
+  deps: ApiDependencies,
+  harnessID: string,
+  harnessProjectID: string,
+  params: ThreadListParams,
+  signal: AbortSignal,
+  merged: ReturnType<typeof decodeMergedThreadCursor>,
+  passThrough: string | undefined
+): Promise<ThreadPage> {
+  const resolved = cursorForRecord(merged, harnessID, harnessProjectID)
+  let cursor = resolved === undefined ? passThrough : resolved
+  if (cursor === null) {
+    return { harnessID, harnessProjectID, data: [], cursor: { previous: null, next: null } }
+  }
+
+  const target =
+    params.archived === true && params.limit !== undefined && params.limit > 0
+      ? params.limit
+      : undefined
+  const rows = new Map<string, ClaraThread>()
+  let previous: string | null | undefined
+  let next: string | null
+  let scanned = 0
+
+  for (let page = 0; ; page += 1) {
+    const result: ClaraThreadsResponse = await forwardDtoTo(
+      deps,
+      harnessID,
+      {
+        method: 'GET',
+        path: '/threads',
+        search: query({
+          ...params,
+          cursor: cursor ?? undefined,
+          project: harnessProjectID,
+        }),
+      },
+      signal,
+      parseClaraThreads
+    )
+    if (previous === undefined) previous = result.cursor?.previous
+    next = result.cursor?.next ?? null
+    for (const thread of result.data) {
+      const overlaid = deps.harness.overlayThread(harnessID, thread)
+      if (!rows.has(overlaid.id)) rows.set(overlaid.id, overlaid)
+    }
+    scanned += result.data.length
+    const data = [...rows.values()]
+    const matched = data.filter((thread) => Boolean(thread.time.archived)).length
+    if (
+      target === undefined ||
+      next === null ||
+      result.data.length === 0 ||
+      matched >= target ||
+      scanned >= ARCHIVED_SCAN_ROW_LIMIT ||
+      page + 1 >= ARCHIVED_SCAN_PAGE_LIMIT
+    ) {
+      return { harnessID, harnessProjectID, data, cursor: { previous: previous ?? null, next } }
+    }
+    cursor = next
+  }
+}
+
+function harnessStatus(deps: ApiDependencies, load: GroupLoad): ClaraThreadsHarnessStatus {
+  const connection = deps.harness.connection(load.group.harnessID)
+  return {
+    harnessID: load.group.harnessID,
+    label: connection?.label ?? load.group.harnessID,
+    kind: connection?.kind ?? '',
+    online: connection?.online ?? false,
+    ok: load.error === undefined,
+    ...(load.error ? { code: load.error.code, message: load.error.message } : {}),
+  }
+}
+
+function asApiError(cause: unknown): ApiRequestError {
+  if (cause instanceof ApiRequestError) return cause
+  return new ApiRequestError(
+    502,
+    'upstream_error',
+    cause instanceof Error ? cause.message : String(cause)
+  )
+}
+
+/** One sidebar's worth of threads; the query string stays well under a frame. */
+const MAX_SIGNAL_THREADS = 100
+
+/**
+ * Parse `?threads=id@updated,id@updated`. The updated stamp lets the hub serve
+ * cached signals for unchanged threads and re-read only the ones that moved.
+ */
+function parseThreadSignalQuery(value: string): ThreadSignalRequest[] {
+  const requests = new Map<string, ThreadSignalRequest>()
+  for (const item of value.split(',')) {
+    const separator = item.lastIndexOf('@')
+    const threadID = separator > 0 ? item.slice(0, separator) : ''
+    const rawUpdated = separator > 0 ? item.slice(separator + 1).trim() : ''
+    const updated = rawUpdated ? Number(rawUpdated) : Number.NaN
+    if (!threadID || !Number.isFinite(updated) || updated < 0) {
+      throw new ApiRequestError(
+        400,
+        'invalid_request',
+        'Thread signals need a thread ID and its updated time'
+      )
+    }
+    requests.set(threadID, { threadID, updated })
+    if (requests.size > MAX_SIGNAL_THREADS) {
+      throw new ApiRequestError(
+        400,
+        'invalid_request',
+        `Ask for at most ${MAX_SIGNAL_THREADS} threads at a time`
+      )
+    }
+  }
+  return [...requests.values()]
+}
+
+function forwardScopedDto<T>(
+  deps: ApiDependencies,
+  harnessID: string,
+  request: Parameters<typeof forwardDtoTo>[2],
+  signal: AbortSignal,
+  parse: (value: unknown) => T,
+  unwrapData = false
+): Promise<T> {
+  return forwardDtoTo(deps, harnessID, request, signal, parse, unwrapData)
+}
+
+function forwardScopedResult<T>(
+  deps: ApiDependencies,
+  harnessID: string,
+  request: Parameters<typeof forwardResultTo>[2],
+  signal: AbortSignal,
+  unwrapData = false
+): Promise<T> {
+  return forwardResultTo<T>(deps, harnessID, request, signal, unwrapData)
+}
+
+function overlayThread(deps: ApiDependencies, harnessID: string, thread: ClaraThread): ClaraThread {
+  return deps.harness.overlayThread(harnessID, thread)
+}
+
+/** Overlay a thread page with the harness that served it. */
+function overlayThreadListFor(
+  deps: ApiDependencies,
+  harnessID: string,
+  value: ClaraThreadsResponse
+): ClaraThreadsResponse {
+  return {
+    ...value,
+    data: value.data.map((thread) => deps.harness.overlayThread(harnessID, thread)),
+  }
+}

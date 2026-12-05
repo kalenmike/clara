@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { parseClaraLocation, parseClaraSessions } from '../src/api/dto.ts'
+import { parseClaraLocation, parseClaraThreads } from '../src/api/dto.ts'
 import {
   normalizeHarnessLocation,
-  normalizeHarnessSession,
-  normalizeHarnessSessionsResponse,
+  normalizeHarnessThread,
+  normalizeHarnessThreadsResponse,
 } from '../src/harness/payload-compat.ts'
 
 type PayloadRecord = Record<string, unknown>
@@ -15,14 +15,14 @@ function oldLocation(): PayloadRecord {
   }
 }
 
-function oldSession(): PayloadRecord {
+function oldThread(): PayloadRecord {
   return {
     id: 'ses_old',
     projectID: 'hp_old',
     cost: 0,
     tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
     time: { created: 1, updated: 2 },
-    title: 'Legacy session',
+    title: 'Legacy thread',
     location: { directory: '/workspace/repo', workspaceID: 'ws_old' },
   }
 }
@@ -64,19 +64,19 @@ describe('normalizeHarnessLocation', () => {
   })
 })
 
-describe('normalizeHarnessSession', () => {
+describe('normalizeHarnessThread', () => {
   it('renames projectID and removes workspaceID from the location', () => {
-    const normalized = normalizeHarnessSession(oldSession()) as PayloadRecord
+    const normalized = normalizeHarnessThread(oldThread()) as PayloadRecord
 
     expect(normalized.harnessProjectID).toBe('hp_old')
     expect(normalized).not.toHaveProperty('projectID')
     expect(normalized.location).toEqual({ directory: '/workspace/repo' })
-    expect(normalized.title).toBe('Legacy session')
+    expect(normalized.title).toBe('Legacy thread')
   })
 
   it('keeps harnessProjectID and drops projectID when both are present', () => {
-    const normalized = normalizeHarnessSession({
-      ...oldSession(),
+    const normalized = normalizeHarnessThread({
+      ...oldThread(),
       harnessProjectID: 'hp_new',
       projectID: 'hp_old',
     }) as PayloadRecord
@@ -86,8 +86,8 @@ describe('normalizeHarnessSession', () => {
   })
 
   it('preserves unknown fields', () => {
-    const normalized = normalizeHarnessSession({
-      ...oldSession(),
+    const normalized = normalizeHarnessThread({
+      ...oldThread(),
       custom: { nested: true },
     }) as PayloadRecord
 
@@ -95,10 +95,10 @@ describe('normalizeHarnessSession', () => {
   })
 
   it('does not mutate its input', () => {
-    const value = oldSession()
+    const value = oldThread()
     const before = structuredClone(value)
 
-    normalizeHarnessSession(value)
+    normalizeHarnessThread(value)
 
     expect(value).toEqual(before)
     expect(value).toHaveProperty('projectID', 'hp_old')
@@ -106,16 +106,16 @@ describe('normalizeHarnessSession', () => {
   })
 })
 
-describe('normalizeHarnessSessionsResponse', () => {
+describe('normalizeHarnessThreadsResponse', () => {
   it('maps the data array and keeps the envelope', () => {
     const value = {
-      data: [oldSession()],
+      data: [oldThread()],
       cursor: { previous: null, next: 'cursor-2' },
       harnesses: [{ harnessID: 'harness-a', ok: true }],
       extra: 'kept',
     }
 
-    const normalized = normalizeHarnessSessionsResponse(value) as {
+    const normalized = normalizeHarnessThreadsResponse(value) as {
       data: PayloadRecord[]
       cursor: unknown
       harnesses: unknown
@@ -132,14 +132,14 @@ describe('normalizeHarnessSessionsResponse', () => {
 
   it('leaves a non-envelope value alone', () => {
     const value = { data: 'not-an-array' }
-    expect(normalizeHarnessSessionsResponse(value)).toBe(value)
+    expect(normalizeHarnessThreadsResponse(value)).toBe(value)
   })
 })
 
 describe('strict DTO parsers accept protocol 1 payloads', () => {
-  it('parses a legacy session list', () => {
-    const parsed = parseClaraSessions({
-      data: [oldSession()],
+  it('parses a legacy thread list', () => {
+    const parsed = parseClaraThreads({
+      data: [oldThread()],
       cursor: { previous: null, next: null },
     })
 

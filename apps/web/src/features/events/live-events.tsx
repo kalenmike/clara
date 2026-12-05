@@ -1,7 +1,7 @@
 import { useCallback, useMemo, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { onlineHarnessIDs, queryKeys, type ClaraEvent, type ClaraSession } from '@clara/sdk'
+import { onlineHarnessIDs, queryKeys, type ClaraEvent, type ClaraThread } from '@clara/sdk'
 import { ClaraEventsProvider } from '@clara/sdk-react'
 import { saveLastAgent } from '@/features/agents/default-agent'
 import { useHarnesses } from '@/features/spaces/use-spaces'
@@ -23,18 +23,16 @@ export function LiveEvents({ children }: { children: ReactNode }) {
 
   const onEvent = useCallback(
     (event: ClaraEvent) => {
-      if (event.type === 'session.execution.failed') {
+      if (event.type === 'thread.execution.failed') {
         const error = event.data.error
         toast.error('Run failed', {
-          id: `run-failed:${event.data.sessionID}`,
+          id: `run-failed:${event.data.threadID}`,
           description: error.status ? `${error.message} (${error.status})` : error.message,
         })
       }
-      if (event.type === 'session.agent.selected') {
-        const session = queryClient.getQueryData<ClaraSession>(
-          queryKeys.session(event.data.sessionID)
-        )
-        saveLastAgent(session?.harnessID, event.data.agent)
+      if (event.type === 'thread.agent.selected') {
+        const thread = queryClient.getQueryData<ClaraThread>(queryKeys.thread(event.data.threadID))
+        saveLastAgent(thread?.harnessID, event.data.agent)
       }
     },
     [queryClient]

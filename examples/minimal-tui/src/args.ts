@@ -4,8 +4,8 @@ export type CliOptions = {
   ws?: string
   space?: string
   project?: string
-  session?: string
-  newSession: boolean
+  thread?: string
+  newThread: boolean
   selfCheck: boolean
   help: boolean
 }
@@ -21,12 +21,12 @@ Options:
   --ws <url>        Override the relay endpoint (ws:// or wss://).
   --space <id>      Select a Space instead of the first one with a location.
   --project <id>    Select a Project inside the Space.
-  --session <id>    Open an existing session instead of the most recent.
-  --new             Create a new session.
+  --thread <id>     Open an existing thread instead of the most recent.
+  --new             Create a new thread.
   --self-check      Run the offline pairing/self-check and exit.
   --help, -h        Show this help.
 
-In the session:
+In the thread:
   <text>            Send a prompt.
   /help             Show the command list.
   /interrupt        Interrupt the active run.
@@ -35,11 +35,11 @@ In the session:
   /always <id>      Always allow a permission.
   /reject <id>      Reject a permission.
   /exit             Disconnect and quit.
-  Ctrl+C            Interrupt a busy session and quit; a second press forces an immediate exit.`
+  Ctrl+C            Interrupt a busy thread and quit; a second press forces an immediate exit.`
 
 export function parseArgs(argv: readonly string[]): CliOptions {
   const options: CliOptions = {
-    newSession: false,
+    newThread: false,
     selfCheck: false,
     help: false,
   }
@@ -72,12 +72,12 @@ export function parseArgs(argv: readonly string[]): CliOptions {
         options.project = nextValue(argv, index, arg)
         index += 1
         break
-      case '--session':
-        options.session = nextValue(argv, index, arg)
+      case '--thread':
+        options.thread = nextValue(argv, index, arg)
         index += 1
         break
       case '--new':
-        options.newSession = true
+        options.newThread = true
         break
       case '--self-check':
         options.selfCheck = true

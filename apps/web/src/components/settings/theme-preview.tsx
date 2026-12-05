@@ -45,7 +45,7 @@ export function ThemePreview({ theme, mode }: ThemePreviewProps) {
       </div>
       <div className="space-y-2 p-2">
         <div className="rounded-md border border-border bg-card p-2 text-card-foreground">
-          <div className="text-[10px] font-medium">Session</div>
+          <div className="text-[10px] font-medium">Thread</div>
           <div className="mt-1 text-[9px] text-muted-foreground">Working on the plan</div>
           <div className="mt-2 h-1.5 w-3/4 rounded-full bg-muted" />
           <div className="mt-1 h-1.5 w-1/2 rounded-full bg-muted" />

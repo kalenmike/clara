@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowDown, ArrowUp } from 'lucide-react'
-import type { ClaraModelRef, ClaraSessionMessage } from '@clara/api-contract'
+import type { ClaraModelRef, ClaraThreadMessage } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { Separator } from '@clara/ui/components/separator'
 import { HiddenActivityRow } from '@/components/chat/hidden-activity-row'
@@ -11,7 +11,7 @@ import { SystemEventRow } from '@/components/chat/system-event-row'
 import { stepMessageIndex, type MessageStepDirection } from '@/features/chat/message-navigation'
 import { useMessageNavSlot } from '@/features/chat/composer-header-slot'
 import { isScrolledToBottom } from '@/features/chat/scroll-position'
-import { canForwardMessage } from '@/features/sessions/forward'
+import { canForwardMessage } from '@/features/threads/forward'
 import type { TimelineItem } from '@/features/chat/timeline'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { cn } from '@clara/ui/lib/utils'
@@ -29,7 +29,7 @@ const OPEN_SETTLE_THRESHOLD = 80
 const NEVER_AT_END = -1
 
 export function MessageList({
-  sessionID,
+  threadID,
   items,
   streaming,
   verbosity,
@@ -54,7 +54,7 @@ export function MessageList({
   actionsDisabled,
   modelName,
 }: {
-  sessionID: string
+  threadID: string
   items: TimelineItem[]
   streaming: boolean
   verbosity: Verbosity
@@ -68,15 +68,15 @@ export function MessageList({
   scrollToEndRequest: number
   onLoadOlder: () => void
   onToggleMessage: (id: string) => void
-  onForkMessage: (message: ClaraSessionMessage) => void
-  onForwardMessage: (message: ClaraSessionMessage, text?: string) => void
-  onEditMessage: (message: ClaraSessionMessage) => void
-  onUndoMessage: (message: ClaraSessionMessage) => void
+  onForkMessage: (message: ClaraThreadMessage) => void
+  onForwardMessage: (message: ClaraThreadMessage, text?: string) => void
+  onEditMessage: (message: ClaraThreadMessage) => void
+  onUndoMessage: (message: ClaraThreadMessage) => void
   /** The newest prompt, when the harness can take a send back. */
   undoMessageID?: string
   undoPending: boolean
-  canActOnMessage: (message: ClaraSessionMessage) => boolean
-  canEditMessage: (message: ClaraSessionMessage) => boolean
+  canActOnMessage: (message: ClaraThreadMessage) => boolean
+  canEditMessage: (message: ClaraThreadMessage) => boolean
   canFork: boolean
   actionsDisabled: boolean
   /** Resolve a message's model reference to its catalog display name. */
@@ -91,7 +91,7 @@ export function MessageList({
   const [endAnchored, setEndAnchored] = useState(true)
   const anchorKey = useRef<string | null>(null)
   const anchorOffset = useRef(0)
-  const openedSession = useRef<string | null>(null)
+  const openedThread = useRef<string | null>(null)
   const settleFrame = useRef<number | null>(null)
   const mounted = useRef(true)
   const handledScrollRequest = useRef(scrollToEndRequest)
@@ -112,11 +112,11 @@ export function MessageList({
     stepDirection.current = null
   }, [])
 
-  // Selection belongs to one reply at a time and never survives a session change.
+  // Selection belongs to one reply at a time and never survives a thread change.
   useEffect(() => {
     setSelectingID(null)
     clearStepTimer()
-  }, [sessionID, clearStepTimer])
+  }, [threadID, clearStepTimer])
 
   useEffect(() => {
     mounted.current = true
@@ -253,15 +253,15 @@ export function MessageList({
   }, [historyRevision])
 
   /**
-   * A newly opened thread shows its newest output. Position once per session,
+   * A newly opened thread shows its newest output. Position once per thread,
    * before the first paint and without animation, then release the edge so
    * later measurement and streaming never move the view.
    */
   useLayoutEffect(() => {
     if (items.length === 0) return
-    if (openedSession.current === sessionID) return
+    if (openedThread.current === threadID) return
 
-    openedSession.current = sessionID
+    openedThread.current = threadID
     setEndAnchored(true)
     // The virtualizer resolves this target against fresh measurements in this
     // same commit, so the end of the thread is on screen when React paints.
@@ -278,7 +278,7 @@ export function MessageList({
       })
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionID, items.length])
+  }, [threadID, items.length])
 
   useEffect(() => {
     if (scrollToEndRequest === handledScrollRequest.current) return
@@ -392,7 +392,7 @@ export function MessageList({
                               !collapsedIDs.has(entry.message.id) &&
                               canForwardMessage(entry.message),
                             selecting: selectingID === entry.message.id,
-                            // A running session never blocks the rail. Forking
+                            // A running thread never blocks the rail. Forking
                             // and forwarding leave the source untouched, and
                             // editing already interrupts the run when needed.
                             disabled: actionsDisabled,

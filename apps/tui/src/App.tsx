@@ -13,7 +13,7 @@ import { PairingScreen } from './components/PairingScreen.tsx'
 import { PermissionPrompt } from './components/PermissionPrompt.tsx'
 import { PickerPane } from './components/PickerPane.tsx'
 import { QuestionPrompt } from './components/QuestionPrompt.tsx'
-import { SessionDetails } from './components/SessionDetails.tsx'
+import { ThreadDetails } from './components/ThreadDetails.tsx'
 import { SpaceBar } from './components/SpaceBar.tsx'
 import { Transcript } from './components/Transcript.tsx'
 import { altCharacter, altSlotIndex, cycleSlotIndex } from './input/keys.ts'
@@ -468,7 +468,7 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
     scrollOffset > 0
       ? `↑ ${scrollOffset} ${scrollOffset === 1 ? 'line' : 'lines'} · Esc`
       : undefined
-  const sessionTitle = controller.activeThread
+  const threadTitle = controller.activeThread
     ? controller.activeThread.title?.trim() || 'Untitled thread'
     : 'New thread'
   const model = modelName(controller.catalog, controller.activeModel)
@@ -491,7 +491,7 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
         space={controller.activeSpace}
         project={controller.activeProject}
         location={controller.activeLocation}
-        sessionTitle={sessionTitle}
+        threadTitle={threadTitle}
         width={width}
       />
       <Box height={paneRows} flexDirection="column" overflow="hidden">
@@ -533,7 +533,7 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
           paletteOpen={paletteItems.length > 0}
         />
       ) : null}
-      <SessionDetails
+      <ThreadDetails
         harness={
           controller.activeLocation?.harnessLabel?.trim() ||
           controller.activeLocation?.harnessKind?.trim()

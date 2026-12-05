@@ -59,7 +59,7 @@ export function HarnessModelDialog({
   allowedHarnessIDs?: ReadonlySet<string>
   /** The forced or initial harness kind filter. */
   selectedKind?: string
-  /** A live session keeps its exact harness, not just its kind. */
+  /** A live thread keeps its exact harness, not just its kind. */
   lockKind?: string
   current?: { harnessID?: string; providerID?: string; modelID?: string }
   title: string
@@ -150,7 +150,7 @@ export function HarnessModelDialog({
                 title={
                   disabled
                     ? lockKind
-                      ? `This session stays on ${harnessKindLabel(lockKind)}`
+                      ? `This thread stays on ${harnessKindLabel(lockKind)}`
                       : activeElsewhere
                         ? `No ${option.label} location can open this directory`
                         : `No active ${option.label} adapter`

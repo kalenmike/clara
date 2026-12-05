@@ -9,20 +9,20 @@ import {
   PinOff,
   X,
 } from 'lucide-react'
-import { SessionStatusIcon } from '@/components/sessions/session-status-icon'
+import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { Button } from '@clara/ui/components/button'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@clara/ui/components/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { useComposerTabStatus } from '@/features/chat/use-composer-tab-status'
-import type { ComposerMode } from '@/features/chat/composer-session'
-import { composerReturnPath, composerSessionTitle } from '@/features/chat/composer-session'
+import type { ComposerMode } from '@/features/chat/composer-thread'
+import { composerReturnPath, composerThreadTitle } from '@/features/chat/composer-thread'
 import type { ComposerTab } from '@/features/chat/composer-tabs'
 import type { AttentionKind } from '@/features/notifications/attention'
 import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
-import { isSessionUnread } from '@/features/sessions/session-unread'
+import { isThreadUnread } from '@/features/threads/thread-unread'
 import { ChatToolsSlot, MessageNavSlot } from '@/features/chat/composer-header-slot'
-import { useSessionForms } from '@/features/chat/use-forms'
-import { useSession } from '@/features/sessions/use-sessions'
+import { useThreadForms } from '@/features/chat/use-forms'
+import { useThread } from '@/features/threads/use-threads'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -31,8 +31,8 @@ export function ComposerTabStrip({
   mode,
   autoHide,
   pinned,
-  currentSessionID,
-  selectedSessionID,
+  currentThreadID,
+  selectedThreadID,
   onSelect,
   onClose,
   onToggleExpand,
@@ -44,10 +44,10 @@ export function ComposerTabStrip({
   /** Auto-hide replaces the collapse chevron with a pin toggle. */
   autoHide: boolean
   pinned: boolean
-  currentSessionID: string | undefined
-  selectedSessionID: string | null
-  onSelect: (sessionID: string) => void
-  onClose: (sessionID: string) => void
+  currentThreadID: string | undefined
+  selectedThreadID: string | null
+  onSelect: (threadID: string) => void
+  onClose: (threadID: string) => void
   onToggleExpand: () => void
   onToggleCollapse: () => void
   onTogglePin: () => void
@@ -66,15 +66,15 @@ export function ComposerTabStrip({
       {isDesktop ? (
         <div
           role="tablist"
-          aria-label="Open composer sessions"
+          aria-label="Open composer threads"
           className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {tabs.map((tab) => (
             <ComposerTabButton
-              key={tab.sessionID}
+              key={tab.threadID}
               tab={tab}
-              current={tab.sessionID === currentSessionID}
-              selected={tab.sessionID === selectedSessionID}
+              current={tab.threadID === currentThreadID}
+              selected={tab.threadID === selectedThreadID}
               onSelect={onSelect}
               onClose={onClose}
             />
@@ -83,8 +83,8 @@ export function ComposerTabStrip({
       ) : (
         <ComposerTabSelector
           tabs={tabs}
-          currentSessionID={currentSessionID}
-          selectedSessionID={selectedSessionID}
+          currentThreadID={currentThreadID}
+          selectedThreadID={selectedThreadID}
           onSelect={onSelect}
           onClose={onClose}
         />
@@ -165,16 +165,16 @@ export function ComposerTabStrip({
 }
 
 function useComposerTabMeta(tab: ComposerTab) {
-  const session = useSession(tab.sessionID).data
-  const status = useComposerTabStatus(session)
-  const unread = session ? isSessionUnread(session) : false
-  const formsQuery = useSessionForms(tab.sessionID)
+  const thread = useThread(tab.threadID).data
+  const status = useComposerTabStatus(thread)
+  const unread = thread ? isThreadUnread(thread) : false
+  const formsQuery = useThreadForms(tab.threadID)
   const forms = formsQuery.data ?? []
   // The badge counts waiting question forms only. A ready plan already has its
   // own status mark, so it adds no number.
   const requestCount = forms.length
   const requestKind: AttentionKind | null = forms.length > 0 ? 'question' : null
-  const title = composerSessionTitle(session?.title)
+  const title = composerThreadTitle(thread?.title)
   return { title, status, unread, requestCount, requestKind }
 }
 
@@ -203,7 +203,7 @@ function ComposerTabLabel({
 }) {
   return (
     <span className={cn('flex min-w-0 items-center gap-1.5', className)}>
-      <SessionStatusIcon status={meta.status} unread={meta.unread} />
+      <ThreadStatusIcon status={meta.status} unread={meta.unread} />
       <span className="min-w-0 truncate text-xs font-medium">{meta.title}</span>
       <ComposerTabRequestBadge count={meta.requestCount} kind={meta.requestKind} />
     </span>
@@ -212,38 +212,38 @@ function ComposerTabLabel({
 
 function ComposerTabSelector({
   tabs,
-  currentSessionID,
-  selectedSessionID,
+  currentThreadID,
+  selectedThreadID,
   onSelect,
   onClose,
 }: {
   tabs: readonly ComposerTab[]
-  currentSessionID: string | undefined
-  selectedSessionID: string | null
-  onSelect: (sessionID: string) => void
-  onClose: (sessionID: string) => void
+  currentThreadID: string | undefined
+  selectedThreadID: string | null
+  onSelect: (threadID: string) => void
+  onClose: (threadID: string) => void
 }) {
   const navigate = useNavigate()
-  const selectedTab = tabs.find((tab) => tab.sessionID === selectedSessionID) ?? tabs[0]
-  const meta = useComposerTabMeta(selectedTab ?? { sessionID: '' })
-  const current = selectedTab?.sessionID === currentSessionID
+  const selectedTab = tabs.find((tab) => tab.threadID === selectedThreadID) ?? tabs[0]
+  const meta = useComposerTabMeta(selectedTab ?? { threadID: '' })
+  const current = selectedTab?.threadID === currentThreadID
   const returnPath = selectedTab ? composerReturnPath(selectedTab) : null
 
   if (!selectedTab) return <div className="min-w-0 flex-1" />
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-0.5 px-1 py-1">
-      <Select value={selectedTab.sessionID} onValueChange={(sessionID) => onSelect(sessionID)}>
+      <Select value={selectedTab.threadID} onValueChange={(threadID) => onSelect(threadID)}>
         <SelectTrigger
           size="sm"
-          aria-label="Open composer sessions"
+          aria-label="Open composer threads"
           className="h-10 min-w-0 flex-1 justify-between border-border bg-background px-2 text-xs"
         >
           <ComposerTabLabel meta={meta} className="min-w-0 flex-1" />
         </SelectTrigger>
         <SelectContent position="popper" align="start" className="w-72 max-w-[calc(100vw-2rem)]">
           {tabs.map((tab) => (
-            <ComposerTabOption key={tab.sessionID} tab={tab} />
+            <ComposerTabOption key={tab.threadID} tab={tab} />
           ))}
         </SelectContent>
       </Select>
@@ -262,7 +262,7 @@ function ComposerTabSelector({
           )}
           <button
             type="button"
-            onClick={() => onClose(selectedTab.sessionID)}
+            onClick={() => onClose(selectedTab.threadID)}
             className="shrink-0 rounded-md p-2 text-muted-foreground outline-none hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={`Close ${meta.title}`}
           >
@@ -278,7 +278,7 @@ function ComposerTabOption({ tab }: { tab: ComposerTab }) {
   const meta = useComposerTabMeta(tab)
 
   return (
-    <SelectItem value={tab.sessionID} className="py-2">
+    <SelectItem value={tab.threadID} className="py-2">
       <ComposerTabLabel meta={meta} />
     </SelectItem>
   )
@@ -294,8 +294,8 @@ function ComposerTabButton({
   tab: ComposerTab
   current: boolean
   selected: boolean
-  onSelect: (sessionID: string) => void
-  onClose: (sessionID: string) => void
+  onSelect: (threadID: string) => void
+  onClose: (threadID: string) => void
 }) {
   const navigate = useNavigate()
   const { title, status, unread, requestCount, requestKind } = useComposerTabMeta(tab)
@@ -316,11 +316,11 @@ function ComposerTabButton({
         type="button"
         role="tab"
         aria-selected={selected}
-        onClick={() => onSelect(tab.sessionID)}
+        onClick={() => onSelect(tab.threadID)}
         title={title}
         className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <SessionStatusIcon status={status} unread={unread} />
+        <ThreadStatusIcon status={status} unread={unread} />
         <span className="min-w-0 truncate text-xs font-medium">{title}</span>
         <ComposerTabRequestBadge count={requestCount} kind={requestKind} />
       </button>
@@ -346,7 +346,7 @@ function ComposerTabButton({
             <TooltipTrigger asChild>
               <button
                 type="button"
-                onClick={() => onClose(tab.sessionID)}
+                onClick={() => onClose(tab.threadID)}
                 className="mr-0.5 shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:bg-background/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:p-2"
                 aria-label={`Close ${title}`}
               >

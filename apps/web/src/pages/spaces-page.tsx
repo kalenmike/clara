@@ -15,7 +15,7 @@ import {
   CardTitle,
 } from '@clara/ui/components/card'
 import { filterVisibleSpaces, sortSpacesByRecency } from '@/features/spaces/space-list'
-import { useSpaceSessionPresence } from '@/features/spaces/use-space-presence'
+import { useSpaceThreadPresence } from '@/features/spaces/use-space-presence'
 import { useShowArchivedSpaces } from '@/features/spaces/use-show-archived-spaces'
 import { useShowEmptySpaces } from '@/features/spaces/use-show-empty-spaces'
 import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
@@ -44,14 +44,14 @@ export function SpacesView() {
     [spaces]
   )
   const {
-    hasSessions,
+    hasThreads,
     incomplete: presenceIncomplete,
     pending: presencePending,
     failed: presenceFailed,
-  } = useSpaceSessionPresence(spaceIDs, !showEmpty)
+  } = useSpaceThreadPresence(spaceIDs, !showEmpty)
   const visibleSpaces = useMemo(
-    () => filterVisibleSpaces(spaces, hasSessions, showEmpty, presenceIncomplete),
-    [hasSessions, presenceIncomplete, spaces, showEmpty]
+    () => filterVisibleSpaces(spaces, hasThreads, showEmpty, presenceIncomplete),
+    [hasThreads, presenceIncomplete, spaces, showEmpty]
   )
 
   const loading =
@@ -112,7 +112,7 @@ export function SpacesView() {
             <>
               {presenceFailed && visibleSpaces.length > 0 && (
                 <div className="rounded-lg bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
-                  Some spaces could not be checked for sessions.{' '}
+                  Some spaces could not be checked for threads.{' '}
                   <button
                     className="underline"
                     onClick={() =>
@@ -134,8 +134,8 @@ export function SpacesView() {
               {visibleSpaces.length === 0 ? (
                 presenceFailed ? (
                   <EmptyState
-                    title="Could not check for sessions"
-                    description="The hub could not load sessions for these spaces. Try again or show every space."
+                    title="Could not check for threads"
+                    description="The hub could not load threads for these spaces. Try again or show every space."
                   >
                     <Button
                       variant="outline"
@@ -161,7 +161,7 @@ export function SpacesView() {
                   </EmptyState>
                 ) : (
                   <EmptyState
-                    title="No spaces with sessions"
+                    title="No spaces with threads"
                     description={`Every visible space is empty${showArchived ? '' : ' or archived'}.`}
                   >
                     <Button variant="outline" size="sm" onClick={() => setShowEmpty(true)}>

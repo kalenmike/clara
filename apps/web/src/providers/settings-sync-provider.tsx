@@ -14,7 +14,7 @@ import {
   subscribeSyncPreferences,
 } from '@/features/sync/preferences'
 import { SYNC_STANDALONE, type SyncStandalone } from '@/features/sync/standalone'
-import { useInboxMonitor } from '@/features/sessions/inbox-monitor'
+import { useInboxMonitor } from '@/features/threads/inbox-monitor'
 import { THEME_KEY, isThemeMode } from '@/lib/storage'
 import { subscribeSettingChanged } from '@/lib/setting-events'
 

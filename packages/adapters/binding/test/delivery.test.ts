@@ -13,7 +13,7 @@ const run = (overrides: Partial<DeliveryRun> = {}): DeliveryRun => ({
   state: 'running',
   pipeline_ref: 'std:software/feature',
   parent_run_id: null,
-  origin_session_id: 'ses_origin',
+  origin_thread_id: 'ses_origin',
   origin_harness: 'opencode',
   origin_agent: 'clara',
   ...overrides,
@@ -40,7 +40,7 @@ test('plans a new alert for a running run', () => {
   })
   assert.equal(messages.length, 1)
   assert.equal(messages[0].runID, 12)
-  assert.equal(messages[0].sessionID, 'ses_origin')
+  assert.equal(messages[0].threadID, 'ses_origin')
   assert.deepEqual(messages[0].alertIDs, [7])
   assert.equal(messages[0].terminal, false)
   assert.match(messages[0].text, /run 12/)
@@ -105,9 +105,9 @@ test('skips terminal child runs', () => {
   assert.deepEqual(messages, [])
 })
 
-test('skips a run with no origin session', () => {
+test('skips a run with no origin thread', () => {
   const messages = planDeliveries({
-    runs: [run({ origin_session_id: null, state: 'completed' })],
+    runs: [run({ origin_thread_id: null, state: 'completed' })],
     alerts: [alert()],
     ...empty(),
     interfaceAgent: 'clara',
@@ -157,7 +157,7 @@ test('reserveDelivery marks a terminal run and its alerts delivered', () => {
   const state = { alerts: new Set<number>(), runs: new Set<number>() }
   reserveDelivery(state, {
     runID: 12,
-    sessionID: 'ses_origin',
+    threadID: 'ses_origin',
     alertIDs: [7],
     terminal: true,
     text: 'Clara run 12 completed.',
@@ -170,7 +170,7 @@ test('reserveDelivery rollback removes only ids it added', () => {
   const state = { alerts: new Set([7]), runs: new Set([12]) }
   const rollback = reserveDelivery(state, {
     runID: 12,
-    sessionID: 'ses_origin',
+    threadID: 'ses_origin',
     alertIDs: [7, 8],
     terminal: true,
     text: 'Clara run 12 completed.',

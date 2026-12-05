@@ -1,5 +1,5 @@
-import type { ClaraSession } from '@clara/api-contract'
-import type { SessionMailboxSignals } from '@clara/shared-types'
+import type { ClaraThread } from '@clara/api-contract'
+import type { ThreadMailboxSignals } from '@clara/shared-types'
 import { describe, expect, it } from 'vitest'
 import {
   EMPTY_DRAFT_GRACE_MS,
@@ -7,16 +7,16 @@ import {
   type PruneEmptyDraftStatus,
 } from './use-prune-empty-drafts'
 
-function session(overrides: Partial<ClaraSession> = {}): ClaraSession {
+function thread(overrides: Partial<ClaraThread> = {}): ClaraThread {
   return {
-    id: 'session-1',
+    id: 'thread-1',
     title: '',
     time: { created: 1, updated: 1 },
     ...overrides,
-  } as ClaraSession
+  } as ClaraThread
 }
 
-function signals(overrides: Partial<SessionMailboxSignals> = {}): SessionMailboxSignals {
+function signals(overrides: Partial<ThreadMailboxSignals> = {}): ThreadMailboxSignals {
   return {
     last: 'none',
     awaitingInput: false,
@@ -28,7 +28,7 @@ function signals(overrides: Partial<SessionMailboxSignals> = {}): SessionMailbox
 
 function status(overrides: Partial<PruneEmptyDraftStatus> = {}): PruneEmptyDraftStatus {
   return {
-    session: session(),
+    thread: thread(),
     signals: signals(),
     running: false,
     hasLocalDraft: false,
@@ -43,18 +43,18 @@ describe('shouldPruneEmptyDraft', () => {
   })
 
   it('keeps a titled brief', () => {
-    expect(shouldPruneEmptyDraft(status({ session: session({ title: 'Fix login' }) }))).toBe(false)
+    expect(shouldPruneEmptyDraft(status({ thread: thread({ title: 'Fix login' }) }))).toBe(false)
   })
 
   it('keeps an archived or snoozed brief', () => {
     expect(
       shouldPruneEmptyDraft(
-        status({ session: session({ time: { created: 1, updated: 1, archived: 2 } }) })
+        status({ thread: thread({ time: { created: 1, updated: 1, archived: 2 } }) })
       )
     ).toBe(false)
-    expect(
-      shouldPruneEmptyDraft(status({ session: session({ metadata: { snoozed: true } }) }))
-    ).toBe(false)
+    expect(shouldPruneEmptyDraft(status({ thread: thread({ metadata: { snoozed: true } }) }))).toBe(
+      false
+    )
   })
 
   it('keeps a brief with a user or assistant message', () => {

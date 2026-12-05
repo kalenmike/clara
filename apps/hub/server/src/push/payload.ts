@@ -5,7 +5,7 @@ const DETAIL_MAX = 180
 export type PushNotificationPayload = {
   v: 1
   kind: AttentionKind
-  sessionID: string
+  threadID: string
   title: string
   body: string
   url: string
@@ -14,22 +14,22 @@ export type PushNotificationPayload = {
 
 export function buildPushPayload(input: {
   kind: AttentionKind
-  sessionID: string
-  sessionTitle?: string
+  threadID: string
+  threadTitle?: string
   detail?: string
   url: string
 }): PushNotificationPayload {
-  const name = input.sessionTitle?.trim() || 'Untitled session'
+  const name = input.threadTitle?.trim() || 'Untitled thread'
   const suffix = input.detail?.trim() ? `: ${clip(input.detail)}` : '.'
 
   return {
     v: 1,
     kind: input.kind,
-    sessionID: input.sessionID,
+    threadID: input.threadID,
     title: ATTENTION_LABELS[input.kind],
     body: attentionBody(input.kind, name, suffix),
     url: input.url,
-    tag: `clara:${input.sessionID}`,
+    tag: `clara:${input.threadID}`,
   }
 }
 

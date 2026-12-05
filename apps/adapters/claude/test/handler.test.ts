@@ -4,28 +4,28 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createAdapterApp } from '../src/handler.ts'
 import { EventBus } from '../src/events.ts'
-import { SessionService } from '../src/sessions.ts'
+import { ThreadService } from '../src/threads.ts'
 import { ClaudeRuntime } from '../src/runtime.ts'
-import { SessionStore } from '../src/store.ts'
+import { ThreadStore } from '../src/store.ts'
 import { FakeClaudeGateway } from './fake-claude.ts'
 
 const INFO = {
-  protocol: 2,
+  protocol: 3,
   adapter: { name: 'claude', version: '0.1.0' },
   harness: { kind: 'claude', version: '2.1.325' },
-  capabilities: { sessions: true },
+  capabilities: { threads: true },
 }
 
 function fixture(gateway = new FakeClaudeGateway()) {
-  const store = new SessionStore(join(tmpdir(), `clara-claude-${randomUUID()}.json`))
+  const store = new ThreadStore(join(tmpdir(), `clara-claude-${randomUUID()}.json`))
   const events = new EventBus()
-  const sessions = new SessionService(gateway, store, '0.1.0', (event) => events.publish(event))
-  const runtime = new ClaudeRuntime(gateway, sessions, events, {})
+  const threads = new ThreadService(gateway, store, '0.1.0', (event) => events.publish(event))
+  const runtime = new ClaudeRuntime(gateway, threads, events, {})
   return {
     gateway,
     store,
-    sessions,
-    app: createAdapterApp({ claude: gateway, sessions, runtime, info: INFO, events }),
+    threads,
+    app: createAdapterApp({ claude: gateway, threads, runtime, info: INFO, events }),
   }
 }
 
@@ -77,23 +77,23 @@ describe('Claude adapter handler', () => {
     })
   })
 
-  it('creates and lists a session through the harness routes', async () => {
+  it('creates and lists a thread through the harness routes', async () => {
     const { app } = fixture()
-    const created = await app.request('/harness/v1/sessions', {
+    const created = await app.request('/harness/v1/threads', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ title: 'First', location: { directory: '/tmp' } }),
     })
     expect(created.status).toBe(200)
-    const session = (await created.json()) as { id: string; title: string }
-    expect(session.title).toBe('First')
+    const thread = (await created.json()) as { id: string; title: string }
+    expect(thread.title).toBe('First')
 
-    const listed = await app.request('/harness/v1/sessions?project=/tmp')
+    const listed = await app.request('/harness/v1/threads?project=/tmp')
     expect(await listed.json()).toMatchObject({
-      data: [{ id: session.id, title: 'First', harnessProjectID: '/tmp' }],
+      data: [{ id: thread.id, title: 'First', harnessProjectID: '/tmp' }],
     })
 
-    const read = await app.request(`/harness/v1/sessions/${session.id}`)
-    expect(await read.json()).toMatchObject({ id: session.id, title: 'First' })
+    const read = await app.request(`/harness/v1/threads/${thread.id}`)
+    expect(await read.json()).toMatchObject({ id: thread.id, title: 'First' })
   })
 })

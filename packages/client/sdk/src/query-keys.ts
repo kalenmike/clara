@@ -9,28 +9,28 @@ export const queryKeys = {
   harnesses: ['harnesses'] as const,
   spaceAvailable: (spaceID: string, harnessID?: string) =>
     ['space-available', spaceID, harnessKey(harnessID)] as const,
-  sessions: (spaceID: string | null) => ['sessions', spaceID ?? 'all'] as const,
-  sessionsForProject: (spaceID: string | null, projectID: string | null) =>
-    ['sessions', spaceID ?? 'all', projectID ?? 'all'] as const,
+  threads: (spaceID: string | null) => ['threads', spaceID ?? 'all'] as const,
+  threadsForProject: (spaceID: string | null, projectID: string | null) =>
+    ['threads', spaceID ?? 'all', projectID ?? 'all'] as const,
   /**
    * Archived lists use their own root: chat activity, views, and metadata
    * invalidate the active list on every turn and must not refetch loaded
    * archived pages.
    */
-  archivedSessionsRoot: ['archived-sessions'] as const,
-  archivedSessions: (spaceID: string | null) => ['archived-sessions', spaceID ?? 'all'] as const,
-  archivedSessionsForProject: (spaceID: string | null, projectID: string | null) =>
-    ['archived-sessions', spaceID ?? 'all', projectID ?? 'all'] as const,
+  archivedThreadsRoot: ['archived-threads'] as const,
+  archivedThreads: (spaceID: string | null) => ['archived-threads', spaceID ?? 'all'] as const,
+  archivedThreadsForProject: (spaceID: string | null, projectID: string | null) =>
+    ['archived-threads', spaceID ?? 'all', projectID ?? 'all'] as const,
   spacePresence: (spaceID: string) => ['space-presence', spaceID] as const,
   spaceStats: (spaceID: string | null) => ['space-stats', spaceID ?? 'all', 'space'] as const,
-  activeSessions: ['sessions', 'active'] as const,
-  activitySessions: ['activity', 'sessions'] as const,
-  activitySpaceSessions: (spaceID: string | null) =>
-    ['activity', 'sessions', spaceID ?? 'all'] as const,
-  session: (sessionID: string) => ['session', sessionID] as const,
-  messages: (sessionID: string) => ['messages', sessionID] as const,
-  sessionInbox: (sessionID: string) => ['session-inbox', sessionID] as const,
-  sessionMailbox: (sessionID: string) => ['session-mailbox', sessionID] as const,
+  activeThreads: ['threads', 'active'] as const,
+  activityThreads: ['activity', 'threads'] as const,
+  activitySpaceThreads: (spaceID: string | null) =>
+    ['activity', 'threads', spaceID ?? 'all'] as const,
+  thread: (threadID: string) => ['thread', threadID] as const,
+  messages: (threadID: string) => ['messages', threadID] as const,
+  threadInbox: (threadID: string) => ['thread-inbox', threadID] as const,
+  threadMailbox: (threadID: string) => ['thread-mailbox', threadID] as const,
   agents: (harnessID?: string) => ['agents', harnessKey(harnessID)] as const,
   models: (harnessID?: string) => ['models', harnessKey(harnessID)] as const,
   providers: (harnessID?: string) => ['providers', harnessKey(harnessID)] as const,
@@ -91,5 +91,5 @@ export const queryKeys = {
   permissions: ['permissions'] as const,
   permissionsFor: (directory: string | undefined, harnessID?: string) =>
     ['permissions', directory ?? 'global', harnessKey(harnessID)] as const,
-  forms: (sessionID: string) => ['forms', sessionID] as const,
+  forms: (threadID: string) => ['forms', threadID] as const,
 }

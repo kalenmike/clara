@@ -2,7 +2,7 @@
 
 A small, copyable, line-oriented terminal client built with only `@clara/sdk`
 and Node built-ins. It pairs a device, lists Spaces and projects, opens a
-session, hydrates the transcript, streams events, sends prompts, and answers
+thread, hydrates the transcript, streams events, sends prompts, and answers
 permission requests.
 
 This example is also the Node-only proof for the SDK: `tsconfig.json` sets
@@ -57,28 +57,28 @@ never commit it.
 | `--ws <url>`     | Override the relay endpoint (`ws://` or `wss://`).               |
 | `--space <id>`   | Select a Space instead of the first one with a project location. |
 | `--project <id>` | Select a Project inside the Space.                               |
-| `--session <id>` | Open an existing session instead of the most recent one.         |
-| `--new`          | Create a new session in the selected project.                    |
+| `--thread <id>`  | Open an existing thread instead of the most recent one.          |
+| `--new`          | Create a new thread in the selected project.                     |
 | `--self-check`   | Run the offline checks and exit.                                 |
 | `--help`, `-h`   | Show usage.                                                      |
 
-Without `--new` or `--session`, the client opens the most recently updated
-session in the Space, and creates one if none exists.
+Without `--new` or `--thread`, the client opens the most recently updated
+thread in the Space, and creates one if none exists.
 
 ## Commands
 
-| Command        | Meaning                                         |
-| -------------- | ----------------------------------------------- |
-| `<text>`       | Send a prompt to the session.                   |
-| `/help`        | Show the command list.                          |
-| `/interrupt`   | Interrupt the active run.                       |
-| `/pending`     | List pending permission requests.               |
-| `/allow <id>`  | Allow the request once.                         |
-| `/always <id>` | Always allow the request in this session.       |
-| `/reject <id>` | Reject the request.                             |
-| `/exit`        | Interrupt a busy session, disconnect, and quit. |
+| Command        | Meaning                                        |
+| -------------- | ---------------------------------------------- |
+| `<text>`       | Send a prompt to the thread.                   |
+| `/help`        | Show the command list.                         |
+| `/interrupt`   | Interrupt the active run.                      |
+| `/pending`     | List pending permission requests.              |
+| `/allow <id>`  | Allow the request once.                        |
+| `/always <id>` | Always allow the request in this thread.       |
+| `/reject <id>` | Reject the request.                            |
+| `/exit`        | Interrupt a busy thread, disconnect, and quit. |
 
-Ctrl+C interrupts a busy session and quits; a second press forces an immediate
+Ctrl+C interrupts a busy thread and quits; a second press forces an immediate
 exit.
 
 Output stays line-oriented: live assistant text, reasoning, and tool events are

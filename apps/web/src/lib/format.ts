@@ -92,7 +92,7 @@ export function truncateMiddle(value: string, max = 60): string {
 /**
  * Keep the end of a path visible when it is too long for one row. The final
  * segment always survives, so `…/worktrees/feature-name` still says which
- * folder a session moved to.
+ * folder a thread moved to.
  */
 export function truncatePathStart(value: string, max = 48): string {
   if (value.length <= max) return value

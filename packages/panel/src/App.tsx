@@ -6,7 +6,7 @@ import type { PanelSnapshot } from '@clara/shared-types'
 import { collectSecrets } from './lib/peek.ts'
 import { PeekProvider, usePeek } from './lib/peek-context.tsx'
 import { useAgentSnapshot } from './lib/use-agent-snapshot.ts'
-import { useSession, type SessionController } from './lib/use-session.ts'
+import { useLogin, type LoginController } from './lib/use-login.ts'
 import { usePanelTab } from './lib/use-panel-tab.ts'
 import { useOnboarding } from './lib/use-onboarding.ts'
 import { buildHealth, needsAttention, storageHealth, type HealthTone } from './lib/health.ts'
@@ -19,7 +19,7 @@ import { ClientsView } from './components/views/clients.tsx'
 import { ConnectionsView } from './components/views/connections.tsx'
 import { HarnessView } from './components/views/harness.tsx'
 import { OverviewView } from './components/views/overview.tsx'
-import { SessionsView } from './components/views/sessions.tsx'
+import { ThreadsView } from './components/views/threads.tsx'
 import { SettingsView } from './components/views/settings.tsx'
 import { TrafficView } from './components/views/traffic.tsx'
 import { Rail, type RailBadge } from './components/shell/rail.tsx'
@@ -29,31 +29,31 @@ import { TitleBar } from './components/shell/title-bar.tsx'
 type SnapshotState = ReturnType<typeof useAgentSnapshot>
 
 export function PanelApp({ initialPairingCode }: { initialPairingCode?: string } = {}) {
-  const session = useSession()
-  const authenticated = session.status?.authenticated === true
+  const login = useLogin()
+  const authenticated = login.status?.authenticated === true
   const state = useAgentSnapshot({
     enabled: authenticated,
-    onUnauthorized: session.invalidate,
+    onUnauthorized: login.invalidate,
   })
   const secrets = useMemo(() => collectSecrets(state.data), [state.data])
 
-  if (session.loading && session.status === undefined) return <SessionLoading />
-  if (!authenticated) return <AuthScreen session={session} />
+  if (login.loading && login.status === undefined) return <LoginLoading />
+  if (!authenticated) return <AuthScreen login={login} />
 
   return (
     <PeekProvider secrets={secrets}>
-      <Panel state={state} session={session} initialPairingCode={initialPairingCode} />
+      <Panel state={state} login={login} initialPairingCode={initialPairingCode} />
     </PeekProvider>
   )
 }
 
 function Panel({
   state,
-  session,
+  login,
   initialPairingCode,
 }: {
   state: SnapshotState
-  session: SessionController
+  login: LoginController
   initialPairingCode?: string
 }) {
   const { data, error, loading, refreshing, updatedAt, now, refresh } = state
@@ -74,7 +74,7 @@ function Panel({
 
   return (
     <div className={`panel-shell${embedded ? ' is-embedded' : ''}`}>
-      {embedded ? null : <TitleBar onLogout={() => void session.logout()} />}
+      {embedded ? null : <TitleBar onLogout={() => void login.logout()} />}
 
       <Rail active={tab} onSelect={setTab} badges={badges} />
 
@@ -134,7 +134,7 @@ function Panel({
                 now={clock}
                 onChanged={refresh}
                 onSelect={setTab}
-                onLogout={() => void session.logout()}
+                onLogout={() => void login.logout()}
               />
             </div>
             <div className="panel-view-slot" hidden={tab !== 'harness'}>
@@ -145,8 +145,8 @@ function Panel({
                 {...(initialPairingCode ? { initialPairingCode } : {})}
               />
             </div>
-            <div className="panel-view-slot" hidden={tab !== 'sessions'}>
-              <SessionsView active={tab === 'sessions'} now={clock} />
+            <div className="panel-view-slot" hidden={tab !== 'threads'}>
+              <ThreadsView active={tab === 'threads'} now={clock} />
             </div>
             <div className="panel-view-slot" hidden={tab !== 'connections'}>
               <ConnectionsView snapshot={data} now={clock} onChanged={refresh} />
@@ -245,9 +245,9 @@ function worstTone(...tones: HealthTone[]): RailBadge['tone'] {
   return undefined
 }
 
-function SessionLoading() {
+function LoginLoading() {
   return (
-    <div className="panel-boot" aria-busy="true" aria-label="Checking panel session">
+    <div className="panel-boot" aria-busy="true" aria-label="Checking panel login">
       <div className="panel-boot-mark" aria-hidden="true">
         C
       </div>

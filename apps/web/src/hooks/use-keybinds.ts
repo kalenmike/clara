@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react'
 import { isTextEntryTarget } from '@/lib/keyboard'
 
 type KeybindActions = {
-  onNewSession?: () => void
-  onSessions?: () => void
+  onNewThread?: () => void
+  onThreads?: () => void
   onToggleInfo?: () => void
   onOpenFiles?: () => void
   onOpenGit?: () => void
@@ -65,11 +65,11 @@ export function useKeybinds(actions: KeybindActions) {
         switch (key) {
           case 'n':
             event.preventDefault()
-            current.onNewSession?.()
+            current.onNewThread?.()
             return
           case 'l':
             event.preventDefault()
-            current.onSessions?.()
+            current.onThreads?.()
             return
           case 'm':
             event.preventDefault()

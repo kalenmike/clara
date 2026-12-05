@@ -1,7 +1,7 @@
 import type {
   ClaraProject,
   ClaraProjectLocation,
-  ClaraSession,
+  ClaraThread,
   ClaraSpace,
 } from '@clara/api-contract'
 import { harnessHostSummary } from '@clara/shared-types'
@@ -13,33 +13,33 @@ export function spaceLocations(space: ClaraSpace | null | undefined): ClaraProje
   return space.projects.flatMap((project) => project.locations)
 }
 
-/** Locations on a project that can hold sessions, across every harness. */
+/** Locations on a project that can hold threads, across every harness. */
 export function projectLocations(project: ClaraProject | null | undefined): ClaraProjectLocation[] {
   if (!project) return []
   return project.locations.filter((location) => location.linked)
 }
 
-/** A session can only start where the harness has linked and is reachable. */
+/** A thread can only start where the harness has linked and is reachable. */
 export function isLocationStartable(location: ClaraProjectLocation): boolean {
   return location.linked && location.online
 }
 
 /**
- * The project location a session came from. The Clara project and harness win,
+ * The project location a thread came from. The Clara project and harness win,
  * then the directory, and finally the harness alone so older payloads still
  * resolve a label.
  */
-export function sessionLocation(
-  session: ClaraSession,
+export function threadLocation(
+  thread: ClaraThread,
   locations: readonly ClaraProjectLocation[]
 ): ClaraProjectLocation | undefined {
-  const candidates = session.projectID
-    ? locations.filter((location) => location.projectID === session.projectID)
+  const candidates = thread.projectID
+    ? locations.filter((location) => location.projectID === thread.projectID)
     : locations
   const sameHarness = candidates.filter(
-    (location) => !session.harnessID || location.harnessID === session.harnessID
+    (location) => !thread.harnessID || location.harnessID === thread.harnessID
   )
-  const directory = session.location.directory
+  const directory = thread.location.directory
   const sameDirectory = sameHarness.find((location) =>
     samePath(location.canonical ?? location.directory, directory)
   )
@@ -48,68 +48,68 @@ export function sessionLocation(
 }
 
 /**
- * The directory name a sidebar row can show for a session. The location label
+ * The directory name a sidebar row can show for a thread. The location label
  * wins over the folder name, matching the New thread menu.
  */
-export function sessionDirectoryLabel(
-  session: ClaraSession,
+export function threadDirectoryLabel(
+  thread: ClaraThread,
   locations: readonly ClaraProjectLocation[]
 ): string | undefined {
-  const directory = session.location.directory.trim()
+  const directory = thread.location.directory.trim()
   if (!directory) return undefined
-  const candidates = session.projectID
-    ? locations.filter((location) => location.projectID === session.projectID)
+  const candidates = thread.projectID
+    ? locations.filter((location) => location.projectID === thread.projectID)
     : locations
   const match = candidates.find(
     (location) =>
-      (!session.harnessID || location.harnessID === session.harnessID) &&
+      (!thread.harnessID || location.harnessID === thread.harnessID) &&
       samePath(location.canonical ?? location.directory, directory)
   )
   const label = match?.label?.trim()
   return label || pathBasename(directory) || directory
 }
 
-/** The newest session that ran under one project location. */
-export function latestSessionInLocation(
-  sessions: readonly ClaraSession[],
+/** The newest thread that ran under one project location. */
+export function latestThreadInLocation(
+  threads: readonly ClaraThread[],
   location: ClaraProjectLocation | null | undefined
-): ClaraSession | undefined {
+): ClaraThread | undefined {
   if (!location) return undefined
-  let latest: ClaraSession | undefined
-  for (const session of sessions) {
-    if (sessionLocation(session, [location]) === undefined) continue
-    if (!latest || session.time.updated > latest.time.updated) latest = session
+  let latest: ClaraThread | undefined
+  for (const thread of threads) {
+    if (threadLocation(thread, [location]) === undefined) continue
+    if (!latest || thread.time.updated > latest.time.updated) latest = thread
   }
   return latest
 }
 
-/** The newest session that ran in any of the locations sharing a directory. */
-export function latestSessionInDirectory(
-  sessions: readonly ClaraSession[],
+/** The newest thread that ran in any of the locations sharing a directory. */
+export function latestThreadInDirectory(
+  threads: readonly ClaraThread[],
   locations: readonly ClaraProjectLocation[]
-): ClaraSession | undefined {
+): ClaraThread | undefined {
   if (locations.length === 0) return undefined
-  let latest: ClaraSession | undefined
-  for (const session of sessions) {
-    if (!sessionLocation(session, locations)) continue
-    if (!latest || session.time.updated > latest.time.updated) latest = session
+  let latest: ClaraThread | undefined
+  for (const thread of threads) {
+    if (!threadLocation(thread, locations)) continue
+    if (!latest || thread.time.updated > latest.time.updated) latest = thread
   }
   return latest
 }
 
 /**
- * The newest session on one harness. Models belong to the adapter, so this can
+ * The newest thread on one harness. Models belong to the adapter, so this can
  * carry the last model across directories on the same machine and harness.
  */
-export function latestSessionForHarness(
-  sessions: readonly ClaraSession[],
+export function latestThreadForHarness(
+  threads: readonly ClaraThread[],
   harnessID: string | null | undefined
-): ClaraSession | undefined {
+): ClaraThread | undefined {
   if (!harnessID) return undefined
-  let latest: ClaraSession | undefined
-  for (const session of sessions) {
-    if (session.harnessID !== harnessID) continue
-    if (!latest || session.time.updated > latest.time.updated) latest = session
+  let latest: ClaraThread | undefined
+  for (const thread of threads) {
+    if (thread.harnessID !== harnessID) continue
+    if (!latest || thread.time.updated > latest.time.updated) latest = thread
   }
   return latest
 }
@@ -201,17 +201,17 @@ export function directoryStartableLocations(
 
 /**
  * The location a new thread should use when a directory has more than one
- * harness. The newest session in that directory wins, then the location last
+ * harness. The newest thread in that directory wins, then the location last
  * started for the space when it belongs to the directory.
  */
 export function preferredDirectoryLocation(
   directory: LocationDirectory,
-  sessions: readonly ClaraSession[]
+  threads: readonly ClaraThread[]
 ): ClaraProjectLocation | undefined {
   const startable = directory.locations.filter(isLocationStartable)
   if (startable.length === 0) return undefined
 
-  const latest = latestSessionInDirectory(sessions, directory.locations)
+  const latest = latestThreadInDirectory(threads, directory.locations)
   if (latest) {
     const match =
       directory.locations.find(
@@ -242,7 +242,7 @@ export type SpaceLocationTarget = {
  * 3. the first online location, then the first linked location.
  *
  * Passing `harnessID` restricts the search to one harness so moving an existing
- * session can never land in a location on a different harness. Passing
+ * thread can never land in a location on a different harness. Passing
  * `projectIDs` restricts the candidates to the projects a filter keeps.
  */
 export function resolveSpaceLocationTarget(

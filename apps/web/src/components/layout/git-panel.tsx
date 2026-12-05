@@ -53,7 +53,7 @@ export function GitPanel({
   spaceID: string | undefined
   /** The project's canonical directory, used to mark the default worktree. */
   canonical: string | undefined
-  /** The session window, used to scope commit history. */
+  /** The thread window, used to scope commit history. */
   commitWindow: CommitWindow | undefined
 }) {
   const { config } = useClaraConnection()

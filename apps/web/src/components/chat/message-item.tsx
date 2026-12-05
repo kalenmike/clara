@@ -13,9 +13,9 @@ import {
 } from 'lucide-react'
 import type {
   ClaraModelRef,
-  ClaraSessionMessageAssistant,
-  ClaraSessionMessage,
-  ClaraSessionMessageShell,
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessage,
+  ClaraThreadMessageShell,
 } from '@clara/api-contract'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Badge } from '@clara/ui/components/badge'
@@ -54,7 +54,7 @@ export function MessageItem({
   undoPending = false,
   modelName,
 }: {
-  message: ClaraSessionMessage
+  message: ClaraThreadMessage
   streaming: boolean
   verbosity: Verbosity
   usageSummary?: UsageSummary
@@ -167,7 +167,7 @@ function UserMessage({
   onUndo,
   undoPending,
 }: {
-  message: Extract<ClaraSessionMessage, { type: 'user' }>
+  message: Extract<ClaraThreadMessage, { type: 'user' }>
   pending: boolean
   collapsed: boolean
   actions?: MessageItemActions
@@ -250,7 +250,7 @@ function AssistantMessage({
   onToggle,
   modelName,
 }: {
-  message: ClaraSessionMessageAssistant
+  message: ClaraThreadMessageAssistant
   streaming: boolean
   verbosity: Verbosity
   usageSummary?: UsageSummary
@@ -266,7 +266,7 @@ function AssistantMessage({
   const exitSelection = actions?.onSelect
 
   // Selection needs the rendered blocks, so it ends when the message folds or
-  // stops being actionable (a new run started or the session changed).
+  // stops being actionable (a new run started or the thread changed).
   useEffect(() => {
     if (selecting && (collapsed || actions?.disabled)) exitSelection?.()
   }, [actions?.disabled, collapsed, exitSelection, selecting])
@@ -390,7 +390,7 @@ function ReasoningPart({ text }: { text: string }) {
   )
 }
 
-function userPreview(message: Extract<ClaraSessionMessage, { type: 'user' }>): string {
+function userPreview(message: Extract<ClaraThreadMessage, { type: 'user' }>): string {
   const text = firstLine(message.text)
   if (text) return text
   const files = message.files?.length ?? 0
@@ -398,7 +398,7 @@ function userPreview(message: Extract<ClaraSessionMessage, { type: 'user' }>): s
   return ''
 }
 
-function assistantPreview(message: ClaraSessionMessageAssistant, verbosity: Verbosity): string {
+function assistantPreview(message: ClaraThreadMessageAssistant, verbosity: Verbosity): string {
   let reasoning = ''
   for (const part of message.content) {
     if (part.type === 'text') {
@@ -417,7 +417,7 @@ function assistantPreview(message: ClaraSessionMessageAssistant, verbosity: Verb
 }
 
 /** The part index used by the inspector: text parts only, in render order. */
-function textPartIndex(message: ClaraSessionMessageAssistant, index: number): number {
+function textPartIndex(message: ClaraThreadMessageAssistant, index: number): number {
   let count = 0
   for (let position = 0; position < index; position += 1) {
     if (message.content[position]?.type === 'text') count += 1
@@ -441,7 +441,7 @@ function ShellMessage({
   collapsed,
   onToggle,
 }: {
-  message: ClaraSessionMessageShell
+  message: ClaraThreadMessageShell
   collapsed: boolean
   onToggle?: () => void
 }) {

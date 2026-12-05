@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type {
-  ClaraSessionMessageLocationSwitched,
-  ClaraSessionMessageSynthetic,
+  ClaraThreadMessageLocationSwitched,
+  ClaraThreadMessageSynthetic,
 } from '@clara/api-contract'
 import {
   isSystemReminder,
@@ -14,8 +14,8 @@ function synthetic(
   text: string,
   created = 1,
   description?: string,
-  metadata?: ClaraSessionMessageSynthetic['metadata']
-): ClaraSessionMessageSynthetic {
+  metadata?: ClaraThreadMessageSynthetic['metadata']
+): ClaraThreadMessageSynthetic {
   return {
     id: `synthetic-${created}`,
     type: 'synthetic',
@@ -30,7 +30,7 @@ function locationSwitched(
   directory: string,
   created = 1,
   subpath?: string
-): ClaraSessionMessageLocationSwitched {
+): ClaraThreadMessageLocationSwitched {
   return {
     id: `location-${created}`,
     type: 'location-switched',

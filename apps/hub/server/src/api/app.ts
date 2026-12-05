@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { generateSpecs } from 'hono-openapi'
 import { swaggerUI } from '@hono/swagger-ui'
 import { SERVER_VERSION } from '../version.ts'
-import { SessionSignalsService } from '../activity/session-signals.ts'
+import { ThreadSignalsService } from '../activity/thread-signals.ts'
 import { ApiRequestError, type ApiApp, type ApiDependencies, type ApiVariables } from './context.ts'
 import { registerActivityRoutes } from './routes/activity.ts'
 import { registerCatalogRoutes } from './routes/catalog.ts'
@@ -15,7 +15,7 @@ import { registerLabBridge } from './routes/lab.ts'
 import { registerMetaRoutes } from './routes/meta.ts'
 import { registerPanelBridge } from './routes/panel.ts'
 import { registerSpaceRoutes } from './routes/spaces.ts'
-import { registerSessionRoutes } from './routes/sessions.ts'
+import { registerThreadRoutes } from './routes/threads.ts'
 import { registerThemeRoutes } from './routes/themes.ts'
 import { errorResponse } from './schemas.ts'
 
@@ -57,10 +57,10 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
 
   registerMetaRoutes(app, deps)
   registerHarnessRoutes(app, deps)
-  const sessionSignals = new SessionSignalsService(deps)
-  registerActivityRoutes(app, deps, sessionSignals)
+  const threadSignals = new ThreadSignalsService(deps)
+  registerActivityRoutes(app, deps, threadSignals)
   registerSpaceRoutes(app, deps)
-  registerSessionRoutes(app, deps, sessionSignals)
+  registerThreadRoutes(app, deps, threadSignals)
   registerCatalogRoutes(app, deps)
   registerFileRoutes(app, deps)
   registerGitRoutes(app, deps)
@@ -86,15 +86,15 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
           tags: [
             { name: 'meta', description: 'Hub and harness status' },
             { name: 'harness', description: 'Paired harnesses and one-time adapter pairings' },
-            { name: 'activity', description: 'Running sessions across paired harnesses' },
+            { name: 'activity', description: 'Running threads across paired harnesses' },
             {
               name: 'spaces',
               description: 'Spaces, projects, locations, files, VCS, and worktrees',
             },
-            { name: 'sessions', description: 'Session lifecycle and prompts' },
-            { name: 'messages', description: 'Session messages' },
+            { name: 'threads', description: 'Thread lifecycle and prompts' },
+            { name: 'messages', description: 'Thread messages' },
             { name: 'forms', description: 'Agent question forms' },
-            { name: 'inbox', description: 'Session inbox items' },
+            { name: 'inbox', description: 'Thread inbox items' },
             { name: 'permissions', description: 'Permission requests' },
             {
               name: 'catalog',

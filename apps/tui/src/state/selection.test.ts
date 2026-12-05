@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraProject, ClaraProjectLocation, ClaraSession, ClaraSpace } from '@clara/sdk'
+import type { ClaraProject, ClaraProjectLocation, ClaraThread, ClaraSpace } from '@clara/sdk'
 import {
   addSpaceID,
   normalizeSpaceIDs,
@@ -45,11 +45,7 @@ function space(
   } as ClaraSpace
 }
 
-function session(
-  id: string,
-  updated: number,
-  input: { archived?: number; parentID?: string } = {}
-) {
+function thread(id: string, updated: number, input: { archived?: number; parentID?: string } = {}) {
   return {
     id,
     parentID: input.parentID,
@@ -58,7 +54,7 @@ function session(
       updated,
       ...(input.archived !== undefined ? { archived: input.archived } : {}),
     },
-  } as ClaraSession
+  } as ClaraThread
 }
 
 describe('normalizeSpaceIDs', () => {
@@ -176,36 +172,36 @@ describe('resolveLocation', () => {
 })
 
 describe('resolveThreadID', () => {
-  it('honors a requested active session', () => {
-    expect(resolveThreadID([session('a', 5), session('b', 9)], 'a')).toBe('a')
+  it('honors a requested active thread', () => {
+    expect(resolveThreadID([thread('a', 5), thread('b', 9)], 'a')).toBe('a')
   })
 
-  it('falls back to the most recently updated primary session', () => {
-    const sessions = [
-      session('newest', 30),
-      session('archived', 100, { archived: 100 }),
-      session('child', 90, { parentID: 'newest' }),
-      session('older', 10),
+  it('falls back to the most recently updated primary thread', () => {
+    const threads = [
+      thread('newest', 30),
+      thread('archived', 100, { archived: 100 }),
+      thread('child', 90, { parentID: 'newest' }),
+      thread('older', 10),
     ]
 
-    expect(resolveThreadID(sessions)).toBe('newest')
+    expect(resolveThreadID(threads)).toBe('newest')
   })
 
-  it('ignores a requested archived or delegated session', () => {
-    const sessions = [
-      session('archived', 100, { archived: 100 }),
-      session('child', 90, { parentID: 'archived' }),
-      session('live', 20),
+  it('ignores a requested archived or delegated thread', () => {
+    const threads = [
+      thread('archived', 100, { archived: 100 }),
+      thread('child', 90, { parentID: 'archived' }),
+      thread('live', 20),
     ]
 
-    expect(resolveThreadID(sessions, 'archived')).toBe('live')
-    expect(resolveThreadID(sessions, 'child')).toBe('live')
-    expect(resolveThreadID(sessions, 'missing')).toBe('live')
+    expect(resolveThreadID(threads, 'archived')).toBe('live')
+    expect(resolveThreadID(threads, 'child')).toBe('live')
+    expect(resolveThreadID(threads, 'missing')).toBe('live')
   })
 
   it('returns undefined when nothing is eligible', () => {
     expect(resolveThreadID([])).toBeUndefined()
-    expect(resolveThreadID([session('archived', 5, { archived: 5 })])).toBeUndefined()
+    expect(resolveThreadID([thread('archived', 5, { archived: 5 })])).toBeUndefined()
   })
 })
 

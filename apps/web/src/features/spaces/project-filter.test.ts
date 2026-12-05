@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraProjectLocation, ClaraSession } from '@clara/api-contract'
+import type { ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
 import { normalizeProjectFilter } from '@/lib/project-filter'
 import {
-  filterSessionsByProject,
+  filterThreadsByProject,
   isProjectChecked,
   toggleProjectFilter,
   visibleProjects,
 } from './project-filter'
 
-function makeSession(input: {
+function makeThread(input: {
   id: string
   projectID?: string
   harnessID?: string
   directory?: string
-}): ClaraSession {
+}): ClaraThread {
   return {
     id: input.id,
     ...(input.projectID ? { projectID: input.projectID } : {}),
@@ -117,7 +117,7 @@ describe('toggleProjectFilter', () => {
   })
 })
 
-describe('filterSessionsByProject', () => {
+describe('filterThreadsByProject', () => {
   const locations = [
     makeLocation({
       id: 'location-a',
@@ -127,43 +127,43 @@ describe('filterSessionsByProject', () => {
     }),
   ]
 
-  it('leaves sessions unchanged when the filter is null', () => {
-    const sessions = [makeSession({ id: 'one', projectID: 'project_a' })]
+  it('leaves threads unchanged when the filter is null', () => {
+    const threads = [makeThread({ id: 'one', projectID: 'project_a' })]
 
-    expect(filterSessionsByProject(sessions, null, locations).map((session) => session.id)).toEqual(
-      ['one']
-    )
+    expect(filterThreadsByProject(threads, null, locations).map((thread) => thread.id)).toEqual([
+      'one',
+    ])
   })
 
-  it('keeps sessions whose recorded project is in the filter', () => {
-    const sessions = [
-      makeSession({ id: 'one', projectID: 'project_a' }),
-      makeSession({ id: 'two', projectID: 'project_b' }),
+  it('keeps threads whose recorded project is in the filter', () => {
+    const threads = [
+      makeThread({ id: 'one', projectID: 'project_a' }),
+      makeThread({ id: 'two', projectID: 'project_b' }),
     ]
 
     expect(
-      filterSessionsByProject(sessions, ['project_a'], locations).map((session) => session.id)
+      filterThreadsByProject(threads, ['project_a'], locations).map((thread) => thread.id)
     ).toEqual(['one'])
   })
 
-  it('resolves a session project through its location', () => {
-    const session = makeSession({
+  it('resolves a thread project through its location', () => {
+    const thread = makeThread({
       id: 'one',
       harnessID: 'harness_1',
       directory: '/work/a',
     })
 
-    expect(filterSessionsByProject([session], ['project_a'], locations)).toEqual([session])
-    expect(filterSessionsByProject([session], ['project_b'], locations)).toEqual([])
+    expect(filterThreadsByProject([thread], ['project_a'], locations)).toEqual([thread])
+    expect(filterThreadsByProject([thread], ['project_b'], locations)).toEqual([])
   })
 
-  it('hides sessions with no resolvable project while filtering', () => {
-    const session = makeSession({
+  it('hides threads with no resolvable project while filtering', () => {
+    const thread = makeThread({
       id: 'unknown',
       harnessID: 'harness_2',
       directory: '/work/elsewhere',
     })
 
-    expect(filterSessionsByProject([session], ['project_a'], locations)).toEqual([])
+    expect(filterThreadsByProject([thread], ['project_a'], locations)).toEqual([])
   })
 })

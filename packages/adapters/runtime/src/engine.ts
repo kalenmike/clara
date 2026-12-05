@@ -250,7 +250,7 @@ type GatewayRequest = {
 /**
  * A loopback HTTP server on the adapter machine. It is not a hub-facing port:
  * it requires a random per-process bearer and only forwards to the sealed
- * adapter session.
+ * adapter connection.
  */
 export class EngineGateway {
   private readonly transport: Pick<AdapterTransport, 'fetchEngine'>

@@ -27,7 +27,7 @@ export function createBrowserDeviceStore(): ClaraDeviceStore {
         // A relay device is useless once its grant expires: the relay refuses the
         // upgrade before the hub ever sees the key. Fall back to the pairing
         // screen. Local pairings carry no relay grant, so only their presence is
-        // required. A live session must still be able to write the refreshed
+        // required. A live connection must still be able to write the refreshed
         // grant it was just handed, even if the previous one expires during the
         // handshake.
         if (

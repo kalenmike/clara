@@ -40,19 +40,19 @@ describe('desktop notification permission', () => {
     expect(sendNotification).toHaveBeenCalledWith({
       title: 'Clara · Test',
       body: 'Desktop notifications are working. Inbox alerts will look like this.',
-      extra: { sessionID: 'test', kind: 'review' },
+      extra: { threadID: 'test', kind: 'review' },
     })
   })
 
-  it('sends inbox alerts with the session URL for click routing', async () => {
+  it('sends inbox alerts with the thread URL for click routing', async () => {
     const sendNotification = vi.fn()
     installDesktopWindow(sendNotification)
 
     await showDesktopNotification({
       kind: 'question',
-      sessionID: 'session-1',
+      threadID: 'thread-1',
       body: 'Agent is waiting on you in “Fix login”.',
-      url: '/s/project/s/session-1',
+      url: '/s/project/t/thread-1',
       onOpen: vi.fn(),
     })
 
@@ -60,8 +60,8 @@ describe('desktop notification permission', () => {
       title: 'Clara · Needs Input',
       body: 'Agent is waiting on you in “Fix login”.',
       extra: {
-        url: '/s/project/s/session-1',
-        sessionID: 'session-1',
+        url: '/s/project/t/thread-1',
+        threadID: 'thread-1',
         kind: 'question',
       },
     })

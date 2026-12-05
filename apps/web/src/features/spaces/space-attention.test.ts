@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaraSession } from '@clara/api-contract'
-import type { SessionMailboxSignals } from '@clara/shared-types'
+import type { ClaraThread } from '@clara/api-contract'
+import type { ThreadMailboxSignals } from '@clara/shared-types'
 import {
-  countRunningSubagentSessions,
-  filterSpaceAttentionSessions,
+  countRunningSubagentThreads,
+  filterSpaceAttentionThreads,
   summarizeSpaceAttention,
 } from './space-attention'
 
-function session(
+function thread(
   id: string,
   input: {
     idle?: number
@@ -15,9 +15,9 @@ function session(
     agent?: string
     harnessID?: string
     parentID?: string
-    fork?: ClaraSession['fork']
+    fork?: ClaraThread['fork']
   } = {}
-): ClaraSession {
+): ClaraThread {
   const idle = input.idle ?? 10
   return {
     id,
@@ -31,10 +31,10 @@ function session(
       idle,
       ...(input.viewed !== undefined ? { viewed: input.viewed } : {}),
     },
-  } as ClaraSession
+  } as ClaraThread
 }
 
-const assistantReply: SessionMailboxSignals = {
+const assistantReply: ThreadMailboxSignals = {
   last: 'assistant',
   awaitingInput: false,
   lastError: false,
@@ -45,56 +45,53 @@ function running(...ids: string[]) {
   return Object.fromEntries(ids.map((id) => [id, { type: 'running' as const }]))
 }
 
-describe('filterSpaceAttentionSessions', () => {
+describe('filterSpaceAttentionThreads', () => {
   it('drops every child run but keeps forks and roots', () => {
-    const sessions = [
-      session('parent', { harnessID: 'h1', agent: 'build' }),
-      session('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' }),
-      session('fork', {
+    const threads = [
+      thread('parent', { harnessID: 'h1', agent: 'build' }),
+      thread('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' }),
+      thread('fork', {
         harnessID: 'h1',
         parentID: 'parent',
         agent: 'explore',
-        fork: { sessionID: 'parent', boundary: { type: 'before', messageID: 'm1' } },
+        fork: { threadID: 'parent', boundary: { type: 'before', messageID: 'm1' } },
       }),
-      session('primary-child', { harnessID: 'h1', parentID: 'parent', agent: 'build' }),
-      session('agentless', { parentID: 'parent' }),
+      thread('primary-child', { harnessID: 'h1', parentID: 'parent', agent: 'build' }),
+      thread('agentless', { parentID: 'parent' }),
     ]
 
-    expect(filterSpaceAttentionSessions(sessions).map((item) => item.id)).toEqual([
-      'parent',
-      'fork',
-    ])
+    expect(filterSpaceAttentionThreads(threads).map((item) => item.id)).toEqual(['parent', 'fork'])
   })
 })
 
-describe('countRunningSubagentSessions', () => {
+describe('countRunningSubagentThreads', () => {
   it('counts a running child without waiting on a catalog', () => {
-    const child = session('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })
+    const child = thread('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })
 
-    expect(countRunningSubagentSessions([child], running('child'))).toBe(1)
+    expect(countRunningSubagentThreads([child], running('child'))).toBe(1)
   })
 
   it('counts every running non-fork child and ignores forks and roots', () => {
-    const sessions = [
-      session('idle', { harnessID: 'h1', parentID: 'parent', agent: 'explore' }),
-      session('fork', {
+    const threads = [
+      thread('idle', { harnessID: 'h1', parentID: 'parent', agent: 'explore' }),
+      thread('fork', {
         harnessID: 'h1',
         parentID: 'parent',
         agent: 'explore',
-        fork: { sessionID: 'parent', boundary: { type: 'before', messageID: 'm1' } },
+        fork: { threadID: 'parent', boundary: { type: 'before', messageID: 'm1' } },
       }),
-      session('primary-child', { harnessID: 'h1', parentID: 'parent', agent: 'build' }),
-      session('root', { harnessID: 'h1', agent: 'build' }),
+      thread('primary-child', { harnessID: 'h1', parentID: 'parent', agent: 'build' }),
+      thread('root', { harnessID: 'h1', agent: 'build' }),
     ]
 
-    expect(countRunningSubagentSessions(sessions, running('fork', 'primary-child', 'root'))).toBe(1)
+    expect(countRunningSubagentThreads(threads, running('fork', 'primary-child', 'root'))).toBe(1)
   })
 })
 
 describe('summarizeSpaceAttention', () => {
   it('counts an unread finished reply as review', () => {
     const summary = summarizeSpaceAttention({
-      sessions: [session('run')],
+      threads: [thread('run')],
       signals: new Map([['run', assistantReply]]),
       running: undefined,
       awaitingInput: new Set(),
@@ -107,7 +104,7 @@ describe('summarizeSpaceAttention', () => {
 
   it('ignores a finished reply that has already been viewed', () => {
     const summary = summarizeSpaceAttention({
-      sessions: [session('run', { idle: 10, viewed: 10 })],
+      threads: [thread('run', { idle: 10, viewed: 10 })],
       signals: new Map([['run', assistantReply]]),
       running: undefined,
       awaitingInput: new Set(),
@@ -120,7 +117,7 @@ describe('summarizeSpaceAttention', () => {
 
   it('shows a question even while the run is still active', () => {
     const summary = summarizeSpaceAttention({
-      sessions: [session('ask')],
+      threads: [thread('ask')],
       signals: new Map([['ask', { ...assistantReply, awaitingInput: true }]]),
       running: running('ask'),
       awaitingInput: new Set(),
@@ -132,9 +129,9 @@ describe('summarizeSpaceAttention', () => {
     expect(summary.running).toBe(1)
   })
 
-  it('does not call a running session a finished review', () => {
+  it('does not call a running thread a finished review', () => {
     const summary = summarizeSpaceAttention({
-      sessions: [session('run')],
+      threads: [thread('run')],
       signals: new Map([['run', assistantReply]]),
       running: running('run'),
       awaitingInput: new Set(),
@@ -148,12 +145,12 @@ describe('summarizeSpaceAttention', () => {
 
   it('picks the most urgent kind and keeps every count', () => {
     const summary = summarizeSpaceAttention({
-      sessions: [
-        session('question'),
-        session('error'),
-        session('plan', { agent: 'plan' }),
-        session('review'),
-        session('review-2'),
+      threads: [
+        thread('question'),
+        thread('error'),
+        thread('plan', { agent: 'plan' }),
+        thread('review'),
+        thread('review-2'),
       ],
       signals: new Map([
         ['question', { ...assistantReply, awaitingInput: true }],
@@ -172,13 +169,13 @@ describe('summarizeSpaceAttention', () => {
   })
 
   it('lights a space whose only running work is a child run', () => {
-    const child = session('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })
+    const child = thread('child', { harnessID: 'h1', parentID: 'parent', agent: 'explore' })
     const summary = summarizeSpaceAttention({
-      sessions: filterSpaceAttentionSessions([child]),
+      threads: filterSpaceAttentionThreads([child]),
       signals: new Map([]),
       running: running('child'),
       awaitingInput: new Set(),
-      runningSubagents: countRunningSubagentSessions([child], running('child')),
+      runningSubagents: countRunningSubagentThreads([child], running('child')),
     })
 
     expect(summary.kind).toBeNull()

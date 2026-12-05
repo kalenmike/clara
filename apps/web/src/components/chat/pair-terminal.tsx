@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ChevronRight, SquareTerminal } from 'lucide-react'
-import type { ClaraSessionMessage } from '@clara/api-contract'
+import type { ClaraThreadMessage } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
 import {
   buildTerminalLog,
@@ -12,16 +12,16 @@ import { cn } from '@clara/ui/lib/utils'
 import { useClaraEvents } from '@clara/sdk-react'
 
 export function PairTerminal({
-  sessionID,
+  threadID,
   title,
   directory,
   messages,
   status,
 }: {
-  sessionID: string
+  threadID: string
   title?: string
   directory?: string
-  messages: ClaraSessionMessage[]
+  messages: ClaraThreadMessage[]
   status: ChatSnapshot['status']
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -34,7 +34,7 @@ export function PairTerminal({
   useEffect(() => {
     setFollow(true)
     setExpanded(new Set())
-  }, [sessionID])
+  }, [threadID])
 
   const toggle = (id: string) => {
     setExpanded((current) => {
@@ -52,7 +52,7 @@ export function PairTerminal({
       if (element) element.scrollTop = element.scrollHeight
     })
     return () => cancelAnimationFrame(frame)
-  }, [follow, log.entries, sessionID])
+  }, [follow, log.entries, threadID])
 
   const onScroll = () => {
     const element = scrollRef.current

@@ -8,7 +8,7 @@ export type PanelUser = {
   username: string
   role: PanelRole
   disabled: boolean
-  sessionVersion: number
+  loginVersion: number
   createdAt: number
   updatedAt: number
   lastLoginAt?: number
@@ -31,7 +31,7 @@ type UserRow = {
   password_hash: string
   role: PanelRole
   disabled: number
-  session_version: number
+  login_version: number
   created_at: number
   updated_at: number
   last_login_at: number | null
@@ -83,7 +83,7 @@ export class PanelUserStore {
     this.db
       .prepare(
         `INSERT INTO panel_users
-           (id, username, password_hash, role, disabled, session_version, created_at, updated_at)
+           (id, username, password_hash, role, disabled, login_version, created_at, updated_at)
          VALUES (?, ?, ?, ?, 0, 0, ?, ?)`
       )
       .run(id, username, passwordHash, role, now, now)
@@ -91,25 +91,25 @@ export class PanelUserStore {
   }
 
   updatePassword(id: string, passwordHash: string): number {
-    const version = this.nextSessionVersion(id)
+    const version = this.nextLoginVersion(id)
     this.db
       .prepare(
-        'UPDATE panel_users SET password_hash = ?, session_version = ?, updated_at = ? WHERE id = ?'
+        'UPDATE panel_users SET password_hash = ?, login_version = ?, updated_at = ? WHERE id = ?'
       )
       .run(passwordHash, version, Date.now(), id)
     return version
   }
 
-  nextSessionVersion(id: string): number {
+  nextLoginVersion(id: string): number {
     const row = this.db
       .prepare(
         `UPDATE panel_users
-            SET session_version = session_version + 1, updated_at = ?
+            SET login_version = login_version + 1, updated_at = ?
           WHERE id = ?
-      RETURNING session_version`
+      RETURNING login_version`
       )
-      .get(Date.now(), id) as { session_version: number } | undefined
-    return row?.session_version ?? 0
+      .get(Date.now(), id) as { login_version: number } | undefined
+    return row?.login_version ?? 0
   }
 
   touchLogin(id: string): void {
@@ -165,7 +165,7 @@ function toUser(row: UserRow): PanelUser {
     username: row.username,
     role: row.role,
     disabled: row.disabled === 1,
-    sessionVersion: row.session_version,
+    loginVersion: row.login_version,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     ...(row.last_login_at !== null ? { lastLoginAt: row.last_login_at } : {}),

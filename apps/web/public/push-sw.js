@@ -7,7 +7,7 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const data = event.notification.data || {}
-  const isTest = data.sessionID === 'test' || event.notification.tag === 'clara:test'
+  const isTest = data.threadID === 'test' || event.notification.tag === 'clara:test'
   if (isTest) {
     event.waitUntil(focusWindow())
     return
@@ -32,10 +32,10 @@ async function handlePush(event) {
   const body =
     typeof payload.body === 'string' && payload.body.length > 0
       ? payload.body
-      : 'A session needs you.'
+      : 'A thread needs you.'
   const url = typeof payload.url === 'string' && payload.url.length > 0 ? payload.url : '/'
   const tag = typeof payload.tag === 'string' && payload.tag.length > 0 ? payload.tag : 'clara'
-  const isTest = payload.sessionID === 'test' || tag === 'clara:test'
+  const isTest = payload.threadID === 'test' || tag === 'clara:test'
 
   const clients = await self.clients.matchAll({
     type: 'window',
@@ -53,7 +53,7 @@ async function handlePush(event) {
     tag,
     data: {
       url,
-      sessionID: typeof payload.sessionID === 'string' ? payload.sessionID : undefined,
+      threadID: typeof payload.threadID === 'string' ? payload.threadID : undefined,
       kind: typeof payload.kind === 'string' ? payload.kind : undefined,
     },
     silent: false,

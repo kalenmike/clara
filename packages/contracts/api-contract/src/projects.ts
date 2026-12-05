@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { passthroughObject } from './schema.ts'
-import { claraSpaceSchema } from './sessions.ts'
+import { claraSpaceSchema } from './threads.ts'
 
 /**
  * One harness's answer to a space-level archive or delete request. Clara

@@ -1,8 +1,8 @@
 import type {
   ClaraModelCost,
   ClaraModel,
-  ClaraSessionMessageAssistant,
-  ClaraSessionMessage,
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessage,
   ClaraTokenUsage,
 } from '@clara/api-contract'
 
@@ -56,8 +56,8 @@ export function selectCostTier(
 /**
  * Recreate the harness's calculated cost from token counts and a model's prices.
  * Reasoning tokens are charged at the output rate. Callers that estimate a
- * whole session can pass the latest request's context size so tiered pricing
- * does not treat the session total as one huge request.
+ * whole thread can pass the latest request's context size so tiered pricing
+ * does not treat the thread total as one huge request.
  */
 export function estimateUsageCost(
   tokens: ClaraTokenUsage | undefined,
@@ -83,14 +83,14 @@ export function estimateUsageCost(
 
 /** Estimate one assistant step from its own tokens and model. */
 export function estimateStepCost(
-  step: Pick<ClaraSessionMessageAssistant, 'tokens' | 'model'>,
+  step: Pick<ClaraThreadMessageAssistant, 'tokens' | 'model'>,
   models: readonly ClaraModel[] | undefined
 ): number | undefined {
   return estimateUsageCost(step.tokens, findModel(models, step.model))
 }
 
-/** Estimate a session from its aggregate tokens and current model. */
-export function estimateSessionCost(
+/** Estimate a thread from its aggregate tokens and current model. */
+export function estimateThreadCost(
   tokens: ClaraTokenUsage | undefined,
   model: ModelRefLike | undefined,
   models: readonly ClaraModel[] | undefined,
@@ -99,9 +99,9 @@ export function estimateSessionCost(
   return estimateUsageCost(tokens, findModel(models, model), options)
 }
 
-/** The latest request's context size, used to choose a session price tier. */
+/** The latest request's context size, used to choose a thread price tier. */
 export function latestContextTokens(
-  messages: readonly ClaraSessionMessage[] | undefined
+  messages: readonly ClaraThreadMessage[] | undefined
 ): number | undefined {
   if (!messages) return undefined
   for (let index = messages.length - 1; index >= 0; index -= 1) {
@@ -111,9 +111,9 @@ export function latestContextTokens(
   return undefined
 }
 
-/** The model on the newest assistant step, used when the session has no model. */
+/** The model on the newest assistant step, used when the thread has no model. */
 export function latestAssistantModel(
-  messages: readonly ClaraSessionMessage[] | undefined
+  messages: readonly ClaraThreadMessage[] | undefined
 ): ModelRefLike | undefined {
   if (!messages) return undefined
   for (let index = messages.length - 1; index >= 0; index -= 1) {

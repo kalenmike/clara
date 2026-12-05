@@ -1,21 +1,21 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type {
-  ClaraSessionMessageAssistant,
-  ClaraSessionMessageModelSelected,
-  ClaraSessionMessageSkill,
-  ClaraSessionMessageUser,
+  ClaraThreadMessageAssistant,
+  ClaraThreadMessageModelSelected,
+  ClaraThreadMessageSkill,
+  ClaraThreadMessageUser,
 } from '@clara/api-contract'
 import { MessageItem } from '@/components/chat/message-item'
 
 const FOCUS_ONLY = { focus: true, activity: false, debug: false }
 const ACTIVITY_ON = { focus: true, activity: true, debug: false }
 
-function userMessage(text: string): ClaraSessionMessageUser {
+function userMessage(text: string): ClaraThreadMessageUser {
   return { id: 'user-1', type: 'user', time: { created: 1 }, text }
 }
 
-function assistantMessage(): ClaraSessionMessageAssistant {
+function assistantMessage(): ClaraThreadMessageAssistant {
   return {
     id: 'assistant-1',
     type: 'assistant',
@@ -40,7 +40,7 @@ function assistantMessage(): ClaraSessionMessageAssistant {
   }
 }
 
-function userMessageWithFile(name: string): ClaraSessionMessageUser {
+function userMessageWithFile(name: string): ClaraThreadMessageUser {
   return {
     id: 'user-1',
     type: 'user',
@@ -61,7 +61,7 @@ function renderUser(text: string, pending = false) {
   )
 }
 
-function renderUserUndo(created: number, metadata?: ClaraSessionMessageUser['metadata']) {
+function renderUserUndo(created: number, metadata?: ClaraThreadMessageUser['metadata']) {
   return renderToStaticMarkup(
     <MessageItem
       message={{ ...userMessage('take me back'), time: { created }, metadata }}
@@ -147,7 +147,7 @@ describe('message row layout', () => {
 
 describe('system notices', () => {
   it('renders a skill notice as a transcript row', () => {
-    const message: ClaraSessionMessageSkill = {
+    const message: ClaraThreadMessageSkill = {
       id: 'skill-1',
       type: 'skill',
       time: { created: 1 },
@@ -189,7 +189,7 @@ describe('model names', () => {
   })
 
   it('shows the catalog model name in a model-switched row', () => {
-    const message: ClaraSessionMessageModelSelected = {
+    const message: ClaraThreadMessageModelSelected = {
       id: 'model-1',
       type: 'model-switched',
       time: { created: 1 },

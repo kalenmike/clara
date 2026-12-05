@@ -108,7 +108,7 @@ export const claraFormFieldsSchema = z
 
 export const claraFormSchema = passthroughObject({
   id: z.string(),
-  sessionID: z.string(),
+  threadID: z.string(),
   title: z.string(),
   metadata: z.record(z.string(), claraJsonValueSchema).optional(),
   fields: claraFormFieldsSchema,

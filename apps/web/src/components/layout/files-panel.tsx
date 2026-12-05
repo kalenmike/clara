@@ -33,7 +33,7 @@ export function FilesPanel({
     return (
       <GitPanelMessage
         title="No directory"
-        description="This session is not attached to a project directory."
+        description="This thread is not attached to a project directory."
       />
     )
   }

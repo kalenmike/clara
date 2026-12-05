@@ -16,10 +16,10 @@ import { playStartWorkSound } from '@/features/notifications/sounds'
  * a normal prompt; without one the synthetic approval keeps the transcript
  * free of a fake user prompt.
  */
-export function useStartWork(sessionID: string) {
-  const switchAgent = useSwitchAgent(sessionID)
-  const sendSynthetic = useSendSynthetic(sessionID)
-  const sendPrompt = useSendPrompt(sessionID)
+export function useStartWork(threadID: string) {
+  const switchAgent = useSwitchAgent(threadID)
+  const sendSynthetic = useSendSynthetic(threadID)
+  const sendPrompt = useSendPrompt(threadID)
   const { settings } = useNotificationSettings()
   const [starting, setStarting] = useState(false)
   const running = useRef(false)

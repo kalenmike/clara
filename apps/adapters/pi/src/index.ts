@@ -20,7 +20,7 @@ import { installPi, uninstallPiCommand } from './install.ts'
 import { SessionIndex } from './pi/indexer.ts'
 import { PromptMap } from './prompt-map.ts'
 import { PiRuntime } from './runtime.ts'
-import { SessionService } from './sessions.ts'
+import { ThreadService } from './threads.ts'
 import { verifyPi } from './verify.ts'
 
 const ADAPTER_NAME = 'pi'
@@ -29,7 +29,7 @@ const ADAPTER_VERSION = adapterVersion('0.1.0')
 type Harness = { pi: PiConfig }
 
 type Bundle = {
-  sessions: SessionService
+  threads: ThreadService
   runtime: PiRuntime
   catalog: CatalogService
   events: EventBus
@@ -60,7 +60,7 @@ Install options:
   --pi-path <path>               Use a specific Pi binary
   --agent-dir <path>             Pi agent directory (default ~/.pi/agent)
   --session-dir <path>           Override Pi session storage
-  --model <provider/id>          Default model for new sessions
+  --model <provider/id>          Default model for new threads
   --thinking <level>             off, minimal, low, medium, high, xhigh, max
   --project-trust <mode>         inherit (default), always, or never
   --idle-timeout <minutes>       Keep idle Pi processes for this long (default 15)
@@ -76,7 +76,7 @@ The clara command runs the real Clara CLI. When it is missing, it downloads
 the signed release into the standard version store; the adapter never bundles
 the Clara services.
 
-The adapter connects out to the hub over the same WebSocket and E2EE session
+The adapter connects out to the hub over the same encrypted WebSocket connection
 as the browser. It never listens on an inbound port.`
 
 function bundle(config: Harness): Bundle {
@@ -92,13 +92,13 @@ function bundle(config: Harness): Bundle {
   const events = new EventBus()
   const prompts = new PromptMap(join(adapterDataDir(), 'prompt-ids.json'))
   const index = new SessionIndex(() => sessionRoots(config.pi))
-  const sessions = new SessionService(config.pi, index, prompts, ADAPTER_VERSION, (event) =>
+  const threads = new ThreadService(config.pi, index, prompts, ADAPTER_VERSION, (event) =>
     events.publish(event)
   )
-  const runtime = new PiRuntime(config.pi, binary, sessions, events)
+  const runtime = new PiRuntime(config.pi, binary, threads, events)
   const catalog = new CatalogService(config.pi, binary)
   const value: Bundle = {
-    sessions,
+    threads,
     runtime,
     catalog,
     events,
@@ -123,7 +123,7 @@ function definition(): AdapterDefinition<Harness> {
     createApp: ({ config, info }) => {
       const value = bundle(config)
       return createAdapterApp({
-        sessions: value.sessions,
+        threads: value.threads,
         runtime: value.runtime,
         catalog: value.catalog,
         events: value.events,
@@ -157,7 +157,7 @@ function definition(): AdapterDefinition<Harness> {
     statusLines: (config, probe) => [
       `pi:       ${config.pi.piPath ?? 'unresolved'}${probe.version ? ` (${probe.version})` : ''}`,
       `agent:    ${resolveAgentDir(config.pi)}`,
-      `sessions: ${resolveSessionDir(config.pi)}`,
+      `pi-sessions: ${resolveSessionDir(config.pi)}`,
       `config:   ${adapterConfigPath()}`,
     ],
     help: HELP,

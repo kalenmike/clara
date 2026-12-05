@@ -1,21 +1,21 @@
 import { useMemo } from 'react'
 import { BarChart3, FolderTree, SquareTerminal, X } from 'lucide-react'
-import type { ClaraSession, ClaraSessionMessage } from '@clara/api-contract'
+import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { PairTerminal } from '@/components/chat/pair-terminal'
 import { FilesPanel, type FilesView } from '@/components/layout/files-panel'
-import { SessionInfoPanel, type SessionHarnessInfo } from '@/components/layout/session-info-panel'
-import { SessionPlanDock } from '@/components/layout/session-plan-dock'
+import { ThreadInfoPanel, type ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
+import { ThreadPlanDock } from '@/components/layout/thread-plan-dock'
 import { SubagentDock } from '@/components/layout/subagent-dock'
 import { Button } from '@clara/ui/components/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import type { ChatSnapshot } from '@clara/sdk'
-import { lastSessionActivity, type CommitWindow } from '@/features/git/use-git'
+import { lastThreadActivity, type CommitWindow } from '@/features/git/use-git'
 import { useSidePanelWidth } from '@/hooks/use-side-panel-width'
 import { SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, type SidePanelTab } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
 
 export function SidePanel({
-  session,
+  thread,
   snapshot,
   messages,
   directory,
@@ -33,13 +33,13 @@ export function SidePanel({
   resizable = true,
   className,
 }: {
-  session: ClaraSession | undefined
+  thread: ClaraThread | undefined
   snapshot: ChatSnapshot
-  messages: ClaraSessionMessage[]
+  messages: ClaraThreadMessage[]
   directory: string | undefined
   spaceID: string | undefined
   canonical: string | undefined
-  harness?: SessionHarnessInfo
+  harness?: ThreadHarnessInfo
   draft: boolean
   tab: SidePanelTab
   onTabChange: (tab: SidePanelTab) => void
@@ -54,15 +54,15 @@ export function SidePanel({
 }) {
   const { width, dragging, handleProps } = useSidePanelWidth()
   const commitWindow = useMemo<CommitWindow | undefined>(() => {
-    const since = session?.time.created
+    const since = thread?.time.created
     if (since === undefined) return undefined
     return {
       since,
       // While a turn runs, leave the upper bound open so its commits count. The
-      // latest message closes the window when the session goes idle.
-      until: snapshot.status.type === 'idle' ? lastSessionActivity(messages) : undefined,
+      // latest message closes the window when the thread goes idle.
+      until: snapshot.status.type === 'idle' ? lastThreadActivity(messages) : undefined,
     }
-  }, [messages, session?.time.created, snapshot.status.type])
+  }, [messages, thread?.time.created, snapshot.status.type])
 
   return (
     <aside
@@ -131,7 +131,7 @@ export function SidePanel({
           )}
         </div>
         <TabsContent value="info" className="min-h-0 flex-1 overflow-y-auto p-3">
-          <SessionInfoPanel session={session} snapshot={snapshot} harness={harness} />
+          <ThreadInfoPanel thread={thread} snapshot={snapshot} harness={harness} />
         </TabsContent>
         <TabsContent value="files" className="min-h-0 flex-1 overflow-y-auto p-3">
           <FilesPanel
@@ -147,17 +147,17 @@ export function SidePanel({
         </TabsContent>
         <TabsContent value="terminal" className="min-h-0 flex-1 overflow-hidden p-0">
           <PairTerminal
-            sessionID={session?.id ?? ''}
-            title={session?.title}
+            threadID={thread?.id ?? ''}
+            title={thread?.title}
             directory={directory}
             messages={messages}
             status={snapshot.status}
           />
         </TabsContent>
       </Tabs>
-      <SubagentDock session={session} spaceID={spaceID} />
-      <SessionPlanDock
-        session={session}
+      <SubagentDock thread={thread} spaceID={spaceID} />
+      <ThreadPlanDock
+        thread={thread}
         messages={messages}
         draft={draft}
         busy={snapshot.status.type !== 'idle'}

@@ -1,7 +1,7 @@
 import type {
   ClaraJsonValue,
-  ClaraSessionMessage,
-  ClaraSessionMessageAssistantTool,
+  ClaraThreadMessage,
+  ClaraThreadMessageAssistantTool,
 } from '@clara/sdk'
 import type { AnsweredQuestion, TranscriptLine } from '../types.ts'
 
@@ -36,7 +36,7 @@ function isQuestionName(name: string | undefined): boolean {
  * Pending questions keep their options visible; completed questions show the
  * answers the harness recorded in the tool metadata.
  */
-export function formatQuestionTool(tool: ClaraSessionMessageAssistantTool): TranscriptLine[] {
+export function formatQuestionTool(tool: ClaraThreadMessageAssistantTool): TranscriptLine[] {
   const state = tool.state
   if (state.status === 'streaming') {
     return [{ text: 'question  preparing…', tone: 'dim' }]
@@ -109,7 +109,7 @@ export function answeredQuestionSignature(record: AnsweredQuestion): string {
 
 /** Completed question tools that already carry the answers in history. */
 export function completedQuestionSignatures(
-  messages: readonly ClaraSessionMessage[]
+  messages: readonly ClaraThreadMessage[]
 ): Array<{ signature: string; time: number }> {
   const entries: Array<{ signature: string; time: number }> = []
   for (const message of messages) {

@@ -1,7 +1,7 @@
-import type { ClaraSession, ClaraSessionsHarnessStatus } from '@clara/api-contract'
+import type { ClaraThread, ClaraThreadsHarnessStatus } from '@clara/api-contract'
 
 /**
- * Enough to count every session in normal projects while keeping a single
+ * Enough to count every thread in normal projects while keeping a single
  * request bounded. Counts at or above the cap are shown with a `+`.
  */
 export const SPACE_STATS_LIMIT = 1000
@@ -12,25 +12,25 @@ export type SpaceStats = {
   total: number
   truncated: boolean
   /** Per-harness answers behind a fan-out project list. */
-  harnesses: ReadonlyArray<ClaraSessionsHarnessStatus>
+  harnesses: ReadonlyArray<ClaraThreadsHarnessStatus>
   /** True when at least one linked harness failed or was offline. */
   partial: boolean
 }
 
-export function summarizeSpaceSessions(
-  sessions: ReadonlyArray<Pick<ClaraSession, 'time'>>,
-  harnesses: ReadonlyArray<ClaraSessionsHarnessStatus> = [],
+export function summarizeSpaceThreads(
+  threads: ReadonlyArray<Pick<ClaraThread, 'time'>>,
+  harnesses: ReadonlyArray<ClaraThreadsHarnessStatus> = [],
   limit = SPACE_STATS_LIMIT
 ): SpaceStats {
   let archived = 0
-  for (const session of sessions) {
-    if (session.time.archived != null) archived += 1
+  for (const thread of threads) {
+    if (thread.time.archived != null) archived += 1
   }
   return {
-    active: sessions.length - archived,
+    active: threads.length - archived,
     archived,
-    total: sessions.length,
-    truncated: sessions.length >= limit,
+    total: threads.length,
+    truncated: threads.length >= limit,
     harnesses,
     partial: harnesses.some((harness) => !harness.ok),
   }
@@ -38,7 +38,7 @@ export function summarizeSpaceSessions(
 
 /** A compact tooltip naming the harnesses that kept the counts partial. */
 export function describePartialHarnesses(
-  harnesses: ReadonlyArray<ClaraSessionsHarnessStatus>
+  harnesses: ReadonlyArray<ClaraThreadsHarnessStatus>
 ): string | undefined {
   const incomplete = harnesses.filter((harness) => !harness.ok)
   if (incomplete.length === 0) return undefined

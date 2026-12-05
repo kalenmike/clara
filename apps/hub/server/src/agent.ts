@@ -46,7 +46,7 @@ import {
 } from '@clara/shared-types'
 import type { ApiApp } from './api/context.ts'
 import { responseHeaders, type HttpRequestAction } from './http.ts'
-import { AdapterSessionBridge } from './harness/session.ts'
+import { AdapterConnectionBridge } from './harness/adapter-connection.ts'
 import type { PushService } from './push/service.ts'
 import type { ClientStorageStore, SyncCheckResult, SyncResult } from './store/client-storage.ts'
 import type { DeviceRegistry } from './store/devices.ts'
@@ -108,7 +108,7 @@ type Session = {
   pairToken?: string
   adapterId?: string
   harnessId?: string
-  adapterBridge?: AdapterSessionBridge
+  adapterBridge?: AdapterConnectionBridge
   adapterFetch?: (request: Request) => Promise<Response>
   isAdapter?: boolean
   keys: V4SessionKeys
@@ -655,7 +655,9 @@ export class Agent {
     if (deviceId) this.options.devices.touchDevice(deviceId, { transport: this.transport })
 
     if (kind === 'adapter' && harnessId) {
-      session.adapterBridge = new AdapterSessionBridge((payload) => this.enqueue(session, payload))
+      session.adapterBridge = new AdapterConnectionBridge((payload) =>
+        this.enqueue(session, payload)
+      )
     }
 
     const hubHello: HubHelloFrameV4 = {

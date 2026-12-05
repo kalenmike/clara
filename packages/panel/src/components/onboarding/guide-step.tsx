@@ -89,7 +89,7 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
         />
         <Concept
           title="Harness"
-          body="The agent server that runs sessions, such as OpenCode or Claude Code."
+          body="The agent server that runs threads, such as OpenCode or Claude Code."
         />
         <Concept
           title="Adapter"

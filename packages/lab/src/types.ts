@@ -105,7 +105,7 @@ export interface OrcEvent {
 export interface AdapterRow {
   id: string
   harness: string
-  session_id: string | null
+  thread_id: string | null
   workspace: string
   capabilities: string
   heartbeat_at: string
@@ -148,7 +148,7 @@ export interface RunRow {
   root_run_id: number
   parent_run_id: number | null
   parent_step_path: string | null
-  origin_session_id: string | null
+  origin_thread_id: string | null
   origin_harness: string | null
   origin_agent: string | null
   origin_workspace?: string | null

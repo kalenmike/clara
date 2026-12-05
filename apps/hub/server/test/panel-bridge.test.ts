@@ -40,9 +40,9 @@ function snapshot(): PanelSnapshot {
 function source(): PanelDataSource {
   return {
     snapshot: async () => snapshot(),
-    sessions: async () => ({
+    threads: async () => ({
       generatedAt: new Date(0).toISOString(),
-      sessions: [],
+      threads: [],
       harnesses: [],
       truncated: false,
     }),
@@ -128,12 +128,12 @@ afterEach(async () => {
 })
 
 describe('panel tunnel bridge', () => {
-  it('returns a session token for a tunnel login and keeps cookie-only direct login', async () => {
+  it('returns a login token for a tunnel login and keeps cookie-only direct login', async () => {
     const panel = await startPanel()
     const api = createApi(() => panel.endpoint)
 
     const tunneled = await api.fetch(
-      tunnel('/session', {
+      tunnel('/login', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-clara-panel': '1' },
         body: JSON.stringify({ username: 'admin', password: 'test-password', remember: true }),
@@ -142,26 +142,26 @@ describe('panel tunnel bridge', () => {
     expect(tunneled.status).toBe(200)
     const body = (await tunneled.json()) as {
       user: { username: string }
-      sessionToken?: string
+      loginToken?: string
       remember?: boolean
     }
     expect(body.user.username).toBe('admin')
-    expect(typeof body.sessionToken).toBe('string')
+    expect(typeof body.loginToken).toBe('string')
     expect(body.remember).toBe(true)
     expect(tunneled.headers.get('set-cookie')).toBeNull()
 
-    const direct = await fetch(`${panel.server.url}panel/api/v1/session`, {
+    const direct = await fetch(`${panel.server.url}panel/api/v1/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-clara-panel': '1' },
       body: JSON.stringify({ username: 'admin', password: 'test-password' }),
     })
     expect(direct.status).toBe(200)
-    expect(direct.headers.get('set-cookie')).toContain('clara_panel_session=')
-    const directBody = (await direct.json()) as { sessionToken?: string }
-    expect(directBody.sessionToken).toBeUndefined()
+    expect(direct.headers.get('set-cookie')).toContain('clara_panel_login=')
+    const directBody = (await direct.json()) as { loginToken?: string }
+    expect(directBody.loginToken).toBeUndefined()
   })
 
-  it('accepts a bearer session for status, password change, and logout', async () => {
+  it('accepts a bearer login for status, password change, and logout', async () => {
     const panel = await startPanel()
     const api = createApi(() => panel.endpoint)
 
@@ -186,9 +186,9 @@ describe('panel tunnel bridge', () => {
       })
     )
     expect(changed.status).toBe(200)
-    const changedBody = (await changed.json()) as { sessionToken?: string }
-    expect(typeof changedBody.sessionToken).toBe('string')
-    const nextToken = changedBody.sessionToken as string
+    const changedBody = (await changed.json()) as { loginToken?: string }
+    expect(typeof changedBody.loginToken).toBe('string')
+    const nextToken = changedBody.loginToken as string
     expect(changed.headers.get('set-cookie')).toBeNull()
 
     const oldToken = await api.fetch(
@@ -197,7 +197,7 @@ describe('panel tunnel bridge', () => {
     expect(oldToken.status).toBe(401)
 
     const loggedOut = await api.fetch(
-      tunnel('/session', {
+      tunnel('/login', {
         method: 'DELETE',
         headers: { authorization: `Bearer ${nextToken}`, 'x-clara-panel': '1' },
       })
@@ -211,10 +211,10 @@ describe('panel tunnel bridge', () => {
     expect(afterLogout.status).toBe(401)
   })
 
-  it('still accepts the panel session cookie on the served panel', async () => {
+  it('still accepts the panel login cookie on the served panel', async () => {
     const panel = await startPanel()
     const response = await fetch(`${panel.server.url}panel/api/v1/status`, {
-      headers: { cookie: `clara_panel_session=${panel.token}` },
+      headers: { cookie: `clara_panel_login=${panel.token}` },
     })
     expect(response.status).toBe(200)
   })
@@ -224,13 +224,13 @@ describe('panel tunnel bridge', () => {
     const api = createApi(() => panel.endpoint)
 
     const invalid = await api.fetch(
-      tunnel('/sessions?limit=abc', { headers: { authorization: `Bearer ${panel.token}` } })
+      tunnel('/threads?limit=abc', { headers: { authorization: `Bearer ${panel.token}` } })
     )
     expect(invalid.status).toBe(400)
     expect(((await invalid.json()) as { error: { code: string } }).error.code).toBe('invalid_query')
 
     const valid = await api.fetch(
-      tunnel('/sessions?limit=5', { headers: { authorization: `Bearer ${panel.token}` } })
+      tunnel('/threads?limit=5', { headers: { authorization: `Bearer ${panel.token}` } })
     )
     expect(valid.status).toBe(200)
   })

@@ -3,42 +3,42 @@ import {
   isFinishedPlanReply,
   resolveAttentionKind,
   type AttentionKind,
-  type SessionMailboxSignals,
+  type ThreadMailboxSignals,
 } from '@clara/shared-types'
-import type { ClaraSession } from '@clara/api-contract'
+import type { ClaraThread } from '@clara/api-contract'
 import type { HarnessRequest } from '../harness/types.ts'
-import { getSession, listForms, listRecentMessages } from './harness.ts'
+import { getThread, listForms, listRecentMessages } from './harness.ts'
 
-export type SessionAttention = {
+export type ThreadAttention = {
   kind: AttentionKind
-  session: ClaraSession
+  thread: ClaraThread
 }
 
-export function isArchivedSession(session: ClaraSession): boolean {
-  return session.time.archived != null
+export function isArchivedThread(thread: ClaraThread): boolean {
+  return thread.time.archived != null
 }
 
-export function isSnoozedSession(session: ClaraSession): boolean {
-  return session.metadata?.snoozed === true
+export function isSnoozedThread(thread: ClaraThread): boolean {
+  return thread.metadata?.snoozed === true
 }
 
 /**
  * The hub mirrors the web's mailbox signals so a push and the sidebar agree
- * on why a session needs the person.
+ * on why a thread needs the person.
  */
-export async function loadSessionSignals(
+export async function loadThreadSignals(
   client: HarnessRequest,
-  sessionID: string
-): Promise<SessionMailboxSignals> {
+  threadID: string
+): Promise<ThreadMailboxSignals> {
   const [users, assistants, forms] = await Promise.all([
-    listRecentMessages(client, sessionID, 'user'),
-    listRecentMessages(client, sessionID, 'assistant'),
-    listForms(client, sessionID),
+    listRecentMessages(client, threadID, 'user'),
+    listRecentMessages(client, threadID, 'assistant'),
+    listForms(client, threadID),
   ])
 
   const lastUser = users[0]
   const lastAssistant = assistants[0]
-  const last: SessionMailboxSignals['last'] =
+  const last: ThreadMailboxSignals['last'] =
     !lastUser && !lastAssistant
       ? 'none'
       : lastAssistant && (!lastUser || lastAssistant.time.created >= lastUser.time.created)
@@ -56,14 +56,14 @@ export async function loadSessionSignals(
   }
 }
 
-export async function loadSessionAttention(
+export async function loadThreadAttention(
   client: HarnessRequest,
-  sessionID: string
-): Promise<SessionAttention | null> {
-  const session = await getSession(client, sessionID)
-  if (!session || isArchivedSession(session) || isSnoozedSession(session)) return null
+  threadID: string
+): Promise<ThreadAttention | null> {
+  const thread = await getThread(client, threadID)
+  if (!thread || isArchivedThread(thread) || isSnoozedThread(thread)) return null
 
-  const signals = await loadSessionSignals(client, sessionID)
-  const kind = resolveAttentionKind(signals, session.agent, false)
-  return kind ? { kind, session } : null
+  const signals = await loadThreadSignals(client, threadID)
+  const kind = resolveAttentionKind(signals, thread.agent, false)
+  return kind ? { kind, thread } : null
 }

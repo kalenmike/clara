@@ -93,7 +93,7 @@ export type AdapterDefinition<THarness> = {
   statusLines?(config: AdapterConfig<THarness>, probe: AdapterProbe): string[]
   /**
    * `verify` command. Reports whether the adapter can read the native harness
-   * store, and optionally proves a Clara-created session is native.
+   * store, and optionally proves a Clara-created thread is native.
    */
   verify?(
     config: AdapterConfig<THarness>,
@@ -121,7 +121,7 @@ export type AdapterVerifyReport = {
 export type AdapterVerifyOptions = {
   /** Directory whose native sessions are inspected. Defaults to the cwd. */
   directory?: string
-  /** Create and remove a scratch session in the native store. */
+  /** Create and remove a scratch thread in the native store. */
   write: boolean
 }
 
@@ -874,6 +874,6 @@ Usage:
   ${bin} uninstall
   ${bin} config-path
 
-The adapter connects out to the hub over the same WebSocket and E2EE session
+The adapter connects out to the hub over the same encrypted WebSocket connection
 as the browser. It never listens on an inbound port.`
 }

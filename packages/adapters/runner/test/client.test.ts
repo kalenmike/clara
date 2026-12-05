@@ -28,7 +28,7 @@ beforeAll(async () => {
             role: 'runner',
             machine: 'host',
             labels: '[]',
-            session_id: null,
+            thread_id: null,
             workspace: '/workspace/g',
             capabilities: '["script"]',
             heartbeat_at: new Date().toISOString(),

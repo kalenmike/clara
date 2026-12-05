@@ -55,7 +55,7 @@ describe('engine CLI', () => {
         root_run_id: 0,
         parent_run_id: null,
         parent_step_path: null,
-        origin_session_id: null,
+        origin_thread_id: null,
         origin_harness: null,
         origin_agent: null,
         origin_kind: 'human',

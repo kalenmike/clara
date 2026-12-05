@@ -1,7 +1,7 @@
 /** Capabilities advertised to the hub for the Claude Code adapter. */
 export const CLAUDE_CAPABILITIES = {
   projects: { list: true, update: true, archive: false, unarchive: false, delete: false },
-  sessions: {
+  threads: {
     list: true,
     create: true,
     update: true,

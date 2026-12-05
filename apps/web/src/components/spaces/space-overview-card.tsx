@@ -93,11 +93,11 @@ export function SpaceOverviewCard({
                 <Skeleton className="h-5 w-16" />
               </>
             ) : statsFailed || !stats ? (
-              <span className="text-xs text-muted-foreground">Session counts unavailable</span>
+              <span className="text-xs text-muted-foreground">Thread counts unavailable</span>
             ) : (
               <>
                 <Badge variant="secondary">{formatCount(stats.active)} active</Badge>
-                <Badge variant="outline" title="Archived sessions">
+                <Badge variant="outline" title="Archived threads">
                   {formatCount(stats.archived)} inactive
                 </Badge>
                 <Badge variant="outline">
@@ -157,7 +157,7 @@ export function SpaceOverviewCard({
               <div className="rounded-lg border border-dashed p-4 text-center">
                 <p className="text-sm">This space has no projects yet.</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Add a directory on a paired harness before creating sessions.
+                  Add a directory on a paired harness before creating threads.
                 </p>
                 <Button
                   variant="outline"
@@ -200,7 +200,7 @@ export function SpaceOverviewCard({
             <DialogDescription>
               {removing?.canonical ?? removing?.directory} on{' '}
               {removing?.harnessLabel || removing?.harnessKind || 'its harness'} is removed from
-              this Clara project. The harness project and its sessions stay untouched.
+              this Clara project. The harness project and its threads stay untouched.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

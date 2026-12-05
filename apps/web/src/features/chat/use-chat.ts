@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ClaraJsonValue, ClaraSession, ClaraSessionMessage } from '@clara/api-contract'
+import type { ClaraJsonValue, ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { toast } from 'sonner'
 export type PromptFile = {
   uri: string
@@ -10,36 +10,36 @@ export type PromptFile = {
 import { saveLastAgent } from '@/features/agents/default-agent'
 import { chatStore, type ChatSnapshot } from '@clara/sdk'
 import { withLocationRecovery } from '@/features/chat/location-recovery'
-import { clearSessionMailboxOnEngage } from '@/features/sessions/engage'
+import { clearThreadMailboxOnEngage } from '@/features/threads/engage'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 
 /** The server rejects page sizes above 100. */
 const MESSAGE_PAGE_SIZE = 100
 
-type SessionMessagesPage = {
-  messages: ClaraSessionMessage[]
+type ThreadMessagesPage = {
+  messages: ClaraThreadMessage[]
   nextCursor: string | null
 }
 
-export function useChatSnapshot(sessionID: string): ChatSnapshot {
+export function useChatSnapshot(threadID: string): ChatSnapshot {
   const subscribe = useCallback(
-    (listener: () => void) => chatStore.subscribe(sessionID, listener),
-    [sessionID]
+    (listener: () => void) => chatStore.subscribe(threadID, listener),
+    [threadID]
   )
-  const getSnapshot = useCallback(() => chatStore.getSnapshot(sessionID), [sessionID])
+  const getSnapshot = useCallback(() => chatStore.getSnapshot(threadID), [threadID])
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
-export function useSessionMessages(sessionID: string) {
+export function useThreadMessages(threadID: string) {
   const { client } = useClaraConnection()
   const [loadingOlder, setLoadingOlder] = useState(false)
   const loading = useRef<string | null>(null)
   const query = useQuery({
-    queryKey: queryKeys.messages(sessionID),
-    queryFn: async (): Promise<SessionMessagesPage> => {
+    queryKey: queryKeys.messages(threadID),
+    queryFn: async (): Promise<ThreadMessagesPage> => {
       const result = await client!.message.list({
-        sessionID,
+        threadID,
         order: 'desc',
         limit: MESSAGE_PAGE_SIZE,
       })
@@ -48,34 +48,34 @@ export function useSessionMessages(sessionID: string) {
         nextCursor: result.data.length >= MESSAGE_PAGE_SIZE ? (result.cursor.next ?? null) : null,
       }
     },
-    enabled: Boolean(client && sessionID),
+    enabled: Boolean(client && threadID),
   })
 
   useEffect(() => {
     if (!query.data) return
-    chatStore.hydrate(sessionID, query.data.messages, query.data.nextCursor)
-  }, [query.data, sessionID])
+    chatStore.hydrate(threadID, query.data.messages, query.data.nextCursor)
+  }, [query.data, threadID])
 
   useEffect(() => {
     loading.current = null
     setLoadingOlder(false)
-  }, [sessionID])
+  }, [threadID])
 
   const loadOlder = useCallback(async () => {
-    if (!client || loading.current === sessionID) return
-    const { cursor, generation } = chatStore.getOlderPage(sessionID)
+    if (!client || loading.current === threadID) return
+    const { cursor, generation } = chatStore.getOlderPage(threadID)
     if (!cursor) return
 
-    loading.current = sessionID
+    loading.current = threadID
     setLoadingOlder(true)
     try {
       const result = await client.message.list({
-        sessionID,
+        threadID,
         cursor,
         limit: MESSAGE_PAGE_SIZE,
       })
       chatStore.prependOlder(
-        sessionID,
+        threadID,
         [...result.data].reverse(),
         result.data.length >= MESSAGE_PAGE_SIZE ? (result.cursor.next ?? null) : null,
         generation
@@ -83,26 +83,26 @@ export function useSessionMessages(sessionID: string) {
     } catch {
       toast.error('Could not load earlier messages')
     } finally {
-      if (loading.current === sessionID) {
+      if (loading.current === threadID) {
         loading.current = null
         setLoadingOlder(false)
       }
     }
-  }, [client, sessionID])
+  }, [client, threadID])
 
   return { ...query, loadOlder, loadingOlder }
 }
 
-export function useSessionInbox(sessionID: string) {
+export function useThreadInbox(threadID: string) {
   const { client } = useClaraConnection()
   return useQuery({
-    queryKey: queryKeys.sessionInbox(sessionID),
-    queryFn: () => client!.session.inbox.list({ sessionID }),
-    enabled: Boolean(client && sessionID),
+    queryKey: queryKeys.threadInbox(threadID),
+    queryFn: () => client!.thread.inbox.list({ threadID }),
+    enabled: Boolean(client && threadID),
   })
 }
 
-export function useSendPrompt(sessionID: string) {
+export function useSendPrompt(threadID: string) {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
 
@@ -113,10 +113,10 @@ export function useSendPrompt(sessionID: string) {
       delivery?: 'steer' | 'queue'
       resume?: boolean
     }) => {
-      await clearSessionMailboxOnEngage(client!, queryClient, sessionID)
-      return withLocationRecovery({ client: client!, queryClient, sessionID }, () =>
-        client!.session.prompt({
-          sessionID,
+      await clearThreadMailboxOnEngage(client!, queryClient, threadID)
+      return withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+        client!.thread.prompt({
+          threadID,
           text: input.text,
           files: input.files,
           delivery: input.delivery,
@@ -126,24 +126,24 @@ export function useSendPrompt(sessionID: string) {
     },
     onSuccess: () => {
       window.setTimeout(() => {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.messages(sessionID) })
-        void queryClient.invalidateQueries({ queryKey: queryKeys.sessionInbox(sessionID) })
-        void queryClient.invalidateQueries({ queryKey: queryKeys.sessionMailbox(sessionID) })
-        void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.messages(threadID) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.threadInbox(threadID) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.threadMailbox(threadID) })
+        void queryClient.invalidateQueries({ queryKey: ['threads'] })
       }, 200)
     },
   })
 }
 
-export function useCancelInbox(sessionID: string) {
+export function useCancelInbox(threadID: string) {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (inboxID: string) => client!.session.inbox.cancel({ sessionID, inboxID }),
+    mutationFn: (inboxID: string) => client!.thread.inbox.cancel({ threadID, inboxID }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.sessionInbox(sessionID) })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.sessionMailbox(sessionID) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.threadInbox(threadID) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.threadMailbox(threadID) })
     },
   })
 }
@@ -153,7 +153,7 @@ export function useCancelInbox(sessionID: string) {
  * keeps the transcript free of fake user prompts while still reaching the
  * model, and `description` is a free UI label that is never sent to the model.
  */
-export function useSendSynthetic(sessionID: string) {
+export function useSendSynthetic(threadID: string) {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
 
@@ -165,10 +165,10 @@ export function useSendSynthetic(sessionID: string) {
       delivery?: 'steer' | 'queue'
       resume?: boolean
     }) => {
-      await clearSessionMailboxOnEngage(client!, queryClient, sessionID)
-      return withLocationRecovery({ client: client!, queryClient, sessionID }, () =>
-        client!.session.synthetic({
-          sessionID,
+      await clearThreadMailboxOnEngage(client!, queryClient, threadID)
+      return withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+        client!.thread.synthetic({
+          threadID,
           text: input.text,
           description: input.description,
           metadata: input.metadata,
@@ -179,25 +179,25 @@ export function useSendSynthetic(sessionID: string) {
     },
     onSuccess: () => {
       window.setTimeout(() => {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.messages(sessionID) })
-        void queryClient.invalidateQueries({ queryKey: queryKeys.sessionInbox(sessionID) })
-        void queryClient.invalidateQueries({ queryKey: queryKeys.sessionMailbox(sessionID) })
-        void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.messages(threadID) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.threadInbox(threadID) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.threadMailbox(threadID) })
+        void queryClient.invalidateQueries({ queryKey: ['threads'] })
       }, 200)
     },
   })
 }
 
-export function useSaveDraft(sessionID: string) {
+export function useSaveDraft(threadID: string) {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: async (input: { text: string; files?: PromptFile[]; title?: string }) => {
-      await clearSessionMailboxOnEngage(client!, queryClient, sessionID)
-      await withLocationRecovery({ client: client!, queryClient, sessionID }, () =>
-        client!.session.prompt({
-          sessionID,
+      await clearThreadMailboxOnEngage(client!, queryClient, threadID)
+      await withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+        client!.thread.prompt({
+          threadID,
           text: input.text,
           files: input.files,
           resume: false,
@@ -207,7 +207,7 @@ export function useSaveDraft(sessionID: string) {
       let titleUpdated = true
       if (input.title) {
         try {
-          await client!.session.update({ sessionID, title: input.title })
+          await client!.thread.update({ threadID, title: input.title })
         } catch {
           titleUpdated = false
         }
@@ -216,16 +216,16 @@ export function useSaveDraft(sessionID: string) {
       return { titleUpdated }
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.messages(sessionID) })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.sessionInbox(sessionID) })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.sessionMailbox(sessionID) })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
-      void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.messages(threadID) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.threadInbox(threadID) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.threadMailbox(threadID) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
     },
   })
 }
 
-export function useRunCommand(sessionID: string) {
+export function useRunCommand(threadID: string) {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
 
@@ -236,10 +236,10 @@ export function useRunCommand(sessionID: string) {
       files?: PromptFile[]
       delivery?: 'steer' | 'queue'
     }) => {
-      await clearSessionMailboxOnEngage(client!, queryClient, sessionID)
-      return withLocationRecovery({ client: client!, queryClient, sessionID }, () =>
-        client!.session.command({
-          sessionID,
+      await clearThreadMailboxOnEngage(client!, queryClient, threadID)
+      return withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+        client!.thread.command({
+          threadID,
           name: input.name,
           text: input.text,
           files: input.files,
@@ -249,56 +249,56 @@ export function useRunCommand(sessionID: string) {
     },
     onSuccess: () => {
       window.setTimeout(() => {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.messages(sessionID) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.messages(threadID) })
       }, 250)
     },
   })
 }
 
-export function useInterruptSession(sessionID: string) {
+export function useInterruptThread(threadID: string) {
   const { client } = useClaraConnection()
   return useMutation({
-    mutationFn: () => client!.session.interrupt({ sessionID }),
+    mutationFn: () => client!.thread.interrupt({ threadID }),
   })
 }
 
-export function useSwitchAgent(sessionID: string) {
+export function useSwitchAgent(threadID: string) {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (agent: string) =>
-      withLocationRecovery({ client: client!, queryClient, sessionID }, () =>
-        client!.session.switchAgent({ sessionID, agent })
+      withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+        client!.thread.switchAgent({ threadID, agent })
       ),
     onSuccess: (_data, agent) => {
-      const session = queryClient.getQueryData<ClaraSession>(queryKeys.session(sessionID))
-      saveLastAgent(session?.harnessID, agent)
-      void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
+      const thread = queryClient.getQueryData<ClaraThread>(queryKeys.thread(threadID))
+      saveLastAgent(thread?.harnessID, agent)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
     },
   })
 }
 
-export function useSwitchModel(sessionID: string) {
+export function useSwitchModel(threadID: string) {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (model: { id: string; providerID: string; variant?: string }) =>
-      client!.session.switchModel({ sessionID, model }),
+      client!.thread.switchModel({ threadID, model }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.session(sessionID) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.thread(threadID) })
       // New threads inherit the newest model for their harness.
-      void queryClient.invalidateQueries({ queryKey: ['sessions'] })
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
     },
   })
 }
 
-export function useCompactSession(sessionID: string) {
+export function useCompactThread(threadID: string) {
   const { client } = useClaraConnection()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => client!.session.compact({ sessionID }),
+    mutationFn: () => client!.thread.compact({ threadID }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.messages(sessionID) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.messages(threadID) })
     },
   })
 }

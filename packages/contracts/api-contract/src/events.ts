@@ -1,21 +1,21 @@
 import { z } from 'zod'
 import { claraFormSchema, claraFormValueSchema } from './forms.ts'
 import { claraJsonValueSchema } from './json.ts'
-import { claraSessionErrorSchema, claraToolContentTupleSchema } from './messages.ts'
+import { claraThreadErrorSchema, claraToolContentTupleSchema } from './messages.ts'
 import { claraModelRefSchema, claraTokenUsageSchema } from './models.ts'
 import { claraPermissionRequestSchema, claraPermissionRuleSchema } from './permissions.ts'
 import { passthroughObject } from './schema.ts'
 import { claraLocationRefSchema } from './server.ts'
 import {
   claraSpaceSchema,
-  claraSessionForkBoundarySchema,
-  claraSessionInboxDeliverySchema,
-  claraSessionInboxInfoSchema,
-  claraSessionInboxItemSchema,
-  claraSessionMetadataSchema,
-  claraSessionRevertSchema,
-  claraSessionStatusSchema,
-} from './sessions.ts'
+  claraThreadForkBoundarySchema,
+  claraThreadInboxDeliverySchema,
+  claraThreadInboxInfoSchema,
+  claraThreadInboxItemSchema,
+  claraThreadMetadataSchema,
+  claraThreadRevertSchema,
+  claraThreadStatusSchema,
+} from './threads.ts'
 
 export const claraShellInfoSchema = passthroughObject({
   id: z.string(),
@@ -56,8 +56,8 @@ function event<const T extends string, D extends z.ZodType>(type: T, data: D) {
   })
 }
 
-const sessionIDShape = {
-  sessionID: z.string(),
+const threadIDShape = {
+  threadID: z.string(),
 }
 
 const shellOutputSchema = passthroughObject({
@@ -71,9 +71,9 @@ export const claraEventSchema = z
   .discriminatedUnion('type', [
     event('space.updated', claraSpaceSchema),
     event(
-      'session.created',
+      'thread.created',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         harnessProjectID: z.string(),
         spaceID: z.string().optional(),
         projectID: z.string().optional(),
@@ -84,158 +84,158 @@ export const claraEventSchema = z
         title: z.string().optional(),
         agent: z.string().optional(),
         model: claraModelRefSchema.optional(),
-        metadata: claraSessionMetadataSchema.optional(),
+        metadata: claraThreadMetadataSchema.optional(),
         permissions: z.array(claraPermissionRuleSchema).optional(),
         version: z.string(),
       })
     ),
     event(
-      'session.agent.selected',
+      'thread.agent.selected',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         agent: z.string(),
         previous: z.string().optional(),
       })
     ),
     event(
-      'session.model.selected',
+      'thread.model.selected',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         model: claraModelRefSchema,
         previous: claraModelRefSchema.optional(),
       })
     ),
     event(
-      'session.moved',
+      'thread.moved',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         location: claraLocationRefSchema,
         harnessProjectID: z.string(),
         subpath: z.string().optional(),
       })
     ),
     event(
-      'session.renamed',
+      'thread.renamed',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         title: z.string(),
       })
     ),
     event(
-      'session.metadata.updated',
+      'thread.metadata.updated',
       passthroughObject({
-        ...sessionIDShape,
-        metadata: claraSessionMetadataSchema,
+        ...threadIDShape,
+        metadata: claraThreadMetadataSchema,
       })
     ),
     event(
-      'session.viewed',
+      'thread.viewed',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         idle: z.number(),
       })
     ),
-    event('session.archived', passthroughObject({ ...sessionIDShape })),
-    event('session.unarchived', passthroughObject({ ...sessionIDShape })),
-    event('session.deleted', passthroughObject({ ...sessionIDShape })),
+    event('thread.archived', passthroughObject({ ...threadIDShape })),
+    event('thread.unarchived', passthroughObject({ ...threadIDShape })),
+    event('thread.deleted', passthroughObject({ ...threadIDShape })),
     event(
-      'session.forked',
+      'thread.forked',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         parentID: z.string(),
-        boundary: claraSessionForkBoundarySchema,
+        boundary: claraThreadForkBoundarySchema,
         instructions: z.record(z.string(), z.string()).optional(),
         instructionEntries: z.unknown().optional(),
       })
     ),
     event(
-      'session.inbox.delivered',
+      'thread.inbox.delivered',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         inboxID: z.string(),
         /**
          * The delivered item. A client keeps its user message visible while
          * the harness writes the transcript, then dedupes by message ID.
          */
-        item: claraSessionInboxInfoSchema.optional(),
+        item: claraThreadInboxInfoSchema.optional(),
       })
     ),
     event(
-      'session.inbox.enqueued',
+      'thread.inbox.enqueued',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         inboxID: z.string(),
-        item: claraSessionInboxItemSchema,
+        item: claraThreadInboxItemSchema,
       })
     ),
     event(
-      'session.inbox.cancelled',
+      'thread.inbox.cancelled',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         inboxID: z.string(),
       })
     ),
     event(
-      'session.inbox.delivery.changed',
+      'thread.inbox.delivery.changed',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         inboxID: z.string(),
-        delivery: claraSessionInboxDeliverySchema,
+        delivery: claraThreadInboxDeliverySchema,
       })
     ),
-    event('session.execution.started', passthroughObject({ ...sessionIDShape })),
-    event('session.execution.succeeded', passthroughObject({ ...sessionIDShape })),
+    event('thread.execution.started', passthroughObject({ ...threadIDShape })),
+    event('thread.execution.succeeded', passthroughObject({ ...threadIDShape })),
     event(
-      'session.execution.failed',
+      'thread.execution.failed',
       passthroughObject({
-        ...sessionIDShape,
-        error: claraSessionErrorSchema,
+        ...threadIDShape,
+        error: claraThreadErrorSchema,
       })
     ),
     event(
-      'session.execution.interrupted',
+      'thread.execution.interrupted',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         reason: z.enum(['user', 'shutdown', 'superseded', 'inactivity']),
       })
     ),
     event(
-      'session.synthetic',
+      'thread.synthetic',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         text: z.string(),
         description: z.string().optional(),
         metadata: z.record(z.string(), claraJsonValueSchema).optional(),
       })
     ),
     event(
-      'session.skill.activated',
+      'thread.skill.activated',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         id: z.string(),
         name: z.string(),
         text: z.string(),
       })
     ),
     event(
-      'session.shell.started',
+      'thread.shell.started',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         shell: claraShellInfoSchema,
       })
     ),
     event(
-      'session.shell.ended',
+      'thread.shell.ended',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         shell: claraShellInfoSchema,
         output: shellOutputSchema,
       })
     ),
     event(
-      'session.step.started',
+      'thread.step.started',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         agent: z.string(),
         model: claraModelRefSchema,
@@ -244,9 +244,9 @@ export const claraEventSchema = z
       })
     ),
     event(
-      'session.step.ended',
+      'thread.step.ended',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         finish: z.enum(['stop', 'length', 'tool-calls', 'content-filter', 'error', 'unknown']),
         rawFinish: z.string().optional(),
@@ -258,11 +258,11 @@ export const claraEventSchema = z
       })
     ),
     event(
-      'session.step.failed',
+      'thread.step.failed',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
-        error: claraSessionErrorSchema,
+        error: claraThreadErrorSchema,
         finish: z.literal('content-filter').optional(),
         rawFinish: z.string().optional(),
         native: z.record(z.string(), claraJsonValueSchema).optional(),
@@ -273,26 +273,26 @@ export const claraEventSchema = z
       })
     ),
     event(
-      'session.text.started',
+      'thread.text.started',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         ordinal: z.number(),
       })
     ),
     event(
-      'session.text.delta',
+      'thread.text.delta',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         ordinal: z.number(),
         delta: z.string(),
       })
     ),
     event(
-      'session.text.ended',
+      'thread.text.ended',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         ordinal: z.number(),
         text: z.string(),
@@ -300,27 +300,27 @@ export const claraEventSchema = z
       })
     ),
     event(
-      'session.reasoning.started',
+      'thread.reasoning.started',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         ordinal: z.number(),
         native: z.record(z.string(), claraJsonValueSchema).optional(),
       })
     ),
     event(
-      'session.reasoning.delta',
+      'thread.reasoning.delta',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         ordinal: z.number(),
         delta: z.string(),
       })
     ),
     event(
-      'session.reasoning.ended',
+      'thread.reasoning.ended',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         ordinal: z.number(),
         text: z.string(),
@@ -328,36 +328,36 @@ export const claraEventSchema = z
       })
     ),
     event(
-      'session.tool.input.started',
+      'thread.tool.input.started',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         id: z.string(),
         name: z.string(),
       })
     ),
     event(
-      'session.tool.input.delta',
+      'thread.tool.input.delta',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         id: z.string(),
         delta: z.string(),
       })
     ),
     event(
-      'session.tool.input.ended',
+      'thread.tool.input.ended',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         id: z.string(),
         text: z.string(),
       })
     ),
     event(
-      'session.tool.called',
+      'thread.tool.called',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         id: z.string(),
         input: z.record(z.string(), claraJsonValueSchema),
@@ -366,18 +366,18 @@ export const claraEventSchema = z
       })
     ),
     event(
-      'session.tool.progress',
+      'thread.tool.progress',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         id: z.string(),
         metadata: z.record(z.string(), claraJsonValueSchema),
       })
     ),
     event(
-      'session.tool.success',
+      'thread.tool.success',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         id: z.string(),
         content: claraToolContentTupleSchema,
@@ -387,12 +387,12 @@ export const claraEventSchema = z
       })
     ),
     event(
-      'session.tool.failed',
+      'thread.tool.failed',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         id: z.string(),
-        error: claraSessionErrorSchema,
+        error: claraThreadErrorSchema,
         content: claraToolContentTupleSchema.optional(),
         metadata: z.record(z.string(), claraJsonValueSchema).optional(),
         executed: z.boolean(),
@@ -400,27 +400,27 @@ export const claraEventSchema = z
       })
     ),
     event(
-      'session.retry.scheduled',
+      'thread.retry.scheduled',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         assistantMessageID: z.string(),
         attempt: z.number(),
         at: z.number(),
-        error: claraSessionErrorSchema,
+        error: claraThreadErrorSchema,
       })
     ),
     event(
-      'session.compaction.started',
+      'thread.compaction.started',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         reason: z.enum(['auto', 'manual']),
         inputID: z.string().optional(),
       })
     ),
     event(
-      'session.compaction.ended',
+      'thread.compaction.ended',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         reason: z.enum(['auto', 'manual']),
         model: claraModelRefSchema.optional(),
         native: z.record(z.string(), claraJsonValueSchema).optional(),
@@ -430,52 +430,52 @@ export const claraEventSchema = z
       })
     ),
     event(
-      'session.compaction.failed',
+      'thread.compaction.failed',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         reason: z.enum(['auto', 'manual']),
-        error: claraSessionErrorSchema,
+        error: claraThreadErrorSchema,
         inputID: z.string().optional(),
         cost: z.number().optional(),
         tokens: claraTokenUsageSchema.optional(),
       })
     ),
     event(
-      'session.revert.staged',
+      'thread.revert.staged',
       passthroughObject({
-        ...sessionIDShape,
-        revert: claraSessionRevertSchema,
+        ...threadIDShape,
+        revert: claraThreadRevertSchema,
       })
     ),
-    event('session.revert.cleared', passthroughObject({ ...sessionIDShape })),
+    event('thread.revert.cleared', passthroughObject({ ...threadIDShape })),
     event(
-      'session.revert.committed',
+      'thread.revert.committed',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         to: z.string(),
       })
     ),
     event(
-      'session.usage.updated',
+      'thread.usage.updated',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         cost: z.number(),
         tokens: claraTokenUsageSchema,
       })
     ),
     event(
-      'session.status',
+      'thread.status',
       passthroughObject({
-        ...sessionIDShape,
-        status: claraSessionStatusSchema,
+        ...threadIDShape,
+        status: claraThreadStatusSchema,
       })
     ),
-    event('session.idle', passthroughObject({ ...sessionIDShape })),
+    event('thread.idle', passthroughObject({ ...threadIDShape })),
     event('permission.asked', claraPermissionRequestSchema),
     event(
       'permission.replied',
       passthroughObject({
-        ...sessionIDShape,
+        ...threadIDShape,
         requestID: z.string(),
         reply: z.enum(['once', 'always', 'reject']),
       })
@@ -518,7 +518,7 @@ export const claraEventSchema = z
       'form.replied',
       passthroughObject({
         id: z.string(),
-        sessionID: z.string(),
+        threadID: z.string(),
         answer: z.record(z.string(), claraFormValueSchema),
       })
     ),
@@ -526,7 +526,7 @@ export const claraEventSchema = z
       'form.cancelled',
       passthroughObject({
         id: z.string(),
-        sessionID: z.string(),
+        threadID: z.string(),
       })
     ),
   ])

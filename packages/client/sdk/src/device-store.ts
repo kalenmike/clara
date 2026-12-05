@@ -19,7 +19,7 @@ export type StoredDevice = {
 }
 
 export type DeviceStoreLoadOptions = {
-  /** Keep a relay record whose grant already expired, so a live session can refresh it. */
+  /** Keep a relay record whose grant already expired, so a live connection can refresh it. */
   allowExpired?: boolean
 }
 
@@ -46,7 +46,7 @@ export type ClaraDeviceStore = {
   canStoreKey: () => Promise<boolean>
 }
 
-/** True when a stored record can still open a session under the load options. */
+/** True when a stored record can still open a connection under the load options. */
 export function isDeviceUsable(device: StoredDevice, options: DeviceStoreLoadOptions): boolean {
   if (options.allowExpired) return true
   // Local pairings never expire and hold no relay credential.

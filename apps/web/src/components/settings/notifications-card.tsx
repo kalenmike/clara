@@ -68,7 +68,7 @@ export function NotificationsCard({
   const { permission, setPermission } = useNotificationPermission()
 
   // Hide the desktop-only row on touch devices, but keep it reachable while a
-  // previous session has it enabled so it can still be switched off.
+  // previous thread has it enabled so it can still be switched off.
   const showDesktop = !isTouchDevice || settings.desktop
 
   const toggleInboxSounds = (enabled: boolean) => {

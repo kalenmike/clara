@@ -1,5 +1,5 @@
 import type { ClaraJsonValue } from './json.ts'
-import type { ClaraSessionMessage } from './messages.ts'
+import type { ClaraThreadMessage } from './messages.ts'
 import type { ClaraPlanTodo, ClaraPlanTodoStatus } from './plan.ts'
 
 const TODO_TOOL = 'todowrite'
@@ -21,7 +21,7 @@ const STATUSES = new Set<ClaraPlanTodoStatus>(['pending', 'in_progress', 'comple
  * so the branch starts with its own checklist.
  */
 export function findPlanTodos(
-  messages: ClaraSessionMessage[],
+  messages: ClaraThreadMessage[],
   options: { forkedAt?: number } = {}
 ): ClaraPlanTodo[] | undefined {
   for (let index = messages.length - 1; index >= 0; index -= 1) {

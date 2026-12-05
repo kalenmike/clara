@@ -54,7 +54,7 @@ describe('resolveDefaultAgent', () => {
     ).toBe('plan')
   })
 
-  it('falls back to the latest session agent when nothing was selected yet', () => {
+  it('falls back to the latest thread agent when nothing was selected yet', () => {
     expect(
       resolveDefaultAgent({
         settings: DEFAULT_AGENT_SETTINGS,
@@ -87,7 +87,7 @@ describe('resolveDefaultAgent', () => {
     ).toBe('plan')
   })
 
-  it('falls back to the latest session agent when both stored agents vanished', () => {
+  it('falls back to the latest thread agent when both stored agents vanished', () => {
     expect(
       resolveDefaultAgent({
         settings: fixed('missing'),

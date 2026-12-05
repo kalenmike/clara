@@ -46,8 +46,8 @@ export class ClaraRuntime {
     return this.client.space
   }
 
-  get sessions() {
-    return this.client.session
+  get threads() {
+    return this.client.thread
   }
 
   get harnesses() {

@@ -22,7 +22,7 @@ function seedRun(store: Store, input: SeedRunInput = {}): RunRow {
     root_run_id: 0,
     parent_run_id: null,
     parent_step_path: null,
-    origin_session_id: null,
+    origin_thread_id: null,
     origin_harness: null,
     origin_agent: null,
     origin_kind: 'human',
@@ -273,7 +273,7 @@ describe('orchestration diagnostics', () => {
     const adapter = store.upsertAdapter({
       id: 'adapter-1',
       harness: 'opencode',
-      session_id: 'ses_test',
+      thread_id: 'thr_test',
       workspace: '/workspace/clara',
       capabilities: ['tool_policy', 'turn_limit', 'token_limit'],
     })

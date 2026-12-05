@@ -21,7 +21,7 @@ export function SpaceMetaCard({
   stats: SpaceStats | undefined
   statsPending: boolean
 }) {
-  const sessions = stats
+  const threads = stats
     ? `${formatCount(stats.total)}${stats.truncated ? '+' : ''} threads`
     : statsPending
       ? 'Loading…'
@@ -45,7 +45,7 @@ export function SpaceMetaCard({
         <InfoRow label="Archived">
           {space.time.archived ? formatDateTime(space.time.archived) : 'Not archived'}
         </InfoRow>
-        <InfoRow label="Sessions">{sessions}</InfoRow>
+        <InfoRow label="Threads">{threads}</InfoRow>
       </CardContent>
     </Card>
   )

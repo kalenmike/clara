@@ -18,7 +18,7 @@ import {
 function form(fields: ClaraFormField[], title = 'Clara needs input'): ClaraForm {
   return {
     id: 'form-1',
-    sessionID: 'session-1',
+    threadID: 'thread-1',
     title,
     fields: fields as ClaraForm['fields'],
   }
@@ -168,7 +168,7 @@ describe('answered question records', () => {
     const record = answeredQuestionFromPrompt(prompt, 123)
     expect(record).toMatchObject({
       id: 'question:form-1',
-      sessionID: 'session-1',
+      threadID: 'thread-1',
       time: 123,
       title: 'Clara needs input',
     })

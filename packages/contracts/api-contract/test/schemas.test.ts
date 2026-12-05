@@ -5,9 +5,9 @@ import {
   claraEventSchema,
   claraFormSchema,
   claraProjectSchema,
-  claraSessionsResponseSchema,
-  claraSessionMessageSchema,
-  claraSessionSchema,
+  claraThreadsResponseSchema,
+  claraThreadMessageSchema,
+  claraThreadSchema,
   claraVcsGetOutputSchema,
   gitCommitSchema,
 } from '../src/index.ts'
@@ -35,7 +35,7 @@ const project = {
   ],
 }
 
-const session = {
+const thread = {
   id: 's1',
   spaceID: 's1',
   projectID: 'p1',
@@ -47,18 +47,18 @@ const session = {
 }
 
 describe('api contract', () => {
-  it('validates Clara project and session DTOs', () => {
+  it('validates Clara project and thread DTOs', () => {
     expect(claraProjectSchema.safeParse(project).success).toBe(true)
-    expect(claraSessionSchema.safeParse(session).success).toBe(true)
+    expect(claraThreadSchema.safeParse(thread).success).toBe(true)
     expect(
-      claraSessionSchema.safeParse({ ...session, harnessID: 'h1', projectID: 'p1' }).success
+      claraThreadSchema.safeParse({ ...thread, harnessID: 'h1', projectID: 'p1' }).success
     ).toBe(true)
   })
 
-  it('accepts per-harness status on a project session page', () => {
+  it('accepts per-harness status on a project thread page', () => {
     expect(
-      claraSessionsResponseSchema.safeParse({
-        data: [session],
+      claraThreadsResponseSchema.safeParse({
+        data: [thread],
         cursor: { previous: null, next: null },
         harnesses: [
           {
@@ -84,7 +84,7 @@ describe('api contract', () => {
 
   it('accepts every Clara message shape', () => {
     expect(
-      claraSessionMessageSchema.safeParse({
+      claraThreadMessageSchema.safeParse({
         id: 'm1',
         type: 'assistant',
         time: { created: 1 },
@@ -100,16 +100,16 @@ describe('api contract', () => {
       claraEventSchema.safeParse({
         id: 'e1',
         created: 1,
-        type: 'session.idle',
-        data: { sessionID: 's1' },
+        type: 'thread.idle',
+        data: { threadID: 's1' },
       }).success
     ).toBe(true)
     expect(
       claraEventSchema.safeParse({
         id: 'e2',
         created: 1,
-        type: 'session.status',
-        data: { sessionID: 's1', status: { type: 'busy' } },
+        type: 'thread.status',
+        data: { threadID: 's1', status: { type: 'busy' } },
       }).success
     ).toBe(true)
   })
@@ -118,13 +118,13 @@ describe('api contract', () => {
     const parsed = claraEventSchema.safeParse({
       id: 'e3',
       created: 1,
-      type: 'session.inbox.delivered',
+      type: 'thread.inbox.delivered',
       data: {
-        sessionID: 's1',
+        threadID: 's1',
         inboxID: 'draft-1',
         item: {
           id: 'draft-1',
-          sessionID: 's1',
+          threadID: 's1',
           type: 'user',
           delivery: 'steer',
           payload: { text: 'Hello' },
@@ -137,8 +137,8 @@ describe('api contract', () => {
       claraEventSchema.safeParse({
         id: 'e4',
         created: 1,
-        type: 'session.inbox.delivered',
-        data: { sessionID: 's1', inboxID: 'draft-1' },
+        type: 'thread.inbox.delivered',
+        data: { threadID: 's1', inboxID: 'draft-1' },
       }).success
     ).toBe(true)
   })
@@ -147,7 +147,7 @@ describe('api contract', () => {
     expect(
       claraFormSchema.safeParse({
         id: 'f1',
-        sessionID: 's1',
+        threadID: 's1',
         title: 'Question',
         fields: [
           {

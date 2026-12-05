@@ -6,7 +6,7 @@ import {
   PanelRuntimeProvider,
   configurePanelApi,
   createTunnelPanelTransport,
-  getPanelSessionToken,
+  getPanelLoginToken,
 } from '@clara/panel'
 import '@clara/panel/styles/globals.css'
 import '@clara/panel/styles/shell.css'
@@ -49,7 +49,7 @@ export function HubPanelPage() {
         // The panel API describes requests as paths; the tunnel fetch takes a URL
         // on the same origin the Clara API client already uses.
         fetch: (path, init) => control.fetch(new URL(path, 'http://clara.api').toString(), init),
-        getToken: getPanelSessionToken,
+        getToken: getPanelLoginToken,
       })
     )
     setConfigured(control)

@@ -1,9 +1,5 @@
 import { useMemo } from 'react'
-import type {
-  ClaraHarnessConnection,
-  ClaraProjectLocation,
-  ClaraSession,
-} from '@clara/api-contract'
+import type { ClaraHarnessConnection, ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import {
@@ -15,12 +11,12 @@ import { directoryStartableLocations } from '@/features/projects/project-locatio
 import { useModels } from '@/features/catalog/use-catalog'
 import { useSwitchModel } from '@/features/chat/use-chat'
 import { harnessConnectionsForLocations } from '@/features/models/harness-models'
-import { sessionModelState } from '@/features/models/session-model'
+import { threadModelState } from '@/features/models/thread-model'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import { isModelVisible } from '@/features/models/visibility'
 import { cn } from '@clara/ui/lib/utils'
 
-function sessionHarness(
+function threadHarness(
   harnesses: readonly ClaraHarnessConnection[],
   harnessID: string | undefined
 ): ClaraHarnessConnection | undefined {
@@ -37,15 +33,15 @@ function sessionHarness(
 }
 
 export function ModelPicker({
-  session,
+  thread,
   harnessID,
   allowHarnessChange = false,
   onSwitchDraftLocation,
   open,
   onOpenChange,
 }: {
-  session: ClaraSession | undefined
-  /** The session's harness, so the picker stays locked to that adapter. */
+  thread: ClaraThread | undefined
+  /** The thread's harness, so the picker stays locked to that adapter. */
   harnessID?: string
   /** An unsent, unsaved draft may move to another harness in its directory. */
   allowHarnessChange?: boolean
@@ -55,28 +51,26 @@ export function ModelPicker({
 }) {
   const modelsQuery = useModels(harnessID)
   const harnessesQuery = useHarnesses()
-  const { space } = useSpace(allowHarnessChange ? session?.spaceID : undefined)
-  const switchModel = useSwitchModel(session?.id ?? '')
+  const { space } = useSpace(allowHarnessChange ? thread?.spaceID : undefined)
+  const switchModel = useSwitchModel(thread?.id ?? '')
   const { visibility, isModelHidden } = useModelVisibility(harnessID)
   const models = useMemo(
     () => (modelsQuery.data ?? []).filter((model) => isModelVisible(model, visibility)),
     [modelsQuery.data, visibility]
   )
   const currentModel = models.find(
-    (model) =>
-      model.modelID === session?.model?.id && model.providerID === session?.model?.providerID
+    (model) => model.modelID === thread?.model?.id && model.providerID === thread?.model?.providerID
   )
   const storedModelHidden = Boolean(
-    session?.model && isModelHidden(session.model.providerID, session.model.id)
+    thread?.model && isModelHidden(thread.model.providerID, thread.model.id)
   )
-  const needsModel =
-    session != null && sessionModelState(session.model, storedModelHidden) !== 'ready'
-  const harness = sessionHarness(harnessesQuery.data ?? [], harnessID)
-  const sessionHarnesses = harness ? [harness] : []
-  const sessionDirectory = session?.location.directory
+  const needsModel = thread != null && threadModelState(thread.model, storedModelHidden) !== 'ready'
+  const harness = threadHarness(harnessesQuery.data ?? [], harnessID)
+  const threadHarnesses = harness ? [harness] : []
+  const threadDirectory = thread?.location.directory
   const draftLocations = useMemo(
-    () => (allowHarnessChange ? directoryStartableLocations(space, sessionDirectory) : []),
-    [allowHarnessChange, space, sessionDirectory]
+    () => (allowHarnessChange ? directoryStartableLocations(space, threadDirectory) : []),
+    [allowHarnessChange, space, threadDirectory]
   )
   const draftConnections = useMemo(
     () => harnessConnectionsForLocations(draftLocations, harnessesQuery.data ?? []),
@@ -110,11 +104,11 @@ export function ModelPicker({
   }, [canChangeHarness, draftConnections, harness, harnessesQuery.data])
   const modelHarnesses = canChangeHarness
     ? draftConnections.filter((connection) => connection.online)
-    : sessionHarnesses
+    : threadHarnesses
 
   const modelLabel = needsModel
     ? 'Set Model'
-    : (currentModel?.name ?? session?.model?.id ?? 'default')
+    : (currentModel?.name ?? thread?.model?.id ?? 'default')
   const title = needsModel
     ? 'Choose a model before sending'
     : currentModel
@@ -150,8 +144,8 @@ export function ModelPicker({
         lockKind={canChangeHarness ? undefined : harness?.kind || undefined}
         current={{
           harnessID,
-          providerID: session?.model?.providerID,
-          modelID: session?.model?.id,
+          providerID: thread?.model?.providerID,
+          modelID: thread?.model?.id,
         }}
         title={canChangeHarness ? 'Switch harness or model' : 'Switch model'}
         description={
@@ -160,7 +154,7 @@ export function ModelPicker({
             : needsModel
               ? storedModelHidden
                 ? 'The current model is hidden. Pick a visible model to continue.'
-                : 'No model is set for this session. Pick one before sending.'
+                : 'No model is set for this thread. Pick one before sending.'
               : undefined
         }
         emptyMessage={

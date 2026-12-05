@@ -1,4 +1,4 @@
-import type { ClaraSessionMessage, ClaraSessionMessageAssistant } from '@clara/api-contract'
+import type { ClaraThreadMessage, ClaraThreadMessageAssistant } from '@clara/api-contract'
 import { formatCost, formatCount, formatTokens } from '@/lib/format'
 
 /**
@@ -20,11 +20,11 @@ export type UsageSummary = {
 
 export type SummarizeOptions = {
   /** Resolve a step's cost from model prices. Omit to use the reported cost. */
-  estimateCost?: (step: ClaraSessionMessageAssistant) => number | undefined
+  estimateCost?: (step: ClaraThreadMessageAssistant) => number | undefined
 }
 
 export function summarizeSteps(
-  steps: ClaraSessionMessageAssistant[],
+  steps: ClaraThreadMessageAssistant[],
   options: SummarizeOptions = {}
 ): UsageSummary {
   let chars = 0
@@ -66,7 +66,7 @@ export function summarizeSteps(
  * agent has not received yet.
  */
 export function summarizeLatestTurn(
-  messages: ClaraSessionMessage[],
+  messages: ClaraThreadMessage[],
   options: SummarizeOptions = {}
 ): UsageSummary | undefined {
   let start = 0
@@ -77,7 +77,7 @@ export function summarizeLatestTurn(
     }
   }
 
-  const steps: ClaraSessionMessageAssistant[] = []
+  const steps: ClaraThreadMessageAssistant[] = []
   for (let index = start; index < messages.length; index += 1) {
     const message = messages[index]
     if (message?.type === 'assistant') steps.push(message)

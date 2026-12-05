@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ClaraPushProvider } from '@clara/sdk-react'
-import { InboxMonitorProvider } from '@/features/sessions/inbox-monitor'
+import { InboxMonitorProvider } from '@/features/threads/inbox-monitor'
 import {
   readNotificationPermission,
   requestNotificationPermission,

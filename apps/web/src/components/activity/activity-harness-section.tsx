@@ -1,17 +1,17 @@
 import { WifiOff } from 'lucide-react'
-import type { ClaraActivityHarness, ClaraActivitySession, ClaraProject } from '@clara/api-contract'
+import type { ClaraActivityHarness, ClaraActivityThread, ClaraProject } from '@clara/api-contract'
 import { ActivityCard } from '@/components/activity/activity-card'
 import { Badge } from '@clara/ui/components/badge'
-import { activitySessionPath } from '@/features/activity/activity-sessions'
+import { activityThreadPath } from '@/features/activity/activity-threads'
 import { projectLabel } from '@/features/projects/project-locations'
 
 export function ActivityHarnessSection({
   harness,
-  sessions,
+  threads,
   projectByID,
 }: {
   harness: ClaraActivityHarness
-  sessions: ClaraActivitySession[]
+  threads: ClaraActivityThread[]
   projectByID: ReadonlyMap<string, ClaraProject>
 }) {
   return (
@@ -24,7 +24,7 @@ export function ActivityHarnessSection({
           </Badge>
         ) : harness.ok ? (
           <Badge variant="secondary" className="text-[10px]">
-            {sessions.length} active
+            {threads.length} active
           </Badge>
         ) : (
           <Badge variant="outline" className="text-[10px] text-amber-600 dark:text-amber-400">
@@ -38,17 +38,15 @@ export function ActivityHarnessSection({
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        {sessions.map((item) => {
-          const project = item.session.projectID
-            ? projectByID.get(item.session.projectID)
-            : undefined
+        {threads.map((item) => {
+          const project = item.thread.projectID ? projectByID.get(item.thread.projectID) : undefined
           return (
             <ActivityCard
-              key={`${item.harnessID}:${item.session.id}`}
+              key={`${item.harnessID}:${item.thread.id}`}
               item={item}
               harness={harness}
-              projectName={project ? projectLabel(project) : (item.session.projectID ?? 'Project')}
-              href={activitySessionPath(item, harness)}
+              projectName={project ? projectLabel(project) : (item.thread.projectID ?? 'Project')}
+              href={activityThreadPath(item, harness)}
             />
           )
         })}

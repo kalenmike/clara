@@ -1,4 +1,4 @@
-// Worker prompt composition and per-session tool scoping for Clara harness
+// Worker prompt composition and per-thread tool scoping for Clara harness
 // bindings.
 //
 // The orchestrator owns the work order: it carries the pinned step prompt, the

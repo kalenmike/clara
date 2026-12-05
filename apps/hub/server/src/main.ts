@@ -48,7 +48,7 @@ import {
   wsUrl as directWsUrl,
 } from './runtime/addresses.ts'
 import { PushService } from './push/service.ts'
-import { SessionMonitor } from './sessions/monitor.ts'
+import { ThreadMonitor } from './threads/monitor.ts'
 import { clearPushSubscriptions, PushSubscriptionStore } from './push/store.ts'
 import { loadVapidDetails } from './push/vapid.ts'
 import { RuntimeController } from './runtime/controller.ts'
@@ -56,7 +56,7 @@ import { ClientStorageStore } from './store/client-storage.ts'
 import { closeDatabase, openDatabase, schemaVersion } from './store/database.ts'
 import { DeviceStore } from './store/devices.ts'
 import { PanelUserStore } from './store/panel-users.ts'
-import { SqlitePanelSessionStore } from './store/panel-sessions.ts'
+import { SqlitePanelLoginStore } from './store/panel-logins.ts'
 import type { PanelEndpoint } from './api/context.ts'
 import { readApiToken } from './api/token.ts'
 import { loadRelayCredentials, saveRelayCredentials } from './store/relay.ts'
@@ -230,7 +230,7 @@ async function runServe(
   const panelEnabled = !args.includes('--no-panel') && process.env.CLARA_PANEL_DISABLED !== '1'
   const auth = new PanelAuth({
     users: new PanelUserStore(database),
-    sessions: new SqlitePanelSessionStore(database),
+    logins: new SqlitePanelLoginStore(database),
     configDir: config.configDir,
     secureCookie: readBooleanEnv('CLARA_PANEL_SECURE_COOKIE'),
   })
@@ -406,7 +406,7 @@ async function runServe(
   if (!setupRequired) await startHub()
 
   if (panelEnabled) {
-    const sessionMonitor = new SessionMonitor({
+    const threadMonitor = new ThreadMonitor({
       harness,
       canAccess: () => controller.canProxy(),
       log,
@@ -414,7 +414,7 @@ async function runServe(
     const runtime = new PanelRuntime({
       config,
       harness,
-      sessions: sessionMonitor,
+      threads: threadMonitor,
       localAgent: controller.agent,
       relayAgent: () => controller.relay,
       relayClient: () => controller.relayTransport,
@@ -747,24 +747,24 @@ async function runSetup(args: string[]): Promise<void> {
   ).replace(/\/+$/, '')
 
   try {
-    const sessionResponse = await fetch(`${base}/panel/api/v1/session`, {
+    const loginResponse = await fetch(`${base}/panel/api/v1/login`, {
       signal: AbortSignal.timeout(5_000),
     })
-    if (!sessionResponse.ok) {
-      throw new Error(`The panel answered ${sessionResponse.status} at ${base}`)
+    if (!loginResponse.ok) {
+      throw new Error(`The panel answered ${loginResponse.status} at ${base}`)
     }
-    const session = (await sessionResponse.json()) as {
+    const login = (await loginResponse.json()) as {
       authenticated?: boolean
       setupRequired?: boolean
       setupTokenRequired?: boolean
     }
-    if (session.authenticated) {
+    if (login.authenticated) {
       throw new Error('The hub already has an owner account')
     }
-    if (session.setupRequired !== true) {
+    if (login.setupRequired !== true) {
       throw new Error('The hub is already configured')
     }
-    if (session.setupTokenRequired && !token) {
+    if (login.setupTokenRequired && !token) {
       throw new Error(
         'This hub requires a setup token. Pass --token or set CLARA_ADMIN_SETUP_TOKEN.'
       )
@@ -881,7 +881,7 @@ async function runAdmin(args: string[]): Promise<void> {
   try {
     const auth = new PanelAuth({
       users: new PanelUserStore(database),
-      sessions: new SqlitePanelSessionStore(database),
+      logins: new SqlitePanelLoginStore(database),
       configDir: paths.configDir,
     })
     const result = auth.resetForHost()

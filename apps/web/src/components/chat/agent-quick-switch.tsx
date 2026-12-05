@@ -1,6 +1,6 @@
 import { Bot, ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
-import type { ClaraSession } from '@clara/api-contract'
+import type { ClaraThread } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
   DropdownMenu,
@@ -17,25 +17,25 @@ import { describeConnectionError } from '@clara/sdk'
 
 /**
  * The status bar's immediate agent switch. Unlike the composer's staged
- * picker, choosing an agent here switches the session right away. Only primary
+ * picker, choosing an agent here switches the thread right away. Only primary
  * agents appear; variants stay in the composer and subagents are model-invoked.
  */
 export function AgentQuickSwitch({
-  session,
+  thread,
   harnessID,
   onSwitched,
 }: {
-  session: ClaraSession
+  thread: ClaraThread
   harnessID?: string
   /** Called after the switch succeeds so the composer can drop its staged agent. */
   onSwitched?: (agentID: string) => void
 }) {
-  const agentsQuery = useAgents(harnessID ?? session.harnessID)
+  const agentsQuery = useAgents(harnessID ?? thread.harnessID)
   const agents = primaryAgents(agentsQuery.data)
   const status = agentPickerStatus(agentsQuery)
   const refreshing = agentsQuery.isFetching && status !== 'loading'
-  const switchAgent = useSwitchAgent(session.id)
-  const agent = session.agent?.trim() || 'build'
+  const switchAgent = useSwitchAgent(thread.id)
+  const agent = thread.agent?.trim() || 'build'
 
   const refresh = () => {
     if (agentsQuery.isFetching) return
@@ -47,7 +47,7 @@ export function AgentQuickSwitch({
   }
 
   const selectAgent = (agentID: string) => {
-    if (agentID === session.agent) {
+    if (agentID === thread.agent) {
       // Selecting the current agent cancels a staged composer choice.
       onSwitched?.(agentID)
       return
@@ -88,7 +88,7 @@ export function AgentQuickSwitch({
           primary={agents}
           delegated={[]}
           variants={[]}
-          selectedAgent={session.agent}
+          selectedAgent={thread.agent}
           selectedVariant="default"
           refreshing={refreshing}
           onRefresh={refresh}

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { passthroughObject } from './schema.ts'
 
-/** A directory a session or adapter request is scoped to. */
+/** A directory a thread or adapter request is scoped to. */
 export const claraLocationRefSchema = passthroughObject({
   directory: z.string(),
 }).meta({ id: 'ClaraLocationRef' })

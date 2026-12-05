@@ -1,10 +1,10 @@
 import { useEffect, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import type { ClaraSession } from '@clara/api-contract'
-import { isArchivedSession } from '@/features/sessions/session-archive'
-import { getSessionInfo } from '@/features/sessions/session-cache'
-import { isSnoozedSession } from '@/features/sessions/session-snooze'
+import type { ClaraThread } from '@clara/api-contract'
+import { isArchivedThread } from '@/features/threads/thread-archive'
+import { getThreadInfo } from '@/features/threads/thread-cache'
+import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import type { AttentionKind } from '@/features/notifications/attention'
 import {
   readNotificationPermission,
@@ -15,12 +15,12 @@ import {
   subscribeNativeNotificationActions,
 } from '@/features/notifications/native'
 import {
-  loadSessionAttention,
+  loadThreadAttention,
   isSubagentRun,
   resolveSpaceID,
-} from '@/features/notifications/session-attention'
+} from '@/features/notifications/thread-attention'
 import { isPushActive } from '@clara/sdk/browser'
-import { isAutomationSession } from '@/features/sessions/session-automation'
+import { isAutomationThread } from '@/features/threads/thread-automation'
 import { useOrchestratorMode } from '@/features/orchestration/use-orchestrator-mode'
 import { readNotificationSettings } from '@/features/notifications/settings'
 import { ensureSoundUnlock, playAttentionSound } from '@/features/notifications/sounds'
@@ -29,7 +29,7 @@ import { useClaraEvents } from '@clara/sdk-react'
 
 /** Wait for the server to persist the last message before classifying a run. */
 const EVALUATE_DELAY_MS = 750
-/** Suppress the same state twice for a session when events overlap. */
+/** Suppress the same state twice for a thread when events overlap. */
 const ALERT_COOLDOWN_MS = 5_000
 const BODY_DETAIL_MAX = 180
 
@@ -58,44 +58,44 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const interrupted = new Set<string>()
     let disposed = false
 
-    const claimAlert = (sessionID: string, kind: AttentionKind) => {
-      const previous = lastAlert.get(sessionID)
+    const claimAlert = (threadID: string, kind: AttentionKind) => {
+      const previous = lastAlert.get(threadID)
       const now = Date.now()
       if (previous && previous.kind === kind && now - previous.at < ALERT_COOLDOWN_MS) {
         return false
       }
-      lastAlert.set(sessionID, { kind, at: now })
+      lastAlert.set(threadID, { kind, at: now })
       return true
     }
 
-    const viewingSession = (sessionID: string) => {
+    const viewingThread = (threadID: string) => {
       if (document.visibilityState !== 'visible' || !document.hasFocus()) return false
-      const match = /\/s\/([^/]+)\/?$/.exec(window.location.pathname)
-      return match?.[1] === sessionID
+      const match = /\/t\/([^/]+)\/?$/.exec(window.location.pathname)
+      return match?.[1] === threadID
     }
 
     const notify = async (
-      sessionID: string,
+      threadID: string,
       kind: AttentionKind,
       detail?: string,
-      known?: ClaraSession
+      known?: ClaraThread
     ) => {
       if (disposed) return
       try {
-        if (!claimAlert(sessionID, kind)) return
-        if (viewingSession(sessionID)) return
+        if (!claimAlert(threadID, kind)) return
+        if (viewingThread(threadID)) return
 
-        let session = known
-        if (!session) {
+        let thread = known
+        if (!thread) {
           try {
-            session = await getSessionInfo(client, queryClient, sessionID)
+            thread = await getThreadInfo(client, queryClient, threadID)
           } catch {
             return
           }
         }
-        if (disposed || isArchivedSession(session) || isSnoozedSession(session)) return
-        if (orchestratorMode && isAutomationSession(session)) return
-        if (isSubagentRun(session)) return
+        if (disposed || isArchivedThread(thread) || isSnoozedThread(thread)) return
+        if (orchestratorMode && isAutomationThread(thread)) return
+        if (isSubagentRun(thread)) return
         if (disposed) return
 
         const settings = readNotificationSettings()
@@ -111,14 +111,14 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         if (!settings.desktop || readNotificationPermission() !== 'granted') return
         if (pushActive && !visible) return
 
-        const spaceID = await resolveSpaceID(client, queryClient, session).catch(() => null)
+        const spaceID = await resolveSpaceID(client, queryClient, thread).catch(() => null)
         if (disposed) return
-        const url = spaceID ? `/s/${spaceID}/s/${session.id}` : '/'
+        const url = spaceID ? `/s/${spaceID}/t/${thread.id}` : '/'
 
         await showDesktopNotification({
           kind,
-          sessionID,
-          body: attentionBody(kind, session.title, detail),
+          threadID,
+          body: attentionBody(kind, thread.title, detail),
           url,
           onOpen: () => {
             if (spaceID) navigate(url)
@@ -129,27 +129,27 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    const evaluate = async (sessionID: string) => {
+    const evaluate = async (threadID: string) => {
       if (disposed) return
-      if (interrupted.delete(sessionID)) return
+      if (interrupted.delete(threadID)) return
 
       try {
-        const attention = await loadSessionAttention(client, queryClient, sessionID)
+        const attention = await loadThreadAttention(client, queryClient, threadID)
         if (!attention || disposed) return
-        await notify(sessionID, attention.kind, undefined, attention.session)
+        await notify(threadID, attention.kind, undefined, attention.thread)
       } catch {
         // Notification work is best effort; the sidebar still shows the state.
       }
     }
 
-    const scheduleEvaluation = (sessionID: string) => {
-      const existing = timers.get(sessionID)
+    const scheduleEvaluation = (threadID: string) => {
+      const existing = timers.get(threadID)
       if (existing) window.clearTimeout(existing)
       timers.set(
-        sessionID,
+        threadID,
         window.setTimeout(() => {
-          timers.delete(sessionID)
-          void evaluate(sessionID)
+          timers.delete(threadID)
+          void evaluate(threadID)
         }, EVALUATE_DELAY_MS)
       )
     }
@@ -157,34 +157,34 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const unsubscribe = subscribe((event) => {
       switch (event.type) {
         case 'permission.asked':
-          void notify(event.data.sessionID, 'question', event.data.message ?? event.data.action)
+          void notify(event.data.threadID, 'question', event.data.message ?? event.data.action)
           return
 
         case 'form.created':
-          void notify(event.data.form.sessionID, 'question', event.data.form.title)
+          void notify(event.data.form.threadID, 'question', event.data.form.title)
           return
 
-        case 'session.execution.failed':
-          void notify(event.data.sessionID, 'error', event.data.error.message)
+        case 'thread.execution.failed':
+          void notify(event.data.threadID, 'error', event.data.error.message)
           return
 
-        case 'session.execution.interrupted':
-          interrupted.add(event.data.sessionID)
+        case 'thread.execution.interrupted':
+          interrupted.add(event.data.threadID)
           return
 
-        case 'session.execution.started': {
-          interrupted.delete(event.data.sessionID)
-          const pending = timers.get(event.data.sessionID)
+        case 'thread.execution.started': {
+          interrupted.delete(event.data.threadID)
+          const pending = timers.get(event.data.threadID)
           if (pending) {
             window.clearTimeout(pending)
-            timers.delete(event.data.sessionID)
+            timers.delete(event.data.threadID)
           }
           return
         }
 
-        case 'session.execution.succeeded':
-        case 'session.idle':
-          scheduleEvaluation(event.data.sessionID)
+        case 'thread.execution.succeeded':
+        case 'thread.idle':
+          scheduleEvaluation(event.data.threadID)
           return
       }
     })

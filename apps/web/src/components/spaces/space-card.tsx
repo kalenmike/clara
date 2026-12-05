@@ -72,7 +72,7 @@ export function SpaceCard({ space }: { space: ClaraSpace }) {
             {formatRelativeTime(space.time.active)}
           </span>
           <span
-            title={stats?.truncated ? 'Counts are capped at the first 1000 sessions' : undefined}
+            title={stats?.truncated ? 'Counts are capped at the first 1000 threads' : undefined}
           >
             {stats
               ? `${formatCount(stats.total)}${stats.truncated ? '+' : ''} threads`

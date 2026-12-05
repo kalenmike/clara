@@ -14,7 +14,7 @@ export const REINSTALL_GRANT_MESSAGE =
 
 /**
  * Local mode is a bare `ws://` hub listener without the relay. It keeps the v4
- * session crypto but presents no grant, because the hub has no relay grant
+ * connection crypto but presents no grant, because the hub has no relay grant
  * issuer there.
  */
 export function isLocalHubUrl(url: string): boolean {

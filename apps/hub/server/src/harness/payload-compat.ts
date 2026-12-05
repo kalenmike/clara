@@ -1,8 +1,8 @@
 /**
  * Compatibility shims for harness protocol 1 payloads.
  *
- * The spaces release renamed the adapter's location and session fields:
- * `location.project` became `location.harnessProject`, a session's `projectID`
+ * The spaces release renamed the adapter's location and thread fields:
+ * `location.project` became `location.harnessProject`, a thread's `projectID`
  * became `harnessProjectID`, and the old `location.workspaceID` is gone. A
  * protocol 1 adapter still sends the old shape, so the hub normalizes it at the
  * boundary before the strict Clara DTOs run. Every helper is pure and returns a
@@ -19,8 +19,8 @@ export function normalizeHarnessLocation(value: unknown): unknown {
   return { ...value, harnessProject: value.project }
 }
 
-/** Rename `projectID` and drop `workspaceID` from a legacy session record. */
-export function normalizeHarnessSession(value: unknown): unknown {
+/** Rename `projectID` and drop `workspaceID` from a legacy thread record. */
+export function normalizeHarnessThread(value: unknown): unknown {
   if (!isRecord(value)) return value
 
   const next: PayloadRecord = { ...value }
@@ -40,10 +40,10 @@ export function normalizeHarnessSession(value: unknown): unknown {
   return next
 }
 
-/** Normalize every session in a list envelope while keeping the envelope. */
-export function normalizeHarnessSessionsResponse(value: unknown): unknown {
+/** Normalize every thread in a list envelope while keeping the envelope. */
+export function normalizeHarnessThreadsResponse(value: unknown): unknown {
   if (!isRecord(value) || !Array.isArray(value.data)) return value
-  return { ...value, data: value.data.map(normalizeHarnessSession) }
+  return { ...value, data: value.data.map(normalizeHarnessThread) }
 }
 
 function isRecord(value: unknown): value is PayloadRecord {

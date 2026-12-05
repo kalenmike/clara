@@ -1,14 +1,14 @@
-import type { ClaraForm, ClaraSession, ClaraSessionMessage } from '@clara/api-contract'
+import type { ClaraForm, ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import type { HarnessRequest } from '../harness/types.ts'
 
 const REQUEST_TIMEOUT_MS = 5_000
 
-export async function getSession(
+export async function getThread(
   client: HarnessRequest,
-  sessionID: string
-): Promise<ClaraSession | null> {
+  threadID: string
+): Promise<ClaraThread | null> {
   try {
-    return await getData<ClaraSession>(client, `/sessions/${encodeURIComponent(sessionID)}`)
+    return await getData<ClaraThread>(client, `/threads/${encodeURIComponent(threadID)}`)
   } catch {
     return null
   }
@@ -16,20 +16,20 @@ export async function getSession(
 
 export async function listRecentMessages(
   client: HarnessRequest,
-  sessionID: string,
+  threadID: string,
   type: 'user' | 'assistant'
-): Promise<ClaraSessionMessage[]> {
+): Promise<ClaraThreadMessage[]> {
   const search = new URLSearchParams({ order: 'desc', limit: '1', type }).toString()
-  return getData<ClaraSessionMessage[]>(
+  return getData<ClaraThreadMessage[]>(
     client,
-    `/sessions/${encodeURIComponent(sessionID)}/messages`,
+    `/threads/${encodeURIComponent(threadID)}/messages`,
     `?${search}`
   )
 }
 
-export async function listForms(client: HarnessRequest, sessionID: string): Promise<ClaraForm[]> {
+export async function listForms(client: HarnessRequest, threadID: string): Promise<ClaraForm[]> {
   try {
-    return await getData<ClaraForm[]>(client, `/sessions/${encodeURIComponent(sessionID)}/forms`)
+    return await getData<ClaraForm[]>(client, `/threads/${encodeURIComponent(threadID)}/forms`)
   } catch {
     return []
   }
@@ -79,7 +79,7 @@ async function getData<T>(client: HarnessRequest, path: string, search?: string)
     throw new Error(`Harness responded with ${response.status} for ${path}`)
   }
 
-  // Adapters return the bare DTO for a session and a bare array for forms,
+  // Adapters return the bare DTO for a thread and a bare array for forms,
   // while a message page keeps its `{ data, cursor }` envelope. Unwrap only
   // when the body carries a data field so both shapes read the same.
   const value = (await response.json()) as unknown

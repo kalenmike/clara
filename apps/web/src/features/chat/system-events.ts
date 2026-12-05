@@ -1,7 +1,7 @@
 import type {
   ClaraJsonValue,
-  ClaraSessionMessageLocationSwitched,
-  ClaraSessionMessageSynthetic,
+  ClaraThreadMessageLocationSwitched,
+  ClaraThreadMessageSynthetic,
 } from '@clara/api-contract'
 
 /** Synthetic inputs Clara writes for one-click actions. */
@@ -64,11 +64,11 @@ export function claraEventMetadata(
 }
 
 /** Whether a synthetic message was written by one of Clara's own actions. */
-export function isClaraSynthetic(message: ClaraSessionMessageSynthetic): boolean {
+export function isClaraSynthetic(message: ClaraThreadMessageSynthetic): boolean {
   return readClaraEvent(message) !== null
 }
 
-export function readClaraEvent(message: ClaraSessionMessageSynthetic): SystemEvent | null {
+export function readClaraEvent(message: ClaraThreadMessageSynthetic): SystemEvent | null {
   const clara = readRecord(message.metadata?.clara)
   const kind = clara?.kind
   if (!isClaraKind(kind)) return null
@@ -89,10 +89,10 @@ export function readClaraEvent(message: ClaraSessionMessageSynthetic): SystemEve
 }
 
 /**
- * The harness records a session moving to another directory as a message. Show
+ * The harness records a thread moving to another directory as a message. Show
  * it as a system row so the switch reads as a transcript event, not a prompt.
  */
-export function locationEvent(message: ClaraSessionMessageLocationSwitched): SystemEvent {
+export function locationEvent(message: ClaraThreadMessageLocationSwitched): SystemEvent {
   const path = message.subpath?.trim() || message.location.directory
   return {
     id: message.id,
@@ -108,7 +108,7 @@ export function locationEvent(message: ClaraSessionMessageLocationSwitched): Sys
  * They are not part of the conversation, but the reader can still inspect them
  * through a collapsed system row instead of the raw tagged text.
  */
-export function readSystemReminder(message: ClaraSessionMessageSynthetic): SystemEvent | null {
+export function readSystemReminder(message: ClaraThreadMessageSynthetic): SystemEvent | null {
   const detail = systemReminderDetail(message.text)
   if (!detail) return null
 
@@ -121,7 +121,7 @@ export function readSystemReminder(message: ClaraSessionMessageSynthetic): Syste
   }
 }
 
-export function isSystemReminder(message: ClaraSessionMessageSynthetic): boolean {
+export function isSystemReminder(message: ClaraThreadMessageSynthetic): boolean {
   return systemReminderDetail(message.text) !== null
 }
 

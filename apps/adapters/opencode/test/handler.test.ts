@@ -7,10 +7,10 @@ import { OpenCodeGateway } from '../src/opencode.ts'
 import { createFakeFetch, emptyResponse, jsonResponse } from './fake-opencode.ts'
 
 const INFO = {
-  protocol: 2,
+  protocol: 3,
   adapter: { name: 'opencode', version: '0.1.0' },
   harness: { kind: 'opencode', version: '2.1.1' },
-  capabilities: { sessions: true },
+  capabilities: { threads: true },
 }
 
 const SESSION = {
@@ -32,7 +32,7 @@ const HARNESS_SESSION = {
 }
 
 describe('adapter handler', () => {
-  it('archives every session in a project record', async () => {
+  it('archives every thread in a project record', async () => {
     const { fetch, requests } = createFakeFetch((request) => {
       if (request.method === 'GET') return jsonResponse({ data: [SESSION], cursor: {} })
       return emptyResponse(204)
@@ -51,7 +51,7 @@ describe('adapter handler', () => {
     expect(requests[1]?.url.pathname).toBe('/api/session/s1')
   })
 
-  it('deletes every session in a project record', async () => {
+  it('deletes every thread in a project record', async () => {
     const { fetch, requests } = createFakeFetch((request) => {
       if (request.method === 'GET') return jsonResponse({ data: [SESSION], cursor: {} })
       return emptyResponse(204)
@@ -96,7 +96,7 @@ describe('adapter handler', () => {
     })
     const app = createApp(fetch)
 
-    const response = await app.request('/harness/v1/sessions/s1/retract', {
+    const response = await app.request('/harness/v1/threads/s1/retract', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ messageID: 'm1' }),
@@ -131,7 +131,7 @@ describe('adapter handler', () => {
     })
     const app = createApp(fetch)
 
-    const response = await app.request('/harness/v1/sessions/s1/retract', {
+    const response = await app.request('/harness/v1/threads/s1/retract', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ messageID: 'm1' }),
@@ -151,7 +151,7 @@ describe('adapter handler', () => {
     expect(JSON.parse(staging?.body ?? '{}')).toEqual({ messageID: 'm1', files: false })
   })
 
-  it('stages a rollback for an idle session without interrupting', async () => {
+  it('stages a rollback for an idle thread without interrupting', async () => {
     const message = { id: 'm1', time: { created: 1 }, type: 'user', text: 'oops' }
     const revert = { messageID: 'm1' }
     const { fetch, requests } = createFakeFetch((request) => {
@@ -163,7 +163,7 @@ describe('adapter handler', () => {
     })
     const app = createApp(fetch)
 
-    const response = await app.request('/harness/v1/sessions/s1/retract', {
+    const response = await app.request('/harness/v1/threads/s1/retract', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ messageID: 'm1', files: true }),
@@ -180,8 +180,8 @@ describe('adapter handler', () => {
     const { fetch, requests } = createFakeFetch(() => emptyResponse(204))
     const app = createApp(fetch)
 
-    const cleared = await app.request('/harness/v1/sessions/s1/retract', { method: 'DELETE' })
-    const committed = await app.request('/harness/v1/sessions/s1/retract/commit', {
+    const cleared = await app.request('/harness/v1/threads/s1/retract', { method: 'DELETE' })
+    const committed = await app.request('/harness/v1/threads/s1/retract/commit', {
       method: 'POST',
     })
 
@@ -205,11 +205,11 @@ describe('adapter handler', () => {
     expect(await response.json()).toMatchObject({ ok: true, code: 'ok', version: '2.1.1' })
   })
 
-  it('maps session query parameters into the typed SDK call', async () => {
+  it('maps thread query parameters into the typed SDK call', async () => {
     const { fetch, requests } = createFakeFetch(() => jsonResponse({ data: [SESSION], cursor: {} }))
     const app = createApp(fetch)
 
-    const response = await app.request('/harness/v1/sessions?project=p1&limit=5&archived=true')
+    const response = await app.request('/harness/v1/threads?project=p1&limit=5&archived=true')
 
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ data: [HARNESS_SESSION], cursor: {} })
@@ -219,7 +219,7 @@ describe('adapter handler', () => {
     expect(requests[0]?.url.searchParams.get('archived')).toBe('true')
   })
 
-  it('uses the harness default model when a new session has none', async () => {
+  it('uses the harness default model when a new thread has none', async () => {
     const defaultModel = {
       id: 'opencode/gpt-5',
       modelID: 'gpt-5',
@@ -244,7 +244,7 @@ describe('adapter handler', () => {
     })
     const app = createApp(fetch)
 
-    const response = await app.request('/harness/v1/sessions', {
+    const response = await app.request('/harness/v1/threads', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ title: 'New', location: { directory: '/repo' } }),
@@ -271,7 +271,7 @@ describe('adapter handler', () => {
     )
     const app = createApp(fetch)
 
-    const response = await app.request('/harness/v1/sessions', {
+    const response = await app.request('/harness/v1/threads', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -382,7 +382,7 @@ describe('adapter handler', () => {
     })
   })
 
-  it('prompts through the typed session route', async () => {
+  it('prompts through the typed thread route', async () => {
     const inbox = {
       id: 'inbox1',
       sessionID: 's1',
@@ -394,7 +394,7 @@ describe('adapter handler', () => {
     const { fetch, requests } = createFakeFetch(() => jsonResponse({ data: inbox }))
     const app = createApp(fetch)
 
-    const response = await app.request('/harness/v1/sessions/s1/prompt', {
+    const response = await app.request('/harness/v1/threads/s1/prompt', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ text: 'hello' }),
@@ -409,7 +409,7 @@ describe('adapter handler', () => {
 
   it('streams SDK events as SSE and cancels the upstream subscription', async () => {
     const encoder = new TextEncoder()
-    const event = { id: 'e1', created: 1, type: 'session.idle', data: { sessionID: 's1' } }
+    const event = { id: 'e1', created: 1, type: 'thread.idle', data: { threadID: 's1' } }
     let upstreamSignal: AbortSignal | undefined
     let streamController: ReadableStreamDefaultController<Uint8Array> | undefined
     let resolveStream!: () => void

@@ -1,9 +1,9 @@
 import type { Hono } from 'hono'
 import { describeRoute, resolver, validator } from 'hono-openapi'
 import { z } from 'zod'
-import { claraActivitySessionsResponseSchema } from '@clara/api-contract'
-import { ActivitySessionsService } from '../../activity/sessions.ts'
-import type { SessionSignalsService } from '../../activity/session-signals.ts'
+import { claraActivityThreadsResponseSchema } from '@clara/api-contract'
+import { ActivityThreadsService } from '../../activity/threads.ts'
+import type { ThreadSignalsService } from '../../activity/thread-signals.ts'
 import type { ApiDependencies, ApiVariables } from '../context.ts'
 import { optionalBooleanQuery } from '../query.ts'
 import { jsonResponse, responses } from '../schemas.ts'
@@ -11,20 +11,20 @@ import { jsonResponse, responses } from '../schemas.ts'
 export function registerActivityRoutes(
   app: Hono<{ Variables: ApiVariables }>,
   deps: ApiDependencies,
-  signals: SessionSignalsService
+  signals: ThreadSignalsService
 ): void {
-  const service = new ActivitySessionsService(deps, signals)
+  const service = new ActivityThreadsService(deps, signals)
 
   app.get(
-    '/v1/activity/sessions',
+    '/v1/activity/threads',
     describeRoute({
       tags: ['activity'],
-      operationId: 'listActivitySessions',
-      summary: 'List Inbox and Outbox sessions across paired harnesses',
+      operationId: 'listActivityThreads',
+      summary: 'List Inbox and Outbox threads across paired harnesses',
       responses: responses(
         jsonResponse(
-          resolver(claraActivitySessionsResponseSchema),
-          'Activity sessions and harness status'
+          resolver(claraActivityThreadsResponseSchema),
+          'Activity threads and harness status'
         )
       ),
     }),
@@ -47,13 +47,13 @@ export function registerActivityRoutes(
     '/v1/activity/running',
     describeRoute({
       tags: ['activity'],
-      operationId: 'listRunningSessions',
-      summary: 'List running sessions across paired harnesses',
+      operationId: 'listRunningThreads',
+      summary: 'List running threads across paired harnesses',
       deprecated: true,
       responses: responses(
         jsonResponse(
-          resolver(claraActivitySessionsResponseSchema),
-          'Running sessions and harness status'
+          resolver(claraActivityThreadsResponseSchema),
+          'Running threads and harness status'
         )
       ),
     }),

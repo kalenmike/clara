@@ -198,7 +198,7 @@ export function answeredQuestionFromPrompt(prompt: QuestionPrompt, time: number)
   }
   return {
     id: `question:${prompt.form.id}`,
-    sessionID: prompt.form.sessionID,
+    threadID: prompt.form.threadID,
     time,
     title: prompt.form.title,
     items,

@@ -8,7 +8,7 @@ const SidebarWidthContext = createContext<SidebarWidthState | null>(null)
 
 /**
  * Shares the live sidebar width with the header so the chat column and its
- * session title move together while the splitter is dragged.
+ * thread title move together while the splitter is dragged.
  */
 export function SidebarWidthProvider({ children }: { children: ReactNode }) {
   const value = useSidebarWidth()

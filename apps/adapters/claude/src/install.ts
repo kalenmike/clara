@@ -154,7 +154,7 @@ export async function installClaude(options: InstallOptions): Promise<InstallRes
     const auth = await readClaudeAuth(detectClaudeInstallation(claude.claudePath)?.binary ?? '')
     if (auth && !auth.loggedIn) {
       warnings.push(
-        'Claude Code is not signed in on this machine. Run `claude auth login` (or set ANTHROPIC_API_KEY) before starting a session.'
+        'Claude Code is not signed in on this machine. Run `claude auth login` (or set ANTHROPIC_API_KEY) before starting a thread.'
       )
     } else if (auth?.authMethod) {
       actions.push(`authentication: ${auth.authMethod}`)
@@ -242,7 +242,7 @@ export async function installClaude(options: InstallOptions): Promise<InstallRes
       throw failure
     }
   }
-  // The one-time enrollment grant cannot authenticate an adapter session.
+  // The one-time enrollment grant cannot authenticate an adapter connection.
   // Persist the adapter grant before the service starts and reconnects.
   if (!options.dryRun && enroll) {
     if (deviceGrant) {

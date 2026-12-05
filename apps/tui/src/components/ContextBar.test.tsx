@@ -10,23 +10,23 @@ const project = space?.projects[0]
 const location = project?.locations[0]
 
 describe('ContextBar', () => {
-  it('names the Space, Project, and session', () => {
+  it('names the Space, Project, and thread', () => {
     const { lastFrame } = render(
       <ContextBar
         space={space}
         project={project}
         location={location}
-        sessionTitle="My New Session Name"
+        threadTitle="My New Thread Name"
         width={80}
       />
     )
     const frame = lastFrame() ?? ''
 
-    expect(frame).toContain('Clara › Clara › My New Session Name')
+    expect(frame).toContain('Clara › Clara › My New Thread Name')
   })
 
   it('falls back when no context is selected', () => {
-    const { lastFrame } = render(<ContextBar sessionTitle="" width={80} />)
+    const { lastFrame } = render(<ContextBar threadTitle="" width={80} />)
     const frame = lastFrame() ?? ''
 
     expect(frame).toContain('No Space')
@@ -35,7 +35,7 @@ describe('ContextBar', () => {
   })
 
   it('truncates to the terminal width with an ellipsis', () => {
-    const { lastFrame } = render(<ContextBar sessionTitle="A very long session name" width={14} />)
+    const { lastFrame } = render(<ContextBar threadTitle="A very long thread name" width={14} />)
     const frame = lastFrame() ?? ''
 
     expect(frame).toContain('…')
