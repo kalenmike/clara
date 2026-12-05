@@ -77,6 +77,23 @@ const packageRules = [
     allowed: [/^@clara\/sdk(\/|$)/, /^node:/, /^\.{1,2}\//],
     forbidRelativeApps: true,
   },
+  {
+    // The TUI is a client surface like the web app. It reads Clara through the
+    // SDK, never through a harness SDK, the hub server, or another app.
+    packageRoot: 'apps/tui',
+    include: /src\/.*\.(?:[cm]?[jt]s|[jt]sx)$/,
+    allowed: [
+      /^@clara\/sdk(\/|$)/,
+      /^ink(\/|$)/,
+      /^react(\/|$)/,
+      /^string-width$/,
+      /^ink-testing-library$/,
+      /^vitest$/,
+      /^node:/,
+      /^\.{1,2}\//,
+    ],
+    forbidRelativeApps: true,
+  },
 ]
 
 const roots = ['apps', 'packages', 'tools', 'examples']

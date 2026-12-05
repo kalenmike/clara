@@ -1,0 +1,101 @@
+---
+title: Terminal app
+description: Use Clara in a full-screen terminal with Spaces, threads, commands, and mentions.
+sidebar_position: 12
+---
+
+# Terminal app
+
+The Clara terminal app is a full-screen client for the machine where you run
+your harness. It keeps five Spaces close, shows the same Inbox states as the web
+app, and streams replies without opening a browser.
+
+## Pair and start
+
+From a Clara checkout, run:
+
+```bash
+pnpm tui
+```
+
+If this is the first run, the app asks for a pairing code. In another terminal:
+
+```bash
+clara pair hub
+```
+
+Paste the code and press Enter. The device is saved, so later runs start
+directly. Use `--store <path>` to keep the device file somewhere else.
+
+## The screen
+
+- **Header** — the Clara mark, the version, the connection state, and five Space
+  slots. `Ctrl+1` through `Ctrl+5` switch slots.
+- **Space slots** — violet means a question is waiting, red means a failed run,
+  blue means a finished Plan, amber means an unread reply, green means work is
+  running, and grey means quiet. The active slot is highlighted.
+- **Transcript** — your messages have a filled background. Agent replies use the
+  terminal foreground. Thinking, tool calls, and system rows are dim. `Ctrl+O`
+  shows more or less of that activity.
+- **Composer** — the input at the bottom. Enter sends, `Ctrl+J` adds a newline,
+  and `PgUp`/`PgDn` scroll the transcript.
+
+## Commands
+
+Type `/` to see commands. Clara commands stay in the terminal and are never sent
+to the harness:
+
+| Command        | What it does                                    |
+| -------------- | ----------------------------------------------- |
+| `/spaces`      | Pick the Spaces kept in the five header slots   |
+| `/projects`    | Choose a Project in the active Space            |
+| `/harness`     | Choose which harness and folder starts new work |
+| `/models`      | Choose a provider and model                     |
+| `/agents`      | Choose an agent                                 |
+| `/threads`     | Open Inbox, Drafts, Outbox, or Snoozed work     |
+| `/new`         | Start a new thread on the selected Project      |
+| `/interrupt`   | Stop the current run                            |
+| `/permissions` | Review pending approvals                        |
+| `/help`        | Show the command and key reference              |
+| `/quit`        | Disconnect and exit                             |
+
+Harness commands appear after Clara commands. If a harness command has the same
+name as a Clara command, run it as `/<harness-kind>:<name>`, for example
+`/opencode:review`.
+
+## Mentions
+
+Type `@` to insert a file, agent, skill, or reference into your message. Keep
+typing to narrow the list, then press Enter. Mentions are ordinary prompt text;
+`@` in the middle of a word is left alone.
+
+## Threads and Spaces
+
+`/threads` groups work the same way as the web app:
+
+- **Inbox** needs you: a question, approval, failed run, finished Plan, or unread
+  reply.
+- **Drafts** have no conversation yet.
+- **Outbox** are waiting on the agent, including runs that are still working.
+- **Snoozed** were put aside.
+
+Each row has a colored marker for its state. A new thread is created when you
+send its first message, so choosing `/new` and then changing your mind does not
+leave empty threads behind.
+
+`/spaces` sets which Spaces fill the five slots. At five, adding another removes
+the oldest slot that is not active. The active Space cannot be removed.
+
+## Troubleshooting
+
+- **The app says it needs an interactive terminal** — run it directly in a
+  terminal, not through a pipe or CI.
+- **Pairing fails** — pairing codes expire and work once. Print a new one with
+  `clara pair hub`.
+- **A harness is offline** — its rows are disabled until its adapter connects.
+  Check the hub panel or `clara adapter status`.
+- **No colors** — the terminal app respects `NO_COLOR` and still works without
+  color.
+
+Structured question forms, message editing, forks, attachments, and the Git and
+terminal side panels are available in the web client but not in the terminal app.

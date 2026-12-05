@@ -11,6 +11,7 @@ for every AI agent working in this repo.
 ```text
 apps/cli                             Packaged `clara` command, supervisor, releases, and adapters
 apps/web                             React/Vite SPA (Cloudflare Pages or the local stack)
+apps/tui                             Full-screen terminal client (Ink + client SDK)
 apps/registry                        Static Cloudflare Pages registry that emits the signed `v1` tree
 apps/desktop                         Tauri shell that packages the web client for desktop
 apps/desktop/host                    Loopback adapter-host sidecar for local, SSH, and Docker installs
@@ -77,6 +78,9 @@ pnpm task session list         # List task worktrees
 pnpm task session close <name> # Check, merge, and remove a task worktree
 pnpm dev            # Web on :5173 and the hub service on :8788
 pnpm dev:web        # Web only
+pnpm tui            # Full-screen terminal client
+pnpm tui:build      # Build the terminal client entry
+pnpm tui:test       # Terminal client tests
 pnpm dev:panel      # Hub panel only
 pnpm dev:lab        # Clara Lab (Vite :5175, lab server :8791)
 pnpm dev:server     # Hub service only
