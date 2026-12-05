@@ -77,6 +77,8 @@ export type InstallDeps = {
   log?: (message: string) => void
   /** Called before a streaming child starts, so a spinner can get out of the way. */
   onPhase?: (phase: 'pairing' | 'starting' | 'stopping') => void
+  /** Keep adapter setup output out of the terminal; the CLI shows its own summary. */
+  captureOutput?: boolean
 }
 
 export type InstallRequest = {
@@ -203,7 +205,7 @@ export async function installAdapter(
       command,
       ['install', '--pair', request.pairCode, ...(record.installArgs ?? [])],
       request.kind,
-      { env: provenanceEnv }
+      { env: provenanceEnv, captureStdout: deps.captureOutput }
     )
     if (result.code !== 0) {
       record = { ...record, lastError: failureText('install', result) }
@@ -219,7 +221,7 @@ export async function installAdapter(
       command,
       ['install', '--reuse-pairing', ...(record.installArgs ?? [])],
       request.kind,
-      { env: provenanceEnv }
+      { env: provenanceEnv, captureStdout: deps.captureOutput }
     )
     if (result.code !== 0) {
       record = { ...record, lastError: failureText('reinstall', result) }
@@ -230,7 +232,9 @@ export async function installAdapter(
 
   if (request.start !== false) {
     deps.onPhase?.('starting')
-    const result = await runAdapterCommand(deps, command, ['start'], request.kind)
+    const result = await runAdapterCommand(deps, command, ['start'], request.kind, {
+      captureStdout: deps.captureOutput,
+    })
     if (result.code !== 0) {
       record = { ...record, lastError: failureText('start', result) }
       saveAdapterRecord(record, paths)
@@ -563,7 +567,9 @@ export async function upgradeAdapter(
   }
   if (existsSync(adapterEntryPath(record))) {
     deps.onPhase?.('stopping')
-    await runAdapterCommand(deps, adapterCommand(record), ['stop'], kind)
+    await runAdapterCommand(deps, adapterCommand(record), ['stop'], kind, {
+      captureStdout: deps.captureOutput,
+    })
   }
   const next = await installAdapter(
     {
@@ -716,6 +722,8 @@ export async function runAdapterCommand(
 export type RunOptions = {
   /** Keep the child's output out of the terminal and return stdout instead. */
   capture?: boolean
+  /** Keep stdout out of the terminal but still stream stderr warnings. */
+  captureStdout?: boolean
   /** Extra environment for the adapter child, merged over its data paths. */
   env?: NodeJS.ProcessEnv
 }
@@ -753,8 +761,9 @@ export function runStreamed(
     })
     let stdout = ''
     let stderr = ''
+    const collectStdout = options.capture || options.captureStdout
     child.stdout?.on('data', (chunk: Buffer) => {
-      if (options.capture) {
+      if (collectStdout) {
         if (stdout.length < STDOUT_LIMIT) stdout += chunk.toString('utf8')
         return
       }
@@ -769,7 +778,7 @@ export function runStreamed(
       resolve({
         code: code ?? 1,
         stderr: tail(stderr),
-        ...(options.capture ? { stdout: tail(stdout, STDOUT_LIMIT) } : {}),
+        ...(collectStdout ? { stdout: tail(stdout, STDOUT_LIMIT) } : {}),
       })
     )
   })
@@ -809,7 +818,8 @@ async function pullArtifact(input: {
 }
 
 function failureText(action: string, result: BinaryResult): string {
-  return result.stderr.trim() || `the ${action} command exited with code ${result.code}`
+  const output = [result.stdout?.trim(), result.stderr.trim()].filter(Boolean).join('\n')
+  return output || `the ${action} command exited with code ${result.code}`
 }
 
 function tail(text: string, limit = 4_000): string {
