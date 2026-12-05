@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraThread, ThreadMailboxSignals } from '@clara/sdk'
-import { groupThreads, isArchivedThread, isThreadUnread, isSnoozedThread } from './threads.ts'
+import {
+  groupThreads,
+  isArchivedThread,
+  isThreadUnread,
+  isSnoozedThread,
+  snoozeMetadata,
+  unsnoozeMetadata,
+} from './threads.ts'
 
 function thread(
   id: string,
@@ -48,6 +55,20 @@ describe('isSnoozedThread', () => {
     expect(isSnoozedThread(thread('none'))).toBe(false)
     expect(isSnoozedThread(thread('string', { metadata: { snoozed: 'true' } }))).toBe(false)
     expect(isSnoozedThread(thread('bool', { metadata: { snoozed: true } }))).toBe(true)
+  })
+})
+
+describe('snoozeMetadata', () => {
+  it('adds the snooze marker and keeps other metadata keys', () => {
+    expect(snoozeMetadata(undefined)).toEqual({ snoozed: true })
+    expect(snoozeMetadata({ pinned: true })).toEqual({ pinned: true, snoozed: true })
+  })
+})
+
+describe('unsnoozeMetadata', () => {
+  it('removes only the snooze marker', () => {
+    expect(unsnoozeMetadata(undefined)).toEqual({})
+    expect(unsnoozeMetadata({ pinned: true, snoozed: true })).toEqual({ pinned: true })
   })
 })
 
