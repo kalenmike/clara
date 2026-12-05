@@ -3,7 +3,8 @@ import { adapterVersion, runAdapterCli, type AdapterDefinition } from '@clara/ad
 import { openCodePaths, type OpenCodeConfig } from './config.ts'
 import { createAdapterApp } from './handler.ts'
 import {
-  installOpenCodeCommand,
+  installOpenCode,
+  parseInstallOptions,
   resolveOpenCodeConfig,
   uninstallOpenCodeCommand,
 } from './install.ts'
@@ -113,12 +114,15 @@ function definition(): AdapterDefinition<Harness> {
       }),
     describe: (config) => ({ url: config.opencode.url, label: 'OpenCode' }),
     resolveHarness: async (args) => ({ opencode: await resolveOpenCodeConfig(args) }),
-    install: async (args) => {
+    install: async (args, helpers) => {
       if (args.includes('--help') || args.includes('-h')) {
         console.log(HELP)
         return
       }
-      await installOpenCodeCommand(args)
+      const result = await installOpenCode(parseInstallOptions(args))
+      helpers.report?.(result.actions)
+      helpers.warn?.(result.warnings)
+      helpers.summary?.(result.summary)
     },
     uninstall: async (args) => {
       if (args.includes('--help') || args.includes('-h')) {
