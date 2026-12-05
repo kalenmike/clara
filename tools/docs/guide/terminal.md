@@ -31,7 +31,11 @@ directly. Use `--store <path>` to keep the device file somewhere else.
 
 - **Header** — the Clara mark, the version, the connection state, and five Space
   slots. `Alt+1` through `Alt+5` switch slots, and `Ctrl+Left` / `Ctrl+Right`
-  cycle the filled ones.
+  cycle the filled ones. The top-right corner shows the open thread's state
+  (`Needs Input`, `Error`, `Ready for Review`, `Brief Complete`, `Running`, or
+  `Idle`) and the latest notice.
+- **Breadcrumb** — the line under the Space slots names the Space, the Project,
+  and the open session.
 - **Space slots** — violet means a question is waiting, red means a failed run,
   blue means a finished Plan, amber means an unread reply, green means work is
   running, and grey means quiet. The active slot is highlighted.
@@ -39,9 +43,11 @@ directly. Use `--store <path>` to keep the device file somewhere else.
   terminal foreground. Thinking, tool calls, and system rows are dim. `Ctrl+O`
   shows more or less of that activity. Scroll with `PgUp`/`PgDn`, `Shift+Up`/
   `Shift+Down`, `Ctrl+U`/`Ctrl+D`, `Ctrl+Home`/`Ctrl+End`, or the mouse wheel.
-  A status line says when you are scrolled up; `Esc` returns to newest.
+  The header shows how far you are scrolled up; `Esc` returns to newest.
 - **Composer** — the input at the bottom. Enter sends, and `Ctrl+J` adds a
-  newline. `Alt+H` opens the shortcut and command reference.
+  newline. The placeholder names `/` commands and `@` mentions. The line under
+  the composer shows the harness, model, agent, and provider the next prompt
+  will use. `Alt+H` opens the shortcut and command reference.
 
 ## Commands
 

@@ -32,22 +32,30 @@ describe('Composer', () => {
     expect(output).toContain('a▌bc')
   })
 
-  it('shows a placeholder when the input is empty', () => {
-    const output = renderComposer({ ...base, value: '', cursor: 0 })
+  it('shows a placeholder with command and mention hints when empty', () => {
+    const output = renderComposer({ ...base, value: '', cursor: 0, width: 80 })
     expect(output).toContain('▌')
     expect(output).toContain('Write a message…')
+    expect(output).toContain('/ commands')
+    expect(output).toContain('@ mentions')
   })
 
-  it('accepts a custom placeholder and hint', () => {
+  it('accepts a custom placeholder', () => {
     const output = renderComposer({
       ...base,
       value: '',
       cursor: 0,
       placeholder: 'Ask Clara',
-      hint: 'Enter to send',
     })
     expect(output).toContain('Ask Clara')
-    expect(output).toContain('Enter to send')
+  })
+
+  it('truncates the placeholder instead of wrapping on a narrow terminal', () => {
+    const output = renderComposer({ ...base, value: '', cursor: 0, width: 24 })
+    const rows = output.split('\n').filter((line) => line.length > 0)
+
+    expect(output).toContain('…')
+    expect(rows).toHaveLength(2)
   })
 
   it('windows long input around the cursor', () => {

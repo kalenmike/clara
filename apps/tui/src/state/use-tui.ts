@@ -19,6 +19,7 @@ import type {
   PickerKind,
   PickerState,
   QuestionPrompt,
+  SessionStatusKind,
   TuiActions,
   TuiConfig,
   TuiController,
@@ -66,6 +67,7 @@ import {
   resolveThreadID,
   startable,
 } from './selection.ts'
+import { resolveSessionStatus } from './session-status.ts'
 import { groupThreads, isSnoozedSession, isSessionUnread } from './threads.ts'
 
 const EMPTY_CHAT: ChatSnapshot = {
@@ -242,7 +244,7 @@ export class TuiStore {
         this.#update({ connection: { ...this.#state.connection, error: message } })
       },
       onRecovered: (downForMs) => {
-        this.#notice('success', 'Reconnected to the hub.')
+        this.#update({ notices: [] })
         if (downForMs > 5_000) void this.#refreshNow()
         void this.#rehydrate()
       },
@@ -1213,6 +1215,17 @@ function derive(state: StoreState): StoreState {
   const awaitingInput = new Set(state.pendingPermissions.map((request) => request.sessionID))
   const sessions = activeSpaceID ? (state.sessionsBySpace.get(activeSpaceID) ?? []) : []
   const threads = groupThreads(sessions, state.signals, state.running, awaitingInput)
+  const activeRow = threads.find((row) => row.session.id === state.activeThreadID)
+  const threadStatus: SessionStatusKind | undefined = state.activeThread
+    ? activeRow
+      ? resolveSessionStatus({ active: activeRow.running, attention: activeRow.kind })
+      : 'idle'
+    : undefined
+  const harnessID = activeThread?.harnessID ?? activeLocation?.harnessID
+  const activeModel =
+    activeThread?.model ?? (harnessID ? config.lastModelByHarness[harnessID] : undefined)
+  const activeAgent =
+    activeThread?.agent ?? (harnessID ? config.lastAgentByHarness[harnessID] : undefined)
 
   const summaries = new Map<string, { kind: AttentionKind | null; running: number }>()
   for (const space of state.spaces) {
@@ -1236,6 +1249,9 @@ function derive(state: StoreState): StoreState {
     config: { ...config, spaceIDs },
     activeSpace,
     activeThread,
+    activeModel,
+    activeAgent,
+    threadStatus,
     activeProject,
     activeLocation,
     threads,

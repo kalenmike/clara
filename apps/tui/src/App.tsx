@@ -7,18 +7,19 @@ import { LOCAL_COMMANDS } from './commands/local.ts'
 import { Composer } from './components/Composer.tsx'
 import { ContextBar } from './components/ContextBar.tsx'
 import { Header } from './components/Header.tsx'
+import { HintBar } from './components/HintBar.tsx'
 import { Palette } from './components/Palette.tsx'
 import { PairingScreen } from './components/PairingScreen.tsx'
 import { PermissionPrompt } from './components/PermissionPrompt.tsx'
 import { PickerPane } from './components/PickerPane.tsx'
 import { QuestionPrompt } from './components/QuestionPrompt.tsx'
+import { SessionDetails } from './components/SessionDetails.tsx'
 import { SpaceBar } from './components/SpaceBar.tsx'
-import { StatusBar } from './components/StatusBar.tsx'
 import { Transcript } from './components/Transcript.tsx'
 import { altCharacter, altSlotIndex, cycleSlotIndex } from './input/keys.ts'
 import type { WheelSource } from './input/mouse.ts'
-import { modelName } from './state/catalogs.ts'
-import { questionPromptHeight, questionPromptHint } from './state/questions.ts'
+import { modelName, providerName } from './state/catalogs.ts'
+import { questionPromptHeight } from './state/questions.ts'
 import { useTui } from './state/use-tui.ts'
 import { formatTranscript } from './transcript/format.ts'
 import { anchorScrollOffset, clampOffset } from './transcript/viewport.ts'
@@ -94,9 +95,17 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
   const questionHeight =
     !controller.permission && controller.question ? questionPromptHeight(controller.question) : 0
   const headerRows = headerHeight(width)
-  const statusRows = 2
+  const hintRows = 1
+  const detailsRows = 2
   const chromeRows =
-    headerRows + 2 + statusRows + composerHeight + paletteHeight + permissionHeight + questionHeight
+    headerRows +
+    2 +
+    hintRows +
+    detailsRows +
+    composerHeight +
+    paletteHeight +
+    permissionHeight +
+    questionHeight
   const paneRows = Math.max(1, height - chromeRows)
 
   const wrappedTranscript = useMemo(
@@ -453,32 +462,32 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
   const notice = controller.notices.at(-1)
   const scrollHint =
     scrollOffset > 0
-      ? `↑ ${scrollOffset} ${scrollOffset === 1 ? 'line' : 'lines'} · PgDn or Esc to return`
+      ? `↑ ${scrollOffset} ${scrollOffset === 1 ? 'line' : 'lines'} · Esc`
       : undefined
-  const hint = controller.permission
-    ? '1 allow once · 2 always · 3 reject'
-    : controller.question
-      ? questionPromptHint(controller.question)
-      : controller.picker
-        ? '↑/↓ move · Enter select · Space toggle · Esc close'
-        : controller.helpOpen
-          ? 'Esc close'
-          : paletteItems.length > 0
-            ? '↑/↓ move · Enter insert · Esc dismiss'
-            : (scrollHint ??
-              'Enter send · Ctrl+J newline · / commands · @ mentions · Alt+1..5 Spaces · Alt+H help')
+  const sessionTitle = controller.activeThread
+    ? controller.activeThread.title?.trim() || 'Untitled thread'
+    : 'New thread'
+  const model = modelName(controller.catalog, controller.activeModel)
+  const provider = controller.activeModel
+    ? providerName(controller.catalog, controller.activeModel.providerID)
+    : undefined
 
   return (
     <Box flexDirection="column" width={width} height={height}>
-      <Header version={controller.version} width={width} connection={controller.connection} />
+      <Header
+        version={controller.version}
+        width={width}
+        connection={controller.connection}
+        threadStatus={controller.threadStatus}
+        notice={notice}
+        scrollHint={scrollHint}
+      />
       <SpaceBar slots={controller.slots} />
       <ContextBar
         space={controller.activeSpace}
         project={controller.activeProject}
         location={controller.activeLocation}
-        agent={controller.activeThread?.agent}
-        model={modelName(controller.catalog, controller.activeThread?.model)}
-        stream={controller.connection.stream}
+        sessionTitle={sessionTitle}
         width={width}
       />
       <Box height={paneRows} flexDirection="column" overflow="hidden">
@@ -510,13 +519,7 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
           emptyText={token?.kind === 'command' ? 'No matching command' : 'No matching mention'}
         />
       ) : null}
-      <StatusBar
-        busy={controller.busy}
-        stream={controller.connection.stream}
-        notice={notice}
-        hint={hint}
-        width={width}
-      />
+      <HintBar width={width} />
       {!requestActive ? (
         <Composer
           value={editor.text}
@@ -524,9 +527,18 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
           width={width}
           busy={controller.busy}
           paletteOpen={paletteItems.length > 0}
-          hint={undefined}
         />
       ) : null}
+      <SessionDetails
+        harness={
+          controller.activeLocation?.harnessLabel?.trim() ||
+          controller.activeLocation?.harnessKind?.trim()
+        }
+        model={model}
+        agent={controller.activeAgent}
+        provider={provider}
+        width={width}
+      />
     </Box>
   )
 }
@@ -567,9 +579,7 @@ function estimateComposerHeight(text: string, width: number): number {
 }
 
 function headerHeight(width: number): number {
-  if (width < 40) return 1
-  if (width < 60) return 2
-  return 4
+  return width < 60 ? 2 : 4
 }
 
 function wrapIndex(index: number, length: number): number {
