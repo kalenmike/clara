@@ -13,13 +13,14 @@ Options:
   --help, -h       Show this help.
 
 Keys:
-  Enter            Send the message, or run the selected command.
+  Enter            Send the message, submit a question, or run the selected command.
   Ctrl+J           Insert a newline.
+  Up/Down, Space   Choose and toggle options while a question is waiting.
   Alt+1..5         Switch Space slot.
   Ctrl+Left/Right  Cycle through filled Space slots.
   Alt+H            Show or hide keys and commands.
   Tab / Up / Down  Move through a palette.
-  Esc              Close a palette, picker, or help; return to newest.
+  Esc              Close a palette, picker, or help; skip a question; return to newest.
   /                Commands: /spaces /projects /harness /models /agents
                    /threads /new /interrupt /permissions /help /quit
   @                Files, agents, skills, and references.
