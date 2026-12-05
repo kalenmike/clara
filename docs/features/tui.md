@@ -67,10 +67,10 @@ local` or `relay`) with the latest notice below. The breadcrumb row shows the
 6. **The composer is one focus owner.** While a picker, approval, or question is
    open it owns the keyboard. Otherwise Enter sends, `Ctrl+J` inserts a newline,
    and `Ctrl+C` interrupts a run, clears input, or quits on a second press.
-   Palette selection replaces the active `/` or `@` token. The transcript scrolls
-   with page, line, half-page, and oldest/newest keys plus the mouse wheel; `Esc`
-   returns to the newest tail. A scrolled viewport keeps its place while new
-   replies arrive; sending or switching threads returns to the tail.
+   Palette selection replaces the active `/` or `@` token. Command names match
+   exact, prefix, then substring before descriptions. The transcript scrolls by
+   page, line, half-page, oldest/newest, and wheel; `Esc` returns to the newest
+   tail. New replies keep a scrolled view's place; send or switch returns there.
 7. **Questions are answered one field at a time.** Pending forms load for the
    open thread and the first takes focus. The panel keeps defaults and earlier
    answers, and `Enter` submits the last field; answers appear in the thread
