@@ -249,7 +249,8 @@ clara install clara/themes/aurora         # themes install through the hub panel
 and the workflow marks it trusted, a package it publishes wins over `official`
 while you test. Remove it with `clara registry remove dev` when you are done.
 Build the signed official tree with `pnpm build:registry`, verify it with
-`pnpm check:registry`, and deploy it with `pnpm task deploy registry`.
+`pnpm check:registry`, and deploy it with `pnpm task deploy registry`, which
+reruns the build and check before it uploads.
 
 ## No legacy endpoints
 
