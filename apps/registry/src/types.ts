@@ -100,10 +100,14 @@ export type BuildRegistryOptions = {
   outDir: string
   /** Canonical base ending in `/v1`; embedded in installers and the site. */
   baseUrl: string
-  core?: CoreRelease
-  desktop?: DesktopRelease
-  tui?: TuiRelease
-  adapters?: AdapterRelease
+  /** Every core version to publish. */
+  core?: CoreRelease[]
+  /** Every desktop version to publish. */
+  desktop?: DesktopRelease[]
+  /** Every terminal version to publish. */
+  tui?: TuiRelease[]
+  /** Per-kind adapter histories, with legacy bundles already merged in. */
+  adapters?: AdapterReleaseHistory
   themes?: ThemeSource[]
   signingKey?: KeyObject
   /** Local development registries are partial and unsigned. */

@@ -4,10 +4,11 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildRegistry } from './build.ts'
 import { checkRegistry } from './check.ts'
-import { createFixtureReleases } from './fixtures.ts'
+import { createFixtureReleaseHistory, type FixtureReleaseHistory } from './fixtures.ts'
 import { buildLocalRegistry } from './local.ts'
 import {
-  adapterReleaseFrom,
+  adapterReleaseFromKind,
+  adapterReleasesFromLegacy,
   coreReleaseFrom,
   desktopReleaseFrom,
   tuiReleaseFrom,
@@ -22,6 +23,14 @@ import {
 } from './releases.ts'
 import { serveRegistry } from './serve.ts'
 import { loadThemes } from './themes.ts'
+import type {
+  AdapterKind,
+  AdapterRelease,
+  AdapterReleaseHistory,
+  CoreRelease,
+  DesktopRelease,
+  TuiRelease,
+} from './types.ts'
 
 const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const REPO_ROOT = resolve(APP_ROOT, '../..')
@@ -63,17 +72,17 @@ async function runBuild(args: Args): Promise<void> {
   const fixtures = Boolean(args.fixtures)
   const unsigned = Boolean(args.unsigned)
 
-  let core
-  let desktop
-  let tui
-  let adapters
+  let core: CoreRelease[]
+  let desktop: DesktopRelease[]
+  let tui: TuiRelease[]
+  let adapters: AdapterReleaseHistory
   let key: KeyObject | undefined
   if (fixtures) {
-    const releases = createFixtureReleases()
-    core = coreReleaseFrom(releases.core)
-    desktop = desktopReleaseFrom(releases.desktop)
-    tui = tuiReleaseFrom(releases.tui)
-    adapters = adapterReleaseFrom(releases.adapters, ['opencode', 'claude', 'pi'])
+    const history = createFixtureReleaseHistory()
+    core = history.core.map(coreReleaseFrom)
+    desktop = history.desktop.map(desktopReleaseFrom)
+    tui = history.tui.map(tuiReleaseFrom)
+    adapters = fixtureAdapterHistory(history)
     key = readSigningKey() ?? generateKeyPairSync('ed25519').privateKey
   } else {
     const options = { repo, apiUrl, token }
@@ -91,14 +100,13 @@ async function runBuild(args: Args): Promise<void> {
       'adapters-v*',
       options
     )
-    core = coreReleaseFrom(await fetchRelease({ ...options, tag: cliTag }))
-    desktop = desktopReleaseFrom(await fetchRelease({ ...options, tag: desktopTag }))
-    tui = tuiReleaseFrom(await fetchRelease({ ...options, tag: tuiTag }))
-    adapters = adapterReleaseFrom(await fetchRelease({ ...options, tag: adapterTag }), [
-      'opencode',
-      'claude',
-      'pi',
-    ])
+    core = [coreReleaseFrom(await fetchRelease({ ...options, tag: cliTag }))]
+    desktop = [desktopReleaseFrom(await fetchRelease({ ...options, tag: desktopTag }))]
+    tui = [tuiReleaseFrom(await fetchRelease({ ...options, tag: tuiTag }))]
+    const legacy = await fetchRelease({ ...options, tag: adapterTag })
+    adapters = adapterHistoryFromReleases(
+      adapterReleasesFromLegacy(legacy, ['opencode', 'claude', 'pi'])
+    )
     key = readSigningKey()
     if (!key && !unsigned) {
       throw new Error(
@@ -123,6 +131,30 @@ async function runBuild(args: Args): Promise<void> {
   console.log(
     `Registered ${result.packages.length} packages (core ${result.coreVersion ?? 'none'}) in ${outDir}`
   )
+}
+
+function fixtureAdapterHistory(history: FixtureReleaseHistory): AdapterReleaseHistory {
+  const legacy = history.legacyAdapters.flatMap((release) =>
+    adapterReleasesFromLegacy(release, ['opencode', 'claude', 'pi'])
+  )
+  return adapterHistoryFromReleases([
+    ...legacy,
+    ...fixtureKindReleases(history, 'opencode'),
+    ...fixtureKindReleases(history, 'claude'),
+    ...fixtureKindReleases(history, 'pi'),
+  ])
+}
+
+function fixtureKindReleases(history: FixtureReleaseHistory, kind: AdapterKind): AdapterRelease[] {
+  return (history.adapters[kind] ?? []).map((release) => adapterReleaseFromKind(release, kind))
+}
+
+function adapterHistoryFromReleases(releases: readonly AdapterRelease[]): AdapterReleaseHistory {
+  return {
+    opencode: releases.filter((release) => release.adapters.opencode),
+    claude: releases.filter((release) => release.adapters.claude),
+    pi: releases.filter((release) => release.adapters.pi),
+  }
 }
 
 async function runLocal(args: Args, serve: boolean): Promise<void> {
