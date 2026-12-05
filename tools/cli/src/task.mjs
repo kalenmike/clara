@@ -1,18 +1,24 @@
 #!/usr/bin/env node
-// Task worktree lifecycle.
+// Repository task lifecycle and checkout-only maintenance.
 //
 //   pnpm task session start my-change
 //   pnpm task session list
 //   pnpm task session close my-change
+//   pnpm task checkout rebuild status --json
+//   pnpm task checkout mcp status
+//   pnpm task checkout lab check --json
 //
 // All new work happens in a worktree under ../clara-worktrees. `close` refuses
 // dirty trees, runs the checks and build, merges into the primary HEAD, and
-// removes the worktree and branch.
+// removes the worktree and branch. The checkout commands replace the retired
+// `clara-dev` command for maintenance the installed `clara` cannot do.
 
 import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { fail, main, runPnpm } from './lib/router.mjs'
+import { runLabCheck } from './lib/dev-services.mjs'
+import { rebuildCommand } from './lib/rebuild/command.mjs'
+import { fail, main, renderHelp, root, runNode, runPnpm } from './lib/router.mjs'
 import {
   branchExists,
   commitCount,
@@ -242,14 +248,105 @@ function parseTaskArgs(args, options) {
   }
 }
 
+function rebuild(args) {
+  return runNode(join(root, 'tools/cli/src/commands/rebuild.mjs'), args)
+}
+
+function mcp(args, { path, tree }) {
+  if (args[0] === 'help') {
+    console.log(renderHelp(tree, path))
+    return 0
+  }
+  return runNode(join(root, 'tools/cli/src/commands/install-mcp.mjs'), args)
+}
+
+function labCheck(args, { path, tree }) {
+  if (args[0] === 'help') {
+    console.log(renderHelp(tree, path))
+    return 0
+  }
+
+  const options = {}
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index]
+    if (arg === '--workspace' || arg === '--target' || arg === '--config') {
+      const value = args[++index]
+      if (!value) fail(`Missing value for ${arg}`, 2)
+      if (arg === '--workspace') options.workspace = value
+      else if (arg === '--target') options.target = value
+      else options.config = value
+    } else if (arg === '--json') {
+      options.json = true
+    } else {
+      fail(`Unknown option for checkout lab check: ${arg}`, 2)
+    }
+  }
+  return runLabCheck(options)
+}
+
+const checkout = {
+  name: 'checkout',
+  group: 'Checkout',
+  summary: 'Checkout-only maintenance the installed clara command cannot do.',
+  examples: [
+    'pnpm task checkout rebuild status',
+    'pnpm task checkout mcp status',
+    'pnpm task checkout lab check --json',
+  ],
+  commands: [
+    { ...rebuildCommand, run: rebuild },
+    {
+      name: 'mcp',
+      summary: 'Install or remove the OpenCode MCP bridge from this checkout',
+      usage: 'install|uninstall|status|config [--api] [--no-start]',
+      options: [
+        { flags: '--api', description: 'also register the read-only hub API MCP' },
+        { flags: '--no-start', description: 'do not start the engine' },
+      ],
+      examples: [
+        'pnpm task checkout mcp install',
+        'pnpm task checkout mcp install --api',
+        'pnpm task checkout mcp status',
+      ],
+      run: mcp,
+    },
+    {
+      name: 'lab',
+      summary: 'Validate package targets from this checkout',
+      commands: [
+        {
+          name: 'check',
+          summary: 'Compile a package target and report diagnostics',
+          usage: '[--workspace <path>] [--target <ref>] [--config <path>] [--json]',
+          options: [
+            { flags: '--workspace <path>', description: 'workspace path' },
+            { flags: '--target <ref>', description: 'package target' },
+            { flags: '--config <path>', description: 'package config' },
+            { flags: '--json', description: 'print machine-readable JSON' },
+          ],
+          examples: [
+            'pnpm task checkout lab check',
+            'pnpm task checkout lab check --target std:software/feature',
+            'pnpm task checkout lab check --json',
+          ],
+          run: labCheck,
+        },
+      ],
+    },
+  ],
+}
+
 const task = {
   name: 'task',
   bin: 'pnpm task',
-  summary: 'Repository task lifecycle',
+  summary: 'Repository task lifecycle and checkout maintenance',
   examples: [
     'pnpm task session start my-change',
     'pnpm task session list',
     'pnpm task session close my-change',
+    'pnpm task checkout rebuild status',
+    'pnpm task checkout mcp status',
+    'pnpm task checkout lab check --json',
   ],
   commands: [
     {
@@ -288,6 +385,7 @@ const task = {
         },
       ],
     },
+    checkout,
   ],
 }
 

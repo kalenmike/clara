@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Internal MCP bridge installer used by `clara start adapter --mcp`.
+// Checkout-only MCP bridge installer.
 //
-//   node tools/cli/src/commands/install-mcp.mjs install [--api] [--no-start]
-//   node tools/cli/src/commands/install-mcp.mjs uninstall [--api]
-//   node tools/cli/src/commands/install-mcp.mjs config
-//   node tools/cli/src/commands/install-mcp.mjs status
+//   pnpm task checkout mcp install [--api] [--no-start]
+//   pnpm task checkout mcp uninstall [--api]
+//   pnpm task checkout mcp config
+//   pnpm task checkout mcp status
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -48,7 +48,7 @@ const withApi = args.includes('--api')
 
 if (command === 'help' || command === '--help' || command === '-h') {
   console.log(
-    'Clara MCP bridge\n\nUsage: node tools/cli/src/commands/install-mcp.mjs <install|uninstall|config|status> [--api] [--no-start]'
+    'Clara MCP bridge\n\nUsage: pnpm task checkout mcp <install|uninstall|config|status> [--api] [--no-start]'
   )
 } else if (command === 'install') install()
 else if (command === 'uninstall') uninstall()

@@ -338,27 +338,47 @@ remains the surface that runs local, SSH, and Docker adapter installs.
 
 ## Developer commands
 
-`clara` below is the packaged command (`pnpm cli` from source or
-`pnpm cli:install` for the built binary). `clara-dev` is the checkout lifecycle
-command (`pnpm clara:link` installs the shim).
+Clara has three command surfaces:
+
+- The packaged `clara` command owns the installed stack: lifecycle, pairing,
+  adapters, registry, setup, login services, desktop, and updates. Run it from
+  source with `pnpm cli`, or install a build with `pnpm cli:install`.
+- `pnpm task checkout ...` owns checkout-only maintenance that the installed
+  command cannot do: rebuild, the MCP bridge, and Lab checks.
+- `pnpm dev`, `pnpm dev:*`, and `pnpm docs` run source development servers.
+
+`clara-dev`, `pnpm clara`, and `pnpm clara:link` no longer exist.
+
+### Source development
 
 ```bash
-# Lifecycle (clara-dev)
-clara-dev start [default|hub|web|engine|lab|docs] [--build]
-clara-dev stop [default|hub|web|engine|lab|docs]
-clara-dev restart [default|hub|web|engine|lab|docs] [--build]
-clara-dev status [default|hub|web|engine|lab|docs] [--json]
-clara-dev logs [default|hub|web|engine|lab|docs]
-clara-dev start hub --open
-clara-dev status hub --open
+pnpm dev                 # web on :5173 and the hub service on :8788
+pnpm dev:web             # web only
+pnpm dev:server          # hub service only
+pnpm dev:panel           # hub panel only
+pnpm dev:lab             # Clara Lab (Vite :5175, lab server :8791)
+pnpm dev:relay           # local wrangler dev for the Worker/DO
+pnpm docs                # documentation site on :5176
+pnpm docs:check          # guide and internal index/link check
+pnpm docs:typecheck      # typecheck the documentation site
+```
 
-# Hub device runner (packaged command)
+### Packaged command
+
+```bash
+# Lifecycle
+clara start|stop|restart|status|logs [hub|engine|web|lab]
+clara start hub --open
+clara status hub --open
+clara setup
+
+# Hub device runner
 clara runner start [--workspace <path>] [--foreground]
 clara runner stop [--workspace <path>]
 clara runner status [--workspace <path>] [--json]
 clara runner logs [--tail <n>] [--no-follow]
 
-# Adapters (packaged command)
+# Adapters
 clara adapter search [--json]
 clara adapter list [--json]
 clara adapter install <kind>[@version] [--pair <code>] [--from <path>] [--reuse-pairing]
@@ -368,86 +388,59 @@ clara adapter start|stop|status|logs <kind>
 clara adapter remove <kind> [--purge]
 clara pair adapter --harness <kind> [--install]
 
-# Adapter development from this checkout
-pnpm adapters:build --kind opencode           # write dist/adapters/opencode archives
-pnpm registry:dev                             # serve the dev source on 127.0.0.1:8799
-clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
-pnpm cli install clara/adapters/opencode      # or: --from apps/adapters/opencode
-pnpm --filter @clara/adapter-opencode build   # rebuild before --from
-clara-dev mcp install [--api]                 # checkout-only MCP bridge
+# Setup and maintenance
+clara service install|uninstall|status|print
+clara desktop install|status|uninstall
+clara update [--check] [--rollback]
+clara doctor
+```
 
-# Setup (clara-dev)
-clara-dev pair [hub] [--no-relay] [--no-qr] [--no-panel] [--revoke-all] [--revoke <id>]
+The packaged command supervises the installed stack and owns adapters,
+registry, desktop, and updates. It has no checkout-only rebuild, MCP-bridge, or
+Lab-check operations.
 
-# Sites (clara-dev)
-clara-dev start lab [--workspace <path>]
-clara-dev status lab --check
-clara-dev start docs [--build]
-clara-dev status docs --check
-clara-dev status docs --typecheck
+### Checkout maintenance
 
-# Maintenance (clara-dev)
-clara-dev rebuild <status|build|adapters|restart|health|inspect|recover>
+```bash
+pnpm task checkout rebuild [status|build|adapters|restart|health|inspect|recover]
+pnpm task checkout rebuild --help
+pnpm task checkout mcp install|uninstall|status|config [--api] [--no-start]
+pnpm task checkout lab check [--workspace <path>] [--target <ref>] [--config <path>] [--json]
 pnpm check:boundaries
 ```
 
-Run `clara --help` or `clara-dev --help` for the command list and
-`<command> --help` for one command.
+`rebuild` snapshots the running services, installs dependencies, builds the
+checkout, reinstalls the configured adapters and MCP entry, restarts only the
+captured services, and verifies their health. It accepts `--json`, `--root`,
+`--state`, `--dry-run`, `--manage-external`, `--force`, `--skip <service>`,
+`--lines`, and `--mcp/--no-mcp`. The standard `std:maintenance/rebuild` pipeline
+drives the same commands one step at a time; see
+[features/orchestration/maintenance.md](features/orchestration/maintenance.md).
 
-## Hub API
-
-The hub serves its API on the local listener (default `http://127.0.0.1:8788`).
-Swagger UI is at `/docs` and the OpenAPI document is at `/openapi.json`. The
-loopback API requires the bearer token in the hub config directory
-(`api.token`); the WebSocket transport authenticates with the paired device.
-
-Response DTOs and OpenAPI components live in `packages/contracts/api-contract` as zod
-schemas. The hub registers them directly with `hono-openapi`; there is no
-generation step. `@opencode/client` stays inside `apps/hub/server` and `tools/lab`,
-and `pnpm check:boundaries` enforces that split.
+`mcp` installs the checkout's OpenCode MCP bridge. `lab check` compiles a
+package target and exits non-zero on errors; it requires a built Lab (`pnpm
+build`). Use `pnpm dev:lab` for the standalone workbench.
 
 Install the read-only API MCP for live frontend testing:
 
 ```bash
-clara-dev mcp install --api
+pnpm task checkout mcp install --api
 ```
 
 The bridge reads `CLARA_API_URL` (default `http://127.0.0.1:8788`) and
 `CLARA_API_TOKEN_FILE` (default `<hub config dir>/api.token`). See
 [architecture/api.md](architecture/api.md).
 
-`pnpm clara:link` installs a thin `clara-dev` shim under `~/.local/bin`. It
-runs the checkout's Node entry, so it does not need pnpm at invocation time;
-`--build`, the local service scripts, and the MCP bridge still use the
-checkout. The `pnpm clara …` script in the checkout remains an alias for the
-same entry point. Adapters belong to the packaged command; `pnpm cli` runs it
-from source and `pnpm cli:install` installs that build.
+### Adapter development from this checkout
 
-`clara-dev start` runs the selected targets as detached host processes in
-engine, hub, web order. `--build` rebuilds before starting. Select one target
-with `start hub`, `start web`, or `start engine`; there are no `--no-*` flags.
-
-`hub` is the public target name for the hub service.
-
-`clara-dev start hub --open` starts the hub and opens the panel;
-`clara-dev status hub --open` opens a panel that is already running. Headless
-hub maintenance uses `clara-server setup` and `clara-server admin` directly.
-
-Processes keep a PID and log under `~/.local/share/clara`, so
-`clara-dev stop`, `restart`, and `logs` can find them. Stop also resolves a
-service that was restarted
-outside the PID files: the hub through its runtime file, and the web client
-through the pid in its `/healthz` response. Discovered processes are checked
-against the expected command line before they are signalled, a port owner must
-match, and a process that ignores SIGTERM is forced with SIGKILL. A hub managed
-by the documented `clara` user systemd unit is reported but never signalled;
-stop it with `systemctl --user stop clara`. Local web serves the built
-`apps/web/dist` on `CLARA_WEB_PORT`.
-
-`clara-dev status` renders one table for the selected targets, using the same
-record shape for `hub`, `web`, and `engine`. The hub row uses its local
-listener URL; Details names the panel URL. Add `--json` for a machine-readable
-record or a `{ "ok": true, "services": [...] }` envelope.
+```bash
+pnpm adapters:build --kind opencode           # write dist/adapters/opencode archives
+pnpm registry:dev                             # serve the dev source on 127.0.0.1:8799
+clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
+pnpm cli install clara/adapters/opencode      # or: --from apps/adapters/opencode
+pnpm --filter @clara/adapter-opencode build   # rebuild before --from
+pnpm task checkout mcp install [--api]        # checkout-only MCP bridge
+```
 
 `clara adapter list` shows every installed adapter and its runtime state.
 `clara adapter status <kind>` prints the hub link and harness health;
@@ -482,28 +475,43 @@ pnpm cli adapter install opencode --from apps/adapters/opencode
 pnpm cli adapter upgrade opencode   # reruns install without a new pairing
 ```
 
-`clara-dev start lab` and `clara-dev start docs` run the host-only development
-sites. Their one-shot checks are `status lab --check`, `status docs --check`,
-and `status docs --typecheck`. The adapter daemon publishes a consumer to the
-machine's device runner, and `clara-adapter-<kind> runner start|stop|status`
-edits its control file from a checkout build. On the hub host, `clara runner
-start|stop|status|logs` manages the hub consumer and the machine-wide child;
-`start` requires a reachable engine and uses the live supervisor or a detached
-`clara __runner-manager`.
-
-`clara-dev rebuild` snapshots the running services, rebuilds the primary
-checkout, installs the adapters, restarts only the captured services, and
-verifies their health. The standard
-`std:maintenance/rebuild` pipeline drives the same commands one step at a time;
-see [features/orchestration/maintenance.md](features/orchestration/maintenance.md).
+`pnpm dev:lab` runs the standalone Lab workbench. The one-shot checks are
+`pnpm task checkout lab check`, `pnpm docs:check`, and `pnpm docs:typecheck`.
+The adapter daemon publishes a consumer to the machine's device runner, and
+`clara-adapter-<kind> runner start|stop|status` edits its control file from a
+checkout build. On the hub host, `clara runner start|stop|status|logs` manages
+the hub consumer and the machine-wide child; `start` requires a reachable engine
+and uses the live supervisor or a detached `clara __runner-manager`.
 
 Use these commands instead of calling the workspace scripts directly so that
 agents and developers share one command surface.
 
+## Hub API
+
+The hub serves its API on the local listener (default `http://127.0.0.1:8788`).
+Swagger UI is at `/docs` and the OpenAPI document is at `/openapi.json`. The
+loopback API requires the bearer token in the hub config directory
+(`api.token`); the WebSocket transport authenticates with the paired device.
+
+Response DTOs and OpenAPI components live in `packages/contracts/api-contract` as zod
+schemas. The hub registers them directly with `hono-openapi`; there is no
+generation step. `@opencode/client` stays inside `apps/hub/server` and `tools/lab`,
+and `pnpm check:boundaries` enforces that split.
+
+Install the read-only API MCP for live frontend testing:
+
+```bash
+pnpm task checkout mcp install --api
+```
+
+The bridge reads `CLARA_API_URL` (default `http://127.0.0.1:8788`) and
+`CLARA_API_TOKEN_FILE` (default `<hub config dir>/api.token`). See
+[architecture/api.md](architecture/api.md).
+
 ## Local state
 
-The checkout CLI and the packaged command both use the host directories under
-`~/.config/clara` and `~/.local/share/clara`.
+The packaged command and checkout maintenance tools both use the host
+directories under `~/.config/clara` and `~/.local/share/clara`.
 
 | State           | Location                              |
 | --------------- | ------------------------------------- |
@@ -536,9 +544,9 @@ what the compiler resolves:
 
 ```bash
 clara start lab                              # preview + probe in a browser
-pnpm dev:lab                           # Vite on :5175, lab server on :8791
-clara status lab --check --target std:software/feature
-clara status lab --check --json                 # CI-friendly diagnostics
+pnpm dev:lab                                 # Vite on :5175, lab server on :8791
+pnpm task checkout lab check --target std:software/feature
+pnpm task checkout lab check --json          # CI-friendly diagnostics
 ```
 
 `check` exits non-zero on compile errors. It ignores warnings, so it can run in

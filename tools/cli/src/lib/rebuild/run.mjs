@@ -1,4 +1,4 @@
-// Implementations for `clara rebuild`.
+// Implementations for `pnpm task checkout rebuild`.
 //
 // `status` captures the live setup, `build` and `adapters` do the rebuild, and
 // `restart`/`health` restore and verify the captured set. The restart is
@@ -89,7 +89,7 @@ function runStreaming(command, args, { cwd, env = process.env, log, progress } =
 }
 
 function runCli(args, options) {
-  return runStreaming(PNPM, ['clara', ...args], options)
+  return runStreaming(PNPM, ['cli', ...args], options)
 }
 
 function spawnDetached(command, args, { cwd, env, logFile }) {
@@ -206,7 +206,9 @@ function requireState(path) {
   const selected = path ?? statePath()
   const state = readState(selected)
   if (!state) {
-    throw new Error(`no rebuild snapshot at ${selected}; run \`clara rebuild status\` first`)
+    throw new Error(
+      `no rebuild snapshot at ${selected}; run \`pnpm task checkout rebuild status\` first`
+    )
   }
   return state
 }
@@ -382,7 +384,7 @@ export async function runAdapters(options = {}) {
   const wantsMcp =
     options.mcp === true || (options.mcp !== false && state.adapters?.mcp?.configured === true)
   if (wantsMcp) {
-    const mcp = await runCommandStep('mcp', ['clara', 'mcp', 'install', '--no-start'], {
+    const mcp = await runCommandStep('mcp', ['task', 'checkout', 'mcp', 'install', '--no-start'], {
       root,
       progress,
     })
@@ -445,7 +447,7 @@ export async function runRestart(options = {}) {
   const state = requireState(selectedStatePath)
   if (isSnapshotStale(state) && !options.force) {
     throw new Error(
-      `snapshot ${selectedStatePath} is older than two hours; run \`clara rebuild status\` again`
+      `snapshot ${selectedStatePath} is older than two hours; run \`pnpm task checkout rebuild status\` again`
     )
   }
 
@@ -637,7 +639,7 @@ export async function runRecover(options = {}) {
   const state = requireState(selectedStatePath)
   if (isSnapshotStale(state) && !options.force) {
     throw new Error(
-      `snapshot ${selectedStatePath} is older than two hours; run \`clara rebuild status\` again`
+      `snapshot ${selectedStatePath} is older than two hours; run \`pnpm task checkout rebuild status\` again`
     )
   }
 
@@ -747,7 +749,7 @@ async function restartLab(state, options) {
   ) {
     if (!options.force) {
       throw new Error(
-        `lab on port ${port} now serves ${current.workspace}, not ${lab.workspace}; run \`clara rebuild status\` again or pass --force`
+        `lab on port ${port} now serves ${current.workspace}, not ${lab.workspace}; run \`pnpm task checkout rebuild status\` again or pass --force`
       )
     }
   }

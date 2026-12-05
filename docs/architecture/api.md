@@ -317,7 +317,7 @@ and the panel registry endpoints are outside its scope. The theme catalog and
 theme-file routes are `/v1` reads but are not currently exposed as MCP tools.
 
 ```bash
-clara-dev mcp install --api
+pnpm task checkout mcp install --api
 ```
 
 The installer adds `mcp.clara-api` to the OpenCode config. The bridge reads the

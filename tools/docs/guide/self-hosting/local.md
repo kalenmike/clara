@@ -81,7 +81,7 @@ clara stop
 
 Local processes keep a PID and log under `~/.local/share/clara`, so the same
 stop, restart, status, and logs commands find each service. Stop also finds a
-service restarted by `clara rebuild`, or a web client whose PID file is
+service restarted by `pnpm task checkout rebuild`, or a web client whose PID file is
 missing, and forces a process that ignores the normal stop signal. If the hub
 runs under the `clara` systemd unit, use `systemctl --user stop clara`; Clara
 will not signal a systemd-managed process.
@@ -97,7 +97,7 @@ Set `CLARA_CONFIG_DIR` and `CLARA_DATA_DIR` to move them. See
 ## Update
 
 ```bash
-clara rebuild
+pnpm task checkout rebuild
 ```
 
 The rebuild installs dependencies, builds the checkout, restarts only the

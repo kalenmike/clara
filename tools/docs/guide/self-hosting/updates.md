@@ -11,7 +11,7 @@ sidebar_position: 5
 From the checkout:
 
 ```bash
-clara rebuild
+pnpm task checkout rebuild
 ```
 
 The rebuild captures the running services, installs dependencies, builds the
@@ -26,7 +26,7 @@ machine and container too:
 clara adapter upgrade <kind>
 ```
 
-`clara rebuild` only reinstalls the adapters configured on the hub host. An
+`pnpm task checkout rebuild` only reinstalls the adapters configured on the hub host. An
 adapter on another machine, in a container, or on a second hub host upgrades
 itself with `clara adapter upgrade <kind>`, or from **Update** on its row in the
 hub panel when its recorded source publishes a newer release. The panel shows
@@ -64,10 +64,10 @@ clara restart web --build
 ## Inspect or recover
 
 ```bash
-clara rebuild status --json
-clara rebuild health --json
-clara rebuild inspect --json
-clara rebuild recover --json
+pnpm task checkout rebuild status --json
+pnpm task checkout rebuild health --json
+pnpm task checkout rebuild inspect --json
+pnpm task checkout rebuild recover --json
 ```
 
 `recover` restores services from the current snapshot without rebuilding. It is
