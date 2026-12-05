@@ -417,9 +417,10 @@ its metadata permanently.
   on your other harnesses keep working. An adapter you start only when needed
   can turn off **Warn when offline** and then reads **Expected offline** without
   raising those warnings.
-- **The adapter is outdated** — the panel shows **Outdated** and the web banner
-  says **Adapter outdated** with **Fix** only while the open Space has a linked
-  location on that harness. The panel keeps a count banner on every tab. Follow the row's
+- **The adapter is outdated** — the panel shows **Outdated**, lists the adapter
+  in **Notifications**, and counts it on the rail badge. The web banner says
+  **Adapter outdated** with **Fix** only while the open Space has a linked
+  location on that harness. Follow the row's
   `clara adapter upgrade <kind>` command, or use **Update** when a newer release
   is published.
 - **The panel says Online but requests time out** — run
