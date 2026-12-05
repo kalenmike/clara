@@ -14,12 +14,53 @@ function run(args) {
 test('deploy help lists the three targets and registry reminders', () => {
   const result = run(['deploy', '--help'])
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /web\s+Deploy the web client/)
-  assert.match(result.stdout, /relay\s+Deploy the relay Worker/)
-  assert.match(result.stdout, /registry\s+Deploy the signed registry tree/)
+  assert.match(result.stdout, /web\s+Build and deploy the web client/)
+  assert.match(result.stdout, /relay\s+Build and deploy the relay Worker/)
+  assert.match(result.stdout, /registry\s+Rebuild, verify, and deploy the signed registry tree/)
   assert.match(result.stdout, /Remember:/)
+  assert.match(result.stdout, /Every target builds first/)
+  assert.match(result.stdout, /--dry-run/)
   assert.match(result.stdout, /CLARA_RELEASE_SIGNING_KEY/)
   assert.match(result.stdout, /pnpm task deploy registry/)
+})
+
+function deployDryRun(target, ...args) {
+  const result = run(['deploy', target, '--dry-run', ...args])
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /Would run:/)
+  return result.stdout
+}
+
+test('web deploy dry-run builds the workspace before deploying', () => {
+  const stdout = deployDryRun('web')
+  const build = stdout.indexOf('pnpm build')
+  const deploy = stdout.indexOf('pnpm --filter @clara/web run deploy')
+  assert.ok(build >= 0, stdout)
+  assert.ok(deploy > build, stdout)
+})
+
+test('relay deploy dry-run builds the Worker before deploying', () => {
+  const stdout = deployDryRun('relay')
+  const build = stdout.indexOf('pnpm --filter @clara/relay run build')
+  const deploy = stdout.indexOf('pnpm --filter @clara/relay run deploy')
+  assert.ok(build >= 0, stdout)
+  assert.ok(deploy > build, stdout)
+})
+
+test('registry deploy dry-run rebuilds and verifies before deploying', () => {
+  const stdout = deployDryRun('registry')
+  const build = stdout.indexOf('pnpm build:registry')
+  const check = stdout.indexOf('pnpm check:registry')
+  const deploy = stdout.indexOf('pnpm --filter @clara/registry-site run deploy')
+  assert.ok(build >= 0, stdout)
+  assert.ok(check > build, stdout)
+  assert.ok(deploy > check, stdout)
+})
+
+test('deploy dry-run forwards unknown options to the deploy step only', () => {
+  const stdout = deployDryRun('web', '--branch', 'preview')
+  assert.match(stdout, /pnpm --filter @clara\/web run deploy --branch preview/)
+  assert.doesNotMatch(stdout, /pnpm build --branch/)
 })
 
 test('release help lists adapters, desktop, and cli channels', () => {
