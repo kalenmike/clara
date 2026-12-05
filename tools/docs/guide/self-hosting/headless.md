@@ -16,7 +16,7 @@ From a checkout on the target machine:
 
 ```bash
 pnpm install
-pnpm hub:headless
+pnpm task hub headless
 ```
 
 The archive is written under `dist/headless`, named for the platform and

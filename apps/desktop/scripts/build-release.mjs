@@ -2,9 +2,9 @@
 // Build the Clara desktop installers for the host platform the way a release
 // does, and collect them in dist/desktop-release.
 //
-//   node apps/desktop/scripts/build-release.mjs
-//   node apps/desktop/scripts/build-release.mjs --version 0.2.0
-//   node apps/desktop/scripts/build-release.mjs --bundles dmg
+//   pnpm task desktop package
+//   pnpm task desktop package --version 0.2.0
+//   pnpm task desktop package --bundles dmg
 //
 // The script builds the adapter-host sidecar, stamps the release version into
 // the Tauri config and the web bundle, runs `tauri build`, verifies the sidecar

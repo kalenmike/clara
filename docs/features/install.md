@@ -49,7 +49,7 @@ from registry sources rather than a web-app path. The hosted `official` source i
 the default; a local `dev` source is for development. See [registry.md](registry.md)
 for the source model and [registry behavior](registry.md) for the commands. The
 browser app update flow on this page is separate from `clara update` and adapter
-updates.
+updates. From a checkout, `pnpm task cli install` installs the command; `pnpm task cli reinstall` rebuilds and restarts it.
 
 ## Core business rules
 

@@ -131,14 +131,14 @@ the feature loader. `pnpm check:boundaries` enforces that boundary.
 
 ### Desktop bundles in Docker
 
-`pnpm desktop:build:docker` builds the Linux desktop bundles in Debian 12 with
+`pnpm task desktop docker` builds the Linux desktop bundles in Debian 12 with
 Rust and the WebKitGTK toolchain, then extracts them to `dist/desktop`. It needs
 Docker with Buildx; Cargo, Tauri's tool downloads, and the Rust target directory
 stay in build cache mounts, so repeat builds are incremental.
 
 ```bash
-pnpm desktop:build:docker
-pnpm desktop:build:docker --bundles deb --platform linux/amd64
+pnpm task desktop docker
+pnpm task desktop docker --bundles deb --platform linux/amd64
 ```
 
 A Linux container cannot produce macOS or Windows installers; build those on
@@ -148,14 +148,15 @@ linuxdeploy survives without FUSE; narrow the bundle list if it still fails. See
 
 ### Desktop release builds
 
-`pnpm desktop:build:release` builds this platform's installers the way the
+`pnpm task desktop package` builds this platform's installers the way the
 release workflow does. It stamps the release version into the Tauri config and
 the web bundle, verifies the bundled adapter host, and writes
 `dist/desktop-release` with `SHA256SUMS`. Tauri cannot cross-compile the
 bundles, so `.github/workflows/desktop-releases.yml` runs the script on macOS
 (arm64 and x64), Linux x64, and Windows x64 and publishes a `desktop-v*` tag's
 installers. Its `dry_run` dispatch input builds every platform without touching
-a release. Installers are unsigned.
+a release. Installers are unsigned. Create the tag with
+`pnpm task release desktop --version <v>`; the workflow builds every platform.
 
 ### Hub CLI
 
@@ -164,8 +165,8 @@ executable build. The build embeds the panel and compiles one executable; it
 needs Bun 1.4+ but no Rust or WebView packages.
 
 ```bash
-pnpm hub:binary    # panel + embedded-asset Bun executable
-pnpm hub:headless  # standalone server archive and install helpers
+pnpm hub:binary          # panel + embedded-asset Bun executable
+pnpm task hub headless   # standalone server archive and install helpers
 ```
 
 `pnpm hub:binary` writes `apps/hub/server/dist/bun/clara-server` by default.
@@ -174,11 +175,11 @@ cross-build. `pnpm build` builds the Node server and panel, not the Bun
 executable. See [features/hub-service.md](features/hub-service.md) for ports and the
 runtime file.
 
-`pnpm hub:headless` reuses the Bun build and writes a standalone archive under
-`dist/headless` with the executable, an install helper, and a Linux systemd
-unit, macOS LaunchAgent, or Windows sign-in task. Build each platform on its own
-host. `.github/workflows/hub-installers.yml` runs the headless build on macOS
-arm64/x64, Linux x64, and Windows x64.
+`pnpm task hub headless` reuses the Bun build and writes a standalone archive
+under `dist/headless` with the executable, an install helper, and a Linux
+systemd unit, macOS LaunchAgent, or Windows sign-in task. Build each platform on
+its own host. `.github/workflows/hub-installers.yml` runs the headless build on
+macOS arm64/x64, Linux x64, and Windows x64.
 
 Each build verifies the result:
 
@@ -192,20 +193,23 @@ Each build verifies the result:
 engine, and web client. It needs Bun 1.4+ and no Rust.
 
 ```bash
-pnpm cli:build       # dist/package/<bun-target>/clara
-pnpm cli:install     # stage the host build and link `clara` into ~/.local/bin
-pnpm cli:uninstall   # remove the installed command
+pnpm cli:build            # dist/package/<bun-target>/clara
+pnpm task cli install      # stage the host build and link `clara` into ~/.local/bin
+pnpm task cli uninstall    # remove the installed command
+pnpm task cli reinstall    # build, stop, install, and start the command
 ```
 
 `pnpm cli:build` writes `apps/cli/dist/package/<bun-target>/clara` for the host
 target. A checkout build reports `<package version>-dev+<7-character commit>`
 unless `CLARA_VERSION` is set, so `clara status` and the version store identify
-the exact build. `pnpm cli:install` never builds: it installs that build under
-`<data>/versions/<version>/clara`, points the user bin directory at it, and
-writes `install.json` with channel `local`, so `clara doctor`, `clara update`,
-and `clara uninstall` treat it as a normal install. Use `--from <file|dir>`,
-`--dry-run`, and `--bin-dir <dir>` to change the source and target. See
-[features/hub-service.md](features/hub-service.md).
+the exact build. `pnpm task cli install` never builds: it installs that build
+under `<data>/versions/<version>/clara`, points the user bin directory at it,
+and writes `install.json` with channel `local`, so `clara doctor`, `clara
+update`, and `clara uninstall` treat it as a normal install. Use
+`--from <file|dir>`, `--dry-run`, and `--bin-dir <dir>` to change the source and
+target. `pnpm task cli reinstall` runs `pnpm cli:build`, `clara stop`, the
+installer, and `clara start`; use `--no-stop`, `--no-start`, or `--from <dir>`
+to change that sequence. See [features/hub-service.md](features/hub-service.md).
 
 The release workflow builds every manifest target: Linux glibc and musl on x64
 and arm64, macOS on x64 and arm64, and Windows on x64 and arm64. Native runners
@@ -261,13 +265,13 @@ shared foundation: config, wire schemas, hash chain, verified source client, and
 resolver used by the CLI, hub, panel, and the site.
 
 ```bash
-pnpm registry:build   # build the official tree from the latest releases (needs CLARA_RELEASE_SIGNING_KEY)
-pnpm registry:check   # verify dist: hash chain, signatures, installer projection, headers
-pnpm registry:dev     # build and serve a local dev source on 127.0.0.1:8799
-pnpm registry:deploy  # wrangler pages deploy dist --project-name clara-registry
+pnpm build:registry         # build the official tree from the latest releases (needs CLARA_RELEASE_SIGNING_KEY)
+pnpm check:registry         # verify dist: hash chain, signatures, installer projection, headers
+pnpm dev:registry           # build and serve a local dev source on 127.0.0.1:8799
+pnpm task deploy registry   # wrangler pages deploy dist --project-name clara-registry
 ```
 
-`registry:build` reads the latest (or pinned) command, desktop, and adapter
+`build:registry` reads the latest (or pinned) command, desktop, and adapter
 releases, writes `dist/`, and signs the master and core indexes plus the
 installer projection with Ed25519. A checkout can build a deterministic fixture
 with no network or signing key:
@@ -286,10 +290,11 @@ https://registry.clara.kalenmichael.com/install     -> /v1/install
 https://registry.clara.kalenmichael.com/install.ps1 -> /v1/install.ps1
 ```
 
-`registry:check` verifies the full hash chain, both index signatures, the
+`check:registry` verifies the full hash chain, both index signatures, the
 installer projection, installer substitutions, artifact metadata, required
-sections, cache headers, and the absence of legacy root paths. The release
-workflow lives in `.github/workflows/registry-releases.yml`.
+sections, cache headers, and the absence of legacy root paths. Run it before
+`pnpm task deploy registry`. The release workflow lives in
+`.github/workflows/registry-releases.yml`.
 
 ### Dev registry source
 
@@ -298,8 +303,8 @@ omits interfaces, keeps an empty core section, and publishes adapters from
 `dist/adapters` plus themes.
 
 ```bash
-pnpm adapters:build                       # write dist/adapters/<kind>/*.tar.gz
-pnpm registry:dev                         # build and serve http://127.0.0.1:8799/v1
+pnpm build:adapters                       # write dist/adapters/<kind>/*.tar.gz
+pnpm dev:registry                         # build and serve http://127.0.0.1:8799/v1
 clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
 clara registry list
 clara install clara/adapters/opencode     # or the themes
@@ -338,16 +343,39 @@ remains the surface that runs local, SSH, and Docker adapter installs.
 
 ## Developer commands
 
-Clara has three command surfaces:
+Clara has four command surfaces:
 
 - The packaged `clara` command owns the installed stack: lifecycle, pairing,
   adapters, registry, setup, login services, desktop, and updates. Run it from
-  source with `pnpm cli`, or install a build with `pnpm cli:install`.
-- `pnpm task checkout ...` owns checkout-only maintenance that the installed
-  command cannot do: rebuild, the MCP bridge, and Lab checks.
+  source with `pnpm cli`, or install a build with `pnpm task cli install`.
+- `pnpm task ...` owns checkout workflows: worktrees, deploy, release, desktop
+  and CLI artifacts, the hub headless build, icons, and checkout maintenance.
 - `pnpm dev`, `pnpm dev:*`, and `pnpm docs` run source development servers.
+- Single-purpose build, check, and test scripts stay as direct `pnpm` scripts.
 
 `clara-dev`, `pnpm clara`, and `pnpm clara:link` no longer exist.
+
+### Task workflows
+
+`pnpm task` with no arguments prints the grouped dashboard. It lists every task
+workflow and the direct scripts that stay outside it.
+
+```bash
+pnpm task deploy web|relay|registry
+pnpm task release adapters|desktop|cli
+pnpm task desktop docker|package|reinstall|install|uninstall|icons
+pnpm task cli reinstall|install|uninstall|smoke
+pnpm task hub headless
+pnpm task icons
+```
+
+`deploy` publishes the web client, relay, or signed registry. `release`
+dispatches adapter releases and tags command or desktop releases; the registry
+workflow rebuilds after every channel. `desktop package` builds this platform's
+installers while `desktop docker` builds the Linux bundles in Docker. `cli
+reinstall` builds, stops the stack, installs the new command, and starts it.
+Use `--help` on any group or command for options and the reminders shown after a
+successful run.
 
 ### Source development
 
@@ -434,8 +462,8 @@ The bridge reads `CLARA_API_URL` (default `http://127.0.0.1:8788`) and
 ### Adapter development from this checkout
 
 ```bash
-pnpm adapters:build --kind opencode           # write dist/adapters/opencode archives
-pnpm registry:dev                             # serve the dev source on 127.0.0.1:8799
+pnpm build:adapters --kind opencode           # write dist/adapters/opencode archives
+pnpm dev:registry                             # serve the dev source on 127.0.0.1:8799
 clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
 pnpm cli install clara/adapters/opencode      # or: --from apps/adapters/opencode
 pnpm --filter @clara/adapter-opencode build   # rebuild before --from
@@ -457,8 +485,8 @@ process, not a service.
 For adapter development, publish a local `dev` registry source:
 
 ```bash
-pnpm adapters:build --kind opencode
-pnpm registry:dev
+pnpm build:adapters --kind opencode
+pnpm dev:registry
 clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
 pnpm cli install clara/adapters/opencode
 ```

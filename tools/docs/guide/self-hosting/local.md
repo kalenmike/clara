@@ -123,7 +123,7 @@ clara service uninstall
 clara service print   # show the unit for a host without a supported manager
 ```
 
-A checkout host must install the packaged command first with `pnpm cli:install`
+A checkout host must install the packaged command first with `pnpm task cli install`
 or a release, because the unit points at the installed `clara` binary rather than
 Node and the checkout paths.
 

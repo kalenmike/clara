@@ -140,8 +140,8 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 - Registry: a source base (`…/v1`) resolves `provider/section/product`; adapters
   publish `providers/clara/adapters/<kind>/<version>/install.sh`. Config is
   `~/.config/clara/config.json`; `clara registry` manages sources.
-  `pnpm adapters:build` plus `pnpm registry:dev` serves a local `dev` source on
-  `127.0.0.1:8799`; see [registry](../architecture/registry.md).
+  `pnpm build:adapters` plus `pnpm dev:registry` serves a local `dev` source on
+  `127.0.0.1:8799`; `pnpm task release adapters` dispatches a release. See [registry](../architecture/registry.md).
 - Protocol frames, capabilities, and limits:
   [harness-protocol.md](../architecture/harness-protocol.md); identity
   [E2EE](../architecture/e2ee.md); routing [overview](../architecture/overview.md);

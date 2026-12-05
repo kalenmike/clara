@@ -15,9 +15,10 @@ for the CLI, hub, and web client.
 
 ```bash
 pnpm --filter @clara/registry-site build          # deterministic fixture, no network
-pnpm --filter @clara/registry-site build:release  # latest published GitHub releases
-pnpm --filter @clara/registry-site check          # validate dist
+pnpm build:registry                               # latest published GitHub releases
+pnpm check:registry                               # validate dist
 pnpm --filter @clara/registry-site test
+pnpm task deploy registry                         # wrangler pages deploy dist
 ```
 
 `build` uses `src/fixtures.ts` so a checkout can build without GitHub or a
@@ -121,8 +122,8 @@ Author them under `themes/clara/<id>.json`; see
 ## Local `dev` source
 
 ```bash
-pnpm adapters:build                         # writes dist/adapters/<kind>/*.tar.gz
-pnpm --filter @clara/registry-site dev      # build and serve on :8799
+pnpm build:adapters                         # writes dist/adapters/<kind>/*.tar.gz
+pnpm dev:registry                           # build and serve on :8799
 ```
 
 The local build is partial and unsigned: interfaces is omitted, the core section
