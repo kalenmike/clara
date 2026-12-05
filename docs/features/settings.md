@@ -61,7 +61,7 @@ common controls in view and hides the detail rows that most people leave alone.
    defaults to **Actual**, and is part of the Preferences sync category. It
    controls whether every cost surface shows the reported amount or an estimate
    from model prices. The composer header's **Verbosity** choice is stored under
-   `clara.verbosity`, defaults to **Focus** only, and is part of the same
+   `clara.verbosity`, defaults to both extra levels off, and is part of the same
    Preferences sync category.
 9. **Auto-hide the composer** is stored under `clara.composerAutoHide`, defaults
    to off, and is not part of any sync category. The pin lives under
