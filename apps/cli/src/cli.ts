@@ -9,6 +9,7 @@ import { runAdapters } from './commands/adapters.ts'
 import { runInstallCommand } from './commands/install.ts'
 import { runRegistryCommand } from './commands/registry.ts'
 import { runDesktopCommand } from './commands/desktop.ts'
+import { runTuiCommand } from './commands/tui.ts'
 import { runRunnerCommand } from './commands/runner.ts'
 import { runSetupCommand, runUpdateCommand } from './commands/release.ts'
 import { runDoctorCommand, runServiceCommand, runUninstallCommand } from './commands/maintenance.ts'
@@ -195,6 +196,23 @@ export const commands: Command[] = [
       { flags: '--purge', description: 'uninstall: also remove pairing and cached app data' },
     ],
     run: runDesktopCommand,
+  },
+  {
+    name: 'tui',
+    summary: 'Launch or manage the Clara terminal app',
+    usage:
+      '[-- <args>] | install [--registry <id>] [--version <v>] [--target <target>] [--bin-dir <dir>] [--optional] [--json] | status [--json] | uninstall [--purge]',
+    options: [
+      { flags: '--registry <id>', description: 'install: registry source to read' },
+      { flags: '--base-url <url>', description: 'install: one-off registry source URL' },
+      { flags: '--version <v>', description: 'install: a specific terminal version' },
+      { flags: '--target <target>', description: 'install: platform target such as linux-x64' },
+      { flags: '--bin-dir <dir>', description: 'directory for the clara-tui launcher' },
+      { flags: '--optional', description: 'install: skip without error when no build exists' },
+      { flags: '--json', description: 'install or status: machine-readable output' },
+      { flags: '--purge', description: 'uninstall: remove every installed terminal version' },
+    ],
+    run: runTuiCommand,
   },
   {
     name: 'update',
