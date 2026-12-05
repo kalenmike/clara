@@ -5,12 +5,14 @@ import type { AdapterKind, Release, ReleaseAsset } from './types.ts'
 export type FixtureReleaseSet = {
   core: Release
   desktop: Release
+  tui: Release
   adapters: Release
 }
 
 export type FixtureOptions = {
   coreVersion?: string
   desktopVersion?: string
+  tuiVersion?: string
   adapterVersion?: string
   repo?: string
   publishedAt?: string
@@ -24,12 +26,14 @@ export type FixtureOptions = {
 export function createFixtureReleases(options: FixtureOptions = {}): FixtureReleaseSet {
   const coreVersion = options.coreVersion ?? '0.2.0'
   const desktopVersion = options.desktopVersion ?? '0.2.0'
+  const tuiVersion = options.tuiVersion ?? '0.2.0'
   const adapterVersion = options.adapterVersion ?? '0.1.0'
   const repo = options.repo ?? 'kalenmike/clara'
   const publishedAt = options.publishedAt ?? '2026-12-01T00:00:00.000Z'
 
   const coreTag = `v${coreVersion}`
   const desktopTag = `desktop-v${desktopVersion}`
+  const tuiTag = `tui-v${tuiVersion}`
   const adapterTag = `adapters-v${adapterVersion}`
 
   const coreAssets = CLI_PLATFORMS.map((platform) =>
@@ -49,6 +53,10 @@ export function createFixtureReleases(options: FixtureOptions = {}): FixtureRele
     asset(repo, desktopTag, `Clara_${desktopVersion}_arm64-setup.exe`),
   ]
 
+  const tuiAssets = CLI_PLATFORMS.map((platform) =>
+    asset(repo, tuiTag, `clara-tui-${platform}${platform.startsWith('win32-') ? '.exe' : ''}`)
+  )
+
   const adapterAssets: ReleaseAsset[] = []
   for (const kind of ['opencode', 'claude', 'pi'] satisfies AdapterKind[]) {
     for (const target of ADAPTER_TARGETS) {
@@ -61,6 +69,7 @@ export function createFixtureReleases(options: FixtureOptions = {}): FixtureRele
   return {
     core: { tag: coreTag, publishedAt, assets: coreAssets },
     desktop: { tag: desktopTag, publishedAt, assets: desktopAssets },
+    tui: { tag: tuiTag, publishedAt, assets: tuiAssets },
     adapters: { tag: adapterTag, publishedAt, assets: adapterAssets },
   }
 }

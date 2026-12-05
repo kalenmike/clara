@@ -38,6 +38,8 @@ describe('registry generation', () => {
         'v1/themes/index.json',
         'v1/providers/clara/index.json',
         'v1/providers/clara/interfaces/index.json',
+        'v1/providers/clara/interfaces/tui/index.json',
+        'v1/providers/clara/interfaces/tui/0.2.0.json',
         'v1/providers/clara/adapters/opencode/index.json',
         'v1/providers/clara/themes/aurora/index.json',
       ]) {
@@ -68,8 +70,8 @@ describe('registry generation', () => {
     try {
       const result = checkRegistry({ dir: fixture.dir, baseUrl: TEST_BASE_URL })
       expect(result.problems).toEqual([])
-      expect(result.packageCount).toBe(12)
-      expect(result.versionCount).toBe(12)
+      expect(result.packageCount).toBe(13)
+      expect(result.versionCount).toBe(13)
     } finally {
       fixture.cleanup()
     }
@@ -133,6 +135,21 @@ describe('registry generation', () => {
       expect(redirects).toContain('/install.ps1 /v1/install.ps1')
       expect(redirects).not.toContain('/release')
       expect(redirects).not.toContain('/adapters')
+    } finally {
+      fixture.cleanup()
+    }
+  })
+
+  it('publishes the terminal interface for every platform', () => {
+    const fixture = buildFixtureRegistry()
+    try {
+      const manifest = JSON.parse(
+        readFileSync(join(fixture.dir, 'v1/providers/clara/interfaces/tui/0.2.0.json'), 'utf8')
+      ) as { product: string; artifacts: Record<string, { url: string }> }
+      expect(manifest.product).toBe('tui')
+      expect(Object.keys(manifest.artifacts)).toHaveLength(8)
+      expect(manifest.artifacts['linux-x64']?.url).toContain('clara-tui-linux-x64')
+      expect(manifest.artifacts['win32-arm64']?.url).toContain('clara-tui-win32-arm64.exe')
     } finally {
       fixture.cleanup()
     }

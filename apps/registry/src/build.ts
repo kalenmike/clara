@@ -41,6 +41,7 @@ export function buildRegistry(options: BuildRegistryOptions): BuildRegistryResul
 
   if (full && !options.core) throw new Error('A full registry needs a core release.')
   if (full && !options.desktop) throw new Error('A full registry needs a desktop release.')
+  if (full && !options.tui) throw new Error('A full registry needs a terminal release.')
   if (full && !options.adapters) throw new Error('A full registry needs an adapter release.')
   if (full && options.adapters) {
     for (const kind of ADAPTER_ORDER) {
@@ -108,6 +109,21 @@ export function buildRegistry(options: BuildRegistryOptions): BuildRegistryResul
     })
     packages.push(published.site)
     addProviderPackage(providerPackages, 'interfaces', 'desktop', published.packageRel, writer)
+  }
+
+  if (options.tui) {
+    const published = publishPackage(writer, {
+      section: 'interfaces',
+      provider: PROVIDER,
+      product: 'tui',
+      name: 'Clara Terminal',
+      description: 'The Clara full-screen terminal client.',
+      version: options.tui.version,
+      ...(options.tui.publishedAt ? { publishedAt: options.tui.publishedAt } : {}),
+      artifacts: options.tui.artifacts,
+    })
+    packages.push(published.site)
+    addProviderPackage(providerPackages, 'interfaces', 'tui', published.packageRel, writer)
   }
 
   for (const kind of ADAPTER_ORDER) {

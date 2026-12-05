@@ -6,13 +6,19 @@ import { buildRegistry } from './build.ts'
 import { checkRegistry } from './check.ts'
 import { createFixtureReleases } from './fixtures.ts'
 import { buildLocalRegistry } from './local.ts'
-import { adapterReleaseFrom, coreReleaseFrom, desktopReleaseFrom } from './materials.ts'
+import {
+  adapterReleaseFrom,
+  coreReleaseFrom,
+  desktopReleaseFrom,
+  tuiReleaseFrom,
+} from './materials.ts'
 import {
   ADAPTER_TAG_PREFIX,
   DESKTOP_TAG_PREFIX,
   fetchLatestReleaseTag,
   fetchRelease,
   githubToken,
+  TUI_TAG_PREFIX,
 } from './releases.ts'
 import { serveRegistry } from './serve.ts'
 import { loadThemes } from './themes.ts'
@@ -59,12 +65,14 @@ async function runBuild(args: Args): Promise<void> {
 
   let core
   let desktop
+  let tui
   let adapters
   let key: KeyObject | undefined
   if (fixtures) {
     const releases = createFixtureReleases()
     core = coreReleaseFrom(releases.core)
     desktop = desktopReleaseFrom(releases.desktop)
+    tui = tuiReleaseFrom(releases.tui)
     adapters = adapterReleaseFrom(releases.adapters, ['opencode', 'claude', 'pi'])
     key = readSigningKey() ?? generateKeyPairSync('ed25519').privateKey
   } else {
@@ -76,6 +84,7 @@ async function runBuild(args: Args): Promise<void> {
       'desktop-v*',
       options
     )
+    const tuiTag = await resolveTag(args['tui-tag'], TUI_TAG_PREFIX, 'tui-v*', options)
     const adapterTag = await resolveTag(
       args['adapter-tag'],
       ADAPTER_TAG_PREFIX,
@@ -84,6 +93,7 @@ async function runBuild(args: Args): Promise<void> {
     )
     core = coreReleaseFrom(await fetchRelease({ ...options, tag: cliTag }))
     desktop = desktopReleaseFrom(await fetchRelease({ ...options, tag: desktopTag }))
+    tui = tuiReleaseFrom(await fetchRelease({ ...options, tag: tuiTag }))
     adapters = adapterReleaseFrom(await fetchRelease({ ...options, tag: adapterTag }), [
       'opencode',
       'claude',
@@ -102,6 +112,7 @@ async function runBuild(args: Args): Promise<void> {
     baseUrl,
     core,
     desktop,
+    tui,
     adapters,
     themes: loadThemes(pathArg(args.themes, resolve(APP_ROOT, 'themes/clara'))),
     ...(key ? { signingKey: key } : {}),
@@ -232,7 +243,8 @@ function printHelp(): void {
   console.log(`Clara registry
 
   registry build [--fixtures] [--out dist] [--cli-tag latest] [--desktop-tag latest]
-                 [--adapter-tag latest] [--repo owner/repo] [--base-url url] [--unsigned]
+                 [--tui-tag latest] [--adapter-tag latest] [--repo owner/repo]
+                 [--base-url url] [--unsigned]
   registry check [--dir dist] [--local] [--base-url url]
   registry dev   [--adapters dist/adapters] [--themes themes/clara] [--out dist/dev]
                  [--host 127.0.0.1] [--port 8799] [--build-only]
