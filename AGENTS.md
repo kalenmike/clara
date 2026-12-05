@@ -22,7 +22,7 @@ apps/adapters/claude                 Claude Code harness adapter and standalone 
 apps/adapters/pi                     Pi harness adapter and standalone bin (RPC mode)
 tools/lab                            Standalone lab CLI and UI entry (clara-lab bin)
 tools/docs                           User guide and internal documentation site
-tools/cli                            Developer CLI for the stack, worktrees, and docs
+tools/cli                            Developer CLI for worktrees and checkout maintenance
 packages/contracts/shared-types      Wire frames, actions, states, pairing payloads
 packages/client/sdk                 Framework-agnostic client runtime
 packages/client/sdk-react           React providers, hooks, and query wiring
@@ -83,7 +83,6 @@ pnpm build          # Build stale workspace packages (Turborepo)
 pnpm build:force    # Rebuild every workspace package with a fresh cache entry
 pnpm build:changed  # Build packages affected by the current branch
 ENABLE_CLOUDFLARE_DEPLOYMENT=true pnpm build # Include the optional Cloudflare relay deployment
-pnpm clara:link     # Install a thin `clara-dev` shim on ~/.local/bin
 pnpm cli            # Run the packaged command from source
 pnpm cli:build      # Build the Bun `clara` binary for the host
 pnpm cli:install    # Install that build for the current user
@@ -107,18 +106,17 @@ clara status [default|hub|web|engine] [--json] # Probe the core services
 clara logs [default|hub|web|engine] # Follow service logs
 clara start hub --open # Start the hub and open the panel
 clara status hub --open # Open the running panel
-clara-dev mcp install [--api] # Checkout-only MCP bridge
+pnpm task checkout mcp install [--api] # Checkout-only MCP bridge
 clara runner start [--workspace <path>] # Enable the hub device runner
 clara runner stop # Disable the hub device runner
 clara runner status [--workspace <path>] [--json] # Inspect the device runner and consumers
-clara-dev start lab [--workspace <path>] # Start only Clara Lab from a checkout
-clara-dev status lab --check # Validate a package target for CI
-clara start docs [--build] # Start the documentation site on :5176
-clara status docs --check # Check guide and internal doc indexes and links
-clara status docs --typecheck # Typecheck the documentation site
+pnpm task checkout lab check [--target <ref>] # Validate a package target for CI
+pnpm docs           # Start the documentation site on :5176
+pnpm docs:check     # Check guide and internal doc indexes and links
+pnpm docs:typecheck # Typecheck the documentation site
 clara pair [hub] # Print a browser pairing code
 clara pair adapter --harness <name> # Print an adapter pairing code
-clara rebuild       # Snapshot, rebuild, recover services, inspect, and verify health
+pnpm task checkout rebuild # Snapshot, rebuild, recover services, inspect, and verify health
 pnpm check:boundaries # Fail if a harness SDK escapes its adapter package
 pnpm adapters:build # Build host adapter artifacts under dist/adapters for a local dev registry
 pnpm adapters:release # Dispatch the release workflow for the latest commit and fetch the registry
