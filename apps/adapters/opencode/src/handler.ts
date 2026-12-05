@@ -286,26 +286,24 @@ export function createAdapterApp(context: AdapterContext): Hono {
 
   app.post('/harness/v1/threads/:threadID/prompt', async (c) => {
     const body = await jsonBody<Omit<SessionPromptInput, 'sessionID'>>(c)
-    return c.json(
-      await run(c, () =>
-        client.client.session.prompt(
-          { sessionID: c.req.param('threadID'), ...body },
-          { signal: c.req.raw.signal }
-        )
+    const inbox = await run(c, () =>
+      client.client.session.prompt(
+        { sessionID: c.req.param('threadID'), ...body },
+        { signal: c.req.raw.signal }
       )
     )
+    return c.json(toHarnessThreadRecord(inbox))
   })
 
   app.post('/harness/v1/threads/:threadID/synthetic', async (c) => {
     const body = await jsonBody<Omit<SessionSyntheticInput, 'sessionID'>>(c)
-    return c.json(
-      await run(c, () =>
-        client.client.session.synthetic(
-          { sessionID: c.req.param('threadID'), ...body },
-          { signal: c.req.raw.signal }
-        )
+    const inbox = await run(c, () =>
+      client.client.session.synthetic(
+        { sessionID: c.req.param('threadID'), ...body },
+        { signal: c.req.raw.signal }
       )
     )
+    return c.json(toHarnessThreadRecord(inbox))
   })
 
   app.post('/harness/v1/threads/:threadID/command', async (c) => {
@@ -362,14 +360,13 @@ export function createAdapterApp(context: AdapterContext): Hono {
 
   app.post('/harness/v1/threads/:threadID/compact', async (c) => {
     const body = await jsonBody<Omit<SessionCompactInput, 'sessionID'>>(c)
-    return c.json(
-      await run(c, () =>
-        client.client.session.compact(
-          { sessionID: c.req.param('threadID'), ...body },
-          { signal: c.req.raw.signal }
-        )
+    const inbox = await run(c, () =>
+      client.client.session.compact(
+        { sessionID: c.req.param('threadID'), ...body },
+        { signal: c.req.raw.signal }
       )
     )
+    return c.json(toHarnessThreadRecord(inbox))
   })
 
   app.post('/harness/v1/threads/:threadID/agent', async (c) => {
@@ -449,16 +446,15 @@ export function createAdapterApp(context: AdapterContext): Hono {
     )
     return c.body(null, 204)
   })
-  app.get('/harness/v1/threads/:threadID/inbox', async (c) =>
-    c.json(
-      await run(c, () =>
-        client.client.session.inbox.list(
-          { sessionID: c.req.param('threadID') },
-          { signal: c.req.raw.signal }
-        )
+  app.get('/harness/v1/threads/:threadID/inbox', async (c) => {
+    const inbox = await run(c, () =>
+      client.client.session.inbox.list(
+        { sessionID: c.req.param('threadID') },
+        { signal: c.req.raw.signal }
       )
     )
-  )
+    return c.json(inbox.map(toHarnessThreadRecord))
+  })
   app.delete('/harness/v1/threads/:threadID/inbox/:inboxID', async (c) => {
     await run(c, () =>
       client.client.session.inbox.cancel(
