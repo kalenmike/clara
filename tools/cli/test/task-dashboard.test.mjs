@@ -12,17 +12,25 @@ function run(args) {
   return spawnSync(process.execPath, [entry, ...args], { encoding: 'utf8' })
 }
 
-test('pnpm task with no arguments prints the grouped dashboard', () => {
+test('pnpm task with no arguments prints the workflow dashboard', () => {
   const result = run([])
   assert.equal(result.status, 0, result.stderr)
   assert.match(result.stdout, /Worktrees:\n {2}session/)
   assert.match(result.stdout, /Deploy:\n {2}deploy/)
-  assert.match(result.stdout, /Dev servers:\n {2}dev\b/)
-  assert.match(result.stdout, /Build:\n {2}build\b/)
-  assert.match(result.stdout, /Quality:\n {2}typecheck/)
-  assert.match(result.stdout, /Task:\n {2}task\s+This dashboard/)
+  assert.match(result.stdout, /Reference:\n {2}scripts\s+Show grouped direct pnpm scripts\./)
+  assert.doesNotMatch(result.stdout, /Dev servers:|^Build:|^Quality:|^Task:/m)
   assert.match(result.stdout, /Remember:/)
+  assert.match(result.stdout, /Direct scripts: run `pnpm task scripts`\./)
   assert.match(result.stdout, /pnpm task deploy web/)
+})
+
+test('the root dashboard does not render the direct-script inventory', () => {
+  const result = run([])
+  assert.equal(result.status, 0, result.stderr)
+  for (const name of ['dev:web', 'typecheck', 'build:adapters']) {
+    assert.doesNotMatch(result.stdout, new RegExp(`^ {2}${name}\\b`, 'm'), name)
+  }
+  assert.match(result.stdout, /pnpm task scripts/)
 })
 
 test('the dashboard matches --help', () => {

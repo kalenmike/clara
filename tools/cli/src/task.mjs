@@ -25,14 +25,14 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { runLabCheck } from './lib/dev-services.mjs'
 import { rebuildCommand } from './lib/rebuild/command.mjs'
-import { fail, main, renderHelp, root, runNode, runPnpm } from './lib/router.mjs'
+import { fail, main, renderHelp, renderSections, root, runNode, runPnpm } from './lib/router.mjs'
 import { cliCommand } from './task/cli.mjs'
 import { deployCommand } from './task/deploy.mjs'
 import { desktopCommand } from './task/desktop.mjs'
 import { hubCommand } from './task/hub.mjs'
 import { iconsCommand } from './task/icons.mjs'
 import { releaseCommand } from './task/release.mjs'
-import { standardScriptSections } from './task/scripts.mjs'
+import { STANDARD_SCRIPT_GROUPS, standardScriptSections } from './task/scripts.mjs'
 import {
   branchExists,
   commitCount,
@@ -350,23 +350,49 @@ const checkout = {
   ],
 }
 
+function showScripts(args) {
+  if (args.length > 1) fail('Expected at most one script group.', 2)
+
+  const filter = args[0]
+  const sections = standardScriptSections(filter)
+  if (sections.length === 0) {
+    console.log(renderSections(standardScriptSections()).slice(1).join('\n'))
+    console.log('')
+    console.log(
+      `No script group matched "${filter}". Filter by group name or prefix: ` +
+        `${STANDARD_SCRIPT_GROUPS.map((group) => group.label).join(', ')}.`
+    )
+    return 2
+  }
+
+  console.log(renderSections(sections).slice(1).join('\n'))
+  return 0
+}
+
+const scripts = {
+  name: 'scripts',
+  group: 'Reference',
+  summary: 'Show grouped direct pnpm scripts.',
+  usage: '[group]',
+  examples: ['pnpm task scripts', 'pnpm task scripts verify'],
+  sections: standardScriptSections(),
+  run: showScripts,
+}
+
 const task = {
   name: 'task',
   bin: 'pnpm task',
-  summary: 'Repository tasks: worktrees, releases, artifacts, and checkout maintenance.',
+  summary: 'Checkout workflows: worktrees, releases, artifacts, and maintenance.',
   notes: [
     'These are checkout workflows. The packaged `clara` command owns the installed stack.',
     'Run `pnpm task <group> <command> --help` for options and reminders.',
+    'Direct scripts: run `pnpm task scripts`.',
   ],
-  sections: standardScriptSections(),
   examples: [
     'pnpm task session start my-change',
     'pnpm task deploy web',
-    'pnpm task release cli --version 0.2.0',
-    'pnpm task desktop reinstall --dry-run',
     'pnpm task cli reinstall',
     'pnpm task hub headless',
-    'pnpm task icons',
   ],
   commands: [
     {
@@ -413,6 +439,7 @@ const task = {
     cliCommand,
     hubCommand,
     iconsCommand,
+    scripts,
   ],
 }
 

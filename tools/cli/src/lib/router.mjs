@@ -90,6 +90,13 @@ function renderRows(lines, label, rows) {
   for (const row of rows) lines.push(`  ${row.name.padEnd(width)}  ${row.description}`)
 }
 
+/** Render aligned `label:` tables from the same section shape help uses. */
+export function renderSections(sections) {
+  const lines = []
+  for (const section of sections) renderRows(lines, section.label, section.items)
+  return lines
+}
+
 /** Render a `Remember:` block, or return an empty list when there are no notes. */
 export function rememberLines(notes) {
   if (!notes?.length) return []
