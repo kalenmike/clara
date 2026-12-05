@@ -1,4 +1,5 @@
 import { generateKey, importSessionKey } from '@clara/crypto'
+import type { ClaraCryptoKey } from './platform.ts'
 
 export type StoredDevice = {
   deviceId: string
@@ -13,7 +14,7 @@ export type StoredDevice = {
   /** Unix milliseconds. Zero for a local pairing, which never expires. */
   grantExpiresAt: number
   fingerprint: string
-  key: CryptoKey
+  key: ClaraCryptoKey
   createdAt: number
 }
 

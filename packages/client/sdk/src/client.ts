@@ -2,7 +2,7 @@ import { createClaraClient, type ClaraClient } from '@clara/api-client'
 import type { ApiInfo, ClaraServerInfo } from '@clara/api-contract'
 import type { ClaraAction, RelayGrantState } from '@clara/shared-types'
 import type { ClaraDeviceSecret } from './device-store.ts'
-import type { ClaraPlatform } from './platform.ts'
+import type { ClaraCryptoKey, ClaraPlatform } from './platform.ts'
 import {
   createRelayTransport,
   type EnrolledDevice,
@@ -22,7 +22,7 @@ export type DeviceConnection = {
   /** Unix milliseconds; zero for a local pairing. */
   grantExpiresAt: number
   deviceId: string
-  key: CryptoKey
+  key: ClaraCryptoKey
   fingerprint: string
   label: string
 }

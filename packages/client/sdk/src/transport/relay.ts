@@ -39,6 +39,7 @@ import {
 import type { ClaraDeviceSecret } from '../device-store.ts'
 import {
   createPlatform,
+  type ClaraCryptoKey,
   type ClaraPlatform,
   type ClaraPresenceReason,
   type ClaraTimerHandle,
@@ -129,7 +130,7 @@ const CREDENTIAL_DEAD_MESSAGES: Record<CredentialDeadCode, string> = {
 export const MAX_IN_FLIGHT_REQUESTS = 20
 
 export type RelayCredential =
-  | { kind: 'device'; deviceId: string; key: CryptoKey }
+  | { kind: 'device'; deviceId: string; key: ClaraCryptoKey }
   | { kind: 'enroll'; enrollId: string; enrollToken: string; expiresAt: number }
 
 export type RelayTransportConfig = {
@@ -155,7 +156,7 @@ export type RelayTransportConfig = {
 export type EnrolledDevice = {
   kind: 'device'
   deviceId: string
-  key: CryptoKey
+  key: ClaraCryptoKey
   fingerprint: string
   label: string
   /** The first device grant, delivered with `device.enrolled`. */

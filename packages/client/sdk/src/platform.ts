@@ -1,5 +1,13 @@
 import type { PresenceSnapshot } from '@clara/shared-types'
 
+/**
+ * A WebCrypto key as an instance type. Spelling this as `InstanceType` keeps
+ * the public declarations usable from a Node-only TypeScript project: DOM and
+ * `@types/node` both declare the `CryptoKey` value, but only the DOM lib
+ * declares it as an ambient type.
+ */
+export type ClaraCryptoKey = InstanceType<typeof globalThis.CryptoKey>
+
 /** A timer handle is opaque to the SDK; each platform clears its own value. */
 export type ClaraTimerHandle = unknown
 
