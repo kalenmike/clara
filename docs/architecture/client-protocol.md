@@ -95,7 +95,9 @@ the Worker verifies it before the WebSocket upgrade.
 - The pairing token is valid for 10 minutes (`PAIRING_TOKEN_TTL_MS = 600000`)
   and is consumed by exactly one device.
 - A relay pairing also carries a 10-minute enrollment grant scoped to
-  `enrollId`. It is consumed by one connect and is never refreshed.
+  `enrollId`. The one-time token is consumed only after enrollment succeeds;
+  until then the grant is a bearer credential valid for its enrollment window,
+  so an enrollment attempt can be retried.
 - `expiresAt` is Unix **milliseconds**. A client should refuse a code whose
   `expiresAt` has passed before opening a socket.
 - A consumed or expired token fails with `enrollment_used` or
@@ -149,8 +151,9 @@ the hub:
 A client never sends this frame. It is internal to the Worker and Durable
 Object. The `v` inside the route envelope is the E2EE protocol version; the
 envelope version itself is `3` and is advertised as
-`x-clara-relay-version: 3` on the upgrade response. A client sends hello, sealed,
-and error frames exactly as described below on both transports.
+`x-clara-relay-version: 3` on the upgrade response. Clients send hello and sealed
+frames; the hub may also send plaintext error frames. All are described below
+and behave the same on both transports.
 
 ## Frames
 
@@ -219,10 +222,11 @@ rather than falling back to a nonce-only or plaintext session.
   sequence does the same. A duplicated, skipped, or replayed value is rejected
   **before** decryption.
 - The plaintext is UTF-8 JSON containing one action or state object.
-- The first sealed frame of a device session is the hub's `ready` (`s2c`, seq 0).
-  The client replies with `ready.ack` (`c2s`, seq 0). During enrollment the
-  client's first sealed frame is `device.enroll`, answered by `device.enrolled`,
-  after which the hub retires the session.
+- The hub's first sealed frame is always `ready` (`s2c`, seq 0); during
+  enrollment it carries no relay grant. The client replies with `ready.ack`
+  (`c2s`, seq 0). A new device session then sends `device.enroll` (`c2s`,
+  seq 1), answered by `device.enrolled`, after which the hub retires the
+  session.
 - Every sealed frame is decrypted only after its `sid` matches and its `seq` is
   accepted by the replay guard.
 
@@ -285,11 +289,14 @@ ct  = AES-256-GCM(key = c2s or s2c, iv, additionalData = aad, plaintext)
 - The AAD string always starts with `clara/v1`, even though the handshake and
   frame version are `v4`. Do not derive it from `PROTOCOL_VERSION`.
 - `iv` and `ct` are base64url on the wire.
-- The plaintext of one frame is capped at **32 KiB** before encryption. A
-  request has no chunk continuation, so keep a single `http.request` body within
-  the cap. The hub splits response bodies into `http.chunk` frames. This keeps a
-  sealed frame under the relay's 128 KiB message cap after base64 and JSON
-  overhead.
+- The reference client targets about **32 KiB** of plaintext per sealed frame,
+  which stays comfortably under the relay's 128 KiB text-frame limit after
+  base64 and JSON overhead. This is not a protocol cap: the hub accepts sealed
+  plaintext up to 10 MiB, though each transport imposes its own smaller frame
+  limit. The hub splits response bodies into `http.chunk` frames of at most
+  32 KiB decoded, but a request has no chunk continuation, so keep a single
+  `http.request` body within the relay frame limit when connecting through a
+  relay.
 
 ### Verification order
 
@@ -312,10 +319,12 @@ client
   -> sends hello { enrollId, eph, nonce, sid }
 hub
   -> answers hello { eph, nonce, mac }
+  -> sends sealed ready (s2c seq 0); no relay grant during enrollment
 client
   -> verifies the MAC using enrollToken as the static key
   -> derives c2s/s2c
-  -> sends sealed device.enroll { deviceId, key, label }
+  -> sends sealed ready.ack (c2s seq 0)
+  -> sends sealed device.enroll (c2s seq 1) { deviceId, key, label }
 hub
   -> stores the device and its encrypted key
   -> marks the token used
@@ -392,12 +401,12 @@ behavior with any HTTP client surface.
 
 ### Hub to client
 
-| State           | Fields                                  | Notes                                         |
-| --------------- | --------------------------------------- | --------------------------------------------- |
-| `http.response` | `id`, `status`, `statusText`, `headers` | Response head. May be followed by chunks.     |
-| `http.chunk`    | `id`, `data`                            | Base64url body bytes, at most 32 KiB decoded. |
-| `http.end`      | `id`                                    | Body complete.                                |
-| `http.error`    | `id`, `message`, `code?`                | Terminal failure; `code` may be `aborted`.    |
+| State           | Fields                                  | Notes                                                          |
+| --------------- | --------------------------------------- | -------------------------------------------------------------- |
+| `http.response` | `id`, `status`, `statusText`, `headers` | Response head. May be followed by chunks.                      |
+| `http.chunk`    | `id`, `data`                            | Base64url body bytes, at most 32 KiB decoded.                  |
+| `http.end`      | `id`                                    | Body complete.                                                 |
+| `http.error`    | `id`, `message`, `code?`                | Terminal failure; `code` may be `aborted` or `upstream_error`. |
 
 Ordering:
 
@@ -412,9 +421,11 @@ Limits:
 
 - The reference client keeps at most **20** requests in flight and queues the
   rest. The hub allows 64 live requests per session and 10 MiB per request body.
-- Keep a single `http.request` body under the 32 KiB plaintext cap; the hub
-  splits response bytes into `http.chunk` frames of at most 32 KiB. The hub
-  reassembles chunks into one response stream.
+- The hub splits response bytes into `http.chunk` frames of at most 32 KiB
+  decoded. There is no chunk continuation for requests, so keep a single
+  `http.request` body under the relay's 128 KiB frame limit when connecting
+  through a relay. The hub's 10 MiB body allowance applies after the transport
+  accepts the frame; it does not create a request-chunking protocol.
 - A request that never receives a head should time out (the reference client
   uses 30 seconds) and send `http.abort`.
 - The hub attaches harness authentication after routing; a client never holds a
@@ -452,10 +463,10 @@ The response is `text/event-stream` and arrives as `http.response`, then
 The relay and the hub enforce frame and byte budgets, so clients pace below
 them. The reference client budgets:
 
-| Transport | Client rate | Burst | Server budget (browser grant)                |
-| --------- | ----------- | ----- | -------------------------------------------- |
-| Relay     | 25 frames/s | 10    | 60 frames/s and 512 KiB/s, 128 KiB max frame |
-| Local     | 60 frames/s | 30    | 120 frames/s and 2 MiB/s per identity        |
+| Transport | Client rate | Burst | Server budget (browser grant)                            |
+| --------- | ----------- | ----- | -------------------------------------------------------- |
+| Relay     | 25 frames/s | 10    | 60 frames/s and 512 KiB/s, 128 KiB max frame             |
+| Local     | 60 frames/s | 30    | 120 frames/s and 2 MiB/s per identity, 2 MiB max message |
 
 - Pacing covers every sealed frame, including `ready.ack`, pings, and aborts.
 - A budget is per identity, so every tab paired as the same device draws on one
@@ -463,8 +474,10 @@ them. The reference client budgets:
 - A `4008`/`4009` close or a hub `rate_limited` error is throttling, not a lost
   socket: wait about 5 seconds, halve the send rate down to 5 frames/s, and
   climb back to the base rate after 45 seconds on one stable connection.
-- A single frame over 128 KiB closes the relay socket with `4009`; split the
-  body instead of raising the frame size.
+- A single frame over 128 KiB closes the relay socket with `4009`; the local
+  listener caps a WebSocket message at 2 MiB. Neither is a chunking mechanism:
+  send a smaller frame. The hub already splits response bodies; reduce a request
+  body or move the payload out of one frame instead of raising the limit.
 
 ### Heartbeat
 
@@ -553,21 +566,21 @@ Protocol-required behavior is what another implementation must match to
 interoperate. Client policy is a product decision that the protocol does not
 constrain.
 
-| Area                       | Protocol-required                                                   | Client policy                                                    |
-| -------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Pairing                    | Code prefix, base64url, payload fields, validation, one-time/expiry | QR presentation, clipboard handling, fingerprint UI              |
-| Transport                  | Relay subprotocols, local `/ws`, TLS for relay                      | Which platform WebSocket API to use                              |
-| Handshake                  | Hello fields, fresh keys, MAC verification before sealed frames     | Whether to probe `/v1/info` before connecting                    |
-| Crypto                     | Key schedule, AAD string, IV length, 32 KiB chunk, replay order     | Key storage backend (IndexedDB, OS keychain, file permissions)   |
-| Enrollment                 | `device.enroll`/`device.enrolled` fields, random key and device id  | Label text, retry UX, when to reveal the fingerprint             |
-| HTTP mux                   | Frame shapes, ordering, ids, base64url, abort semantics             | At most 20 in-flight requests, request timeouts, cache strategy  |
-| Events                     | SSE format, one stream per harness, resubscribe on reconnect        | Which events to render, how to merge them into local state       |
-| Pacing                     | Respect the server budgets and the 32 KiB frame cap                 | The exact client rate below the budget (25/60 frames per second) |
-| Heartbeat                  | Ping/pong frames; recover from a stall                              | Exact 15-second cadence and 45-second timeout                    |
-| Reconnect                  | New session per attempt; do not reuse keys                          | Backoff curve, jitter, and how to surface connection status      |
-| Errors                     | Filter error frames by `sid`; honor credential-dead codes           | How many repeats before giving up, and the user-facing message   |
-| Versioning                 | `PROTOCOL_VERSION` check; `protocol_error` is terminal              | Whether to warn before upgrading                                 |
-| Chat store & notifications | None; these are not on the wire beyond the sealed actions           | Conversation model, presence, notification preferences, sounds   |
+| Area                       | Protocol-required                                                   | Client policy                                                                                                                           |
+| -------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Pairing                    | Code prefix, base64url, payload fields, validation, one-time/expiry | QR presentation, clipboard handling, fingerprint UI                                                                                     |
+| Transport                  | Relay subprotocols, local `/ws`, TLS for relay                      | Which platform WebSocket API to use                                                                                                     |
+| Handshake                  | Hello fields, fresh keys, MAC verification before sealed frames     | Whether to probe `/v1/info` before connecting                                                                                           |
+| Crypto                     | Key schedule, AAD string, IV length, replay order                   | Key storage backend (IndexedDB, OS keychain, file permissions); the reference client targets about 32 KiB of plaintext per sealed frame |
+| Enrollment                 | `device.enroll`/`device.enrolled` fields, random key and device id  | Label text, retry UX, when to reveal the fingerprint                                                                                    |
+| HTTP mux                   | Frame shapes, ordering, ids, base64url, abort semantics             | At most 20 in-flight requests, request timeouts, cache strategy                                                                         |
+| Events                     | SSE format, one stream per harness, resubscribe on reconnect        | Which events to render, how to merge them into local state                                                                              |
+| Pacing                     | Respect the server budgets and each transport's frame limit         | The exact client rate below the budget (25/60 frames per second) and the ~32 KiB reference frame size                                   |
+| Heartbeat                  | Ping/pong frames; recover from a stall                              | Exact 15-second cadence and 45-second timeout                                                                                           |
+| Reconnect                  | New session per attempt; do not reuse keys                          | Backoff curve, jitter, and how to surface connection status                                                                             |
+| Errors                     | Filter error frames by `sid`; honor credential-dead codes           | How many repeats before giving up, and the user-facing message                                                                          |
+| Versioning                 | `PROTOCOL_VERSION` check; `protocol_error` is terminal              | Whether to warn before upgrading                                                                                                        |
+| Chat store & notifications | None; these are not on the wire beyond the sealed actions           | Conversation model, presence, notification preferences, sounds                                                                          |
 
 Anything that affects bytes on the wire, identity, ordering, or crypto is
 protocol-required. Anything that affects only what the user sees or how the
