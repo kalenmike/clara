@@ -98,7 +98,7 @@ describe('color theme store', () => {
     expect(root.properties.get('--background')).toBe('#ffffff')
     expect(root.properties.get('--primary')).toBe('#aa0000')
     expect(theme.readColorThemes().map((option) => option.value)).toContain(result.theme.id)
-    expect(theme.readColorThemes()).toHaveLength(9)
+    expect(theme.readColorThemes()).toHaveLength(2)
   })
 
   it('applies the dark variant from the stored mode', async () => {
@@ -113,7 +113,7 @@ describe('color theme store', () => {
     expect(root.properties.get('--primary')).toBe('#ff0000')
   })
 
-  it('clears inline tokens when returning to the hardcoded Default', async () => {
+  it('clears inline tokens when returning to the hardcoded Clara palette', async () => {
     const theme = await loadThemeModule()
     const result = theme.importCustomTheme(THEME_FILE)
     if (!result.ok) throw new Error('theme import failed')
@@ -128,7 +128,7 @@ describe('color theme store', () => {
     expect(theme.readColorTheme()).toBe('default')
   })
 
-  it('falls back to Default when the selected theme is removed', async () => {
+  it('falls back to Clara when the selected theme is removed', async () => {
     const theme = await loadThemeModule()
     const result = theme.importCustomTheme(THEME_FILE)
     if (!result.ok) throw new Error('theme import failed')
@@ -176,10 +176,10 @@ describe('theme sync value', () => {
     vi.resetModules()
     store.delete('clara.customThemes')
     const fresh = await loadThemeModule()
-    expect(fresh.readColorThemes()).toHaveLength(8)
+    expect(fresh.readColorThemes()).toHaveLength(1)
 
     expect(fresh.applyCustomThemesValue(value)).toBe(true)
-    expect(fresh.readColorThemes()).toHaveLength(9)
+    expect(fresh.readColorThemes()).toHaveLength(2)
   })
 
   it('rejects an invalid catalog and keeps the local one', async () => {

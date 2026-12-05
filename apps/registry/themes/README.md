@@ -1,8 +1,8 @@
 # Registry themes
 
-Registry themes are additional palettes for Clara. The built-in palettes stay
-in `@clara/theme`; this directory feeds the `themes` section of the static
-registry.
+Registry themes are additional palettes for Clara. The bundled Clara palette
+stays in `@clara/theme`; this directory carries the other official palettes and
+feeds the `themes` section of the static registry.
 
 ## Add a theme
 

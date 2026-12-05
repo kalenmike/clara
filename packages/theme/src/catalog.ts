@@ -14,14 +14,11 @@ if (!parsed.ok) {
   throw new Error(`Invalid built-in theme catalog: ${details}`)
 }
 
-/**
- * Default first, followed by the named palettes in the order the settings card
- * lists them.
- */
+/** The bundled Clara base palette. Additional palettes arrive through the registry. */
 export const BUILT_IN_THEMES: readonly StoredTheme[] = parsed.value.themes
 
 const BASE_THEME = BUILT_IN_THEMES.find((theme) => theme.id === DEFAULT_THEME_ID)
-if (!BASE_THEME) throw new Error('The built-in theme catalog is missing the default palette')
+if (!BASE_THEME) throw new Error('The built-in theme catalog is missing the base palette')
 
 const BUILT_IN_BY_ID = new Map(BUILT_IN_THEMES.map((theme) => [theme.id, theme]))
 

@@ -62,7 +62,7 @@ export function readColorTheme(): string {
   return cachedSelection
 }
 
-/** The color theme list: the built-in palettes plus this device's imports. */
+/** The color theme list: the bundled Clara palette plus this device's imports. */
 export function readColorThemes(): ColorThemeOption[] {
   if (cachedOptions) return cachedOptions
 
@@ -86,7 +86,7 @@ export function applyColorTheme(themeId: string): void {
   root.dataset.theme = theme.id
   currentMode = resolveMode()
 
-  // Default stays in the stylesheet so the base palette works before this
+  // Clara stays in the stylesheet so the base palette works before this
   // module runs and follows `.dark` without JavaScript.
   if (theme.id === DEFAULT_THEME_ID) return
 
