@@ -2,11 +2,13 @@ import type { CSSProperties } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Menu, X } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { AppHeaderActionsSlot, AppHeaderSlot } from '@/components/layout/app-header-slot'
 import { ConnectionHealth } from '@/components/layout/connection-health'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
+import { claraBuildStamp, claraSurfaceLabel, claraVersion } from '@/lib/build-info'
 import { isChatPath, isSessionPath } from '@/lib/routes'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -56,17 +58,31 @@ export function AppHeader({
             </Button>
           )}
 
-          <Link
-            to="/"
-            aria-label="Clara home"
-            className={cn(
-              'flex min-w-0 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              hideMobileBrand && 'max-md:hidden'
-            )}
-          >
-            <ClaraMark className="size-7" />
-            <ClaraWordmark className="hidden text-[1.125rem] sm:block" />
-          </Link>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Link
+                to="/"
+                aria-label="Clara home"
+                className={cn(
+                  'flex min-w-0 shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  hideMobileBrand && 'max-md:hidden'
+                )}
+              >
+                <ClaraMark className="size-7" />
+                <ClaraWordmark className="hidden text-[1.125rem] sm:block" />
+              </Link>
+            </TooltipTrigger>
+            <TooltipContent
+              side="bottom"
+              align="start"
+              sideOffset={6}
+              className="flex flex-col items-start gap-0.5 py-2 text-left"
+            >
+              <span className="font-medium">{claraSurfaceLabel()}</span>
+              <span className="font-mono">{claraVersion}</span>
+              <span className="font-mono text-[11px] text-muted-foreground">{claraBuildStamp}</span>
+            </TooltipContent>
+          </Tooltip>
 
           <ConnectionHealth className={cn(hideMobileHealth && 'max-md:hidden')} />
         </div>

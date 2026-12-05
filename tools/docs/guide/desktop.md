@@ -165,7 +165,8 @@ available in Clara Desktop only.
 
 - The app has its own window, taskbar or dock icon, and install location.
 - Build and version details, including the `Clara Desktop` label, live in
-  **Settings → Advanced**.
+  **Settings → Advanced**; hover the header's Clara mark to see the surface,
+  version, and build time in place.
 - Links in messages open in your default browser instead of replacing Clara.
 - There is no install prompt, service worker, offline shell, or update banner.
   To update, install a newer build. The reload control on the pairing screen
