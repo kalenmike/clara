@@ -1,6 +1,6 @@
 ---
 title: Build your own client
-description: Connect a custom web, mobile, or desktop frontend to a Clara hub.
+description: Connect a custom web, mobile, desktop, or terminal frontend to a Clara hub.
 sidebar_position: 20
 ---
 
@@ -90,6 +90,63 @@ clara.connection.disconnect()
 
 `control.fetch` reaches typed surfaces over the same encrypted session, and
 `control.send` accepts a raw wire action.
+
+## Terminal clients
+
+A terminal client can pair, keep a device, list Spaces and Projects, open
+sessions, send prompts, stream events, and answer approvals from Node 22 or
+newer. It uses the same framework-free core, so a TUI needs no React and no
+browser.
+
+```ts
+import { connectClara, createFileDeviceStore } from '@clara/sdk/node'
+
+const clara = await connectClara({
+  pairing: process.env.CLARA_PAIRING_CODE,
+  storage: createFileDeviceStore(),
+})
+```
+
+`createFileDeviceStore()` keeps the paired device in the SDK state directory, so
+later runs boot without a code. Set `CLARA_DEVICE_STORE` to choose another file.
+
+### Run the example
+
+`examples/minimal-tui` is a copyable terminal client. Check it offline first:
+
+```bash
+pnpm --filter @clara/example-minimal-tui start -- --self-check
+```
+
+Then print a code from the hub and pair:
+
+```bash
+clara pair hub
+pnpm --filter @clara/example-minimal-tui start -- --pair "<code>"
+```
+
+It streams assistant text and tool events, sends prompts, and surfaces
+permission requests. `/pending` lists them, and `/allow`, `/always`, and
+`/reject` reply through the permission API.
+
+### Install the preview packages
+
+The SDK and its sibling packages are not on npm yet. A tester can install the
+five tarballs built by `pnpm packages:pack`, or install `@clara/sdk@preview`
+from a local Verdaccio registry started with `pnpm packages:registry` and filled
+by `pnpm packages:publish:local`. Install the packages together, because their
+manifests reference each other by version.
+
+### Keep the device key safe
+
+A terminal client keeps the device key in a file with owner-only permissions
+unless it supplies a keychain-backed secret store. Treat that file like an SSH
+private key: do not commit it or share it, and keep its directory private. A
+custom client can pass an OS keychain store so the raw key never lives in the
+file.
+
+See the [developer documentation](/internals/) for command details and the
+protocol reference.
 
 ## Settings and push
 
