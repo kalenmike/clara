@@ -15,10 +15,10 @@
 // Archives are named `clara-adapter-<kind>-v<version>-<target>.tar.gz` and are
 // written under `<build>/<kind>/`.
 //
-//   pnpm adapters:build                       # host target
-//   pnpm adapters:build --print-targets       # show the host target
-//   pnpm adapters:build --all-targets         # deliberate full local build
-//   pnpm registry:dev                         # publish local archives as the dev source
+//   pnpm build:adapters                       # host target
+//   pnpm build:adapters --print-targets       # show the host target
+//   pnpm build:adapters --all-targets         # deliberate full local build
+//   pnpm dev:registry                         # publish local archives as the dev source
 
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
@@ -104,7 +104,7 @@ console.log('  # or, when the release already exists:')
 console.log(`  gh release upload ${tag} ${built.map((path) => quote(path)).join(' ')} --clobber`)
 console.log('')
 console.log('Publish a local dev registry source:')
-console.log('  pnpm registry:dev')
+console.log('  pnpm dev:registry')
 
 function buildArtifact(kind, target, path) {
   const temp = mkdtempSync(join(tmpdir(), 'clara-adapter-'))

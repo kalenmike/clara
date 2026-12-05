@@ -276,7 +276,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
 
         <p className="text-muted-foreground pt-1 text-[10px]">
           The official hosted source cannot be removed or disabled, but its priority can change. A
-          local `dev` source from `pnpm registry:dev` usually has priority 1000 so it wins while you
+          local `dev` source from `pnpm dev:registry` usually has priority 1000 so it wins while you
           test.
         </p>
       </CardBody>

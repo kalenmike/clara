@@ -5,7 +5,7 @@
 #   docker buildx build -f infra/docker/desktop.Dockerfile \
 #     --target artifacts --output type=local,dest=dist/desktop .
 #
-# `pnpm desktop:build:docker` wraps this with the version stamp, the output
+# `pnpm task desktop docker` wraps this with the version stamp, the output
 # directory, and the bundle selection.
 #
 # A Linux container can only produce Linux bundles (deb, rpm, AppImage).

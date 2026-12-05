@@ -5,10 +5,10 @@
 // badge for installable icons, and the smaller cut for favicons. Run this after
 // editing any of them, then commit the generated PNGs.
 //
-//   pnpm icons
+//   pnpm task icons
 //
-// The 1024px `clara-mark.png` also feeds `pnpm desktop:icons` (Tauri) and the
-// docs social image, so it stays in `apps/web/public`.
+// The 1024px `clara-mark.png` also feeds `pnpm task desktop icons` (Tauri) and
+// the docs social image, so it stays in `apps/web/public`.
 
 import { copyFileSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'

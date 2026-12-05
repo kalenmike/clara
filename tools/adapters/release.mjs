@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Dispatch the adapter release workflow for the latest commit on a branch.
 //
-//   node tools/adapters/release.mjs [--ref main] [--version <version>]
+//   pnpm task release adapters [--ref main] [--version <version>]
 //     [--kinds all|opencode,claude,pi] [--repo <owner/repo>]
 //     [--dry-run] [--no-wait] [--force] [--registry]
 //
@@ -34,7 +34,7 @@ const deployRegistry = Boolean(args.registry)
 if (args.help) {
   console.log(`Dispatch a Clara adapter release.
 
-  node tools/adapters/release.mjs [--ref main] [--version <version>]
+  pnpm task release adapters [--ref main] [--version <version>]
     [--kinds all|opencode,claude,pi] [--repo <owner/repo>]
     [--dry-run] [--no-wait] [--force] [--registry]
 `)
