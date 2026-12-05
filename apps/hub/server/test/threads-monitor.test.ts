@@ -57,6 +57,8 @@ function thread(id: string, options: ThreadOptions = {}): ClaraThread {
 function fakeHarness(
   options: {
     aThreads?: ClaraThread[]
+    /** Raw harness payloads for tests that need a legacy shape. */
+    rawAThreads?: unknown[]
     bThreads?: ClaraThread[]
     activeA?: Record<string, { type: 'running' }>
     activeB?: Record<string, { type: 'running' }>
@@ -70,12 +72,13 @@ function fakeHarness(
     connection('harness-b', true, 1),
     connection('harness-c', false, 3),
   ]
-  const aThreads = options.aThreads ?? [
-    thread('a1', { created: 10, updated: 30, title: 'Fix parser', agent: 'build' }),
-    thread('a2', { created: 20, updated: 20 }),
-    thread('a3', { created: 30, updated: 10, archived: 5 }),
-    thread('a4', { created: 40, updated: 15, snoozed: true }),
-  ]
+  const aThreads = options.rawAThreads ??
+    options.aThreads ?? [
+      thread('a1', { created: 10, updated: 30, title: 'Fix parser', agent: 'build' }),
+      thread('a2', { created: 20, updated: 20 }),
+      thread('a3', { created: 30, updated: 10, archived: 5 }),
+      thread('a4', { created: 40, updated: 15, snoozed: true }),
+    ]
   const bThreads = options.bThreads ?? [
     thread('b1', { created: 5, updated: 25, title: 'Review docs', agent: 'plan' }),
     thread('b2', { created: 15, updated: 12 }),
@@ -161,6 +164,22 @@ describe('ThreadMonitor', () => {
       ok: false,
       code: 'offline',
     })
+  })
+
+  it('keeps a harness list that contains a legacy fork', async () => {
+    const forked = {
+      ...thread('a6', { created: 6, updated: 26, title: 'Fork of parser' }),
+      fork: {
+        sessionID: 'a1',
+        boundary: { type: 'before', messageID: 'msg_1' },
+      },
+    }
+    const { harness } = fakeHarness({ rawAThreads: [forked], activeA: {} })
+
+    const result = await monitor(harness).load({ harnessID: 'harness-a' })
+
+    expect(result.threads.map((row) => row.id)).toEqual(['a6'])
+    expect(result.harnesses[0]).toMatchObject({ ok: true, threadCount: 1 })
   })
 
   it('hides archived threads by default and includes them on request', async () => {
