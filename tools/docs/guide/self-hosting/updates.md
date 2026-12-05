@@ -41,8 +41,8 @@ To try an adapter or theme build from this checkout, publish a local `dev`
 source instead of deploying anything:
 
 ```bash
-pnpm adapters:build
-pnpm registry:dev                 # build and serve http://127.0.0.1:8799/v1
+pnpm build:adapters
+pnpm dev:registry                 # build and serve http://127.0.0.1:8799/v1
 clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
 clara registry list
 clara install clara/adapters/opencode

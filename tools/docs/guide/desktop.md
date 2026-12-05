@@ -41,9 +41,9 @@ This is the easiest path when the machine lacks the WebView development
 packages.
 
 ```bash
-pnpm desktop:build:docker                      # deb, rpm, and AppImage
-pnpm desktop:build:docker --bundles deb,rpm    # narrower bundle set
-pnpm desktop:build:docker --platform linux/amd64
+pnpm task desktop docker                      # deb, rpm, and AppImage
+pnpm task desktop docker --bundles deb,rpm    # narrower bundle set
+pnpm task desktop docker --platform linux/amd64
 ```
 
 The first build downloads the Rust toolchain and crate sources and takes a
@@ -69,25 +69,25 @@ confirm the first launch.
 
 ## Install from a build
 
-On Linux, `pnpm desktop:install` installs the newest build for the current user
+On Linux, `pnpm task desktop install` installs the newest build for the current user
 without root. It copies the app and its bundled adapter host into `~/.local`,
 adds a menu entry and icons, and registers `clara://` links:
 
 ```bash
-pnpm desktop:install            # install from this checkout
-pnpm desktop:install --dry-run  # print the plan first
-pnpm desktop:uninstall          # remove it again
+pnpm task desktop install            # install from this checkout
+pnpm task desktop install --dry-run  # print the plan first
+pnpm task desktop uninstall          # remove it again
 ```
 
 The script installs an existing build only. It uses `dist/desktop` from the
 Docker build first, then the output of a build made on this machine; run
-`pnpm desktop:build:docker` or `pnpm desktop:build` first. If it reports that the
+`pnpm task desktop docker` or `pnpm desktop:build` first. If it reports that the
 bundled adapter host is missing, rebuild so the sidecar is included. Use
 `--from <dir>` to install another build and `--prefix <dir>` to install
 somewhere other than `~/.local`.
 
 Launch Clara from the application menu or with `clara-desktop`. Removing the app
-keeps pairing and drafts; `pnpm desktop:uninstall --purge` removes those too.
+keeps pairing and drafts; `pnpm task desktop uninstall --purge` removes those too.
 
 Windows and macOS installers already install for the current user, so the script
 does not handle them: open the `.exe` or `.dmg` from the build output.

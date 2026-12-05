@@ -92,6 +92,11 @@ clara registry remove <id>
 clara install [<registry>/]<provider>/<section>/<product>[@<version>]
 ```
 
+From a checkout, build and serve a local source with `pnpm build:adapters` and
+`pnpm dev:registry`; build, verify, and deploy the official tree with
+`pnpm build:registry`, `pnpm check:registry`, and `pnpm task deploy registry`.
+Dispatch adapter releases with `pnpm task release adapters`.
+
 A bare product searches every enabled source. An ambiguous match or a missing
 candidate lists the coordinates and exits non-zero. `--all` lists every candidate
 with its source, version, priority, and status (`winner`, `candidate`, or

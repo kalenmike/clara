@@ -70,6 +70,7 @@ infra/docker                         Desktop build image and the OpenCode adapte
 ## Commands
 
 ```bash
+pnpm task                     # Grouped dashboard of task workflows and direct scripts
 pnpm task session start <name> # Create a worktree under ../clara-worktrees
 pnpm task session list         # List task worktrees
 pnpm task session close <name> # Check, merge, and remove a task worktree
@@ -85,9 +86,10 @@ pnpm build:changed  # Build packages affected by the current branch
 ENABLE_CLOUDFLARE_DEPLOYMENT=true pnpm build # Include the optional Cloudflare relay deployment
 pnpm cli            # Run the packaged command from source
 pnpm cli:build      # Build the Bun `clara` binary for the host
-pnpm cli:install    # Install that build for the current user
-pnpm cli:smoke      # Build and smoke the packaged binary
-pnpm cli:uninstall  # Remove the installed command
+pnpm task cli install   # Install that build for the current user
+pnpm task cli smoke     # Build and smoke the packaged binary
+pnpm task cli uninstall # Remove the installed command
+pnpm task cli reinstall # Build, stop, install, and start the command
 clara start|stop|restart|status|ps|logs [hub|engine|web|lab] # Packaged stack lifecycle
 clara setup         # Create the owner account, start, and optionally add a login service
 clara update        # Verify and install a signed release (--check, --rollback)
@@ -118,12 +120,13 @@ clara pair [hub] # Print a browser pairing code
 clara pair adapter --harness <name> # Print an adapter pairing code
 pnpm task checkout rebuild # Snapshot, rebuild, recover services, inspect, and verify health
 pnpm check:boundaries # Fail if a harness SDK escapes its adapter package
-pnpm adapters:build # Build host adapter artifacts under dist/adapters for a local dev registry
-pnpm adapters:release # Dispatch the release workflow for the latest commit and fetch the registry
-pnpm registry:build # Build the signed official registry tree from the latest releases
-pnpm registry:check # Verify the registry tree: hash chain, signatures, headers, legacy paths
-pnpm registry:dev   # Build and serve a local dev registry on 127.0.0.1:8799
-pnpm registry:deploy # Deploy the registry tree to Cloudflare Pages
+pnpm build:adapters # Build host adapter artifacts under dist/adapters for a local dev registry
+pnpm task release adapters # Dispatch the release workflow for the latest commit and fetch the registry
+pnpm task release desktop|cli --version <v> # Tag and push a desktop or command release
+pnpm build:registry # Build the signed official registry tree from the latest releases
+pnpm check:registry # Verify the registry tree: hash chain, signatures, headers, legacy paths
+pnpm dev:registry   # Build and serve a local dev registry on 127.0.0.1:8799
+pnpm task deploy registry # Deploy the registry tree to Cloudflare Pages
 clara-adapter-claude install --pair <code> # Standalone Claude Code adapter install
 clara-adapter-pi install --pair <code> # Standalone Pi adapter install
 clara-adapter-opencode install --pair <code> [--mcp] # Standalone OpenCode adapter install
@@ -135,16 +138,19 @@ pnpm test           # All package tests
 pnpm knip           # Unused files, exports, and dependencies
 pnpm check          # typecheck + lint + format:check + knip + test
 pnpm commitlint     # Lint the last commit message (also enforced on commit)
-pnpm deploy:web     # Pages deploy
-pnpm deploy:relay   # Worker deploy
+pnpm task deploy web   # Pages deploy
+pnpm task deploy relay # Worker deploy
 pnpm desktop:dev    # Desktop window with the Vite desktop mode
 pnpm desktop:build  # Native installer for the host OS (needs Rust + WebView dev packages)
 pnpm desktop:build:app # App bundle without installers
-pnpm desktop:build:docker # Linux bundles in Docker, extracted to dist/desktop
-pnpm desktop:icons  # Regenerate the desktop icons from the web mark
-pnpm icons          # Regenerate the PWA, desktop, and docs icons from SVG
+pnpm task desktop docker # Linux bundles in Docker, extracted to dist/desktop
+pnpm task desktop package # Release installers for this platform
+pnpm task desktop reinstall # Build and install the desktop app (Linux)
+pnpm task desktop install|uninstall # Install or remove the desktop app
+pnpm task desktop icons # Regenerate the desktop icons from the web mark
+pnpm task icons # Regenerate the PWA, desktop, and docs icons from SVG
 pnpm hub:binary     # Build the embedded-panel Bun hub executable
-pnpm hub:headless   # Headless hub archive with install helpers, under dist/headless
+pnpm task hub headless # Headless hub archive with install helpers, under dist/headless
 ```
 
 ## Worktrees
