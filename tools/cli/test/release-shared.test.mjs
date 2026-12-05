@@ -1,14 +1,25 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import {
   SHARED_ADAPTER_PATHS,
   adapterBaseline,
   assessSharedChanges,
+  sharedAssessmentLines,
   sharedChangesSince,
+  sharedDecision,
 } from '../src/lib/release-shared.mjs'
-import { root } from '../src/lib/router.mjs'
+
+const ALL_KINDS = ['opencode', 'claude', 'pi']
+const CHANGED = {
+  changed: true,
+  files: ['packages/adapters/runtime/src/index.ts'],
+  baselines: { claude: 'adapters-v0.1.0' },
+}
+const UNCHANGED = { changed: false, files: [], baselines: {} }
 
 test('lists the transitive shared adapter packages', () => {
   for (const path of [
@@ -28,57 +39,106 @@ test('lists the transitive shared adapter packages', () => {
 })
 
 test('falls back to the legacy adapters tag when a kind has no tag', () => {
-  assert.equal(adapterBaseline(root, 'claude'), 'adapters-v0.1.0')
+  withRepo((dir) => {
+    assert.equal(adapterBaseline(dir, 'claude'), 'adapters-v0.1.0')
+  })
 })
 
-test('reports shared changes since the adapter baseline', () => {
-  const baseline = adapterBaseline(root, 'claude')
-  assert.ok(baseline)
-  const files = sharedChangesSince(root, baseline)
-  assert.ok(
-    files.some((file) => file.startsWith('packages/adapters/runtime/')),
-    files.join('\n')
+test('prefers the newest per-kind adapter tag', () => {
+  withRepo((dir) => {
+    git(dir, 'tag', 'adapter-claude-v0.1.5', 'adapters-v0.1.0')
+    assert.equal(adapterBaseline(dir, 'claude'), 'adapter-claude-v0.1.5')
+  })
+})
+
+test('reports shared source changes and ignores tests and docs', () => {
+  withRepo((dir) => {
+    const files = sharedChangesSince(dir, 'adapters-v0.1.0')
+    assert.ok(files.includes('packages/adapters/runtime/src/index.ts'))
+    assert.ok(!files.includes('packages/adapters/runtime/test/transport.test.ts'))
+    assert.ok(!files.some((file) => /(^|\/)(test|tests|__tests__|fixtures)\//.test(file)))
+    assert.ok(!files.some((file) => /\.(?:test|spec)\.[^/]+$/.test(file)))
+    assert.ok(!files.some((file) => /\.md$/i.test(file)))
+  })
+})
+
+test('assesses the union of shared changes for selected kinds', () => {
+  withRepo((dir) => {
+    const assessment = assessSharedChanges(dir, ['claude'])
+    assert.equal(assessment.changed, true)
+    assert.deepEqual(assessment.baselines, { claude: 'adapters-v0.1.0' })
+    assert.ok(assessment.files.includes('packages/adapters/runtime/src/index.ts'))
+    assert.deepEqual(assessSharedChanges(dir, []), { changed: false, files: [], baselines: {} })
+  })
+})
+
+test('skips the decision when every kind is selected or nothing changed', () => {
+  assert.deepEqual(sharedDecision(CHANGED, ALL_KINDS, {}, ALL_KINDS), { action: 'continue' })
+  assert.deepEqual(sharedDecision(UNCHANGED, ['claude'], {}, ALL_KINDS), { action: 'continue' })
+})
+
+test('expands the selection with --yes or --shared=all', () => {
+  assert.deepEqual(sharedDecision(CHANGED, ['claude'], { yes: true }, ALL_KINDS), {
+    action: 'expand',
+  })
+  assert.deepEqual(sharedDecision(CHANGED, ['claude'], { shared: 'all' }, ALL_KINDS), {
+    action: 'expand',
+  })
+})
+
+test('keeps a subset with --shared=selected', () => {
+  const decision = sharedDecision(CHANGED, ['claude'], { shared: 'selected' }, ALL_KINDS)
+  assert.equal(decision.action, 'selected')
+  assert.match(decision.warning, /claude/)
+})
+
+test('asks when shared code changed without a choice', () => {
+  assert.equal(sharedDecision(CHANGED, ['claude'], {}, ALL_KINDS).action, 'ask')
+})
+
+test('caps the printed shared file list while keeping the full assessment', () => {
+  const files = Array.from(
+    { length: 12 },
+    (_, index) => `packages/adapters/runtime/src/file-${index}.ts`
   )
-
-  const assessment = assessSharedChanges(root, ['claude'])
-  assert.equal(assessment.changed, true)
-  assert.ok(assessment.files.includes('packages/adapters/runtime/src/index.ts'))
-  assert.deepEqual(assessment.baselines, { claude: 'adapters-v0.1.0' })
+  const lines = sharedAssessmentLines({ changed: true, files, baselines: {} })
+  assert.equal(lines.filter((line) => line.startsWith('  packages/')).length, 10)
+  assert.ok(lines.includes('  ... and 2 more'))
+  assert.equal(files.length, 12)
 })
 
-test('ignores test-only changes under the shared paths', () => {
-  const files = sharedChangesSince(root, adapterBaseline(root, 'claude'))
-  assert.ok(files.length > 0)
-  assert.ok(!files.includes('packages/adapters/runtime/test/transport.test.ts'))
-  assert.ok(!files.some((file) => /(^|\/)(test|tests|__tests__|fixtures)\//.test(file)))
-  assert.ok(!files.some((file) => /\.(?:test|spec)\.[^/]+$/.test(file)))
-  assert.ok(!files.some((file) => /\.md$/i.test(file)))
-})
+function withRepo(run) {
+  const dir = createRepo()
+  try {
+    return run(dir)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
 
-test('keeps shared source changes', () => {
-  const files = sharedChangesSince(root, adapterBaseline(root, 'claude'))
-  assert.ok(files.includes('packages/adapters/runtime/src/index.ts'))
-})
+function createRepo() {
+  const dir = mkdtempSync(join(tmpdir(), 'clara-shared-'))
+  git(dir, 'init')
+  git(dir, 'config', 'user.email', 'test@example.com')
+  git(dir, 'config', 'user.name', 'Test')
+  mkdirSync(join(dir, 'packages/adapters/runtime/src'), { recursive: true })
+  mkdirSync(join(dir, 'packages/adapters/runtime/test'), { recursive: true })
+  writeFileSync(join(dir, 'packages/adapters/runtime/src/index.ts'), 'export const value = 1\n')
+  writeFileSync(join(dir, 'packages/adapters/runtime/test/transport.test.ts'), 'old\n')
+  writeFileSync(join(dir, 'packages/adapters/runtime/README.md'), 'old\n')
+  git(dir, 'add', '.')
+  git(dir, 'commit', '-m', 'initial')
+  git(dir, 'tag', 'adapters-v0.1.0')
+  writeFileSync(join(dir, 'packages/adapters/runtime/src/index.ts'), 'export const value = 2\n')
+  writeFileSync(join(dir, 'packages/adapters/runtime/test/transport.test.ts'), 'new\n')
+  writeFileSync(join(dir, 'packages/adapters/runtime/README.md'), 'new\n')
+  git(dir, 'add', '.')
+  git(dir, 'commit', '-m', 'shared change')
+  return dir
+}
 
-test('caps the printed changed files while keeping the full assessment', () => {
-  const assessment = assessSharedChanges(root, ['claude'])
-  assert.ok(assessment.files.length > 10)
-
-  const entry = join(root, 'tools', 'cli', 'src', 'task.mjs')
-  const result = spawnSync(
-    process.execPath,
-    [entry, 'release', 'adapters', 'patch', '--kinds', 'claude', '--dry-run'],
-    { encoding: 'utf8' }
-  )
-  assert.notEqual(result.status, 0)
-
-  const printed = [...result.stdout.matchAll(/^ {2}(packages\/\S+)$/gm)].map((match) => match[1])
-  assert.equal(printed.length, 10)
-  assert.match(result.stdout, new RegExp(`\\.\\.\\. and ${assessment.files.length - 10} more`))
-  assert.ok(assessment.files.some((file) => !printed.includes(file)))
-})
-
-test('skips selected kinds without any adapter baseline', () => {
-  const assessment = assessSharedChanges(root, [])
-  assert.deepEqual(assessment, { changed: false, files: [], baselines: {} })
-})
+function git(cwd, ...args) {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  return result.stdout.trim()
+}

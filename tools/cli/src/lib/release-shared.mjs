@@ -73,6 +73,38 @@ export function assessSharedChanges(root, selectedKinds) {
   }
 }
 
+/**
+ * Decide what a shared-code warning means for a release selection.
+ *
+ * `continue` keeps the current kinds without a warning, `expand` releases every
+ * adapter, `selected` keeps the subset with a warning, and `ask` needs the
+ * caller to prompt or fail.
+ */
+export function sharedDecision(assessment, selectedKinds, options = {}, allKinds = []) {
+  if (allKinds.length > 0 && selectedKinds.length === allKinds.length) {
+    return { action: 'continue' }
+  }
+  if (!assessment.changed) return { action: 'continue' }
+  if (options.yes || options.shared === 'all') return { action: 'expand' }
+  if (options.shared === 'selected') {
+    return {
+      action: 'selected',
+      warning: `Shared adapter code changed; released only ${selectedKinds.join(', ')} (--shared=selected).`,
+    }
+  }
+  return { action: 'ask' }
+}
+
+/** The changed-file lines for a shared-code warning, capped to `limit`. */
+export function sharedAssessmentLines(assessment, limit = 10) {
+  const lines = ['Changed shared files:']
+  for (const file of assessment.files.slice(0, limit)) lines.push(`  ${file}`)
+  if (assessment.files.length > limit) {
+    lines.push(`  ... and ${assessment.files.length - limit} more`)
+  }
+  return lines
+}
+
 function newestVersionTag(root, prefix) {
   const tags = gitOutput(['tag', '--list', `${prefix}*`], root)
     .split(/\r?\n/)

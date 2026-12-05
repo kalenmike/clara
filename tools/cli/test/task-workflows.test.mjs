@@ -371,14 +371,6 @@ test('release all rejects an exact version', () => {
   assert.match(result.stderr, /--version is not supported/)
 })
 
-test('release adapters requires a shared decision for a subset when shared code changed', () => {
-  const result = run(['release', 'adapters', 'patch', '--kinds', 'claude', '--dry-run'])
-  assert.notEqual(result.status, 0)
-  assert.match(result.stderr, /--yes/)
-  assert.match(result.stderr, /--shared=selected/)
-  assert.match(result.stdout, /packages\/adapters\/runtime/)
-})
-
 test('release adapters keeps a subset with --shared=selected', () => {
   const next = nextVersion('claude', 'patch')
   const result = run([
@@ -396,15 +388,6 @@ test('release adapters keeps a subset with --shared=selected', () => {
   assert.match(result.stdout, new RegExp(`adapter-claude-v${escapeRegex(next)}`))
   assert.match(result.stdout, /--shared=selected/)
   assert.doesNotMatch(result.stdout, /adapter-opencode-v/)
-})
-
-test('release adapters --yes expands a subset to all three', () => {
-  const result = run(['release', 'adapters', 'patch', '--kinds', 'claude', '--yes', '--dry-run'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Kinds:\s+opencode, claude, pi/)
-  assert.match(result.stdout, /adapter-opencode-v/)
-  assert.match(result.stdout, /adapter-claude-v/)
-  assert.match(result.stdout, /adapter-pi-v/)
 })
 
 test('release adapters exact version dry-run shows a single-kind plan', () => {

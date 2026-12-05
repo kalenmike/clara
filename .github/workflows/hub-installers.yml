@@ -1,10 +1,12 @@
 name: hub-headless
 
 on:
+  # The headless hub is not shipped yet. Keep the workflow for manual runs and
+  # restore the tag trigger when it gets a release or registry path.
   workflow_dispatch:
-  push:
-    tags:
-      - 'v*'
+  # push:
+  #   tags:
+  #     - 'v*'
 
 jobs:
   build:
