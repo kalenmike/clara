@@ -131,9 +131,11 @@ payload's own endpoint.
 
 ### Local
 
-Open `wsUrl` (`ws://<host>:<port>/ws`) with no subprotocols and no grant. The
-hub accepts the bare upgrade on `/ws`. A local socket is still metered by the
-hub, so pace it as described below.
+Open `wsUrl` (`ws://<host>:<port>/ws`). The local listener does not require
+subprotocols, so a bare upgrade works. The reference client still offers
+`clara.v1` and `clara.role.client` for symmetry and never sends a
+`clara.auth.*` value locally, because a local pairing has no grant. The local
+socket is still metered by the hub, so pace it as described below.
 
 ### The relay route envelope is not client-sent
 
@@ -246,7 +248,7 @@ The full derivation is documented under
 [E2EE forward secrecy](e2ee.md#forward-secrecy). The exact client contract:
 
 ```text
-static       = the raw 32-byte device key, or the enrollment token for enrollment
+static       = the raw 32-byte device key, or the base64url-decoded enrollment token
 ecdh         = ECDH(own ephemeral private, peer ephemeral public)          // 32 bytes
 transcript   = UTF-8("clara/v4|" + sid + "|" + nonceC + "|" + nonceS +
                      "|" + ephC + "|" + ephS)
@@ -283,10 +285,11 @@ ct  = AES-256-GCM(key = c2s or s2c, iv, additionalData = aad, plaintext)
 - The AAD string always starts with `clara/v1`, even though the handshake and
   frame version are `v4`. Do not derive it from `PROTOCOL_VERSION`.
 - `iv` and `ct` are base64url on the wire.
-- The plaintext of one frame is capped at **32 KiB** before encryption. Split
-  larger request bodies and response streams into multiple `http.request` /
-  `http.chunk` frames. This keeps a sealed frame under the relay's 128 KiB
-  message cap after base64 and JSON overhead.
+- The plaintext of one frame is capped at **32 KiB** before encryption. A
+  request has no chunk continuation, so keep a single `http.request` body within
+  the cap. The hub splits response bodies into `http.chunk` frames. This keeps a
+  sealed frame under the relay's 128 KiB message cap after base64 and JSON
+  overhead.
 
 ### Verification order
 
@@ -409,7 +412,8 @@ Limits:
 
 - The reference client keeps at most **20** requests in flight and queues the
   rest. The hub allows 64 live requests per session and 10 MiB per request body.
-- Split request bodies and response chunks at the 32 KiB plaintext cap. The hub
+- Keep a single `http.request` body under the 32 KiB plaintext cap; the hub
+  splits response bytes into `http.chunk` frames of at most 32 KiB. The hub
   reassembles chunks into one response stream.
 - A request that never receives a head should time out (the reference client
   uses 30 seconds) and send `http.abort`.
