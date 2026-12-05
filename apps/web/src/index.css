@@ -228,10 +228,11 @@ body {
 }
 
 /*
- * In-app notifications. Importance comes from the icon, wording, and a
- * palette-derived accent; the surface stays a theme surface. Error carries the
- * strongest tint, warning next, and success/info stay lightest. The whole
- * toast is the dismiss target on every device, so it shows a pointer.
+ * In-app notifications. The surface and text come from the active palette, and
+ * the type is carried by the icon and a thin left edge rather than a hard-coded
+ * status hue. Non-error toasts use the palette accent; error uses the palette's
+ * destructive role. The whole toast is the dismiss target on every device, so
+ * it shows a pointer.
  */
 
 /*
@@ -244,57 +245,23 @@ body {
   top: calc(3rem + var(--safe-top) + 1rem);
 }
 
-.cn-toast[data-styled='true'] {
+[data-sonner-toast].cn-toast[data-styled='true'] {
+  --clara-toast-accent: var(--primary);
   cursor: pointer;
+  box-shadow:
+    inset 2px 0 0 var(--clara-toast-accent),
+    0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-.cn-toast[data-styled='true'][data-type='success'] {
-  --clara-toast-accent: var(--status-success);
+[data-sonner-toast].cn-toast[data-styled='true'][data-type='error'] {
+  --clara-toast-accent: var(--destructive);
 }
 
-.cn-toast[data-styled='true'][data-type='info'] {
-  --clara-toast-accent: var(--status-info);
-}
-
-.cn-toast[data-styled='true'][data-type='warning'] {
-  --clara-toast-accent: var(--status-warning);
-}
-
-.cn-toast[data-styled='true'][data-type='error'] {
-  --clara-toast-accent: var(--status-danger);
-}
-
-.cn-toast[data-styled='true']:is(
-    [data-type='success'],
-    [data-type='info'],
-    [data-type='warning'],
-    [data-type='error']
-  ) {
-  background: color-mix(in oklab, var(--popover) 92%, var(--clara-toast-accent));
-  border-color: color-mix(in oklab, var(--border) 62%, var(--clara-toast-accent));
-}
-
-.cn-toast[data-styled='true'][data-type='warning'] {
-  background: color-mix(in oklab, var(--popover) 90%, var(--clara-toast-accent));
-  border-color: color-mix(in oklab, var(--border) 55%, var(--clara-toast-accent));
-}
-
-.cn-toast[data-styled='true'][data-type='error'] {
-  background: color-mix(in oklab, var(--popover) 88%, var(--clara-toast-accent));
-  border-color: color-mix(in oklab, var(--border) 45%, var(--clara-toast-accent));
-}
-
-.cn-toast[data-styled='true']:is(
-    [data-type='success'],
-    [data-type='info'],
-    [data-type='warning'],
-    [data-type='error']
-  )
-  [data-icon] {
+[data-sonner-toast].cn-toast[data-styled='true'] [data-icon] {
   color: var(--clara-toast-accent);
 }
 
-.cn-toast[data-styled='true'] [data-description] {
+[data-sonner-toast].cn-toast[data-styled='true'] [data-description] {
   color: var(--muted-foreground);
 }
 
