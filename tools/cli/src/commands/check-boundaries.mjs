@@ -69,6 +69,14 @@ const packageRules = [
     allowed: [/^@clara\/sdk(\/|$)/, /^\.{1,2}\//],
     forbidRelativeApps: true,
   },
+  {
+    // The terminal example sits on the SDK plus Node built-ins. It must not
+    // reach into a lower-level Clara package or app source directly.
+    packageRoot: 'examples/minimal-tui',
+    include: /src\/.*\.(?:[cm]?[jt]s|[jt]sx)$/,
+    allowed: [/^@clara\/sdk(\/|$)/, /^node:/, /^\.{1,2}\//],
+    forbidRelativeApps: true,
+  },
 ]
 
 const roots = ['apps', 'packages', 'tools', 'examples']
