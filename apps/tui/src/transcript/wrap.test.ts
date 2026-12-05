@@ -86,9 +86,31 @@ describe('wrapTranscriptLines', () => {
     ]
 
     expect(wrapTranscriptLines(lines, 5)).toEqual([
-      { text: 'hello', tone: 'user', block: true },
-      { text: 'world', tone: 'user', block: true },
+      { text: 'hel', tone: 'user', block: true },
+      { text: 'lo', tone: 'user', block: true },
+      { text: 'wor', tone: 'user', block: true },
+      { text: 'ld', tone: 'user', block: true },
       { text: 'ok', tone: 'assistant', bold: true },
+    ])
+  })
+
+  it('reserves the block inset on both sides when wrapping', () => {
+    const lines: TranscriptLine[] = [
+      { text: 'abcdefghij', tone: 'user', block: true },
+      { text: 'abcdefghij', tone: 'assistant' },
+    ]
+
+    expect(wrapTranscriptLines(lines, 10)).toEqual([
+      { text: 'abcdefgh', tone: 'user', block: true },
+      { text: 'ij', tone: 'user', block: true },
+      { text: 'abcdefghij', tone: 'assistant' },
+    ])
+  })
+
+  it('drops the block inset when the terminal is too narrow', () => {
+    expect(wrapTranscriptLines([{ text: 'abcd', tone: 'user', block: true }], 2)).toEqual([
+      { text: 'ab', tone: 'user', block: true },
+      { text: 'cd', tone: 'user', block: true },
     ])
   })
 

@@ -69,6 +69,20 @@ describe('Transcript', () => {
     unmount()
   })
 
+  it('insets filled user blocks by one column', () => {
+    const { lastFrame, unmount } = render(
+      <Transcript
+        lines={[{ text: 'hi', tone: 'user', block: true }]}
+        width={6}
+        maxLines={4}
+        scrollOffset={0}
+      />
+    )
+    const frame = lastFrame() ?? ''
+    expect(frame).toContain(' hi')
+    unmount()
+  })
+
   it('wraps long assistant lines to the terminal width', () => {
     const { lastFrame, unmount } = render(
       <Transcript
