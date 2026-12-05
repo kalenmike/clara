@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Rebuild Clara and restore the services that were running before the rebuild.
 //
-//   clara rebuild status [--json]
-//   clara rebuild build [--json]
-//   clara rebuild adapters [--json]
-//   clara rebuild restart [--json] [--dry-run]
-//   clara rebuild health [--json]
+//   pnpm task checkout rebuild status [--json]
+//   pnpm task checkout rebuild build [--json]
+//   pnpm task checkout rebuild adapters [--json]
+//   pnpm task checkout rebuild restart [--json] [--dry-run]
+//   pnpm task checkout rebuild health [--json]
 //
 // The orchestration package `std:maintenance/rebuild` drives these commands one
 // step at a time; they are also usable by hand.
@@ -26,10 +26,18 @@ import {
   runStatus,
   summarizeHealth,
 } from '../lib/rebuild/run.mjs'
-import { clara } from '../clara.mjs'
+import { rebuildCommand } from '../lib/rebuild/command.mjs'
 import { renderHelp } from '../lib/router.mjs'
 
-const USAGE = renderHelp(clara, ['rebuild'])
+const USAGE = renderHelp(
+  {
+    name: 'task',
+    bin: 'pnpm task',
+    version: false,
+    commands: [{ name: 'checkout', commands: [rebuildCommand] }],
+  },
+  ['checkout', 'rebuild']
+)
 
 function main(argv) {
   const { command, options, help } = parseArgs(argv)
@@ -103,7 +111,9 @@ async function run(command, options) {
     }
     return report.ok ? 0 : 1
   } catch (error) {
-    console.error(`clara rebuild: ${error instanceof Error ? error.message : String(error)}`)
+    console.error(
+      `pnpm task checkout rebuild: ${error instanceof Error ? error.message : String(error)}`
+    )
     return 1
   }
 }
