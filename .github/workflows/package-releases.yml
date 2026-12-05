@@ -1,8 +1,8 @@
 name: package-releases
 
 # Build the packaged `clara` command for every supported platform and publish
-# one release with the command archives. The signed registry is rebuilt by
-# `.github/workflows/registry-releases.yml` after the release is published.
+# one release with the command archives. The signed registry is not rebuilt
+# here; build and deploy it locally, or dispatch registry-releases.yml.
 
 on:
   push:
@@ -121,7 +121,7 @@ jobs:
         env:
           CLARA_RELEASE_PUBLIC_KEY: ${{ needs.prepare.outputs.public_key }}
           CLARA_VERSION: ${{ needs.prepare.outputs.version }}
-        run: pnpm --filter @clara/cli run build:binary -- --target=${{ matrix.bun-target }} --outfile=dist/package/${{ matrix.platform }}/clara${{ runner.os == 'Windows' && '.exe' || '' }}
+        run: pnpm --filter @clara/cli run build:binary -- --target=${{ matrix.bun-target }} --outfile="${{ github.workspace }}/dist/package/${{ matrix.platform }}/clara${{ runner.os == 'Windows' && '.exe' || '' }}"
 
       - name: Smoke the binary
         if: matrix.native
@@ -172,13 +172,3 @@ jobs:
           gh release upload "${{ needs.prepare.outputs.tag }}" \
             dist/release/archives/* \
             --clobber
-
-  registry:
-    needs: [prepare, publish]
-    if: ${{ !inputs.dry_run }}
-    uses: ./.github/workflows/registry-releases.yml
-    with:
-      cli_tag: ${{ needs.prepare.outputs.tag }}
-      desktop_tag: latest
-      adapter_tag: latest
-    secrets: inherit
