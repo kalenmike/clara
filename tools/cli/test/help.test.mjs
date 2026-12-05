@@ -26,8 +26,9 @@ test('top-level help lists task groups', () => {
   assert.match(result.stdout, /CLI:\n {2}cli\s+/)
   assert.match(result.stdout, /Hub:\n {2}hub\s+/)
   assert.match(result.stdout, /Artifacts:\n {2}icons\s+/)
+  assert.match(result.stdout, /Reference:\n {2}scripts\s+Show grouped direct pnpm scripts\./)
   assert.match(result.stdout, /pnpm task deploy web/)
-  assert.match(result.stdout, /pnpm task release cli --version 0\.2\.0/)
+  assert.match(result.stdout, /pnpm task cli reinstall/)
   assert.match(result.stdout, /pnpm task hub headless/)
 })
 

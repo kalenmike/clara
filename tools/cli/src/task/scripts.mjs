@@ -1,8 +1,10 @@
 // Root pnpm scripts that stay outside `pnpm task`.
 //
-// The dashboard renders these grouped tables, and the test suite compares the
-// inventory against the root package.json so a script cannot drift between the
-// two surfaces. Multi-step workflows moved under `pnpm task` are absent here.
+// `pnpm task scripts` renders these grouped tables, and the test suite compares
+// the inventory against the root package.json so a script cannot drift between
+// the two surfaces. Multi-step workflows moved under `pnpm task` are absent here.
+// The `task` entry point itself is the dashboard, not a direct script, so it is
+// not part of the inventory.
 
 export const STANDARD_SCRIPTS = {
   dev: 'Web on :5173 and the hub service on :8788',
@@ -44,12 +46,11 @@ export const STANDARD_SCRIPTS = {
   'docs:typecheck': 'Typecheck the documentation site',
   commitlint: 'Lint the last commit message',
   prepare: 'Install git hooks with husky',
-  task: 'This dashboard',
 }
 
 export const STANDARD_SCRIPT_GROUPS = [
   {
-    label: 'Dev servers',
+    label: 'Develop',
     names: [
       'dev',
       'dev:web',
@@ -58,9 +59,8 @@ export const STANDARD_SCRIPT_GROUPS = [
       'dev:server',
       'dev:relay',
       'dev:registry',
-      'docs',
-      'docs:build',
-      'docs:preview',
+      'desktop:dev',
+      'cli',
     ],
   },
   {
@@ -71,19 +71,19 @@ export const STANDARD_SCRIPT_GROUPS = [
       'build:changed',
       'build:adapters',
       'build:registry',
-      'packages:pack',
-      'packages:registry',
-      'packages:publish:local',
+      'docs:build',
       'cli:build',
       'hub:binary',
-      'desktop:dev',
       'desktop:build',
       'desktop:build:app',
-      'cli',
     ],
   },
   {
-    label: 'Quality',
+    label: 'Packages',
+    names: ['packages:pack', 'packages:registry', 'packages:publish:local'],
+  },
+  {
+    label: 'Verify',
     names: [
       'typecheck',
       'lint',
@@ -97,14 +97,16 @@ export const STANDARD_SCRIPT_GROUPS = [
       'check:registry',
       'docs:check',
       'docs:typecheck',
-      'commitlint',
-      'prepare',
       'cli:test',
     ],
   },
   {
-    label: 'Task',
-    names: ['task'],
+    label: 'Sites',
+    names: ['docs', 'docs:preview'],
+  },
+  {
+    label: 'Git hooks',
+    names: ['commitlint', 'prepare'],
   },
 ]
 
@@ -138,9 +140,18 @@ export const RENAMED_SCRIPTS = {
   'registry:dev': 'dev:registry',
 }
 
-/** Sections rendered in the `pnpm task` dashboard. */
-export function standardScriptSections() {
-  return STANDARD_SCRIPT_GROUPS.map((group) => ({
+/**
+ * Sections rendered by `pnpm task scripts`. An optional group name or prefix
+ * filters the list; an unknown filter returns no sections so the caller can
+ * explain the available groups.
+ */
+export function standardScriptSections(filter) {
+  const needle = filter?.toLowerCase()
+  const groups = needle
+    ? STANDARD_SCRIPT_GROUPS.filter((group) => group.label.toLowerCase().startsWith(needle))
+    : STANDARD_SCRIPT_GROUPS
+
+  return groups.map((group) => ({
     label: group.label,
     items: group.names.map((name) => ({ name, description: STANDARD_SCRIPTS[name] })),
   }))
