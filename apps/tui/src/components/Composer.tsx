@@ -27,6 +27,15 @@ type DisplayLine = {
 }
 
 /**
+ * The rule above the input: the logo's far-edge blue while the agent works,
+ * brand violet while the palette is open, and faint at rest.
+ */
+export function composerRuleColor(busy: boolean, paletteOpen: boolean): string {
+  if (busy) return COLORS.brandTo
+  return paletteOpen ? COLORS.brand : COLORS.faint
+}
+
+/**
  * Presentational composer. The caller owns the text, cursor, and key handling;
  * this only wraps the text, places the block cursor, and windows long input.
  */
@@ -39,7 +48,7 @@ export function Composer({ value, cursor, width, busy, placeholder, paletteOpen 
     Math.min(lines.length - MAX_LINES, cursorLine - Math.floor(MAX_LINES / 2))
   )
   const visible = lines.slice(start, start + MAX_LINES)
-  const ruleColor = busy ? COLORS.warning : paletteOpen ? COLORS.brand : COLORS.faint
+  const ruleColor = composerRuleColor(busy, paletteOpen)
   const shownPlaceholder =
     value.length === 0
       ? truncate(placeholder ?? DEFAULT_PLACEHOLDER, Math.max(0, contentWidth - 1))
