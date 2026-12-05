@@ -72,8 +72,9 @@ normally.
 ## In-app toasts
 
 Clara also shows theme-matched toasts with distinct icons for success, warning,
-info, and error. Click or tap anywhere on a toast to dismiss it. Swipe away works
-too. On phones the toasts appear just below the top bar, so the menu and title
+info, and error. The surface and accent come from the active palette, so the
+colors follow your theme. Click or tap anywhere on a toast to dismiss it. Swipe
+away works too. On phones the toasts appear just below the top bar, so the menu and title
 stay reachable.
 
 ## If alerts do not arrive
