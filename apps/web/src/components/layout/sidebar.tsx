@@ -15,7 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/to
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { ConnectionHealth } from '@/components/layout/connection-health'
-import { harnessNeedsAttention } from '@/components/layout/harness-banner-state'
+import { spaceHarnessBanners } from '@/components/layout/harness-banner-state'
 import { NewThreadMenu } from '@/components/layout/new-thread-menu'
 import { ProjectFilterPopover } from '@/components/layout/project-filter-popover'
 import { AddSpaceDialog } from '@/components/spaces/add-space-dialog'
@@ -270,7 +270,10 @@ export function SidebarContent({
   const lastProjectID = selectedSpace ? readLastProject(selectedSpace.id) : null
   const harnessesQuery = useHarnesses()
   const harnesses = useMemo(() => harnessesQuery.data ?? [], [harnessesQuery.data])
-  const panelNeedsAttention = useMemo(() => harnessNeedsAttention(harnesses), [harnesses])
+  const panelNeedsAttention = useMemo(() => {
+    const banners = spaceHarnessBanners(harnesses, spaceLocationList)
+    return Boolean(banners.offline || banners.outdatedCount)
+  }, [harnesses, spaceLocationList])
   const supportsHover = useMediaQuery('(hover: hover) and (pointer: fine)')
   const lastLocationID = lastProjectID ? readLastLocation(lastProjectID) : null
   const directoryRows = useMemo(

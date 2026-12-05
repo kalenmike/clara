@@ -59,8 +59,8 @@ session crypto is in [E2EE](e2ee.md). The browser-side client transport is in
 - An older or unknown protocol is shown as **Outdated** in the panel with
   `protocol <reported or unknown> · needs <required>`. The panel also keeps a
   short count banner visible on every tab. The web client shows a compact
-  **Adapter outdated** prompt only when the open Space binds a project to that
-  harness, and **Fix** opens the panel's Harness view. The panel's **Update**
+  **Adapter outdated** prompt only when the open Space has a linked project
+  location on that harness, and **Fix** opens the panel's Harness view. The panel's **Update**
   action upgrades a connected adapter when its recorded registry source
   publishes a newer release; otherwise the operator runs
   `clara adapter upgrade <kind>` on that harness machine.

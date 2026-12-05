@@ -15,7 +15,7 @@ export type HarnessBannerHarness = Pick<
 
 export type HarnessBannerLocation = Pick<
   ClaraProjectLocation,
-  'harnessID' | 'harnessLabel' | 'harnessHost' | 'online'
+  'harnessID' | 'harnessLabel' | 'harnessHost' | 'online' | 'linked'
 >
 
 export type HarnessBanners = {
@@ -35,14 +35,18 @@ export function spaceHarnessBanners(
   harnesses: readonly HarnessBannerHarness[],
   locations: readonly HarnessBannerLocation[]
 ): HarnessBanners {
-  if (locations.length === 0) return {}
+  // A stale or unresolved location is not a connection to the Space yet. Only
+  // a location linked to a harness project makes that adapter part of the
+  // Space's current surface.
+  const linkedLocations = locations.filter((location) => location.linked)
+  if (linkedLocations.length === 0) return {}
 
   const byHarnessID = new Map(harnesses.map((harness) => [harness.harnessID, harness]))
-  const boundHarnessIDs = new Set(locations.map((location) => location.harnessID))
+  const boundHarnessIDs = new Set(linkedLocations.map((location) => location.harnessID))
   const outdatedCount = harnesses.filter(
     (harness) => boundHarnessIDs.has(harness.harnessID) && harness.outdated === true
   ).length
-  const offline = locations.some((location) => {
+  const offline = linkedLocations.some((location) => {
     if (location.online) return false
     return byHarnessID.get(location.harnessID)?.notifyWhenOffline !== false
   })
@@ -51,14 +55,4 @@ export function spaceHarnessBanners(
     ...(offline ? { offline: true as const } : {}),
     ...(outdatedCount > 0 ? { outdatedCount } : {}),
   }
-}
-
-/** A paired harness needs attention when it is outdated or unexpectedly off. */
-export function harnessNeedsAttention(
-  harnesses: readonly Pick<HarnessBannerHarness, 'online' | 'outdated' | 'notifyWhenOffline'>[]
-): boolean {
-  return harnesses.some(
-    (harness) =>
-      harness.outdated === true || (!harness.online && harness.notifyWhenOffline !== false)
-  )
 }
