@@ -114,14 +114,27 @@ function writeState(
 describe('stopStack', () => {
   it('escalates the supervisor and cleans the children it left behind', async () => {
     const supervisor = await start(IGNORE_SIGNALS)
+    const engine = await start(IGNORE_SIGNALS)
     const hub = await start(IGNORE_SIGNALS)
-    writeState(supervisor.pid as number, [{ name: 'hub', pid: hub.pid as number }])
+    writeState(supervisor.pid as number, [
+      { name: 'engine', pid: engine.pid as number },
+      { name: 'hub', pid: hub.pid as number },
+    ])
+    const enginePidFile = join(paths.dataDir, 'engine.pid')
+    writeFileSync(enginePidFile, `${engine.pid}\n`)
 
     const result = await stopStack(paths, { timings: TIMINGS })
 
-    expect(result).toMatchObject({ code: 0, cleaned: ['hub'], survivors: [], escalated: true })
+    expect(result).toMatchObject({
+      code: 0,
+      cleaned: ['engine', 'hub'],
+      survivors: [],
+      escalated: true,
+    })
     expect(processAlive(supervisor.pid)).toBe(false)
+    expect(processAlive(engine.pid)).toBe(false)
     expect(processAlive(hub.pid)).toBe(false)
+    expect(existsSync(enginePidFile)).toBe(false)
     expect(readServicesState(paths.stateFile)).toBeUndefined()
     expect(existsSync(paths.supervisorPidFile)).toBe(false)
     expect(existsSync(paths.stopRequestFile)).toBe(false)
@@ -179,11 +192,15 @@ describe('clearStaleStack', () => {
 
   it('clears stale files when nothing is left running', async () => {
     const supervisorPid = await deadProcess()
+    const enginePid = await deadProcess()
     writeState(supervisorPid, [])
+    const enginePidFile = join(paths.dataDir, 'engine.pid')
+    writeFileSync(enginePidFile, `${enginePid}\n`)
 
     const result = await clearStaleStack(paths, { timings: TIMINGS })
 
     expect(result).toEqual({ ok: true, survivors: [] })
     expect(existsSync(paths.stateFile)).toBe(false)
+    expect(existsSync(enginePidFile)).toBe(false)
   })
 })

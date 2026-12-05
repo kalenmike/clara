@@ -21,6 +21,7 @@ import {
   type ServicesState,
 } from '../state/services.ts'
 import { clearStopRequest, readStopRequest } from '../state/stop-request.ts'
+import { clearDeadEnginePid } from '../service/engine-pid.ts'
 import { probe, waitFor } from '../service/probe.ts'
 import { SPECS, START_ORDER, STOP_ORDER } from '../service/specs.ts'
 import { HubRunnerController } from '../runner/hub-consumer.ts'
@@ -96,6 +97,11 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
       { mode: 0o600 }
     )
   }
+
+  // Windows terminates a child with `child.kill`, so the engine cannot run its
+  // pid-file cleanup. Clear only a file that names a dead process; a live
+  // engine from another data directory keeps its own file.
+  const clearDeadEnginePidFile = (): void => clearDeadEnginePid(options.paths.dataDir)
 
   const record = (name: ServiceName): ServiceRecord => {
     const child = children.get(name)
@@ -270,6 +276,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
       clearControlRequest(options.paths.controlRequestFile)
       rmSync(options.paths.supervisorPidFile, { force: true })
       rmSync(options.paths.stateFile, { force: true })
+      clearDeadEnginePidFile()
       process.exit(1)
     }, SHUTDOWN_DEADLINE_MS)
 
@@ -301,6 +308,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
       }
     }
 
+    clearDeadEnginePidFile()
     clearTimeout(watchdog)
     clearStopRequest(options.paths.stopRequestFile)
     clearControlRequest(options.paths.controlRequestFile)
@@ -349,7 +357,10 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     if (result.survivors.length > 0) {
       return { name, state: 'failed', already: false, error: `${name} did not stop` }
     }
-    if (name === 'engine') await reconcileHubRunner()
+    if (name === 'engine') {
+      clearDeadEnginePidFile()
+      await reconcileHubRunner()
+    }
     log(`stopped ${name}`)
     return { name, state: 'stopped', already: false }
   }
