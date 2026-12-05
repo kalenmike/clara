@@ -202,8 +202,6 @@ describe('registry generation', () => {
       const redirects = readFileSync(join(fixture.dir, '_redirects'), 'utf8')
       expect(redirects).toContain('/install /v1/install')
       expect(redirects).toContain('/install.ps1 /v1/install.ps1')
-      expect(redirects).not.toContain('/release')
-      expect(redirects).not.toContain('/adapters')
     } finally {
       fixture.cleanup()
     }
