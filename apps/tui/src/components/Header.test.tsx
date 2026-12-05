@@ -7,8 +7,16 @@ afterEach(cleanup)
 
 const live: ConnectionView = { status: 'connected', stream: 'live', relay: false }
 
+function frameLines(frame: string): string[] {
+  return frame.split('\n')
+}
+
+function brandLine(frame: string): string {
+  return frameLines(frame).find((line) => line.includes('Clara')) ?? ''
+}
+
 describe('Header', () => {
-  it('renders the mark, name, version, transport, live signal, and notice', () => {
+  it('renders the mark, name, transport, version, and notice', () => {
     const { lastFrame } = render(
       <Header
         version="1.2.3"
@@ -17,38 +25,38 @@ describe('Header', () => {
         notice={{ tone: 'error', text: 'Connection failed' }}
       />
     )
-    const lines = (lastFrame() ?? '').split('\n')
-    const top = lines.findIndex((line) => line.includes('Clara'))
-    const notice = lines.findIndex((line) => line.includes('Connection failed'))
+    const frame = lastFrame() ?? ''
+    const brand = brandLine(frame)
+    const lines = frameLines(frame)
 
-    expect(lines.join('\n')).toContain('1.2.3')
-    expect(lines.join('\n')).toContain('local')
-    expect(lines.join('\n')).toContain('live')
-    expect(lines.join('\n')).toMatch(/[▀▄█]/)
-    expect(notice).toBeGreaterThan(top)
+    expect(frame).toMatch(/[▀▄█]/)
+    expect(brand).toContain('Clara · local')
+    expect(brand).toContain('Connection failed')
+    expect(frame).toContain('v1.2.3')
+    expect(lines.indexOf(brand)).toBeLessThan(lines.findIndex((line) => line.includes('v1.2.3')))
   })
 
-  it('keeps the live signal beside the transport on the first row', () => {
+  it('treats a live stream as no indicator and keeps the transport beside the name', () => {
     const { lastFrame } = render(
       <Header version="1.2.3" width={80} connection={{ ...live, relay: true }} />
     )
-    const top = (lastFrame() ?? '').split('\n').find((line) => line.includes('Clara')) ?? ''
+    const brand = brandLine(lastFrame() ?? '')
 
-    expect(top).toContain('● live · relay')
+    expect(brand).toContain('Clara · relay')
+    expect(brand).not.toContain('●')
+    expect(brand).not.toContain('live')
   })
 
-  it('keeps a non-live stream state beside the transport', () => {
-    const { lastFrame } = render(
-      <Header
-        version="1.2.3"
-        width={80}
-        connection={{ ...live, stream: 'reconnecting', relay: true }}
-      />
-    )
-    const top = (lastFrame() ?? '').split('\n').find((line) => line.includes('Clara')) ?? ''
+  it.each(['connecting', 'reconnecting', 'offline'] as const)(
+    'shows the %s indicator after the transport',
+    (stream) => {
+      const { lastFrame } = render(
+        <Header version="1.2.3" width={80} connection={{ ...live, stream }} />
+      )
 
-    expect(top).toContain('● reconnecting · relay')
-  })
+      expect(brandLine(lastFrame() ?? '')).toContain(`Clara · local · ● ${stream}`)
+    }
+  )
 
   it('drops the mark on a narrow terminal and uses two rows', () => {
     const { lastFrame } = render(
@@ -62,8 +70,7 @@ describe('Header', () => {
     const frame = lastFrame() ?? ''
 
     expect(frame).toContain('Clara')
-    expect(frame).toContain('1.2.3')
-    expect(frame).toContain('live')
+    expect(frame).toContain('v1.2.3')
     expect(frame).toContain('local')
     expect(frame).toContain('Paired')
     expect(frame).not.toMatch(/[▀▄█]/)
@@ -76,9 +83,9 @@ describe('Header', () => {
     )
     const frame = lastFrame() ?? ''
 
-    expect(frame).toContain('offline')
-    expect(frame).toContain('local')
+    expect(brandLine(frame)).toContain('Clara · local · ● offline')
     expect(frame).not.toMatch(/[▀▄█]/)
+    expect(frame.trimEnd().split('\n')).toHaveLength(2)
   })
 
   it('uses the reduced mark between 40 and 60 columns', () => {
@@ -86,11 +93,12 @@ describe('Header', () => {
     const frame = lastFrame() ?? ''
 
     expect(frame).toContain('Clara')
+    expect(frame).toContain('v1.2.3')
     expect(frame).toMatch(/[▀▄█]/)
     expect(frame.trimEnd().split('\n')).toHaveLength(2)
   })
 
-  it('truncates the version with headerVersion', () => {
+  it('prefixes the version with v and truncates it with headerVersion', () => {
     const { lastFrame } = render(
       <Header
         version="0.9.0-dev+abc1234"
@@ -100,28 +108,20 @@ describe('Header', () => {
     )
     const frame = lastFrame() ?? ''
 
-    expect(frame).toContain('0.9.0-dev')
+    expect(frame).toContain('v0.9.0-dev')
     expect(frame).not.toContain('abc1234')
-    expect(frame).toContain('reconnecting')
+    expect(frame).toContain('● reconnecting')
   })
 
-  it('shows relay when the connection is relayed', () => {
+  it('keeps the full version and hash on a wide terminal', () => {
     const { lastFrame } = render(
-      <Header version="1.2.3" width={80} connection={{ ...live, relay: true }} />
+      <Header version="0.9.0-dev+abc1234" width={80} connection={live} />
     )
 
-    expect(lastFrame() ?? '').toContain('relay')
+    expect(lastFrame() ?? '').toContain('v0.9.0-dev+abc1234')
   })
 
-  it('shows the scroll hint when there is no notice', () => {
-    const { lastFrame } = render(
-      <Header version="1.2.3" width={80} connection={live} scrollHint="↑ 12 lines · Esc" />
-    )
-
-    expect(lastFrame() ?? '').toContain('↑ 12 lines · Esc')
-  })
-
-  it('prefers the notice over the scroll hint', () => {
+  it('keeps the notice on the first row and the scroll hint on the second', () => {
     const { lastFrame } = render(
       <Header
         version="1.2.3"
@@ -132,8 +132,20 @@ describe('Header', () => {
       />
     )
     const frame = lastFrame() ?? ''
+    const lines = frameLines(frame)
+    const noticeLine = lines.find((line) => line.includes('Paired')) ?? ''
+    const hintLine = lines.find((line) => line.includes('↑ 12 lines')) ?? ''
 
-    expect(frame).toContain('Paired')
-    expect(frame).not.toContain('↑ 12 lines')
+    expect(noticeLine).toContain('Clara · local')
+    expect(hintLine).toContain('↑ 12 lines · Esc')
+    expect(lines.indexOf(noticeLine)).toBeLessThan(lines.indexOf(hintLine))
+  })
+
+  it('shows the scroll hint without a notice', () => {
+    const { lastFrame } = render(
+      <Header version="1.2.3" width={80} connection={live} scrollHint="↑ 12 lines · Esc" />
+    )
+
+    expect(lastFrame() ?? '').toContain('↑ 12 lines · Esc')
   })
 })
