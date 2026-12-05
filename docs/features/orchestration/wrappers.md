@@ -63,7 +63,7 @@ and `description` are display only. A wrapper needs at least one step, and a
 `after` run in the resolved workspace, including every router branch, agent
 worker, script `cwd` and `CLARA_WORKSPACE`, and artifact existence check. The run
 and its claims stay registered to the primary workspace, so the same adapter and
-runner serve the session.
+runner serve the run.
 
 The resolved path must be an existing linked git worktree under
 `CLARA_WORKTREES_DIR` (default: a `clara-worktrees` directory beside the
@@ -83,7 +83,7 @@ leaves it in place for inspection, because there is no `finally` phase yet. A
 scope that cannot resolve its workspace fails the scope and the run.
 
 `clara_spawn` is refused inside a scope because child runs would inherit the
-primary workspace; use harness subagents in the worker session instead.
+primary workspace; use harness subagents in the worker thread instead.
 
 ## Default software session
 

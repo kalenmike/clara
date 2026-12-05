@@ -3,7 +3,7 @@
 ## Summary
 
 Clara runs as a native desktop app as well as a web PWA: the same web client in
-a Tauri window, so spaces, projects, sessions, chat, approvals, and settings
+a Tauri window, so spaces, projects, threads, chat, approvals, and settings
 behave the same. It is a second build target, not a replacement — the web deploy keeps its
 service worker and ships unchanged. See [install.md](install.md).
 
@@ -20,7 +20,7 @@ paired hub's bridge; the app runs neither service.
 2. Launch Clara. The window opens on the same connect screen as the web client.
 3. Paste a browser pairing code from the hub panel (or from `clara pair`) and
    connect.
-4. Use Clara as usual: browse Spaces and Projects, start and steer sessions, answer
+4. Use Clara as usual: browse Spaces and Projects, start and steer threads, answer
    approvals, and read usage. A message link opens in the system browser.
 5. Run `clara desktop install` to update; Settings → Advanced shows the version.
 6. Open **Hub** and use **Harness → Pair Harness**. Choose an **SSH host**, or
@@ -59,8 +59,8 @@ paired hub's bridge; the app runs neither service.
 7. `clara://` is registered only for adapter links; the window is focused when
    one arrives, and a link received before the webview is ready is stored.
 8. The app is a client, not a hub host. It never starts the hub service, a panel
-   listener, or a relay. `/hub` uses the same E2EE session as chat and the typed
-   `/v1/hub-panel` bridge, holding a panel session token but neither the served
+   listener, or a relay. `/hub` uses the same E2EE connection as chat and the typed
+   `/v1/hub-panel` bridge, holding a panel login token but neither the served
    panel's HttpOnly cookie nor harness credentials. The bundled panel hides its
    title bar under the app header, hides **Go offline** and shows **Sign out** in
    its place, and disables the controls that would cut its own connection while keeping the rest; see [panel/index.md](panel/index.md).
@@ -70,7 +70,7 @@ paired hub's bridge; the app runs neither service.
    [orchestration/lab.md](orchestration/lab.md).
 10. Notifications are native. The shell registers `tauri-plugin-notification`;
     Web Audio keeps the per-state sounds, and a click focuses the window and
-    opens the session. Web Push is not part of the app.
+    opens the thread. Web Push is not part of the app.
 
 ## Edge cases
 
@@ -90,7 +90,7 @@ paired hub's bridge; the app runs neither service.
   silently degrading outside a secure context.
 - A remote hub with no owner cannot be set up from `/hub`, because it starts no
   transport until the owner exists; create the owner on the hub first.
-- A panel session can expire while chat stays connected; the panel asks for
+- A panel login can expire while chat stays connected; the panel asks for
   owner credentials again, and a hub without a panel reports `/hub` unavailable.
 - Clara Lab reports the lab service unavailable when the hub cannot reach
   `CLARA_LAB_URL` or the shared token differs. A bookmarked `/lab` opened in a

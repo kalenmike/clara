@@ -1,7 +1,7 @@
 # Clara client protocol
 
 This is the normative, language-independent description of what a Clara client
-must do to pair with a hub, open an end-to-end encrypted session, and use the
+must do to pair with a hub, open an end-to-end encrypted connection, and use the
 hub API. It is the client-side companion to [E2EE](e2ee.md) and the
 [harness protocol](harness-protocol.md). A browser, PWA, native app, or TUI
 written in any language can implement this document without reading the
@@ -42,7 +42,7 @@ clara1_<base64url(UTF-8 JSON payload)>
 | `wsUrl`       | string | yes      | `ws://` or `wss://` endpoint, including `/room/<room>` for a relay.      |
 | `room`        | string | yes      | Relay room, or the literal `local` for a hub without a relay.            |
 | `enrollId`    | string | yes      | Public enrollment id; also the id inside the one-time grant.             |
-| `enrollToken` | string | yes      | Base64url 32-byte one-time key used as the enrollment session key.       |
+| `enrollToken` | string | yes      | Base64url 32-byte one-time key used as the enrollment connection key.    |
 | `grant`       | string | relay    | One-time relay grant presented as `clara.auth.<grant>`. Omitted locally. |
 | `fingerprint` | string | yes      | Short, human-comparable fingerprint of the enrollment token.             |
 | `expiresAt`   | number | yes      | Unix milliseconds when the enrollment token expires.                     |
@@ -87,7 +87,7 @@ A client must also accept a raw `clara1_...` code pasted from a terminal.
 | Local | `local` | `ws://<hub-host>:<port>/ws`      | no      | none; the hub listener is local  |
 
 A local pairing uses the hub's own loopback/LAN listener. It skips the relay
-but uses the same v4 session crypto. A relay pairing requires the grant because
+but uses the same v4 connection crypto. A relay pairing requires the grant because
 the Worker verifies it before the WebSocket upgrade.
 
 ### One-time token and expiry
@@ -158,29 +158,29 @@ and behave the same on both transports.
 ## Frames
 
 Every frame is one JSON text message. A client must ignore frames whose `sid`
-does not match its own session before replay checking or decryption.
+does not match its own connection before replay checking or decryption.
 
 ### Client hello (v4)
 
 Sent once, immediately after the socket opens.
 
-| Field       | Type   | Required     | Notes                                                  |
-| ----------- | ------ | ------------ | ------------------------------------------------------ |
-| `t`         | string | yes          | `"hello"`.                                             |
-| `v`         | number | yes          | `4`.                                                   |
-| `sid`       | string | yes          | Fresh random 128-bit connection id, base64url.         |
-| `nonce`     | string | yes          | Fresh random client nonce.                             |
-| `role`      | string | yes          | `"client"`.                                            |
-| `eph`       | string | yes          | Base64url uncompressed P-256 public point (65 bytes).  |
-| `deviceId`  | string | device       | Stable logical device id, generated during enrollment. |
-| `enrollId`  | string | enrollment   | Public enrollment id from the pairing payload.         |
-| `adapter`   | `true` | adapter only | Marks a harness adapter session instead of a browser.  |
-| `adapterId` | string | adapter only | Long-lived adapter credential id.                      |
+| Field       | Type   | Required     | Notes                                                    |
+| ----------- | ------ | ------------ | -------------------------------------------------------- |
+| `t`         | string | yes          | `"hello"`.                                               |
+| `v`         | number | yes          | `4`.                                                     |
+| `sid`       | string | yes          | Fresh random 128-bit connection id, base64url.           |
+| `nonce`     | string | yes          | Fresh random client nonce.                               |
+| `role`      | string | yes          | `"client"`.                                              |
+| `eph`       | string | yes          | Base64url uncompressed P-256 public point (65 bytes).    |
+| `deviceId`  | string | device       | Stable logical device id, generated during enrollment.   |
+| `enrollId`  | string | enrollment   | Public enrollment id from the pairing payload.           |
+| `adapter`   | `true` | adapter only | Marks a harness adapter connection instead of a browser. |
+| `adapterId` | string | adapter only | Long-lived adapter credential id.                        |
 
 - `sid` and `nonce` are 1–128 characters and must not contain `|`, because the
   transcript uses `|` as its delimiter.
 - `eph` is the raw uncompressed point, not a DER/SPKI blob: 65 bytes whose first
-  byte is `0x04`. Every session generates a fresh P-256 key pair; the private
+  byte is `0x04`. Every connection generates a fresh P-256 key pair; the private
   key is memory-only.
 - A browser sends exactly one of `deviceId` (reconnect) or `enrollId`
   (enrollment), never both and never with `adapter`.
@@ -204,7 +204,7 @@ The hub answers with the same `sid` and its own fresh nonce and ephemeral point.
 
 **The client must verify `mac` before sending or accepting any sealed frame.**
 A failed MAC means the peer does not hold the static key; close the socket
-rather than falling back to a nonce-only or plaintext session.
+rather than falling back to a nonce-only or plaintext connection.
 
 ### Sealed frame
 
@@ -212,7 +212,7 @@ rather than falling back to a nonce-only or plaintext session.
 | ----- | ------ | -------- | -------------------------------------------------------------- |
 | `t`   | string | yes      | `"sealed"`.                                                    |
 | `v`   | number | yes      | `4`. This is the E2EE version, not the relay envelope version. |
-| `sid` | string | yes      | The session id.                                                |
+| `sid` | string | yes      | The connection id.                                             |
 | `seq` | number | yes      | Non-negative safe integer, strictly increasing.                |
 | `iv`  | string | yes      | Base64url 12-byte AES-GCM nonce.                               |
 | `ct`  | string | yes      | Base64url ciphertext including the 16-byte GCM tag.            |
@@ -224,9 +224,9 @@ rather than falling back to a nonce-only or plaintext session.
 - The plaintext is UTF-8 JSON containing one action or state object.
 - The hub's first sealed frame is always `ready` (`s2c`, seq 0); during
   enrollment it carries no relay grant. The client replies with `ready.ack`
-  (`c2s`, seq 0). A new device session then sends `device.enroll` (`c2s`,
+  (`c2s`, seq 0). A new device connection then sends `device.enroll` (`c2s`,
   seq 1), answered by `device.enrolled`, after which the hub retires the
-  session.
+  connection.
 - Every sealed frame is decrypted only after its `sid` matches and its `seq` is
   accepted by the replay guard.
 
@@ -238,7 +238,7 @@ Plaintext, broadcast to the room, and not encrypted.
 | --------- | ------ | -------- | ------------------------------------------------- |
 | `t`       | string | yes      | `"error"`.                                        |
 | `v`       | number | yes      | `4`.                                              |
-| `sid`     | string | yes      | The affected session. Filter on it.               |
+| `sid`     | string | yes      | The affected connection. Filter on it.            |
 | `code`    | string | yes      | One of the device error codes below.              |
 | `message` | string | yes      | Human-readable detail. Never trusted for control. |
 
@@ -305,8 +305,8 @@ ct  = AES-256-GCM(key = c2s or s2c, iv, additionalData = aad, plaintext)
 3. For the hub hello: check `sid` and that a handshake is pending, then verify
    the MAC. Only then derive keys.
 4. For a sealed frame: check `sid`, then the replay guard, then decrypt. A
-   decryption failure closes the socket; do not keep the session.
-5. Discard the ephemeral private key once the session keys exist. That discard
+   decryption failure closes the socket; do not keep the connection.
+5. Discard the ephemeral private key once the connection keys exist. That discard
    is what gives v4 forward secrecy.
 
 ## Enrollment
@@ -329,7 +329,7 @@ hub
   -> stores the device and its encrypted key
   -> marks the token used
   -> sends sealed device.enrolled { deviceId, fingerprint, label, relayGrant? }
-  -> retires the enrollment session
+  -> retires the enrollment connection
 client
   -> stores the device key and device id
   -> reconnects with hello { deviceId } and clara.auth.<device grant>
@@ -365,7 +365,7 @@ client
 | `label`       | string | yes      | Stored label.                                     |
 | `relayGrant`  | object | relay    | First device grant: `{ grant, expiresAt }` in ms. |
 
-After `device.enrolled` the hub closes the enrollment session. The client
+After `device.enrolled` the hub closes the enrollment connection. The client
 reconnects with `hello { deviceId }` and the new device grant, receives a sealed
 `ready`, and sends `ready.ack`.
 
@@ -389,7 +389,7 @@ behavior with any HTTP client surface.
 | `http.request` | `id`, `method`, `path`, `search?`, `headers?`, `body?` | `body` is base64url; omit for GET/HEAD. |
 | `http.abort`   | `id`                                                   | Cancels a live request.                 |
 
-- `id` is client-generated and unique for the session.
+- `id` is client-generated and unique for the connection.
 - `method` is one of `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`.
 - `path` is the absolute API path, normally starting `/v1/`. The reference
   client also permits `/api/`; other paths are rejected locally and never sent.
@@ -420,7 +420,7 @@ Ordering:
 Limits:
 
 - The reference client keeps at most **20** requests in flight and queues the
-  rest. The hub allows 64 live requests per session and 10 MiB per request body.
+  rest. The hub allows 64 live requests per connection and 10 MiB per request body.
 - The hub splits response bytes into `http.chunk` frames of at most 32 KiB
   decoded. There is no chunk continuation for requests, so keep a single
   `http.request` body under the relay's 128 KiB frame limit when connecting
@@ -498,8 +498,8 @@ them. The reference client budgets:
   multiply by a random factor around `0.8–1.2`.
 - Reset the backoff counter only after an authenticated `ready`. A relay that
   accepts and immediately closes must not cause a one-second flap loop.
-- Every reconnect is a brand-new session: fresh `sid`, nonce, and ephemeral key
-  pair. Do not reuse session keys.
+- Every reconnect is a brand-new connection: fresh `sid`, nonce, and ephemeral key
+  pair. Do not reuse connection keys.
 - Authenticate relay upgrades separately: a reachable relay that refuses the
   upgrade means the grant expired or was revoked, so stop retrying and ask for
   a new pairing code.
@@ -523,18 +523,18 @@ them. The reference client budgets:
 
 ### Error codes
 
-| Code                 | Meaning                                            | Client action                        |
-| -------------------- | -------------------------------------------------- | ------------------------------------ |
-| `unknown_device`     | Device id is not in the hub.                       | Re-pair.                             |
-| `revoked_device`     | Device was revoked.                                | Re-pair.                             |
-| `enrollment_expired` | Pairing code expired.                              | Generate a new code.                 |
-| `enrollment_used`    | Pairing code already consumed.                     | Generate a new code.                 |
-| `enrollment_invalid` | Hub rejected the pairing code.                     | Generate a new code.                 |
-| `device_limit`       | Hub reached its device limit.                      | Remove a device, then re-pair.       |
-| `invalid_device`     | Malformed device or enrollment request.            | Fix the request; do not blind-retry. |
-| `not_allowed`        | Action is invalid for this session (often enroll). | Stop and surface the error.          |
-| `rate_limited`       | Hub refused a frame above its budget.              | Throttle and retry after a pause.    |
-| `protocol_error`     | Frame or handshake version is wrong.               | Update the client and hub together.  |
+| Code                 | Meaning                                               | Client action                        |
+| -------------------- | ----------------------------------------------------- | ------------------------------------ |
+| `unknown_device`     | Device id is not in the hub.                          | Re-pair.                             |
+| `revoked_device`     | Device was revoked.                                   | Re-pair.                             |
+| `enrollment_expired` | Pairing code expired.                                 | Generate a new code.                 |
+| `enrollment_used`    | Pairing code already consumed.                        | Generate a new code.                 |
+| `enrollment_invalid` | Hub rejected the pairing code.                        | Generate a new code.                 |
+| `device_limit`       | Hub reached its device limit.                         | Remove a device, then re-pair.       |
+| `invalid_device`     | Malformed device or enrollment request.               | Fix the request; do not blind-retry. |
+| `not_allowed`        | Action is invalid for this connection (often enroll). | Stop and surface the error.          |
+| `rate_limited`       | Hub refused a frame above its budget.                 | Throttle and retry after a pause.    |
+| `protocol_error`     | Frame or handshake version is wrong.                  | Update the client and hub together.  |
 
 Credential-dead codes (`unknown_device`, `revoked_device`, `enrollment_expired`,
 `enrollment_used`, `enrollment_invalid`, `device_limit`) stop retrying only
@@ -555,7 +555,7 @@ or a stale broadcast cannot strand a healthy device.
   Update both to the same release and pair again; do not attempt a downgrade.
   The handshake rejects the wrong version with `protocol_error`.
 - `ready.agent.protocol` also carries the hub's protocol, and `ready.ack` sends
-  the client's, so a live session reports a mismatch even if the probe was
+  the client's, so a live connection reports a mismatch even if the probe was
   skipped.
 - The `/v1` URL prefix is the API family, not the version; it does not change
   with `PROTOCOL_VERSION`.
@@ -577,7 +577,7 @@ constrain.
 | Events                     | SSE format, one stream per harness, resubscribe on reconnect        | Which events to render, how to merge them into local state                                                                              |
 | Pacing                     | Respect the server budgets and each transport's frame limit         | The exact client rate below the budget (25/60 frames per second) and the ~32 KiB reference frame size                                   |
 | Heartbeat                  | Ping/pong frames; recover from a stall                              | Exact 15-second cadence and 45-second timeout                                                                                           |
-| Reconnect                  | New session per attempt; do not reuse keys                          | Backoff curve, jitter, and how to surface connection status                                                                             |
+| Reconnect                  | New connection per attempt; do not reuse keys                       | Backoff curve, jitter, and how to surface connection status                                                                             |
 | Errors                     | Filter error frames by `sid`; honor credential-dead codes           | How many repeats before giving up, and the user-facing message                                                                          |
 | Versioning                 | `PROTOCOL_VERSION` check; `protocol_error` is terminal              | Whether to warn before upgrading                                                                                                        |
 | Chat store & notifications | None; these are not on the wire beyond the sealed actions           | Conversation model, presence, notification preferences, sounds                                                                          |

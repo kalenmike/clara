@@ -2,7 +2,7 @@
 
 Clara is a browser/PWA client for agent harnesses, plus a hub: a small service on
 your machine that carries harness traffic over an end-to-end encrypted WebSocket.
-The web app reads spaces, projects, sessions, and messages; the hub owns
+The web app reads spaces, projects, threads, and messages; the hub owns
 transport, adapter routing, the outbound relay connection, and Web Push delivery
 while Clara is closed. A harness is reached through an **adapter** on the
 harness machine.
@@ -13,13 +13,13 @@ web client do not depend on any harness.
 
 The home-side installation is the **hub**. Three names cover it:
 
-| Name        | Meaning                                                                                                                                                                           |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hub         | The Clara installation on the machine that runs the hub service: one process, one database, one panel, and at most one relay room.                                                |
-| Hub service | The Node process that implements the hub (`apps/hub/server`, `clara start hub`, the `clara-server` container).                                                                    |
-| Hub panel   | The authenticated dashboard rendered by `@clara/panel`: served on loopback by the hub service, and bundled at `/hub` in the web and desktop clients over the paired E2EE session. |
+| Name        | Meaning                                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Hub         | The Clara installation on the machine that runs the hub service: one process, one database, one panel, and at most one relay room.                                                   |
+| Hub service | The Node process that implements the hub (`apps/hub/server`, `clara start hub`, the `clara-server` container).                                                                       |
+| Hub panel   | The authenticated dashboard rendered by `@clara/panel`: served on loopback by the hub service, and bundled at `/hub` in the web and desktop clients over the paired E2EE connection. |
 
-The Clara data model has three nested nouns. [glossary.md](../glossary.md) is the
+The Clara data model has four nested nouns. [glossary.md](../glossary.md) is the
 canonical vocabulary and wins when a page disagrees.
 
 - **Space** — the Clara-owned container. A Space groups Projects and is the
@@ -31,8 +31,14 @@ canonical vocabulary and wins when a page disagrees.
   owns its canonical directory, label, and Locations.
 - **Location** — one harness binding under a Project: a `(harness, directory)`
   pair. It is exposed as `project.locations` and is not a top-level UI noun.
+- **Thread** — one Clara conversation with an agent, backed by exactly one
+  harness session. It is the noun the sidebar lists, the composer steers, and
+  the API names `threadID`.
 - **Harness project** — the harness's own project record, identified by
   `harnessProjectID`. It is never a Clara Project.
+- **Harness session** — the harness's own record for one conversation, such as
+  an OpenCode session or a Claude Code session. Always qualify it; never use
+  bare "session" for a Thread.
 - **Directory** — a filesystem path, exactly as the harness reports it. It is
   never a synonym for a Space or Project.
 
@@ -158,7 +164,7 @@ Local mode: web ──WSS──▶ hub /v1 API ──▶ routed adapter ──�
 Local tools: MCP ──HTTP 127.0.0.1:8788──▶ hub /v1 API
 Panel: browser ──HTTP 127.0.0.1:8790──▶ hub (auth + setup + controls)
 Hub CLI: clara-server serve (hub + embedded panel) ──HTTP 127.0.0.1:<dynamic>──▶ panel in a browser
-Harness: panel ──▶ SQLite harness identity/pairing ──▶ adapter session (E2EE)
+Harness: panel ──▶ SQLite harness identity/pairing ──▶ adapter connection (E2EE)
 Local stack: web client, hub, and engine as host processes; an optional harness can run in an adapter container
 ```
 
@@ -213,7 +219,7 @@ described in [connection.md](../features/connection.md).
 The harness password never reaches the browser. The adapter adds harness
 authentication and is the only process that talks to the harness. The browser
 uses `@clara/api-client` against `/v1`; the hub routes each call to the harness
-that owns the session or Project, requires an explicit harness for a request
+that owns the thread or Project, requires an explicit harness for a request
 that names neither, and never exposes a generic harness proxy or picks a
 default adapter.
 
@@ -223,9 +229,9 @@ default adapter.
 ConnectionProvider
   └─ creates the Clara SDK client
        └─ createClaraClient({ fetch: relayFetchOverWebSocket })
-            ├─ TanStack Query: spaces, projects, sessions, messages, catalog, approvals
+            ├─ TanStack Query: spaces, projects, threads, messages, catalog, approvals
             └─ EventProvider: one SSE subscription per online harness
-                 ├─ chatStore: applies streaming deltas per session
+                 ├─ chatStore: applies streaming deltas per thread
                  └─ query invalidations: durable events and list changes
 ```
 
@@ -234,23 +240,23 @@ ConnectionProvider
 - The relay transport is a `fetch`-compatible shim over one WebSocket. It maps
   HTTP requests to encrypted action frames, streams responses back through a
   `ReadableStream`, and supports abort, binary bodies, and SSE.
-- **`chatStore`** keeps a snapshot per session (messages, status, cost, tokens)
+- **`chatStore`** keeps a snapshot per thread (messages, status, cost, tokens)
   and batches notifications with `requestAnimationFrame`.
 - **TanStack Query** owns everything requested on demand. Event handlers
   invalidate keys instead of duplicating server state.
 - **EventProvider** reconnects with jittered exponential backoff, treats 45s
   without a heartbeat as a dead stream, and invalidates cached queries after a
   reconnect. It tolerates unknown event types.
-- The hub keeps one E2EE session per browser connection. The hub access gate
-  binds each session to the transport connection that completed its handshake,
-  so a local socket, relay peer, or future transport cannot act on another
-  connection's session. Relay clients are independent; the Durable Object
-  broadcasts hub frames and clients drop frames for other sessions.
+- The hub keeps one E2EE connection per browser client. The hub access gate binds
+  each connection to the transport connection that completed its handshake, so a
+  local socket, relay peer, or future transport cannot act on another connection.
+  Relay clients are independent; the Durable Object broadcasts hub frames and
+  clients drop frames for other connections.
 - For push, the hub keeps one harness event stream per online harness and stores
   Web Push subscriptions at `~/.config/clara/subscriptions.json`. VAPID keys
   live in `~/.config/clara/vapid.json`.
 - The hub service serves `apps/hub/panel` on a second listener (default
-  `127.0.0.1:8790`). It requires a superadmin session, provides first-run owner
+  `127.0.0.1:8790`). It requires a panel login, provides first-run owner
   setup and harness configuration, reads one allowlisted runtime snapshot, exposes
   guarded controls for the four external features, the Go offline control,
   monitoring, the client-sync gate and cadence, and the local orchestration
@@ -264,17 +270,17 @@ ConnectionProvider
   [panel/controls.md](../features/panel/controls.md).
 - Harness adapters live in SQLite. Any number can be paired and online at once;
   one is **active**, the default backend for requests that name neither a
-  session nor a Project. Each adapter connects out to the hub over the same
+  thread nor a Project. Each adapter connects out to the hub over the same
   local or relay WebSocket as a browser client.
   `HarnessManager` routes Clara Harness Protocol requests over each adapter's own
-  E2EE session, so the hub never contacts a harness directly and needs no adapter
+  E2EE connection, so the hub never contacts a harness directly and needs no adapter
   port.
   The included OpenCode adapter installs its daemon and orchestration binding
   together; the Claude Code adapter installs only its daemon and relies on the
   machine's Claude Code login; the Pi adapter installs only its daemon and runs
   the machine's Pi in RPC mode against the same session store, extensions, and
-  commands. Session and harness project metadata is keyed by a stable harness
-  identity, so a reinstall or re-pair reconnects the same sessions.
+  commands. Thread and harness project metadata is keyed by a stable harness
+  identity, so a reinstall or re-pair reconnects the same threads.
 - Feature choices, the stopped flag, monitoring, the orchestration switch, the
   client-sync gate and interval, panel users, and harness connections live in a
   `better-sqlite3` database at
@@ -288,53 +294,53 @@ ConnectionProvider
 
 ## Routing
 
-| Route                      | Screen                                                  |
-| -------------------------- | ------------------------------------------------------- |
-| `/connect`                 | Pairing and stored-device connection                    |
-| `/`                        | Start view for the last Space                           |
-| `/s/:spaceId`              | Space start view                                        |
-| `/s/:spaceId/s/:sessionId` | Chat                                                    |
-| `/settings`                | Appearance, preferences, notifications, sync, shortcuts |
-| `/settings/spaces`         | Space list and Space detail                             |
-| `/spaces`                  | Redirect to `/settings/spaces`                          |
+| Route                     | Screen                                                  |
+| ------------------------- | ------------------------------------------------------- |
+| `/connect`                | Pairing and stored-device connection                    |
+| `/`                       | Start view for the last Space                           |
+| `/s/:spaceId`             | Space start view                                        |
+| `/s/:spaceId/t/:threadId` | Chat                                                    |
+| `/settings`               | Appearance, preferences, notifications, sync, shortcuts |
+| `/settings/spaces`        | Space list and Space detail                             |
+| `/spaces`                 | Redirect to `/settings/spaces`                          |
 
-The start view is reused inside `/s/:spaceId/s/:sessionId` when the session has
+The start view is reused inside `/s/:spaceId/t/:threadId` when the thread has
 no messages. Its action opens the composer pinned below the thread instead of
-creating another session.
+creating another thread.
 
 The active Space is the one named by the route. The root start view resolves the
 last Space opened on the device, then the first Space when none has been used.
-Session actions such as snooze, archive, Done, or delete never change the active
+Thread actions such as snooze, archive, Done, or delete never change the active
 Space, and a route that names a Space never falls back to another Space when that
 ID cannot be resolved.
 
 ## Space, Project, and directory scoping
 
-Sessions belong to a Clara Space and, when resolved, a Clara Project. A Space is
+Threads belong to a Clara Space and, when resolved, a Clara Project. A Space is
 the container and owns the container metadata; a Project is one directory or
 repository grouped across harnesses, and each of its Locations stores one
 `(harness, directory)` pair. A Project can hold Locations on any number of paired
 harnesses, of any kind, on any machine.
-Clara lists sessions with `GET /v1/sessions?space=<clara-id>`, which fans out to
-every harness that owns a linked record and merges the pages, so sessions moved
-to a worktree stay in the Space view and sessions on two machines appear
+Clara lists threads with `GET /v1/threads?space=<clara-id>`, which fans out to
+every harness that owns a linked record and merges the pages, so threads moved
+to a worktree stay in the Space view and threads on two machines appear
 together. A `project=<clara-id>` filter narrows the same fan-out to one Project.
-The `directory` filter is exact and is not used for the session list.
+The `directory` filter is exact and is not used for the thread list.
 
 Adding a Project takes a harness and a directory. Locations with the same
 canonical path inside a Space collapse into one Project, and a different path can
 be attached to an existing Project when the person is adding it. A Location's
-canonical directory is used to create sessions and to scope location-specific
-data such as skills, references, and pending approvals. For an open session, its
+canonical directory is used to create threads and to scope location-specific
+data such as skills, references, and pending approvals. For an open thread, its
 `location.directory` wins when it differs from the Location's stored directory.
-Session creation takes an optional `harnessID`; without one, the hub resolves the
-owning harness from the parent session or a unique directory Location. If neither
+Thread creation takes an optional `harnessID`; without one, the hub resolves the
+owning harness from the parent thread or a unique directory Location. If neither
 names one, it returns `harness_required`.
 
 There is no active or default harness. Every paired harness is a peer, and every
 request is scoped explicitly:
 
-- A session-scoped call resolves its harness from the session record, or from an
+- A thread-scoped call resolves its harness from the thread record, or from an
   explicit `harnessID` when the record is missing.
 - A directory-scoped call resolves the Location that links that path. If no
   Location matches, or the same path exists on more than one harness, the hub
@@ -346,7 +352,7 @@ request is scoped explicitly:
 
 A harness can keep more than one harness project record for the same canonical
 path, for example before and after `git init`. Clara links one Location to every matching
-harness project and merges their sessions and worktrees, so duplicate records
+harness project and merges their threads and worktrees, so duplicate records
 cannot hide work. When a Location has no links yet, the hub resolves it through
 the harness location once and retries; `project_unmapped` means the Clara Project
 has no linked harness record on any paired harness, not that one harness lacks
@@ -354,13 +360,13 @@ it. Harness project lists never create Clara Spaces or Projects, and harness
 archive state never hides one.
 
 A harness can report `harnessProjectID: "global"`; Clara then leaves the Clara
-Project unresolved. Session rows build links from the route/selected Space ID;
-notifications resolve the owning Space and Project, preferring the session's
+Project unresolved. Thread rows build links from the route/selected Space ID;
+notifications resolve the owning Space and Project, preferring the thread's
 project ID and falling back to a Location directory.
 
-Session-scoped endpoints (`messages`, `prompt`, `command`, `switchAgent`,
-`switchModel`, `context`) take only the session ID; the server resolves the
-directory and harness from the session record. Moving a session to a worktree
+Thread-scoped endpoints (`messages`, `prompt`, `command`, `switchAgent`,
+`switchModel`, `context`) take only the thread ID; the server resolves the
+directory and harness from the thread record. Moving a thread to a worktree
 changes only `location.directory`; its Space and Project stay the same.
 
 ## Host command policy
@@ -368,22 +374,22 @@ changes only `location.directory`; its Space and Project stay the same.
 The browser has no generic shell path. Git history is the only host command
 Clara runs, and it runs on the Location's harness rather than on the hub host:
 `/v1/git/log` builds a fixed `git log -n 10` with a machine-readable `--format`
-from validated timestamps and the session directory, resolves the harness that
+from validated timestamps and the thread directory, resolves the harness that
 owns that directory, and sends it through that adapter's shell capability. The
-hub returns parsed commits. See [session-panel.md](../features/session-panel.md).
+hub returns parsed commits. See [thread-panel.md](../features/thread-panel.md).
 
 ## Streaming model
 
 The event stream is the source of truth while a run is active:
 
-- `session.step.started` creates the assistant message.
-- `session.text.*` and `session.reasoning.*` append to content parts by ordinal.
-- `session.tool.*` maintains tool cards and their input/output.
-- `session.usage.updated` and `session.step.ended` update cost and tokens.
-- `session.status`, `session.execution.*`, and `session.idle` drive the run badge
-  and the active-session map.
+- `thread.step.started` creates the assistant message.
+- `thread.text.*` and `thread.reasoning.*` append to content parts by ordinal.
+- `thread.tool.*` maintains tool cards and their input/output.
+- `thread.usage.updated` and `thread.step.ended` update cost and tokens.
+- `thread.status`, `thread.execution.*`, and `thread.idle` drive the run badge
+  and the active-thread map.
 - Durable events trigger a debounced message refetch.
-- `session.step.failed` and `session.execution.failed` attach the provider error
+- `thread.step.failed` and `thread.execution.failed` attach the provider error
   to the assistant turn.
 
 A refetch on idle reconciles the stream with persisted history. On the WebSocket
@@ -419,7 +425,7 @@ guaranteed to be connected, so alerts still reach a closed app.
   key is written to `localStorage`. `_headers` ships a CSP, but XSS on the Pages
   origin can still use the key while the page is open.
 - The hub is the authorization authority on every transport. It authenticates
-  the device or adapter key, binds each E2EE session to the connection that
+  the device or adapter key, binds each E2EE connection to the connection that
   opened it, rechecks revocation before every action, and applies per-identity
   limits shared across transports. Relay grants, roles, and peer ids are hints
   and defense in depth, not proof of identity.

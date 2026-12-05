@@ -46,13 +46,13 @@ const project = spaces.flatMap((space) => space.projects)[0]
 const location = project?.locations[0]
 if (!location) throw new Error('Add a Project and Location first')
 
-const session = await clara.sessions.create({
+const thread = await clara.threads.create({
   location: { directory: location.directory },
   harnessID: location.harnessID,
 })
 
-await clara.sessions.prompt({
-  sessionID: session.id,
+await clara.threads.prompt({
+  threadID: thread.id,
   text: 'Summarize the open work.',
 })
 ```
@@ -66,10 +66,10 @@ facade namespaces are aliases, not a second API.
 const controller = new AbortController()
 
 for await (const event of clara.events.subscribe({
-  harnessID: session.harnessID,
+  harnessID: thread.harnessID,
   signal: controller.signal,
 })) {
-  if (event.type === 'session.text.delta') {
+  if (event.type === 'thread.text.delta') {
     append(event.data.delta)
   }
 }
@@ -88,13 +88,13 @@ await clara.connection.reconnect()
 clara.connection.disconnect()
 ```
 
-`control.fetch` reaches typed surfaces over the same encrypted session, and
+`control.fetch` reaches typed surfaces over the same encrypted connection, and
 `control.send` accepts a raw wire action.
 
 ## Terminal clients
 
 A terminal client can pair, keep a device, list Spaces and Projects, open
-sessions, send prompts, stream events, and answer approvals from Node 22 or
+threads, send prompts, stream events, and answer approvals from Node 22 or
 newer. It uses the same framework-free core, so a TUI needs no React and no
 browser.
 
@@ -156,7 +156,7 @@ and conflict handling. The SDK does not decide which settings exist.
 
 Web Push belongs to the hub. The browser entry wraps the Push API and service
 worker lookup, and the React provider sends `push.subscribe`,
-`push.unsubscribe`, and `push.test` over the sealed session. Your client still
+`push.unsubscribe`, and `push.test` over the sealed connection. Your client still
 owns its notification preferences, permission prompts, sounds, and native
 notifications.
 

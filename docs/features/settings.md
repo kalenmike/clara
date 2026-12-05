@@ -16,7 +16,7 @@ common controls in view and hides the detail rows that most people leave alone.
 2. The page opens on **Appearance** with your profile, mode, and color theme.
    **Browse themes** opens the registry gallery; **Import theme** adds a file.
 3. Use the sections to reach **Spaces** for the All Spaces list and a selected
-   Space's detail, **Preferences** for session wording, the
+   Space's detail, **Preferences** for the
    per-harness default agent, the auto-hide composer choice, and cost display,
    **Models** for provider and model visibility, **Notifications** for alerts and
    sounds, **Sync** for per-category settings sync, **Shortcuts** for the
@@ -70,8 +70,8 @@ common controls in view and hides the detail rows that most people leave alone.
 10. The **Spaces** section carries the All Spaces list and its empty and
     archived filters. Opening a Space shows its detail in place with a back
     arrow to the list; `/spaces` redirects here, and `/s/:spaceId` opens the
-    Space's start view. The settings button beside New session on the start view
-    opens the selected Space's detail directly. See [spaces](sessions/spaces.md).
+    Space's start view. The settings button beside New thread on the start view
+    opens the selected Space's detail directly. See [spaces](threads/spaces.md).
 11. **Appearance** hosts the registry theme gallery; it filters by source and
     provider and imports a custom theme, including shadowed-aware rules. See [theme](theme.md).
 
@@ -121,7 +121,7 @@ common controls in view and hides the detail rows that most people leave alone.
 - Route: `/settings`; `/spaces` redirects into the Spaces section, and
   `/s/:spaceId` is the Space start view.
 - Spaces section: hosts the All Spaces list and the Space detail view; see
-  [spaces](sessions/spaces.md).
+  [spaces](threads/spaces.md).
 - Simplify: `clara.simplifySettings` (`on`/`off`; missing means on) in
   `src/features/settings/simplify-settings.ts` and `use-simplify-settings.ts`
 - Profile store: `src/features/profile/user-profile.ts`; `clara.userProfile` (Theme sync)

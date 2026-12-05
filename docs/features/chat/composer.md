@@ -2,26 +2,26 @@
 
 ## Summary
 
-The composer is the always-open panel at the bottom of a session. It has pinned,
+The composer is the always-open panel at the bottom of a thread. It has pinned,
 maximized, and minimized shapes, a tab strip of drafts with live status marks, and
 holds prompts, commands, mentions, attachments, models, staged choices, and forms.
 
 ## User flow
 
-1. Open a session. The composer is docked at the bottom of the thread with a tab
-   for the current session. Drag its top edge or use the arrow keys on the handle
+1. Open a thread. The composer is docked at the bottom of the thread with a tab
+   for the current thread. Drag its top edge or use the arrow keys on the handle
    to change its height; double-click toggles the minimum and last set height.
 2. Type a prompt and press Enter to steer the active run, or Shift+Enter for a
    new line. Type `/` and `@` for the command and mention palettes; the toolbar
    no longer has commands or files buttons. Attach with the paperclip or paste.
 3. Open the send menu for **Start work**, **Done**, **Save as draft**, **Send as
    queued**, **Delete empty draft**, or **Reopen**. Start work hands a plan to the
-   working agent, Done archives an idle session, Save as draft keeps a first
+   working agent, Done archives an idle thread, Save as draft keeps a first
    message without starting, and a queued send waits behind an active run.
-4. Move to another session. The composer follows the session on screen; the
-   previous session keeps its tab when it still has text or attachments.
+4. Move to another thread. The composer follows the thread on screen; the
+   previous thread keeps its tab when it still has text or attachments.
 5. Select another tab to edit its draft without leaving the chat, read its status
-   mark, open that session, or close the tab while keeping the local draft.
+   mark, open that thread, or close the tab while keeping the local draft.
 6. Expand the composer to fill the screen, or collapse it to the tab strip with
    the leading chevron. The chevron restores the last expanded shape, while
    Expand always goes fullscreen, including from a collapsed composer. Selecting
@@ -44,23 +44,23 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    controls, and the pin/expand controls behind thin dividers. Fullscreen hides
    the thread controls. Height persists, but the shape resets to pinned on
    reload and reduced-motion users get the change without animation.
-2. The session on screen always has a highlighted tab and cannot close it, so the
-   strip is never empty. Leaving a session keeps its tab only with unsent text or
+2. The thread on screen always has a highlighted tab and cannot close it, so the
+   strip is never empty. Leaving a thread keeps its tab only with unsent text or
    attachments, and tabs persist across reloads while their local text draft
    exists. A closed tab keeps its draft, because closing is a navigation shortcut
    rather than a delete. Selecting a tab changes the composer's target without
    moving the chat; a send from another tab targets and removes that tab.
 3. Every tab carries its sidebar status mark — snoozed, waiting, running, failed,
-   plan ready, finished, or idle — so another session's state is visible without
+   plan ready, finished, or idle — so another thread's state is visible without
    opening it. A waiting question form adds a violet request badge with its
-   count; a ready plan shows only its blue status mark, with no number. See [sessions](../sessions/index.md) for the shared precedence.
+   count; a ready plan shows only its blue status mark, with no number. See [threads](../threads/index.md) for the shared precedence.
 4. The send chevron holds every action that is not the primary Send. Start work
    appears while a plan waits and no question form is pending; it switches to the
    working agent, and a typed message becomes the first Build prompt. Done archives
-   an idle, non-archived, non-snoozed session without renaming. Delete removes an
+   an idle, non-archived, non-snoozed thread without renaming. Delete removes an
    empty draft, Reopen clears archive or snooze, Save as draft appears before the
    first reply, Send as queued waits behind a run, and sending unarchives.
-5. Unsent text is stored per session in local storage; attachments and staged
+5. Unsent text is stored per thread in local storage; attachments and staged
    agent and variant choices stay with the open tab. The bottom toolbar has
    attach, the model (with its harness dialog), agent, Skip, Send, and send
    options; the agent menu lists the current model's variants and hides them when
@@ -90,8 +90,8 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 - **Tall question forms** — cards and the editor share one scroll region; it
   shows a scrollbar only when they actually overflow, including during a shape
   change.
-- **Closing tabs** — the current session's tab has no close control; closing a
-  selected tab returns the composer to the session on screen.
+- **Closing tabs** — the current thread's tab has no close control; closing a
+  selected tab returns the composer to the thread on screen.
 - **Attachments only** — an attachment-only tab is kept during the visit but not
   restored after a reload because attachments are not persisted.
 - **Switching tabs with staged choices** — form answers reset with the mounted
@@ -102,8 +102,8 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
   pointing at the composer again restores the last expanded shape.
 - **Auto-hide on a touch device** — the Preferences switch is hidden and a stored
   auto-hide choice is ignored because there is no hover.
-- **Deleted session** — a restored tab whose session no longer loads shows the
-  untitled fallback and can be closed unless it is the current session.
+- **Deleted thread** — a restored tab whose thread no longer loads shows the
+  untitled fallback and can be closed unless it is the current thread.
 - **Editing with an unsent draft** — opening a message for edit asks first.
 - **Rollback after reload** — a staged rollback shows its own banner.
 
@@ -121,7 +121,7 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 
 - Only text drafts survive a reload; attachments and form answers last for the visit.
 - Saved drafts cannot be edited or cancelled from Clara yet; start the draft or
-  delete the session.
+  delete the thread.
 - Mentions insert a path string rather than attaching the referenced file.
 
 ## Technical appendix
@@ -139,10 +139,10 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 - State: `composer-provider.tsx` owns shape, tabs, drafts, staged agent and
   variant choices, handoff, and focus
 - Actions: `src/features/chat/composer-actions.ts` decides send-menu items;
-  send is `client.session.prompt({ ..., delivery: 'steer' })`, queue uses
+  send is `client.thread.prompt({ ..., delivery: 'steer' })`, queue uses
   `delivery: 'queue'`, and Save as draft uses `resume: false`
-- Edit state: `ComposerProvider` keeps one edit per session; send retracts first
-- Storage: `clara.draft.<sessionID>`, `clara.composerTabs`, `clara.composerHeight`,
+- Edit state: `ComposerProvider` keeps one edit per thread; send retracts first
+- Storage: `clara.draft.<threadID>`, `clara.composerTabs`, `clara.composerHeight`,
   `clara.composerHeightCustom`, `clara.composerAutoHide`, `clara.composerPinned`
 - Related: [chat](index.md), [approvals](approvals.md), [connection](../connection.md)
 

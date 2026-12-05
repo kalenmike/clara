@@ -16,8 +16,8 @@ next key.
 
 | Key     | Action                                          |
 | ------- | ----------------------------------------------- |
-| `n`     | New session and focus its composer tab          |
-| `l`     | Space session list                              |
+| `n`     | New thread and focus its composer tab           |
+| `l`     | Space thread list                               |
 | `s`     | Toggle the right panel on the tab you used last |
 | `f`     | Open the Files dock on its tree                 |
 | `g`     | Open the Files dock on its Git view             |
@@ -40,21 +40,21 @@ The leader expires silently after two seconds. An unknown key resets it.
 | `ctrl+t`                        | Stage the current model's next variant              |
 | `Escape`                        | Close a menu or dialog, or cancel a part selection  |
 | `Shift+Enter`                   | New line in the composer                            |
-| `Shift+Enter` on a session row  | Extend a selection from the anchor                  |
+| `Shift+Enter` on a thread row   | Extend a selection from the anchor                  |
 | `Alt+ArrowUp` / `Alt+ArrowDown` | Move the focused Space up or down                   |
-| `Delete` / `Backspace`          | Delete selected sessions after confirmation         |
+| `Delete` / `Backspace`          | Delete selected threads after confirmation          |
 
 Agent and variant keys stage a choice for the next send. The status bar's agent
 control is the immediate switch. Escape closes an open menu or dialog, then
 cancels a part selection. It does not interrupt a run; use the stop button in
-the session header.
+the thread header.
 
 `ctrl+x` keeps its native cut behavior while a text field has focus. The browser
 may intercept combinations such as `ctrl+t` depending on platform and focus.
 
 ## Sidebar selection
 
-A normal click opens a session and sets the selection anchor. Shift-click another
+A normal click opens a thread and sets the selection anchor. Shift-click another
 row selects the range between them. Shift+Enter extends the selection from a
 focused row. With a selection, Delete or Backspace opens the confirmation dialog.
 The shortcut is ignored while typing or while another dialog is open. In the

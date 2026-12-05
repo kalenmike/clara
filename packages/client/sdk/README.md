@@ -15,8 +15,8 @@ const clara = await connectClara({
 })
 
 await clara.projects.list()
-const session = await clara.sessions.create({ location: { directory } })
-await clara.sessions.prompt({ sessionID: session.id, text: 'Hello' })
+const thread = await clara.threads.create({ location: { directory } })
+await clara.threads.prompt({ threadID: thread.id, text: 'Hello' })
 
 for await (const event of clara.events.subscribe({ harnessID })) {
   console.log(event.type)
@@ -52,7 +52,7 @@ when the probe fails. `connection.disconnect()` clears the stored device.
 
 ## Escape hatches
 
-`clara.control` exposes the encrypted session to typed surfaces:
+`clara.control` exposes the encrypted connection to typed surfaces:
 
 - `fetch` — path-based fetch over the same transport
 - `send` — send a wire action

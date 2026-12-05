@@ -7,7 +7,7 @@ sidebar_position: 7
 # Harness adapters
 
 Clara reaches a harness through an adapter. The adapter runs on the harness
-machine, connects out to the hub, and carries your sessions. The hub never opens
+machine, connects out to the hub, and carries your threads. The hub never opens
 a port on the harness machine. This release includes the OpenCode, Claude Code,
 and Pi adapters; the hub and web client are harness-neutral.
 
@@ -64,7 +64,7 @@ clara install clara/adapters/opencode --registry dev
    success. Return to Clara: the pairing card changes to **Connected** when the
    adapter registers. If the adapter cannot start or connect, the install card
    shows the adapter state and log and the install fails instead of claiming
-   success. When its session connects it becomes **Online** and appears under
+   success. When it connects it becomes **Online** and appears under
    **Connected adapters**. If harness access is disabled, the page shows
    **Off** instead of a live state.
 
@@ -96,7 +96,7 @@ publish the `clara` provider, so its adapter packages are ignored. See
 
 ### Which machine is this harness on?
 
-Each adapter reports the machine it runs on. The panel and the new-session
+Each adapter reports the machine it runs on. The panel and the new-thread
 directory picker show that hostname beside the harness name, and add **SSH** or **Docker** when
 the adapter was installed that way. An adapter inside a container reports the
 container hostname and is marked as a container. This tells two adapters of the
@@ -216,7 +216,7 @@ The Claude Code installer accepts the same pairing flow. It installs only the
 adapter and its user service; it does not install the Clara orchestration
 binding. Use `--claude-path` to target a specific Claude Code binary, `--model`
 to choose a default model, and `--permission-mode` to set how Claude asks for
-approval. Approvals and clarifying questions appear in Clara while a session is
+approval. Approvals and clarifying questions appear in Clara while a thread is
 open.
 
 Clara lists the slash commands, skills, and subagents your Claude Code
@@ -265,15 +265,16 @@ The installer finds `pi` on `PATH`, under `~/.pi/agent/bin`, or under
 config without installing a user service. In the panel, choose **Local** unless
 Pi itself runs inside the `clara` Docker network.
 
-Pi sessions are shared: Clara lists the sessions already in Pi's session store,
-and sessions you start in Clara appear in `pi --resume`. Renaming in either
-place updates the same session. Clara keeps its own archive, snooze, and view
-state, and Pi keeps its trust decisions for project-local extensions and skills.
-Pi has no session lock, so avoid driving the same session from Clara and the Pi
-terminal at the same time; if the file changed while a session was idle, Clara
-reloads it before the next prompt.
+Pi harness sessions are shared: Clara lists the harness sessions already in Pi's
+session store, and threads you start in Clara appear in `pi --resume`. Renaming
+in either place updates the same harness session. Clara keeps its own archive,
+snooze, and view state, and Pi keeps its trust decisions for project-local
+extensions and skills. Pi has no session lock, so avoid driving the same harness
+session from Clara and the Pi terminal at the same time; if the file changed
+while a session was idle, Clara reloads it before the next prompt.
 
-Pi has one built-in agent and does not move sessions between directories. If the
+Pi has one built-in agent and does not move harness sessions between directories.
+If the
 panel shows **Paired · Offline**, start the adapter with:
 
 ```bash
@@ -284,13 +285,13 @@ clara adapter logs pi
 ## Pair more than one harness
 
 Repeat the same flow for every machine or harness you want to reach. Clara keeps
-each adapter separate: a Project can hold a Location on each one, and a session
+each adapter separate: a Project can hold a Location on each one, and a thread
 always runs on the harness that owns its Location.
 
 - **Labels follow the harness type.** Two adapters of the same kind both read
   OpenCode, so Clara appends a short id to tell their Locations apart. Give each
   Location its own label when you add it and menus stay easy to read.
-- **No harness is the default.** Paired harnesses are peers, and every session
+- **No harness is the default.** Paired harnesses are peers, and every thread
   runs on the harness that owns its Location. Settings shows all of them, so you
   do not switch back and forth.
 - **One offline harness does not stop the others.** Lists keep the rows from
@@ -345,7 +346,7 @@ When a newer adapter is published, **Harness → Paired harnesses** shows the
 installed and published versions and an **Update** action. The adapter
 downloads the release from the registry source it was installed from, verifies
 it, restarts its service or background process, and reconnects with the same
-pairing. Your sessions and Spaces stay attached.
+pairing. Your threads and Spaces stay attached.
 
 An adapter installed before Clara recorded its registry or a failed update
 cannot use the action. The panel then shows a one-line repair command that
@@ -359,7 +360,7 @@ the release publish time, not the hash, to decide which build is newer.
 ## Reinstall and reconnect
 
 The adapter keeps a stable identity. If you uninstall and install it again, or
-pair it again, it reconnects the same sessions and Clara metadata. **Forget**
+pair it again, it reconnects the same threads and Clara metadata. **Forget**
 disconnects it and keeps that state, so you can pair it again. A forgotten
 harness moves to the bottom of **Paired harnesses**; **Delete** removes it and
 its metadata permanently.
@@ -405,7 +406,7 @@ its metadata permanently.
   and registers again by itself. If it stays offline, start the adapter service
   and use **Test** in the panel. Clara shows a short harness banner with **Fix**,
   which opens the panel; the **Panel** icon also carries a warning dot for the
-  current Space. Sessions
+  current Space. Threads
   on your other harnesses keep working. An adapter you start only when needed
   can turn off **Warn when offline** and then reads **Expected offline** without
   raising those warnings.
@@ -416,7 +417,7 @@ its metadata permanently.
   is published.
 - **The panel says Online but requests time out** — run
   `clara adapter status claude` (or `opencode`). The **hub** and
-  **link** lines show whether the adapter has an authenticated session with the
+  **link** lines show whether the adapter has an authenticated connection with the
   hub and how long ago it last heard from it; **health** shows the adapter's last
   harness check. If the process is running but the link is offline or stale,
   restart it with `clara adapter stop claude` and
@@ -424,7 +425,7 @@ its metadata permanently.
 - **Harness access is off** — the page header and paired status say **Off**; the
   adapter credential is kept while access is off.
 - **The adapter was moved** — pair it again; the stable identity keeps the same
-  sessions if the session directory moved with it.
+  threads if the session directory moved with it.
 
 For relay and container adapter installs, see
 [Remote access](self-hosting/relay.md) and

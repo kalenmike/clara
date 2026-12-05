@@ -37,7 +37,7 @@ process. `CLARA_ORCHESTRATION_*` is a compatibility name for one release.
 7. The engine advances immediately and opens alerts for failures, budgets, and
    stalls.
 8. The adapter claims a terminal run or alert and queues it into the origin
-   session; a finished root run wakes its origin exactly once.
+   thread; a finished root run wakes its origin exactly once.
 9. An MCP caller without the adapter executes returned orders itself.
 
 ## Endpoint discovery
@@ -52,7 +52,7 @@ adapter probes direct URLs and otherwise uses the sealed hub proxy. See
    has no built-in software pipeline. A package is a directory with `index.yml`
    plus auto-discovered pipelines, routers, agents, scripts, and wrappers.
 2. **The engine owns state and workspace, not execution.** It never calls a
-   model, creates a session, or spawns a process. Scripts run on one device runner per machine (`hostname()`), shared by hub and adapter consumers and kept while any remains;
+   model, creates a thread, or spawns a process. Scripts run on one device runner per machine (`hostname()`), shared by hub and adapter consumers and kept while any remains;
    the hub consumer follows engine health and `hub.json`. A completion, failure, route,
    or spawn advances the pipeline in one transaction. `CLARA_ENGINE_WORKSPACE`
    sets where workers and scripts run, a wrapper may scope a selected route to a
@@ -65,8 +65,8 @@ adapter probes direct URLs and otherwise uses the sealed hub proxy. See
    closed with `enforcement_unavailable` unless a registered adapter holds the
    required capabilities. MCP alone cannot enforce native tool policy.
 5. **One conversation, one local instance.** The root run records its origin
-   session, workspace, and machine; script claims from another known machine
-   are refused. Worker sessions stay hidden automation. The panel's
+   thread, workspace, and machine; script claims from another known machine
+   are refused. Worker threads stay hidden automation. The panel's
    Orchestration switch keeps `orchestration.enabled` in the hub database and
    controls a local engine only; one started from the CLI or MCP bridge is
    detected and left alone.
@@ -91,7 +91,7 @@ adapter probes direct URLs and otherwise uses the sealed hub proxy. See
   work order without waiting for a watchdog tick.
 - The adapter restarts with active runs: it adopts non-terminal runs for its
   workspace, so dispatch and delivery resume without a new request.
-- The origin session is archived, missing, or no longer runs the Clara agent:
+- The origin thread is archived, missing, or no longer runs the Clara agent:
   the result stays in the inbox and no prompt is queued.
 - Several adapters are registered for one workspace: each adopts the same runs,
   so run one adapter per workspace.
@@ -103,7 +103,7 @@ adapter probes direct URLs and otherwise uses the sealed hub proxy. See
 
 ## Out of scope
 
-- The engine calling a model, creating a session, or spawning a process;
+- The engine calling a model, creating a thread, or spawning a process;
   MCP-only strict enforcement without an adapter or sandbox.
 - A visual pipeline editor; YAML and Markdown are the authoring surface.
   Remote access stays loopback, and there is one token model.

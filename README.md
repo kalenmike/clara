@@ -5,7 +5,7 @@
 > change. Run it with a hub and harness you control, and expect rough edges.
 
 Clara is a browser, home-screen, and desktop client for agent harnesses. It lets
-you browse projects, start and steer sessions, approve tool calls, and watch
+you browse projects, start and steer threads, approve tool calls, and watch
 usage from another device. A small **hub** on your machine carries the connection
 to a paired **adapter**, which owns the harness connection and keeps the harness
 password on its own host. Traffic is end-to-end encrypted, over a local WebSocket
@@ -92,7 +92,7 @@ a package by coordinate, and `clara registry` to add or check a source. See the
 
 ## What Clara does
 
-- Projects and sessions across every paired harness, with an inbox for work that
+- Projects and threads across every paired harness, with an inbox for work that
   needs you.
 - Streaming chat, tool calls, approvals, questions, and plan handoff.
 - Model selection, token usage, and cost.
@@ -103,7 +103,7 @@ a package by coordinate, and `clara registry` to add or check a source. See the
 
 ## Documentation
 
-- [User guide](tools/docs/guide/index.md) — pairing, sessions, chat, settings,
+- [User guide](tools/docs/guide/index.md) — pairing, threads, chat, settings,
   notifications, and desktop.
 - [Install and self-host](tools/docs/guide/self-hosting/index.md) — the hub,
   adapters, relay, backups, and updates.

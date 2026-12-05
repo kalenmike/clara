@@ -33,7 +33,7 @@ discarded, including after a reload or from another device.
 
 ## Core business rules
 
-1. Editing is available only on a harness that advertises `sessions.retract`.
+1. Editing is available only on a harness that advertises `threads.retract`.
    OpenCode supports it; Claude Code and Pi are append-only and keep **Fork from
    here** as the way to branch from a message.
 2. Inline Undo belongs to the newest prompt and closes 30 seconds after the
@@ -46,7 +46,7 @@ discarded, including after a reload or from another device.
    after it are removed from the conversation. The server keeps those rows
    visible to the API until the rollback is committed, so Clara trims them from
    the transcript locally as well.
-4. A staged rollback is part of the session. It survives a reload and appears on
+4. A staged rollback is part of the thread. It survives a reload and appears on
    every client, and sending any prompt commits it. The composer therefore keeps
    a rollback banner visible until the person sends, undoes, or discards it.
 5. The message is a plain prompt. Editing disables commands, queued delivery,
@@ -56,8 +56,8 @@ discarded, including after a reload or from another device.
    opts into restoring tracked files changed by the removed turns; it is off
    unless the person asks for it, because a restore can overwrite current work.
 7. Editing does not refund usage. Tokens and cost already spent stay on the
-   session, and shell commands, commits, network calls, ignored files, and
-   subagent sessions are not undone.
+   thread, and shell commands, commits, network calls, ignored files, and
+   subagent threads are not undone.
 8. Starting an edit with text or attachments already in the composer asks
    before replacing that draft. Cancelling puts the draft back in place and
    leaves the message untouched.
@@ -83,7 +83,7 @@ discarded, including after a reload or from another device.
 - **Message is newest and had no reply** — no confirmation is needed.
 - **Edit while another message is staged** — the current edit wins; the banner
   continues to show the staged rollback until it is undone or discarded.
-- **Reload after a retraction** — the session's staged rollback restores the
+- **Reload after a retraction** — the thread's staged rollback restores the
   banner, and the saved composer draft keeps the text.
 - **Another client sends while a rollback is staged** — that send commits the
   rollback, so the removed messages are gone.
@@ -97,7 +97,7 @@ discarded, including after a reload or from another device.
 - Editing or deleting an individual assistant message
 - Keeping the original branch beside the edited one
 - Partial-file restores or per-file selection
-- Undoing commits, shell side effects, or subagent sessions
+- Undoing commits, shell side effects, or subagent threads
 - A permanent message history or trash view
 
 ## Known gaps
@@ -114,20 +114,20 @@ discarded, including after a reload or from another device.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Adapter capability: `sessions.retract`
-- Adapter routes: `POST /harness/v1/sessions/:sessionID/retract`,
+- Adapter capability: `threads.retract`
+- Adapter routes: `POST /harness/v1/threads/:threadID/retract`,
   `DELETE .../retract`, `POST .../retract/commit`
-- Hub routes: `POST /v1/sessions/:sessionID/retract`,
+- Hub routes: `POST /v1/threads/:threadID/retract`,
   `DELETE .../retract`, `POST .../retract/commit`
-- OpenCode mapping: `session.inbox.cancel` for a queued prompt,
-  `session.interrupt` + `session.wait` for a running one, then
-  `session.revert.stage`; sending the replacement auto-commits the rollback
+- OpenCode mapping: `thread.inbox.cancel` for a queued prompt,
+  `thread.interrupt` + `thread.wait` for a running one, then
+  `thread.revert.stage`; sending the replacement auto-commits the rollback
 - Web hooks: `src/features/chat/use-retract-message.ts`; boundary and attachment
-  helpers in `src/features/chat/session-revert.ts`
-- Composer state: `ComposerProvider` keeps one edit per session and hands the
+  helpers in `src/features/chat/thread-revert.ts`
+- Composer state: `ComposerProvider` keeps one edit per thread and hands the
   text back through the normal draft path
-- Store: `chatStore.applyRevert` trims the boundary during `session.revert.*`
-  events; `withoutRevertedMessages` repeats the trim from the session DTO
+- Store: `chatStore.applyRevert` trims the boundary during `thread.revert.*`
+  events; `withoutRevertedMessages` repeats the trim from the thread DTO
 - Notifications: send Undo is inline in the transcript; stop-to-edit, retracted,
   and restored toasts use Sonner actions
 - Related: [chat](index.md), [composer](composer.md), [fork](fork.md)

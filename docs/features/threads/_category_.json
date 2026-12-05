@@ -1,0 +1,8 @@
+{
+  "label": "Threads",
+  "position": 20,
+  "link": {
+    "type": "doc",
+    "id": "features/threads/index"
+  }
+}
