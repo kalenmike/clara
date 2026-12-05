@@ -9,7 +9,7 @@ function hubHeadless(args) {
 const hubCommand = {
   name: 'hub',
   group: 'Hub',
-  summary: 'Build artifacts from the hub service.',
+  summary: 'Build the headless hub archive.',
   notes: [
     '`headless` reuses the Bun build and writes the archive and install helpers under `dist/headless`.',
   ],
