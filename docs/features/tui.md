@@ -20,7 +20,9 @@ every harness through the hub and a paired adapter.
    is stored in the SDK state directory and reused on later runs.
 2. The header shows the pixel aperture mark, the Clara version, the connection
    state, and five numbered Space slots. The active slot is inverse.
-3. Press `Ctrl+1` through `Ctrl+5` to switch Spaces. Slot colors follow the same
+3. Press `Alt+1` through `Alt+5` to switch Spaces, or use `Ctrl+Left` and
+   `Ctrl+Right` to cycle the filled slots. `Ctrl+1` through `Ctrl+5` also work
+   on terminals that report those combinations. Slot colors follow the same
    attention states as the web sidebar.
 4. Type a message and press Enter. User messages paint a full-width background;
    assistant text stays plain and reasoning or tool rows stay dim.
@@ -29,7 +31,9 @@ every harness through the hub and a paired adapter.
 6. `/models` and `/agents` choose the catalog for the active thread or the next
    one. `/spaces` manages which five Spaces occupy the header slots.
 7. Type `/` for commands and `@` for files, agents, skills, and references. Use
-   `Ctrl+O` to change how much reasoning and activity the transcript shows.
+   `Ctrl+O` to change how much reasoning and activity the transcript shows, and
+   `Alt+H` for the shortcut and command overlay. `/spaces` remains the fallback
+   when a terminal does not send Alt combinations.
 
 ## Core business rules
 
@@ -58,9 +62,14 @@ every harness through the hub and a paired adapter.
    is wrapped by display width, including wide characters, and scrolled inside a
    fixed viewport.
 6. **The composer is one focus owner.** While a picker or approval is open it
-   owns the keyboard. Otherwise Enter sends, `Ctrl+J` inserts a newline,
-   `PgUp`/`PgDn` scroll, and `Ctrl+C` interrupts a run, clears input, or quits on
-   a second press. Palette selection replaces the active `/` or `@` token.
+   owns the keyboard. Otherwise Enter sends, `Ctrl+J` inserts a newline, and
+   `Ctrl+C` interrupts a run, clears input, or quits on a second press. Palette
+   selection replaces the active `/` or `@` token. The transcript scrolls with
+   `PgUp`/`PgDn` (page), `Shift+Up`/`Shift+Down` (one line), `Ctrl+U`/`Ctrl+D`
+   (half page), `Ctrl+Home`/`Ctrl+End` (oldest/newest), and the mouse wheel
+   (three lines). `Esc` returns to the newest tail when no palette or picker is
+   open. A scrolled viewport keeps its place while new replies arrive; sending,
+   switching threads, or starting a new thread returns to the tail.
 7. **New threads are created on first send.** The current Project and harness
    location, plus the last model and agent chosen for that harness, seed the
    session. Choosing a different Project or harness clears the selected thread
@@ -84,7 +93,10 @@ every harness through the hub and a paired adapter.
   rehydrates the open transcript and refreshes badges because no event replay is
   guaranteed.
 - **Terminal resize** — wrapped lines and the transcript viewport are recomputed
-  from the current width and height.
+  from the current width and height, and a scrolled offset is clamped back into
+  range.
+- **Mouse capture** — wheel reporting uses SGR mode. Hold Shift while dragging to
+  select text, or set `CLARA_TUI_MOUSE=0` to leave the mouse to the terminal.
 - **`NO_COLOR` or a dumb terminal** — colors degrade; the app refuses to start
   without an interactive TTY. `--self-check` verifies the offline surface.
 
@@ -115,6 +127,8 @@ every harness through the hub and a paired adapter.
   `skill.list`, `reference.list`, and `file.find`.
 - Config: `CLARA_TUI_CONFIG`, else `$XDG_STATE_HOME/clara/tui.json`, else
   `~/.local/state/clara/tui.json`; Windows uses `%LOCALAPPDATA%`.
+- Terminal input: Ink's Kitty keyboard protocol runs in auto mode; SGR mouse
+  reporting is enabled by default and `CLARA_TUI_MOUSE=0` disables it.
 - Offline: `pnpm tui -- --self-check`.
 - Boundaries: the app imports the SDK, Ink, React, string-width, and Node
   built-ins only. `pnpm check:boundaries` enforces that rule.
