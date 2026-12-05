@@ -82,7 +82,7 @@ test('group help renders its reminders', () => {
 })
 
 test('a successful dry-run prints the post-run reminders', () => {
-  const result = run(['release', 'cli', '--version', '0.0.0-task-test', '--dry-run'])
+  const result = run(['release', 'cli', 'patch', '--dry-run'])
   assert.equal(result.status, 0, result.stderr)
   assert.match(result.stdout, /Remember:\n {2}- Releases publish artifacts only/)
   assert.match(result.stdout, /pnpm build:registry/)

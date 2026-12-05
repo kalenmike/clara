@@ -7,7 +7,8 @@
 //   pnpm task desktop package --bundles dmg
 //
 // The desktop channel reads its base version from apps/desktop/package.json and
-// keeps src-tauri/tauri.conf.json and src-tauri/Cargo.toml in sync with it.
+// keeps src-tauri/tauri.conf.json, src-tauri/Cargo.toml, and src-tauri/Cargo.lock
+// in sync with it.
 // The script builds the adapter-host sidecar, stamps the release version into
 // the Tauri config and the web bundle, runs `tauri build`, verifies the sidecar
 // is packaged, and writes SHA256SUMS next to the installers. It only builds on
@@ -189,8 +190,8 @@ function packageVersion() {
 }
 
 // `tauri dev`, `cargo`, and the release build all describe the same app version,
-// so the Tauri config and the Cargo package version have to move with the
-// desktop channel manifest.
+// so the Tauri config, the Cargo package version, and the Cargo lock entry have
+// to move with the desktop channel manifest.
 function ensureVersionSync() {
   const manifestVersion = packageVersion()
   let configVersion
@@ -205,10 +206,11 @@ function ensureVersionSync() {
       `apps/desktop/src-tauri/tauri.conf.json declares ${configVersion ?? 'no version'}, ` +
         `but apps/desktop/package.json declares ${manifestVersion}. ` +
         `Update apps/desktop/package.json, apps/desktop/src-tauri/tauri.conf.json, ` +
-        `and apps/desktop/src-tauri/Cargo.toml together.`
+        `apps/desktop/src-tauri/Cargo.toml, and apps/desktop/src-tauri/Cargo.lock together.`
     )
   }
 
+  const crateName = cargoPackageName()
   const cargoVersion = cargoPackageVersion()
   if (cargoVersion !== manifestVersion) {
     fail(
@@ -216,13 +218,24 @@ function ensureVersionSync() {
         `${cargoVersion === undefined ? 'no [package] version' : cargoVersion}, ` +
         `but apps/desktop/package.json declares ${manifestVersion}. ` +
         `Update apps/desktop/package.json, apps/desktop/src-tauri/tauri.conf.json, ` +
-        `and apps/desktop/src-tauri/Cargo.toml together.`
+        `apps/desktop/src-tauri/Cargo.toml, and apps/desktop/src-tauri/Cargo.lock together.`
+    )
+  }
+
+  const lockVersion = cargoLockPackageVersion(crateName)
+  if (lockVersion !== manifestVersion) {
+    fail(
+      `apps/desktop/src-tauri/Cargo.lock has ` +
+        `${lockVersion === undefined ? `no [[package]] entry named "${crateName}"` : `version ${lockVersion} for "${crateName}"`}, ` +
+        `but apps/desktop/package.json declares ${manifestVersion}. ` +
+        `Update apps/desktop/package.json, apps/desktop/src-tauri/tauri.conf.json, ` +
+        `apps/desktop/src-tauri/Cargo.toml, and apps/desktop/src-tauri/Cargo.lock together.`
     )
   }
 }
 
-/** Read `version` from the first `[package]` table without a TOML dependency. */
-function cargoPackageVersion() {
+/** Read the first `[package]` table without a TOML dependency. */
+function cargoPackageBlock() {
   let cargo
   try {
     cargo = readFileSync(join(tauriRoot, 'Cargo.toml'), 'utf8')
@@ -233,8 +246,37 @@ function cargoPackageVersion() {
   if (start < 0) fail('src-tauri/Cargo.toml has no [package] table')
   const body = cargo.slice(start + '[package]'.length)
   const nextTable = body.search(/^\s*\[/m)
-  const block = nextTable < 0 ? body : body.slice(0, nextTable)
-  return /^version\s*=\s*"([^"]+)"/m.exec(block)?.[1]
+  return nextTable < 0 ? body : body.slice(0, nextTable)
+}
+
+function cargoPackageName() {
+  const match = /^[ \t]*name[ \t]*=[ \t]*"([^"]+)"/m.exec(cargoPackageBlock())
+  if (!match) fail('src-tauri/Cargo.toml [package] table has no name line')
+  return match[1]
+}
+
+function cargoPackageVersion() {
+  return /^[ \t]*version[ \t]*=[ \t]*"([^"]+)"/m.exec(cargoPackageBlock())?.[1]
+}
+
+function cargoLockPackageVersion(packageName) {
+  let lock
+  try {
+    lock = readFileSync(join(tauriRoot, 'Cargo.lock'), 'utf8')
+  } catch (error) {
+    fail(`could not read src-tauri/Cargo.lock: ${error.message}`)
+  }
+
+  const headers = [...lock.matchAll(/^\[\[package\]\][ \t]*(?:#.*)?$/gm)]
+  for (let index = 0; index < headers.length; index += 1) {
+    const contentStart = headers[index].index + headers[index][0].length
+    const end = index + 1 < headers.length ? headers[index + 1].index : lock.length
+    const block = lock.slice(contentStart, end)
+    const name = /^[ \t]*name[ \t]*=[ \t]*"([^"]+)"/m.exec(block)?.[1]
+    if (name !== packageName) continue
+    return /^[ \t]*version[ \t]*=[ \t]*"([^"]+)"/m.exec(block)?.[1]
+  }
+  return undefined
 }
 
 function resolveVersion(configured) {
