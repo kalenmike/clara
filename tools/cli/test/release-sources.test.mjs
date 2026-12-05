@@ -119,11 +119,12 @@ test('lists absolute channel version files', () => {
   ])
 })
 
-test('rewrites a package version while preserving fields and key order', () => {
+test('rewrites a package version while preserving fields, key order, and formatting', () => {
   const input = `{
   "name": "@clara/demo",
   "version": "0.1.0",
   "private": true,
+  "files": ["dist", "README.md"],
   "scripts": {
     "build": "node build.mjs"
   }
@@ -137,6 +138,7 @@ test('rewrites a package version while preserving fields and key order', () => {
   "name": "@clara/demo",
   "version": "1.2.3",
   "private": true,
+  "files": ["dist", "README.md"],
   "scripts": {
     "build": "node build.mjs"
   }
@@ -144,9 +146,27 @@ test('rewrites a package version while preserving fields and key order', () => {
 `
   )
   assert.ok(updated.endsWith('\n'))
-  assert.deepEqual(Object.keys(JSON.parse(updated)), ['name', 'version', 'private', 'scripts'])
+  assert.deepEqual(Object.keys(JSON.parse(updated)), [
+    'name',
+    'version',
+    'private',
+    'files',
+    'scripts',
+  ])
   assert.throws(() => setManifestVersion(input, '1.2'), /Invalid version/)
   assert.throws(() => setManifestVersion('[]', '1.2.3'), /JSON object/)
+  assert.throws(() => setManifestVersion('{\n  "name": "demo"\n}\n', '1.2.3'), /no version/)
+})
+
+test('refuses a manifest whose first version field is not top-level', () => {
+  const input = `{
+  "metadata": {
+    "version": "0.0.1"
+  },
+  "version": "0.1.0"
+}
+`
+  assert.throws(() => setManifestVersion(input, '1.2.3'), /top-level version/)
 })
 
 test('rewrites only the first Cargo [package] version line', () => {

@@ -92,8 +92,19 @@ export function setManifestVersion(text, version) {
   if (typeof manifest !== 'object' || manifest === null || Array.isArray(manifest)) {
     throw new Error('The package manifest must be a JSON object.')
   }
-  manifest.version = normalizeVersion(version)
-  return `${JSON.stringify(manifest, null, 2)}\n`
+  if (typeof manifest.version !== 'string') {
+    throw new Error('The package manifest has no version field.')
+  }
+
+  const normalized = normalizeVersion(version)
+  // Replace only the top-level value so arrays and the rest of the document keep
+  // their formatting. Re-serializing would reformat the whole file.
+  const pattern = /("version"\s*:\s*)"[^"]*"/
+  const updated = text.replace(pattern, `$1"${normalized}"`)
+  if (JSON.parse(updated).version !== normalized) {
+    throw new Error('The package manifest has no top-level version field.')
+  }
+  return updated
 }
 
 /** Read `name` from the first `[package]` table in a Cargo manifest. */
