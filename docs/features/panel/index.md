@@ -31,42 +31,32 @@ first-run, headless, and emergency surface.
    run `clara-server setup --username <name> --password-stdin`, or set
    `CLARA_ADMIN_USERNAME` with `CLARA_ADMIN_PASSWORD` or its `_FILE` variant. A
    host-supplied `CLARA_ADMIN_SETUP_TOKEN` adds token mode.
-3. A dismissible **Setup** modal derives progress from the live snapshot. Choose
-   **Local only** or **Remote via relay** with the relay editor and Web URL, then
-   pair a harness and a client. Path, harness, and client are required; resume
-   from **Settings → Setup**. It never reopens automatically after completion.
+3. A dismissible **Setup** modal derives progress from the live snapshot: choose
+   **Local only** or **Remote via relay**, then pair a harness and a client. Resume
+   from **Settings → Setup**; it never reopens automatically after completion.
 4. Sign in with the owner account. **Keep me signed in** is on by default. After
    a host reset, the sign-in screen accepts the one-time reset token and a new
    password.
-5. **Notifications** is the first rail item after **Home**. Its badge counts
-   every current issue — a failed snapshot refresh, connections switched off,
-   each outdated adapter, each unhealthy transport, and each storage entry marked
-   warn, error, or missing — and turns red when any is an error. Every row names
-   its severity and detail and opens the view that fixes it: **Overview** for
-   connections, **Harness** for adapters and offline harnesses, **Network** for
-   transports, and **Activity** for storage. Notifications are live; an entry
-   disappears as soon as the snapshot no longer reports the problem.
+5. **Notifications** sits after **Home**. Its badge counts every current issue: a
+   failed refresh, connections off, outdated adapters, unhealthy transports, and
+   storage entries marked warn, error, or missing. It turns red on any error. Each
+   row opens the view that fixes it, and entries clear when the snapshot recovers.
 6. **Overview** leads with six health tiles — Hub, Local, Relay, Harness, Push,
    and Orchestration — then Active clients and Active adapters previews, five
-   recent events, and a storage summary. Each preview card puts **View all**
-   bottom right; the connection cards show their badge by the title and a **Pair**
-   shortcut top right. Tiles open their view (Hub → Settings, Orchestration →
-   Network); **Go offline** sits at the far right of the served panel, and **Sign out** replaces it inside Clara.
-7. The activity rail holds **Home** (Overview), **Notifications**, **Harness**,
-   **Clients**, **Network**, **Traffic**, **Activity**, **Threads**, and
-   **Settings**. Views are hash links and keep scroll; cards open from their
-   header, and a feature that is off cannot expand. Every Network card starts
-   collapsed.
-8. The served panel's title bar carries **Sign out**. **Reveal sensitive data**
-   is a Settings card that unmasks ids, fingerprints, paths, endpoints, relay
-   room, and connection ids for the tab; **Refresh** is first in the status bar.
-9. In Clara, open **Hub** for the same views at `/hub`; Clara's app header
-   replaces the panel title bar, the app holds the token, disables tunnel-cutting
-   controls, and polls every five seconds while visible. **Sign out** sits in the
-   Overview header and **Refresh** in the status bar. A warning dot on **Panel**
-   marks a harness with an issue in the current Space. The web **Fix** prompt
-   opens `/hub#notifications`, and the notification there links to **Harness**,
-   where **Warn when offline** lives.
+   recent events, and a storage summary. Preview cards put **View all** bottom
+   right and connection cards put **Pair** top right; tiles open their view (Hub
+   → Settings, Orchestration → Network). **Go offline** sits at the far right of
+   the served panel, and **Sign out** replaces it inside Clara.
+7. The activity rail holds **Home**, **Notifications**, **Harness**, **Clients**,
+   **Network**, **Traffic**, **Activity**, **Threads**, and **Settings**. Views
+   are hash links and keep scroll; cards open from their header, and a feature
+   that is off cannot expand. **Reveal sensitive data** in Settings unmasks ids,
+   fingerprints, paths, endpoints, relay room, and connection ids for the tab. The
+   served panel's title bar carries **Sign out**, and **Refresh** is first in the
+   status bar.
+8. In Clara, open **Hub** for the same views at `/hub`; the app header replaces the
+   panel title bar, holds the token, disables tunnel-cutting controls, and polls
+   every five seconds while visible. **Sign out** in Overview, **Refresh** in the status bar, and **Fix** opens `/hub#notifications` for a Space harness issue.
 
 ## Core business rules
 
