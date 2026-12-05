@@ -22,16 +22,31 @@ export type DeviceStoreLoadOptions = {
   allowExpired?: boolean
 }
 
+/** Raw device key material handed to stores that can protect it themselves. */
+export type ClaraDeviceSecret = {
+  deviceId: string
+  /** Base64url 32-byte raw device key. */
+  key: string
+}
+
 /** Persistence for the active paired device. */
 export type ClaraDeviceStore = {
   load: (options?: DeviceStoreLoadOptions) => Promise<StoredDevice | null>
   save: (device: StoredDevice) => Promise<void>
   clear: () => Promise<void>
+  /**
+   * Stores that can persist raw key material receive it at enrollment. Browser
+   * stores keep the non-extractable `CryptoKey` and do not implement this; a
+   * Node TUI can write it to a protected file or the OS secret store. `load`
+   * must then return the imported key again.
+   */
+  saveSecret?: (secret: ClaraDeviceSecret) => Promise<void>
   /** Verify the runtime can persist a non-extractable device key. */
   canStoreKey: () => Promise<boolean>
 }
 
-function isUsable(device: StoredDevice, options: DeviceStoreLoadOptions): boolean {
+/** True when a stored record can still open a session under the load options. */
+export function isDeviceUsable(device: StoredDevice, options: DeviceStoreLoadOptions): boolean {
   if (options.allowExpired) return true
   if (device.room === 'local') return Boolean(device.grant === '' || device.grant)
   // A relay device is useless once its grant expires: the relay refuses the
@@ -47,7 +62,7 @@ export function createMemoryDeviceStore(initial: StoredDevice | null = null): Cl
   return {
     async load(options = {}) {
       if (!record) return null
-      return isUsable(record, options) ? record : null
+      return isDeviceUsable(record, options) ? record : null
     },
     async save(device) {
       record = device

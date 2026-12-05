@@ -36,6 +36,7 @@ import {
   type SyncSnapshot,
   type WireFrame,
 } from '@clara/shared-types'
+import type { ClaraDeviceSecret } from '../device-store.ts'
 import {
   createPlatform,
   type ClaraPlatform,
@@ -109,8 +110,7 @@ type CredentialDeadCode = (typeof CREDENTIAL_DEAD_CODES)[number]
 const CREDENTIAL_DEAD_MESSAGES: Record<CredentialDeadCode, string> = {
   revoked_device:
     'The hub revoked this device. Re-pair this device, or ask the hub host to re-enable the device.',
-  unknown_device:
-    'The hub does not recognize this device. Re-pair this device from the hub panel.',
+  unknown_device: 'The hub does not recognize this device. Re-pair this device from the hub panel.',
   enrollment_expired:
     'This pairing code has expired. Generate a new pairing code on the hub and pair again.',
   enrollment_used:
@@ -139,6 +139,12 @@ export type RelayTransportConfig = {
   credential: RelayCredential
   /** Called whenever the hub refreshes the device grant in `ready`. */
   onRelayGrant?: (grant: RelayGrantState) => void
+  /**
+   * Called once at enrollment, before the device credential is used, when the
+   * embedding client can persist the raw device key itself. Throwing aborts
+   * enrollment because the hub has already stored the device.
+   */
+  onEnrollSecret?: (secret: ClaraDeviceSecret) => Promise<void> | void
   /** Injected browser services; defaults to global timers and WebSocket. */
   platform?: Partial<ClaraPlatform>
   /** The client name reported in `ready.ack`. */
@@ -411,6 +417,18 @@ class RelayFetchTransport implements RelayTransport {
     }
 
     const result = await enrolled
+    if (this.config.onEnrollSecret) {
+      try {
+        await this.config.onEnrollSecret({ deviceId: result.deviceId, key: rawKey })
+      } catch (cause) {
+        const detail = cause instanceof Error ? cause.message : String(cause)
+        throw new Error(
+          `The hub enrolled this device, but the client could not save its key: ${detail}. ` +
+            'Revoke the partially paired device in the hub panel, then pair again.',
+          { cause }
+        )
+      }
+    }
     const key = await importSessionKey(rawKey)
     return {
       kind: 'device',

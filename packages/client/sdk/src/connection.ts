@@ -10,12 +10,13 @@ import {
   type ClaraClient,
   type ClientControl,
   type ClientHandle,
+  type ClientHandlers,
   type ConnectionStatus,
   type ConnectionSummary,
   type DeviceConnection,
 } from './client.ts'
 import { chatStore } from './chat/store.ts'
-import type { ClaraDeviceStore, StoredDevice } from './device-store.ts'
+import type { ClaraDeviceStore, ClaraDeviceSecret, StoredDevice } from './device-store.ts'
 import { ClaraProtocolError } from './errors.ts'
 import { probeHub } from './hub-probe.ts'
 import { pairingGrantError } from './pairing.ts'
@@ -71,7 +72,7 @@ export type ClaraConnectionManagerOptions = {
   /** Test seam: override client construction. */
   createHandle?: (
     config: DeviceConnection | Parameters<typeof createClient>[0],
-    handlers: { onRelayGrant?: (grant: RelayGrantState) => void }
+    handlers: ClientHandlers
   ) => ClientHandle
 }
 
@@ -178,16 +179,25 @@ export class ClaraConnectionManager {
     }
 
     const label = this.options.deviceLabel?.() ?? 'Clara device'
-    const handle = this.newHandle({
-      kind: 'enroll',
-      wsUrl,
-      room: payload.room,
-      grant: payload.grant ?? '',
-      enrollId: payload.enrollId,
-      enrollToken: payload.enrollToken,
-      expiresAt: payload.expiresAt,
-      label,
-    })
+    const saveSecret = this.options.storage.saveSecret
+    const handle = this.newHandle(
+      {
+        kind: 'enroll',
+        wsUrl,
+        room: payload.room,
+        grant: payload.grant ?? '',
+        enrollId: payload.enrollId,
+        enrollToken: payload.enrollToken,
+        expiresAt: payload.expiresAt,
+        label,
+      },
+      saveSecret
+        ? {
+            onEnrollSecret: (secret: ClaraDeviceSecret) =>
+              saveSecret.call(this.options.storage, secret),
+          }
+        : {}
+    )
     try {
       const enrolled = await handle.enroll(label)
       if (payload.room !== 'local' && !enrolled.relayGrant) {
@@ -352,7 +362,7 @@ export class ClaraConnectionManager {
 
   private newHandle(
     config: Parameters<typeof createClient>[0],
-    handlers: { onRelayGrant?: (grant: RelayGrantState) => void } = {}
+    handlers: ClientHandlers = {}
   ): ClientHandle {
     if (this.options.createHandle) return this.options.createHandle(config, handlers)
     return createClient(config, handlers, this.platform)
