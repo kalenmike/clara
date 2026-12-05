@@ -30,11 +30,12 @@ setting.
 
 ## Appearance
 
-Choose **Light**, **Dark**, or **System** mode, then pick a palette: Default,
-Solarized, Tokyo Night, Gruvbox, Nord, Rose Pine, Catppuccin, or Clara. Every
-palette has light and dark variants.
+Choose **Light**, **Dark**, or **System** mode, then pick a palette. Clara is
+bundled, and every palette has light and dark variants.
 
-Choose **Browse themes** to open the registry gallery. It reads the verified
+Choose **Browse themes** to open the registry gallery, where the official source
+also offers Solarized, Tokyo Night, Gruvbox, Nord, Rose Pine, Catppuccin, and
+Aurora. It reads the verified
 themes your hub can serve, filters by source and provider, and previews the light
 and dark result. **Import theme** stores the theme on this device and selects it.
 A theme that a higher-priority source shadows is shown but cannot be imported, and
@@ -47,7 +48,7 @@ JSON. Clara checks the document, shows the problems it finds, and previews the
 light and dark result before you add it. Only the known color tokens are
 accepted; stylesheets, selectors, remote resources, and unknown tokens are
 rejected. A theme may set only a few colors; anything it leaves out follows
-Default. Use the bin button on a custom theme to remove it.
+Clara. Use the bin button on a custom theme to remove it.
 
 ```json
 {
