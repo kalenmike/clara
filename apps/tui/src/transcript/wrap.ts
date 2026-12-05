@@ -45,10 +45,19 @@ export function wrapLines(lines: readonly string[], width: number): string[] {
   return lines.flatMap((line) => wrapLine(line, width))
 }
 
+/** One column of horizontal inset on each side of a filled user block. */
+export const USER_BLOCK_INSET = 1
+
+/** The horizontal inset a filled block gets at `columns`; zero when too narrow. */
+export function userBlockInset(columns: number): number {
+  return columns > USER_BLOCK_INSET * 2 ? USER_BLOCK_INSET : 0
+}
+
 /**
  * Wrap formatted transcript rows while keeping their tone and block styling.
- * The App uses this to know the real scroll range; the component uses the same
- * result for painting.
+ * Filled user blocks reserve their horizontal padding while wrapping so the
+ * line count still matches the painted rows. The App uses this to know the
+ * real scroll range; the component uses the same result for painting.
  */
 export function wrapTranscriptLines(
   lines: readonly TranscriptLine[],
@@ -57,7 +66,9 @@ export function wrapTranscriptLines(
   const columns = Math.max(1, Math.trunc(width))
   const wrapped: TranscriptLine[] = []
   for (const line of lines) {
-    for (const segment of wrapLine(line.text, columns)) {
+    const inset = line.block ? userBlockInset(columns) : 0
+    const content = Math.max(1, columns - inset * 2)
+    for (const segment of wrapLine(line.text, content)) {
       wrapped.push({ ...line, text: segment })
     }
   }

@@ -1,7 +1,7 @@
 import { Box, Text } from 'ink'
 import { COLORS } from '../theme.ts'
 import { windowRange } from '../transcript/viewport.ts'
-import { wrapTranscriptLines } from '../transcript/wrap.ts'
+import { userBlockInset, wrapTranscriptLines } from '../transcript/wrap.ts'
 import type { TranscriptLine, TranscriptTone } from '../types.ts'
 
 export type TranscriptProps = {
@@ -58,7 +58,7 @@ function TranscriptRow({ line, width }: { line: TranscriptLine; width: number })
 
   if (line.block) {
     return (
-      <Box width={width} backgroundColor={COLORS.userBackground}>
+      <Box width={width} paddingX={userBlockInset(width)} backgroundColor={COLORS.userBackground}>
         <Text color={COLORS.userText} bold={line.bold}>
           {text}
         </Text>

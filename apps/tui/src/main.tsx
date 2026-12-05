@@ -13,8 +13,35 @@ const ENTER_ALT_SCREEN = '\u001b[?1049h'
 const LEAVE_ALT_SCREEN = '\u001b[?1049l'
 const HIDE_CURSOR = '\u001b[?25l'
 const SHOW_CURSOR = '\u001b[?25h'
+const MAX_PENDING_FAILURES = 5
+
+/**
+ * A background promise that rejects must not end the terminal session. Keep it
+ * alive and hold the message until the alternate screen is restored, because a
+ * raw stderr write while Ink owns the frame corrupts the display.
+ */
+const pendingFailures: unknown[] = []
+
+function installProcessGuards(): void {
+  process.on('unhandledRejection', (cause) => {
+    if (process.env.CLARA_TUI_NO_ALT_SCREEN === '1') {
+      process.stderr.write(`clara: unhandled rejection: ${errorMessage(cause)}\n`)
+      return
+    }
+    if (pendingFailures.length < MAX_PENDING_FAILURES) pendingFailures.push(cause)
+  })
+}
+
+function flushPendingFailures(): void {
+  if (pendingFailures.length === 0) return
+  for (const cause of pendingFailures.splice(0)) {
+    process.stderr.write(`clara: unhandled rejection: ${errorMessage(cause)}\n`)
+  }
+}
 
 function main(): void {
+  installProcessGuards()
+
   let options: TuiOptions
   try {
     options = parseArgs(process.argv.slice(2))
@@ -68,6 +95,7 @@ function leaveFullScreen(): void {
   if (mouseEnabled()) process.stdout.write(DISABLE_MOUSE)
   if (process.env.CLARA_TUI_NO_ALT_SCREEN !== '1') {
     process.stdout.write(SHOW_CURSOR + LEAVE_ALT_SCREEN)
+    flushPendingFailures()
   }
 }
 
