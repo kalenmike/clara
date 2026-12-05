@@ -5,6 +5,7 @@ import {
   isProviderSection,
   isValidPublicKey,
   loopbackHost,
+  officialRegistryUrl,
   parseRegistryMasterIndex,
   parseRegistryPackageManifest,
   parseRegistryProviderIndex,
@@ -35,8 +36,6 @@ export type CheckResult = {
   versionCount: number
 }
 
-const DEFAULT_BASE_URL = 'https://registry.clara.kalenmichael.com/v1'
-
 /** Validate layout, hash chain, signatures, installers, and legacy paths. */
 export function checkRegistry(options: CheckOptions): CheckResult {
   const checker = new RegistryChecker(options)
@@ -63,7 +62,7 @@ class RegistryChecker {
   constructor(options: CheckOptions) {
     this.dir = options.dir
     this.local = options.local ?? false
-    this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '')
+    this.baseUrl = (options.baseUrl ?? officialRegistryUrl()).replace(/\/+$/, '')
     this.v1 = join(options.dir, 'v1')
   }
 

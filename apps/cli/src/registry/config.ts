@@ -3,6 +3,7 @@ import {
   defaultRegistryConfig,
   findRegistrySource,
   readRegistryConfig,
+  withOfficialRegistryOverride,
   writeRegistryConfig,
   type RegistryConfig,
   type RegistrySource,
@@ -73,16 +74,22 @@ export function writeCliRegistryConfig(
   return writeRegistryConfig(ensureOfficialSource(config), options)
 }
 
-/** The config a RegistrySet should load, with the official key applied. */
+/** The config a RegistrySet should load, with the official key and URL applied. */
 export function resolutionRegistryConfig(options: RegistryConfigOptions = {}): RegistryConfig {
-  return withOfficialPublicKey(readCliRegistryConfig(options), options.env)
+  return withOfficialRegistryOverride(
+    withOfficialPublicKey(readCliRegistryConfig(options), options.env),
+    options.env
+  )
 }
 
 export function officialRegistrySource(
   config: RegistryConfig,
   env: NodeJS.ProcessEnv = process.env
 ): RegistrySource {
-  const source = findRegistrySource(withOfficialPublicKey(config, env), OFFICIAL_SOURCE_ID)
+  const source = findRegistrySource(
+    withOfficialRegistryOverride(withOfficialPublicKey(config, env), env),
+    OFFICIAL_SOURCE_ID
+  )
   if (!source) throw new Error('The official registry source is missing.')
   return source
 }

@@ -13,6 +13,7 @@ import {
   defaultRegistryConfig,
   readRegistryConfig,
   registrySources,
+  withOfficialRegistryOverride,
   writeRegistryConfig,
   type RegistryConfig,
   type RegistrySource,
@@ -61,7 +62,7 @@ export class RegistryConfigStore {
     const snapshot: RegistryConfigSnapshot = {
       path: this.path,
       config,
-      sources: registrySources(config),
+      sources: registrySources(withOfficialRegistryOverride(config, this.env)),
       revision: this.revision(),
       loadedAt: this.now(),
       ...(error ? { error } : {}),

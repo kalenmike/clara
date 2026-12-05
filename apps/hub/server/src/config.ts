@@ -5,6 +5,7 @@ import {
   defaultRegistryConfig,
   readRegistryConfig,
   registrySources,
+  withOfficialRegistryOverride,
   type RegistrySource,
 } from '@clara/registry'
 import type { LocalAccessMode } from '@clara/shared-types'
@@ -440,10 +441,12 @@ function resolveRegistryCacheDir(dataDir: string): string {
  */
 function readServerRegistryConfig(path: string): { sources: RegistrySource[]; error?: string } {
   try {
-    return { sources: registrySources(readRegistryConfig({ path })) }
+    return {
+      sources: registrySources(withOfficialRegistryOverride(readRegistryConfig({ path }))),
+    }
   } catch (cause) {
     return {
-      sources: registrySources(defaultRegistryConfig()),
+      sources: registrySources(withOfficialRegistryOverride(defaultRegistryConfig())),
       error: errorMessage(cause),
     }
   }

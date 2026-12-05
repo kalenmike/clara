@@ -2,6 +2,7 @@
 import { createPrivateKey, generateKeyPairSync, type KeyObject } from 'node:crypto'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { officialRegistryUrl } from '@clara/registry'
 import { buildRegistry } from './build.ts'
 import { checkRegistry } from './check.ts'
 import { createFixtureReleaseHistory } from './fixtures.ts'
@@ -23,7 +24,6 @@ import type { Release, ReleaseHistory } from './types.ts'
 
 const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const REPO_ROOT = resolve(APP_ROOT, '../..')
-const DEFAULT_BASE_URL = 'https://registry.clara.kalenmichael.com/v1'
 
 async function main(): Promise<void> {
   const [command, ...rest] = process.argv.slice(2)
@@ -53,7 +53,7 @@ async function main(): Promise<void> {
 
 async function runBuild(args: Args): Promise<void> {
   const outDir = pathArg(args.out, resolve(APP_ROOT, 'dist'))
-  const baseUrl = stringArg(args['base-url']) ?? DEFAULT_BASE_URL
+  const baseUrl = stringArg(args['base-url']) ?? officialRegistryUrl()
   const repo = stringArg(args.repo) ?? process.env.GITHUB_REPOSITORY?.trim() ?? 'kalenmike/clara'
   const apiUrl =
     stringArg(args['api-url']) ?? process.env.GITHUB_API_URL?.trim() ?? 'https://api.github.com'
