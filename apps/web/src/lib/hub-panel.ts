@@ -13,14 +13,16 @@ export function hubPanelTransport(room: string | undefined): HubPanelTransport {
 }
 
 /**
- * Controls the bundled panel must not use. Going offline would close its own
- * connection, the switch for the transport in use would do the same, a relay
- * edit would retarget the connection carrying the panel, and the web client owns
- * the theme there. The server-served panel on the hub keeps every control
+ * Controls the bundled panel must not use, and the host chrome it should hide.
+ * Going offline would close its own connection, the switch for the transport in
+ * use would do the same, a relay edit would retarget the connection carrying the
+ * panel, and the web client owns the theme and app header there. The
+ * server-served panel on the hub keeps every control and its own title bar
  * because its defaults stay true.
  */
 export function hubPanelCapabilities(transport: HubPanelTransport): Partial<PanelCapabilities> {
   return {
+    embedded: true,
     allowThemeSwitch: false,
     allowGoOffline: false,
     allowLocalToggle: transport !== 'local',
