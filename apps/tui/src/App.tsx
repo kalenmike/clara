@@ -83,8 +83,12 @@ export function App({ options, wheel }: { options: TuiOptions; wheel?: WheelSour
   }, [controller.activeThread?.id])
 
   const transcriptLines = useMemo(
-    () => formatTranscript(controller.chat, { verbosity: controller.verbosity }),
-    [controller.chat, controller.verbosity]
+    () =>
+      formatTranscript(controller.chat, {
+        verbosity: controller.verbosity,
+        answeredQuestions: controller.answeredQuestions,
+      }),
+    [controller.chat, controller.verbosity, controller.answeredQuestions]
   )
 
   const requestActive = Boolean(controller.permission || controller.question)

@@ -5,8 +5,14 @@ import type {
   ClaraSessionMessageAssistantTool,
 } from '@clara/sdk'
 import { describe, expect, it } from 'vitest'
+import type { AnsweredQuestion } from '../types.ts'
 import { formatTranscript } from './format.ts'
-import { isQuestionTool } from './questions.ts'
+import {
+  answeredQuestionSignature,
+  completedQuestionSignatures,
+  formatAnsweredQuestion,
+  isQuestionTool,
+} from './questions.ts'
 
 const input = {
   questions: [
@@ -94,5 +100,90 @@ describe('question transcript rows', () => {
     expect(format(questionTool({ status: 'streaming', input: '{"questions":' }))).toEqual([
       'question  preparing…',
     ])
+  })
+})
+
+function answeredRecord(time = 3): AnsweredQuestion {
+  return {
+    id: 'question:form-1',
+    sessionID: 'session-1',
+    time,
+    title: 'Clara needs input',
+    items: [{ question: 'Which approach should Clara take?', answer: 'Small change' }],
+  }
+}
+
+function snapshot(messages: ChatSnapshot['messages']): ChatSnapshot {
+  return {
+    messages,
+    sent: [],
+    status: { type: 'idle' },
+    cost: 0,
+    revision: 0,
+    historyRevision: 0,
+    hasOlder: false,
+  }
+}
+
+describe('answered question transcript rows', () => {
+  it('renders the submitted answers', () => {
+    expect(formatAnsweredQuestion(answeredRecord()).map((line) => line.text)).toEqual([
+      'question  Answered 1 question',
+      'Q  Which approach should Clara take?',
+      'A  Small change',
+    ])
+  })
+
+  it('merges local answers with messages by time', () => {
+    const lines = formatTranscript(
+      snapshot([
+        { id: 'u1', type: 'user', text: 'before', time: { created: 1 } },
+        {
+          id: 'a1',
+          type: 'assistant',
+          agent: 'build',
+          model: { id: 'gpt-5', providerID: 'openai' },
+          content: [{ type: 'text', text: 'after' }],
+          time: { created: 4 },
+        },
+      ]),
+      { verbosity: 'focus', answeredQuestions: [answeredRecord(3)] }
+    ).map((line) => line.text)
+
+    expect(lines).toEqual([
+      'before',
+      'question  Answered 1 question',
+      'Q  Which approach should Clara take?',
+      'A  Small change',
+      'after',
+    ])
+  })
+
+  it('suppresses the local row when the completed tool already logs it', () => {
+    const tool = questionTool({
+      status: 'completed',
+      input,
+      content: [{ type: 'text', text: 'answered' }],
+      metadata: { answers: [['Small change']] },
+    })
+    const message: ClaraSessionMessageAssistant = {
+      id: 'assistant',
+      type: 'assistant',
+      agent: 'build',
+      model: { id: 'gpt-5', providerID: 'openai' },
+      content: [tool],
+      time: { created: 2 },
+    }
+
+    const lines = formatTranscript(snapshot([message]), {
+      verbosity: 'focus',
+      answeredQuestions: [answeredRecord(3)],
+    }).map((line) => line.text)
+
+    expect(lines).toContain('A  Small change')
+    expect(lines).not.toContain('question  Answered 1 question')
+    expect(completedQuestionSignatures([message])[0]?.signature).toBe(
+      answeredQuestionSignature(answeredRecord())
+    )
   })
 })

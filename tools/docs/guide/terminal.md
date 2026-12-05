@@ -85,7 +85,8 @@ transcript and a question panel appears above the composer. The panel shows one
 question at a time. Use `Up`/`Down` to choose an option, `Enter` to record it and
 move on, and `Space` to toggle multi-select or a yes/no answer. `Left`/`Right`
 move between questions, and `Esc` skips the form. The last `Enter` sends the
-answers back to the agent.
+answers back to the agent. The submitted question and answer appear in the
+message history immediately.
 
 ## Threads and Spaces
 
