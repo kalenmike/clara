@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { readRuntimeState, writeRuntimeState } from '@clara/runtime-state'
 import { resolvePaths, type ClaraPaths } from '../src/paths.ts'
 import type { ServiceName } from '../src/ports.ts'
 import { clearStaleStack, stopStack, terminateProcess } from '../src/service/stop.ts'
@@ -27,10 +28,13 @@ const EXIT_ON_SIGNAL =
 
 let dir: string
 let paths: ClaraPaths
+let savedRuntimeFile: string | undefined
 const spawned: ChildProcess[] = []
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'clara-lifecycle-'))
+  savedRuntimeFile = process.env.CLARA_RUNTIME_FILE
+  process.env.CLARA_RUNTIME_FILE = join(dir, 'runtime.json')
   paths = resolvePaths({
     CLARA_CONFIG_DIR: join(dir, 'config'),
     CLARA_DATA_DIR: join(dir, 'data'),
@@ -42,6 +46,8 @@ afterEach(async () => {
   for (const child of spawned.splice(0)) {
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
   }
+  if (savedRuntimeFile === undefined) delete process.env.CLARA_RUNTIME_FILE
+  else process.env.CLARA_RUNTIME_FILE = savedRuntimeFile
   rmSync(dir, { recursive: true, force: true })
 })
 
@@ -111,6 +117,21 @@ function writeState(
   writeFileSync(paths.supervisorPidFile, `${supervisorPid}\n`)
 }
 
+function writeRuntime(pid: number): void {
+  const now = new Date().toISOString()
+  writeRuntimeState({
+    schema: 1,
+    state: 'running',
+    pid,
+    startedAt: now,
+    updatedAt: now,
+    version: '0.1.0',
+    mode: 'local',
+    configDir: paths.configDir,
+    dataDir: paths.dataDir,
+  })
+}
+
 describe('stopStack', () => {
   it('escalates the supervisor and cleans the children it left behind', async () => {
     const supervisor = await start(IGNORE_SIGNALS)
@@ -122,6 +143,7 @@ describe('stopStack', () => {
     ])
     const enginePidFile = join(paths.dataDir, 'engine.pid')
     writeFileSync(enginePidFile, `${engine.pid}\n`)
+    writeRuntime(hub.pid as number)
 
     const result = await stopStack(paths, { timings: TIMINGS })
 
@@ -135,6 +157,7 @@ describe('stopStack', () => {
     expect(processAlive(engine.pid)).toBe(false)
     expect(processAlive(hub.pid)).toBe(false)
     expect(existsSync(enginePidFile)).toBe(false)
+    expect(readRuntimeState()?.state).toBe('stopped')
     expect(readServicesState(paths.stateFile)).toBeUndefined()
     expect(existsSync(paths.supervisorPidFile)).toBe(false)
     expect(existsSync(paths.stopRequestFile)).toBe(false)
@@ -196,11 +219,13 @@ describe('clearStaleStack', () => {
     writeState(supervisorPid, [])
     const enginePidFile = join(paths.dataDir, 'engine.pid')
     writeFileSync(enginePidFile, `${enginePid}\n`)
+    writeRuntime(enginePid)
 
     const result = await clearStaleStack(paths, { timings: TIMINGS })
 
     expect(result).toEqual({ ok: true, survivors: [] })
     expect(existsSync(paths.stateFile)).toBe(false)
     expect(existsSync(enginePidFile)).toBe(false)
+    expect(readRuntimeState()?.state).toBe('stopped')
   })
 })
