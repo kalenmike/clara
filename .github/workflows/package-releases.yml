@@ -150,12 +150,10 @@ jobs:
   publish:
     needs: [prepare, build]
     runs-on: ubuntu-latest
+    # This job only moves release assets with gh; it does not need Node or pnpm.
+    # setup-node v5 enables pnpm caching from packageManager and would fail here.
     steps:
       - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
 
       - uses: actions/download-artifact@v7
         with:
