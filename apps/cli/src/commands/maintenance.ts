@@ -21,6 +21,7 @@ import {
   removeBinaryLink,
 } from '@clara/release'
 import { desktopStatus, readDesktopInstallInfo, uninstallDesktop } from '../release/desktop.ts'
+import { readTuiInstallInfo, tuiStatus, uninstallTui } from '../release/tui.ts'
 import { readCliRegistryConfig, withOfficialPublicKey } from '../registry/config.ts'
 import { createRegistrySet } from '../registry/set.ts'
 import { registrySources, type RegistryConfig } from '@clara/registry'
@@ -120,6 +121,22 @@ export async function runUninstallCommand(args: readonly string[]): Promise<numb
       )
     }
   }
+  if (readTuiInstallInfo(paths.configDir)) {
+    try {
+      uninstallTui({
+        configDir: paths.configDir,
+        dataDir: paths.dataDir,
+        binDir: defaultBinDir(),
+        purge: parsed.flags.has('purge'),
+      })
+    } catch (cause) {
+      console.log(
+        warn(
+          `The terminal client was not removed: ${cause instanceof Error ? cause.message : String(cause)}`
+        )
+      )
+    }
+  }
   const kind = detectService()
   applyPlan(uninstallPlan(kind, serviceOptions()))
   const link = join(defaultBinDir(), process.platform === 'win32' ? 'clara.exe' : 'clara')
@@ -169,6 +186,10 @@ export async function runDoctorCommand(): Promise<number> {
   const desktop = desktopStatus(paths.configDir)
   console.log(
     `desktop      ${desktop.installed ? `Clara Desktop ${desktop.version}` : 'not installed'}`
+  )
+  const terminal = tuiStatus(paths.configDir)
+  console.log(
+    `terminal     ${terminal.installed ? `Clara Terminal ${terminal.version}` : 'not installed'}`
   )
 
   if (role === 'adapter') {

@@ -23,6 +23,7 @@ import { renderTable } from '../ui/table.ts'
 import { parseFlags, type Flags } from './flags.ts'
 import { runAdapterInstall } from './adapter-install.ts'
 import { installDesktopCandidate } from './desktop.ts'
+import { installTuiCandidate } from './tui.ts'
 
 const INSTALL_HELP = `Install a Clara package from the registry
 
@@ -34,6 +35,7 @@ Examples:
   clara install adapters/opencode
   clara install clara/adapters/opencode@0.2.0
   clara install official/clara/interfaces/desktop
+  clara install official/clara/interfaces/tui
   clara install themes/night
   clara install core/clara
 
@@ -189,29 +191,26 @@ async function installCandidate(
   }
 
   if (candidate.section === 'interfaces') {
-    if (candidate.product !== 'desktop') {
+    if (candidate.product !== 'desktop' && candidate.product !== 'tui') {
       console.error(failure(`The ${candidate.product} interface has no installer yet.`))
       return 1
     }
+    const label = candidate.product === 'tui' ? 'Clara Terminal' : 'Clara Desktop'
     try {
-      const info = await installDesktopCandidate(candidate, {
-        binDir: defaultBinDir(),
-        ...(json
-          ? {}
-          : {
-              onProgress: (received, total) => {
-                if (process.stdout.isTTY && total > 0) {
-                  process.stdout.write(
-                    `\rDownloading Clara Desktop ${Math.round((received / total) * 100)}%`
-                  )
-                }
-              },
-            }),
-      })
+      const info =
+        candidate.product === 'tui'
+          ? await installTuiCandidate(candidate, {
+              binDir: defaultBinDir(),
+              ...(json ? {} : { onProgress: interfaceProgress(label) }),
+            })
+          : await installDesktopCandidate(candidate, {
+              binDir: defaultBinDir(),
+              ...(json ? {} : { onProgress: interfaceProgress(label) }),
+            })
       if (json) console.log(JSON.stringify(info, null, 2))
       else {
         process.stdout.write('\r')
-        console.log(success(`Installed Clara Desktop ${info.version}.`))
+        console.log(success(`Installed ${label} ${info.version}.`))
         console.log(dim(`  ${info.path}`))
       }
       return 0
@@ -405,6 +404,13 @@ function printCandidates(resolution: RegistryResolution, json: boolean): void {
       { header: 'STATUS', value: (row) => row.status },
     ])
   )
+}
+
+function interfaceProgress(label: string) {
+  return (received: number, total: number) => {
+    if (!process.stdout.isTTY || total <= 0) return
+    process.stdout.write(`\rDownloading ${label} ${Math.round((received / total) * 100)}%`)
+  }
 }
 
 function candidateRow(candidate: RegistryCandidate) {
