@@ -85,8 +85,11 @@ embeds.
 
 The web and panel builds embed the checkout commit, dirty flag, and build
 version. `CLARA_VERSION`, `CLARA_COMMIT`, and `CLARA_DIRTY` are part of their
-cache keys when set. `pnpm cli:build` computes one identity for the whole turbo
-run, so the command and the assets it embeds always agree. A direct
+cache keys when set. A surface reads the channel that ships it rather than the
+repository/tooling version in the root manifest: the web client, hub panel, hub
+server, engine, and lab read `apps/cli/package.json`; the desktop web bundle
+reads `apps/desktop/package.json`. `pnpm cli:build` computes one identity for the
+whole turbo run, so the command and the assets it embeds always agree. A direct
 `build-binary.mjs --skip-assets` rejects a web or panel dist stamped by another
 build instead of embedding it. Run `pnpm build:force` when the embedded identity
 must match the current commit.
@@ -140,7 +143,10 @@ the feature loader. `pnpm check:boundaries` enforces that boundary.
 `pnpm task desktop docker` builds the Linux desktop bundles in Debian 12 with
 Rust and the WebKitGTK toolchain, then extracts them to `dist/desktop`. It needs
 Docker with Buildx; Cargo, Tauri's tool downloads, and the Rust target directory
-stay in build cache mounts, so repeat builds are incremental.
+stay in build cache mounts, so repeat builds are incremental. The wrapper stamps
+`CLARA_VERSION` from the environment, `--version`, or
+`apps/desktop/package.json`; the container passes it to Tauri so the web bundle,
+bundled hub panel, and installers report the same version.
 
 ```bash
 pnpm task desktop docker
@@ -416,6 +422,10 @@ pnpm task cli reinstall|install|uninstall|smoke
 pnpm task hub headless
 pnpm task icons
 ```
+
+`pnpm task deploy web` stamps the current `apps/cli` version into the bundle, so
+the deployed `/healthz`, UI, and bundled hub panel match the command channel
+rather than the checkout's `-dev` identity.
 
 `release status` compares every published artifact with `origin/main` and shows
 which channels have shipped changes, which have no release, and whether the
