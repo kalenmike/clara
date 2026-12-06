@@ -35,10 +35,10 @@ the rules.
    unchecked, and **Show all projects** clears the filter. It is per Space and
    device-local, and changes threads, counts, and New targets: one Project
    starts New immediately, while more open the directory dropdown.
-3. **New space** creates an empty container. **Settings → Spaces** shows each
-   non-empty Space as a card with its Project summary, last activity, and thread
-   counts; a header filter reveals empty and archived Spaces. The card menu
-   renames, adds a Project, archives, restores, deletes, or removes the Space.
+3. **New space** creates an empty container. **Settings → Spaces** shows every
+   active Space as a card with its Project summary, last activity, and thread
+   counts; a header filter reveals archived Spaces. The card menu renames, adds
+   a Project, archives, restores, deletes, or removes the Space.
 4. A card opens its detail: **All Spaces** breadcrumb, avatar, thread badges,
    grouped Project rows, Space settings, and a details card.
 5. Project rows group each directory across harnesses with the Location label,
@@ -53,40 +53,37 @@ the rules.
    Spaces newest first; the sidebar keeps up to five chosen Spaces, initially in
    added order. Dragging the Space icon or `Alt+ArrowUp`/`Alt+ArrowDown` changes
    and persists that order without switching the open Space.
-2. Spaces with zero total threads are hidden from the selector and Spaces tab by
-   default; a selected Space stays when it becomes empty. The header filter
-   reveals empty and archived Spaces and saves the choice on the device.
-3. Space names, icons, avatar colors, and startup scripts are stored in Clara and
-   shared by every client; a Project's label and directory live with the Project.
-   The web UI sets a Project's label when adding it but has no inline rename. A
-   Space can exist before any Project, and harness project lists never create
-   Clara Spaces or Projects.
-4. A Project can be added while its harness is offline. Clara stores the directory
-   as an unresolved Location, shows it, and links it through the harness location
-   on the next sync. Sync also stores the harness snapshot for VCS, favicon, and
-   sandbox display.
+2. Every active Space stays visible in the selector and Spaces tab, including one
+   with no threads yet. Archive hides a Space until the archived filter reveals
+   it; the filter is saved on the device.
+3. Space names, icons, avatar colors, and startup scripts are Clara metadata;
+   a Project's label and directory live with the Project. A Space can exist
+   before any Project, harness project lists never create Spaces or Projects, and
+   the web UI only labels a Project when adding it.
+4. A Project can be added while its harness is offline. Clara stores an
+   unresolved Location and links it on the next sync, which also stores the
+   harness snapshot for VCS, favicon, and sandbox display.
 5. Adding a Project takes a harness and a directory. Locations with the same
-   canonical path inside a Space collapse into one Project; a different path can
-   attach to an existing Project. A Location starts a thread only when linked
-   and online; removing one drops a Location, and the last removes the Project.
+   canonical path inside a Space collapse into one Project. The same directory
+   and harness project can join any number of Spaces, each with its own Project,
+   Location, and threads; a Location starts a thread only when linked and online.
 6. Archive, restore, delete, and remove are Space actions. Archive and delete
    signal every linked harness and report per-harness results; an offline or
-   unsupported harness never blocks the Clara-side change. **Remove from Clara**
-   deletes only the Space, its Projects, and their Locations, leaving harness
-   data untouched.
+   unsupported harness never blocks the Clara change. A harness project linked
+   from another Space is shared work and is left untouched, and **Remove from
+   Clara** deletes only the Space, its Projects, and their Locations.
 7. Space settings are Clara metadata: a 128×128 PNG icon data URL, one of six
    avatar colors, and a startup command. Clara merges the harness snapshot
    favicon with custom image, then color, then favicon. Thread counts combine
    every harness by archived timestamp; the statistics request is capped and
    shows `+`, and an offline harness keeps partial counts.
-8. The project filter sits beside the search and lists every Project in the open
-   Space. No stored filter shows all and checks all; the last checked Project
-   cannot be unchecked and its checkbox is disabled. **Show all projects** clears
-   it. It changes threads, counts, and New targets: one Project starts New
-   immediately (with the usual harness/model confirmation when several Locations
-   are startable), while more open the directory dropdown. A filtered-out thread
-   cannot be selected or bulk-acted. It is per Space at
-   `clara.projectFilter:<spaceID>`.
+8. The project filter beside the search lists every Project in the open Space.
+   No stored filter shows all and checks all; the last checked Project cannot be
+   unchecked, and **Show all projects** clears it. It changes threads, counts, and
+   New targets: one Project starts New immediately (with the usual harness/model
+   confirmation when several Locations are startable), while more open the
+   directory dropdown. A filtered-out thread cannot be selected or bulk-acted. It
+   is per Space at `clara.projectFilter:<spaceID>`.
 9. New-thread empty-draft reuse is scoped to the target Project, so a filtered
    new thread cannot reuse a draft from a hidden Project.
 
@@ -97,7 +94,7 @@ the rules.
 - **Filter edge** — the last Project cannot be unchecked; **Show all** clears it and prunes IDs.
 - **Offline or archived harness** — adding still works unresolved; only **Archive space** hides it.
 - **Rename, icon, color, startup, or metadata failure** — the dialog reports it and keeps the old value.
-- **Every Space is empty** — the tab shows a filter-aware empty state.
+- **Every Space is empty** — the tab offers **New space** or **Show archived**.
 - **Space removed** — the detail links back to Spaces.
 
 ## Out of scope
@@ -118,22 +115,26 @@ the rules.
 - Routes: see the [routing table](../../architecture/overview.md#routing);
   `/spaces` redirects to Settings → Spaces, and `/settings/spaces/:spaceId` is the detail.
 - Spaces: `client.space.list()` returns containers sorted by `last_active_at`;
-  `client.space.create({ name })` creates one without a Project, and
-  `client.space.available` lists importable harness projects.
+  `client.space.create({ name })` creates one without a Project; `client.space.available`
+  lists harness projects not yet linked in the target Space, including one linked
+  from another Space.
 - Projects and Locations:
   `client.space.project.add({ spaceID, harnessID, directory, label?, projectID? })`
   creates or reuses a Project and adds a Location; `removeLocation` and
   `location.update` edit it, and `client.space.sync({ spaceID })` resolves Locations.
-- Space actions: `client.space.archive`, `unarchive`, and `remove({ mode })`
-  return per-harness results; `mode: 'disconnect'` removes only Clara state.
-- Update: `client.space.update({ spaceID, name?, icon?, startupScript?, defaultProjectID? })`
-  sets container metadata; `client.space.project.update({ spaceID, projectID, name?, defaultLocationID? })`
-  sets a Project label or default Location. The web UI has no inline Project rename.
-- Icon: 128×128 PNG data URL, inputs over 5 MB or results over 256 KB rejected,
-  colors `pink`, `mint`, `orange`, `purple`, `cyan`, and `lime`; startup command
-  capped at 4,096 characters.
+  A second Space gets an independent Project, Location, and `harness_project_links` row.
+- Space actions: `client.space.archive`, `unarchive`, and `remove({ mode })` return
+  per-harness results; `mode: 'disconnect'` removes only Clara state. Harness projects
+  linked from another Space are skipped so the other Space keeps its work.
+- Update: `client.space.update(...)` sets container metadata;
+  `client.space.project.update(...)` sets a Project label or default Location. The
+  web UI has no inline Project rename.
+- Icon: 128×128 PNG data URL, inputs over 5 MB or results over 256 KB rejected, colors
+  `pink`, `mint`, `orange`, `purple`, `cyan`, and `lime`; startup command capped at
+  4,096 characters.
 - Statistics: `client.thread.list({ space, limit: 1000 })` counted by `time.archived`;
-  `harnesses[]` marks partial counts; empty filter: `clara.showEmptySpaces`.
+  `harnesses[]` marks partial counts. Only archived Spaces are filtered
+  (`clara.showArchivedSpaces`).
 - Sidebar Spaces: `clara.activeSpaces` holds kept IDs; drag or
   `Alt+ArrowUp`/`Alt+ArrowDown` rewrites the order in
   `src/components/spaces/active-spaces-section.tsx`.

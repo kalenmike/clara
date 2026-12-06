@@ -93,8 +93,8 @@ stored on this device and travels with **Theme** in **Settings → Sync**.
 
 ## Spaces
 
-**Spaces** lists every non-empty Space, with its Project summary, last activity,
-and active and archived thread counts. The filter icon reveals empty and
+**Spaces** lists every active Space, with its Project summary, last activity,
+and active and archived thread counts. The filter beside **New space** reveals
 archived Spaces. Choose a card to open that Space's detail in place; the back
 arrow returns to the list. Renaming, adding a Project, archiving, and deleting
 all happen here. See [Spaces and threads](spaces-and-threads.md).

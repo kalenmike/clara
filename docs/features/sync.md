@@ -128,8 +128,7 @@ synchronized. See [connection](connection.md) for pairing and
   - Models: `clara.hiddenModels` (v2, per harness); see [models](models.md)
   - Notifications: `clara.notifications` (sounds, UI sounds, volume,
     `soundKinds`, `deskIdleMs` only)
-  - Space: `clara.lastSpace`, `clara.showEmptySpaces`,
-    `clara.showArchivedSpaces`
+  - Space: `clara.lastSpace`, `clara.showArchivedSpaces`
   - Inbox: `clara.monitorInbox`
   - Single setting: Orchestrator mode: `clara.orchestratorMode`
 - Per-client state: `clara.sync` with `{ categories, standalone, revision, dirty }`;
