@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 27
+export const SCHEMA_VERSION = 28
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1300,6 +1300,18 @@ const MIGRATIONS: Migration[] = [
     const now = Date.now()
     for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
       if (key.startsWith('cases.')) insert.run(key, JSON.stringify(value), now)
+    }
+  },
+  /**
+   * A reopened Case restores the status it had before it closed. Persisting it
+   * keeps a draft a draft across a hub restart; additive for existing hubs.
+   */
+  (db) => {
+    const columns = db.prepare('PRAGMA table_info(clara_cases)').all() as Array<{
+      name: string
+    }>
+    if (!columns.some((column) => column.name === 'pre_close_status')) {
+      db.exec('ALTER TABLE clara_cases ADD COLUMN pre_close_status TEXT')
     }
   },
 ]

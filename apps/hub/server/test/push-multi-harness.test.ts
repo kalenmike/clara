@@ -41,6 +41,7 @@ function json(value: unknown, status = 200): Response {
 function fakeHarness(
   options: {
     online?: () => Set<string>
+    listed?: () => Set<string>
     session?: ClaraThread
   } = {}
 ) {
@@ -49,6 +50,7 @@ function fakeHarness(
   const cancelled = new Set<string>()
   const encoder = new TextEncoder()
   const online = options.online ?? (() => new Set(['harness-a', 'harness-b']))
+  const listed = options.listed ?? online
   const activeSession = options.session ?? remoteSession
 
   const requestFor = async (
@@ -100,7 +102,9 @@ function fakeHarness(
 
   const harness = {
     list: () =>
-      [...online()].map((harnessID) => connection(harnessID, true, harnessID === 'harness-a')),
+      [...listed()].map((harnessID) =>
+        connection(harnessID, online().has(harnessID), harnessID === 'harness-a')
+      ),
     requestFor,
     overlayThread: (_harnessID: string, session: ClaraThread) => session,
     spaces: {
@@ -247,9 +251,10 @@ describe('PushMonitor across harnesses', () => {
     }
   })
 
-  it('drops per-harness state when a harness is removed', async () => {
+  it('drops per-harness state when a harness goes offline', async () => {
     let online = new Set(['harness-a', 'harness-b'])
-    const fake = fakeHarness({ online: () => online })
+    const listed = new Set(['harness-a', 'harness-b'])
+    const fake = fakeHarness({ online: () => online, listed: () => listed })
     const { push, notifications } = fakePush()
     const monitor = new PushMonitor({ harness: fake.harness, push })
 

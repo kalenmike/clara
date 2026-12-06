@@ -1,4 +1,4 @@
-import type { ClaraThread } from '@clara/api-contract'
+import type { ClaraThread, ClaraThreadModeKind } from '@clara/api-contract'
 import type { ClaraDatabase } from '../store/database.ts'
 import type { SpaceStore } from '../spaces/store.ts'
 
@@ -178,11 +178,46 @@ export class HarnessMetadataStore {
    * create-time metadata, so the hub records its own automation threads here;
    * `overlayThread` merges this over whatever the adapter reports.
    */
-  setAutomation(harnessId: string, threadId: string, automation: boolean): void {
-    const state = this.thread(harnessId, threadId)
-    const metadata: Record<string, unknown> = { ...state.metadata }
-    if (automation) metadata.automation = true
-    else delete metadata.automation
+  setAutomation(
+    harnessId: string,
+    threadId: string,
+    automation: boolean,
+    summary?: { caseID: string; revisionKind: 'intent' | 'current' | 'outcome' }
+  ): void {
+    this.updateMetadata(harnessId, threadId, (metadata) => {
+      if (automation) {
+        metadata.automation = true
+        if (summary) metadata.clara = summary
+      } else {
+        delete metadata.automation
+        delete metadata.clara
+      }
+    })
+  }
+
+  /**
+   * The last mode the hub observed for a thread. The case tracker reads it
+   * after a restart so a Plan→Act selection still promotes a draft.
+   */
+  setMode(harnessId: string, threadId: string, mode: ClaraThreadModeKind | undefined): void {
+    this.updateMetadata(harnessId, threadId, (metadata) => {
+      if (mode) metadata.claraMode = mode
+      else delete metadata.claraMode
+    })
+  }
+
+  mode(harnessId: string, threadId: string): ClaraThreadModeKind | undefined {
+    const value = this.thread(harnessId, threadId).metadata.claraMode
+    return value === 'plan' || value === 'act' || value === 'custom' ? value : undefined
+  }
+
+  private updateMetadata(
+    harnessId: string,
+    threadId: string,
+    update: (metadata: Record<string, unknown>) => void
+  ): void {
+    const metadata: Record<string, unknown> = { ...this.thread(harnessId, threadId).metadata }
+    update(metadata)
 
     const now = Date.now()
     this.db

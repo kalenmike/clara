@@ -52,6 +52,7 @@ describe('Case summary lifecycle', () => {
     const hiddenID = context.fake.hiddenIDs[0]!
     expect(context.metadata.harnessIdForThread(hiddenID)).toBe(context.harnessID)
     expect(context.fake.deleteCalls).toContain(hiddenID)
+    expect(create?.mode).toBe('plan')
     expect(create?.permissions).toEqual([{ action: '*', resource: '*', effect: 'deny' }])
 
     const detail = context.service.get(caseID)
@@ -159,6 +160,34 @@ describe('Case summary target safety', () => {
     expect(context.service.get(caseID)?.case.summaryError).toMatch(/not paired/)
     expect(context.fake.createRequests).toHaveLength(0)
     expect(context.fake.hiddenIDs).toHaveLength(0)
+  })
+
+  it('pauses and warns when the configured target rejects the summary thread', async () => {
+    const context = setup({ cases: { userTurnThreshold: 1 } })
+    context.fake.setFailCreate(true)
+
+    const caseID = await activeCase(context)
+
+    expect(context.service.warning).toMatch(/model rejected the create/)
+    expect(context.service.get(caseID)?.case.summaryError).toMatch(/model rejected the create/)
+    expect(context.fake.createRequests).toHaveLength(0)
+  })
+
+  it('clears the panel warning when the target settings change', async () => {
+    const context = setup({
+      cases: {
+        userTurnThreshold: 1,
+        target: 'fixed',
+        adapterId: 'missing-adapter',
+        provider: 'provider-a',
+        model: 'model-a',
+      },
+    })
+    await activeCase(context)
+    expect(context.service.warning).toMatch(/not paired/)
+
+    context.settings.updateCases({ target: 'thread' })
+    expect(context.service.warning).toBeUndefined()
   })
 
   it('pauses after a target failure and resumes when the target changes', async () => {
