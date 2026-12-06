@@ -50,6 +50,18 @@ export const router = createBrowserRouter([
     HydrateFallback: () => <ConnectionSplash label="Loading activity…" />,
   },
   {
+    path: '/activity/cases',
+    lazy: () => import('@/pages/cases-page').then((m) => ({ Component: m.CasesPage })),
+    errorElement: <RouteError />,
+    HydrateFallback: () => <ConnectionSplash label="Loading cases…" />,
+  },
+  {
+    path: '/activity/cases/:caseID',
+    lazy: () => import('@/pages/case-detail-page').then((m) => ({ Component: m.CaseDetailPage })),
+    errorElement: <RouteError />,
+    HydrateFallback: () => <ConnectionSplash label="Loading case…" />,
+  },
+  {
     // A splat keeps `/settings`, `/settings/spaces`, and a space detail on
     // one route, so switching tabs or opening a space does not remount the
     // screen and the local tab state survives browser Back.
