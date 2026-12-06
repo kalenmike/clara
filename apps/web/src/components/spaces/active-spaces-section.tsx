@@ -172,6 +172,7 @@ export function ActiveSpacesSection({
                 <ActiveSpaceRow
                   key={space.id}
                   space={space}
+                  slot={index + 1}
                   active={space.id === activeSpaceID}
                   dragging={drag?.spaceID === space.id}
                   dropTarget={
@@ -199,6 +200,7 @@ export function ActiveSpacesSection({
 
 function ActiveSpaceRow({
   space,
+  slot,
   active,
   dragging,
   dropTarget,
@@ -211,6 +213,7 @@ function ActiveSpaceRow({
   onDragKeyDown,
 }: {
   space: ClaraSpace
+  slot: number
   active: boolean
   dragging: boolean
   dropTarget: boolean
@@ -255,7 +258,7 @@ function ActiveSpaceRow({
         }}
         onKeyDown={onDragKeyDown}
         aria-current={active ? 'page' : undefined}
-        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+        aria-keyshortcuts={`Alt+${slot} Alt+ArrowUp Alt+ArrowDown`}
         className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span

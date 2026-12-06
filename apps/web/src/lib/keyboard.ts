@@ -9,3 +9,18 @@ export function isTextEntryTarget(target: EventTarget | null): boolean {
   const tag = element.tagName
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
 }
+
+type SpaceShortcutEvent = Pick<
+  KeyboardEvent,
+  'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'code'
+>
+
+/**
+ * Map Alt+1 through Alt+5 to a zero-based sidebar slot. The physical digit code
+ * keeps Option+1 working where the platform reports the character as `¡`.
+ */
+export function spaceShortcutIndex(event: SpaceShortcutEvent): number | null {
+  if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null
+  const match = /^Digit([1-5])$/.exec(event.code)
+  return match ? Number(match[1]) - 1 : null
+}
