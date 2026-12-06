@@ -28,10 +28,10 @@ logic; clients only read the hub API. See [Capabilities](capabilities.md).
    debounced LLM summary after the configured number of assistant messages or
    when completed plan items increase. Closing an active Case requests an outcome
    revision; reopening an active Case requests a current revision.
-6. While Case management is enabled, Activity opens on **Cases**; the raw
-   thread view is the **Threads** tab. Cases lists the last active Space or every
-   Space, defaults to Active, filters by status, and shows the current summary
-   and primary-plan completion.
+6. Activity always opens on **Cases**; the raw thread view is the **Threads**
+   tab. Cases lists the last active Space or every Space, defaults to Active,
+   filters by status, and shows summary and primary-plan completion. Disabled
+   Case management leaves an empty list that points to the hub panel.
 7. Opening a Case shows intent, current-state, and outcome summaries, the
    primary plan, notes, summary timeline, subthread cards, and tracker steps.
 8. Case actions refresh the stored plan, request a plan update from the primary
@@ -50,9 +50,9 @@ logic; clients only read the hub API. See [Capabilities](capabilities.md).
    not primary. A draft becomes active on the configured user-turn threshold or
    Plan→Act. A Case closes when its primary thread is archived and reopens when
    it is unarchived; a draft that is archived and reopened returns to draft until
-   it activates. Archive and unarchive cascade to every linked thread, while a
-   subthread change affects only its card. Deleting the primary thread deletes
-   the Case and its tree.
+   it activates, including after a hub restart. Archive and unarchive cascade to
+   every linked thread, while a subthread change affects only its card. Deleting
+   the primary thread deletes the Case and its tree.
 3. **Deterministic and LLM updates stay separate.** The hub deterministically
    maintains the Case ID, title, status, Space/Project, links, plan snapshots,
    completion rate, notes, and timestamps. Status is `draft`, `active`, or
@@ -61,20 +61,21 @@ logic; clients only read the hub API. See [Capabilities](capabilities.md).
    revision and never overwrites notes, titles, completion, or links; the Case
    ID is stable for the primary harness and thread.
 4. **Summaries are structured and isolated.** The hub creates a hidden
-   automation thread on the configured target, sends the transcript, plan, and
-   an exact JSON schema, validates the answer, and then deletes or archives it.
-   The hub marks it locally on every adapter and creates it with deny-all
-   permissions, keeping it out of Activity, panel threads, push, and Case
-   tracking. A configured target failure raises a warning and pauses summaries
-   until the settings change or a retry runs; it never falls back. An invalid
-   response is not a target failure: the raw revision and summary error stay on
-   that Case and summaries continue. Summaries are debounced by content hash and
-   limited to one in flight per Case.
+   automation thread on the configured target in Plan mode and with deny-all
+   permissions, sends the transcript and JSON schema, validates the answer, then
+   deletes or archives the thread. OpenCode and Claude enforce that read-only
+   access; Pi does not enforce permission payloads, so the prompt guard is its
+   fallback. The hub marks the thread locally, keeping it out of Activity, panel
+   threads, push, and Case tracking. A target failure raises a warning and pauses
+   summaries until the settings change or a retry runs; it never falls back. An
+   invalid response is not a target failure: the raw revision and summary error
+   stay on that Case and summaries continue. Summaries are debounced by content
+   hash and limited to one in flight per Case.
 5. **Cases own their thread tree for close and delete.** Closing a Case archives
    every linked thread; deleting it deletes them all. Both require confirmation
    and report partial failures. Close or reopen can be retried; a failed delete
-   is retried by deleting again, not through the retry action. Cases is the
-   default Activity tab while Case management is enabled; Threads stays raw.
+   is retried by deleting again, not through the retry action. Cases is always
+   the default Activity tab; Threads stays raw.
 
 ## Edge cases
 
@@ -98,8 +99,9 @@ logic; clients only read the hub API. See [Capabilities](capabilities.md).
   threads stay listed, and close or reopen can be retried. A failed delete is
   retried by deleting again. A duplicate close or reopen returns the current
   Case; a delete while another Case action runs returns `409 case_busy`.
-- **Case management disabled** — no new Cases or summary jobs; existing Cases
-  remain readable. Re-enabling starts with new primary threads.
+- **Case management disabled** — no new Cases or summary jobs, drafts do not
+  activate, and lifecycle transitions stop; existing Cases remain readable.
+  Re-enabling starts with new primary threads.
 - **Linked thread deleted** — a subthread delete removes only its card; a primary
   delete removes the Case and every linked thread.
 
@@ -118,8 +120,7 @@ logic; clients only read the hub API. See [Capabilities](capabilities.md).
 
 - Settings: hub panel stores `cases.enabled`, `cases.target` (`thread` or
   `fixed`), adapter/provider/model when fixed, `cases.userTurnThreshold` (3),
-  `cases.assistantMessageInterval` (10), and `cases.minSummaryIntervalMs`
-  (120000); the panel loads the fixed catalog on demand.
+  `cases.assistantMessageInterval` (10), and `cases.minSummaryIntervalMs` (120000).
 - Hub API: list `GET /v1/cases?space=&status=&limit=`, read
   `GET /v1/cases/:caseID`, notes `PATCH .../notes`, plans
   `POST .../plans/refresh` (no body or `{ threadID }`) and `.../plans/request`,
@@ -133,15 +134,15 @@ logic; clients only read the hub API. See [Capabilities](capabilities.md).
   `intent`, `current`, or `outcome`; link role is `root`, `subthread`, or `related`.
 - Data: `clara_cases`, `clara_case_threads`, `clara_case_revisions`, and
   `clara_case_steps` in `clara.db`; plan snapshots and completion are
-  deterministic, and revisions hold validated or raw JSON with state `applied`
-  or `invalid`, model/provider, and an optional run id.
+  deterministic, and revisions hold validated or raw JSON with `applied`/`invalid`.
 - Events: the hub watches harness `thread.created`, `thread.renamed`,
   `thread.mode.selected`, `thread.archived`, `thread.unarchived`,
   `thread.deleted`, and the thread settle events; plan changes are read from the
   refreshed transcript snapshot.
-- Summarizer: hub-marked hidden thread with deny-all permissions, one prompt
-  per revision, one validation retry, strict JSON schema, no harness tools,
-  deleted or archived after use, and debounced by content hash and thresholds.
+- Summarizer: hub-marked hidden thread in Plan mode, deny-all where supported,
+  prompt guard otherwise; one prompt per revision, one validation retry, strict
+  JSON schema, no harness tools, deleted or archived after use, and debounced by
+  content hash and thresholds.
 - Clients render only hub API data; no client calculates Case state.
 - Related: [Threads](threads/index.md), [Activity](threads/activity.md),
   [Panel controls](panel/controls.md), [Capabilities](capabilities.md).

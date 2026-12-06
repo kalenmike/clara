@@ -50,14 +50,16 @@ the Case from its page. Closing archives the primary thread and every linked
 subthread. Reopening the Case restores them. A closed Active Case becomes Active
 again; an archived Draft returns to Draft until it activates.
 
-Existing Cases stay readable when Case management is turned off. Clara does not
-create new Cases or run new summaries until it is turned on again, and it does
-not backfill Cases for threads created while it was off.
+Existing Cases stay readable when Case management is turned off. While it is off,
+Clara does not create new Cases, run new summaries, activate drafts, or change
+Case lifecycle, and it does not backfill Cases for threads created while it was
+off. Turn it on to resume new work.
 
 ## Open the Cases view
 
 Choose **Activity** from the sidebar. Activity opens on **Cases**; **Threads**
-is the other tab and keeps the raw Inbox and Outbox view.
+is the other tab and keeps the raw Inbox and Outbox view. If Case management is
+off, the list explains that and links to the hub panel.
 
 The list starts with the Space you used last, or every Space when none is active.
 Use the Space menu to switch Spaces or show **All spaces**. The status menu starts
@@ -124,8 +126,9 @@ deletes the whole Case.
 ## What stays out of Cases
 
 Cases cover primary threads only. Forks, subthreads, and hidden summary threads
-are not Cases. A hidden summary thread is temporary and never appears in
-Activity, panel thread lists, or notifications, so it does not add noise.
+are not Cases. Clara runs each summary in a restricted hidden thread, installs no
+tools there, and never shows that thread in Activity, panel thread lists, or
+notifications.
 
 ## Related
 

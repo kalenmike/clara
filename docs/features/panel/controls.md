@@ -45,10 +45,10 @@ state, and survives a hub restart.
    transport.
 7. Use the **Orchestration** switch in **Network**. Turning it on starts a
    detached local instance and waits for `/health`; turning it off stops only a
-   local instance started from this data directory. Container and external
-   instances are detected, labelled, and left under their own management.
-   **Settings** also has a **Case management** card for the toggle, summarizer
-   target, and thresholds; see [cases.md](../cases.md).
+   local instance started from this data directory. External instances are
+   detected and left under their own management. **Settings** also has a **Case
+   management** card for the toggle, summarizer target, and thresholds; see
+   [cases.md](../cases.md).
 8. Restart the hub at any time. Saved choices and the stopped-connections
    setting load before any transport starts. Starting with connections off
    brings up only the panel and database.
