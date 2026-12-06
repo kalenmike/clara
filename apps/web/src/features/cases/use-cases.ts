@@ -9,6 +9,11 @@ import type { ClaraCaseStatus } from '@clara/api-contract'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 import {
+  CASE_STATUS_ORDER,
+  normalizeCaseStatusFilter,
+  type CaseStatusFilter,
+} from '@/lib/case-status-filter'
+import {
   closeCase,
   createCase,
   fetchCase,
@@ -23,7 +28,6 @@ import {
   updateCaseNotes,
   type CreateCaseInput,
 } from './case-actions'
-import type { CaseStatusFilter } from './case-presentation'
 
 /** Whether the hub has Case management enabled for this connection. */
 export function useCasesEnabled(): boolean {
@@ -31,9 +35,10 @@ export function useCasesEnabled(): boolean {
   return relayStatus?.agent?.casesEnabled === true
 }
 
-/** The hub accepts one status per request, so "all" fans out to one query per status. */
+/** The hub accepts one status per request, so an empty (all) filter fans out to every status. */
 export function caseListStatuses(filter: CaseStatusFilter): ClaraCaseStatus[] {
-  return filter === 'all' ? ['active', 'draft', 'closed'] : [filter]
+  const selected = normalizeCaseStatusFilter(filter)
+  return selected.length === 0 ? [...CASE_STATUS_ORDER] : selected
 }
 
 /**

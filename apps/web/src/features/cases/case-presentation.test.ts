@@ -13,10 +13,13 @@ import {
   caseStepErrors,
   caseSummarySections,
   caseThreadPath,
+  caseStatusFilterLabel,
+  caseStatusLabel,
   completionCount,
   completionLabel,
   DEFAULT_CASE_STATUS_FILTER,
   sortCases,
+  toggleCaseStatus,
 } from './case-presentation'
 
 function summary(overrides: Partial<ClaraCaseSummary> = {}): ClaraCaseSummary {
@@ -193,12 +196,31 @@ describe('case links', () => {
 
 describe('case defaults and empty copy', () => {
   it('opens Cases on every status', () => {
-    expect(DEFAULT_CASE_STATUS_FILTER).toBe('all')
+    expect(DEFAULT_CASE_STATUS_FILTER).toEqual([])
   })
 
   it('points an empty Activity at creating a Case or a Space', () => {
     expect(caseEmptyDescription(true)).toContain('Create a new Case')
     expect(caseEmptyDescription(false)).toContain('Create a Space')
+  })
+})
+
+describe('case status filter', () => {
+  it('labels each status and the filter as a whole', () => {
+    expect(caseStatusLabel('active')).toBe('Active')
+    expect(caseStatusLabel('draft')).toBe('Draft')
+    expect(caseStatusLabel('closed')).toBe('Closed')
+
+    expect(caseStatusFilterLabel([])).toBe('All statuses')
+    expect(caseStatusFilterLabel(['active'])).toBe('Active')
+    expect(caseStatusFilterLabel(['closed', 'active'])).toBe('Active, Closed')
+  })
+
+  it('deselects from all to the complement and collapses a full selection', () => {
+    expect(toggleCaseStatus([], 'draft')).toEqual(['active', 'closed'])
+    expect(toggleCaseStatus(['active', 'closed'], 'active')).toEqual(['closed'])
+    expect(toggleCaseStatus(['active', 'draft'], 'closed')).toEqual([])
+    expect(toggleCaseStatus(['active'], 'active')).toEqual([])
   })
 })
 

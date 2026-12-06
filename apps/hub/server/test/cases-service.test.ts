@@ -81,6 +81,9 @@ describe('Case drafts and activation', () => {
     detail = context.service.get(caseID)
     expect(detail?.case.status).toBe('active')
     expect(detail?.case.stage).toBe('tracking')
+    expect(detail?.case.summary).toBe(
+      'The conversation is in progress; no plan has been confirmed yet.'
+    )
     expect(detail?.revisions.map((revision) => revision.kind)).toEqual(['intent'])
   })
 
@@ -93,6 +96,9 @@ describe('Case drafts and activation', () => {
     await context.service.flush()
 
     expect(context.service.get(caseID)?.case.status).toBe('active')
+    expect(context.service.get(caseID)?.case.summary).toBe(
+      'Started from a confirmed plan. Work is beginning.'
+    )
   })
 
   it('does not promote an already-act thread on another act selection', async () => {
@@ -182,6 +188,7 @@ describe('Case deterministic tracking', () => {
     await context.service.flush()
 
     let detail = context.service.get(caseID)
+    expect(detail?.case.summary).toBe('Work is underway; a plan is already in place.')
     expect(detail?.case.completion).toEqual({ completed: 1, total: 2, rate: 0.5 })
     expect(detail?.threads.find((thread) => thread.role === 'root')?.todos).toEqual([
       { content: 'Ship hub', status: 'completed' },

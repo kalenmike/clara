@@ -7,19 +7,28 @@ import type {
   ClaraCaseSummary,
   ClaraCaseThread,
 } from '@clara/api-contract'
+import {
+  caseStatusFilterLabel,
+  caseStatusLabel,
+  hasCaseStatus,
+  isAllCaseStatuses,
+  normalizeCaseStatusFilter,
+  toggleCaseStatus,
+  type CaseStatusFilter,
+} from '@/lib/case-status-filter'
 
-/** The Cases list filter: a concrete lifecycle status or every status. */
-export type CaseStatusFilter = ClaraCaseStatus | 'all'
+export type { CaseStatusFilter }
+export {
+  caseStatusFilterLabel,
+  caseStatusLabel,
+  hasCaseStatus,
+  isAllCaseStatuses,
+  normalizeCaseStatusFilter,
+  toggleCaseStatus,
+}
 
 /** Activity opens on every status so manually created drafts are visible. */
-export const DEFAULT_CASE_STATUS_FILTER: CaseStatusFilter = 'all'
-
-export const CASE_STATUS_FILTERS: readonly { value: CaseStatusFilter; label: string }[] = [
-  { value: 'all', label: 'All statuses' },
-  { value: 'active', label: 'Active' },
-  { value: 'draft', label: 'Draft' },
-  { value: 'closed', label: 'Closed' },
-]
+export const DEFAULT_CASE_STATUS_FILTER: CaseStatusFilter = []
 
 const STATUS_ORDER: Record<ClaraCaseStatus, number> = {
   active: 0,
@@ -35,17 +44,6 @@ export function sortCases(cases: readonly ClaraCaseSummary[]): ClaraCaseSummary[
       right.updatedAt - left.updatedAt ||
       left.title.localeCompare(right.title)
   )
-}
-
-export function caseStatusLabel(status: ClaraCaseStatus): string {
-  switch (status) {
-    case 'active':
-      return 'Active'
-    case 'draft':
-      return 'Draft'
-    case 'closed':
-      return 'Closed'
-  }
 }
 
 /**

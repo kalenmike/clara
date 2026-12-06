@@ -26,16 +26,18 @@ notes before a thread. The hub owns lifecycle, summary, and plan logic.
    the unsent composer; nothing sends automatically.
 5. The thread adopts the Case, keeping its ID and notes and merging any
    auto-created Case; a primary thread still creates a draft Case before its title.
-6. The Case activates on the configured user-turn threshold or Plan→Act; until
-   then it stays Draft.
+6. The Case activates on the user-turn threshold or Plan→Act; until then it
+   stays Draft. Activation writes a short deterministic current-state note
+   naming whether a plan was confirmed or the threshold was reached.
 7. Active Cases update deterministically on plan changes and receive debounced
    summaries. Closing requests an outcome revision; reopening an active Case
    requests a current revision.
-8. The status filter defaults to **All**, is remembered on the device, and lists
-   active Cases first. A Case page shows summaries, plan, notes, timeline,
-   subthreads, and steps, with plan refresh/request, close, reopen, and delete.
-   While Case management is on, a linked thread's header shows a Case icon that
-   opens the Case.
+8. The status filter defaults to every status, is remembered on the device,
+   supports any combination of Active, Draft, and Closed, and lists active Cases
+   first. A Case page shows summaries, plan, notes, timeline, subthreads, and
+   steps, with plan refresh/request, close, reopen, and delete; its Summary
+   timeline carries the Case ID and owning harness. A linked thread's header links
+   its Case.
 
 ## Core business rules
 
@@ -52,28 +54,27 @@ notes before a thread. The hub owns lifecycle, summary, and plan logic.
    after a restart. Archive and unarchive cascade to linked threads; a subthread
    change affects only its card. Deleting the primary thread deletes the tree.
 3. **Deterministic and LLM updates stay separate.** The hub maintains the Case
-   ID, title, status, Space/Project, links, plan snapshots, completion, notes, and
-   timestamps. A manual Draft stores Space, Project, title, and notes with no
-   harness or thread; its request stays empty until the first user message.
+   ID, title, status, Space/Project, links, plan snapshots, completion, notes,
+   timestamps, and a deterministic current-state note written at activation. A
+   manual Draft has Space, Project, title, and notes but no harness or thread.
    Status is `draft`, `active`, or `closed`; stage is `created`, `tracking`,
    `summarizing`, or `closed`, and the hub writes all but `summarizing`. The LLM
-   writes only a structured revision and never overwrites notes, titles,
-   completion, or links. Notes are planning material, never sent to the
-   summarizer by default; the first user message supplies the request.
+   writes structured intent, current, and outcome revisions without overwriting
+   notes, titles, completion, or links. The first current revision replaces the
+   activation note; intent never replaces the current state. Notes stay local
+   unless the first user request supplies them.
 4. **Summaries are structured and isolated.** The hub creates a hidden
    automation thread in Plan mode with deny-all permissions where supported,
    sends the transcript and JSON schema, validates the answer, then deletes or
-   archives the thread. OpenCode and Claude enforce read-only access; Pi relies
-   on the prompt guard. The thread stays out of Activity, panel threads, push,
-   and Case tracking. A target failure raises a warning and pauses summaries
-   until settings change or a retry runs; it never falls back. Invalid responses
-   stay on that Case without pausing others. Summaries are debounced by content
-   hash and limited to one in flight per Case.
+   archives it. OpenCode and Claude enforce read-only access; Pi relies on the
+   prompt guard. The thread stays out of Activity, panel threads, push, and Case
+   tracking. A target failure warns and pauses summaries until settings change or
+   a retry runs; it never falls back. Invalid responses stay on that Case without
+   pausing others. Summaries are debounced by content hash and one per Case.
 5. **Cases own their thread tree and scope.** Closing archives every linked
    thread and deleting deletes them all; both confirm first and report partial
-   failures. Close or reopen can be retried, but a failed delete is retried by
-   deleting again. Cases are the default Activity tab and stay scoped to the
-   active Space, with active Cases listed first.
+   failures. Close, reopen, and delete can be retried. Cases are the default
+   Activity tab and stay scoped to the active Space, with active Cases first.
 
 ## Edge cases
 
@@ -81,8 +82,7 @@ notes before a thread. The hub owns lifecycle, summary, and plan logic.
   a manual Draft has no plans, summaries, or lifecycle until Start thread.
 - **Start thread has no usable location** — it is unavailable or asks for a
   linked, online location in the Case's Project; it never starts elsewhere.
-- **Prefilled notes** — the composer gets the saved notes unsent; editing or
-  clearing it does not change the notes and nothing reaches the harness until send.
+- **Prefilled notes** — saved notes fill the composer unsent and never send until you do.
 - **No plan or only cancelled items** — completion is **No plan**, never 0%;
   cancelled items leave the denominator.
 - **Threshold never reached** — the Case stays draft with no mid-work summaries.
@@ -95,9 +95,8 @@ notes before a thread. The hub owns lifecycle, summary, and plan logic.
   delete changes only its card. Reopening a closed primary Case makes it active
   again; a draft returns to draft until it activates.
 - **Close, attach, or delete conflicts** — a partial close or delete keeps the
-  Case with an error and failed threads listed; retry or delete again. A
-  duplicate returns the Case, a concurrent delete returns `409 case_busy`, a
-  second attach `409 case_linked`, and a still-unlinked Case `409 case_unlinked`.
+  Case with an error and failed threads listed; retry, or delete again. Duplicate
+  and concurrent deletes return `409`, and attach returns `409` when invalid.
 - **Case management disabled** — no manual creation, Start thread, new Cases,
   summaries, activation, or lifecycle transitions; existing Cases stay readable,
   and creating or starting reports that Case management is off.
@@ -136,10 +135,11 @@ notes before a thread. The hub owns lifecycle, summary, and plan logic.
   is `root`, `subthread`, or `related`. `ClaraThread.caseID` is the hub-owned
   link; `AgentInfo.casesEnabled` says whether the feature is on.
 - Data: `clara_cases`, `clara_case_threads`, `clara_case_revisions`, and
-  `clara_case_steps` in `clara.db`; `clara_cases.harness_id` and `thread_id` are
-  nullable for a manual Draft, while `(harness_id, thread_id)` stays unique.
-- Local device: the Cases status filter is `clara.casesStatusFilter` and defaults
-  to `all`; the hub API still defaults an omitted `status` to active.
+  `clara_case_steps` in `clara.db`; `harness_id` and `thread_id` are nullable for
+  a manual Draft. A guarded migration repairs early intent-copied current summaries.
+- Local device: `clara.casesStatusFilter` stores the selected statuses as a JSON
+  array, where an empty array means every status; legacy `all`/single values are
+  read as the equivalent selection. The hub API still defaults to active.
 - Events: the hub watches harness thread create, rename, mode, archive, delete,
   and settle events; plan changes are read from the refreshed transcript.
 - Summarizer: hidden thread in Plan mode, deny-all where supported, prompt guard

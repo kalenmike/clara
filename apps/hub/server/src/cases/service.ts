@@ -1030,6 +1030,15 @@ export class CaseService {
     const users = countHumanUserMessages(root.messages)
     const threshold = this.settings.getCases().userTurnThreshold
     if (users < threshold) return
+    this.activateCase(caseID, 'threshold')
+  }
+
+  /**
+   * Start tracking a Case and seed its current state. The intent summary
+   * arrives asynchronously and belongs in its own slot, so the Case never
+   * shows the intent as its current state.
+   */
+  private activateCase(caseID: string, reason: 'plan' | 'threshold'): void {
     this.store.updateLifecycle(caseID, { status: 'active', stage: 'tracking' })
     this.store.upsertStep({
       caseID,
@@ -1037,6 +1046,14 @@ export class CaseService {
       status: 'succeeded',
       finishedAt: this.scheduler.now(),
     })
+    const record = this.store.get(caseID)
+    const summary =
+      reason === 'plan'
+        ? 'Started from a confirmed plan. Work is beginning.'
+        : record?.plan?.length
+          ? 'Work is underway; a plan is already in place.'
+          : 'The conversation is in progress; no plan has been confirmed yet.'
+    this.store.updateSummary(caseID, { summary, summaryError: null })
     this.assistantBaseline.delete(caseID)
     this.requestSummary(caseID, 'intent')
   }
@@ -1181,15 +1198,7 @@ export class CaseService {
 
     const record = this.store.getByThread(harnessID, threadID)
     if (!record || record.status !== 'draft') return
-    this.store.updateLifecycle(record.id, { status: 'active', stage: 'tracking' })
-    this.store.upsertStep({
-      caseID: record.id,
-      step: 'activate',
-      status: 'succeeded',
-      finishedAt: this.scheduler.now(),
-    })
-    this.assistantBaseline.delete(record.id)
-    this.requestSummary(record.id, 'intent')
+    this.activateCase(record.id, 'plan')
   }
 
   private async currentMode(
@@ -1566,7 +1575,6 @@ export class CaseService {
   ): void {
     if (kind === 'intent') {
       this.store.updateSummary(caseID, {
-        summary: revision.summary,
         summaryError: null,
         intentSummary: revision.summary,
       })

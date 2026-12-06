@@ -41,11 +41,7 @@ export function CaseDetailHeader({
         </div>
         <CardTitle className="text-xl leading-snug">{title}</CardTitle>
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-          {item.harnessID ? (
-            <Badge variant="outline" className="max-w-[14rem] truncate text-[10px]">
-              {item.harnessID}
-            </Badge>
-          ) : (
+          {!item.harnessID && (
             <Badge variant="outline" className="text-[10px] text-muted-foreground">
               Not started
             </Badge>

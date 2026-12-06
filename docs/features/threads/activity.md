@@ -21,10 +21,11 @@ across Projects; only a Case page changes Case state.
    follows the Space opened last, or the first Space when none has been used, and
    opens full-window without the Space sidebar; the header's close button
    returns to chat. Activity opens on **Cases**; **Threads** is beside it.
-2. In **Cases**, read the status-filtered list for the active Space. It defaults
-   to All and remembers the status on this device. Choose **New case** to create a
-   draft for the active Space with a Project, title, and notes, then open a Case
-   or its primary thread. There is no Space menu here.
+2. In **Cases**, read the status-filtered list for the active Space. It starts
+   with every status and remembers the selected combination on this device.
+   Choose **New case** to create a draft for the active Space with a Project,
+   title, and notes, then open a Case or its primary thread. There is no Space
+   menu here.
 3. Choose **Threads** and read the summary for active threads, Inbox and Outbox
    counts, harnesses, tokens, and reported spend.
 4. Read each harness section. Only harnesses with a Location in the active
@@ -57,12 +58,13 @@ across Projects; only a Case page changes Case state.
    the thread context the same way the thread panel does. An empty list means
    the agent cleared the plan.
 6. **Cases is always the default Activity view.** It lists the hub-owned Cases
-   for the active Space, defaults to All with Active first, and filters by
-   All, Draft, or Closed. A manual draft has a Project, title, and notes but no
-   harness, thread, plan, or lifecycle until the Case starts its thread. When
-   Case management is disabled, creation and Start thread report that it is off.
-   The **Threads** tab is read-only: it cannot start, steer, interrupt, or delete
-   a thread. Closing, reopening, and deleting belong to a Case page.
+   for the active Space, starts with every status and Active first, and can show
+   any combination of Active, Draft, and Closed. A manual draft has a Project,
+   title, and notes but no harness, thread, plan, or lifecycle until the Case
+   starts its thread. When Case management is disabled, creation and Start thread
+   report that it is off. The **Threads** tab is read-only: it cannot start,
+   steer, interrupt, or delete a thread. Closing, reopening, and deleting belong
+   to a Case page.
 7. A Space harness that is offline or fails its lookup is reported on the page
    without hiding results from other Space harnesses. A thread whose mailbox
    signals fail is still shown and marked as a partial harness failure.

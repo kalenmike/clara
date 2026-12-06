@@ -65,9 +65,12 @@ thread activates. A draft usually has a temporary title until the harness report
 one, and it gets no mid-work summaries.
 
 A draft becomes **Active** when the primary thread reaches the configured number
-of user turns or switches from Plan to Act. Active Cases receive summaries after
-the configured number of assistant messages or when completed plan items
-increase. Closing an active Case asks for an outcome summary.
+of user turns or switches from Plan to Act. When a Case activates, **Current
+state** starts with a short hub-written note that says whether it started from a
+confirmed plan or from the conversation reaching the activity threshold. Later
+summaries replace that note with a fuller current state. Active Cases receive
+summaries after the configured number of assistant messages or when completed
+plan items increase. Closing an active Case asks for an outcome summary.
 
 A Case becomes **Closed** when its primary thread is archived or when you close
 the Case from its page. Closing archives the primary thread and every linked
@@ -92,14 +95,16 @@ panel. Existing Cases stay readable.
 Choose **New case** to create a Case yourself. The dialog shows the active Space,
 asks for a Project, and accepts an optional title and notes.
 
-The status menu starts on **All statuses** and remembers your choice on this
-device. Choose **Active**, **Draft**, or **Closed** to narrow the list. Cases are
-ordered with active work first, then drafts, then closed Cases.
+The status filter starts by showing every status and remembers your choices on
+this device. Tick **Active**, **Draft**, or **Closed** to show one or more
+statuses; clear them or choose **Show all statuses** to show everything. Cases
+are ordered with active work first, then drafts, then closed Cases.
 
-Each card shows the Case status, Space and Project, owning harness, current
-executive summary, plan completion, subthread count, and when it last changed. A
-Case with no plan says **No plan** rather than showing 0%. A summary problem is
-shown on the card instead of a summary.
+Each card shows the Case status, Space and Project, current executive summary,
+plan completion, subthread count, and when it last changed. The owning harness
+appears on the Case page's **Summary timeline** card instead. A Case with no plan
+says **No plan** rather than showing 0%. A summary problem is shown on the card
+instead of a summary.
 
 The list refreshes on its own; choose **Refresh** to update it immediately. Open
 a Case by choosing its title, or open the primary thread from the card.
@@ -117,7 +122,8 @@ A Case page shows:
 - **Subthreads** linked below the primary thread, each with its own status,
   plan completion, and a link to open it in Chat.
 - **Your notes**, which only you edit.
-- A **Summary timeline** of stored revisions and their model.
+- A **Summary timeline** of stored revisions and their model, plus the Case ID
+  and owning harness.
 - **Tracker steps** reported by the hub for activation, close, reopen, summary,
   and delete work.
 

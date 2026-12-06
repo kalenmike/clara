@@ -696,6 +696,49 @@ describe('Case table migration', () => {
       closeDatabase(migrated)
     }
   })
+
+  it('repairs Cases that copied their intent summary into the current summary', () => {
+    const path = join(dir, 'summary-repair.db')
+    const previous = openDatabase(path)
+    const insert = previous.prepare(
+      `INSERT INTO clara_cases
+         (id, status, stage, request, notes, summary, intent_summary, plan_json,
+          completion_json, subthread_count, created_at, updated_at)
+       VALUES (?, ?, 'created', '', '', ?, ?, ?, '{"completed":0,"total":0}', 0, 1, 1)`
+    )
+    insert.run('case_plan', 'active', 'Intent text', 'Intent text', '[{"content":"step"}]')
+    insert.run('case_plain', 'active', 'Intent text', 'Intent text', '[]')
+    insert.run('case_draft', 'draft', 'Intent text', 'Intent text', null)
+    insert.run('case_current', 'active', 'Intent text', 'Intent text', null)
+    previous
+      .prepare(
+        `INSERT INTO clara_case_revisions
+           (id, case_id, kind, schema_version, summary, state, created_at)
+         VALUES (?, ?, 'current', 1, ?, 'applied', 1)`
+      )
+      .run('revision_current', 'case_current', 'Current summary text')
+    previous.exec(`PRAGMA user_version = ${SCHEMA_VERSION - 1}`)
+    closeDatabase(previous)
+
+    const migrated = openDatabase(path)
+    try {
+      expect(migrated.pragma('user_version', { simple: true })).toBe(SCHEMA_VERSION)
+      const rows = migrated
+        .prepare('SELECT id, summary FROM clara_cases ORDER BY id')
+        .all() as Array<{ id: string; summary: string | null }>
+      expect(rows).toEqual([
+        { id: 'case_current', summary: 'Intent text' },
+        { id: 'case_draft', summary: null },
+        {
+          id: 'case_plain',
+          summary: 'The conversation is in progress; no plan has been confirmed yet.',
+        },
+        { id: 'case_plan', summary: 'Work is underway; a plan is already in place.' },
+      ])
+    } finally {
+      closeDatabase(migrated)
+    }
+  })
 })
 
 function countRows(table: string): number {
