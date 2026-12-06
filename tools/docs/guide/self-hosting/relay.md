@@ -100,6 +100,12 @@ If the hub panel reports that the relay is outdated, redeploy the Worker with
 must run the same relay version; until both are updated, remote access stays
 offline.
 
+If pairing or reconnect over the relay hangs for about ten seconds and then
+reports **The home server did not finish the E2EE handshake** while local pairing
+still works, the Worker is older than the hub's protocol. Redeploy the Worker
+with `pnpm task deploy relay`, or use **Deploy relay** in the panel. The panel
+may not mark the relay as outdated in this case.
+
 The default configuration uses the `workers.dev` URL. For a custom host, add a
 route in `infra/relay/wrangler.jsonc`:
 
@@ -222,20 +228,21 @@ address that only works on the same machine or network.
 
 ## Failure behavior
 
-| Failure               | Result                                                                                                      |
-| --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Relay unreachable     | The hub retries with backoff and the panel shows the relay state.                                           |
-| Hub token missing     | The hub starts local-only; save the hub token in **Connections → Relay**.                                   |
-| Relay outdated        | The hub reports that the relay must be redeployed and stays offline until both sides run the same version.  |
-| Hub offline           | Clients connect to the room, then close and report a connection failure.                                    |
-| Hub restart           | Clients close and re-handshake with their stored device key.                                                |
-| Wrong token or grant  | The Worker rejects the upgrade with `401`.                                                                  |
-| Another hub connected | The Relay card reports another hub in the room; stop the second hub and rotate the hub token.               |
-| Room full             | The room already has 32 connections, or eight from this address; close an unused device or reconnect later. |
-| Rate limited          | A connection that sends too many frames or bytes is disconnected and reconnects with backoff.               |
-| Hub at capacity       | The hub is already serving its maximum relay connections; the client retries shortly.                       |
-| Revoked device        | The hub rejects the device; the client stops reconnecting once the rejection repeats.                       |
-| Version mismatch      | Update the web client and hub together.                                                                     |
+| Failure               | Result                                                                                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Relay unreachable     | The hub retries with backoff and the panel shows the relay state.                                                                                          |
+| Hub token missing     | The hub starts local-only; save the hub token in **Connections → Relay**.                                                                                  |
+| Relay outdated        | The hub reports that the relay must be redeployed and stays offline until both sides run the same version.                                                 |
+| Relay behind protocol | Relay pairing or reconnect fails with **The home server did not finish the E2EE handshake** even though the relay card looks healthy. Redeploy the Worker. |
+| Hub offline           | Clients connect to the room, then close and report a connection failure.                                                                                   |
+| Hub restart           | Clients close and re-handshake with their stored device key.                                                                                               |
+| Wrong token or grant  | The Worker rejects the upgrade with `401`.                                                                                                                 |
+| Another hub connected | The Relay card reports another hub in the room; stop the second hub and rotate the hub token.                                                              |
+| Room full             | The room already has 32 connections, or eight from this address; close an unused device or reconnect later.                                                |
+| Rate limited          | A connection that sends too many frames or bytes is disconnected and reconnects with backoff.                                                              |
+| Hub at capacity       | The hub is already serving its maximum relay connections; the client retries shortly.                                                                      |
+| Revoked device        | The hub rejects the device; the client stops reconnecting once the rejection repeats.                                                                      |
+| Version mismatch      | Update the web client and hub together.                                                                                                                    |
 
 ## Security notes
 

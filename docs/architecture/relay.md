@@ -178,29 +178,35 @@ is why revocation also has to hold at the hub.
 1. The browser or adapter opens a WSS upgrade with `clara.auth.<grant>`. The
    Worker verifies HMAC, room, role, expiry, and id, then forwards
    `route v3 { p, i: <grant id>, m }` to the hub.
-2. The client sends `hello v4 { sid, nonce, eph, deviceId | enrollId }`. The hub
-   requires the hello identity to equal `route.i`, the id the relay verified.
-3. The hub answers `hello v4 { nonce, eph, mac }`. The client verifies the MAC
-   and derives the connection keys.
+2. The client sends a hello (`v: 5`) carrying `sid`, `nonce`, `eph`, and one of
+   `deviceId` or `enrollId`. The hub requires the hello identity to equal
+   `route.i`, the id the relay verified.
+3. The hub answers with a hello (`v: 5`, `role: "agent"`) carrying `nonce`,
+   `eph`, and `mac`. The client verifies the MAC and derives the connection keys.
 4. The client sends sealed frames. The hub sends sealed `ready { relayGrant }`
    and refreshes the grant on every accepted connect.
+
+The handshake implementation keeps the name v4 because the key schedule is the
+v4 schedule; the `v` field on every frame is `PROTOCOL_VERSION`, currently `5`.
 
 A browser hello carries `deviceId` or `enrollId`, never both. An adapter hello
 carries `adapter: true` with `adapterId`, and may also carry `enrollId` while it
 is enrolling; `adapterId` is only valid with the adapter flag. An enrollment
 socket is scoped to `enrollId`, is used once, and never refreshes its grant. The
 relay wraps each client frame as
-`{ "t": "route", "v": 4, "p": "<peer>", "i": "<grant id>", "b": true, "m": "…" }`.
-`p` stays relay-assigned, `b` marks base64url bytes, and the E2EE version inside
-the frame is independent of the route envelope version.
+`{ "t": "route", "v": 5, "p": "<peer>", "i": "<grant id>", "b": true, "m": "…" }`.
+`p` stays relay-assigned, `b` marks base64url bytes, and `v` is the E2EE
+`PROTOCOL_VERSION` stamped by the Worker build.
 
-The route envelope and the handshake version move independently:
-`x-clara-relay-version: 3` selects envelope v3, while the frames inside carry
-`v: 4`; the compatibility rule and health check are in
-[Relay version](#relay-version). v4 has no compatibility mode: a v3 client or hub
-is rejected with a protocol error, the old shared client token is gone from the
-wire and from hub configuration, and local mode keeps bare frames but uses the
-same v4 connection crypto.
+The route envelope _format_ version and the E2EE protocol version are separate
+values: `x-clara-relay-version: 3` selects envelope v3, while the `v` inside
+each route frame is the E2EE `PROTOCOL_VERSION`. That means a Worker deployed
+before a `PROTOCOL_VERSION` bump stamps the old `v` even though
+`x-clara-relay-version` still matches; see [Relay version](#relay-version). The
+v4 cutover has no compatibility mode: a v3 client or hub is rejected with a
+protocol error, the old shared client token is gone from the wire and from hub
+configuration, and local mode keeps bare frames but uses the same v4 connection
+crypto.
 
 ### Threat model delta
 
@@ -274,10 +280,22 @@ client frame. Remote access is unavailable between the two deploys; pairing
 payloads and the local listener are unaffected.
 
 The Worker's `GET /health` answers `{ ok, protocol, relay }`, where `relay` is
-the route-envelope version (currently `3`). The panel's deployment check
-refuses a Worker that omits `relay` or reports a version below what the hub
-speaks, so an outdated deployment fails at deploy time with the same message
-instead of at the first upgrade.
+the route-envelope version (currently `3`) and `protocol` is the E2EE
+`PROTOCOL_VERSION` the Worker stamps into every route frame. The panel's
+deployment check refuses a Worker that omits `relay` or reports a version below
+what the hub speaks, so an outdated envelope fails at deploy time instead of at
+the first upgrade.
+
+The health check does not compare `protocol`. A Worker deployed before a
+`PROTOCOL_VERSION` bump still passes the `relay` gate but stamps route frames
+with the old E2EE version. The hub drops those frames without returning an
+error, so the receiver waits for a handshake that never starts. The symptom is a
+pair or reconnect over the relay that stalls for ten seconds and then reports
+**The home server did not finish the E2EE handshake**. Local pairing still
+works, the hub logs **ignored an unwrapped relay frame; the relay is outdated**
+once, and the panel's traffic view records dropped frames. Redeploy the Worker
+(`pnpm task deploy relay` or **Deploy relay** in the panel) whenever
+`PROTOCOL_VERSION` changes, not only when `RELAY_WIRE_VERSION` does.
 
 ## Deployment
 
@@ -377,6 +395,7 @@ without the flag. The manual Wrangler path below remains the supported fallback.
 | Wrong hub token or grant  | Worker returns `401` before upgrading.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Another hub took the room | The old hub socket closes with `4002`; the hub records a replacement warning and waits at least 30s to reconnect.                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Outdated relay            | Hub reports **The relay is outdated; redeploy the Worker** and stays offline until the Worker is updated.                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Relay behind the protocol | The Worker passes the health check but stamps route frames with an older E2EE version. The hub drops client frames, so pairing or reconnect times out after ten seconds with **The home server did not finish the E2EE handshake** while local pairing still works. Redeploy the Worker.                                                                                                                                                                                                                                           |
 | Unknown or revoked device | Hub sends an `error` frame; a transient code reconnects, a credential-dead code stops after three in a row.                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Room full                 | The DO refuses the 33rd client socket, or a 9th from one address, with `4008` and a reason naming the limit.                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Per-peer rate limited     | A browser above 60 frames/s or 512 KiB/s, or an adapter above 600 frames/s or 4 MiB/s, closes with `4008`; no later frame is forwarded. A frame above the hub's per-identity budget (120 frames/s or 2 MiB/s for a browser) returns a `rate_limited` error and ends that connection. Both are throttle signals: the web client reconnects after five seconds at half its previous rate, reports **The relay is throttling this device** or **The hub is throttling this device**, and recovers its rate after a stable connection. |
