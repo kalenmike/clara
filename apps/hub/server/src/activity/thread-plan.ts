@@ -1,6 +1,10 @@
 import { findPlanTodos, type ClaraPlanTodo, type ClaraThread } from '@clara/api-contract'
 import type { ApiDependencies } from '../api/context.ts'
-import { forwardDtoTo, parseClaraThreadMessagesResponse } from '../api/dto.ts'
+import {
+  forwardDtoTo,
+  parseClaraThreadMessages,
+  parseClaraThreadMessagesResponse,
+} from '../api/dto.ts'
 import { query } from '../api/harness.ts'
 import type { HarnessConnection } from '../harness/types.ts'
 
@@ -63,8 +67,10 @@ export class ThreadPlanService {
       }
     }
 
+    const planOptions = thread.fork ? { forkedAt: thread.time.created } : {}
+    let page
     try {
-      const page = await forwardDtoTo(
+      page = await forwardDtoTo(
         this.deps,
         connection.harnessId,
         {
@@ -75,16 +81,6 @@ export class ThreadPlanService {
         signal,
         parseClaraThreadMessagesResponse
       )
-      // The page is newest first; findPlanTodos scans from the end.
-      const todos = findPlanTodos([...page.data].reverse(), {
-        ...(thread.fork ? { forkedAt: thread.time.created } : {}),
-      })
-      this.cache.set(key, {
-        at: Date.now(),
-        updated: thread.time.updated,
-        ...(todos ? { todos } : {}),
-      })
-      return todos ? { todos } : {}
     } catch {
       this.cache.set(key, {
         at: Date.now(),
@@ -93,6 +89,51 @@ export class ThreadPlanService {
       })
       return { todosUnavailable: true }
     }
+
+    // The page is newest first; findPlanTodos scans from the end.
+    const todos = findPlanTodos([...page.data].reverse(), planOptions)
+    if (todos !== undefined) {
+      this.cacheTodos(key, thread, todos)
+      return { todos }
+    }
+
+    // Mirror the thread panel: when the message page is not the whole history,
+    // the newest plan may live in the harness context. A short page proves
+    // there is no older transcript to read.
+    const hasOlder = Boolean(page.cursor.next) || page.data.length >= PLAN_PAGE_SIZE
+    if (hasOlder) {
+      try {
+        const context = await forwardDtoTo(
+          this.deps,
+          connection.harnessId,
+          {
+            method: 'GET',
+            path: `/threads/${encodeURIComponent(thread.id)}/context`,
+          },
+          signal,
+          parseClaraThreadMessages
+        )
+        const fromContext = findPlanTodos(context, planOptions)
+        if (fromContext !== undefined) {
+          this.cacheTodos(key, thread, fromContext)
+          return { todos: fromContext }
+        }
+      } catch {
+        // Context only adds a fallback plan. The transcript was readable, so
+        // report no plan instead of marking the whole thread unavailable.
+      }
+    }
+
+    this.cacheTodos(key, thread, undefined)
+    return {}
+  }
+
+  private cacheTodos(key: string, thread: ClaraThread, todos: ClaraPlanTodo[] | undefined): void {
+    this.cache.set(key, {
+      at: Date.now(),
+      updated: thread.time.updated,
+      ...(todos ? { todos } : {}),
+    })
   }
 
   prune(harnessID: string, threadIDs: Iterable<string>): void {

@@ -115,6 +115,8 @@ type FakeHarness = {
   harness: HarnessManager
   calls: string[]
   setTodos: (threadID: string, todos: ClaraJsonValue[]) => void
+  setPlanInContext: (threadID: string, todos: ClaraJsonValue[]) => void
+  failContext: (threadID: string) => void
   failSignals: (threadID: string, fail: boolean) => void
 }
 
@@ -136,6 +138,30 @@ function fakeHarness(
     ],
   ])
   const failedSignals = new Set<string>()
+  const failedContext = new Set<string>()
+  const contextPlans = new Map<string, ClaraJsonValue[]>()
+  const planPage = (threadID: string) => {
+    if (todos.has(threadID)) {
+      return json({
+        data: todoMessage(todos.get(threadID)!),
+        cursor: { previous: null, next: null },
+      })
+    }
+    if (contextPlans.has(threadID)) {
+      return json({
+        data: Array.from({ length: 50 }, (_, index) => message('assistant', 1000 + index)),
+        cursor: { previous: null, next: 'older' },
+      })
+    }
+    return json({ data: [], cursor: { previous: null, next: null } })
+  }
+  const contextPage = (threadID: string) => {
+    if (failedContext.has(threadID)) {
+      return json({ error: { code: 'upstream_error', message: 'context failed' } }, 500)
+    }
+    const plan = contextPlans.get(threadID)
+    return json(plan ? todoMessage(plan) : [])
+  }
   const lastAuthors = new Map<string, LastAuthor>([
     ['s1', 'user'],
     ['s2', 'assistant'],
@@ -265,12 +291,7 @@ function fakeHarness(
               return json({ error: { code: 'upstream_error', message: 'messages failed' } }, 500)
             }
             const limit = Number(search.get('limit') ?? '0')
-            if (limit > 1) {
-              return json({
-                data: todos.has(threadID!) ? todoMessage(todos.get(threadID!)!) : [],
-                cursor: { previous: null, next: null },
-              })
-            }
+            if (limit > 1) return planPage(threadID!)
             const last = lastAuthors.get(threadID!) ?? 'none'
             const type = search.get('type')
             if (last === 'none' || (type === 'user' && last === 'assistant')) {
@@ -284,6 +305,7 @@ function fakeHarness(
             }
             return json({ data: [] })
           }
+          if (endpoint === 'context') return contextPage(threadID!)
           if (endpoint === 'forms') return json({ data: [] })
         }
       }
@@ -307,12 +329,7 @@ function fakeHarness(
               return json({ error: { code: 'upstream_error', message: 'messages failed' } }, 500)
             }
             const limit = Number(search.get('limit') ?? '0')
-            if (limit > 1) {
-              return json({
-                data: todos.has(threadID!) ? todoMessage(todos.get(threadID!)!) : [],
-                cursor: { previous: null, next: null },
-              })
-            }
+            if (limit > 1) return planPage(threadID!)
             const last = lastAuthors.get(threadID!) ?? 'none'
             const type = search.get('type')
             if (last === 'none' || (type === 'user' && last === 'assistant')) {
@@ -326,6 +343,7 @@ function fakeHarness(
             }
             return json({ data: [] })
           }
+          if (endpoint === 'context') return contextPage(threadID!)
           if (endpoint === 'forms') return json({ data: [] })
           return json({ data: [] })
         }
@@ -339,6 +357,12 @@ function fakeHarness(
     calls,
     setTodos: (threadID, next) => {
       todos.set(threadID, next)
+    },
+    setPlanInContext: (threadID, next) => {
+      contextPlans.set(threadID, next)
+    },
+    failContext: (threadID) => {
+      failedContext.add(threadID)
     },
     failSignals: (threadID, fail) => {
       if (fail) failedSignals.add(threadID)
@@ -519,6 +543,54 @@ describe('activity threads', () => {
           item.harnessID !== body.data[index - 1]!.harnessID
       )
     ).toBe(true)
+  })
+
+  it('falls back to thread context when the plan predates the message page', async () => {
+    const fake = fakeHarness()
+    fake.setPlanInContext('s2', [{ content: 'Old plan', status: 'in_progress' }])
+    const api = createTestApi(fake.harness)
+
+    const body = (await (await api.fetch(request('/v1/activity/threads'))).json()) as ActivityBody
+
+    expect(body.data.find((item) => item.thread.id === 's2')?.todos).toEqual([
+      { content: 'Old plan', status: 'in_progress' },
+    ])
+    expect(fake.calls).toContain('harness-a:/threads/s2/context')
+  })
+
+  it('reports no plan when the context fallback fails', async () => {
+    const fake = fakeHarness()
+    fake.setPlanInContext('s2', [{ content: 'Old plan', status: 'in_progress' }])
+    fake.failContext('s2')
+    const api = createTestApi(fake.harness)
+
+    const body = (await (await api.fetch(request('/v1/activity/threads'))).json()) as ActivityBody
+    const item = body.data.find((entry) => entry.thread.id === 's2')
+
+    expect(item?.todos).toBeUndefined()
+    expect(item?.todosUnavailable).toBeUndefined()
+    expect(body.harnesses.find((harness) => harness.harnessID === 'harness-a')?.ok).toBe(true)
+  })
+
+  it('does not read context when the message page holds the whole transcript', async () => {
+    const fake = fakeHarness()
+    const api = createTestApi(fake.harness)
+
+    await api.fetch(request('/v1/activity/threads'))
+
+    expect(fake.calls).not.toContain('harness-a:/threads/s3/context')
+  })
+
+  it('keeps a cleared plan instead of reviving a stale context plan', async () => {
+    const fake = fakeHarness()
+    fake.setTodos('s1', [])
+    fake.setPlanInContext('s1', [{ content: 'Stale', status: 'pending' }])
+    const api = createTestApi(fake.harness)
+
+    const body = (await (await api.fetch(request('/v1/activity/threads'))).json()) as ActivityBody
+
+    expect(body.data.find((item) => item.thread.id === 's1')?.todos).toEqual([])
+    expect(fake.calls).not.toContain('harness-a:/threads/s1/context')
   })
 
   it('bypasses signal and plan caches for a manual refresh', async () => {
