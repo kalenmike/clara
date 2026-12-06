@@ -4,7 +4,7 @@ import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
 import { CaseOperationError, type CaseListOptions, type CaseRemoval } from '../src/cases/service.ts'
 import type { CaseRouteService } from '../src/api/routes/cases.ts'
-import type { ClaraCaseDetail, ClaraCaseSummary } from '@clara/api-contract'
+import type { ClaraCaseCreateBody, ClaraCaseDetail, ClaraCaseSummary } from '@clara/api-contract'
 
 function summary(overrides: Partial<ClaraCaseSummary> = {}): ClaraCaseSummary {
   return {
@@ -36,6 +36,7 @@ function detail(overrides: Partial<ClaraCaseDetail> = {}): ClaraCaseDetail {
 
 function fakeService(overrides: Partial<CaseRouteService> = {}) {
   const list = vi.fn((_options?: CaseListOptions): ClaraCaseSummary[] => [summary()])
+  const create = vi.fn((_input: ClaraCaseCreateBody): ClaraCaseDetail => detail())
   const get = vi.fn((_caseID: string): ClaraCaseDetail | undefined => detail())
   const updateNotes = vi.fn((_caseID: string, notes: string): ClaraCaseDetail | undefined =>
     detail({ notes })
@@ -58,6 +59,7 @@ function fakeService(overrides: Partial<CaseRouteService> = {}) {
   const remove = vi.fn(async (_caseID: string): Promise<CaseRemoval> => ({ removed: true }))
   const service: CaseRouteService = {
     list,
+    create,
     get,
     updateNotes,
     refreshPlans,
@@ -71,6 +73,7 @@ function fakeService(overrides: Partial<CaseRouteService> = {}) {
   return {
     service,
     list,
+    create,
     get,
     updateNotes,
     refreshPlans,
@@ -123,6 +126,52 @@ describe('Case API routes', () => {
     const defaults = await api.fetch(request('/v1/cases'))
     expect(defaults.status).toBe(200)
     expect(fake.list).toHaveBeenLastCalledWith({})
+  })
+
+  it('creates a manual draft Case and returns 201', async () => {
+    const fake = fakeService()
+    const api = createTestApi(fake.service)
+
+    const response = await api.fetch(
+      request(
+        '/v1/cases',
+        jsonBody({
+          title: 'Draft the migration',
+          notes: 'Watch the legacy table',
+          spaceID: 's1',
+          projectID: 'p1',
+        })
+      )
+    )
+    expect(response.status).toBe(201)
+    expect(fake.create).toHaveBeenCalledWith({
+      title: 'Draft the migration',
+      notes: 'Watch the legacy table',
+      spaceID: 's1',
+      projectID: 'p1',
+    })
+    const body = (await response.json()) as ClaraCaseDetail
+    expect(body.case.id).toBe('case-1')
+  })
+
+  it('maps a disabled create to the Case error response', async () => {
+    const fake = fakeService()
+    fake.create.mockImplementation(() => {
+      throw new CaseOperationError(
+        409,
+        'cases_disabled',
+        'Enable Case management in the hub panel before creating a Case.'
+      )
+    })
+    const api = createTestApi(fake.service)
+
+    const response = await api.fetch(
+      request('/v1/cases', jsonBody({ spaceID: 's1', projectID: 'p1' }))
+    )
+    expect(response.status).toBe(409)
+    const body = (await response.json()) as { error: { code: string; message: string } }
+    expect(body.error.code).toBe('cases_disabled')
+    expect(body.error.message).toContain('Enable Case management')
   })
 
   it('rejects an invalid limit before reaching the service', async () => {
@@ -349,9 +398,16 @@ describe('Case API routes', () => {
     const response = await api.fetch(request('/openapi.json'))
     expect(response.status).toBe(200)
     const document = (await response.json()) as {
-      paths: Record<string, { get?: { operationId?: string; tags?: string[] } }>
+      paths: Record<
+        string,
+        {
+          get?: { operationId?: string; tags?: string[] }
+          post?: { operationId?: string; tags?: string[] }
+        }
+      >
     }
     expect(document.paths['/v1/cases']?.get?.operationId).toBe('listCases')
+    expect(document.paths['/v1/cases']?.post?.operationId).toBe('createCase')
     expect(document.paths['/v1/cases']?.get?.tags).toEqual(['cases'])
     expect(document.paths['/v1/cases/{caseID}']).toBeDefined()
   })

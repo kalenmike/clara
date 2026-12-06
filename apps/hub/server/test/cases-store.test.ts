@@ -1,9 +1,15 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { CaseStore, caseIDFor } from '../src/cases/store.ts'
-import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
+import {
+  SCHEMA_VERSION,
+  closeDatabase,
+  openDatabase,
+  type ClaraDatabase,
+} from '../src/store/database.ts'
 
 let dir: string
 let db: ClaraDatabase
@@ -101,6 +107,152 @@ describe('CaseStore', () => {
 
     expect(caseIDFor('harness-b', 'thread-1')).not.toBe(first.case.id)
     expect(store.list()).toHaveLength(1)
+  })
+
+  it('creates a draft Case without a harness or thread', () => {
+    const draft = store.createDraft({
+      title: 'Sketch the draft',
+      notes: 'Start with notes.',
+      spaceID: 'space-1',
+      projectID: 'project-1',
+    })
+
+    expect(draft.id).toMatch(/^case_[0-9a-f]{32}$/)
+    expect(draft).toMatchObject({
+      title: 'Sketch the draft',
+      notes: 'Start with notes.',
+      spaceID: 'space-1',
+      projectID: 'project-1',
+      status: 'draft',
+      stage: 'created',
+      request: '',
+      completion: { completed: 0, total: 0 },
+      subthreadCount: 0,
+    })
+    expect(draft.harnessID).toBeUndefined()
+    expect(draft.threadID).toBeUndefined()
+    expect(draft.createdAt).toBeTypeOf('number')
+    expect(draft.updatedAt).toBe(draft.createdAt)
+    expect(store.get(draft.id)?.id).toBe(draft.id)
+  })
+
+  it('attaches a draft Case to a thread before any auto Case exists', () => {
+    const draft = store.createDraft({
+      title: 'Manual title',
+      notes: 'Keep these notes.',
+      spaceID: 'space-1',
+      projectID: 'project-1',
+    })
+
+    const attached = store.attachThread({
+      caseID: draft.id,
+      harnessID: 'harness-a',
+      threadID: 'thread-1',
+    })
+
+    expect(attached).toMatchObject({
+      id: draft.id,
+      harnessID: 'harness-a',
+      threadID: 'thread-1',
+      title: 'Manual title',
+      notes: 'Keep these notes.',
+      spaceID: 'space-1',
+      projectID: 'project-1',
+    })
+    expect(store.getByThread('harness-a', 'thread-1')?.id).toBe(draft.id)
+  })
+
+  it('merges an auto-created Case into the draft on attach', () => {
+    const auto = store.ensureForThread({
+      harnessID: 'harness-a',
+      threadID: 'thread-1',
+      title: 'Auto title',
+    }).case
+    store.ensureThread({
+      caseID: auto.id,
+      harnessID: 'harness-a',
+      threadID: 'thread-1',
+      role: 'root',
+      title: 'Auto root',
+    })
+    store.ensureThread({
+      caseID: auto.id,
+      harnessID: 'harness-a',
+      threadID: 'sub-1',
+      role: 'subthread',
+      title: 'Auto subthread',
+    })
+    store.addRevision({
+      caseID: auto.id,
+      kind: 'intent',
+      schemaVersion: 1,
+      summary: 'Auto intent',
+    })
+    store.upsertStep({ caseID: auto.id, step: 'summary', status: 'succeeded' })
+
+    const draft = store.createDraft({
+      title: 'Manual title',
+      notes: 'Manual notes',
+      spaceID: 'space-1',
+      projectID: 'project-1',
+    })
+
+    const attached = store.attachThread({
+      caseID: draft.id,
+      harnessID: 'harness-a',
+      threadID: 'thread-1',
+    })
+
+    expect(attached).toMatchObject({
+      id: draft.id,
+      harnessID: 'harness-a',
+      threadID: 'thread-1',
+      title: 'Manual title',
+      notes: 'Manual notes',
+    })
+    expect(store.get(auto.id)).toBeUndefined()
+    expect(store.getByThread('harness-a', 'thread-1')?.id).toBe(draft.id)
+    expect(store.listRevisions(draft.id).map((revision) => revision.summary)).toEqual([
+      'Auto intent',
+    ])
+    expect(store.getStep(draft.id, 'summary')?.status).toBe('succeeded')
+    expect(store.getThread(draft.id, 'harness-a', 'thread-1')?.role).toBe('root')
+    expect(store.getThread(draft.id, 'harness-a', 'sub-1')?.role).toBe('subthread')
+    expect(store.get(draft.id)?.subthreadCount).toBe(1)
+    expect(countRows('clara_case_revisions')).toBe(1)
+    expect(countRows('clara_case_threads')).toBe(2)
+  })
+
+  it('attaches the same thread idempotently', () => {
+    const draft = store.createDraft({ spaceID: 'space-1', projectID: 'project-1' })
+    const first = store.attachThread({
+      caseID: draft.id,
+      harnessID: 'harness-a',
+      threadID: 'thread-1',
+    })
+    const second = store.attachThread({
+      caseID: draft.id,
+      harnessID: 'harness-a',
+      threadID: 'thread-1',
+    })
+
+    expect(second).toEqual(first)
+  })
+
+  it('rejects attaching a different thread to a linked Case', () => {
+    const draft = store.createDraft({ spaceID: 'space-1', projectID: 'project-1' })
+    store.attachThread({ caseID: draft.id, harnessID: 'harness-a', threadID: 'thread-1' })
+
+    expect(() =>
+      store.attachThread({ caseID: draft.id, harnessID: 'harness-a', threadID: 'thread-2' })
+    ).toThrow(/^case_linked:/)
+    expect(store.get(draft.id)?.threadID).toBe('thread-1')
+  })
+
+  it('returns undefined when attaching a missing Case', () => {
+    expect(
+      store.attachThread({ caseID: 'case_missing', harnessID: 'harness-a', threadID: 'thread-1' })
+    ).toBeUndefined()
   })
 
   it('updates identity without clobbering notes or summaries', () => {
@@ -411,6 +563,138 @@ describe('CaseStore', () => {
 
     db.prepare('DELETE FROM clara_spaces WHERE id = ?').run('space-1')
     expect(store.get(created.id)).toBeUndefined()
+  })
+})
+
+describe('Case table migration', () => {
+  it('rebuilds clara_cases so harness and thread IDs can be null', () => {
+    const path = join(dir, 'legacy.db')
+    const legacy = new Database(path)
+    legacy.exec(`
+      CREATE TABLE harness_identities (
+        harness_id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        first_seen_at INTEGER NOT NULL,
+        last_seen_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE clara_spaces (
+        id TEXT PRIMARY KEY,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE clara_projects (
+        id TEXT PRIMARY KEY,
+        space_id TEXT NOT NULL,
+        canonical TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE clara_cases (
+        id TEXT PRIMARY KEY,
+        harness_id TEXT NOT NULL REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
+        thread_id TEXT NOT NULL,
+        space_id TEXT REFERENCES clara_spaces(id) ON DELETE CASCADE,
+        project_id TEXT REFERENCES clara_projects(id) ON DELETE CASCADE,
+        title TEXT,
+        status TEXT NOT NULL DEFAULT 'draft',
+        stage TEXT NOT NULL DEFAULT 'created',
+        request TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        summary TEXT,
+        summary_error TEXT,
+        intent_summary TEXT,
+        outcome_summary TEXT,
+        completion_json TEXT NOT NULL DEFAULT '{"completed":0,"total":0}',
+        plan_json TEXT,
+        plan_updated_at INTEGER,
+        subthread_count INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        closed_at INTEGER,
+        pre_close_status TEXT,
+        UNIQUE(harness_id, thread_id)
+      );
+
+      CREATE INDEX clara_cases_space_status_updated
+        ON clara_cases(space_id, status, updated_at);
+      CREATE INDEX clara_cases_status_updated
+        ON clara_cases(status, updated_at);
+      CREATE INDEX clara_cases_updated
+        ON clara_cases(updated_at);
+
+      INSERT INTO harness_identities (harness_id, kind, first_seen_at, last_seen_at)
+      VALUES ('harness-a', 'opencode', 1, 1);
+
+      INSERT INTO clara_cases
+        (id, harness_id, thread_id, title, status, stage, request, notes,
+         completion_json, subthread_count, created_at, updated_at, pre_close_status)
+      VALUES
+        ('case_legacy', 'harness-a', 'thread-1', 'Legacy', 'draft', 'created', '',
+         'Old notes', '{"completed":0,"total":0}', 0, 10, 20, 'draft');
+
+      PRAGMA user_version = 28;
+    `)
+    legacy.close()
+
+    const migrated = openDatabase(path)
+    try {
+      expect(migrated.pragma('user_version', { simple: true })).toBe(SCHEMA_VERSION)
+
+      const columns = migrated.prepare('PRAGMA table_info(clara_cases)').all() as Array<{
+        name: string
+        notnull: number
+      }>
+      expect(columns.find((column) => column.name === 'harness_id')?.notnull).toBe(0)
+      expect(columns.find((column) => column.name === 'thread_id')?.notnull).toBe(0)
+      expect(columns.some((column) => column.name === 'pre_close_status')).toBe(true)
+
+      const preserved = migrated
+        .prepare(
+          `SELECT id, harness_id, thread_id, notes, pre_close_status
+             FROM clara_cases WHERE id = ?`
+        )
+        .get('case_legacy')
+      expect(preserved).toEqual({
+        id: 'case_legacy',
+        harness_id: 'harness-a',
+        thread_id: 'thread-1',
+        notes: 'Old notes',
+        pre_close_status: 'draft',
+      })
+
+      // A manual draft can now store NULL harness and thread IDs.
+      migrated
+        .prepare(
+          `INSERT INTO clara_cases
+             (id, status, stage, request, notes, completion_json, subthread_count,
+              created_at, updated_at)
+           VALUES ('case_draft', 'draft', 'created', '', '', '{"completed":0,"total":0}', 0, 1, 1)`
+        )
+        .run()
+      expect(
+        migrated
+          .prepare('SELECT harness_id, thread_id FROM clara_cases WHERE id = ?')
+          .get('case_draft')
+      ).toEqual({ harness_id: null, thread_id: null })
+
+      const indexes = migrated
+        .prepare(
+          `SELECT name FROM sqlite_master
+            WHERE type = 'index' AND name LIKE 'clara_cases_%'
+            ORDER BY name`
+        )
+        .all() as Array<{ name: string }>
+      expect(indexes.map((row) => row.name)).toEqual([
+        'clara_cases_space_status_updated',
+        'clara_cases_status_updated',
+        'clara_cases_updated',
+      ])
+    } finally {
+      closeDatabase(migrated)
+    }
   })
 })
 

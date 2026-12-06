@@ -335,6 +335,205 @@ describe('Case deterministic tracking', () => {
   })
 })
 
+describe('Manual draft Cases', () => {
+  function draft(context: CasesHarness, title = 'Manual case', notes = 'Keep these notes') {
+    return context.service.createDraft({
+      title,
+      notes,
+      spaceID: context.spaceID,
+      projectID: context.projectID,
+    })
+  }
+
+  it('creates a draft while Case management is enabled', () => {
+    const context = setup()
+    const detail = draft(context)
+
+    expect(detail.case).toMatchObject({
+      title: 'Manual case',
+      status: 'draft',
+      stage: 'created',
+    })
+    expect(detail.case.id).toMatch(/^case_[0-9a-f]{32}$/)
+    expect(detail.case.threadID).toBeUndefined()
+    expect(detail.case.harnessID).toBeUndefined()
+    expect(detail.notes).toBe('Keep these notes')
+    expect(detail.threads).toEqual([])
+    expect(context.service.list({ status: 'all' })).toMatchObject([
+      { id: detail.case.id, title: 'Manual case' },
+    ])
+  })
+
+  it('refuses to create a draft while Case management is disabled', () => {
+    const context = setup({ cases: { enabled: false } })
+
+    expect(() => draft(context)).toThrowError(/Enable Case management/)
+    expect(context.service.list({ status: 'all' })).toEqual([])
+  })
+
+  it('attaches a primary thread and keeps the manual title and notes', () => {
+    const context = setup()
+    const detail = draft(context)
+    context.fake.addThread('thread-1', { title: 'Real thread' })
+    context.metadata.setTitle(context.harnessID, 'thread-1', 'Real thread')
+
+    const attached = context.service.attachThread({
+      caseID: detail.case.id,
+      harnessID: context.harnessID,
+      threadID: 'thread-1',
+    })
+
+    expect(attached?.case).toMatchObject({
+      id: detail.case.id,
+      harnessID: context.harnessID,
+      threadID: 'thread-1',
+      title: 'Manual case',
+      status: 'draft',
+      stage: 'created',
+    })
+    expect(attached?.notes).toBe('Keep these notes')
+    expect(attached?.threads).toMatchObject([
+      { role: 'root', threadID: 'thread-1', title: 'Real thread' },
+    ])
+  })
+
+  it('keeps one manual Case when the thread.created event arrives after attach', async () => {
+    const context = setup()
+    const detail = draft(context)
+    context.fake.addThread('thread-1', { title: 'Auto title' })
+
+    context.service.attachThread({
+      caseID: detail.case.id,
+      harnessID: context.harnessID,
+      threadID: 'thread-1',
+    })
+    context.events.emit(
+      context.harnessID,
+      threadCreatedEvent(context, context.fake.threads.get('thread-1')!)
+    )
+    await context.service.flush()
+
+    const cases = context.service.list({ status: 'all' })
+    expect(cases).toHaveLength(1)
+    expect(cases[0]?.id).toBe(detail.case.id)
+    expect(context.service.get(caseIDFor(context.harnessID, 'thread-1'))).toBeUndefined()
+  })
+
+  it('merges an auto-created Case into the manual Case when attach happens after the event', async () => {
+    const context = setup()
+    const detail = draft(context)
+    const thread = context.fake.addThread('thread-1', { title: 'Auto title' })
+    context.events.emit(context.harnessID, threadCreatedEvent(context, thread))
+    await context.service.flush()
+
+    const autoID = caseIDFor(context.harnessID, 'thread-1')
+    expect(context.service.get(autoID)?.case.id).toBe(autoID)
+
+    const attached = context.service.attachThread({
+      caseID: detail.case.id,
+      harnessID: context.harnessID,
+      threadID: 'thread-1',
+    })
+
+    expect(attached?.case).toMatchObject({
+      id: detail.case.id,
+      title: 'Manual case',
+      threadID: 'thread-1',
+    })
+    expect(attached?.notes).toBe('Keep these notes')
+    expect(context.service.get(autoID)).toBeUndefined()
+    const cases = context.service.list({ status: 'all' })
+    expect(cases).toHaveLength(1)
+    expect(cases[0]?.id).toBe(detail.case.id)
+    expect(attached?.threads).toMatchObject([{ role: 'root', threadID: 'thread-1' }])
+  })
+
+  it('rejects a closed Case and an already-linked Case', () => {
+    const context = setup()
+    const first = draft(context)
+    context.fake.addThread('thread-1')
+    context.service.attachThread({
+      caseID: first.case.id,
+      harnessID: context.harnessID,
+      threadID: 'thread-1',
+    })
+    context.fake.addThread('thread-2')
+
+    expect(() =>
+      context.service.attachThread({
+        caseID: first.case.id,
+        harnessID: context.harnessID,
+        threadID: 'thread-2',
+      })
+    ).toThrowError(/already linked/)
+
+    const closed = draft(context, 'Closed case')
+    context.db.prepare("UPDATE clara_cases SET status = 'closed' WHERE id = ?").run(closed.case.id)
+    expect(() =>
+      context.service.attachThread({
+        caseID: closed.case.id,
+        harnessID: context.harnessID,
+        threadID: 'thread-2',
+      })
+    ).toThrowError(/Only a draft Case/)
+  })
+
+  it('guards thread-scoped operations on an unlinked Case', async () => {
+    const context = setup()
+    const detail = draft(context)
+
+    await expect(context.service.refreshPlans(detail.case.id)).rejects.toMatchObject({
+      status: 409,
+      code: 'case_unlinked',
+    })
+    await expect(
+      context.service.requestPlanUpdate(detail.case.id, 'thread-1')
+    ).rejects.toMatchObject({ status: 409, code: 'case_unlinked' })
+    await expect(context.service.close(detail.case.id)).rejects.toMatchObject({
+      status: 409,
+      code: 'case_unlinked',
+    })
+    await expect(context.service.reopen(detail.case.id)).rejects.toMatchObject({
+      status: 409,
+      code: 'case_unlinked',
+    })
+    await expect(
+      context.service.retryStep(detail.case.id, 'summary:current')
+    ).rejects.toMatchObject({ status: 409, code: 'case_unlinked' })
+
+    expect(context.service.get(detail.case.id)?.notes).toBe('Keep these notes')
+  })
+
+  it('deletes an unlinked draft without any harness work', async () => {
+    const context = setup()
+    const detail = draft(context)
+
+    const result = await context.service.remove(detail.case.id)
+
+    expect(result).toEqual({ removed: true })
+    expect(context.service.get(detail.case.id)).toBeUndefined()
+    expect(context.fake.deleteCalls).toEqual([])
+    expect(context.fake.patchCalls).toEqual([])
+  })
+
+  it('validates a Case before the thread route creates a thread', () => {
+    const context = setup()
+    const detail = draft(context)
+
+    expect(() => context.service.assertAttachable(detail.case.id, context.spaceID)).not.toThrow()
+
+    context.fake.addThread('thread-1')
+    context.service.attachThread({
+      caseID: detail.case.id,
+      harnessID: context.harnessID,
+      threadID: 'thread-1',
+    })
+    expect(() => context.service.assertAttachable(detail.case.id)).toThrowError(/already linked/)
+
+    expect(() => context.service.assertAttachable('case_missing')).toThrowError(/no longer exists/)
+  })
+})
+
 describe('Case close and delete cascades', () => {
   it('reports a partial close, stays retryable, and only closes when every thread succeeds', async () => {
     const context = setup({ cases: { userTurnThreshold: 1 } })

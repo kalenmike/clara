@@ -11,8 +11,8 @@ import type {
 /** The Cases list filter: a concrete lifecycle status or every status. */
 export type CaseStatusFilter = ClaraCaseStatus | 'all'
 
-/** Activity opens on the hub's active Cases, matching the service default. */
-export const DEFAULT_CASE_STATUS_FILTER: CaseStatusFilter = 'active'
+/** Activity opens on every status so manually created drafts are visible. */
+export const DEFAULT_CASE_STATUS_FILTER: CaseStatusFilter = 'all'
 
 export const CASE_STATUS_FILTERS: readonly { value: CaseStatusFilter; label: string }[] = [
   { value: 'all', label: 'All statuses' },
@@ -72,10 +72,27 @@ export function caseDetailPath(caseID: string): string {
 }
 
 /** A linked thread opens in Chat under the Case's Space. */
-export function caseThreadPath(spaceID: string | undefined, threadID: string): string | null {
+export function caseThreadPath(
+  spaceID: string | undefined,
+  threadID: string | undefined
+): string | null {
   const space = spaceID?.trim()
-  if (!space) return null
-  return `/s/${encodeURIComponent(space)}/t/${encodeURIComponent(threadID)}`
+  const thread = threadID?.trim()
+  if (!space || !thread) return null
+  return `/s/${encodeURIComponent(space)}/t/${encodeURIComponent(thread)}`
+}
+
+/**
+ * Which lifecycle controls a Case can offer. Plans and close/reopen follow the
+ * primary thread, so a manual draft with no thread keeps only Delete.
+ */
+export function caseActionVisibility(detail: ClaraCaseDetail): {
+  plans: boolean
+  lifecycle: boolean
+  delete: boolean
+} {
+  const linked = Boolean(detail.case.threadID?.trim())
+  return { plans: linked, lifecycle: linked, delete: true }
 }
 
 /**
@@ -148,21 +165,19 @@ export function caseStepErrors(
   return steps.flatMap((step) => (step.error ? [{ step: step.step, error: step.error }] : []))
 }
 
-/** Empty-state copy points at the hub panel, where Case management is enabled. */
+/** Empty-state copy points at the New case action or at creating a Space. */
 export function caseEmptyDescription(hasSpaces: boolean): string {
   return hasSpaces
-    ? 'Cases appear when Case management is enabled in the hub panel and a primary thread is created. Try another Space or status filter.'
-    : 'Create a Space and Project, then enable Case management in the hub panel before Cases can appear.'
+    ? 'Create a new Case to track work in this Space, or change the status filter. Cases started from a thread also appear here.'
+    : 'Create a Space and Project before Cases can appear.'
 }
 
 export function caseDeleteWarning(title: string, threadCount: number): string {
   const label = title.trim() ? `"${title.trim()}"` : 'this Case'
-  const linked =
-    threadCount > 1
-      ? `all ${threadCount} linked threads`
-      : threadCount === 1
-        ? 'its linked thread'
-        : 'every linked thread'
+  if (threadCount === 0) {
+    return `Deleting ${label} deletes the draft Case. This cannot be undone.`
+  }
+  const linked = threadCount > 1 ? `all ${threadCount} linked threads` : 'its linked thread'
   return `Deleting ${label} deletes the Case and ${linked}. All linked threads are deleted. This cannot be undone.`
 }
 

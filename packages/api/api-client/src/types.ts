@@ -17,6 +17,7 @@ import type {
   ClaraPermissionRequestListOutput,
   ClaraPermissionRule,
   ClaraAvailableProject,
+  ClaraCaseCreateBody,
   ClaraCaseDetail,
   ClaraCaseListQuery,
   ClaraCaseNotesBody,
@@ -158,6 +159,8 @@ export type ClaraActivityThreadsInput = {
 
 export type ClaraCaseListInput = ClaraCaseListQuery
 
+export type ClaraCaseCreateInput = ClaraCaseCreateBody
+
 export type ClaraCaseUpdateNotesInput = ClaraCaseNotesBody & {
   readonly caseID: string
 }
@@ -247,6 +250,8 @@ export type ClaraThreadCreateInput = {
   readonly harnessID?: string
   /** Hub-owned routing hint for the Space the new thread belongs to. */
   readonly spaceID?: string
+  /** Hub-owned Case link; validated by the hub and never sent to the adapter. */
+  readonly caseID?: string
   readonly location?: { readonly directory: string } | null
   readonly metadata?: ClaraThreadMetadata | null
   readonly permissions?: readonly ClaraPermissionRule[] | null
@@ -451,6 +456,7 @@ export type ClaraClient = {
   }
   cases: {
     list: (input?: ClaraCaseListInput, options?: RequestOptions) => Promise<ClaraCasesResponse>
+    create: (input: ClaraCaseCreateInput, options?: RequestOptions) => Promise<ClaraCaseDetail>
     get: (input: { readonly caseID: string }, options?: RequestOptions) => Promise<ClaraCaseDetail>
     updateNotes: (
       input: ClaraCaseUpdateNotesInput,

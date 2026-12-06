@@ -9,7 +9,8 @@ sidebar_position: 4.5
 A Case is an optional, durable record of one primary thread: what the work is,
 where it currently stands, how it ended, and how much of its plan is complete.
 Clara keeps Cases on the hub, so every paired device sees the same summary,
-plan snapshot, notes, and linked subthreads.
+plan snapshot, notes, and linked subthreads. You can also create a Case first,
+with a Project and notes, and start its thread when you are ready.
 
 Cases are off until the hub owner enables them.
 
@@ -34,11 +35,34 @@ If the configured summarizer cannot run, the card shows a warning and summaries
 pause. Clara does not quietly switch to another adapter, provider, or model.
 Fix the target and save to resume.
 
+## Create a Case yourself
+
+You can plan a piece of work before any thread exists.
+
+1. Open **Activity** and choose **Cases**.
+2. Choose **New case**.
+3. The dialog shows the active Space. Pick a **Project**; the title and notes are
+   optional.
+4. Choose **Create case**. It is saved as a **Draft** with no thread yet.
+
+A manual Draft is a place for notes and planning. You can edit its notes and
+delete it, but it has no plan, summaries, or close and reopen actions until it
+has a thread. When you are ready, open the Case and choose **Start thread**.
+Clara uses the Case's Project locations and asks you to choose a harness and
+model only when more than one can open the Project. If no location is available,
+connect a harness or choose a Project with an online location.
+
+The new thread opens with the Case notes already in the message box, unsent.
+Nothing is sent until you write or send the first message, and the notes stay on
+the Case. The thread keeps the same Case and follows the normal Draft, Active,
+and Closed lifecycle from there.
+
 ## Draft, active, and closed
 
 New primary threads created while Case management is on start as **Draft**. A
-draft usually has a temporary title until the harness reports one, and it gets no
-mid-work summaries.
+Case you created yourself also starts as **Draft** and stays there until its
+thread activates. A draft usually has a temporary title until the harness reports
+one, and it gets no mid-work summaries.
 
 A draft becomes **Active** when the primary thread reaches the configured number
 of user turns or switches from Plan to Act. Active Cases receive summaries after
@@ -58,14 +82,18 @@ off. Turn it on to resume new work.
 ## Open the Cases view
 
 Choose **Activity** from the sidebar. Activity opens on **Cases**; **Threads**
-is the other tab and keeps the raw Inbox and Outbox view. If Case management is
-off, the list explains that and links to the hub panel.
+is the other tab and keeps the raw Inbox and Outbox view. Cases always shows the
+active Space, and this view has no Space menu. To use another Space, open it in
+Chat first; Activity follows the active Space. When Case management is off,
+creating a Case or starting a thread shows a message that points to the hub
+panel. Existing Cases stay readable.
 
-The list starts with the Space you used last, or every Space when none is active.
-Use the Space menu to switch Spaces or show **All spaces**. The status menu starts
-on **Active**; choose **All statuses**, **Draft**, or **Closed** to widen or
-narrow it. Cases are ordered with active work first, then drafts, then closed
-Cases.
+Choose **New case** to create a Case yourself. The dialog shows the active Space,
+asks for a Project, and accepts an optional title and notes.
+
+The status menu starts on **All statuses** and remembers your choice on this
+device. Choose **Active**, **Draft**, or **Closed** to narrow the list. Cases are
+ordered with active work first, then drafts, then closed Cases.
 
 Each card shows the Case status, Space and Project, owning harness, current
 executive summary, plan completion, subthread count, and when it last changed. A
@@ -88,6 +116,9 @@ A Case page shows:
 - **Tracker steps** reported by the hub for activation, close, reopen, summary,
   and delete work.
 
+A manually created Draft with no thread yet shows its notes and a **Start thread**
+action. Plan, summary, and lifecycle sections wait until the thread exists.
+
 Notes stay on the hub and are not sent to the summarizer by default. Choose
 **Save notes** after editing.
 
@@ -106,7 +137,8 @@ available.
   unavailable on a closed Case.
 
 Both actions refresh the Case when they finish, so the plan and completion rate
-change without leaving the page.
+change without leaving the page. A manual Draft with no thread has no plans to
+refresh or request; choose **Start thread** first.
 
 ## Close, reopen, or delete
 
@@ -116,6 +148,9 @@ change without leaving the page.
   again; an archived Draft returns to Draft until it activates. Confirm first.
 - **Delete Case** deletes the Case and every linked thread. Confirm first; this
   cannot be undone.
+
+A Draft with no thread cannot be closed or reopened; use **Delete Case** to
+remove it.
 
 If an action fails for some threads, the Case stays with an error and the failed
 threads stay listed. A failed close or reopen can be retried once the harness is

@@ -45,6 +45,14 @@ describe('CaseListCard', () => {
     expect(html).toContain('href="/s/space-1/t/thread-1"')
   })
 
+  it('shows Not started and hides the harness badge and thread link for a draft', () => {
+    const html = render(summary({ threadID: undefined, harnessID: undefined }))
+
+    expect(html).toContain('Not started')
+    expect(html).not.toContain('harness-1')
+    expect(html).not.toContain('/s/space-1/t/thread-1')
+  })
+
   it('renders a missing plan rate as No plan, never 0%', () => {
     const html = render(summary({ completion: { completed: 0, total: 0 } }))
 

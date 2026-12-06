@@ -11,7 +11,11 @@ import type { ClaraCaseDetail } from '@clara/api-contract'
 import { CaseActionDialog, type CaseActionKind } from '@/components/cases/case-action-dialog'
 import { Button } from '@clara/ui/components/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
-import { caseDeleteWarning, caseStepErrors } from '@/features/cases/case-presentation'
+import {
+  caseActionVisibility,
+  caseDeleteWarning,
+  caseStepErrors,
+} from '@/features/cases/case-presentation'
 import {
   useCloseCase,
   useDeleteCase,
@@ -30,6 +34,8 @@ export function CaseActions({
   onDeleted: () => void
 }) {
   const caseID = detail.case.id
+  const threadID = detail.case.threadID
+  const visibility = caseActionVisibility(detail)
   const [dialog, setDialog] = useState<CaseActionKind | null>(null)
   const [instruction, setInstruction] = useState('')
   const refresh = useRefreshCasePlans(caseID)
@@ -58,7 +64,7 @@ export function CaseActions({
   }
 
   const refreshPlans = () => {
-    refresh.mutate(detail.case.threadID, {
+    refresh.mutate(threadID, {
       onSuccess: () => toast.success('Plan refreshed'),
       onError: (cause) =>
         toast.error('Could not refresh the plan', { description: errorMessage(cause) }),
@@ -96,8 +102,9 @@ export function CaseActions({
       })
       return
     }
+    if (!threadID) return
     planRequest.mutate(
-      { threadID: detail.case.threadID, instruction },
+      { threadID, instruction },
       {
         onSuccess: () => done('Plan update requested'),
         onError: showError('Could not request a plan update'),
@@ -115,40 +122,55 @@ export function CaseActions({
         <CardTitle className="text-sm">Actions</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 px-4">
+        {!visibility.lifecycle && (
+          <p className="text-xs text-muted-foreground">
+            This Case has no primary thread yet. Start a thread from the Case header to track work.
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={refreshPlans} disabled={busy}>
-            {refresh.isPending ? (
-              <CircleNotchIcon className="size-3.5 animate-spin" />
-            ) : (
-              <ArrowsClockwiseIcon className="size-3.5" />
-            )}
-            Refresh plans
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => openDialog('request-plan')}
-            disabled={busy || detail.case.status === 'closed'}
-          >
-            <SparkleIcon className="size-3.5" />
-            Request plan update
-          </Button>
-          {detail.case.status === 'closed' ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => openDialog('reopen')}
-              disabled={busy}
-            >
-              <ArchiveIcon className="size-3.5" />
-              Reopen Case
-            </Button>
-          ) : (
-            <Button size="sm" variant="outline" onClick={() => openDialog('close')} disabled={busy}>
-              <ArchiveIcon className="size-3.5" />
-              Close Case
-            </Button>
+          {visibility.plans && (
+            <>
+              <Button size="sm" variant="outline" onClick={refreshPlans} disabled={busy}>
+                {refresh.isPending ? (
+                  <CircleNotchIcon className="size-3.5 animate-spin" />
+                ) : (
+                  <ArrowsClockwiseIcon className="size-3.5" />
+                )}
+                Refresh plans
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => openDialog('request-plan')}
+                disabled={busy || detail.case.status === 'closed'}
+              >
+                <SparkleIcon className="size-3.5" />
+                Request plan update
+              </Button>
+            </>
           )}
+          {visibility.lifecycle &&
+            (detail.case.status === 'closed' ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => openDialog('reopen')}
+                disabled={busy}
+              >
+                <ArchiveIcon className="size-3.5" />
+                Reopen Case
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => openDialog('close')}
+                disabled={busy}
+              >
+                <ArchiveIcon className="size-3.5" />
+                Close Case
+              </Button>
+            ))}
           <Button
             size="sm"
             variant="destructive"

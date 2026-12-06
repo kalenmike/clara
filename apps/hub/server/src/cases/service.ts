@@ -29,6 +29,8 @@ import { isAutomationThread, isCaseSummaryThread } from './hygiene.ts'
 import type { CaseEventSource } from './events.ts'
 import {
   CaseStore,
+  type AttachCaseThreadInput,
+  type CaseDraftInput,
   type CaseRecord,
   type CaseRevisionKind,
   type CaseStatus,
@@ -115,6 +117,14 @@ export class CaseOperationError extends Error {
     this.code = code
     if (details !== undefined) this.details = details
   }
+}
+
+/** A Case linked to its primary harness thread. */
+export type LinkedCaseRecord = CaseRecord & { harnessID: string; threadID: string }
+
+/** A manual draft Case has neither ID until a primary thread is attached. */
+export function isLinkedCase(record: CaseRecord): record is LinkedCaseRecord {
+  return typeof record.harnessID === 'string' && typeof record.threadID === 'string'
 }
 
 type PendingSummary = {
@@ -243,6 +253,7 @@ export class CaseService {
     )
     for (const record of this.store.list()) {
       if (record.status === 'closed') continue
+      if (!isLinkedCase(record)) continue
       if (!online.has(record.harnessID)) continue
       this.track(this.refreshCase(record))
     }
@@ -280,10 +291,137 @@ export class CaseService {
     return record ? this.detail(caseID) : undefined
   }
 
+  /** Create a manual draft Case with no primary thread yet. */
+  createDraft(input: CaseDraftInput): ClaraCaseDetail {
+    this.assertAccess()
+    this.requireCasesEnabled()
+    const record = this.store.createDraft(input)
+    const detail = this.detail(record.id)
+    if (!detail) {
+      throw new CaseOperationError(500, 'case_not_stored', 'The Case could not be created.')
+    }
+    return detail
+  }
+
+  /** Route alias for {@link createDraft}; the API exposes `create`. */
+  create(input: CaseDraftInput): ClaraCaseDetail {
+    return this.createDraft(input)
+  }
+
+  /**
+   * Validate a manual draft before the thread route creates its harness thread.
+   * Doing this first means an invalid Case never leaves an orphan thread behind.
+   */
+  assertAttachable(caseID: string, spaceID?: string): void {
+    this.assertAccess()
+    this.requireCasesEnabled()
+    const record = this.store.get(caseID)
+    if (!record) {
+      throw new CaseOperationError(404, 'case_not_found', 'That Case no longer exists.')
+    }
+    if (record.status !== 'draft') {
+      throw new CaseOperationError(
+        409,
+        'case_not_draft',
+        'Only a draft Case can be linked to a thread.'
+      )
+    }
+    if (isLinkedCase(record)) {
+      throw new CaseOperationError(
+        409,
+        'case_linked',
+        'That Case is already linked to another thread.'
+      )
+    }
+    if (spaceID && record.spaceID && record.spaceID !== spaceID) {
+      throw new CaseOperationError(
+        409,
+        'case_space_mismatch',
+        'That Case belongs to a different Space.'
+      )
+    }
+  }
+
+  /**
+   * Link a manual draft Case to the primary thread that was just created. An
+   * auto-created Case for that thread is merged away by the store so exactly one
+   * Case survives, keeping the manual ID, title, and notes.
+   */
+  attachThread(input: AttachCaseThreadInput): ClaraCaseDetail | undefined {
+    this.assertAccess()
+    this.requireCasesEnabled()
+    const record = this.store.get(input.caseID)
+    if (!record) return undefined
+
+    if (isLinkedCase(record)) {
+      if (record.harnessID === input.harnessID && record.threadID === input.threadID) {
+        this.ensureRootThread(input, record.id)
+        return this.detail(record.id)
+      }
+      throw new CaseOperationError(
+        409,
+        'case_linked',
+        'That Case is already linked to another thread.'
+      )
+    }
+    if (record.status !== 'draft') {
+      throw new CaseOperationError(
+        409,
+        'case_not_draft',
+        'Only a draft Case can be linked to a thread.'
+      )
+    }
+
+    let attached: CaseRecord | undefined
+    try {
+      attached = this.store.attachThread(input)
+    } catch (cause) {
+      if (cause instanceof Error && cause.message.startsWith('case_linked:')) {
+        throw new CaseOperationError(
+          409,
+          'case_linked',
+          'That Case is already linked to another thread.'
+        )
+      }
+      throw cause
+    }
+    if (!attached) return undefined
+    this.ensureRootThread(input, attached.id)
+    return this.detail(attached.id)
+  }
+
+  private requireCasesEnabled(): void {
+    if (this.settings.getCases().enabled) return
+    throw new CaseOperationError(
+      409,
+      'cases_disabled',
+      'Enable Case management in the hub panel before creating a Case.'
+    )
+  }
+
+  private ensureRootThread(input: AttachCaseThreadInput, caseID: string): void {
+    const title = this.harness.metadata.thread(input.harnessID, input.threadID).titleOverride
+    this.store.ensureThread({
+      caseID,
+      harnessID: input.harnessID,
+      threadID: input.threadID,
+      role: 'root',
+      ...(title ? { title } : {}),
+    })
+    this.store.refreshThreadCount(caseID)
+  }
+
   async refreshPlans(caseID: string, threadID?: string): Promise<ClaraCaseDetail | undefined> {
     this.assertAccess()
     const record = this.store.get(caseID)
     if (!record) return undefined
+    if (!isLinkedCase(record)) {
+      throw new CaseOperationError(
+        409,
+        'case_unlinked',
+        'Start a thread before using plans on this Case.'
+      )
+    }
     if (threadID) {
       const link = this.store.getThread(caseID, record.harnessID, threadID)
       if (!link) {
@@ -308,6 +446,13 @@ export class CaseService {
     this.assertAccess()
     const record = this.store.get(caseID)
     if (!record) return undefined
+    if (!isLinkedCase(record)) {
+      throw new CaseOperationError(
+        409,
+        'case_unlinked',
+        'Start a thread before using plans on this Case.'
+      )
+    }
     const link = this.store.getThread(caseID, record.harnessID, threadID)
     if (!link) {
       throw new CaseOperationError(
@@ -339,6 +484,13 @@ export class CaseService {
     this.assertAccess()
     const record = this.store.get(caseID)
     if (!record) return undefined
+    if (!isLinkedCase(record)) {
+      throw new CaseOperationError(
+        409,
+        'case_unlinked',
+        'Start a thread before closing or reopening this Case.'
+      )
+    }
     if (this.lifecycleBusy.has(caseID)) return this.detail(caseID)
     const priorStatus =
       record.status === 'closed' ? (record.preCloseStatus ?? 'active') : record.status
@@ -416,6 +568,13 @@ export class CaseService {
     this.assertAccess()
     const record = this.store.get(caseID)
     if (!record) return undefined
+    if (!isLinkedCase(record)) {
+      throw new CaseOperationError(
+        409,
+        'case_unlinked',
+        'Start a thread before closing or reopening this Case.'
+      )
+    }
     if (this.lifecycleBusy.has(caseID)) return this.detail(caseID)
     const targetStatus =
       record.preCloseStatus ?? (record.status === 'closed' ? 'active' : record.status)
@@ -507,7 +666,8 @@ export class CaseService {
 
   async retryStep(caseID: string, step: string): Promise<ClaraCaseDetail | undefined> {
     this.assertAccess()
-    if (!this.store.get(caseID)) return undefined
+    const record = this.store.get(caseID)
+    if (!record) return undefined
     if (step === 'close' || step.startsWith('close:')) return this.close(caseID)
     if (step === 'reopen' || step.startsWith('reopen:')) return this.reopen(caseID)
     if (step === 'delete' || step.startsWith('delete:')) {
@@ -518,6 +678,13 @@ export class CaseService {
       )
     }
     if (step === 'summary' || step.startsWith('summary:')) {
+      if (!isLinkedCase(record)) {
+        throw new CaseOperationError(
+          409,
+          'case_unlinked',
+          'Start a thread before running a summary on this Case.'
+        )
+      }
       const kind = step.slice('summary'.length + (step.includes(':') ? 1 : 0))
       const revisionKind: CaseRevisionKind =
         kind === 'intent' || kind === 'outcome' ? kind : 'current'
@@ -698,6 +865,7 @@ export class CaseService {
   }
 
   private refreshCase(record: CaseRecord): Promise<void> {
+    if (!isLinkedCase(record)) return Promise.resolve()
     const existing = this.refreshes.get(record.id)
     if (existing) return existing
     const task = this.doRefresh(record.id).finally(() => {
@@ -712,6 +880,7 @@ export class CaseService {
     if (!this.canAccess()) return
     const record = this.store.get(caseID)
     if (!record) return
+    if (!isLinkedCase(record)) return
     const connection = this.harness.connection(record.harnessID)
     if (!connection?.online) return
     let bundle: CaseBundle
@@ -724,7 +893,7 @@ export class CaseService {
     await this.applyBundle(record, bundle)
   }
 
-  private async loadCaseBundle(record: CaseRecord, signal: AbortSignal): Promise<CaseBundle> {
+  private async loadCaseBundle(record: LinkedCaseRecord, signal: AbortSignal): Promise<CaseBundle> {
     const primary = await loadThread(this.harness, record.harnessID, record.threadID, signal)
     let childThreads: ClaraThread[] = []
     let descendantsAvailable = true
@@ -752,7 +921,7 @@ export class CaseService {
   }
 
   private async loadThreadBundle(
-    record: CaseRecord,
+    record: LinkedCaseRecord,
     thread: ClaraThread,
     signal: AbortSignal
   ): Promise<ThreadBundle> {
@@ -767,7 +936,7 @@ export class CaseService {
     }
   }
 
-  private async applyBundle(record: CaseRecord, bundle: CaseBundle): Promise<void> {
+  private async applyBundle(record: LinkedCaseRecord, bundle: CaseBundle): Promise<void> {
     const root = this.harness.overlayThread(record.harnessID, bundle.root.thread, {
       ...(record.spaceID ? { spaceID: record.spaceID } : {}),
       ...(record.projectID ? { projectID: record.projectID } : {}),
@@ -1128,6 +1297,7 @@ export class CaseService {
   }
 
   private async refreshLinkedThread(record: CaseRecord, link: CaseThreadRecord): Promise<void> {
+    if (!isLinkedCase(record)) return
     const connection = this.harness.connection(record.harnessID)
     if (!connection?.online) return
     const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
@@ -1253,6 +1423,7 @@ export class CaseService {
     if (this.isSummaryPaused()) return
     const record = this.store.get(caseID)
     if (!record) return
+    if (!isLinkedCase(record)) return
     if (kind !== 'outcome' && record.status !== 'active') return
     if (this.summaryRunning.has(caseID)) return
     this.summaryRunning.add(caseID)

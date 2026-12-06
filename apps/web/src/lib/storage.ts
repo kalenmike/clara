@@ -46,6 +46,36 @@ export function normalizeActiveSpaceIDs(value: unknown): string[] {
   return next
 }
 
+export const CASES_STATUS_FILTER_KEY = 'clara.casesStatusFilter'
+
+/** The Cases list filter: a concrete lifecycle status or every status. */
+export type CasesStatusFilter = 'all' | 'active' | 'draft' | 'closed'
+
+const CASES_STATUS_FILTER_VALUES: readonly CasesStatusFilter[] = [
+  'all',
+  'active',
+  'draft',
+  'closed',
+]
+
+function isCasesStatusFilter(value: unknown): value is CasesStatusFilter {
+  return (
+    typeof value === 'string' && (CASES_STATUS_FILTER_VALUES as readonly string[]).includes(value)
+  )
+}
+
+/** Device-local: the last Cases status filter, or `all` when unset or invalid. */
+export function readCasesStatusFilter(): CasesStatusFilter {
+  if (typeof window === 'undefined') return 'all'
+  const raw = window.localStorage.getItem(CASES_STATUS_FILTER_KEY)
+  return isCasesStatusFilter(raw) ? raw : 'all'
+}
+
+export function saveCasesStatusFilter(value: CasesStatusFilter): void {
+  if (typeof window === 'undefined') return
+  window.localStorage.setItem(CASES_STATUS_FILTER_KEY, value)
+}
+
 const LAST_PROJECT_PREFIX = 'clara.lastProject:'
 
 /** The project most recently used in a space. */

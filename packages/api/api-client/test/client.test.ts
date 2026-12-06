@@ -147,6 +147,25 @@ describe('Clara API client', () => {
     expect(fake.requests[3]?.url).toBe('http://clara.api/v1/models?harnessID=h1')
   })
 
+  it('passes a Case link and space hint through thread creation', async () => {
+    const fake = fakeFetch(() => json({ id: 't1' }))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await client.thread.create({
+      caseID: 'case-1',
+      spaceID: 's1',
+      location: { directory: '/repo' },
+    })
+
+    expect(fake.requests[0]?.method).toBe('POST')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/threads')
+    expect(JSON.parse(fake.requests[0]?.body ?? '{}')).toEqual({
+      caseID: 'case-1',
+      spaceID: 's1',
+      location: { directory: '/repo' },
+    })
+  })
+
   it('returns undefined for a no-content response', async () => {
     const fake = fakeFetch(() => new Response(null, { status: 204 }))
     const client = createClaraClient({ fetch: fake.fetch })
@@ -293,6 +312,29 @@ describe('Clara Cases API client', () => {
     })
     expect(fake.requests[4]?.body).toBeUndefined()
     expect(JSON.parse(fake.requests[6]?.body ?? '{}')).toEqual({ step: 'summary' })
+  })
+
+  it('creates a manual draft Case', async () => {
+    const fake = fakeFetch(() => json(detail, 201))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await expect(
+      client.cases.create({
+        title: 'Draft the migration',
+        notes: 'Watch the legacy table',
+        spaceID: 's1',
+        projectID: 'p1',
+      })
+    ).resolves.toMatchObject({ case: { id: 'c1' } })
+
+    expect(fake.requests[0]?.method).toBe('POST')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/cases')
+    expect(JSON.parse(fake.requests[0]?.body ?? '{}')).toEqual({
+      title: 'Draft the migration',
+      notes: 'Watch the legacy table',
+      spaceID: 's1',
+      projectID: 'p1',
+    })
   })
 
   it('deletes a case', async () => {

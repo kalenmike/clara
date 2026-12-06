@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  claraCaseCreateBodySchema,
   claraCaseDetailSchema,
   claraCaseListQuerySchema,
   claraCaseNotesBodySchema,
@@ -96,6 +97,31 @@ describe('cases contract', () => {
         steps: [],
       }).success
     ).toBe(true)
+  })
+
+  it('parses a draft summary without a harness or thread', () => {
+    const { threadID: _threadID, harnessID: _harnessID, ...draft } = summary
+    expect(claraCaseSummarySchema.safeParse(draft).success).toBe(true)
+    expect(claraCaseSummarySchema.safeParse({ ...draft, threadID: undefined }).success).toBe(true)
+  })
+
+  it('requires space and project on a create body', () => {
+    expect(
+      claraCaseCreateBodySchema.safeParse({
+        title: 'Draft case',
+        notes: 'Plan it out.',
+        spaceID: 's1',
+        projectID: 'p1',
+      }).success
+    ).toBe(true)
+    expect(claraCaseCreateBodySchema.safeParse({ spaceID: 's1', projectID: 'p1' }).success).toBe(
+      true
+    )
+    expect(claraCaseCreateBodySchema.safeParse({ projectID: 'p1' }).success).toBe(false)
+    expect(claraCaseCreateBodySchema.safeParse({ spaceID: 's1' }).success).toBe(false)
+    expect(claraCaseCreateBodySchema.safeParse({ spaceID: '', projectID: 'p1' }).success).toBe(
+      false
+    )
   })
 
   it('validates input bodies and list filters', () => {

@@ -35,9 +35,9 @@ export const claraCaseCompletionSchema = passthroughObject({
 /** The list row and header record for one Case. */
 export const claraCaseSummarySchema = passthroughObject({
   id: z.string(),
-  /** The primary thread; the Case follows its lifecycle. */
-  threadID: z.string(),
-  harnessID: z.string(),
+  /** The primary thread; the Case follows its lifecycle. Absent on a manual draft. */
+  threadID: z.string().optional(),
+  harnessID: z.string().optional(),
   spaceID: z.string().optional(),
   projectID: z.string().optional(),
   title: z.string(),
@@ -124,6 +124,15 @@ export const claraCaseListQuerySchema = z
   })
   .meta({ id: 'ClaraCaseListQuery' })
 
+export const claraCaseCreateBodySchema = z
+  .object({
+    title: z.string().optional(),
+    notes: z.string().optional(),
+    spaceID: z.string().min(1),
+    projectID: z.string().min(1),
+  })
+  .meta({ id: 'ClaraCaseCreateBody' })
+
 export const claraCaseNotesBodySchema = z
   .object({
     notes: z.string(),
@@ -161,6 +170,7 @@ export type ClaraCaseStep = z.infer<typeof claraCaseStepSchema>
 export type ClaraCaseDetail = z.infer<typeof claraCaseDetailSchema>
 export type ClaraCasesResponse = z.infer<typeof claraCasesResponseSchema>
 export type ClaraCaseListQuery = z.infer<typeof claraCaseListQuerySchema>
+export type ClaraCaseCreateBody = z.infer<typeof claraCaseCreateBodySchema>
 export type ClaraCaseNotesBody = z.infer<typeof claraCaseNotesBodySchema>
 export type ClaraCasePlanRefreshBody = z.infer<typeof claraCasePlanRefreshBodySchema>
 export type ClaraCasePlanRequestBody = z.infer<typeof claraCasePlanRequestBodySchema>

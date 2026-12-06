@@ -40,9 +40,15 @@ export function CaseListCard({
           </Link>
         </CardTitle>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-          <Badge variant="outline" className="max-w-[12rem] truncate text-[10px]">
-            {item.harnessID}
-          </Badge>
+          {item.harnessID ? (
+            <Badge variant="outline" className="max-w-[12rem] truncate text-[10px]">
+              {item.harnessID}
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="text-[10px] text-muted-foreground">
+              Not started
+            </Badge>
+          )}
           {context.length > 0 && <span className="truncate">{context.join(' · ')}</span>}
           {threadPath && (
             <Link

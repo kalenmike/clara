@@ -2,6 +2,7 @@ import type { Context, Hono } from 'hono'
 import { describeRoute, resolver, validator } from 'hono-openapi'
 import { z } from 'zod'
 import {
+  claraCaseCreateBodySchema,
   claraCaseDetailSchema,
   claraCaseNotesBodySchema,
   claraCasePlanRefreshBodySchema,
@@ -9,6 +10,7 @@ import {
   claraCaseRetryBodySchema,
   claraCaseStatusSchema,
   claraCasesResponseSchema,
+  type ClaraCaseCreateBody,
   type ClaraCaseDetail,
   type ClaraCaseSummary,
 } from '@clara/api-contract'
@@ -21,6 +23,7 @@ import { emptyResponse, jsonResponse, responses, statusResponses } from '../sche
 /** The Case operations the API needs; the runtime CaseService satisfies this. */
 export type CaseRouteService = {
   list: (options?: CaseListOptions) => ClaraCaseSummary[]
+  create: (input: ClaraCaseCreateBody) => ClaraCaseDetail
   get: (caseID: string) => ClaraCaseDetail | undefined
   updateNotes: (caseID: string, notes: string) => ClaraCaseDetail | undefined
   refreshPlans: (caseID: string, threadID?: string) => Promise<ClaraCaseDetail | undefined>
@@ -81,6 +84,25 @@ export function registerCaseRoutes(
         })
       )
       return c.json({ data })
+    }
+  )
+
+  app.post(
+    '/v1/cases',
+    describeRoute({
+      tags: ['cases'],
+      operationId: 'createCase',
+      summary: 'Create a manual draft Case',
+      responses: statusResponses(
+        201,
+        jsonResponse(resolver(claraCaseDetailSchema), 'Created Case')
+      ),
+    }),
+    validator('json', claraCaseCreateBodySchema),
+    async (c) => {
+      const input = c.req.valid('json')
+      const detail = await mapCaseErrors(() => service().create(input))
+      return c.json(detail, 201)
     }
   )
 

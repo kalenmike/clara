@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ClaraCaseDetail } from '@clara/api-contract'
 import { ClaraApiError, queryKeys } from '@clara/sdk'
 import {
+  caseCreateInput,
   closeCase,
+  createCase,
   fetchCaseList,
   forgetCase,
   recoverCaseFromError,
@@ -39,6 +41,7 @@ function makeClient() {
   const detail = makeDetail()
   const list = vi.fn(async () => ({ data: [] }))
   const get = vi.fn(async () => detail)
+  const create = vi.fn(async () => detail)
   const updateNotes = vi.fn(async () => detail)
   const refreshPlans = vi.fn(async () => detail)
   const requestPlanUpdate = vi.fn(async () => detail)
@@ -52,6 +55,7 @@ function makeClient() {
       cases: {
         list,
         get,
+        create,
         updateNotes,
         refreshPlans,
         requestPlanUpdate,
@@ -63,6 +67,7 @@ function makeClient() {
     } as unknown as CaseClient,
     list,
     get,
+    create,
     updateNotes,
     refreshPlans,
     requestPlanUpdate,
@@ -90,6 +95,27 @@ describe('case client actions', () => {
     await fetchCaseList(client, { space: 'space-1', status: 'active' })
 
     expect(list).toHaveBeenCalledWith({ space: 'space-1', status: 'active' })
+  })
+
+  it('creates a draft Case with the required Space and Project', async () => {
+    const { client, create } = makeClient()
+
+    await createCase(client, { spaceID: 'space-1', projectID: 'project-1' })
+
+    expect(create).toHaveBeenCalledWith({ spaceID: 'space-1', projectID: 'project-1' })
+  })
+
+  it('trims optional create fields and omits blanks', () => {
+    expect(caseCreateInput('space-1', 'project-1', '  My case  ', '  Remember this  ')).toEqual({
+      spaceID: 'space-1',
+      projectID: 'project-1',
+      title: 'My case',
+      notes: 'Remember this',
+    })
+    expect(caseCreateInput('space-1', 'project-1', '   ', '   ')).toEqual({
+      spaceID: 'space-1',
+      projectID: 'project-1',
+    })
   })
 
   it('updates notes with the Case ID and body', async () => {

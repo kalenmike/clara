@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 28
+export const SCHEMA_VERSION = 29
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1313,6 +1313,62 @@ const MIGRATIONS: Migration[] = [
     if (!columns.some((column) => column.name === 'pre_close_status')) {
       db.exec('ALTER TABLE clara_cases ADD COLUMN pre_close_status TEXT')
     }
+  },
+  /**
+   * A manually created draft Case has no primary thread until the user attaches
+   * one, so harness_id and thread_id become nullable. Rebuild the table to keep
+   * the cascade from harness_identities and the (harness_id, thread_id) lookup.
+   * The migration runner turns foreign keys off around this rewrite.
+   */
+  (db) => {
+    db.exec(`
+      CREATE TABLE clara_cases_next (
+        id TEXT PRIMARY KEY,
+        harness_id TEXT REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
+        thread_id TEXT,
+        space_id TEXT REFERENCES clara_spaces(id) ON DELETE CASCADE,
+        project_id TEXT REFERENCES clara_projects(id) ON DELETE CASCADE,
+        title TEXT,
+        status TEXT NOT NULL DEFAULT 'draft',
+        stage TEXT NOT NULL DEFAULT 'created',
+        request TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        summary TEXT,
+        summary_error TEXT,
+        intent_summary TEXT,
+        outcome_summary TEXT,
+        completion_json TEXT NOT NULL DEFAULT '{"completed":0,"total":0}',
+        plan_json TEXT,
+        plan_updated_at INTEGER,
+        subthread_count INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        closed_at INTEGER,
+        pre_close_status TEXT,
+        UNIQUE(harness_id, thread_id)
+      );
+
+      INSERT INTO clara_cases_next
+        (id, harness_id, thread_id, space_id, project_id, title, status, stage,
+         request, notes, summary, summary_error, intent_summary, outcome_summary,
+         completion_json, plan_json, plan_updated_at, subthread_count,
+         created_at, updated_at, closed_at, pre_close_status)
+      SELECT id, harness_id, thread_id, space_id, project_id, title, status, stage,
+             request, notes, summary, summary_error, intent_summary, outcome_summary,
+             completion_json, plan_json, plan_updated_at, subthread_count,
+             created_at, updated_at, closed_at, pre_close_status
+        FROM clara_cases;
+
+      DROP TABLE clara_cases;
+      ALTER TABLE clara_cases_next RENAME TO clara_cases;
+
+      CREATE INDEX clara_cases_space_status_updated
+        ON clara_cases(space_id, status, updated_at);
+      CREATE INDEX clara_cases_status_updated
+        ON clara_cases(status, updated_at);
+      CREATE INDEX clara_cases_updated
+        ON clara_cases(updated_at);
+    `)
   },
 ]
 
