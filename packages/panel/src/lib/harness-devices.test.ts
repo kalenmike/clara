@@ -1,0 +1,170 @@
+import { describe, expect, it } from 'vitest'
+import type { HostResourceMetrics, PanelHarness } from '@clara/shared-types'
+import { groupHarnessDevices } from './harness-devices.ts'
+
+function harness(overrides: Partial<PanelHarness> & { harnessId: string }): PanelHarness {
+  return {
+    id: overrides.harnessId,
+    kind: 'opencode',
+    label: overrides.harnessId,
+    transport: 'local',
+    online: true,
+    requiredProtocolVersion: 2,
+    outdated: false,
+    credentialConfigured: true,
+    createdAt: '2026-12-06T00:00:00.000Z',
+    updatedAt: '2026-12-06T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
+function sample(
+  sampledAt: string,
+  overrides: Partial<HostResourceMetrics> = {}
+): HostResourceMetrics {
+  return {
+    sampledAt,
+    platform: 'linux',
+    arch: 'x64',
+    cpu: { cores: 4, hostCores: 8, usagePercent: 20, source: 'host' },
+    memory: {
+      totalBytes: 8 * 1024 ** 3,
+      freeBytes: 4 * 1024 ** 3,
+      usedPercent: 50,
+      source: 'host',
+    },
+    disks: [],
+    ...overrides,
+  }
+}
+
+describe('groupHarnessDevices', () => {
+  it('shares one card between adapters on the same host and install method', () => {
+    const devices = groupHarnessDevices([
+      harness({
+        harnessId: 'one',
+        host: { hostname: 'workstation', installMethod: 'local' },
+        resources: sample('2026-12-06T10:00:00.000Z'),
+      }),
+      harness({
+        harnessId: 'two',
+        host: { hostname: 'workstation', installMethod: 'local' },
+      }),
+    ])
+
+    expect(devices).toHaveLength(1)
+    expect(devices[0]).toMatchObject({
+      key: 'host:workstation:local',
+      hostname: 'workstation',
+      connectionType: 'local',
+      status: 'online',
+    })
+    expect(devices[0]?.harnesses.map((entry) => entry.harnessId)).toEqual(['one', 'two'])
+  })
+
+  it('keeps the same hostname on different install methods as separate devices', () => {
+    const devices = groupHarnessDevices([
+      harness({
+        harnessId: 'local',
+        host: { hostname: 'devbox', installMethod: 'local' },
+      }),
+      harness({
+        harnessId: 'container',
+        host: { hostname: 'devbox', installMethod: 'docker' },
+      }),
+    ])
+
+    expect(devices).toHaveLength(2)
+    expect(devices.map((device) => device.connectionType)).toEqual(['local', 'docker'])
+    expect(devices.map((device) => device.key)).toEqual(['host:devbox:local', 'host:devbox:docker'])
+  })
+
+  it('uses the newest sample among the adapters on a device', () => {
+    const older = sample('2026-12-06T10:00:00.000Z')
+    const newer = sample('2026-12-06T10:05:00.000Z')
+    const devices = groupHarnessDevices([
+      harness({
+        harnessId: 'older',
+        host: { hostname: 'workstation', installMethod: 'local' },
+        resources: older,
+      }),
+      harness({
+        harnessId: 'newer',
+        host: { hostname: 'workstation', installMethod: 'local' },
+        resources: newer,
+      }),
+    ])
+
+    expect(devices[0]?.resources).toBe(newer)
+    expect(devices[0]?.sampledAt).toBe(newer.sampledAt)
+  })
+})
+
+describe('groupHarnessDevices state and fallback', () => {
+  it('reports a device offline when every adapter on it is offline', () => {
+    const stale = sample('2026-12-06T09:00:00.000Z')
+    const devices = groupHarnessDevices([
+      harness({
+        harnessId: 'offline',
+        online: false,
+        host: { hostname: 'workstation', installMethod: 'local' },
+        resources: stale,
+      }),
+    ])
+
+    expect(devices[0]).toMatchObject({
+      key: 'host:workstation:local',
+      status: 'offline',
+      sampledAt: stale.sampledAt,
+    })
+  })
+
+  it('reports an error when an adapter is online but no sample was reported', () => {
+    const devices = groupHarnessDevices([
+      harness({
+        harnessId: 'online',
+        host: { hostname: 'workstation', installMethod: 'local' },
+      }),
+    ])
+
+    expect(devices[0]?.status).toBe('error')
+    expect(devices[0]?.resources).toBeUndefined()
+    expect(devices[0]?.sampledAt).toBeUndefined()
+  })
+
+  it('gives an adapter with no host its own local card named after its label', () => {
+    const devices = groupHarnessDevices([
+      harness({ harnessId: 'solo', label: 'Laptop Pi', online: false }),
+    ])
+
+    expect(devices).toHaveLength(1)
+    expect(devices[0]).toMatchObject({
+      key: 'harness:solo',
+      hostname: 'Laptop Pi',
+      connectionType: 'local',
+      status: 'offline',
+    })
+  })
+
+  it('does not merge two adapters that both lack a host', () => {
+    const devices = groupHarnessDevices([
+      harness({ harnessId: 'first', label: 'First' }),
+      harness({ harnessId: 'second', label: 'Second' }),
+    ])
+
+    expect(devices.map((device) => device.key)).toEqual(['harness:first', 'harness:second'])
+  })
+
+  it('excludes forgotten harnesses', () => {
+    const devices = groupHarnessDevices([
+      harness({
+        harnessId: 'forgotten',
+        forgottenAt: '2026-12-05T00:00:00.000Z',
+        host: { hostname: 'workstation', installMethod: 'local' },
+        resources: sample('2026-12-06T10:00:00.000Z'),
+      }),
+    ])
+
+    expect(devices).toEqual([])
+  })
+})

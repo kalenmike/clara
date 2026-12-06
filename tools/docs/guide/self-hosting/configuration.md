@@ -64,12 +64,13 @@ relay or its room can require adapters and devices to pair again.
    address. The hub returns a one-time code and command in **Pairing details**.
 3. Clara Desktop starts the install automatically. Otherwise, run the copied
    command on the harness machine.
-4. The adapter connects out to the hub. **Paired harnesses** shows
-   **Paired · Offline** until the adapter connects, then **Online** with a live
-   row under **Connected adapters**. Use **Test** to probe it and **Activate**
-   to choose the backend.
+4. The adapter connects out to the hub. **Harness Adapters** shows
+   **Paired · Offline** until the adapter connects, then **Online**. Use the
+   refresh icon under **Last seen** to run a health check and the settings icon
+   to review the adapter and set **Warn when offline**. **Devices** shows the
+   host with its CPU, memory, and disk bars once the adapter is online.
 
-Only one adapter is active at a time. Re-pairing keeps the adapter identity and
+Every paired adapter is independent. Re-pairing keeps the adapter identity and
 Clara thread metadata.
 
 The adapter, not the hub, discovers and authenticates the harness. The hub never

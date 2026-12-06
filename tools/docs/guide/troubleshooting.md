@@ -51,7 +51,7 @@ Clara can reach the hub while the harness is unavailable. A short banner with
 harness.
 
 - No harness is answering. Ask the host to open the hub panel and check that at
-  least one adapter says **Online** under **Connected adapters**. A Space whose
+  least one adapter says **Online** in **Harness Adapters**. A Space whose
   Project has a Location on an offline harness keeps working on the other
   harnesses.
 - If it says **Paired · Offline**, start the adapter service on the harness
@@ -228,8 +228,8 @@ sessions for that harness can fail while the rest of Clara keeps working.
    clara adapter upgrade <kind>
    ```
 
-   Or use **Update** on the paired-harness row when its source publishes a
-   newer release.
+   Or use **Update** on the adapter's row in **Harness Adapters** when its
+   source publishes a newer release.
 
 2. Wait for the adapter to reconnect. It keeps its pairing and Clara metadata, so
    no new pairing code is needed.

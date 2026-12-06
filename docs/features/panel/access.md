@@ -1,6 +1,6 @@
 ---
 title: Panel access
-description: Clients, devices, paired harnesses, and enrollment.
+description: Clients, devices, harness adapters, and enrollment.
 sidebar_position: 3
 ---
 
@@ -8,12 +8,11 @@ sidebar_position: 3
 
 ## Summary
 
-The **Clients** and **Harness** views own identity and access in the panel. They
-show live end-to-end encrypted browser connections and the devices that own them,
-the adapters enrolled with their own credentials, and the one-time codes that
-enroll either. Every paired harness is a peer, so the panel lists and probes them
-without picking a default. Revoking a device, deleting or forgetting a harness,
-and editing a label all take effect from this surface.
+The **Clients** and **Harness** views own identity and access in the panel. They show live
+end-to-end encrypted browser connections and the devices that own them, the adapters enrolled with
+their own credentials, and the one-time codes that enroll either. Every paired harness is a peer,
+so the panel lists and probes them without picking a default. Revoking a device, deleting or
+forgetting a harness, and editing a label all take effect from this surface.
 
 ## User flow
 
@@ -49,17 +48,20 @@ and editing a label all take effect from this surface.
    computer**, an **SSH host**, or a local **Docker container**, streams the log
    below the install button, and can cancel; the hub host never receives SSH
    keys, Docker access, or a route to the harness machine.
-7. The pairing card waits for the adapter, then reports **Connected**; the new
-   adapter appears as **Paired · Offline**, and its credential thread under
-   **Connected adapters** turns it **Online**. That table shows transport,
-   thread, harness, kind, fingerprint, timestamps, and traffic counters.
-   **Host resources** adds CPU, memory, adapter disk, a container badge, and the
-   sample age.
-8. **Paired harnesses** lists every adapter with label, kind, fingerprint,
-   transport, version, status, last seen, and last test. **Update** restarts a
-   published release; **Test** probes it; **Warn when offline** quiets an
-   intentionally intermittent adapter and shows **Expected offline**; **Delete**
-   keeps identity and metadata; **Forget** purges both.
+7. The pairing card waits for the adapter, then reports **Connected**; the new adapter appears as
+   **Paired · Offline** in **Harness Adapters** and turns **Online** after its credential
+   authenticates. Each adapter occupies two rows with the harness logo spanning both. The first row
+   carries the harness name · harness version, WebSocket type (**local** or **relay**), last seen,
+   requests, data transfer with separate **IN** and **OUT** rows in MB, and a settings icon; the
+   second carries the adapter version, an **Update** button only when a newer release is published,
+   and a refresh icon under **Last seen**.
+8. The settings icon opens the adapter details: identity, device and connection type, connected and
+   added times, last seen, fingerprint, protocol, registry source, and **Warn when offline** with
+   **Save** and **Forget**. A forgotten adapter sits at the bottom of the table with the warning
+   disabled and only **Delete**.
+9. **Devices** shows one card per device with the host name and connection type, CPU, memory, and
+   disk bars, and the adapter logos on it. A device with no online adapter reads **Offline**; an
+   online adapter without a resource sample reads **Error**. Forgotten adapters add no card.
 
 ## Core business rules
 
@@ -75,12 +77,12 @@ and editing a label all take effect from this surface.
    expiry, E2EE handshake, replay guard, and revocation model. The credential is
    encrypted at rest and never returned; the table shows its fingerprint.
    Forgetting or deleting an adapter ends its live connection on the next action.
-4. **Paired harnesses are peers.** There is no hub-wide default. The Harness
-   tile reports online count, and context-free requests must name a harness. An
+4. **Adapters are peers.** There is no hub-wide default. The Harness tile
+   reports the online count, and context-free requests must name a harness. An
    intentionally offline adapter counts as expected, not unhealthy.
-5. **Delete and Forget differ.** **Delete** removes the connection but keeps the
-   adapter identity and Clara thread metadata. **Forget** purges both. **Test**
-   probes the adapter's harness endpoint and records the last result.
+5. **Forget and Delete differ.** **Forget** revokes the connection, ends the live session, and keeps
+   the adapter identity and Clara thread metadata, so the row can be paired again. **Delete** removes
+   a forgotten record permanently.
 6. **The hub issues installs, it does not run them.** The served panel returns
    the code, manifest, command, and link; only the bundled desktop panel can run
    an install through the app's loopback adapter host.
@@ -99,12 +101,11 @@ and editing a label all take effect from this surface.
   connected.
 - **The adapter credential cannot be opened** — the connection stays listed but
   cannot authenticate. Re-pair the adapter; the rest of the hub keeps running.
-- **An adapter is connected** — it has its own row under **Connected adapters**
-  with its harness label, kind, id, and fingerprint, and never appears in the
-  Clients table or its counts.
-- **Host resources are stale or missing** — a transient probe keeps the last
-  sample for up to thirty seconds. An adapter without the endpoint shows an
-  empty state and is not polled again until it reconnects.
+- **An adapter is connected** — it has its own two-row entry under **Harness Adapters** with its
+  harness name, version, fingerprint, and traffic counters; it never appears in the Clients table.
+- **Device resources are stale or missing** — a transient probe keeps the last sample for up to
+  thirty seconds. A device with no online adapter reads **Offline**, and an adapter that is online
+  without a resource sample reads **Error**.
 - **A thread is archived or capped** — archived rows stay hidden until **Show
   archived**; a harness above the per-harness cap marks the view **capped**.
 
@@ -128,14 +129,13 @@ and editing a label all take effect from this surface.
 <summary>Routes, data, and references</summary>
 
 - Browser pairing: `POST /panel/api/v1/devices/pairings` with
-  `{ "localOnly": true }`; `DELETE /panel/api/v1/devices/pairings/:id` cancels
-  an unused code. Devices: `DELETE /panel/api/v1/devices/:id` revokes;
-  `PATCH` sets `{ "alias": "..." }` or `null`; `POST .../purge` deletes a
-  revoked record.
+  `{ "localOnly": true }`; `DELETE .../devices/pairings/:id` cancels an unused
+  code. Devices: `DELETE /panel/api/v1/devices/:id` revokes; `PATCH` sets
+  `{ "alias": "..." }` or `null`; `POST .../purge` deletes a revoked record.
 - Harness pairing: `POST /panel/api/v1/harnesses/pairings` creates a code and
   `DELETE .../pairings/:id` cancels it. `POST /panel/api/v1/harnesses/:id/test`,
-  `/update`, and `/forget` act on one adapter; `DELETE /panel/api/v1/harnesses/:id`
-  deletes the connection.
+  `/update`, and `/forget` act on one adapter; `/test` backs the **Last seen**
+  refresh icon. `DELETE /panel/api/v1/harnesses/:id` deletes a forgotten record.
 - Install entry: `GET /panel/api/v1/install` returns registry manifests; pass
   `?refresh=true` or `registryId` to bypass the cache or resolve one source. A
   `POST` returns the offer without running it; there is no install enablement

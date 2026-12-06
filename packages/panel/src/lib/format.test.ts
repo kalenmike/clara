@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBytes, formatPercent } from './format.ts'
+import { formatBytes, formatMegabytes, formatPercent } from './format.ts'
 
 describe('formatBytes', () => {
   it('floors byte-scale values to whole bytes', () => {
@@ -22,6 +22,24 @@ describe('formatBytes', () => {
     expect(formatBytes(undefined)).toBe('—')
     expect(formatBytes(-1)).toBe('—')
     expect(formatBytes(Number.NaN)).toBe('—')
+  })
+})
+
+describe('formatMegabytes', () => {
+  it('always reports network transfer in megabytes', () => {
+    expect(formatMegabytes(0)).toBe('0.0 MB')
+    expect(formatMegabytes(1_048_576)).toBe('1.0 MB')
+    expect(formatMegabytes(10.5 * 1_048_576)).toBe('10.5 MB')
+  })
+
+  it('drops decimals for large totals', () => {
+    expect(formatMegabytes(150 * 1_048_576)).toBe('150 MB')
+  })
+
+  it('reports missing or invalid values as a dash', () => {
+    expect(formatMegabytes(undefined)).toBe('—')
+    expect(formatMegabytes(-1)).toBe('—')
+    expect(formatMegabytes(Number.NaN)).toBe('—')
   })
 })
 
