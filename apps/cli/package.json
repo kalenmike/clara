@@ -1,7 +1,7 @@
 {
   "name": "@clara/cli",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
   "description": "Packaged Clara command for the hub, engine, lab, and web client.",
   "bin": {

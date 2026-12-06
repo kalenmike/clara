@@ -1,6 +1,6 @@
 [package]
 name = "clara-desktop"
-version = "0.1.2"
+version = "0.1.3"
 description = "Clara desktop client"
 authors = ["Clara"]
 edition = "2021"
