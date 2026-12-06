@@ -615,7 +615,6 @@ export class RuntimeController {
       monitoring: { enabled: settings.monitoring },
       sync: { ...settings.sync },
       orchestration: this.orchestration,
-      install: { enabled: settings.install },
     }
   }
 
@@ -737,14 +736,6 @@ export class RuntimeController {
     if (previous !== next) {
       this.options.log(next ? 'orchestration enabled' : 'orchestration disabled')
     }
-    return this.controls()
-  }
-
-  /** Update the global sync gate and cadence, then tell connected clients. */
-  async setInstall(enabled: boolean): Promise<PanelControls> {
-    if (this.options.settings.getInstall() === enabled) return this.controls()
-    this.options.settings.setInstall(enabled)
-    this.options.log(enabled ? 'adapter setup enabled' : 'adapter setup disabled')
     return this.controls()
   }
 

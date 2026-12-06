@@ -61,7 +61,6 @@ function controlsState(stopped: boolean): PanelControls {
       state: 'stopped',
       url: 'http://127.0.0.1:8789',
     },
-    install: { enabled: false },
   }
 }
 

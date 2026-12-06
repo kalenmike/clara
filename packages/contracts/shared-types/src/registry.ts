@@ -11,7 +11,7 @@ export const REGISTRY_PROVIDER = 'clara' as const
 export type RegistryProvider = typeof REGISTRY_PROVIDER
 
 /** The provider that owns a registry section. Core is provider-less. */
-export type PanelRegistrySection = 'adapters' | 'themes'
+export type PanelRegistrySection = 'core' | 'interfaces' | 'adapters' | 'plugins' | 'themes'
 
 /**
  * `disabled` means the source is configured but not queried. `unchecked` is
@@ -57,6 +57,35 @@ export type PanelRegistrySources = {
   checkedAt: string
   sources: PanelRegistrySource[]
   /** A config read error; the previously loaded config may still be used. */
+  error?: string
+}
+
+/** One package coordinate with the candidate that won across every source. */
+export type PanelRegistryPackage = {
+  registryId: string
+  provider?: string
+  section: PanelRegistrySection
+  product: string
+  name: string
+  description?: string
+  homepage?: string
+  tags?: string[]
+  latestVersion: string
+  publishedAt?: string
+  versions: string[]
+  sourceCount: number
+  priority: number
+  trusted: boolean
+  signed: boolean
+  stale: boolean
+}
+
+/** Every verified package coordinate the hub can expose to the Store. */
+export type PanelRegistryCatalog = {
+  provider: RegistryProvider
+  checkedAt: string
+  packages: PanelRegistryPackage[]
+  sources: PanelRegistrySource[]
   error?: string
 }
 

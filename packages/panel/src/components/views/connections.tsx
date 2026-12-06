@@ -1,9 +1,7 @@
 import type { PanelSnapshot } from '@clara/shared-types'
-import { AdapterRegistryCard } from '../adapter-registry-card.tsx'
 import { ClientSyncCard } from '../client-sync-card.tsx'
 import { OrchestrationCard } from '../orchestration-card.tsx'
 import { LocalCard, PushCard, RelayCard } from '../overview-cards.tsx'
-import { RegistrySourcesCard } from '../registry-sources-card.tsx'
 import { View } from '../shell/view.tsx'
 
 export function ConnectionsView({
@@ -24,7 +22,7 @@ export function ConnectionsView({
       id="connections"
       kicker="Transports"
       title="Connections"
-      description="Loopback, relay, push, orchestration, client sync, and adapters. Each switch saves immediately."
+      description="Loopback, relay, push, orchestration, and client sync. Each switch saves immediately."
     >
       <div className="grid items-start gap-3 md:grid-cols-2">
         <LocalCard
@@ -43,8 +41,6 @@ export function ConnectionsView({
         <PushCard push={snapshot.push} controls={snapshot.controls} onChanged={onChanged} />
         <ClientSyncCard sync={snapshot.controls.sync} onChanged={onChanged} />
         <OrchestrationCard orchestration={snapshot.controls.orchestration} onChanged={onChanged} />
-        <RegistrySourcesCard onChanged={onChanged} />
-        <AdapterRegistryCard controls={snapshot.controls} onChanged={onChanged} />
       </div>
     </View>
   )

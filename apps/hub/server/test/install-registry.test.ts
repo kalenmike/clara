@@ -344,3 +344,104 @@ describe('registry service themes', () => {
     expect(file.bytes.toString('utf8')).toBe(theme)
   })
 })
+
+describe('registry service catalog', () => {
+  it('lists winning packages across core, interfaces, adapters, plugins, and themes', async () => {
+    const theme = JSON.stringify({ id: 'aurora', name: 'Aurora', colors: { background: '#000' } })
+    const official = new RegistryFixture('https://official.test/v1')
+    publishRegistry(official, [
+      { section: 'core', product: 'clara-core', version: '1.0.0' },
+      { section: 'interfaces', provider: 'clara', product: 'web', version: '1.0.0' },
+      {
+        section: 'adapters',
+        provider: 'clara',
+        product: 'opencode',
+        version: '1.0.0',
+        artifacts: { 'linux-x64': 'adapter-binary' },
+        install: '#!/bin/sh\necho install\n',
+      },
+      {
+        section: 'plugins',
+        provider: 'clara',
+        product: 'notify',
+        version: '1.0.0',
+        plugins: [{ id: 'notify-linux', target: 'linux-x64', content: 'plugin linux' }],
+      },
+      {
+        section: 'themes',
+        provider: 'clara',
+        product: 'aurora',
+        version: '1.0.0',
+        themes: [{ file: 'aurora.json', content: theme, id: 'aurora', name: 'Aurora' }],
+      },
+    ])
+    const dev = new RegistryFixture('https://dev.test/v1')
+    publishRegistry(dev, [
+      {
+        section: 'adapters',
+        provider: 'clara',
+        product: 'opencode',
+        version: '9.9.9',
+        artifacts: { 'linux-x64': 'dev-adapter' },
+        install: '#!/bin/sh\necho dev\n',
+      },
+    ])
+    const service = new RegistryService({
+      config: config(tempDir(), {
+        official: source(official.baseUrl, { priority: 100 }),
+        dev: source(dev.baseUrl, { priority: 1_000 }),
+      }),
+      fetchImpl: (input, init) => {
+        const url = String(input)
+        return url.startsWith(dev.baseUrl) ? dev.fetch(input, init) : official.fetch(input, init)
+      },
+      kinds: ['opencode'],
+      env: {},
+    })
+
+    const catalog = await service.catalog()
+    expect(catalog.provider).toBe('clara')
+    expect(catalog.checkedAt).toBeTruthy()
+    expect(catalog.sources.map((entry) => entry.id)).toEqual(['official', 'dev'])
+    expect(catalog.packages.map((entry) => `${entry.section}/${entry.product}`)).toEqual([
+      'adapters/opencode',
+      'core/clara-core',
+      'interfaces/web',
+      'plugins/notify',
+      'themes/aurora',
+    ])
+
+    const adapter = catalog.packages.find((entry) => entry.product === 'opencode')!
+    expect(adapter).toMatchObject({
+      registryId: 'dev',
+      provider: 'clara',
+      section: 'adapters',
+      product: 'opencode',
+      name: 'Opencode',
+      latestVersion: '9.9.9',
+      versions: ['9.9.9'],
+      sourceCount: 2,
+      priority: 1_000,
+      trusted: true,
+      signed: false,
+      stale: false,
+    })
+
+    const core = catalog.packages.find((entry) => entry.section === 'core')!
+    expect(core.provider).toBeUndefined()
+    expect(core).toMatchObject({
+      registryId: 'official',
+      product: 'clara-core',
+      latestVersion: '1.0.0',
+      sourceCount: 1,
+    })
+
+    const themeRow = catalog.packages.find((entry) => entry.section === 'themes')!
+    expect(themeRow).toMatchObject({
+      registryId: 'official',
+      provider: 'clara',
+      product: 'aurora',
+      latestVersion: '1.0.0',
+    })
+  })
+})

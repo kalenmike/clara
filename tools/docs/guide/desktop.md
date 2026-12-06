@@ -118,7 +118,7 @@ saved; your system password manager can save it for you.
 
 The panel shows hub health, paired harnesses, threads, clients, traffic, and
 settings in the same views as the hub host's own page. The app header replaces
-the panel's own title bar. Adapter setup works from the Harness view: the hub
+the panel's own title bar. Adapter installation works from the Harness view: the hub
 issues a one-time code and command, and the app's adapter host can install on
 this computer, an SSH host, or a local Docker container. A `clara://adapter`
 link opens that view with the code ready.

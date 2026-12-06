@@ -23,6 +23,7 @@ import { NotificationsView } from './components/views/notifications.tsx'
 import { OverviewView } from './components/views/overview.tsx'
 import { ThreadsView } from './components/views/threads.tsx'
 import { SettingsView } from './components/views/settings.tsx'
+import { StoreView } from './components/views/store.tsx'
 import { TrafficView } from './components/views/traffic.tsx'
 import { Rail, type RailBadge } from './components/shell/rail.tsx'
 import { StatusBar } from './components/shell/status-bar.tsx'
@@ -108,11 +109,14 @@ function Panel({
             <div className="panel-view-slot" hidden={tab !== 'threads'}>
               <ThreadsView active={tab === 'threads'} now={clock} />
             </div>
-            <div className="panel-view-slot" hidden={tab !== 'connections'}>
-              <ConnectionsView snapshot={data} now={clock} onChanged={refresh} />
-            </div>
             <div className="panel-view-slot" hidden={tab !== 'clients'}>
               <ClientsView snapshot={data} now={clock} onChanged={refresh} />
+            </div>
+            <div className="panel-view-slot" hidden={tab !== 'store'}>
+              <StoreView snapshot={data} now={clock} onChanged={refresh} />
+            </div>
+            <div className="panel-view-slot" hidden={tab !== 'connections'}>
+              <ConnectionsView snapshot={data} now={clock} onChanged={refresh} />
             </div>
             <div className="panel-view-slot" hidden={tab !== 'traffic'}>
               <TrafficView snapshot={data} now={clock} onChanged={refresh} />

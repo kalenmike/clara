@@ -70,7 +70,7 @@ recolor the app but cannot inject a stylesheet.
 - **Registry theme invalid** — the card shows the failing paths and nothing is
   stored.
 - **Registry gallery empty or unreachable** — the gallery says no verified theme
-  is available and points at the hub panel's **Registry sources**. Import a file
+  is available and points at the hub panel's **Store**. Import a file
   instead when the hub cannot be reached.
 - **CSS injection or unsupported color** — values with declaration syntax,
   remote resources, unsupported references, or a color the browser rejects are

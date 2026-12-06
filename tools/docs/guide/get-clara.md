@@ -95,8 +95,9 @@ clara registry remove dev
 Every package is published by the `clara` provider, except the core command. Use
 `clara install [<registry>/]<provider>/<section>/<product>[@<version>]` to
 resolve one by coordinate, for example `clara install clara/adapters/opencode`,
-`clara install clara/interfaces/tui`, or `clara install themes/aurora`. The hub panel's **Registry sources** card manages
-the same list, and **Settings → Appearance → Browse themes** reads verified
+`clara install clara/interfaces/tui`, or `clara install themes/aurora`. The hub
+panel's **Store** manages the same source list and shows a read-only catalog of
+available packages, and **Settings → Appearance → Browse themes** reads verified
 themes through the hub.
 
 ## Everyday commands

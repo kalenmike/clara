@@ -37,7 +37,6 @@ describe('SQLite settings store', () => {
         monitoring: true,
         sync: { enabled: true, intervalMs: 30_000 },
         orchestration: false,
-        install: false,
         cases: {
           enabled: false,
           target: 'thread',
@@ -82,7 +81,6 @@ describe('SQLite settings store', () => {
         monitoring: false,
         sync: { enabled: true, intervalMs: 30_000 },
         orchestration: false,
-        install: false,
         cases: {
           enabled: false,
           target: 'thread',
@@ -124,7 +122,6 @@ describe('SQLite settings store', () => {
         monitoring: true,
         sync: { enabled: true, intervalMs: 30_000 },
         orchestration: false,
-        install: false,
         cases: {
           enabled: false,
           target: 'thread',

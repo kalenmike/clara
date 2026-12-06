@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import type { PanelRegistrySource, PanelRegistrySources } from '@clara/shared-types'
+import type {
+  PanelRegistryCatalog,
+  PanelRegistrySource,
+  PanelRegistrySources,
+} from '@clara/shared-types'
 import {
   OFFICIAL_REGISTRY_SOURCE_ID,
   addRegistrySource,
@@ -7,6 +11,7 @@ import {
   canRemoveRegistrySource,
   checkRegistrySource,
   deleteRegistrySource,
+  fetchRegistryCatalog,
   fetchRegistrySources,
   isOfficialRegistrySource,
   registrySourceDraft,
@@ -143,6 +148,29 @@ describe('registry source requests', () => {
     expect(requests.map((request) => request.path)).toEqual([
       '/panel/api/v1/registries',
       '/panel/api/v1/registries?refresh=true',
+    ])
+    expect(requests[0]?.method).toBe('GET')
+  })
+
+  it('reads the store catalog and asks for a fresh check when requested', async () => {
+    const catalog: PanelRegistryCatalog = {
+      provider: 'clara',
+      checkedAt: new Date(0).toISOString(),
+      packages: [],
+      sources: [],
+    }
+    const requests: PanelApiRequest[] = []
+    configurePanelApi(async (request) => {
+      requests.push(request)
+      return json(catalog)
+    })
+
+    expect(await fetchRegistryCatalog()).toEqual(catalog)
+    expect(await fetchRegistryCatalog({ refresh: true })).toEqual(catalog)
+
+    expect(requests.map((request) => request.path)).toEqual([
+      '/panel/api/v1/store',
+      '/panel/api/v1/store?refresh=true',
     ])
     expect(requests[0]?.method).toBe('GET')
   })

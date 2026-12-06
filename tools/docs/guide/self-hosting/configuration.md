@@ -62,7 +62,6 @@ relay or its room can require adapters and devices to pair again.
    **Connection mode** live under **Advanced** and default to **Remote host**
    over **Relay**; choose **Direct** when the adapter reaches the hub at another
    address. The hub returns a one-time code and command in **Pairing details**.
-   Turn on adapter setup in **Network → Adapter setup** first.
 3. Clara Desktop starts the install automatically. Otherwise, run the copied
    command on the harness machine.
 4. The adapter connects out to the hub. **Paired harnesses** shows
@@ -85,8 +84,9 @@ network. `127.0.0.1` means the adapter container itself.
 
 Adapters, the desktop interface, and themes come from **registry sources**. The
 CLI, hub, and panel share one file at `~/.config/clara/config.json` (or
-`$CLARA_CONFIG_DIR/config.json`), so `clara registry` and the panel's
-**Registry sources** card show the same list.
+`$CLARA_CONFIG_DIR/config.json`), so `clara registry` and the panel's **Store**
+show the same list. Store also shows a read-only catalog of the verified
+packages.
 
 - **official** — the hosted source at
   `https://registry.kalenmichael.com/v1`. It is always present and cannot
@@ -108,8 +108,8 @@ Ed25519 public key must carry valid signatures, and a source without one is
 reported as unsigned. See [Install the Clara command](../get-clara.md#registry-sources)
 for the commands.
 
-**Network → Adapter setup** is a separate switch that allows install actions.
-The hub reads each resolved adapter manifest and never runs the adapter.
+Adapter install actions are always offered from **Harness**. The hub reads each
+resolved adapter manifest and never runs the adapter.
 
 Do not set `CLARA_ADAPTER_REGISTRY_URL`; add a `dev` source with
 `clara registry add` instead. The adapter installer records the resolved source

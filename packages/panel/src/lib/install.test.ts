@@ -13,7 +13,6 @@ import {
   installCandidate,
   installCandidates,
   installManifest,
-  installOffered,
   installSource,
   latestAdapterVersion,
   registryCheckedAt,
@@ -254,18 +253,5 @@ describe('install panel helpers', () => {
 
   it('keeps the repository command as a fallback', () => {
     expect(repoCommand('claude', 'code')).toBe('clara adapter install claude --pair code')
-  })
-
-  it('offers setup only when the hub can share a command', () => {
-    expect(installOffered(info)).toBe(true)
-    expect(installOffered(undefined)).toBe(false)
-    expect(installOffered({ ...info, enabled: false })).toBe(false)
-    expect(
-      installOffered({
-        ...info,
-        available: false,
-        reason: 'Adapter setup is off.',
-      })
-    ).toBe(false)
   })
 })

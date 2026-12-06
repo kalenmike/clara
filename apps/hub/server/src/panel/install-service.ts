@@ -5,7 +5,6 @@ import {
 } from '@clara/shared-types'
 import { quoteShellArgument } from '@clara/adapter-install'
 import type { ServerConfig } from '../config.ts'
-import { PanelControlError } from './controls.ts'
 import type { RegistryService, ResolvedAdapterInstall } from '../registry/registry-service.ts'
 
 export type InstalledAdapterSource = {
@@ -18,7 +17,6 @@ export type InstalledAdapterSource = {
 export type InstallServiceOptions = {
   config: ServerConfig
   registry: RegistryService
-  isEnabled: () => boolean
   /** The adapter version and provenance a paired connection reports for a kind. */
   installedAdapter?: (kind: string) => InstalledAdapterSource | undefined
   log: (message: string, detail?: unknown) => void
@@ -39,7 +37,6 @@ export class InstallService {
   }
 
   async info(force = false): Promise<PanelInstallInfo> {
-    const enabled = this.options.isEnabled()
     const registry = await this.registry.adapterCatalog(force)
     const installed = this.options.installedAdapter
     const entries = installed
@@ -69,24 +66,10 @@ export class InstallService {
         })
       : registry.entries
     const info = { ...registry, entries }
-    if (enabled) return { enabled, available: true, registry: info }
-    return {
-      enabled,
-      available: false,
-      reason:
-        'Adapter setup is off. Turn it on in Settings → Adapter downloads to share install commands.',
-      registry: info,
-    }
+    return { enabled: true, available: true, registry: info }
   }
 
   async manifest(kind: string, registryId?: string): Promise<ResolvedAdapterInstall> {
-    if (!this.options.isEnabled()) {
-      throw new PanelControlError(
-        403,
-        'install_disabled',
-        'Adapter setup is off. Turn it on in Settings → Adapter downloads.'
-      )
-    }
     return this.registry.resolveAdapter(kind, registryId)
   }
 

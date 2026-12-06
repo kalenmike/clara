@@ -100,7 +100,6 @@ function service(
   return new InstallService({
     config: config(),
     registry: registry(),
-    isEnabled: () => true,
     log: () => {},
     ...overrides,
   })
@@ -109,13 +108,9 @@ function service(
 describe('install service', () => {
   it('reports availability and registry entries', async () => {
     const available = await service().info()
+    expect(available.enabled).toBe(true)
     expect(available.available).toBe(true)
     expect(available.registry.entries[0]?.ok).toBe(true)
-
-    const disabled = await service({ isEnabled: () => false }).info()
-    expect(disabled.available).toBe(false)
-    expect(disabled.reason).toMatch(/Adapter setup is off/)
-    expect(disabled.registry.entries[0]?.ok).toBe(true)
   })
 
   it('resolves a chosen source manifest and builds the one-line command', async () => {
@@ -159,11 +154,5 @@ describe('install service', () => {
 
     const offline = await service({ installedAdapter: () => undefined }).info()
     expect(offline.registry.entries[0]?.installedVersion).toBeUndefined()
-  })
-
-  it('does not hand out manifests while the setting is off', async () => {
-    await expect(service({ isEnabled: () => false }).manifest('opencode')).rejects.toThrow(
-      /Adapter setup is off/
-    )
   })
 })

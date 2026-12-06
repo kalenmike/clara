@@ -49,6 +49,7 @@ describe('panel tab metadata', () => {
       'notifications',
       'harness',
       'clients',
+      'store',
       'connections',
       'traffic',
       'activity',

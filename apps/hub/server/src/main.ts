@@ -348,7 +348,6 @@ async function runServe(
   const install = new InstallService({
     config,
     registry,
-    isEnabled: () => settings.getInstall(),
     installedAdapter: (kind) => {
       const connection = newestAdapterConnection(harness.list(), kind)
       if (!connection?.adapterVersion) return undefined

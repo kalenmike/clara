@@ -61,8 +61,9 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    own state. A harness bump changes only that adapter.
 7. Adapters are pulled, never shipped. The hub embeds no artifact and runs no
    install script; it resolves the adapter's registry package, verifies the
-   manifest and hash chain, and returns its command and digest. Adapter setup
-   stays off until enabled in **Network → Adapter setup**. A connected adapter
+   manifest and hash chain, and returns its command and digest. Adapter install
+   actions are always offered from **Harness**; registry sources and the verified
+   catalog live in **Store**. A connected adapter
    pulls and verifies updates from the registry source it recorded at install.
 8. Pi runs the user's own `pi` binary over `pi --mode rpc`, never the SDK, so
    Clara follows its version, auth, `models.json`, extensions, skills, packages,
@@ -94,9 +95,9 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
   offline** for intentional downtime; it reads **Expected offline** and raises
   no reachability warning. Protocol warnings stay active.
 - **Harness access off** — cards show **Off**; the hub stops proxying until enabled.
-- **Adapter setup off or a source unreachable** — the panel cannot read the
-  manifest or issue a code and names the error. Turn on **Network → Adapter
-  setup**, check **Registry sources**, or use the checkout path.
+- **A registry source is unreachable** — the panel cannot read the
+  manifest or issue a code and names the error. Check the source in **Store**, or
+  use the checkout path.
 - **Adapter behind the registry** — the paired-harness row offers **Update**;
   missing provenance or a failed update names a no-CLI repair command. The hub
   never runs the artifact; a container can try the in-container self-update.
@@ -139,9 +140,8 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
   The panel update posts to `/harness/v1/maintenance/update`; the hidden
   `apply-update --plan <path>` supervisor performs the switch.
 - Registry: a source base (`…/v1`) resolves `provider/section/product`; adapters
-  publish `providers/clara/adapters/<kind>/<version>/install.sh`. Config is
-  `~/.config/clara/config.json`; `clara registry` manages sources. Adapters
-  release independently; see [registry](../architecture/registry.md).
+  publish `providers/clara/adapters/<kind>/<version>/install.sh`. `clara registry`
+  and **Store** manage `~/.config/clara/config.json`; see [registry](../architecture/registry.md).
 - Protocol frames, capabilities, and limits:
   [harness-protocol.md](../architecture/harness-protocol.md); identity
   [E2EE](../architecture/e2ee.md); routing [overview](../architecture/overview.md);

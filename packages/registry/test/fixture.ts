@@ -50,6 +50,7 @@ export type FixturePackage = {
   product: string
   version?: string
   name?: string
+  description?: string
   latest?: string
   artifacts?: Record<string, string>
   themes?: FixtureTheme[]
@@ -282,6 +283,7 @@ function publishPackage(fixture: RegistryFixture, group: FixturePackage): Regist
     ...(group.provider ? { provider: group.provider } : {}),
     product: group.product,
     name: group.name ?? title(group.product),
+    ...(group.description ? { description: group.description } : {}),
     ...(group.latest ? { latest: group.latest } : {}),
     versions: { [version]: versionRef },
   }

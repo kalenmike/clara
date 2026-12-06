@@ -9,7 +9,7 @@
 import type { HarnessHost, HarnessInstallMethod, HostResourceMetrics } from './host.ts'
 import type { PanelInstallManifest, PanelInstallRegistry } from './registry.ts'
 
-export const PANEL_API_VERSION = 19
+export const PANEL_API_VERSION = 20
 
 export type PanelValueSource =
   'env' | 'file' | 'database' | 'default' | 'generated' | 'runtime' | 'none'
@@ -663,14 +663,8 @@ export type PanelControls = {
   monitoring: PanelMonitoringControl
   sync: PanelSyncControl
   orchestration: PanelOrchestrationControl
-  install: PanelInstallControl
   /** Present when this hub implements hub-owned Case management. */
   cases?: PanelCasesControl
-}
-
-export type PanelInstallControl = {
-  /** Allows the panel to run the adapter install script over SSH or Docker. */
-  enabled: boolean
 }
 
 export type PanelMonitoringControl = {
@@ -716,10 +710,6 @@ export type PanelSyncUpdate = {
 }
 
 export type PanelOrchestrationUpdate = {
-  enabled: boolean
-}
-
-export type PanelInstallUpdate = {
   enabled: boolean
 }
 

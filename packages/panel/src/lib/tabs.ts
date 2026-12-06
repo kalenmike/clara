@@ -7,6 +7,7 @@ import {
   RadioIcon,
   ScrollIcon,
   GearIcon,
+  StorefrontIcon,
   UsersIcon,
 } from '@phosphor-icons/react'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
@@ -22,6 +23,7 @@ export type PanelTab =
   | 'threads'
   | 'connections'
   | 'clients'
+  | 'store'
   | 'traffic'
   | 'activity'
   | 'settings'
@@ -76,6 +78,15 @@ export const PANEL_TABS: PanelTabMeta[] = [
     kicker: 'Connections',
     title: 'Clients',
     description: 'Live end-to-end encrypted browser sessions and the devices that own them.',
+    primary: true,
+  },
+  {
+    id: 'store',
+    label: 'Store',
+    icon: StorefrontIcon,
+    kicker: 'Registry',
+    title: 'Store',
+    description: 'Verified registry packages and the current versions this hub is running.',
     primary: true,
   },
   {

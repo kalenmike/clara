@@ -43,8 +43,8 @@ and editing a label all take effect from this surface.
    gateway.
 6. The hub returns a one-time code, registry manifest, copy command, and
    `clara://adapter` link. The endpoint, code, and command stay in the collapsed
-   **Pairing details** section. Install actions are off until **Network →
-   Adapter setup** is enabled. A browser-only user runs the command on the
+   **Pairing details** section. Install actions are always offered here; there is
+   no separate setup switch. A browser-only user runs the command on the
    harness machine. Clara Desktop starts the install automatically on **This
    computer**, an **SSH host**, or a local **Docker container**, streams the log
    below the install button, and can cancel; the hub host never receives SSH
@@ -137,14 +137,14 @@ and editing a label all take effect from this surface.
   `/update`, and `/forget` act on one adapter; `DELETE /panel/api/v1/harnesses/:id`
   deletes the connection.
 - Install entry: `GET /panel/api/v1/install` returns registry manifests; pass
-  `?refresh=true` to bypass the cache or `registryId` to resolve one source. A
-  `POST` returns the offer without running it; `POST .../install/settings`
-  toggles it. Sources live under `/panel/api/v1/registries`; see [registry](../registry.md).
+  `?refresh=true` or `registryId` to bypass the cache or resolve one source. A
+  `POST` returns the offer without running it; there is no install enablement
+  switch. Sources and the read-only catalog are in [store.md](store.md).
 - Threads: `GET /panel/api/v1/threads` accepts `harnessID`, `running`,
   `archived`, `q`, and `limit` (1–500) and returns one status per paired harness.
 - QR rendering uses `qrcode.react` at the lowest error-correction level; the
   dialog reads the same five-second status snapshot as the rest of the panel.
-- Related: [index.md](index.md), [controls.md](controls.md), [network.md](network.md),
-  [connection.md](../connection.md), [harness-adapters.md](../harness-adapters.md)
+- Related: [index.md](index.md), [controls.md](controls.md), [store.md](store.md),
+  [network.md](network.md), [connection.md](../connection.md), and [harness-adapters.md](../harness-adapters.md)
 
 </details>

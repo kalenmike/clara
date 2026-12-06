@@ -187,11 +187,6 @@ function shellQuote(value: string): string {
   return `'${value.replaceAll("'", `'\\''`)}'`
 }
 
-/** Whether the hub can issue an adapter setup offer. */
-export function installOffered(info: PanelInstallInfo | undefined): boolean {
-  return info?.enabled !== false && info?.available === true
-}
-
 export function repoCommand(kind: string, code: string): string {
   return `clara adapter install ${kind} --pair ${code}`
 }
