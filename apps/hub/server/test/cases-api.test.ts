@@ -166,9 +166,24 @@ describe('Case API routes', () => {
     const fake = fakeService()
     const api = createTestApi(fake.service)
 
-    const refreshed = await api.fetch(request('/v1/cases/case-1/plans/refresh', jsonBody({})))
-    expect(refreshed.status).toBe(200)
-    expect(fake.refreshPlans).toHaveBeenCalledWith('case-1', undefined)
+    const bodyless = await api.fetch(request('/v1/cases/case-1/plans/refresh', { method: 'POST' }))
+    expect(bodyless.status).toBe(200)
+    expect(fake.refreshPlans).toHaveBeenLastCalledWith('case-1', undefined)
+
+    const emptyJson = await api.fetch(
+      request('/v1/cases/case-1/plans/refresh', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+      })
+    )
+    expect(emptyJson.status).toBe(200)
+    expect(fake.refreshPlans).toHaveBeenLastCalledWith('case-1', undefined)
+
+    const linked = await api.fetch(
+      request('/v1/cases/case-1/plans/refresh', jsonBody({ threadID: 'thread-2' }))
+    )
+    expect(linked.status).toBe(200)
+    expect(fake.refreshPlans).toHaveBeenLastCalledWith('case-1', 'thread-2')
 
     const requested = await api.fetch(
       request(
@@ -182,6 +197,23 @@ describe('Case API routes', () => {
       'thread-2',
       'Mark finished items done'
     )
+  })
+
+  it('rejects malformed plan refresh JSON', async () => {
+    const fake = fakeService()
+    const api = createTestApi(fake.service)
+
+    const response = await api.fetch(
+      request('/v1/cases/case-1/plans/refresh', {
+        method: 'POST',
+        body: '{not json',
+        headers: { 'content-type': 'application/json' },
+      })
+    )
+    expect(response.status).toBe(400)
+    const body = (await response.json()) as { error: { code: string } }
+    expect(body.error.code).toBe('invalid_json')
+    expect(fake.refreshPlans).not.toHaveBeenCalled()
   })
 
   it('closes, reopens, and retries Case steps', async () => {
@@ -202,6 +234,23 @@ describe('Case API routes', () => {
       (await api.fetch(request('/v1/cases/case-1/retry', jsonBody({ step: 'summary' })))).status
     ).toBe(200)
     expect(fake.retryStep).toHaveBeenCalledWith('case-1', 'summary')
+  })
+
+  it('rejects delete retries and points at DELETE', async () => {
+    const fake = fakeService()
+    const api = createTestApi(fake.service)
+
+    const direct = await api.fetch(request('/v1/cases/case-1/retry', jsonBody({ step: 'delete' })))
+    expect(direct.status).toBe(400)
+    const body = (await direct.json()) as { error: { code: string; message: string } }
+    expect(body.error.code).toBe('invalid_step')
+    expect(body.error.message).toContain('DELETE /v1/cases/case-1')
+
+    const prefixed = await api.fetch(
+      request('/v1/cases/case-1/retry', jsonBody({ step: 'delete:harness-a:thread-1' }))
+    )
+    expect(prefixed.status).toBe(400)
+    expect(fake.retryStep).not.toHaveBeenCalled()
   })
 
   it('deletes a Case and returns 204', async () => {
@@ -231,6 +280,22 @@ describe('Case API routes', () => {
     expect(body.error.code).toBe('case_partial_failure')
     expect(body.error.message).toBe('1 of 2 linked threads could not be deleted')
     expect(body.error.details?.case.id).toBe('case-1')
+  })
+
+  it('maps a busy Case delete to 409', async () => {
+    const fake = fakeService()
+    fake.remove.mockResolvedValue({
+      removed: false,
+      code: 'case_busy',
+      error: 'The Case action is still running.',
+      detail: detail(),
+    })
+    const api = createTestApi(fake.service)
+
+    const response = await api.fetch(request('/v1/cases/case-1', { method: 'DELETE' }))
+    expect(response.status).toBe(409)
+    const body = (await response.json()) as { error: { code: string } }
+    expect(body.error.code).toBe('case_busy')
   })
 
   it('maps CaseOperationError status, code, and details', async () => {
