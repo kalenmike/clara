@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ListChecks, RefreshCw, Search } from 'lucide-react'
+import { ListChecksIcon, ArrowsClockwiseIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Card, CardHeader } from '@clara/ui/components/card'
 import { Input } from '@clara/ui/components/input'
@@ -47,7 +47,7 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
             {online}/{data?.harnesses.length ?? 0} online
           </Badge>
           <Button type="button" variant="outline" onClick={refresh} disabled={!active}>
-            <RefreshCw
+            <ArrowsClockwiseIcon
               className={`size-3.5 ${refreshing ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
@@ -70,7 +70,7 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
             <div className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
               <label className="relative min-w-[220px] flex-1 text-[11px]">
                 <span className="sr-only">Search threads</span>
-                <Search
+                <MagnifyingGlassIcon
                   className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
                   aria-hidden="true"
                 />
@@ -115,7 +115,7 @@ export function ThreadsView({ active, now }: { active: boolean; now: number }) {
               </label>
             </div>
             <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-              <ListChecks className="size-3.5" aria-hidden="true" />
+              <ListChecksIcon className="size-3.5" aria-hidden="true" />
               {threads.length} shown
               {data?.truncated ? ' · capped' : ''}
             </div>

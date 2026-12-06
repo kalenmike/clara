@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pencil, ShieldOff, Smartphone, Trash2 } from 'lucide-react'
+import { PencilIcon, ShieldSlashIcon, DeviceMobileIcon, TrashIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import { MAX_DEVICE_ALIAS_LENGTH, type PanelDeviceInfo } from '@clara/shared-types'
@@ -86,7 +86,7 @@ export function DevicesCard({
     <CollapsibleCard
       title="Paired devices"
       description="Devices enrolled with their own revocable key"
-      icon={<Smartphone className="size-4" aria-hidden="true" />}
+      icon={<DeviceMobileIcon className="size-4" aria-hidden="true" />}
       action={<Badge tone={active.length > 0 ? 'info' : 'neutral'}>{active.length} active</Badge>}
       defaultExpanded
     >
@@ -199,7 +199,7 @@ export function DevicesCard({
                           disabled={pending === device.id}
                           onClick={() => void purge(device)}
                         >
-                          <Trash2 className="size-3" aria-hidden="true" />
+                          <TrashIcon className="size-3" aria-hidden="true" />
                           {pending === device.id ? 'Deleting…' : 'Delete'}
                         </Button>
                       ) : editing === device.id ? (
@@ -232,7 +232,7 @@ export function DevicesCard({
                             disabled={pending === device.id}
                             onClick={() => startEdit(device)}
                           >
-                            <Pencil className="size-3" aria-hidden="true" />
+                            <PencilIcon className="size-3" aria-hidden="true" />
                             Edit
                           </Button>
                           <Button
@@ -242,7 +242,7 @@ export function DevicesCard({
                             disabled={pending === device.id}
                             onClick={() => setRevokeTarget(device)}
                           >
-                            <ShieldOff className="size-3" aria-hidden="true" />
+                            <ShieldSlashIcon className="size-3" aria-hidden="true" />
                             {pending === device.id ? 'Revoking…' : 'Revoke'}
                           </Button>
                         </div>

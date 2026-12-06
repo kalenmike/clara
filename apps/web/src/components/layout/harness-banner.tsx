@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { Link, useParams } from 'react-router'
-import { AlertTriangle } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
 import { resolveActiveSpace } from '@/features/spaces/active-space'
 import { spaceLocations } from '@/features/projects/project-locations'
@@ -8,6 +7,7 @@ import { useArchivedSpaces, useHarnesses, useSpaces } from '@/features/spaces/us
 import { readLastSpace } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
 import { spaceHarnessBanners } from './harness-banner-state.ts'
+import { WarningIcon } from '@phosphor-icons/react'
 
 const FIX_PATH = '/hub#notifications'
 
@@ -67,7 +67,7 @@ function HarnessNotice({ title, description }: { title: string; description: str
       role="status"
       className="flex flex-wrap items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-100"
     >
-      <AlertTriangle className="size-4 shrink-0" />
+      <WarningIcon className="size-4 shrink-0" />
       <div className="min-w-0 flex-1">
         <span className="font-medium">{title}</span>{' '}
         <span className="text-amber-800/80 dark:text-amber-100/80">{description}</span>

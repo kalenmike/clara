@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { ExternalLink } from 'lucide-react'
+import { ArrowSquareOutIcon } from '@phosphor-icons/react'
 import type { ClaraCaseDetail } from '@clara/api-contract'
 import { CaseCompletion } from '@/components/cases/case-completion'
 import { CaseStatusBadge } from '@/components/cases/case-status-badge'
@@ -53,13 +53,13 @@ export function CaseDetailHeader({
         {threadPath ? (
           <Button asChild size="sm" variant="outline" className="ml-auto">
             <Link to={threadPath}>
-              <ExternalLink className="size-3.5" />
+              <ArrowSquareOutIcon className="size-3.5" />
               Open primary thread
             </Link>
           </Button>
         ) : (
           <Button size="sm" variant="outline" className="ml-auto" disabled>
-            <ExternalLink className="size-3.5" />
+            <ArrowSquareOutIcon className="size-3.5" />
             Open primary thread
           </Button>
         )}

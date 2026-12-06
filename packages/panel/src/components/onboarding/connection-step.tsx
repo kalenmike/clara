@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { CircleAlert, Globe2, Radio, Wifi } from 'lucide-react'
+import { WarningCircleIcon, GlobeIcon, RadioIcon, WifiHighIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import type { PanelSnapshot } from '@clara/shared-types'
 import { sourceLabel } from '../../lib/format.ts'
@@ -62,7 +62,7 @@ export function ConnectionStep({
       {snapshot.controls.stopped ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
           <span className="flex items-start gap-2">
-            <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             External connections are off, so the relay cannot come online.
           </span>
           <Button
@@ -82,7 +82,7 @@ export function ConnectionStep({
         <PathChoice
           active={setup.path === 'local'}
           onSelect={() => choose('local')}
-          icon={<Wifi className="size-4" aria-hidden="true" />}
+          icon={<WifiHighIcon className="size-4" aria-hidden="true" />}
           title="Local only"
           description="Devices and adapters connect on this machine or its network. No relay is required."
           badge={relayConfigured ? 'Relay stays available but unused' : undefined}
@@ -90,7 +90,7 @@ export function ConnectionStep({
         <PathChoice
           active={setup.path === 'relay'}
           onSelect={() => choose('relay')}
-          icon={<Radio className="size-4" aria-hidden="true" />}
+          icon={<RadioIcon className="size-4" aria-hidden="true" />}
           title="Remote via relay"
           description="Devices and adapters can connect from another network through your relay."
           badge={
@@ -114,7 +114,7 @@ export function ConnectionStep({
             </Notice>
           ) : null}
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2 text-xs">
-            <Radio
+            <RadioIcon
               className="size-3.5 shrink-0 text-sky-600 dark:text-sky-400"
               aria-hidden="true"
             />
@@ -138,7 +138,7 @@ export function ConnectionStep({
 
       <div className="rounded-lg border border-border p-3">
         <div className="flex items-start gap-2">
-          <Globe2 className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <GlobeIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <h3 className="text-xs font-semibold">Pairing link preview</h3>
             <p className="text-muted-foreground mt-0.5 text-[11px]">

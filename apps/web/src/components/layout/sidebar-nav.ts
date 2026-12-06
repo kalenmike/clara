@@ -1,4 +1,5 @@
-import { Activity, FlaskConical, LayoutDashboard, Settings, type LucideIcon } from 'lucide-react'
+import { PulseIcon, FlaskIcon, SquaresFourIcon, GearIcon } from '@phosphor-icons/react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { SETTINGS_PATH } from '@/lib/routes'
 
 /** Destinations pinned to the bottom of the project sidebar. */
@@ -6,7 +7,7 @@ export type SidebarNavItem = {
   key: string
   to: string
   label: string
-  icon: LucideIcon
+  icon: PhosphorIcon
   /** Matched against `location.pathname` to mark the current section. */
   active: (pathname: string) => boolean
   /** Routed only where the surface exists (Clara Lab needs the desktop shell). */
@@ -21,21 +22,21 @@ export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
     key: 'activity',
     to: '/activity/cases',
     label: 'Activity',
-    icon: Activity,
+    icon: PulseIcon,
     active: (pathname) => pathWithin(pathname, '/activity'),
   },
   {
     key: 'panel',
     to: '/hub',
     label: 'Panel',
-    icon: LayoutDashboard,
+    icon: SquaresFourIcon,
     active: (pathname) => pathWithin(pathname, '/hub'),
   },
   {
     key: 'lab',
     to: '/lab',
     label: 'Lab',
-    icon: FlaskConical,
+    icon: FlaskIcon,
     active: (pathname) => pathWithin(pathname, '/lab'),
     desktopOnly: true,
   },
@@ -43,7 +44,7 @@ export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
     key: 'settings',
     to: SETTINGS_PATH,
     label: 'Settings',
-    icon: Settings,
+    icon: GearIcon,
     active: (pathname) => pathWithin(pathname, SETTINGS_PATH),
   },
 ]

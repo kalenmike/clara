@@ -1,6 +1,6 @@
-import { Check, Trash2 } from 'lucide-react'
 import { cn } from '@clara/ui/lib/utils'
 import type { ColorThemeOption } from '@/features/theme/color-theme'
+import { CheckIcon, TrashIcon } from '@phosphor-icons/react'
 
 type ThemeOptionGridProps = {
   themes: ColorThemeOption[]
@@ -45,7 +45,7 @@ export function ThemeOptionGrid({ themes, selected, onSelect, onRemove }: ThemeO
                 ))}
               </span>
               <span className="min-w-0 flex-1 truncate text-xs font-medium">{option.label}</span>
-              {active && <Check className="size-3.5 shrink-0" />}
+              {active && <CheckIcon className="size-3.5 shrink-0" />}
             </button>
             {option.custom && (
               <button
@@ -55,7 +55,7 @@ export function ThemeOptionGrid({ themes, selected, onSelect, onRemove }: ThemeO
                 title={`Remove ${option.label}`}
                 className="flex w-8 items-center justify-center rounded-r-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
               >
-                <Trash2 className="size-3.5" />
+                <TrashIcon className="size-3.5" />
               </button>
             )}
           </div>

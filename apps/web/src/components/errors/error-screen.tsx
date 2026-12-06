@@ -1,7 +1,13 @@
 import { useState } from 'react'
-import { Check, Copy, Home, RotateCw, TriangleAlert } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
 import { Card, CardContent, CardFooter, CardHeader } from '@clara/ui/components/card'
+import {
+  CheckIcon,
+  CopyIcon,
+  HouseIcon,
+  ArrowClockwiseIcon,
+  WarningIcon,
+} from '@phosphor-icons/react'
 
 type ErrorScreenProps = {
   detail?: string
@@ -41,7 +47,7 @@ export function ErrorScreen({ detail, stack, route }: ErrorScreenProps) {
         <CardHeader>
           <div className="flex items-start gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
-              <TriangleAlert className="size-5" />
+              <WarningIcon className="size-5" />
             </div>
             <div className="min-w-0">
               <p className="text-xs text-muted-foreground">Clara</p>
@@ -85,18 +91,18 @@ export function ErrorScreen({ detail, stack, route }: ErrorScreenProps) {
             <>
               <Button variant="ghost" asChild>
                 <a href="/">
-                  <Home />
+                  <HouseIcon />
                   Back to home
                 </a>
               </Button>
               <Button variant="outline" onClick={copyDetails}>
-                {copied ? <Check /> : <Copy />}
+                {copied ? <CheckIcon /> : <CopyIcon />}
                 {copied ? 'Copied' : 'Copy details'}
               </Button>
             </>
           )}
           <Button onClick={() => window.location.reload()}>
-            <RotateCw />
+            <ArrowClockwiseIcon />
             Reload
           </Button>
         </CardFooter>

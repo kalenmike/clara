@@ -1,4 +1,3 @@
-import { MoreHorizontal, Trash2 } from 'lucide-react'
 import type { ClaraProject, ClaraProjectLocation } from '@clara/api-contract'
 import { HarnessIcon } from '@/components/harness/harness-icon'
 import { harnessHostSummary } from '@clara/shared-types'
@@ -14,6 +13,7 @@ import {
 } from '@clara/ui/components/dropdown-menu'
 import { projectLabel } from '@/features/projects/project-locations'
 import { cn } from '@clara/ui/lib/utils'
+import { DotsThreeOutlineIcon, TrashIcon } from '@phosphor-icons/react'
 
 /**
  * One project row under a space. A project is one directory grouped across
@@ -106,7 +106,7 @@ export function ProjectRow({
             aria-label="Remove location"
             title="Remove location from Clara"
           >
-            <Trash2 className="size-3.5" />
+            <TrashIcon className="size-3.5" />
           </Button>
         ) : (
           <DropdownMenu>
@@ -119,7 +119,7 @@ export function ProjectRow({
                 aria-label="Remove a location"
                 title="Remove a location from Clara"
               >
-                <MoreHorizontal className="size-3.5" />
+                <DotsThreeOutlineIcon className="size-3.5" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

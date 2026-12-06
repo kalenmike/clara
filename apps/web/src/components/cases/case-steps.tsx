@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, XCircle } from 'lucide-react'
+import { CheckCircleIcon, ClockIcon, XCircleIcon } from '@phosphor-icons/react'
 import type { ClaraCaseStep } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
@@ -43,13 +43,13 @@ export function CaseSteps({ steps }: { steps: readonly ClaraCaseStep[] }) {
 }
 
 function StepIcon({ status, error }: { status: string; error?: string }) {
-  if (error) return <XCircle className="size-3.5 shrink-0 text-destructive" />
+  if (error) return <XCircleIcon className="size-3.5 shrink-0 text-destructive" />
   const value = status.toLowerCase()
   if (value.includes('complete') || value.includes('success') || value.includes('done')) {
-    return <CheckCircle2 className="size-3.5 shrink-0 text-emerald-500" />
+    return <CheckCircleIcon className="size-3.5 shrink-0 text-emerald-500" />
   }
   if (value.includes('fail') || value.includes('error')) {
-    return <XCircle className="size-3.5 shrink-0 text-destructive" />
+    return <XCircleIcon className="size-3.5 shrink-0 text-destructive" />
   }
-  return <Clock className="size-3.5 shrink-0 text-muted-foreground" />
+  return <ClockIcon className="size-3.5 shrink-0 text-muted-foreground" />
 }

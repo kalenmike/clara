@@ -1,4 +1,4 @@
-import { ListFilter } from 'lucide-react'
+import { FunnelIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Label } from '@clara/ui/components/label'
 import {
@@ -25,7 +25,7 @@ export function SettingsFilter() {
           aria-label="Filter settings"
           title="Filter settings"
         >
-          <ListFilter className="size-5 md:size-4" />
+          <FunnelIcon className="size-5 md:size-4" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64">

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { RefreshCw, Trash2 } from 'lucide-react'
+import { ArrowsClockwiseIcon, TrashIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import type { PanelRelayTransport } from '@clara/shared-types'
@@ -166,7 +166,7 @@ export function RelayEditor({
           onClick={() => setConfirmAction('room')}
           disabled={!relay.roomRegeneratable || targetLocked || pending !== undefined}
         >
-          <RefreshCw className="size-3" aria-hidden="true" />
+          <ArrowsClockwiseIcon className="size-3" aria-hidden="true" />
           {pending === 'room' ? 'Regenerating…' : 'Regenerate room'}
         </Button>
       </div>
@@ -226,7 +226,7 @@ export function RelayEditor({
             onClick={() => setConfirmAction('clear')}
             disabled={targetLocked || pending !== undefined}
           >
-            <Trash2 className="size-3.5" aria-hidden="true" />
+            <TrashIcon className="size-3.5" aria-hidden="true" />
             {pending === 'clear' ? 'Clearing…' : 'Clear panel relay'}
           </Button>
         ) : null}

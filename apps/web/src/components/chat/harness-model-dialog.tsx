@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Check, CircleAlert } from 'lucide-react'
 import type { ClaraHarnessConnection } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -27,6 +26,7 @@ import {
 import { useHarnessModelOptions } from '@/features/models/use-harness-models'
 import { orderModelGroups, type PinnedModel } from '@/features/models/picker-order'
 import { cn } from '@clara/ui/lib/utils'
+import { CheckIcon, WarningCircleIcon } from '@phosphor-icons/react'
 
 export type HarnessModelSelection = {
   harnessID: string
@@ -180,7 +180,7 @@ export function HarnessModelDialog({
               ) : options.failed ? (
                 <span className="inline-flex flex-col items-center gap-2">
                   <span className="inline-flex items-center gap-1.5">
-                    <CircleAlert className="size-3.5" />
+                    <WarningCircleIcon className="size-3.5" />
                     Could not load models from every adapter.
                   </span>
                   <Button
@@ -230,7 +230,7 @@ export function HarnessModelDialog({
                       <span className="truncate font-mono text-[10px] text-muted-foreground">
                         {model.providerID}/{model.modelID}
                       </span>
-                      {selected && <Check className="size-3.5" />}
+                      {selected && <CheckIcon className="size-3.5" />}
                     </CommandItem>
                   )
                 })}

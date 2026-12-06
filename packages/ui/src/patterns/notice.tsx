@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CircleAlert, CircleCheck, Info, TriangleAlert } from 'lucide-react'
+import { WarningCircleIcon, CheckCircleIcon, InfoIcon, WarningIcon } from '@phosphor-icons/react'
 import { cn } from '../lib/utils'
 
 export type NoticeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info'
@@ -13,11 +13,11 @@ const TONE_CLASSES: Record<NoticeTone, string> = {
 }
 
 const ICONS = {
-  neutral: Info,
-  success: CircleCheck,
-  warning: TriangleAlert,
-  danger: CircleAlert,
-  info: Info,
+  neutral: InfoIcon,
+  success: CheckCircleIcon,
+  warning: WarningIcon,
+  danger: WarningCircleIcon,
+  info: InfoIcon,
 } as const
 
 export function Notice({

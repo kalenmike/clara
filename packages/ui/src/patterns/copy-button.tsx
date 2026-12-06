@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Check, Copy } from 'lucide-react'
 import { Button } from '../components/button'
 import { cn } from '../lib/utils'
+import { CheckIcon, CopyIcon } from '@phosphor-icons/react'
 
 export function CopyButton({
   value,
@@ -44,9 +44,9 @@ export function CopyButton({
       aria-label={label}
     >
       {state === 'copied' ? (
-        <Check className="size-3" aria-hidden="true" />
+        <CheckIcon className="size-3" aria-hidden="true" />
       ) : (
-        <Copy className="size-3" aria-hidden="true" />
+        <CopyIcon className="size-3" aria-hidden="true" />
       )}
       {state === 'copied' ? 'Copied' : state === 'error' ? 'Failed' : label}
     </Button>

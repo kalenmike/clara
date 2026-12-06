@@ -1,4 +1,4 @@
-import { Cable } from 'lucide-react'
+import { PlugsConnectedIcon } from '@phosphor-icons/react'
 import type { PanelClientInfo, PanelHarness } from '@clara/shared-types'
 import {
   formatBytes,
@@ -30,7 +30,7 @@ export function HarnessSessionsCard({
     <CollapsibleCard
       title="Connected adapters"
       description="Live end-to-end encrypted harness adapter connections"
-      icon={<Cable className="size-4" aria-hidden="true" />}
+      icon={<PlugsConnectedIcon className="size-4" aria-hidden="true" />}
       action={
         <Badge tone={clients.length > 0 ? 'info' : 'neutral'}>{clients.length} connected</Badge>
       }

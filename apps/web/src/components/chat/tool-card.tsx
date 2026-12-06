@@ -1,15 +1,5 @@
 import { useState } from 'react'
-import {
-  ChevronRight,
-  CircleAlert,
-  CircleCheck,
-  FileText,
-  Globe,
-  Loader2,
-  Search,
-  Terminal,
-  Wrench,
-} from 'lucide-react'
+
 import type { ClaraThreadMessageAssistantTool, ClaraToolContent } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import {
@@ -19,25 +9,36 @@ import {
 } from '@clara/ui/components/collapsible'
 import { formatDuration } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
+import {
+  CaretRightIcon,
+  WarningCircleIcon,
+  CheckCircleIcon,
+  SpinnerIcon,
+  FileTextIcon,
+  GlobeIcon,
+  MagnifyingGlassIcon,
+  TerminalIcon,
+  WrenchIcon,
+} from '@phosphor-icons/react'
 
 function toolIcon(name: string) {
   switch (name) {
     case 'shell':
     case 'bash':
-      return Terminal
+      return TerminalIcon
     case 'read':
     case 'write':
     case 'edit':
     case 'patch':
-      return FileText
+      return FileTextIcon
     case 'grep':
     case 'glob':
-      return Search
+      return MagnifyingGlassIcon
     case 'webfetch':
     case 'websearch':
-      return Globe
+      return GlobeIcon
     default:
-      return Wrench
+      return WrenchIcon
   }
 }
 
@@ -88,7 +89,7 @@ export function ToolCard({ tool }: { tool: ClaraThreadMessageAssistantTool }) {
             type="button"
             className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-accent/50"
           >
-            <ChevronRight
+            <CaretRightIcon
               className={cn(
                 'size-3.5 text-muted-foreground transition-transform',
                 open && 'rotate-90'
@@ -129,7 +130,7 @@ export function ToolCard({ tool }: { tool: ClaraThreadMessageAssistantTool }) {
 
             {tool.state.status === 'running' && (
               <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                <Loader2 className="size-3 animate-spin" /> Running…
+                <SpinnerIcon className="size-3 animate-spin" /> Running…
               </div>
             )}
           </div>
@@ -143,21 +144,21 @@ function StatusBadge({ status }: { status: ClaraThreadMessageAssistantTool['stat
   if (status === 'completed') {
     return (
       <Badge variant="secondary" className="gap-1 text-[10px] text-emerald-500">
-        <CircleCheck className="size-3" /> done
+        <CheckCircleIcon className="size-3" /> done
       </Badge>
     )
   }
   if (status === 'error') {
     return (
       <Badge variant="secondary" className="gap-1 text-[10px] text-destructive">
-        <CircleAlert className="size-3" /> failed
+        <WarningCircleIcon className="size-3" /> failed
       </Badge>
     )
   }
   if (status === 'running') {
     return (
       <Badge variant="secondary" className="gap-1 text-[10px]">
-        <Loader2 className="size-3 animate-spin" /> running
+        <SpinnerIcon className="size-3 animate-spin" /> running
       </Badge>
     )
   }

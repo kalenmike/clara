@@ -1,14 +1,5 @@
 import { useNavigate } from 'react-router'
-import {
-  ChevronDown,
-  ChevronUp,
-  CornerUpLeft,
-  Maximize2,
-  Minimize2,
-  Pin,
-  PinOff,
-  X,
-} from 'lucide-react'
+
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { Button } from '@clara/ui/components/button'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@clara/ui/components/select'
@@ -25,6 +16,16 @@ import { useThreadForms } from '@/features/chat/use-forms'
 import { useThread } from '@/features/threads/use-threads'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@clara/ui/lib/utils'
+import {
+  CaretDownIcon,
+  CaretUpIcon,
+  ArrowBendUpLeftIcon,
+  XIcon,
+  ArrowsOutIcon,
+  ArrowsInIcon,
+  PushPinIcon,
+  PushPinSlashIcon,
+} from '@phosphor-icons/react'
 
 export function ComposerTabStrip({
   tabs,
@@ -110,9 +111,9 @@ export function ComposerTabStrip({
                 aria-label={pinned ? 'Let the composer auto-hide' : 'Keep the composer open'}
               >
                 {pinned ? (
-                  <Pin className="size-3.5 max-md:size-5" />
+                  <PushPinIcon className="size-3.5 max-md:size-5" />
                 ) : (
-                  <PinOff className="size-3.5 max-md:size-5" />
+                  <PushPinSlashIcon className="size-3.5 max-md:size-5" />
                 )}
               </Button>
             </TooltipTrigger>
@@ -130,9 +131,9 @@ export function ComposerTabStrip({
                 aria-label={minimized ? 'Restore the composer' : 'Collapse the composer'}
               >
                 {minimized ? (
-                  <ChevronUp className="size-3.5 max-md:size-5" />
+                  <CaretUpIcon className="size-3.5 max-md:size-5" />
                 ) : (
-                  <ChevronDown className="size-3.5 max-md:size-5" />
+                  <CaretDownIcon className="size-3.5 max-md:size-5" />
                 )}
               </Button>
             </TooltipTrigger>
@@ -151,9 +152,9 @@ export function ComposerTabStrip({
               aria-label={fullscreen ? 'Dock the composer' : 'Expand composer'}
             >
               {fullscreen ? (
-                <Minimize2 className="size-3.5 max-md:size-5" />
+                <ArrowsInIcon className="size-3.5 max-md:size-5" />
               ) : (
-                <Maximize2 className="size-3.5 max-md:size-5" />
+                <ArrowsOutIcon className="size-3.5 max-md:size-5" />
               )}
             </Button>
           </TooltipTrigger>
@@ -257,7 +258,7 @@ function ComposerTabSelector({
               className="shrink-0 rounded-md p-2 text-muted-foreground outline-none hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={`Go to ${meta.title}`}
             >
-              <CornerUpLeft className="size-4" />
+              <ArrowBendUpLeftIcon className="size-4" />
             </button>
           )}
           <button
@@ -266,7 +267,7 @@ function ComposerTabSelector({
             className="shrink-0 rounded-md p-2 text-muted-foreground outline-none hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={`Close ${meta.title}`}
           >
-            <X className="size-4" />
+            <XIcon className="size-4" />
           </button>
         </>
       )}
@@ -336,7 +337,7 @@ function ComposerTabButton({
                   className="shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:bg-background/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:p-2"
                   aria-label={`Go to ${title}`}
                 >
-                  <CornerUpLeft className="size-3 max-md:size-4" />
+                  <ArrowBendUpLeftIcon className="size-3 max-md:size-4" />
                 </button>
               </TooltipTrigger>
               <TooltipContent>Go to {title}</TooltipContent>
@@ -350,7 +351,7 @@ function ComposerTabButton({
                 className="mr-0.5 shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:bg-background/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:p-2"
                 aria-label={`Close ${title}`}
               >
-                <X className="size-3 max-md:size-4" />
+                <XIcon className="size-3 max-md:size-4" />
               </button>
             </TooltipTrigger>
             <TooltipContent>Close {title}</TooltipContent>

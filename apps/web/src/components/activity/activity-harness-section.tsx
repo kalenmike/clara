@@ -1,4 +1,4 @@
-import { WifiOff } from 'lucide-react'
+import { WifiSlashIcon } from '@phosphor-icons/react'
 import type { ClaraActivityHarness, ClaraActivityThread, ClaraProject } from '@clara/api-contract'
 import { ActivityCard } from '@/components/activity/activity-card'
 import { Badge } from '@clara/ui/components/badge'
@@ -20,7 +20,7 @@ export function ActivityHarnessSection({
         <h2 className="text-sm font-semibold tracking-tight">{harness.label}</h2>
         {!harness.online ? (
           <Badge variant="outline" className="gap-1 text-[10px]">
-            <WifiOff className="size-3" /> Offline
+            <WifiSlashIcon className="size-3" /> Offline
           </Badge>
         ) : harness.ok ? (
           <Badge variant="secondary" className="text-[10px]">

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { configureLabApi, LabApp } from '@clara/lab'
+import { IconProvider } from '@clara/ui/patterns/icon-provider'
 import '@clara/lab/standalone.css'
 
 // The standalone page has no client to inherit a theme from, so it follows the
@@ -27,7 +28,9 @@ if (!root) throw new Error('Clara Lab root element is missing')
 createRoot(root).render(
   <StrictMode>
     <div className="lab-root">
-      <LabApp />
+      <IconProvider>
+        <LabApp />
+      </IconProvider>
     </div>
   </StrictMode>
 )

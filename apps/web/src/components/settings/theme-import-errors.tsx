@@ -1,11 +1,11 @@
-import { FileJson } from 'lucide-react'
+import { FileJsIcon } from '@phosphor-icons/react'
 import type { ThemeParseError } from '@clara/theme'
 
 export function ThemeImportErrors({ errors }: { errors: ThemeParseError[] }) {
   return (
     <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3">
       <div className="flex items-center gap-1.5 text-xs font-medium text-destructive">
-        <FileJson className="size-3.5" />
+        <FileJsIcon className="size-3.5" />
         This theme cannot be imported
       </div>
       <ul className="mt-2 space-y-1 text-[11px] text-muted-foreground">

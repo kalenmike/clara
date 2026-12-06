@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { FolderGit2, FolderPlus, Loader2 } from 'lucide-react'
+
 import { AddSpaceDialog } from '@/components/spaces/add-space-dialog'
 import { SpaceCard } from '@/components/spaces/space-card'
 import { SpaceFilter } from '@/components/spaces/space-filter'
@@ -17,6 +17,7 @@ import { sortSpacesByRecency } from '@/features/spaces/space-list'
 import { useShowArchivedSpaces } from '@/features/spaces/use-show-archived-spaces'
 import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
 import { formatCount } from '@/lib/format'
+import { FolderPlusIcon, SpinnerIcon, FolderSimpleIcon } from '@phosphor-icons/react'
 
 /**
  * The space browser. It is mounted inside the Settings Spaces tab, so it owns
@@ -45,7 +46,7 @@ export function SpacesView() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-sm">
-            <FolderGit2 className="size-4" /> Spaces
+            <FolderSimpleIcon className="size-4" /> Spaces
             {!loading && (
               <Badge variant="secondary" className="text-[10px]">
                 {formatCount(spaces.length)}
@@ -56,7 +57,7 @@ export function SpacesView() {
           <CardAction className="flex flex-wrap items-center justify-end gap-1">
             <SpaceFilter />
             <Button size="sm" onClick={() => setAddOpen(true)}>
-              <FolderPlus className="size-4" /> New space
+              <FolderPlusIcon className="size-4" /> New space
             </Button>
           </CardAction>
         </CardHeader>
@@ -64,7 +65,7 @@ export function SpacesView() {
         <CardContent className="space-y-4">
           {loading ? (
             <Centered>
-              <Loader2 className="size-4 animate-spin" /> Loading spaces…
+              <SpinnerIcon className="size-4 animate-spin" /> Loading spaces…
             </Centered>
           ) : spacesQuery.isError ? (
             <Centered>
@@ -96,7 +97,7 @@ export function SpacesView() {
                 description="Create a Clara space, then add a project on one or more paired harnesses."
               >
                 <Button variant="outline" size="sm" onClick={() => setAddOpen(true)}>
-                  <FolderPlus className="size-4" /> New space
+                  <FolderPlusIcon className="size-4" /> New space
                 </Button>
               </EmptyState>
             )
@@ -134,7 +135,7 @@ function EmptyState({
 }) {
   return (
     <div className="p-6 text-center">
-      <FolderGit2 className="mx-auto size-8 text-muted-foreground" />
+      <FolderSimpleIcon className="mx-auto size-8 text-muted-foreground" />
       <p className="mt-3 text-sm font-medium">{title}</p>
       <p className="mt-1 text-xs text-muted-foreground">{description}</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">{children}</div>

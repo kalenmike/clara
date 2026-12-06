@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { ArrowsClockwiseIcon } from '@phosphor-icons/react'
 import {
   Select,
   SelectContent,
@@ -61,7 +61,7 @@ export function ClientSyncCard({
     <CollapsibleCard
       title="Client sync"
       description="Share non-secret settings between paired clients"
-      icon={<RefreshCw className="size-4" aria-hidden="true" />}
+      icon={<ArrowsClockwiseIcon className="size-4" aria-hidden="true" />}
       defaultExpanded={defaultExpanded}
       action={
         <Badge tone={sync.enabled ? 'success' : 'neutral'}>{sync.enabled ? 'On' : 'Off'}</Badge>

@@ -1,5 +1,5 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
-import { CircleAlert, Cpu, Eye, EyeOff } from 'lucide-react'
+
 import type { ClaraModel } from '@clara/api-contract'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Badge } from '@clara/ui/components/badge'
@@ -38,6 +38,7 @@ import {
   withProviderHidden,
   type PriceFilter,
 } from '@/features/models/visibility'
+import { WarningCircleIcon, EyeIcon, EyeSlashIcon, CpuIcon } from '@phosphor-icons/react'
 
 const FILTERS: Array<{ value: PriceFilter; label: string }> = [
   { value: 'all', label: 'All' },
@@ -135,7 +136,7 @@ export function ModelsCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
-          <Cpu className="size-4" /> Models
+          <CpuIcon className="size-4" /> Models
         </CardTitle>
         <CardDescription>
           Choose which providers and models appear in the composer. Choices apply per harness and
@@ -201,7 +202,7 @@ export function ModelsCard() {
 
         {catalog.error && (
           <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-            <CircleAlert className="mt-0.5 size-3.5 shrink-0" />
+            <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
             <div className="min-w-0 flex-1">
               <p>Could not load paired harnesses.</p>
               <Button
@@ -265,7 +266,11 @@ export function ModelsCard() {
                   }
                   disabled={section.providerIDs.length === 0}
                 >
-                  {allHidden ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+                  {allHidden ? (
+                    <EyeIcon className="size-3.5" />
+                  ) : (
+                    <EyeSlashIcon className="size-3.5" />
+                  )}
                   {allHidden ? 'Enable all' : 'Disable all'}
                 </Button>
               </div>
@@ -278,7 +283,7 @@ export function ModelsCard() {
 
               {modelsResult?.isError && (
                 <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-                  <CircleAlert className="mt-0.5 size-3.5 shrink-0" />
+                  <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p>Could not load {harness.label} models.</p>
                     <Button

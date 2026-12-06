@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { FolderKanban, Loader2 } from 'lucide-react'
+import { KanbanIcon, CircleNotchIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import {
@@ -223,7 +223,7 @@ export function CaseSettingsCard({
     <CollapsibleCard
       title="Case management"
       description="Summarize and track each primary thread as a Case"
-      icon={<FolderKanban className="size-4" aria-hidden="true" />}
+      icon={<KanbanIcon className="size-4" aria-hidden="true" />}
       defaultExpanded={defaultExpanded}
       action={
         <Badge tone={form.enabled ? 'success' : 'neutral'}>{form.enabled ? 'On' : 'Off'}</Badge>
@@ -375,7 +375,7 @@ export function CaseSettingsCard({
 
             {catalogLoading ? (
               <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
                 Loading the adapter catalog…
               </p>
             ) : null}
@@ -438,7 +438,9 @@ export function CaseSettingsCard({
             {changed ? 'Unsaved changes.' : 'Saved.'}
           </p>
           <Button type="button" size="sm" onClick={submit} disabled={pending || !changed}>
-            {pending ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}
+            {pending ? (
+              <CircleNotchIcon className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : null}
             Save
           </Button>
         </div>

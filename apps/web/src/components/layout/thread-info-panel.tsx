@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { BarChart3, Coins, MessagesSquare, Server, Timer } from 'lucide-react'
+
 import type { ClaraHarnessHost, ClaraThread } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import { Separator } from '@clara/ui/components/separator'
@@ -17,6 +17,13 @@ import {
   formatTokens,
 } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
+import {
+  HardDrivesIcon,
+  TimerIcon,
+  ChartBarIcon,
+  CoinsIcon,
+  ChatsIcon,
+} from '@phosphor-icons/react'
 
 export type ThreadHarnessInfo = {
   label: string
@@ -81,7 +88,7 @@ export function ThreadInfoPanel({
     <div className="text-xs">
       <div className="space-y-1">
         <div className="flex items-center gap-1.5 font-medium">
-          <BarChart3 className="size-3.5 text-muted-foreground" /> Thread info
+          <ChartBarIcon className="size-3.5 text-muted-foreground" /> Thread info
         </div>
         <p className="truncate text-[10px] text-muted-foreground">{thread?.id ?? 'loading'}</p>
       </div>
@@ -91,7 +98,7 @@ export function ThreadInfoPanel({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5 text-muted-foreground">
-            <MessagesSquare className="size-3.5" /> Context
+            <ChatsIcon className="size-3.5" /> Context
           </span>
           <span className="font-mono text-[10px]">
             {formatTokens(contextTokens)} / {limit ? formatTokens(limit) : '—'}
@@ -117,7 +124,7 @@ export function ThreadInfoPanel({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5 text-muted-foreground">
-            <Coins className="size-3.5" /> Cost
+            <CoinsIcon className="size-3.5" /> Cost
             {displayCost.estimated && (
               <span className="rounded bg-muted px-1 text-[9px] uppercase">est.</span>
             )}
@@ -169,7 +176,7 @@ export function ThreadInfoPanel({
 
       <div className="space-y-2 text-[10px]">
         <div className="flex items-center gap-1.5 text-muted-foreground">
-          <Timer className="size-3.5" /> Timing
+          <TimerIcon className="size-3.5" /> Timing
         </div>
         <Row label="created" value={formatDateTime(thread?.time.created)} />
         <Row label="updated" value={formatDateTime(thread?.time.updated)} />
@@ -216,7 +223,7 @@ export function ThreadInfoPanel({
 
       <div className="space-y-2">
         <div className="flex items-center gap-1.5 text-muted-foreground">
-          <Server className="size-3.5" /> Harness
+          <HardDrivesIcon className="size-3.5" /> Harness
         </div>
         <div className="flex flex-wrap gap-1">
           <Badge variant="secondary" className="text-[10px]">

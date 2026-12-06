@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { CheckIcon, CaretLeftIcon, CaretRightIcon, XIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import type { PanelSnapshot } from '@clara/shared-types'
 import type { SetupPath, SetupState } from '../../lib/onboarding.ts'
@@ -125,7 +125,7 @@ export function SetupModal({
             aria-label="Close setup"
             className="shrink-0"
           >
-            <X className="size-4" aria-hidden="true" />
+            <XIcon className="size-4" aria-hidden="true" />
           </Button>
         </header>
 
@@ -133,7 +133,7 @@ export function SetupModal({
           <div className="panel-setup-progress">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <span className="flex items-center gap-1.5 text-[11px] font-medium">
-                <Check className="size-3.5 text-emerald-500" aria-hidden="true" />
+                <CheckIcon className="size-3.5 text-emerald-500" aria-hidden="true" />
                 Owner account
               </span>
               {STEP_LABELS.map((item, index) => {
@@ -160,7 +160,7 @@ export function SetupModal({
                       }`}
                       aria-hidden="true"
                     >
-                      {done ? <Check className="size-2.5" /> : index + 1}
+                      {done ? <CheckIcon className="size-2.5" /> : index + 1}
                     </span>
                     {item.label}
                   </span>
@@ -206,7 +206,7 @@ export function SetupModal({
           <div className="flex items-center gap-2">
             {!isGuide && stepIndex > 0 ? (
               <Button type="button" variant="outline" onClick={back}>
-                <ChevronLeft className="size-3.5" aria-hidden="true" />
+                <CaretLeftIcon className="size-3.5" aria-hidden="true" />
                 Back
               </Button>
             ) : null}
@@ -217,7 +217,9 @@ export function SetupModal({
             ) : (
               <Button type="button" onClick={next} disabled={!canContinue}>
                 {step === 'ready' ? 'Done' : 'Continue'}
-                {step === 'ready' ? null : <ChevronRight className="size-3.5" aria-hidden="true" />}
+                {step === 'ready' ? null : (
+                  <CaretRightIcon className="size-3.5" aria-hidden="true" />
+                )}
               </Button>
             )}
           </div>

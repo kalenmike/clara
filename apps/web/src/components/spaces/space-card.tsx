@@ -1,5 +1,4 @@
 import { Link } from 'react-router'
-import { Activity } from 'lucide-react'
 import type { ClaraSpace } from '@clara/api-contract'
 import { SpaceActionsMenu } from '@/components/spaces/space-actions'
 import { SpaceAvatar } from '@/components/spaces/space-avatar'
@@ -11,6 +10,7 @@ import { describePartialHarnesses, type SpaceStats } from '@/features/spaces/spa
 import { useSpaceStats } from '@/features/spaces/use-space-stats'
 import { formatCount, formatRelativeTime } from '@/lib/format'
 import { settingsSpacePath } from '@/lib/routes'
+import { ActivityIcon } from '@phosphor-icons/react'
 
 export function SpaceCard({ space }: { space: ClaraSpace }) {
   const statsQuery = useSpaceStats(space.id)
@@ -68,7 +68,7 @@ export function SpaceCard({ space }: { space: ClaraSpace }) {
         </div>
         <div className="flex items-center justify-between gap-3 text-[11px] text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <Activity className="size-3.5" />
+            <ActivityIcon className="size-3.5" />
             {formatRelativeTime(space.time.active)}
           </span>
           <span

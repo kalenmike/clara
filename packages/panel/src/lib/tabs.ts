@@ -1,15 +1,15 @@
 import {
-  Bell,
-  Cable,
-  Gauge,
-  LayoutDashboard,
-  ListChecks,
-  Radio,
-  ScrollText,
-  Settings,
-  Users,
-  type LucideIcon,
-} from 'lucide-react'
+  BellIcon,
+  PlugsConnectedIcon,
+  GaugeIcon,
+  SquaresFourIcon,
+  ListChecksIcon,
+  RadioIcon,
+  ScrollIcon,
+  GearIcon,
+  UsersIcon,
+} from '@phosphor-icons/react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 
 /**
  * The panel is a workbench, not a long report. Each tab owns one concern and
@@ -29,7 +29,7 @@ export type PanelTab =
 export type PanelTabMeta = {
   id: PanelTab
   label: string
-  icon: LucideIcon
+  icon: PhosphorIcon
   kicker: string
   title: string
   description: string
@@ -43,7 +43,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
   {
     id: 'overview',
     label: 'Home',
-    icon: LayoutDashboard,
+    icon: SquaresFourIcon,
     kicker: 'Hub',
     title: 'Overview',
     description: 'Live state of the hub, its harness, and the connections paired clients use.',
@@ -52,7 +52,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
   {
     id: 'notifications',
     label: 'Notifications',
-    icon: Bell,
+    icon: BellIcon,
     kicker: 'Attention',
     title: 'Notifications',
     description:
@@ -62,7 +62,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
   {
     id: 'harness',
     label: 'Harness',
-    icon: Cable,
+    icon: PlugsConnectedIcon,
     kicker: 'Harness',
     title: 'Harness',
     description:
@@ -72,7 +72,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
   {
     id: 'clients',
     label: 'Clients',
-    icon: Users,
+    icon: UsersIcon,
     kicker: 'Connections',
     title: 'Clients',
     description: 'Live end-to-end encrypted browser sessions and the devices that own them.',
@@ -81,7 +81,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
   {
     id: 'connections',
     label: 'Network',
-    icon: Radio,
+    icon: RadioIcon,
     kicker: 'Transports',
     title: 'Connections',
     description:
@@ -91,7 +91,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
   {
     id: 'traffic',
     label: 'Traffic',
-    icon: Gauge,
+    icon: GaugeIcon,
     kicker: 'Meter',
     title: 'Traffic',
     description: 'Bytes, requests, and errors through the hub over the last hour.',
@@ -100,7 +100,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
   {
     id: 'activity',
     label: 'Activity',
-    icon: ScrollText,
+    icon: ScrollIcon,
     kicker: 'Log',
     title: 'Activity',
     description: 'In-memory events and the files the hub service reads or writes.',
@@ -109,7 +109,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
   {
     id: 'threads',
     label: 'Threads',
-    icon: ListChecks,
+    icon: ListChecksIcon,
     kicker: 'Agents',
     title: 'Threads',
     description: 'Live and recently idle agent threads across every paired harness.',
@@ -118,7 +118,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
   {
     id: 'settings',
     label: 'Settings',
-    icon: Settings,
+    icon: GearIcon,
     kicker: 'Control',
     title: 'Settings',
     description: 'Hub details, effective configuration, and setup.',

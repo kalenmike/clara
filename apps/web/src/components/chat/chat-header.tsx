@@ -1,20 +1,6 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  AlarmClock,
-  AlarmClockOff,
-  Archive,
-  ArchiveRestore,
-  ChevronsDownUp,
-  ChevronsUpDown,
-  Copy,
-  GitFork,
-  MoreHorizontal,
-  PanelRight,
-  Pencil,
-  SlidersHorizontal,
-  Trash2,
-} from 'lucide-react'
+
 import { toast } from 'sonner'
 import type { ClaraThread } from '@clara/api-contract'
 import { useAppHeaderSlot } from '@/components/layout/app-header-slot'
@@ -54,6 +40,20 @@ import {
 import { VERBOSITY_OPTIONS, type Verbosity, type VerbosityLevel } from '@/features/chat/verbosity'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@clara/ui/lib/utils'
+import {
+  ArchiveIcon,
+  CaretUpDownIcon,
+  CopyIcon,
+  DotsThreeOutlineIcon,
+  PencilIcon,
+  TrashIcon,
+  AlarmIcon,
+  BellSlashIcon,
+  ArrowsInLineVerticalIcon,
+  GitForkIcon,
+  SidebarSimpleIcon,
+  SlidersHorizontalIcon,
+} from '@phosphor-icons/react'
 
 export function ChatHeader({
   thread,
@@ -149,7 +149,7 @@ export function ChatHeader({
                   (verbosity.activity || verbosity.debug) && 'bg-accent'
                 )}
               >
-                <SlidersHorizontal className="size-3.5 max-md:size-5" />
+                <SlidersHorizontalIcon className="size-3.5 max-md:size-5" />
                 <span className="sr-only">Verbosity</span>
               </Button>
             </DropdownMenuTrigger>
@@ -184,9 +184,9 @@ export function ChatHeader({
         className="max-md:size-11"
       >
         {allCollapsed ? (
-          <ChevronsUpDown className="size-3.5 max-md:size-5" />
+          <CaretUpDownIcon className="size-3.5 max-md:size-5" />
         ) : (
-          <ChevronsDownUp className="size-3.5 max-md:size-5" />
+          <ArrowsInLineVerticalIcon className="size-3.5 max-md:size-5" />
         )}
         <span className="sr-only">
           {allCollapsed ? 'Expand all messages' : 'Collapse all messages'}
@@ -207,37 +207,37 @@ export function ChatHeader({
             size="icon"
             className="size-8 max-md:size-11"
           >
-            <MoreHorizontal className="size-4 max-md:size-5" />
+            <DotsThreeOutlineIcon className="size-4 max-md:size-5" />
             <span className="sr-only">More actions</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-auto max-w-72">
           <DropdownMenuItem onSelect={copyID}>
-            <Copy className="size-3.5" /> Copy thread ID
+            <CopyIcon className="size-3.5" /> Copy thread ID
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onFork} disabled={forkPending}>
-            <GitFork className="size-3.5" /> Fork thread
+            <GitForkIcon className="size-3.5" /> Fork thread
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => compact.mutate()}>
-            <PanelRight className="size-3.5" /> Compact context
+            <SidebarSimpleIcon className="size-3.5" /> Compact context
           </DropdownMenuItem>
           {thread && !archived && (
             <DropdownMenuItem onSelect={toggleSnooze} disabled={snooze.isPending}>
               {snoozed ? (
-                <AlarmClockOff className="size-3.5" />
+                <BellSlashIcon className="size-3.5" />
               ) : (
-                <AlarmClock className="size-3.5" />
+                <AlarmIcon className="size-3.5" />
               )}
               {snoozed ? 'Remove from Snoozed' : `Snooze thread`}
             </DropdownMenuItem>
           )}
           {archived ? (
             <DropdownMenuItem onSelect={reopenThread} disabled={reopen.isPending}>
-              <ArchiveRestore className="size-3.5" /> Reopen thread
+              <ArchiveIcon className="size-3.5" /> Reopen thread
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem onSelect={() => archive.mutate(true)}>
-              <Archive className="size-3.5" /> Archive thread
+              <ArchiveIcon className="size-3.5" /> Archive thread
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
@@ -245,7 +245,7 @@ export function ChatHeader({
             onSelect={() => thread && setDeleteTarget(thread)}
             className="text-destructive"
           >
-            <Trash2 className="size-3.5" /> Delete thread
+            <TrashIcon className="size-3.5" /> Delete thread
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -256,7 +256,7 @@ export function ChatHeader({
         onClick={onToggleInfo}
         className={cn('size-8 max-md:size-11', infoOpen && 'bg-accent')}
       >
-        <PanelRight className="size-4 max-md:size-5" />
+        <SidebarSimpleIcon className="size-4 max-md:size-5" />
         <span className="sr-only">Toggle side panel</span>
       </Button>
     </>
@@ -282,7 +282,7 @@ export function ChatHeader({
                 <span className="truncate text-sm font-medium">
                   {thread?.title || `Untitled thread`}
                 </span>
-                <Pencil className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
+                <PencilIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
               </button>
             </div>
           </div>

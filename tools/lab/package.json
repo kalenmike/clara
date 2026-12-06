@@ -20,6 +20,7 @@
     "@clara/lab": "workspace:*",
     "@clara/lab-server": "workspace:*",
     "@clara/pipeline-preview": "workspace:*",
+    "@clara/ui": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.24.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

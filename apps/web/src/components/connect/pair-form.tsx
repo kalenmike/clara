@@ -1,10 +1,11 @@
 import type { FormEvent } from 'react'
-import { Link2, Loader2, QrCode } from 'lucide-react'
+
 import type { PairingPayload } from '@clara/shared-types'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import type { RelayTransportStatus } from '@clara/sdk'
+import { SpinnerIcon, LinkIcon, QrCodeIcon } from '@phosphor-icons/react'
 
 export function PairForm({
   value,
@@ -38,7 +39,7 @@ export function PairForm({
             onClick={onScan}
             disabled={connecting}
           >
-            <QrCode className="size-4" />
+            <QrCodeIcon className="size-4" />
             Scan QR code
           </Button>
 
@@ -85,7 +86,11 @@ export function PairForm({
       )}
 
       <Button type="submit" className="w-full" disabled={connecting}>
-        {connecting ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}
+        {connecting ? (
+          <SpinnerIcon className="size-4 animate-spin" />
+        ) : (
+          <LinkIcon className="size-4" />
+        )}
         Pair with your hub
       </Button>
     </form>

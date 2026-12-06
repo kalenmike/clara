@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import type { ClaraThread } from '@clara/api-contract'
-import { AlarmClock, AlarmClockOff, Archive, ArchiveRestore, Mail, Trash2 } from 'lucide-react'
+
 import { toast } from 'sonner'
 import {
   ContextMenu,
@@ -22,21 +22,28 @@ import {
   useReopenThread,
   useSnoozeThread,
 } from '@/features/threads/use-threads'
+import {
+  ArchiveIcon,
+  EnvelopeIcon,
+  TrashIcon,
+  AlarmIcon,
+  BellSlashIcon,
+} from '@phosphor-icons/react'
 
 function menuIcon(action: ThreadMenuAction) {
   switch (action) {
     case 'mark-unread':
-      return <Mail />
+      return <EnvelopeIcon />
     case 'snooze':
-      return <AlarmClock />
+      return <AlarmIcon />
     case 'unsnooze':
-      return <AlarmClockOff />
+      return <BellSlashIcon />
     case 'archive':
-      return <Archive />
+      return <ArchiveIcon />
     case 'reopen':
-      return <ArchiveRestore />
+      return <ArchiveIcon />
     case 'delete':
-      return <Trash2 />
+      return <TrashIcon />
   }
 }
 

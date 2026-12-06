@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { Loader2 } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
 import { ClaraMark } from '@/components/brand/clara-mark'
+import { SpinnerIcon } from '@phosphor-icons/react'
 
 export function EmptyThreadView({
   title,
@@ -55,7 +55,7 @@ export function EmptyThreadView({
                 disabled={actionPending}
               >
                 {actionPending ? (
-                  <Loader2 className="size-4 animate-spin max-md:size-5" />
+                  <SpinnerIcon className="size-4 animate-spin max-md:size-5" />
                 ) : (
                   actionIcon
                 )}

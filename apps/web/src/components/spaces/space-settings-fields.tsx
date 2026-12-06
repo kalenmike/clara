@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { Check, ImagePlus, Loader2, Settings2, Trash2 } from 'lucide-react'
+
 import { toast } from 'sonner'
 import type { ClaraSpace } from '@clara/api-contract'
 import { SpaceAvatar } from '@/components/spaces/space-avatar'
@@ -14,6 +14,7 @@ import {
 import { SpaceIconError, spaceIconDataURL } from '@/features/spaces/space-icon'
 import { useUpdateSpace } from '@/features/spaces/use-spaces'
 import { cn } from '@clara/ui/lib/utils'
+import { CheckIcon, SpinnerIcon, GearIcon, TrashIcon, ImageSquareIcon } from '@phosphor-icons/react'
 
 const COLOR_SWATCHES: Record<SpaceAvatarColor, string> = {
   pink: 'bg-pink-500',
@@ -131,7 +132,7 @@ export function SpaceSettingsFields({ space }: { space: ClaraSpace }) {
     <section className="space-y-4">
       <div>
         <p className="flex items-center gap-2 text-sm font-medium">
-          <Settings2 className="size-4" /> Space settings
+          <GearIcon className="size-4" /> Space settings
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           Saved in Clara and shared with every client connected to this hub.
@@ -167,9 +168,9 @@ export function SpaceSettingsFields({ space }: { space: ClaraSpace }) {
                 onClick={chooseFile}
               >
                 {busy === 'icon' ? (
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <SpinnerIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <ImagePlus className="size-3.5" />
+                  <ImageSquareIcon className="size-3.5" />
                 )}
                 {hasOverride ? 'Replace image' : 'Choose image'}
               </Button>
@@ -181,7 +182,7 @@ export function SpaceSettingsFields({ space }: { space: ClaraSpace }) {
                 disabled={busy !== null || !hasOverride}
                 onClick={removeIcon}
               >
-                <Trash2 className="size-3.5" /> Remove
+                <TrashIcon className="size-3.5" /> Remove
               </Button>
             </div>
             <p className="text-[11px] text-muted-foreground">
@@ -230,7 +231,7 @@ export function SpaceSettingsFields({ space }: { space: ClaraSpace }) {
                       selected && 'ring-2 ring-foreground ring-offset-2 ring-offset-background'
                     )}
                   >
-                    {selected && <Check className="size-4 text-white" />}
+                    {selected && <CheckIcon className="size-4 text-white" />}
                   </button>
                 )
               })}
@@ -263,7 +264,7 @@ export function SpaceSettingsFields({ space }: { space: ClaraSpace }) {
               className="max-md:h-11 max-md:w-full"
               disabled={!commandDirty || busy !== null}
             >
-              {busy === 'command' && <Loader2 className="size-4 animate-spin" />}
+              {busy === 'command' && <SpinnerIcon className="size-4 animate-spin" />}
               Save
             </Button>
           </div>

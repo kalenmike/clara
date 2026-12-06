@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { LoaderCircle, LogIn, ShieldCheck } from 'lucide-react'
+import { CircleNotchIcon, SignInIcon, ShieldCheckIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Card } from '@clara/ui/components/card'
 import { Checkbox } from '@clara/ui/components/checkbox'
@@ -92,7 +92,7 @@ export function AuthScreen({ login }: { login: LoginController }) {
         <main className="w-full max-w-md p-6">
           <div className="mb-6 flex items-start gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <ShieldCheck className="size-5" aria-hidden="true" />
+              <ShieldCheckIcon className="size-5" aria-hidden="true" />
             </div>
             <div>
               <h1 className="text-lg font-semibold tracking-tight">{heading}</h1>
@@ -203,11 +203,11 @@ export function AuthScreen({ login }: { login: LoginController }) {
 
             <Button type="submit" disabled={pending} className="w-full">
               {pending ? (
-                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" />
               ) : credential ? (
-                <ShieldCheck className="size-4" aria-hidden="true" />
+                <ShieldCheckIcon className="size-4" aria-hidden="true" />
               ) : (
-                <LogIn className="size-4" aria-hidden="true" />
+                <SignInIcon className="size-4" aria-hidden="true" />
               )}
               {submitLabel}
             </Button>

@@ -1,4 +1,3 @@
-import { Loader2, RefreshCw, Trash2 } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
 import {
   Card,
@@ -12,6 +11,7 @@ import { clearCachedAppData } from '@/features/pwa/update-store'
 import { applyAppUpdate, useAppUpdate } from '@/features/updates/app-update'
 import { claraBuildLabel, claraBuildTitle, claraVersionLabel } from '@/lib/build-info'
 import { isStandalone } from '@/lib/runtime'
+import { SpinnerIcon, ArrowsClockwiseIcon, TrashIcon } from '@phosphor-icons/react'
 
 /**
  * The escape hatch for a wedged PWA: clearing the caches and reloading repairs
@@ -27,7 +27,7 @@ export function AppCard({ simplified }: { simplified: boolean }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
-          <RefreshCw className="size-4" /> App
+          <ArrowsClockwiseIcon className="size-4" /> App
         </CardTitle>
         {!simplified && (
           <CardDescription>
@@ -75,7 +75,7 @@ export function AppCard({ simplified }: { simplified: boolean }) {
         </div>
         {status === 'available' && (
           <Button size="sm" onClick={() => void applyAppUpdate()} disabled={applying}>
-            {applying && <Loader2 className="size-4 animate-spin" />}
+            {applying && <SpinnerIcon className="size-4 animate-spin" />}
             {applying ? 'Updating…' : 'Update and reload'}
           </Button>
         )}
@@ -90,7 +90,7 @@ export function AppCard({ simplified }: { simplified: boolean }) {
               </p>
             )}
             <Button variant="outline" size="sm" onClick={() => void clearCachedAppData()}>
-              <Trash2 className="size-4" /> Clear cached app data
+              <TrashIcon className="size-4" /> Clear cached app data
             </Button>
           </>
         )}
