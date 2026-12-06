@@ -23,6 +23,10 @@ export const STANDARD_SCRIPTS = {
   'build:changed': 'Build packages affected by the current branch',
   'build:adapters': 'Build host adapter artifacts under dist/adapters',
   'build:registry': 'Build the signed official registry tree',
+  'registry:defaults': 'Bake the official registry URL into generated constants',
+  prebuild: 'Refresh the baked registry defaults before a build',
+  predev: 'Refresh the baked registry defaults before dev',
+  pretest: 'Refresh the baked registry defaults before tests',
   'packages:pack': 'Pack the preview client packages',
   'packages:registry': 'Run the local Verdaccio registry',
   'packages:publish:local': 'Publish a preview client package',
@@ -50,7 +54,7 @@ export const STANDARD_SCRIPTS = {
   'docs:check': 'Check guide and internal doc indexes and links',
   'docs:typecheck': 'Typecheck the documentation site',
   commitlint: 'Lint the last commit message',
-  prepare: 'Install git hooks with husky',
+  prepare: 'Bake registry defaults and install git hooks',
 }
 
 export const STANDARD_SCRIPT_GROUPS = [
@@ -58,6 +62,7 @@ export const STANDARD_SCRIPT_GROUPS = [
     label: 'Develop',
     names: [
       'dev',
+      'predev',
       'dev:web',
       'tui',
       'dev:panel',
@@ -73,10 +78,12 @@ export const STANDARD_SCRIPT_GROUPS = [
     label: 'Build',
     names: [
       'build',
+      'prebuild',
       'build:force',
       'build:changed',
       'build:adapters',
       'build:registry',
+      'registry:defaults',
       'docs:build',
       'cli:build',
       'tui:build',
@@ -99,6 +106,7 @@ export const STANDARD_SCRIPT_GROUPS = [
       'format',
       'format:check',
       'test',
+      'pretest',
       'knip',
       'check',
       'check:boundaries',

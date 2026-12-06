@@ -11,7 +11,7 @@ import type { AdapterKind, ArtifactMap, CoreRelease, InstallerProjection } from 
 import { publicKeyBase64, type RegistryWriter } from './write.ts'
 
 export const INSTALLER_PLACEHOLDERS = [
-  '__CLARA_REGISTRY_BASE_URL__',
+  '__CLARA_REGISTRY_URL__',
   '__CLARA_RELEASE_PUBLIC_KEY__',
 ] as const
 
@@ -47,11 +47,11 @@ export function writeInstallers(
   const publicKey = publicKeyBase64(key)
   const baseUrl = options.baseUrl.replace(/\/+$/, '')
   const shell = renderTemplate(join(options.templatesDir, 'install.sh'), {
-    __CLARA_REGISTRY_BASE_URL__: baseUrl,
+    __CLARA_REGISTRY_URL__: baseUrl,
     __CLARA_RELEASE_PUBLIC_KEY__: publicKey,
   })
   const powershell = renderTemplate(join(options.templatesDir, 'install.ps1'), {
-    __CLARA_REGISTRY_BASE_URL__: baseUrl,
+    __CLARA_REGISTRY_URL__: baseUrl,
     __CLARA_RELEASE_PUBLIC_KEY__: publicKey,
   })
   writer.write('install', shell, { executable: true })

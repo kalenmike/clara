@@ -1,4 +1,5 @@
 import { verify } from 'node:crypto'
+import { officialRegistryUrl } from '@clara/registry/defaults'
 
 export type ReleaseArtifact = {
   url: string
@@ -27,19 +28,17 @@ export type FetchedCoreRelease = {
 }
 
 export const CORE_RELEASE_PATH = 'core/install.json'
-export const DEFAULT_REGISTRY_BASE_URL = 'https://registry.clara.kalenmichael.com/v1'
 
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/
 const SHA256 = /^[a-f0-9]{64}$/i
 const PLATFORM = /^[a-z0-9][a-z0-9_-]{0,31}$/
 
 /**
- * The official registry base. A checkout or test may override it, but there is
- * no fallback host: an unavailable registry is an error the caller reports.
+ * The official registry base. `CLARA_REGISTRY_URL` overrides the baked default
+ * for a development checkout or release build.
  */
 export function releaseBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
-  const configured = env.CLARA_REGISTRY_URL?.trim() || env.CLARA_RELEASE_BASE_URL?.trim()
-  return (configured || DEFAULT_REGISTRY_BASE_URL).replace(/\/+$/, '')
+  return officialRegistryUrl(env).replace(/\/+$/, '')
 }
 
 /** Parse and validate the signed core installer projection. */

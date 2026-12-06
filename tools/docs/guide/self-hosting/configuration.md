@@ -89,7 +89,7 @@ CLI, hub, and panel share one file at `~/.config/clara/config.json` (or
 **Registry sources** card show the same list.
 
 - **official** — the hosted source at
-  `https://registry.clara.kalenmichael.com/v1`. It is always present and cannot
+  `https://registry.kalenmichael.com/v1`. It is always present and cannot
   be removed or disabled, though its priority and trust may change.
 - **dev** — an optional local source for development. Build and serve it from a
   checkout with `pnpm build:adapters` and `pnpm dev:registry`, then add it:

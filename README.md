@@ -16,7 +16,7 @@ The included adapters target OpenCode 2.1.x, Claude Code 2.1.325, and Pi 1.5.x.
 ## Install
 
 ```bash
-curl -fsSL https://registry.clara.kalenmichael.com/install | sh
+curl -fsSL https://registry.kalenmichael.com/install | sh
 ```
 
 The installer detects your platform, verifies the signed release manifest and
@@ -25,13 +25,13 @@ Windows with a desktop session, it also installs Clara Desktop. Use
 `--no-desktop` for a terminal-only install:
 
 ```bash
-curl -fsSL https://registry.clara.kalenmichael.com/install | sh -s -- --no-desktop
+curl -fsSL https://registry.kalenmichael.com/install | sh -s -- --no-desktop
 ```
 
 On Windows, use PowerShell:
 
 ```powershell
-irm https://registry.clara.kalenmichael.com/install.ps1 | iex
+irm https://registry.kalenmichael.com/install.ps1 | iex
 ```
 
 See [Install the Clara command](tools/docs/guide/get-clara.md) for the Windows

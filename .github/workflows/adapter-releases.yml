@@ -102,6 +102,8 @@ jobs:
     name: ${{ matrix.name }}
     needs: prepare
     runs-on: ${{ matrix.os }}
+    env:
+      CLARA_REGISTRY_URL: ${{ vars.CLARA_REGISTRY_URL }}
     strategy:
       fail-fast: false
       matrix:
@@ -135,6 +137,8 @@ jobs:
           bun-version: 1.4.0
 
       - run: pnpm install --frozen-lockfile
+
+      - run: pnpm registry:defaults
 
       - name: Build OpenCode plugin assets
         if: ${{ needs.prepare.outputs.kind == 'opencode' }}

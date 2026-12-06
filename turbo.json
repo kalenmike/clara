@@ -1,6 +1,7 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "envMode": "loose",
+  "globalEnv": ["CLARA_REGISTRY_URL"],
   "concurrency": "4",
   "cacheMaxSize": "10GB",
   "globalDependencies": ["pnpm-workspace.yaml", "tsconfig.base.json", "tools/build/**"],

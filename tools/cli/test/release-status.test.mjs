@@ -9,6 +9,7 @@ import {
   checkRegistry,
   evaluateArtifact,
   fetchPublishedReleases,
+  normalizeRegistryUrl,
   normalizeRepo,
   parseCommitLog,
   parseGitHubRepo,
@@ -48,6 +49,11 @@ test('parses GitHub remotes and explicit repositories', () => {
   assert.equal(parseGitHubRepo('https://gitlab.com/kalenmike/clara'), undefined)
   assert.equal(normalizeRepo('kalenmike/clara.git'), 'kalenmike/clara')
   assert.throws(() => normalizeRepo('clara'), /owner\/repo/)
+})
+
+test('normalizes the registry default to v1', () => {
+  assert.equal(normalizeRegistryUrl('http://127.0.0.1:8799'), 'http://127.0.0.1:8799/v1')
+  assert.equal(normalizeRegistryUrl('https://registry.example/v1/'), 'https://registry.example/v1')
 })
 
 test('maps channel tags and the legacy adapter tag to versions', () => {

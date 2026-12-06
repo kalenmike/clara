@@ -12,11 +12,13 @@ import { dirname, join, resolve } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { REGISTRY_SOURCE_ID_PATTERN, type RegistrySection } from './types.ts'
 import { normalizeRegistryBaseUrl, RegistryUrlError } from './url.ts'
+import { DEFAULT_REGISTRY_URL, officialRegistryUrl } from './defaults.ts'
+
+export { DEFAULT_REGISTRY_URL, officialRegistryUrl }
 
 export const REGISTRY_CONFIG_SCHEMA_VERSION = 1
 export const OFFICIAL_SOURCE_ID = 'official'
 export const DEV_SOURCE_ID = 'dev'
-export const DEFAULT_REGISTRY_URL = 'https://registry.clara.kalenmichael.com/v1'
 export const REGISTRY_CONFIG_FILE = 'config.json'
 
 export type RegistrySourceConfig = {
@@ -56,6 +58,30 @@ export function defaultRegistryConfig(): RegistryConfig {
         priority: 100,
         trusted: true,
         enabled: true,
+      },
+    },
+  }
+}
+
+/**
+ * Return a copy of the config whose official source uses `CLARA_REGISTRY_URL`.
+ * The override stays in memory; callers write the on-disk config directly so a
+ * development or release build never rewrites a user's saved source.
+ */
+export function withOfficialRegistryOverride(
+  config: RegistryConfig,
+  env: NodeJS.ProcessEnv = process.env
+): RegistryConfig {
+  if (!env.CLARA_REGISTRY_URL?.trim()) return config
+  const official = config.registries[OFFICIAL_SOURCE_ID]
+  if (!official) return config
+  return {
+    ...config,
+    registries: {
+      ...config.registries,
+      [OFFICIAL_SOURCE_ID]: {
+        ...official,
+        url: normalizeRegistryBaseUrl(officialRegistryUrl(env), 'CLARA_REGISTRY_URL'),
       },
     },
   }

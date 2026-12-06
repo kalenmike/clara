@@ -118,7 +118,7 @@ export function RegistrySourceDialog({
             <Input
               value={draft.url}
               onChange={(event) => update({ url: event.target.value })}
-              placeholder="https://registry.clara.kalenmichael.com/v1"
+              placeholder="https://registry.example/v1"
               spellCheck={false}
               inputMode="url"
               className="font-mono text-xs"

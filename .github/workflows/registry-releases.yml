@@ -26,6 +26,8 @@ jobs:
   registry:
     name: build and deploy
     runs-on: ubuntu-22.04
+    env:
+      CLARA_REGISTRY_URL: ${{ vars.CLARA_REGISTRY_URL }}
     steps:
       - uses: actions/checkout@v5
 
@@ -39,6 +41,8 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+
+      - run: pnpm registry:defaults
 
       - name: Build the registry
         env:
@@ -72,6 +76,6 @@ jobs:
             echo "## Clara registry"
             echo ""
             echo "Published every released command, desktop, terminal, and adapter version."
-            echo "- Source base: https://registry.clara.kalenmichael.com/v1"
-            echo "- Deployed: https://registry.clara.kalenmichael.com/"
+            echo "- Source base: https://registry.kalenmichael.com/v1"
+            echo "- Deployed: https://registry.kalenmichael.com/"
           } >> "$GITHUB_STEP_SUMMARY"

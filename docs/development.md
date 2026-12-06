@@ -325,14 +325,14 @@ pnpm --filter @clara/registry-site test
 The root install URLs redirect to the versioned files:
 
 ```text
-https://registry.clara.kalenmichael.com/install     -> /v1/install
-https://registry.clara.kalenmichael.com/install.ps1 -> /v1/install.ps1
+https://registry.kalenmichael.com/install     -> /v1/install
+https://registry.kalenmichael.com/install.ps1 -> /v1/install.ps1
 ```
 
 `check:registry` verifies the full hash chain, both index signatures, the
 installer projection, installer substitutions, artifact metadata, required
-sections, cache headers, and the absence of legacy root paths. `pnpm task deploy
-registry` reruns the build and this check before it deploys. Release workflows
+sections, and cache headers. `pnpm task deploy registry` reruns the build and
+this check before it deploys. Release workflows
 publish artifacts only; build and deploy the registry locally, or dispatch
 `.github/workflows/registry-releases.yml` manually.
 

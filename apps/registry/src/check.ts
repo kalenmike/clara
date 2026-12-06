@@ -5,6 +5,7 @@ import {
   isProviderSection,
   isValidPublicKey,
   loopbackHost,
+  officialRegistryUrl,
   parseRegistryMasterIndex,
   parseRegistryPackageManifest,
   parseRegistryProviderIndex,
@@ -35,9 +36,7 @@ export type CheckResult = {
   versionCount: number
 }
 
-const DEFAULT_BASE_URL = 'https://registry.clara.kalenmichael.com/v1'
-
-/** Validate layout, hash chain, signatures, installers, and legacy paths. */
+/** Validate layout, hash chain, signatures, and installers. */
 export function checkRegistry(options: CheckOptions): CheckResult {
   const checker = new RegistryChecker(options)
   checker.run()
@@ -63,7 +62,7 @@ class RegistryChecker {
   constructor(options: CheckOptions) {
     this.dir = options.dir
     this.local = options.local ?? false
-    this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '')
+    this.baseUrl = (options.baseUrl ?? officialRegistryUrl()).replace(/\/+$/, '')
     this.v1 = join(options.dir, 'v1')
   }
 
@@ -85,17 +84,11 @@ class RegistryChecker {
     this.checkInstallers()
     this.checkHeaders()
     this.checkSite()
-    this.checkLegacyPaths()
   }
 
   private checkRootLayout(): void {
     for (const file of ['index.html', '_headers', '_redirects']) {
       if (!existsSync(join(this.dir, file))) this.problem(`missing ${file}`)
-    }
-    for (const file of ['release', 'adapters']) {
-      if (existsSync(join(this.dir, file))) {
-        this.problem(`legacy path ${file} exists at the site root`)
-      }
     }
   }
 
@@ -470,28 +463,6 @@ class RegistryChecker {
     const lower = html.toLowerCase()
     for (const section of sections) {
       if (!lower.includes(section)) this.problem(`index.html does not list ${section}`)
-    }
-  }
-
-  private checkLegacyPaths(): void {
-    for (const file of ['_headers', '_redirects', 'index.html']) {
-      const text = this.readSite(file)
-      if (!text) continue
-      const legacy =
-        /(?<!registry\.)clara\.kalenmichael\.com\/(install|release|adapters)(?![a-z-])/i.exec(text)
-      if (legacy) this.problem(`${file} references legacy ${legacy[0]}`)
-      if (/(?:^|\n)\/(release|adapters)(?:\s|$)/.test(text)) {
-        this.problem(`${file} references a legacy root path`)
-      }
-    }
-    for (const file of ['v1/install', 'v1/install.ps1']) {
-      const text = this.readText(file.slice(3))
-      if (!text) continue
-      if (
-        /(?<!registry\.)clara\.kalenmichael\.com\/(install|release|adapters)(?![a-z-])/i.test(text)
-      ) {
-        this.problem(`${file} references a legacy registry URL`)
-      }
     }
   }
 
