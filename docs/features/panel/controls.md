@@ -22,7 +22,10 @@ state, and survives a hub restart.
    multiple harnesses are supported and the legacy harness gate has no switch.
 2. Toggle a feature. The panel posts the change, waits for the hub to apply it,
    then refreshes the snapshot. A feature that is off hides its details and its
-   card cannot expand; turning it on makes the header expandable again.
+   card cannot expand; turning it on makes the header expandable again. Cards
+   are accordions: every card on **Network** starts collapsed, cards that form
+   another view's body start expanded, and Traffic expands only while monitoring
+   is on. Click a header to collapse or reopen it.
 3. Read **Desired** and **Effective** on the switch and its card. Desired is the
    saved choice; effective also requires connections to be on and the transport
    to have started. A failed start shows an error instead of claiming success.
@@ -44,12 +47,11 @@ state, and survives a hub restart.
    detached local instance and waits for `/health`; turning it off stops only a
    local instance started from this data directory. Container and external
    instances are detected, labelled, and left under their own management.
+   **Settings** also has a **Case management** card for the toggle, summarizer
+   target, and thresholds; see [cases.md](../cases.md).
 8. Restart the hub at any time. Saved choices and the stopped-connections
    setting load before any transport starts. Starting with connections off
    brings up only the panel and database.
-9. Cards are accordions. Every card on **Network** starts collapsed; the cards
-   that form another view's body start expanded. The Traffic card expands only
-   while monitoring is on. Click a header to collapse or reopen it.
 
 ## Core business rules
 
@@ -77,6 +79,10 @@ state, and survives a hub restart.
 8. **Sync is global with immediate local pushes.** One gate and one interval
    apply to every paired client and every new pairing. A local edit still pushes
    immediately; clients pull only when the server revision changes.
+9. **Case management is hub-wide.** The enable choice, summarizer target, and
+   thresholds apply to every primary thread and device. Only a configured target
+   failure pauses summaries, with a warning, until the target changes or a retry
+   runs; invalid summary content does not pause.
 
 ## Edge cases
 
@@ -130,6 +136,8 @@ state, and survives a hub restart.
   stopped-connections key), `monitoring.enabled`, `sync.enabled` plus
   `sync.intervalMs`, and `orchestration.enabled`
 - Read: `GET /panel/api/v1/status` (authenticated)
+- Case card: `GET|POST /panel/api/v1/cases` and `GET .../cases/catalog`;
+  settings and routes are in [cases.md](../cases.md)
 - Mutations: `POST /panel/api/v1/features`, `/agent` (`{ "stopped": true }`),
   `/monitoring`, `/sync`, and `/orchestration`
 - Guards: thread, optional bridge source opt-in, `Host`, `Origin`,

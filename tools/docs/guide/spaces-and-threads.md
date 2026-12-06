@@ -241,10 +241,14 @@ The switch reports how many agents are working in the Space's Outbox.
 
 Choose **Activity** in the icon links at the bottom of the sidebar. Activity
 opens full-window, so the Space sidebar is not shown and the header's close
-button returns to chat; it shows every thread in the Inbox or Outbox
-for the Space you opened last, across all of that Space's Projects and
-harnesses. To switch Spaces, open another one from **Chat** and return to
-Activity. Archived and snoozed threads stay hidden.
+button returns to chat. It opens on **Cases**, which summarizes primary threads;
+**Threads** is the raw Inbox and Outbox view described here. See
+[Cases](cases.md) for the Cases tab.
+
+The **Threads** tab shows every thread in the Inbox or Outbox for the Space you
+opened last, across all of that Space's Projects and harnesses. To switch Spaces,
+open another one from **Chat** and return to Activity. Archived and snoozed
+threads stay hidden.
 
 Each card shows whether the thread is in the Inbox or Outbox, plus its Space,
 Project, harness, agent, model, token total, reported spend, and current plan.

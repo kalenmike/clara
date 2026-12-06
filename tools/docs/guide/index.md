@@ -21,6 +21,7 @@ Someone gave you a Clara URL and a pairing code.
 - [Understand the screen](concepts.md) — hubs, Spaces, Projects, threads, and agents.
 - [Connect a device](connect.md) — QR codes, links, relay, and revocation.
 - [Spaces and threads](spaces-and-threads.md) — the mailbox and thread actions.
+- [Cases](cases.md) — summaries, plans, notes, and Case lifecycle.
 - [Chat and approvals](chat.md) — replies, tools, questions, and plan handoff.
 - [The reply composer](composer.md) — commands, mentions, attachments, and drafts.
 - [Models and usage](models-and-usage.md) — model visibility, tokens, and cost.
