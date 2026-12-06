@@ -1,15 +1,22 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { ArrowDown, ArrowUp } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronUp } from 'lucide-react'
 import type { ClaraModelRef, ClaraThreadMessage } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { Separator } from '@clara/ui/components/separator'
 import { HiddenActivityRow } from '@/components/chat/hidden-activity-row'
 import { MessageItem } from '@/components/chat/message-item'
 import { SystemEventRow } from '@/components/chat/system-event-row'
+import {
+  LOAD_OLDER_THRESHOLD,
+  nextFillStep,
+  shouldOfferLoadOlder,
+  type OlderPageResult,
+} from '@/features/chat/history-fill'
 import { stepMessageIndex, type MessageStepDirection } from '@/features/chat/message-navigation'
 import { useMessageNavSlot } from '@/features/chat/composer-header-slot'
+import { hasScrollOverflow } from '@/features/chat/scroll-overflow'
 import { isScrolledToBottom } from '@/features/chat/scroll-position'
 import { canForwardMessage } from '@/features/threads/forward'
 import type { TimelineItem } from '@/features/chat/timeline'
@@ -66,7 +73,7 @@ export function MessageList({
   hasOlder: boolean
   loadingOlder: boolean
   scrollToEndRequest: number
-  onLoadOlder: () => void
+  onLoadOlder: () => Promise<OlderPageResult>
   onToggleMessage: (id: string) => void
   onForkMessage: (message: ClaraThreadMessage) => void
   onForwardMessage: (message: ClaraThreadMessage, text?: string) => void
@@ -83,6 +90,7 @@ export function MessageList({
   modelName?: (model: ClaraModelRef) => string
 }) {
   const parentRef = useRef<HTMLDivElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
   const navSlot = useMessageNavSlot()
   const [showJump, setShowJump] = useState(false)
   const [showUp, setShowUp] = useState(false)
@@ -98,6 +106,14 @@ export function MessageList({
   const stepTimer = useRef<number | null>(null)
   const stepDirection = useRef<MessageStepDirection | null>(null)
   const stepAction = useRef<(direction: MessageStepDirection) => void>(() => {})
+  const [fillStalled, setFillStalled] = useState(false)
+  const [overflows, setOverflows] = useState(false)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const itemsRef = useRef(items)
+  itemsRef.current = items
+  const handledHistoryRevision = useRef(historyRevision)
+  /** One scroll- or click-driven pass over consecutive older pages. */
+  const fill = useRef({ active: false, pages: 0, inFlight: false, visibleBefore: 0 })
 
   const lastMessageIndex = useMemo(() => {
     for (let index = items.length - 1; index >= 0; index -= 1) {
@@ -116,6 +132,8 @@ export function MessageList({
   useEffect(() => {
     setSelectingID(null)
     clearStepTimer()
+    fill.current = { active: false, pages: 0, inFlight: false, visibleBefore: 0 }
+    setFillStalled(false)
   }, [threadID, clearStepTimer])
 
   useEffect(() => {
@@ -230,15 +248,96 @@ export function MessageList({
     }, STEP_TAP_WINDOW)
   }
 
-  const requestOlder = () => {
-    if (!hasOlder || loadingOlder) return
+  /**
+   * Ask for one older page, anchoring the row at the top edge so a page with
+   * visible rows never jumps the viewport. The page count belongs to the fill
+   * pass, not to individual scroll events.
+   */
+  const requestPage = useCallback(() => {
     const offset = parentRef.current?.scrollTop ?? 0
     const first = virtualizer.getVirtualItems().find((item) => item.end > offset)
-    const item = first ? items[first.index] : undefined
+    const item = first ? itemsRef.current[first.index] : undefined
     anchorKey.current = item?.key ?? null
     anchorOffset.current = first ? Math.max(0, offset - first.start) : 0
-    onLoadOlder()
-  }
+
+    const state = fill.current
+    state.pages += 1
+    state.visibleBefore = itemsRef.current.length
+    state.inFlight = true
+    void onLoadOlder().then((result) => {
+      state.inFlight = false
+      if (result === 'loaded') return
+      state.active = false
+      if (result === 'failed') setFillStalled(true)
+    })
+  }, [onLoadOlder, virtualizer])
+
+  /** Start a fresh fill pass, either from the top edge or the manual row. */
+  const startFill = useCallback(() => {
+    const state = fill.current
+    if (!hasOlder || loadingOlder || state.active || state.inFlight) return
+    state.active = true
+    state.pages = 0
+    setFillStalled(false)
+    requestPage()
+  }, [hasOlder, loadingOlder, requestPage])
+
+  /**
+   * A hidden-only page adds no row, so the viewport stays put and no further
+   * scroll event arrives. Continue the pass until visible content appears or
+   * the page limit hands control to the manual row.
+   */
+  useEffect(() => {
+    const state = fill.current
+    // A reset or revert can drop the cursor without a page landing.
+    if (!hasOlder) {
+      state.active = false
+      setFillStalled(false)
+      handledHistoryRevision.current = historyRevision
+      return
+    }
+    if (historyRevision === handledHistoryRevision.current) return
+    if (!state.active) {
+      handledHistoryRevision.current = historyRevision
+      return
+    }
+    if (loadingOlder) return
+    handledHistoryRevision.current = historyRevision
+
+    const step = nextFillStep({
+      active: state.active,
+      hasOlder,
+      loading: loadingOlder,
+      pages: state.pages,
+      visibleBefore: state.visibleBefore,
+      visibleNow: items.length,
+    })
+    if (step === 'request') {
+      requestPage()
+      return
+    }
+    state.active = false
+    setFillStalled(step === 'stalled')
+  }, [historyRevision, hasOlder, loadingOlder, items.length, requestPage])
+
+  /** A view that cannot scroll needs the manual row to reach older history. */
+  useLayoutEffect(() => {
+    const element = parentRef.current
+    const root = rootRef.current
+    if (!element || !root) return
+    // Compare content against the whole list area, not the shrunken scroller.
+    // Otherwise the fallback row's own height can flip the measurement back and
+    // forth with the row it controls.
+    const measure = () => setOverflows(hasScrollOverflow(element.scrollHeight, root.clientHeight))
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    if (contentRef.current) observer.observe(contentRef.current)
+    return () => observer.disconnect()
+  }, [historyRevision, items.length, hasOlder])
+
+  const showLoadOlder = shouldOfferLoadOlder({ hasOlder, stalled: fillStalled, overflows })
 
   useLayoutEffect(() => {
     const anchor = anchorKey.current
@@ -312,13 +411,31 @@ export function MessageList({
   const onScroll = () => {
     const element = parentRef.current
     if (!element) return
-    if (element.scrollTop < 240) requestOlder()
+    if (element.scrollTop < LOAD_OLDER_THRESHOLD) {
+      startFill()
+    } else if (fill.current.active && !fill.current.inFlight) {
+      fill.current.active = false
+      setFillStalled(false)
+    }
     syncScrollState()
   }
 
   return (
-    <div className="relative min-h-0 flex-1">
-      {loadingOlder && (
+    <div ref={rootRef} className="relative flex min-h-0 flex-1 flex-col">
+      {showLoadOlder && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={startFill}
+          disabled={loadingOlder}
+          className="w-full shrink-0 justify-center gap-1.5 rounded-none border-b border-border/60 py-2 text-xs font-medium text-muted-foreground dark:border-white/15"
+        >
+          <ChevronUp className="size-3.5" />
+          {loadingOlder ? 'Loading earlier messages…' : 'Load earlier messages'}
+        </Button>
+      )}
+      {loadingOlder && !showLoadOlder && (
         <div className="pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-full border bg-background/90 px-3 py-1 text-xs text-muted-foreground shadow-sm">
           Loading earlier messages…
         </div>
@@ -335,9 +452,13 @@ export function MessageList({
           releaseEndAnchor()
           clearStepTimer()
         }}
-        className="h-full overflow-x-hidden overflow-y-auto pb-4"
+        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-4"
       >
-        <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
+        <div
+          ref={contentRef}
+          className="relative w-full"
+          style={{ height: virtualizer.getTotalSize() }}
+        >
           {virtualizer.getVirtualItems().map((item) => {
             const entry = items[item.index]
             if (!entry) return null
