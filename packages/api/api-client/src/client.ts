@@ -115,6 +115,11 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           query: { space: input?.space, status: input?.status, limit: input?.limit },
           options: requestOptions,
         }),
+      create: (input, requestOptions) =>
+        request<ClaraCaseDetail>('POST', '/v1/cases', {
+          body: input,
+          options: requestOptions,
+        }),
       get: (input, requestOptions) =>
         request<ClaraCaseDetail>('GET', `/v1/cases/${encodeURIComponent(input.caseID)}`, {
           options: requestOptions,

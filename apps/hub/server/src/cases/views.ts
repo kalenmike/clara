@@ -13,8 +13,8 @@ const TEMPORARY_TITLE = 'Untitled case'
 export function toCaseSummary(record: CaseRecord): ClaraCaseSummary {
   return {
     id: record.id,
-    threadID: record.threadID,
-    harnessID: record.harnessID,
+    ...(record.threadID !== undefined ? { threadID: record.threadID } : {}),
+    ...(record.harnessID !== undefined ? { harnessID: record.harnessID } : {}),
     ...(record.spaceID ? { spaceID: record.spaceID } : {}),
     ...(record.projectID ? { projectID: record.projectID } : {}),
     title: record.title?.trim() || TEMPORARY_TITLE,

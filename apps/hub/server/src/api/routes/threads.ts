@@ -24,6 +24,7 @@ import {
 } from '@clara/api-contract'
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
 import { getCaseService } from '../../cases/registry.ts'
+import { CaseOperationError } from '../../cases/service.ts'
 import { ThreadSignalsService, type ThreadSignalRequest } from '../../activity/thread-signals.ts'
 import {
   applyArchiveState,
@@ -88,6 +89,8 @@ const createBody = z
     harnessID: z.string().min(1).optional(),
     /** Hub-owned routing hint; stripped before the request reaches the adapter. */
     spaceID: z.string().min(1).optional(),
+    /** Hub-owned Case link; validated here and never sent to the harness. */
+    caseID: z.string().min(1).optional(),
     parentID: z.string().optional(),
     title: z.string().optional(),
     agent: z.string().optional(),
@@ -289,7 +292,7 @@ export function registerThreadRoutes(
     validator('json', createBody),
     async (c) => {
       const body = c.req.valid('json')
-      const { harnessID: requestedHarnessID, spaceID, ...forward } = body
+      const { harnessID: requestedHarnessID, spaceID, caseID, ...forward } = body
       const harnessID = requestedHarnessID
         ? requireHarness(deps, requestedHarnessID)
         : body.location?.directory
@@ -297,6 +300,12 @@ export function registerThreadRoutes(
           : body.parentID
             ? resolveHarnessForThread(deps, body.parentID)
             : requireHarnessContext(deps, undefined)
+      // Validate the Case before the harness creates a thread so an invalid Case
+      // never leaves an orphan thread behind.
+      if (caseID) {
+        const cases = requireCaseService()
+        await runCaseOperation(() => cases.assertAttachable(caseID, spaceID))
+      }
       const thread = await forwardScopedDto(
         deps,
         harnessID,
@@ -310,6 +319,17 @@ export function registerThreadRoutes(
         parseClaraThread,
         true
       )
+      if (caseID) {
+        const cases = requireCaseService()
+        await runCaseOperation(() =>
+          cases.attachThread({
+            caseID,
+            harnessID,
+            threadID: thread.id,
+            ...(spaceID ? { spaceID } : {}),
+          })
+        )
+      }
       return c.json(overlayThread(deps, harnessID, thread, spaceID ? { spaceID } : undefined))
     }
   )
@@ -1426,6 +1446,29 @@ function asApiError(cause: unknown): ApiRequestError {
     'upstream_error',
     cause instanceof Error ? cause.message : String(cause)
   )
+}
+
+function requireCaseService() {
+  const cases = getCaseService()
+  if (!cases) {
+    throw new ApiRequestError(
+      503,
+      'cases_unavailable',
+      'Case management is not available on this hub.'
+    )
+  }
+  return cases
+}
+
+async function runCaseOperation<T>(operation: () => T | Promise<T>): Promise<T> {
+  try {
+    return await operation()
+  } catch (cause) {
+    if (cause instanceof CaseOperationError) {
+      throw new ApiRequestError(cause.status, cause.code, cause.message, cause.details)
+    }
+    throw cause
+  }
 }
 
 /** One sidebar's worth of threads; the query string stays well under a frame. */

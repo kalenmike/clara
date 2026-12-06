@@ -145,6 +145,11 @@ export class CaseSummarizer {
   }
 
   private threadConnection(record: CaseRecord): HarnessConnection {
+    if (!record.harnessID) {
+      throw new SummaryTargetError(
+        'The case thread has no adapter, so the summary target cannot be resolved.'
+      )
+    }
     const connection = this.harness.connection(record.harnessID)
     if (!connection) {
       throw new SummaryTargetError('The case thread adapter is no longer paired.')

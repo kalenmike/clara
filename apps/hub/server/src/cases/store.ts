@@ -15,8 +15,9 @@ export type CaseCompletion = {
 
 export type CaseRecord = {
   id: string
-  harnessID: string
-  threadID: string
+  /** Absent until a manual draft Case is attached to a primary thread. */
+  harnessID?: string
+  threadID?: string
   spaceID?: string
   projectID?: string
   title?: string
@@ -169,10 +170,25 @@ export type CaseListOptions = {
   limit?: number
 }
 
+export type CaseDraftInput = {
+  title?: string
+  notes?: string
+  spaceID: string
+  projectID: string
+}
+
+export type AttachCaseThreadInput = {
+  caseID: string
+  harnessID: string
+  threadID: string
+  spaceID?: string
+  projectID?: string
+}
+
 type CaseRow = {
   id: string
-  harness_id: string
-  thread_id: string
+  harness_id: string | null
+  thread_id: string | null
   space_id: string | null
   project_id: string | null
   title: string | null
@@ -322,6 +338,120 @@ export class CaseStore {
       )
     }
     return { case: record, created: result.changes > 0 }
+  }
+
+  /**
+   * Create a Case with no harness/thread yet. The user can add notes and attach
+   * a primary thread later; the Case becomes active on the thread's first work.
+   */
+  createDraft(input: CaseDraftInput): CaseRecord {
+    const id = `case_${randomUUID().replaceAll('-', '')}`
+    const now = Date.now()
+    this.db
+      .prepare(
+        `INSERT INTO clara_cases
+           (id, space_id, project_id, title, status, stage,
+            request, notes, completion_json, subthread_count, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 'draft', 'created', '', ?, ?, 0, ?, ?)`
+      )
+      .run(
+        id,
+        optionalString(input.spaceID) ?? null,
+        optionalString(input.projectID) ?? null,
+        optionalString(input.title) ?? null,
+        input.notes ?? '',
+        JSON.stringify(EMPTY_COMPLETION),
+        now,
+        now
+      )
+    const record = this.get(id)
+    if (!record) {
+      throw new Error(`The draft Case ${id} was not saved`)
+    }
+    return record
+  }
+
+  /**
+   * Link a manual draft Case to its primary thread. An auto-created Case for
+   * that thread is merged in and removed, so the manual Case keeps its ID and
+   * notes. A Case can only ever hold one primary thread.
+   */
+  attachThread(input: AttachCaseThreadInput): CaseRecord | undefined {
+    return this.db.transaction(() => {
+      const manual = this.get(input.caseID)
+      if (!manual) return undefined
+
+      if (manual.harnessID !== undefined || manual.threadID !== undefined) {
+        if (manual.harnessID === input.harnessID && manual.threadID === input.threadID) {
+          return manual
+        }
+        throw new Error(
+          `case_linked: Case ${input.caseID} is already linked to harness ` +
+            `${manual.harnessID ?? ''} thread ${manual.threadID ?? ''}`
+        )
+      }
+
+      const auto = this.getByThread(input.harnessID, input.threadID)
+      if (auto && auto.id !== manual.id) {
+        this.mergeCase(auto.id, manual.id)
+      }
+
+      const spaceID =
+        input.spaceID === undefined
+          ? (manual.spaceID ?? null)
+          : (optionalString(input.spaceID) ?? null)
+      const projectID =
+        input.projectID === undefined
+          ? (manual.projectID ?? null)
+          : (optionalString(input.projectID) ?? null)
+
+      this.db
+        .prepare(
+          `UPDATE clara_cases
+              SET harness_id = ?, thread_id = ?, space_id = ?, project_id = ?, updated_at = ?
+            WHERE id = ?`
+        )
+        .run(input.harnessID, input.threadID, spaceID, projectID, Date.now(), manual.id)
+      return this.get(manual.id)
+    })()
+  }
+
+  /** Move a just-auto-created Case's rows onto the manual Case, keeping manual data. */
+  private mergeCase(fromCaseID: string, intoCaseID: string): void {
+    this.db
+      .prepare('UPDATE OR IGNORE clara_case_revisions SET case_id = ? WHERE case_id = ?')
+      .run(intoCaseID, fromCaseID)
+
+    this.db
+      .prepare(
+        `INSERT OR IGNORE INTO clara_case_steps
+           (case_id, step, status, error, started_at, finished_at)
+         SELECT ?, step, status, error, started_at, finished_at
+           FROM clara_case_steps
+          WHERE case_id = ?`
+      )
+      .run(intoCaseID, fromCaseID)
+
+    this.db
+      .prepare(
+        `INSERT OR IGNORE INTO clara_case_threads
+           (case_id, harness_id, thread_id, role, title, agent, status,
+            completion_json, todos_json, todos_unavailable, archived,
+            created_at, updated_at)
+         SELECT ?, harness_id, thread_id, role, title, agent, status,
+                completion_json, todos_json, todos_unavailable, archived,
+                created_at, updated_at
+           FROM clara_case_threads
+          WHERE case_id = ?`
+      )
+      .run(intoCaseID, fromCaseID)
+
+    // Delete the source rows after copying so foreign keys stay satisfied.
+    this.db.prepare('DELETE FROM clara_case_threads WHERE case_id = ?').run(fromCaseID)
+    this.db.prepare('DELETE FROM clara_case_steps WHERE case_id = ?').run(fromCaseID)
+    this.db.prepare('DELETE FROM clara_cases WHERE id = ?').run(fromCaseID)
+
+    this.refreshThreadCount(intoCaseID)
   }
 
   get(caseID: string): CaseRecord | undefined {
@@ -795,8 +925,8 @@ export class CaseStore {
 function caseFromRow(row: CaseRow): CaseRecord {
   return {
     id: row.id,
-    harnessID: row.harness_id,
-    threadID: row.thread_id,
+    ...(row.harness_id !== null ? { harnessID: row.harness_id } : {}),
+    ...(row.thread_id !== null ? { threadID: row.thread_id } : {}),
     ...(row.space_id !== null ? { spaceID: row.space_id } : {}),
     ...(row.project_id !== null ? { projectID: row.project_id } : {}),
     ...(row.title !== null ? { title: row.title } : {}),
