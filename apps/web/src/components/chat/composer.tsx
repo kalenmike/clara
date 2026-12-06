@@ -33,6 +33,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
+import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { AgentPicker } from '@/components/chat/agent-picker'
 import { ComposerRequestList } from '@/components/chat/composer-request-list'
@@ -1332,6 +1333,11 @@ export function Composer({
             onOpenChange={setAgentOpen}
           />
           <ModePill thread={thread} stagedMode={stagedMode} onCycleMode={onCycleMode} />
+
+          <Separator
+            orientation="vertical"
+            className="mx-0.5 h-5 shrink-0 bg-border/70 max-md:h-6 md:mx-1"
+          />
 
           {activeForm && (
             <Tooltip>

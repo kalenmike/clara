@@ -45,14 +45,15 @@ export function ModePill({
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
       size="sm"
       onClick={cycle}
       aria-disabled={!mode.planAvailable}
       title={modePillTooltip(mode, staged)}
       aria-label={`Thread mode: ${label}${mode.planAvailable ? '' : ', Plan unavailable'}`}
       className={cn(
-        'relative h-10 shrink-0 gap-1.5 rounded-md px-2.5 text-xs font-medium max-md:h-10 sm:h-8',
+        'relative h-10 shrink-0 gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground hover:text-foreground max-md:h-10 sm:h-8',
+        staged && 'text-foreground',
         !mode.planAvailable && 'cursor-not-allowed opacity-50'
       )}
     >
