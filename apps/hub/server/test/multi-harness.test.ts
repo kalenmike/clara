@@ -42,6 +42,8 @@ type FixtureOptions = {
   offline?: string[]
   links?: Record<string, Array<[harnessID: string, harnessProjectID: string]>>
   threads?: Record<string, ClaraThread[]>
+  children?: Record<string, ClaraThread[]>
+  failingChildren?: string[]
   failing?: Array<[harnessID: string, harnessProjectID: string]>
   workspaces?: Array<{ harnessID: string; directory: string }>
 }
@@ -70,6 +72,22 @@ function thread(id: string, projectID: string, updated: number): ClaraThread {
   }
 }
 
+function child(
+  id: string,
+  parentID: string,
+  projectID: string,
+  updated: number,
+  fork = false
+): ClaraThread {
+  return {
+    ...thread(id, projectID, updated),
+    parentID,
+    ...(fork
+      ? { fork: { threadID: parentID, boundary: { type: 'through' as const, messageID: 'm1' } } }
+      : {}),
+  }
+}
+
 function fixture(options: FixtureOptions = {}): Fixture {
   const activeID = options.active ?? 'harness-a'
   const ids = options.connections ?? ['harness-a', 'harness-b']
@@ -78,6 +96,8 @@ function fixture(options: FixtureOptions = {}): Fixture {
   const metadata: MetadataCalls = { archived: [], snoozed: [], viewed: [], unread: [], titles: [] }
   const links = options.links ?? {}
   const threads = options.threads ?? {}
+  const children = options.children ?? {}
+  const failingChildren = new Set(options.failingChildren ?? [])
   const failing = new Set(
     (options.failing ?? []).map(([harnessID, projectID]) => `${harnessID}:${projectID}`)
   )
@@ -180,7 +200,16 @@ function fixture(options: FixtureOptions = {}): Fixture {
       })
       const connection = connections.find((item) => item.harnessId === harnessID)
       if (!connection?.online) throw new HarnessOfflineError()
-      return respond(harnessID, input, search, findThread, threads, failing)
+      return respond(
+        harnessID,
+        input,
+        search,
+        findThread,
+        threads,
+        children,
+        failingChildren,
+        failing
+      )
     },
   } as unknown as HarnessManager
 
@@ -193,12 +222,21 @@ function respond(
   search: URLSearchParams,
   findThread: (harnessID: string, threadID: string) => ClaraThread | undefined,
   threads: Record<string, ClaraThread[]>,
+  children: Record<string, ClaraThread[]>,
+  failingChildren: Set<string>,
   failing: Set<string>
 ): Response {
   if (input.path === '/threads/active') {
     return json({ [`${harnessID}-running`]: { type: 'running' } })
   }
   if (input.path === '/threads' && input.method === 'GET') {
+    const parentID = search.get('parentID')
+    if (parentID) {
+      if (failingChildren.has(parentID)) {
+        return json({ error: { code: 'child_failed', message: 'child list failed' } }, 503)
+      }
+      return json({ data: children[parentID] ?? [], cursor: { previous: null, next: null } })
+    }
     const projectID = search.get('project') ?? ''
     const key = `${harnessID}:${projectID}`
     if (failing.has(key)) {
@@ -459,6 +497,84 @@ describe('multi-harness threads and projects', () => {
     expect(fake.requests[0]?.harnessID).toBe('harness-b')
     expect(fake.metadata.titles).toEqual([['harness-b', 's-b', 'Renamed']])
     expect(fake.metadata.archived).toEqual([['harness-b', 's-b', true]])
+  })
+
+  it('archives every non-fork sub-agent thread with its parent', async () => {
+    const fake = fixture({
+      threads: { 'harness-b:project-b': [thread('s-b', 'project-b', 10)] },
+      children: {
+        's-b': [child('c1', 's-b', 'project-b', 11), child('fork', 's-b', 'project-b', 12, true)],
+        c1: [child('c2', 'c1', 'project-b', 13)],
+      },
+    })
+    const api = createTestApi(fake.harness)
+
+    const response = await api.fetch(
+      request('/v1/threads/s-b', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ archived: true }),
+      })
+    )
+    expect(response.status).toBe(204)
+    expect(fake.metadata.archived).toEqual([
+      ['harness-b', 's-b', true],
+      ['harness-b', 'c1', true],
+      ['harness-b', 'c2', true],
+    ])
+    expect(
+      fake.requests.filter((item) => item.method === 'PATCH').map((item) => [item.path, item.body])
+    ).toEqual([
+      ['/threads/s-b', { archived: true }],
+      ['/threads/c1', { archived: true }],
+      ['/threads/c2', { archived: true }],
+    ])
+    expect(fake.requests.some((item) => item.path === '/threads/fork')).toBe(false)
+  })
+
+  it('reopens every non-fork sub-agent thread with its parent', async () => {
+    const fake = fixture({
+      threads: { 'harness-b:project-b': [thread('s-b', 'project-b', 10)] },
+      children: {
+        's-b': [child('c1', 's-b', 'project-b', 11)],
+        c1: [child('c2', 'c1', 'project-b', 13)],
+      },
+    })
+    const api = createTestApi(fake.harness)
+
+    const response = await api.fetch(
+      request('/v1/threads/s-b', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ archived: false }),
+      })
+    )
+    expect(response.status).toBe(204)
+    expect(fake.metadata.archived).toEqual([
+      ['harness-b', 's-b', false],
+      ['harness-b', 'c1', false],
+      ['harness-b', 'c2', false],
+    ])
+  })
+
+  it('archives the parent when the sub-agent lookup fails', async () => {
+    const fake = fixture({
+      threads: { 'harness-b:project-b': [thread('s-b', 'project-b', 10)] },
+      children: { 's-b': [child('c1', 's-b', 'project-b', 11)] },
+      failingChildren: ['s-b'],
+    })
+    const api = createTestApi(fake.harness)
+
+    const response = await api.fetch(
+      request('/v1/threads/s-b', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ archived: true }),
+      })
+    )
+    expect(response.status).toBe(204)
+    expect(fake.metadata.archived).toEqual([['harness-b', 's-b', true]])
+    expect(fake.metadata.archived).not.toContainEqual(['harness-b', 'c1', true])
   })
 
   it('keeps the unread marker in the hub instead of forwarding it', async () => {
