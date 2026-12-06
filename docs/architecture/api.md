@@ -25,7 +25,7 @@ thread's owner, the Location that holds the directory, an explicit
 | Meta        | `GET /v1/info`, `GET /v1/harness/info`                                                                                                                                                                                                                                                                                                                                                                                               |
 | Harness     | `GET /v1/harnesses`, `POST /v1/harness/pairings`, `GET /v1/harness/adapters/:kind`                                                                                                                                                                                                                                                                                                                                                   |
 | Activity    | `GET /v1/activity/threads?space=`, `GET /v1/activity/running?space=` (deprecated alias)                                                                                                                                                                                                                                                                                                                                              |
-| Cases       | `GET /v1/cases?space=&status=&limit=`, `GET /v1/cases/:caseID`, `PATCH .../notes`, `POST .../plans/refresh`, `.../plans/request`, `.../close`, `.../reopen`, `.../retry`, `DELETE /v1/cases/:caseID`                                                                                                                                                                                                                                 |
+| Cases       | `POST /v1/cases`, `GET /v1/cases?space=&status=&limit=`, `GET /v1/cases/:caseID`, `PATCH .../notes`, `POST .../plans/refresh`, `.../plans/request`, `.../close`, `.../reopen`, `.../retry`, `DELETE /v1/cases/:caseID`                                                                                                                                                                                                               |
 | Spaces      | `GET /v1/spaces`, `GET /v1/spaces/:spaceID`, `POST /v1/spaces`, `PATCH/DELETE /v1/spaces/:spaceID`, `POST .../archive`, `.../unarchive`, `.../sync`, `GET .../projects/available`, `GET /v1/harnesses`, `GET /v1/locations`                                                                                                                                                                                                          |
 | Projects    | `POST /v1/spaces/:spaceID/projects`, `PATCH /v1/spaces/:spaceID/projects/:projectID`, `PATCH/DELETE /v1/spaces/:spaceID/projects/:projectID/locations/:locationID`                                                                                                                                                                                                                                                                   |
 | Threads     | `GET /v1/threads?space=`, `GET /v1/threads?project=`, `POST /v1/threads`, `GET /v1/threads/active`, `GET /v1/threads/signals`, `GET/PATCH/DELETE /v1/threads/:threadID`, `POST .../fork`, `.../move`, `.../view`, `.../prompt`, `.../synthetic`, `.../command`, `.../interrupt`, `.../retract`, `DELETE .../retract`, `POST .../retract/commit`, `.../compact`, `.../agent`, `.../modes`, `.../mode`, `.../model`, `GET .../context` |
@@ -246,16 +246,28 @@ project scope, so an older cached client still works.
 
 ### Cases
 
-`GET /v1/cases` lists hub-owned Cases, newest first. Filters are `space` (a
-Clara Space ID), `status` (`draft`, `active`, or `closed`), and `limit`. Without
-`status`, the hub returns active Cases; the web Cases view opens on Active and
-fetches a status when the filter changes.
+`POST /v1/cases` creates a manual draft Case with
+`{ "title"?: string, "notes"?: string, "spaceID": string, "projectID": string }`
+and returns its `ClaraCaseDetail` with `201`. A manual draft has no harness or
+thread until `POST /v1/threads` attaches one. `GET /v1/cases` lists hub-owned
+Cases, newest first. Filters are `space` (a Clara Space ID), `status` (`draft`,
+`active`, or `closed`), and `limit`. Without `status`, the hub returns active
+Cases; the web Cases view defaults to All and remembers that choice per device.
 
 `GET /v1/cases/:caseID` returns `ClaraCaseDetail`: a `ClaraCaseSummary`, the
 primary request, owner notes, `ClaraCaseRevision` entries, `ClaraCaseThread`
 cards for the primary thread and its linked subthreads, and `ClaraCaseStep`
-rows. A thread card carries its `role`, plan `todos`, and completion. A revision
-kind is `intent`, `current`, or `outcome`; its state is `applied` or `invalid`.
+rows. A manual draft omits `harnessID` and `threadID` on the summary. A thread
+card carries its `role`, plan `todos`, and completion. A revision kind is
+`intent`, `current`, or `outcome`; its state is `applied` or `invalid`.
+
+`POST /v1/threads` accepts an optional `caseID`. The hub validates that the Case
+is a draft, unlinked, in the same Space, and enabled, then creates the thread and
+attaches it to the Case, merging any auto-created Case. The `caseID` and
+`spaceID` are never forwarded to the adapter. Plan and lifecycle actions on an
+unlinked draft return `409 case_unlinked`; creating or starting while Case
+management is off returns `409 cases_disabled`; attaching a second thread returns
+`409 case_linked`.
 
 `PATCH .../notes` replaces owner notes. `POST .../plans/refresh` accepts no body
 (or `{ "threadID": "..." }`) and rereads the Case plan or one linked thread's
@@ -274,8 +286,9 @@ Only a configured summarizer target failure pauses summaries and raises the
 panel warning; changing the target or retrying resumes. Invalid summary JSON
 stores an invalid revision plus `summaryError` on that Case, keeps other
 summaries running, and appears only in the revision timeline. Disabling Case
-management stops new Cases, draft activation, summaries, and lifecycle
-transitions; Case reads remain available. Hidden summary threads are marked in
+management refuses manual creation and Start thread, and stops new Cases, draft
+activation, summaries, and lifecycle transitions; Case reads remain available.
+Hidden summary threads are marked in
 the hub on every adapter and created in Plan mode with deny-all permissions.
 OpenCode and Claude enforce that restriction; Pi ignores permission payloads, so
 the prompt guard is its fallback. The threads stay out of `/v1/activity/threads`,
