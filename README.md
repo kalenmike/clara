@@ -39,6 +39,23 @@ relay.
 | **Orchestration** | Optional deterministic pipelines, step policy, and Clara Lab.                                                                         |
 | **Client SDK**    | Framework-agnostic runtime and React bindings for building another Clara client.                                                      |
 
+### Interfaces
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" valign="middle">
+        <img src="assets/clara-app.png" alt="Clara on a phone" width="300" /><br />
+        <sub>Clara on a phone</sub>
+      </td>
+      <td align="center" valign="middle">
+        <img src="assets/clara-tui.png" alt="Clara in the terminal" width="560" /><br />
+        <sub>Clara in the terminal</sub>
+      </td>
+    </tr>
+  </table>
+</div>
+
 ## Install
 
 ```bash
