@@ -267,7 +267,9 @@ attaches it to the Case, merging any auto-created Case. The `caseID` and
 `spaceID` are never forwarded to the adapter. Plan and lifecycle actions on an
 unlinked draft return `409 case_unlinked`; creating or starting while Case
 management is off returns `409 cases_disabled`; attaching a second thread returns
-`409 case_linked`.
+`409 case_linked`. Thread reads carry the hub-owned `caseID` for a primary thread
+or linked subthread, and `/v1/info` reports `agent.casesEnabled`, so a client can
+show a Case link only while Case management is on.
 
 `PATCH .../notes` replaces owner notes. `POST .../plans/refresh` accepts no body
 (or `{ "threadID": "..." }`) and rereads the Case plan or one linked thread's

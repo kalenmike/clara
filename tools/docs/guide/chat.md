@@ -21,8 +21,10 @@ not move the view; sending a prompt or using the message arrows brings you back.
 The fold control in the composer header collapses every message; once they are
 all collapsed it expands them again, and its icon shows which action comes next.
 
-The header shows the thread title and thread controls. The agent's avatar is
-that harness's own mark. On a phone the thread header drops the Clara logo and
+The header shows the thread title and thread controls. When Case management is
+on and the thread is linked to a Case, a small Case icon beside the title opens
+that Case. The agent's avatar is that harness's own mark. On a phone the thread
+header drops the Clara logo and
 stream-health dot; the health dot moves into the navigation drawer beside its
 logo, while the thread controls stay at the right of the header. The status bar
 below the header names the effective Plan or Act mode and says whether it is

@@ -77,7 +77,8 @@ again; an archived Draft returns to Draft until it activates.
 Existing Cases stay readable when Case management is turned off. While it is off,
 Clara does not create new Cases, run new summaries, activate drafts, or change
 Case lifecycle, and it does not backfill Cases for threads created while it was
-off. Turn it on to resume new work.
+off. Turn it on to resume new work. Thread headers hide their Case link while
+Case management is off.
 
 ## Open the Cases view
 
@@ -102,6 +103,10 @@ shown on the card instead of a summary.
 
 The list refreshes on its own; choose **Refresh** to update it immediately. Open
 a Case by choosing its title, or open the primary thread from the card.
+
+A linked thread's header also shows a small Case icon beside its title while Case
+management is on. Choose it to open that Case directly. Threads without a linked
+Case, and every thread while Case management is off, show no icon.
 
 ## Read a Case
 
