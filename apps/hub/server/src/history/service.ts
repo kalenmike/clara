@@ -313,22 +313,13 @@ export class HistoryService {
         this.options.store.markHarnessPartial(harnessID)
         return
       }
-      const signal = AbortSignal.timeout(
-        this.options.requestTimeoutMs ?? REQUEST_TIMEOUT_MS
-      )
-      const loaded = await loadThread(
-        this.options.harness,
-        harnessID,
-        harnessThreadID,
-        signal
-      )
+      const signal = AbortSignal.timeout(this.options.requestTimeoutMs ?? REQUEST_TIMEOUT_MS)
+      const loaded = await loadThread(this.options.harness, harnessID, harnessThreadID, signal)
       const overlaid = this.options.harness.overlayThread(harnessID, loaded)
       if (isAutomationThread(overlaid)) return
       const thread = this.options.harness.publicThread(harnessID, overlaid)
       const record = this.options.store.thread(thread.id)
-      const parentID = thread.parentID
-        ? this.publicID(harnessID, thread.parentID)
-        : undefined
+      const parentID = thread.parentID ? this.publicID(harnessID, thread.parentID) : undefined
       const rootID = this.rootID(parentID, thread.id)
       const delta = await loadThreadMessagesSince(
         this.options.harness,
@@ -426,10 +417,7 @@ export class HistoryService {
   }
 
   private enabled(): boolean {
-    return (
-      this.options.settings.getHistoryEnabled() &&
-      (this.options.canAccess?.() ?? true)
-    )
+    return this.options.settings.getHistoryEnabled() && (this.options.canAccess?.() ?? true)
   }
 }
 
@@ -448,10 +436,7 @@ function mergeSource(
   return 'live'
 }
 
-function captureStatus(
-  source: HistoryThreadSource,
-  truncated: boolean
-): HistoryThreadStatus {
+function captureStatus(source: HistoryThreadSource, truncated: boolean): HistoryThreadStatus {
   if (source === 'live') return 'live'
   if (source === 'disconnect') return 'partial'
   return truncated ? 'partial' : 'complete'

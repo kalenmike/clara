@@ -17,11 +17,7 @@ import { pipeline } from 'node:stream/promises'
 import { createGunzip, createGzip } from 'node:zlib'
 import { claraThreadMessageSchema, type ClaraThreadMessage } from '@clara/api-contract'
 import { toHistoryThread } from './dto.ts'
-import type {
-  HistoryExportRecord,
-  HistoryStore,
-  HistoryThreadRecord,
-} from './store.ts'
+import type { HistoryExportRecord, HistoryStore, HistoryThreadRecord } from './store.ts'
 
 const EXPORT_DIR_MODE = 0o700
 const EXPORT_FILE_MODE = 0o600
@@ -187,7 +183,14 @@ export class HistoryExporter {
           lastSeq: messages[messages.length - 1]!.seq,
           createdAt: exportedAt,
         })
-        exported.push({ thread, path, messages: messages.map((item) => item.message), sha256, bytes, lastSeq: messages[messages.length - 1]!.seq })
+        exported.push({
+          thread,
+          path,
+          messages: messages.map((item) => item.message),
+          sha256,
+          bytes,
+          lastSeq: messages[messages.length - 1]!.seq,
+        })
       }
 
       if (exported.length === 0) {

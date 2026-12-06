@@ -123,11 +123,7 @@ describe('history store', () => {
     expect(store.thread('thread-1')?.messageCount).toBe(3)
     expect(store.thread('thread-1')?.lastMessageID).toBe('m3')
     expect(store.maxSeq('thread-1')).toBe(3)
-    expect(store.allMessages('thread-1').map((item) => item.message.id)).toEqual([
-      'm1',
-      'm2',
-      'm3',
-    ])
+    expect(store.allMessages('thread-1').map((item) => item.message.id)).toEqual(['m1', 'm2', 'm3'])
 
     const firstPage = store.messages('thread-1', { order: 'desc', limit: 2 })
     expect(firstPage.data.map((message) => message.id)).toEqual(['m3', 'm2'])

@@ -109,9 +109,7 @@ describe('retained history API', () => {
       exportThreadMessages: async () => messages,
     })
 
-    const response = await app.fetch(
-      request('/v1/history/threads/public-thread-1/messages')
-    )
+    const response = await app.fetch(request('/v1/history/threads/public-thread-1/messages'))
     expect(response.status).toBe(200)
     const body = (await response.json()) as {
       data: ClaraThreadMessage[]

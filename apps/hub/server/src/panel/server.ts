@@ -1712,12 +1712,12 @@ async function handleMutation(
             : pathname === HISTORY_PATH
               ? 'history'
               : pathname === ORCHESTRATION_PATH
-              ? 'orchestration'
-              : pathname === PUSH_PATH
-                ? 'push'
-                : pathname === CONFIG_PATH
-                  ? 'config'
-                  : undefined
+                ? 'orchestration'
+                : pathname === PUSH_PATH
+                  ? 'push'
+                  : pathname === CONFIG_PATH
+                    ? 'config'
+                    : undefined
   if (!kind) {
     sendJson(response, method, 404, {
       error: { code: 'not_found', message: 'Unknown panel endpoint' },

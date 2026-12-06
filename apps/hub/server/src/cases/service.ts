@@ -275,7 +275,9 @@ export class CaseService {
         ...(status === 'all' ? {} : { status }),
         ...(options.limit === undefined ? {} : { limit: options.limit }),
       })
-      .map((record) => toCaseSummary(record, (harnessID, threadID) => this.publicThreadID(harnessID, threadID)))
+      .map((record) =>
+        toCaseSummary(record, (harnessID, threadID) => this.publicThreadID(harnessID, threadID))
+      )
   }
 
   listResponse(options: CaseListOptions = {}): ClaraCasesResponse {

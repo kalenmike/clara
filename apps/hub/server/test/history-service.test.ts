@@ -2,11 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import type {
-  ClaraEvent,
-  ClaraThread,
-  ClaraThreadMessage,
-} from '@clara/api-contract'
+import type { ClaraEvent, ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { HarnessMetadataStore } from '../src/harness/metadata.ts'
 import type { HarnessEvent } from '../src/harness/events.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
@@ -19,11 +15,7 @@ import {
 import { HistoryService } from '../src/history/service.ts'
 import { HistoryStore } from '../src/history/store.ts'
 import { SpaceStore } from '../src/spaces/store.ts'
-import {
-  closeDatabase,
-  openDatabase,
-  type ClaraDatabase,
-} from '../src/store/database.ts'
+import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
 import { SettingsStore } from '../src/store/settings.ts'
 
 let dir: string | undefined
@@ -140,8 +132,11 @@ function setup(): {
     connection: (id: string) => (id === 'harness-a' ? { ...connection, online } : undefined),
     requestFor,
     metadata,
-    overlayThread: (id: string, value: ClaraThread, scope?: { spaceID?: string; projectID?: string }) =>
-      metadata.overlayThread(id, value, scope),
+    overlayThread: (
+      id: string,
+      value: ClaraThread,
+      scope?: { spaceID?: string; projectID?: string }
+    ) => metadata.overlayThread(id, value, scope),
     publicThread: (id: string, value: ClaraThread) => {
       const harnessThreadID = value.harnessThreadID ?? value.id
       const publicID =
@@ -236,9 +231,7 @@ describe('history service', () => {
   it('records sub-agent parent and root IDs and skips automation threads', async () => {
     const context = setup()
     context.addThread(thread('ses_parent'), [user('p1', 1, 'root')])
-    context.addThread(thread('ses_child', { parentID: 'ses_parent' }), [
-      user('c1', 2, 'child'),
-    ])
+    context.addThread(thread('ses_child', { parentID: 'ses_parent' }), [user('c1', 2, 'child')])
     context.addThread(thread('ses_hidden', { metadata: { automation: true } }), [
       user('h1', 3, 'hidden'),
     ])

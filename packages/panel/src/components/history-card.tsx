@@ -3,7 +3,14 @@ import { ArchiveBoxIcon } from '@phosphor-icons/react'
 import type { PanelHistoryControl } from '@clara/shared-types'
 import { postPanel } from '../lib/panel-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { Badge, CardBody, CollapsibleCard, Notice, Toggle, type ToggleState } from './primitives.tsx'
+import {
+  Badge,
+  CardBody,
+  CollapsibleCard,
+  Notice,
+  Toggle,
+  type ToggleState,
+} from './primitives.tsx'
 
 /**
  * Retained history is global to the hub. Turning it on captures completed and
@@ -68,13 +75,13 @@ export function HistoryCard({
     >
       <CardBody>
         <p className="text-xs text-muted-foreground">
-          The hub stores transcripts in its local history database so a thread can still be
-          reviewed after its adapter is gone. Exports are written as compressed NDJSON files under
-          the hub data directory.
+          The hub stores transcripts in its local history database so a thread can still be reviewed
+          after its adapter is gone. Exports are written as compressed NDJSON files under the hub
+          data directory.
         </p>
         <p className="pt-2 text-[11px] text-muted-foreground">
-          Turning this off stops new captures. Existing transcripts stay until they are deleted,
-          and the export action always asks before clearing message rows.
+          Turning this off stops new captures. Existing transcripts stay until they are deleted, and
+          the export action always asks before clearing message rows.
         </p>
       </CardBody>
     </CollapsibleCard>

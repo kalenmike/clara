@@ -7,12 +7,7 @@ import type { HistoryDatabase } from './database.ts'
 
 export type HistoryThreadStatus = 'live' | 'partial' | 'complete'
 export type HistoryThreadSource =
-  | 'live'
-  | 'settle'
-  | 'archive'
-  | 'disconnect'
-  | 'backfill'
-  | 'delete'
+  'live' | 'settle' | 'archive' | 'disconnect' | 'backfill' | 'delete'
 
 export type HistoryThreadInput = {
   /** The public thread UUID from `clara_threads`. */
@@ -240,16 +235,13 @@ export class HistoryStore {
 
   thread(id: string): HistoryThreadRecord | undefined {
     const row = this.db.prepare('SELECT * FROM history_threads WHERE id = ?').get(id) as
-      | ThreadRow
-      | undefined
+      ThreadRow | undefined
     return row ? toThreadRecord(row) : undefined
   }
 
   threadByHarness(harnessID: string, harnessThreadID: string): HistoryThreadRecord | undefined {
     const row = this.db
-      .prepare(
-        'SELECT * FROM history_threads WHERE harness_id = ? AND harness_thread_id = ?'
-      )
+      .prepare('SELECT * FROM history_threads WHERE harness_id = ? AND harness_thread_id = ?')
       .get(harnessID, harnessThreadID) as ThreadRow | undefined
     return row ? toThreadRecord(row) : undefined
   }
@@ -291,8 +283,7 @@ export class HistoryStore {
           WHERE export_id = ? AND thread_id = ?`
       )
       .get(exportID, threadID) as
-      | { path: string; message_count: number; last_seq: number }
-      | undefined
+      { path: string; message_count: number; last_seq: number } | undefined
     return row
       ? { path: row.path, messageCount: row.message_count, lastSeq: row.last_seq }
       : undefined
@@ -510,7 +501,13 @@ export class HistoryStore {
                 last_message_at = COALESCE(?, last_message_at)
           WHERE id = ?`
       )
-      .run(exportedAt, exportID, watermark?.lastMessageID ?? null, watermark?.lastMessageAt ?? null, threadID)
+      .run(
+        exportedAt,
+        exportID,
+        watermark?.lastMessageID ?? null,
+        watermark?.lastMessageAt ?? null,
+        threadID
+      )
   }
 
   /** Clear the messages after a verified export but keep the tombstone and watermark. */
@@ -592,8 +589,7 @@ export class HistoryStore {
 
   export(id: string): HistoryExportRecord | undefined {
     const row = this.db.prepare('SELECT * FROM history_exports WHERE id = ?').get(id) as
-      | ExportRow
-      | undefined
+      ExportRow | undefined
     return row ? toExportRecord(row) : undefined
   }
 
@@ -764,7 +760,5 @@ function isOutcome(value: string | null): value is NonNullable<ClaraThread['outc
 }
 
 function isExportStatus(value: string): value is HistoryExportStatus {
-  return (
-    value === 'writing' || value === 'written' || value === 'cleared' || value === 'failed'
-  )
+  return value === 'writing' || value === 'written' || value === 'cleared' || value === 'failed'
 }

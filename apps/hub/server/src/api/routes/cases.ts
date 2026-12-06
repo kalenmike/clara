@@ -159,7 +159,9 @@ export function registerCaseRoutes(
     async (c) => {
       const { caseID } = c.req.valid('param')
       const { threadID } = await readOptionalBody(c, claraCasePlanRefreshBodySchema)
-      const harnessThreadID = threadID ? resolveThreadTarget(deps, threadID).harnessThreadID : undefined
+      const harnessThreadID = threadID
+        ? resolveThreadTarget(deps, threadID).harnessThreadID
+        : undefined
       const detail = await mapCaseErrors(() => service().refreshPlans(caseID, harnessThreadID))
       return c.json(found(detail))
     }

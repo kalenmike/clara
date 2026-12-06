@@ -2,11 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import {
-  closeDatabase,
-  openDatabase,
-  type ClaraDatabase,
-} from '../src/store/database.ts'
+import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
 import { SettingsStore } from '../src/store/settings.ts'
 
 const dirs: string[] = []
