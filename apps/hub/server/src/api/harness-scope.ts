@@ -40,10 +40,40 @@ export function requireHarnessContext(deps: ApiDependencies, harnessID?: string)
   return requireHarness(deps, harnessID)
 }
 
+export type ThreadTarget = {
+  /** The hub-owned public ID the client uses. */
+  publicID: string
+  /** The paired harness that owns the thread. */
+  harnessID: string
+  /** The adapter's own session/thread ID. */
+  harnessThreadID: string
+}
+
 /**
- * Resolve the harness that owns a thread. Every thread read by the hub is
- * recorded in `clara_threads`; a client that opened a thread before the hub
- * listed it must send the owning harness explicitly.
+ * Resolve a public thread ID to the harness pair used for adapter calls.
+ * Clients only ever see the public ID; every route that forwards to an adapter
+ * translates here first.
+ */
+export function resolveThreadTarget(deps: ApiDependencies, publicID: string): ThreadTarget {
+  const target = deps.harness.metadata.threadForPublicId(publicID)
+  if (!target) {
+    throw new ApiRequestError(404, 'thread_unknown', 'That thread is not known to this hub.', {
+      threadID: publicID,
+    })
+  }
+  requireHarness(deps, target.harnessID)
+  return {
+    publicID,
+    harnessID: target.harnessID,
+    harnessThreadID: target.threadID,
+  }
+}
+
+/**
+ * Resolve the harness that owns a thread.
+ *
+ * Kept as a thin wrapper while routes move to `resolveThreadTarget`, which also
+ * returns the adapter thread ID.
  */
 export function resolveHarnessForThread(
   deps: ApiDependencies,
@@ -51,12 +81,7 @@ export function resolveHarnessForThread(
   explicitHarnessID?: string
 ): string {
   if (explicitHarnessID) return requireHarness(deps, explicitHarnessID)
-  const owner = deps.harness.metadata.harnessIdForThread(threadID)
-  if (owner) return owner
-  throw new ApiRequestError(409, 'harness_required', 'Name the harness that owns this thread.', {
-    threadID,
-    harnessIDs: deps.harness.list().map((connection) => connection.harnessId),
-  })
+  return resolveThreadTarget(deps, threadID).harnessID
 }
 
 /**

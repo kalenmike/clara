@@ -161,8 +161,20 @@ export class ThreadMonitor {
       if (isAutomationThread(overlaid)) continue
       if (!request.includeArchived && overlaid.time.archived != null) continue
       if (request.runningOnly && !activeIDs.has(overlaid.id)) continue
-      if (request.search && !matches(overlaid, request.search)) continue
-      rows.push(toRow(connection, overlaid, activeIDs, awaiting))
+      const publicThread = this.options.harness.publicThread(connection.harnessId, overlaid)
+      if (request.search && !matches(publicThread, request.search)) continue
+      const state: PanelThreadState = awaiting.has(overlaid.id)
+        ? 'awaiting-input'
+        : activeIDs.has(overlaid.id)
+          ? 'running'
+          : 'idle'
+      const parentID = overlaid.parentID
+        ? (this.options.harness.metadata.publicIdForThread(
+            connection.harnessId,
+            overlaid.parentID
+          ) ?? overlaid.parentID)
+        : undefined
+      rows.push(toRow(connection, publicThread, state, parentID))
     }
 
     const activeFailed = active.status === 'rejected'
@@ -306,14 +318,9 @@ export class ThreadMonitor {
 function toRow(
   connection: HarnessConnection,
   thread: ClaraThread,
-  activeIDs: ReadonlySet<string>,
-  awaiting: ReadonlySet<string>
+  state: PanelThreadState,
+  parentID: string | undefined
 ): PanelThread {
-  const state: PanelThreadState = awaiting.has(thread.id)
-    ? 'awaiting-input'
-    : activeIDs.has(thread.id)
-      ? 'running'
-      : 'idle'
   return {
     id: thread.id,
     harnessID: connection.harnessId,
@@ -325,7 +332,7 @@ function toRow(
     directory: thread.location.directory,
     ...(thread.spaceID ? { spaceID: thread.spaceID } : {}),
     ...(thread.projectID ? { projectID: thread.projectID } : {}),
-    ...(thread.parentID ? { parentID: thread.parentID } : {}),
+    ...(parentID ? { parentID } : {}),
     state,
     archived: thread.time.archived != null,
     snoozed: thread.metadata?.snoozed === true,

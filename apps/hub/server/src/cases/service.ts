@@ -275,7 +275,7 @@ export class CaseService {
         ...(status === 'all' ? {} : { status }),
         ...(options.limit === undefined ? {} : { limit: options.limit }),
       })
-      .map(toCaseSummary)
+      .map((record) => toCaseSummary(record, (harnessID, threadID) => this.publicThreadID(harnessID, threadID)))
   }
 
   listResponse(options: CaseListOptions = {}): ClaraCasesResponse {
@@ -852,15 +852,23 @@ export class CaseService {
     }
   }
 
+  private publicThreadID(harnessID: string | undefined, threadID: string): string {
+    if (!harnessID) return threadID
+    return this.harness.metadata.publicIdForThread(harnessID, threadID) ?? threadID
+  }
+
   private detail(caseID: string): ClaraCaseDetail | undefined {
     const record = this.store.get(caseID)
     if (!record) return undefined
-    return toCaseDetail({
-      case: record,
-      threads: this.store.listThreads(caseID),
-      revisions: this.store.listRevisions(caseID),
-      steps: this.store.listSteps(caseID),
-    })
+    return toCaseDetail(
+      {
+        case: record,
+        threads: this.store.listThreads(caseID),
+        revisions: this.store.listRevisions(caseID),
+        steps: this.store.listSteps(caseID),
+      },
+      (harnessID, threadID) => this.publicThreadID(harnessID, threadID)
+    )
   }
 
   private track<T>(task: Promise<T>): Promise<T> {

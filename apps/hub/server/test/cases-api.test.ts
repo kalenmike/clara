@@ -5,6 +5,20 @@ import type { ApiDependencies } from '../src/api/context.ts'
 import { CaseOperationError, type CaseListOptions, type CaseRemoval } from '../src/cases/service.ts'
 import type { CaseRouteService } from '../src/api/routes/cases.ts'
 import type { ClaraCaseCreateBody, ClaraCaseDetail, ClaraCaseSummary } from '@clara/api-contract'
+import { createThreadIdentities } from './support/thread-identities.ts'
+
+const threadIdentities = createThreadIdentities()
+
+/** Only thread lookups and paired-harness checks are used by the Case routes. */
+const threadHarness = {
+  metadata: {
+    ensureThread: threadIdentities.ensureThread,
+    publicIdForThread: threadIdentities.publicIdForThread,
+    threadForPublicId: threadIdentities.threadForPublicId,
+  },
+  connection: (harnessID: string) =>
+    harnessID === 'harness-a' ? { harnessId: harnessID } : undefined,
+} as unknown as HarnessManager
 
 function summary(overrides: Partial<ClaraCaseSummary> = {}): ClaraCaseSummary {
   return {
@@ -87,7 +101,7 @@ function fakeService(overrides: Partial<CaseRouteService> = {}) {
 
 function createTestApi(cases?: CaseRouteService) {
   const deps: ApiDependencies = {
-    harness: {} as HarnessManager,
+    harness: threadHarness,
     info: { version: '0.1.0', protocol: 1 },
     startedAt: 1000,
     canAccess: () => true,
@@ -228,8 +242,9 @@ describe('Case API routes', () => {
     expect(emptyJson.status).toBe(200)
     expect(fake.refreshPlans).toHaveBeenLastCalledWith('case-1', undefined)
 
+    const linkedThreadID = threadIdentities.publicID('harness-a', 'thread-2')
     const linked = await api.fetch(
-      request('/v1/cases/case-1/plans/refresh', jsonBody({ threadID: 'thread-2' }))
+      request('/v1/cases/case-1/plans/refresh', jsonBody({ threadID: linkedThreadID }))
     )
     expect(linked.status).toBe(200)
     expect(fake.refreshPlans).toHaveBeenLastCalledWith('case-1', 'thread-2')
@@ -237,7 +252,7 @@ describe('Case API routes', () => {
     const requested = await api.fetch(
       request(
         '/v1/cases/case-1/plans/request',
-        jsonBody({ threadID: 'thread-2', instruction: 'Mark finished items done' })
+        jsonBody({ threadID: linkedThreadID, instruction: 'Mark finished items done' })
       )
     )
     expect(requested.status).toBe(200)
@@ -355,9 +370,10 @@ describe('Case API routes', () => {
       })
     )
     const api = createTestApi(fake.service)
+    const publicThreadID = threadIdentities.publicID('harness-a', 'thread-9')
 
     const response = await api.fetch(
-      request('/v1/cases/case-1/plans/refresh', jsonBody({ threadID: 'thread-9' }))
+      request('/v1/cases/case-1/plans/refresh', jsonBody({ threadID: publicThreadID }))
     )
     expect(response.status).toBe(404)
     const body = (await response.json()) as {

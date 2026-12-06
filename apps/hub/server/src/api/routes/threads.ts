@@ -54,10 +54,11 @@ import {
   requireHarness,
   requireHarnessContext,
   resolveHarnessForDirectory,
-  resolveHarnessForThread,
   resolveHarnessProjectGroups,
+  resolveThreadTarget,
   type HarnessProjectGroup,
   type SpaceProjectScope,
+  type ThreadTarget,
 } from '../harness-scope.ts'
 import { unmappedProjectError } from '../project-links.ts'
 import {
@@ -241,11 +242,25 @@ export function registerThreadRoutes(
       const params = c.req.valid('query')
       // `harnessID` is a hub routing hint and must never reach the harness.
       const { harnessID, space, project, ...filters } = params
+      // A parent filter is a public thread ID; the adapter only knows its own
+      // session IDs, so translate before forwarding.
+      const parent = params.parentID ? resolveThreadTarget(deps, params.parentID) : undefined
+      const forwardFilters = parent ? { ...filters, parentID: parent.harnessThreadID } : filters
       let result: ClaraThreadsResponse
       if (space || project) {
+        const explicitHarnessID = !parent
+          ? undefined
+          : harnessID
+            ? harnessID
+            : params.directory
+              ? resolveHarnessForDirectory(deps, params.directory)
+              : undefined
+        if (parent && explicitHarnessID && explicitHarnessID !== parent.harnessID) {
+          throw parentHarnessMismatch(explicitHarnessID, parent)
+        }
         result = await listScopedThreads(
           deps,
-          filters,
+          forwardFilters,
           {
             ...(space ? { spaceID: space } : {}),
             ...(project ? { projectID: project } : {}),
@@ -258,16 +273,19 @@ export function registerThreadRoutes(
           ? requireHarness(deps, harnessID)
           : params.directory
             ? resolveHarnessForDirectory(deps, params.directory)
-            : params.parentID
-              ? resolveHarnessForThread(deps, params.parentID)
+            : parent
+              ? requireHarness(deps, parent.harnessID)
               : requireHarnessContext(deps, undefined)
+        if (parent && targetHarnessID !== parent.harnessID) {
+          throw parentHarnessMismatch(targetHarnessID, parent)
+        }
         result = overlayThreadListFor(
           deps,
           targetHarnessID,
           await forwardScopedDto(
             deps,
             targetHarnessID,
-            { method: 'GET', path: '/threads', search: query(filters) },
+            { method: 'GET', path: '/threads', search: query(forwardFilters) },
             c.req.raw.signal,
             parseClaraThreads
           )
@@ -292,14 +310,28 @@ export function registerThreadRoutes(
     validator('json', createBody),
     async (c) => {
       const body = c.req.valid('json')
-      const { harnessID: requestedHarnessID, spaceID, caseID, ...forward } = body
+      // `id` is a client-supplied public ID and never reaches the adapter; the
+      // harness still generates its own session ID.
+      const {
+        harnessID: requestedHarnessID,
+        spaceID,
+        caseID,
+        id: _publicID,
+        parentID,
+        ...rest
+      } = body
+      const parent = parentID ? resolveThreadTarget(deps, parentID) : undefined
       const harnessID = requestedHarnessID
         ? requireHarness(deps, requestedHarnessID)
         : body.location?.directory
           ? resolveHarnessForDirectory(deps, body.location.directory)
-          : body.parentID
-            ? resolveHarnessForThread(deps, body.parentID)
+          : parent
+            ? requireHarness(deps, parent.harnessID)
             : requireHarnessContext(deps, undefined)
+      if (parent && harnessID !== parent.harnessID) {
+        throw parentHarnessMismatch(harnessID, parent)
+      }
+      const forward = parent ? { ...rest, parentID: parent.harnessThreadID } : rest
       // Validate the Case before the harness creates a thread so an invalid Case
       // never leaves an orphan thread behind.
       if (caseID) {
@@ -346,15 +378,16 @@ export function registerThreadRoutes(
     async (c) => {
       const requested = c.req.valid('query').harnessID
       if (requested) {
+        const harnessID = requireHarness(deps, requested)
         const result = await forwardDtoTo(
           deps,
-          requireHarness(deps, requested),
+          harnessID,
           { method: 'GET', path: '/threads/active' },
           c.req.raw.signal,
           parseClaraThreadActive,
           true
         )
-        return c.json(result)
+        return c.json(remapActiveThreads(deps, harnessID, result))
       }
 
       const connections = deps.harness.list().filter((connection) => connection.online)
@@ -375,14 +408,14 @@ export function registerThreadRoutes(
       const merged: Record<string, { type: 'running' }> = {}
       let succeeded = false
       let firstError: unknown
-      for (const item of results) {
+      results.forEach((item, index) => {
         if (item.status === 'fulfilled') {
           succeeded = true
-          Object.assign(merged, item.value)
+          Object.assign(merged, remapActiveThreads(deps, connections[index]!.harnessId, item.value))
         } else if (firstError === undefined) {
           firstError = item.reason
         }
-      }
+      })
       if (!succeeded) throw asApiError(firstError)
       return c.json(merged)
     }
@@ -429,19 +462,19 @@ export function registerThreadRoutes(
     validator('param', threadParam),
     async (c) => {
       const { threadID } = c.req.valid('param')
-      const harnessID = resolveHarnessForThread(deps, threadID)
+      const target = resolveThreadTarget(deps, threadID)
       const thread = await forwardScopedDto(
         deps,
-        harnessID,
+        target.harnessID,
         {
           method: 'GET',
-          path: `/threads/${encodeURIComponent(threadID)}`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}`,
         },
         c.req.raw.signal,
         parseClaraThread,
         true
       )
-      return c.json(overlayThread(deps, harnessID, thread))
+      return c.json(overlayThread(deps, target.harnessID, thread))
     }
   )
 
@@ -458,7 +491,7 @@ export function registerThreadRoutes(
     async (c) => {
       const { threadID } = c.req.valid('param')
       const { unread, ...body } = c.req.valid('json')
-      const harnessID = resolveHarnessForThread(deps, threadID)
+      const target = resolveThreadTarget(deps, threadID)
       const archiveDeps: ThreadArchiveDeps = { harness: deps.harness, log: deps.log }
       // Read the sub-agent tree before the harness archive write. Some
       // harnesses filter an archived parent out of their own list, and the
@@ -468,8 +501,8 @@ export function registerThreadRoutes(
         try {
           descendants = await collectArchiveDescendants(
             archiveDeps,
-            harnessID,
-            threadID,
+            target.harnessID,
+            target.harnessThreadID,
             c.req.raw.signal
           )
         } catch (cause) {
@@ -481,34 +514,36 @@ export function registerThreadRoutes(
       if (Object.keys(body).length > 0) {
         await forwardScopedResult(
           deps,
-          harnessID,
+          target.harnessID,
           {
             method: 'PATCH',
-            path: `/threads/${encodeURIComponent(threadID)}`,
+            path: `/threads/${encodeURIComponent(target.harnessThreadID)}`,
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify(body),
           },
           c.req.raw.signal
         )
       }
-      if (harnessID) {
-        if (typeof body.archived === 'boolean') {
-          deps.harness.metadata.setArchived(harnessID, threadID, body.archived)
-        }
-        if (body.metadata && typeof body.metadata === 'object') {
-          deps.harness.metadata.setSnoozed(harnessID, threadID, body.metadata.snoozed === true)
-        }
-        if (typeof body.title === 'string') {
-          deps.harness.metadata.setTitle(harnessID, threadID, body.title)
-        }
-        if (typeof unread === 'boolean') {
-          deps.harness.metadata.setUnread(harnessID, threadID, unread)
-        }
+      if (typeof body.archived === 'boolean') {
+        deps.harness.metadata.setArchived(target.harnessID, target.harnessThreadID, body.archived)
+      }
+      if (body.metadata && typeof body.metadata === 'object') {
+        deps.harness.metadata.setSnoozed(
+          target.harnessID,
+          target.harnessThreadID,
+          body.metadata.snoozed === true
+        )
+      }
+      if (typeof body.title === 'string') {
+        deps.harness.metadata.setTitle(target.harnessID, target.harnessThreadID, body.title)
+      }
+      if (typeof unread === 'boolean') {
+        deps.harness.metadata.setUnread(target.harnessID, target.harnessThreadID, unread)
       }
       if (typeof body.archived === 'boolean' && descendants.length > 0) {
         await applyArchiveState(
           archiveDeps,
-          harnessID,
+          target.harnessID,
           descendants,
           body.archived,
           c.req.raw.signal
@@ -518,7 +553,11 @@ export function registerThreadRoutes(
       // acts when this thread owns a Case; subthreads just update their card.
       if (typeof body.archived === 'boolean') {
         try {
-          await getCaseService()?.notifyThreadArchived(harnessID, threadID, body.archived)
+          await getCaseService()?.notifyThreadArchived(
+            target.harnessID,
+            target.harnessThreadID,
+            body.archived
+          )
         } catch (cause) {
           deps.log(`case archive hook failed for ${threadID}`, cause)
         }
@@ -538,11 +577,14 @@ export function registerThreadRoutes(
     validator('param', threadParam),
     async (c) => {
       const { threadID } = c.req.valid('param')
-      const harnessID = resolveHarnessForThread(deps, threadID)
+      const target = resolveThreadTarget(deps, threadID)
       // A primary thread with a Case owns its whole tree. The service deletes
       // every linked thread once and reports partial failures instead of the
       // route issuing a second recursive delete.
-      const removal = await getCaseService()?.deleteForPrimaryThread(harnessID, threadID)
+      const removal = await getCaseService()?.deleteForPrimaryThread(
+        target.harnessID,
+        target.harnessThreadID
+      )
       if (removal?.handled) {
         if (!removal.removed) {
           const busy = removal.code === 'case_busy'
@@ -556,10 +598,10 @@ export function registerThreadRoutes(
       }
       await forwardScopedResult(
         deps,
-        harnessID,
+        target.harnessID,
         {
           method: 'DELETE',
-          path: `/threads/${encodeURIComponent(threadID)}`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}`,
         },
         c.req.raw.signal
       )
@@ -579,13 +621,13 @@ export function registerThreadRoutes(
     validator('json', forkBody),
     async (c) => {
       const { threadID } = c.req.valid('param')
-      const harnessID = resolveHarnessForThread(deps, threadID)
+      const target = resolveThreadTarget(deps, threadID)
       const thread = await forwardScopedDto(
         deps,
-        harnessID,
+        target.harnessID,
         {
           method: 'POST',
-          path: `/threads/${encodeURIComponent(threadID)}/fork`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/fork`,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(c.req.valid('json')),
         },
@@ -593,7 +635,7 @@ export function registerThreadRoutes(
         parseClaraThread,
         true
       )
-      return c.json(overlayThread(deps, harnessID, thread))
+      return c.json(overlayThread(deps, target.harnessID, thread))
     }
   )
 
@@ -609,12 +651,13 @@ export function registerThreadRoutes(
     validator('json', moveBody),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       await forwardScopedResult(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'POST',
-          path: `/threads/${encodeURIComponent(threadID)}/move`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/move`,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(c.req.valid('json')),
         },
@@ -637,13 +680,13 @@ export function registerThreadRoutes(
     async (c) => {
       const { threadID } = c.req.valid('param')
       const body = c.req.valid('json')
-      const harnessID = resolveHarnessForThread(deps, threadID)
+      const target = resolveThreadTarget(deps, threadID)
       await forwardScopedResult(
         deps,
-        harnessID,
+        target.harnessID,
         {
           method: 'POST',
-          path: `/threads/${encodeURIComponent(threadID)}/view`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/view`,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(body),
         },
@@ -651,7 +694,7 @@ export function registerThreadRoutes(
       )
       // Record the watermark the viewer actually saw, not the hub wall clock:
       // the adapter may run on a machine with a different clock.
-      if (harnessID) deps.harness.metadata.setViewed(harnessID, threadID, body.idle)
+      deps.harness.metadata.setViewed(target.harnessID, target.harnessThreadID, body.idle)
       return c.body(null, 204)
     }
   )
@@ -668,12 +711,13 @@ export function registerThreadRoutes(
     validator('json', promptBody),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       const result = await forwardScopedDto(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'POST',
-          path: `/threads/${encodeURIComponent(threadID)}/prompt`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/prompt`,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(c.req.valid('json')),
         },
@@ -699,12 +743,13 @@ export function registerThreadRoutes(
     validator('json', syntheticBody),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       const result = await forwardScopedDto(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'POST',
-          path: `/threads/${encodeURIComponent(threadID)}/synthetic`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/synthetic`,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(c.req.valid('json')),
         },
@@ -728,12 +773,13 @@ export function registerThreadRoutes(
     validator('json', commandBody),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       await forwardScopedResult(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'POST',
-          path: `/threads/${encodeURIComponent(threadID)}/command`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/command`,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(c.req.valid('json')),
         },
@@ -757,12 +803,13 @@ export function registerThreadRoutes(
     validator('json', interruptBody),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       const result = await forwardScopedDto(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'POST',
-          path: `/threads/${encodeURIComponent(threadID)}/interrupt`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/interrupt`,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(c.req.valid('json')),
         },
@@ -788,12 +835,13 @@ export function registerThreadRoutes(
     validator('json', retractBody),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       const result = await forwardScopedDto(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'POST',
-          path: `/threads/${encodeURIComponent(threadID)}/retract`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/retract`,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(c.req.valid('json')),
         },
@@ -816,12 +864,13 @@ export function registerThreadRoutes(
     validator('param', threadParam),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       await forwardScopedResult(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'DELETE',
-          path: `/threads/${encodeURIComponent(threadID)}/retract`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/retract`,
         },
         c.req.raw.signal
       )
@@ -840,12 +889,13 @@ export function registerThreadRoutes(
     validator('param', threadParam),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       await forwardScopedResult(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'POST',
-          path: `/threads/${encodeURIComponent(threadID)}/retract/commit`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/retract/commit`,
         },
         c.req.raw.signal
       )
@@ -867,12 +917,13 @@ export function registerThreadRoutes(
     validator('json', compactBody),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       const result = await forwardScopedDto(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'POST',
-          path: `/threads/${encodeURIComponent(threadID)}/compact`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/compact`,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(c.req.valid('json')),
         },
@@ -896,12 +947,13 @@ export function registerThreadRoutes(
     validator('json', agentBody),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       await forwardScopedResult(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'POST',
-          path: `/threads/${encodeURIComponent(threadID)}/agent`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/agent`,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(c.req.valid('json')),
         },
@@ -922,10 +974,11 @@ export function registerThreadRoutes(
     validator('param', threadParam),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       const result = await forwardScopedDto(
         deps,
-        resolveHarnessForThread(deps, threadID),
-        { method: 'GET', path: `/threads/${encodeURIComponent(threadID)}/modes` },
+        target.harnessID,
+        { method: 'GET', path: `/threads/${encodeURIComponent(target.harnessThreadID)}/modes` },
         c.req.raw.signal,
         parseClaraThreadModes,
         true
@@ -946,12 +999,13 @@ export function registerThreadRoutes(
     validator('json', modeBody),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       const result = await forwardScopedDto(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'POST',
-          path: `/threads/${encodeURIComponent(threadID)}/mode`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/mode`,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(c.req.valid('json')),
         },
@@ -975,12 +1029,13 @@ export function registerThreadRoutes(
     validator('json', modelBody),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       await forwardScopedResult(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'POST',
-          path: `/threads/${encodeURIComponent(threadID)}/model`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/model`,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(c.req.valid('json')),
         },
@@ -1003,12 +1058,13 @@ export function registerThreadRoutes(
     validator('param', threadParam),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       const result = await forwardScopedDto(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'GET',
-          path: `/threads/${encodeURIComponent(threadID)}/context`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/context`,
         },
         c.req.raw.signal,
         parseClaraThreadMessages,
@@ -1039,12 +1095,13 @@ export function registerThreadRoutes(
     async (c) => {
       const { threadID } = c.req.valid('param')
       const params = c.req.valid('query')
+      const target = resolveThreadTarget(deps, threadID)
       const result = await forwardScopedDto(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'GET',
-          path: `/threads/${encodeURIComponent(threadID)}/messages`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/messages`,
           search: query(params),
         },
         c.req.raw.signal,
@@ -1065,12 +1122,13 @@ export function registerThreadRoutes(
     validator('param', threadParam),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       const result = await forwardScopedDto(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'GET',
-          path: `/threads/${encodeURIComponent(threadID)}/forms`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/forms`,
         },
         c.req.raw.signal,
         parseClaraForms,
@@ -1092,12 +1150,13 @@ export function registerThreadRoutes(
     validator('json', formReplyBody),
     async (c) => {
       const { threadID, formID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       await forwardScopedResult(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'POST',
-          path: `/threads/${encodeURIComponent(threadID)}/forms/${encodeURIComponent(formID)}/reply`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/forms/${encodeURIComponent(formID)}/reply`,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(c.req.valid('json')),
         },
@@ -1119,12 +1178,13 @@ export function registerThreadRoutes(
     validator('json', formCancelBody),
     async (c) => {
       const { threadID, formID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       await forwardScopedResult(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'DELETE',
-          path: `/threads/${encodeURIComponent(threadID)}/forms/${encodeURIComponent(formID)}`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/forms/${encodeURIComponent(formID)}`,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(c.req.valid('json')),
         },
@@ -1147,12 +1207,13 @@ export function registerThreadRoutes(
     validator('param', threadParam),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       const result = await forwardScopedDto(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'GET',
-          path: `/threads/${encodeURIComponent(threadID)}/inbox`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/inbox`,
         },
         c.req.raw.signal,
         parseClaraThreadInbox,
@@ -1173,12 +1234,13 @@ export function registerThreadRoutes(
     validator('param', threadInboxParam),
     async (c) => {
       const { threadID, inboxID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       await forwardScopedResult(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'DELETE',
-          path: `/threads/${encodeURIComponent(threadID)}/inbox/${encodeURIComponent(inboxID)}`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/inbox/${encodeURIComponent(inboxID)}`,
         },
         c.req.raw.signal
       )
@@ -1232,12 +1294,13 @@ export function registerThreadRoutes(
     validator('json', permissionReplyBody),
     async (c) => {
       const { threadID, requestID } = c.req.valid('param')
+      const target = resolveThreadTarget(deps, threadID)
       await forwardScopedResult(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        target.harnessID,
         {
           method: 'POST',
-          path: `/threads/${encodeURIComponent(threadID)}/permissions/${encodeURIComponent(requestID)}/reply`,
+          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/permissions/${encodeURIComponent(requestID)}/reply`,
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(c.req.valid('json')),
         },
@@ -1407,7 +1470,7 @@ async function loadRecord(
     if (previous === undefined) previous = result.cursor?.previous
     next = result.cursor?.next ?? null
     for (const thread of result.data) {
-      const overlaid = withCaseLink(harnessID, deps.harness.overlayThread(harnessID, thread, scope))
+      const overlaid = overlayThread(deps, harnessID, thread, scope)
       if (!rows.has(overlaid.id)) rows.set(overlaid.id, overlaid)
     }
     scanned += result.data.length
@@ -1531,7 +1594,10 @@ function overlayThread(
   thread: ClaraThread,
   scope?: { spaceID?: string; projectID?: string }
 ): ClaraThread {
-  return withCaseLink(harnessID, deps.harness.overlayThread(harnessID, thread, scope))
+  // The Case link and every hub-side lookup use the adapter's thread ID. Only
+  // after that do we rewrite the response identity to the public ID.
+  const linked = withCaseLink(harnessID, deps.harness.overlayThread(harnessID, thread, scope))
+  return deps.harness.publicThread(harnessID, linked)
 }
 
 /**
@@ -1552,8 +1618,29 @@ function overlayThreadListFor(
 ): ClaraThreadsResponse {
   return {
     ...value,
-    data: value.data.map((thread) =>
-      withCaseLink(harnessID, deps.harness.overlayThread(harnessID, thread))
-    ),
+    data: value.data.map((thread) => overlayThread(deps, harnessID, thread)),
   }
+}
+
+/** Rewrite an adapter-keyed active map to the hub's public thread IDs. */
+function remapActiveThreads(
+  deps: ApiDependencies,
+  harnessID: string,
+  active: Record<string, { type: 'running' }>
+): Record<string, { type: 'running' }> {
+  const remapped: Record<string, { type: 'running' }> = {}
+  for (const [threadID, state] of Object.entries(active)) {
+    remapped[deps.harness.metadata.ensureThread(harnessID, threadID)] = state
+  }
+  return remapped
+}
+
+/** A parent filter and an explicit harness must agree, or the request is ambiguous. */
+function parentHarnessMismatch(harnessID: string, parent: ThreadTarget): ApiRequestError {
+  return new ApiRequestError(
+    409,
+    'harness_mismatch',
+    'The parent thread belongs to a different harness.',
+    { harnessID, parentHarnessID: parent.harnessID }
+  )
 }

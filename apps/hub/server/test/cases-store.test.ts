@@ -717,7 +717,9 @@ describe('Case table migration', () => {
          VALUES (?, ?, 'current', 1, ?, 'applied', 1)`
       )
       .run('revision_current', 'case_current', 'Current summary text')
-    previous.exec(`PRAGMA user_version = ${SCHEMA_VERSION - 1}`)
+    // Start at the summary-repair migration (index 29) so this targeted repair
+    // runs even after later migrations move SCHEMA_VERSION forward.
+    previous.exec('PRAGMA user_version = 29')
     closeDatabase(previous)
 
     const migrated = openDatabase(path)

@@ -17,6 +17,7 @@ import {
 import { CaseOperationError, type CaseListOptions, type CaseRemoval } from '../../cases/service.ts'
 import { getCaseService } from '../../cases/registry.ts'
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
+import { resolveThreadTarget } from '../harness-scope.ts'
 import { optionalPositiveIntQuery } from '../query.ts'
 import { emptyResponse, jsonResponse, responses, statusResponses } from '../schemas.ts'
 
@@ -158,7 +159,8 @@ export function registerCaseRoutes(
     async (c) => {
       const { caseID } = c.req.valid('param')
       const { threadID } = await readOptionalBody(c, claraCasePlanRefreshBodySchema)
-      const detail = await mapCaseErrors(() => service().refreshPlans(caseID, threadID))
+      const harnessThreadID = threadID ? resolveThreadTarget(deps, threadID).harnessThreadID : undefined
+      const detail = await mapCaseErrors(() => service().refreshPlans(caseID, harnessThreadID))
       return c.json(found(detail))
     }
   )
@@ -178,8 +180,9 @@ export function registerCaseRoutes(
     async (c) => {
       const { caseID } = c.req.valid('param')
       const { threadID, instruction } = c.req.valid('json')
+      const target = resolveThreadTarget(deps, threadID)
       const detail = await mapCaseErrors(() =>
-        service().requestPlanUpdate(caseID, threadID, instruction)
+        service().requestPlanUpdate(caseID, target.harnessThreadID, instruction)
       )
       return c.json(found(detail))
     }

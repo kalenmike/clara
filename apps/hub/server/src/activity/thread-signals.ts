@@ -61,10 +61,15 @@ export class ThreadSignalsService {
     let failures = 0
     let firstFailure: unknown
     const entries = await mapLimit(requests, SIGNAL_WORKERS, signal, async (request) => {
-      const harnessID = this.deps.harness.metadata.harnessIdForThread(request.threadID)
-      if (!harnessID || !this.deps.harness.connection(harnessID)) return null
+      const target = this.deps.harness.metadata.threadForPublicId(request.threadID)
+      if (!target || !this.deps.harness.connection(target.harnessID)) return null
       try {
-        const signals = await this.forThread(harnessID, request.threadID, request.updated, options)
+        const signals = await this.forThread(
+          target.harnessID,
+          target.threadID,
+          request.updated,
+          options
+        )
         return { threadID: request.threadID, signals } satisfies ThreadSignalEntry
       } catch (cause) {
         failures += 1

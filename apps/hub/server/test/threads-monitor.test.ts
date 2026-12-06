@@ -4,6 +4,7 @@ import type { PanelThreadsQuery } from '@clara/shared-types'
 import type { HarnessManager } from '../src/harness/manager.ts'
 import type { HarnessConnection } from '../src/harness/types.ts'
 import { ThreadMonitor } from '../src/threads/monitor.ts'
+import { createThreadIdentities } from './support/thread-identities.ts'
 
 function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), {
@@ -73,8 +74,13 @@ function fakeHarness(
     permissionsA?: Array<{ id: string; threadID: string; action: string; resources: string[] }>
     failActiveA?: boolean
   } = {}
-): { harness: HarnessManager; calls: string[] } {
+): {
+  harness: HarnessManager
+  calls: string[]
+  publicID: (harnessID: string, threadID: string) => string
+} {
   const calls: string[] = []
+  const identities = createThreadIdentities()
   const connections = [
     connection('harness-a', true, 2),
     connection('harness-b', true, 1),
@@ -101,6 +107,12 @@ function fakeHarness(
       ...value,
       projectID: harnessID === 'harness-b' ? 'p_other' : value.projectID,
     }),
+    metadata: {
+      ensureThread: identities.ensureThread,
+      publicIdForThread: identities.publicIdForThread,
+      threadForPublicId: identities.threadForPublicId,
+    },
+    publicThread: identities.publicThread,
     requestFor: async (
       harnessID: string,
       input: { path: string; search?: string }
@@ -147,7 +159,7 @@ function fakeHarness(
       return json({ message: 'unknown request' }, 404)
     },
   } as unknown as HarnessManager
-  return { harness, calls }
+  return { harness, calls, publicID: identities.publicID }
 }
 
 function monitor(harness: HarnessManager, canAccess = true): ThreadMonitor {
@@ -156,15 +168,28 @@ function monitor(harness: HarnessManager, canAccess = true): ThreadMonitor {
 
 describe('ThreadMonitor', () => {
   it('merges every online harness and marks running and awaiting-input threads', async () => {
-    const { harness } = fakeHarness()
+    const { harness, publicID } = fakeHarness()
     const result = await monitor(harness).load()
 
-    expect(result.threads.map((row) => row.id).sort()).toEqual(['a1', 'a2', 'a4', 'a5', 'b1', 'b2'])
-    expect(result.threads.some((row) => row.id === 'a7')).toBe(false)
-    expect(result.threads.find((row) => row.id === 'a1')?.state).toBe('running')
-    expect(result.threads.find((row) => row.id === 'b1')?.state).toBe('awaiting-input')
-    expect(result.threads.find((row) => row.id === 'a2')?.state).toBe('idle')
-    expect(result.threads.find((row) => row.id === 'a5')?.title).toBe('Old runaway')
+    expect(result.threads.map((row) => row.id).sort()).toEqual([
+      publicID('harness-a', 'a1'),
+      publicID('harness-a', 'a2'),
+      publicID('harness-a', 'a4'),
+      publicID('harness-a', 'a5'),
+      publicID('harness-b', 'b1'),
+      publicID('harness-b', 'b2'),
+    ])
+    expect(result.threads.some((row) => row.id === publicID('harness-a', 'a7'))).toBe(false)
+    expect(result.threads.find((row) => row.id === publicID('harness-a', 'a1'))?.state).toBe(
+      'running'
+    )
+    expect(result.threads.find((row) => row.id === publicID('harness-b', 'b1'))?.state).toBe(
+      'awaiting-input'
+    )
+    expect(result.threads.find((row) => row.id === publicID('harness-a', 'a2'))?.state).toBe('idle')
+    expect(result.threads.find((row) => row.id === publicID('harness-a', 'a5'))?.title).toBe(
+      'Old runaway'
+    )
     expect(result.harnesses.map((harness) => harness.harnessID)).toEqual([
       'harness-b',
       'harness-a',
@@ -184,45 +209,49 @@ describe('ThreadMonitor', () => {
         boundary: { type: 'before', messageID: 'msg_1' },
       },
     }
-    const { harness } = fakeHarness({ rawAThreads: [forked], activeA: {} })
+    const { harness, publicID } = fakeHarness({ rawAThreads: [forked], activeA: {} })
 
     const result = await monitor(harness).load({ harnessID: 'harness-a' })
 
-    expect(result.threads.map((row) => row.id)).toEqual(['a6'])
+    expect(result.threads.map((row) => row.id)).toEqual([publicID('harness-a', 'a6')])
     expect(result.harnesses[0]).toMatchObject({ ok: true, threadCount: 1 })
   })
 
   it('hides archived threads by default and includes them on request', async () => {
-    const { harness } = fakeHarness()
+    const { harness, publicID } = fakeHarness()
     const service = monitor(harness)
+    const a3 = publicID('harness-a', 'a3')
 
     const hidden = await service.load()
-    expect(hidden.threads.some((row) => row.id === 'a3')).toBe(false)
+    expect(hidden.threads.some((row) => row.id === a3)).toBe(false)
 
     const shown = await service.load({ includeArchived: true })
-    expect(shown.threads.find((row) => row.id === 'a3')?.archived).toBe(true)
+    expect(shown.threads.find((row) => row.id === a3)?.archived).toBe(true)
   })
 
   it('filters by running state, harness, and search text', async () => {
-    const { harness } = fakeHarness()
+    const { harness, publicID } = fakeHarness()
     const service = monitor(harness)
 
     const running = await service.load({ runningOnly: true })
-    expect(running.threads.map((row) => row.id).sort()).toEqual(['a1', 'a5'])
+    expect(running.threads.map((row) => row.id).sort()).toEqual([
+      publicID('harness-a', 'a1'),
+      publicID('harness-a', 'a5'),
+    ])
 
     const harnessA = await service.load({ harnessID: 'harness-a' })
     expect(new Set(harnessA.threads.map((row) => row.harnessID))).toEqual(new Set(['harness-a']))
     expect(harnessA.harnesses).toHaveLength(1)
 
     const search = await service.load({ search: 'review' })
-    expect(search.threads.map((row) => row.id)).toEqual(['b1'])
+    expect(search.threads.map((row) => row.id)).toEqual([publicID('harness-b', 'b1')])
   })
 
   it('keeps rows when the active lookup fails and reports a partial harness', async () => {
-    const { harness } = fakeHarness({ failActiveA: true })
+    const { harness, publicID } = fakeHarness({ failActiveA: true })
     const result = await monitor(harness).load({ harnessID: 'harness-a' })
 
-    expect(result.threads.some((row) => row.id === 'a1')).toBe(true)
+    expect(result.threads.some((row) => row.id === publicID('harness-a', 'a1'))).toBe(true)
     expect(result.threads.every((row) => row.state === 'idle')).toBe(true)
     expect(result.harnesses[0]).toMatchObject({ ok: false, code: 'partial' })
   })
@@ -237,21 +266,28 @@ describe('ThreadMonitor', () => {
   })
 
   it('looks up an active thread missing from the newest page', async () => {
-    const { harness, calls } = fakeHarness()
+    const { harness, calls, publicID } = fakeHarness()
     const result = await monitor(harness).load()
 
     expect(calls).toContain('harness-a:/threads/a5')
-    expect(result.threads.find((row) => row.id === 'a5')).toMatchObject({
+    expect(result.threads.find((row) => row.id === publicID('harness-a', 'a5'))).toMatchObject({
       state: 'running',
       title: 'Old runaway',
     })
   })
 
   it('rejects invalid harness payloads instead of returning partial rows', async () => {
+    const identities = createThreadIdentities()
     const harness = {
       list: () => [connection('harness-a', true, 1)],
       requestFor: async () => json({ data: [{ id: 'missing-time' }] }),
       overlayThread: (_harnessID: string, value: ClaraThread) => value,
+      metadata: {
+        publicIdForThread: identities.publicIdForThread,
+        threadForPublicId: identities.threadForPublicId,
+        ensureThread: identities.ensureThread,
+      },
+      publicThread: identities.publicThread,
     } as unknown as HarnessManager
 
     const result = await monitor(harness).load()
@@ -269,6 +305,7 @@ describe('ThreadMonitor', () => {
       title: 'Legacy thread',
       location: { directory: '/workspace/old-1', workspaceID: 'ws_1' },
     }
+    const identities = createThreadIdentities()
     const harness = {
       list: () => [connection('harness-a', true, 1)],
       requestFor: async (_harnessID: string, input: { path: string }): Promise<Response> => {
@@ -280,13 +317,19 @@ describe('ThreadMonitor', () => {
         return json({ message: 'not found' }, 404)
       },
       overlayThread: (_harnessID: string, value: ClaraThread) => value,
+      metadata: {
+        publicIdForThread: identities.publicIdForThread,
+        threadForPublicId: identities.threadForPublicId,
+        ensureThread: identities.ensureThread,
+      },
+      publicThread: identities.publicThread,
     } as unknown as HarnessManager
 
     const result = await monitor(harness).load()
 
     expect(result.threads).toHaveLength(1)
     expect(result.threads[0]).toMatchObject({
-      id: 'old-1',
+      id: identities.publicID('harness-a', 'old-1'),
       title: 'Legacy thread',
       directory: '/workspace/old-1',
     })

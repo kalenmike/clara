@@ -226,6 +226,7 @@ export function saveSidebarSections(sections: Record<SidebarSection, boolean>): 
 }
 
 const COMPOSER_TABS_KEY = 'clara.composerTabs'
+const DRAFT_PREFIX = 'clara.draft.'
 
 /** Stored as JSON; `composer-tabs` owns the validation. */
 export function readComposerTabsRaw(): string | null {
@@ -235,6 +236,44 @@ export function readComposerTabsRaw(): string | null {
 export function saveComposerTabsRaw(value: string): void {
   window.localStorage.setItem(COMPOSER_TABS_KEY, value)
 }
+
+export const THREAD_ID_VERSION_KEY = 'clara.threadIdVersion'
+export const THREAD_ID_VERSION = '2'
+
+/**
+ * Drafts and composer tabs were once keyed by adapter session IDs. The hub now
+ * owns public thread IDs, so those entries can never resolve again. Clear them
+ * once, leaving every other setting alone, and record the version so this is a
+ * no-op afterwards.
+ */
+export function migrateThreadIdKeys(): void {
+  if (typeof window === 'undefined') return
+  try {
+    const storage = window.localStorage
+    if (storage.getItem(THREAD_ID_VERSION_KEY) === THREAD_ID_VERSION) return
+    if (
+      typeof storage.removeItem !== 'function' ||
+      typeof storage.setItem !== 'function' ||
+      typeof storage.key !== 'function' ||
+      typeof storage.length !== 'number'
+    ) {
+      return
+    }
+
+    const stale: string[] = []
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index)
+      if (key?.startsWith(DRAFT_PREFIX)) stale.push(key)
+    }
+    for (const key of stale) storage.removeItem(key)
+    storage.removeItem(COMPOSER_TABS_KEY)
+    storage.setItem(THREAD_ID_VERSION_KEY, THREAD_ID_VERSION)
+  } catch {
+    // Storage can be unavailable; the migration is best effort.
+  }
+}
+
+migrateThreadIdKeys()
 
 export const COMPOSER_HEIGHT_MIN = 176
 /** Three-line minimum when the compact touch toolbar is taller. */
@@ -362,13 +401,13 @@ export function saveInboxMonitor(active: boolean): void {
 }
 
 export function readDraft(threadID: string): string {
-  return window.localStorage.getItem(`clara.draft.${threadID}`) ?? ''
+  return window.localStorage.getItem(`${DRAFT_PREFIX}${threadID}`) ?? ''
 }
 
 export function saveDraft(threadID: string, text: string): void {
   if (text.trim().length === 0) {
-    window.localStorage.removeItem(`clara.draft.${threadID}`)
+    window.localStorage.removeItem(`${DRAFT_PREFIX}${threadID}`)
     return
   }
-  window.localStorage.setItem(`clara.draft.${threadID}`, text)
+  window.localStorage.setItem(`${DRAFT_PREFIX}${threadID}`, text)
 }

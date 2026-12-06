@@ -188,7 +188,7 @@ describe('protocol 1 adapter integration', () => {
 
     const session = body.data[0]!
     expect(session).toMatchObject({
-      id: 'old-session-1',
+      harnessThreadID: 'old-session-1',
       title: 'Legacy thread',
       harnessID: 'harness-a',
       harnessProjectID: 'hp1',
@@ -196,6 +196,8 @@ describe('protocol 1 adapter integration', () => {
       projectID: location.projectID,
       location: { directory: '/repo/demo' },
     })
+    expect(session.id).toBe(manager.metadata.publicIdForThread('harness-a', 'old-session-1'))
+    expect(session.id).not.toBe('old-session-1')
     // The shim renamed the harness project id; the Clara project id is the
     // only value left under `projectID`.
     expect(session.projectID).not.toBe('hp1')

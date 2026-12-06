@@ -226,7 +226,11 @@ export class ActivityThreadsService {
         })),
       }
     })
-    data.sort(compareActivityThreads)
+    const publicData = data.map((item) => ({
+      ...item,
+      thread: this.deps.harness.publicThread(connection.harnessId, item.thread),
+    }))
+    publicData.sort(compareActivityThreads)
     if (firstFailure !== undefined) {
       this.deps.log(
         `${failures} activity ${failures === 1 ? 'thread' : 'threads'} could not be classified`,
@@ -235,7 +239,7 @@ export class ActivityThreadsService {
     }
 
     return {
-      data,
+      data: publicData,
       status:
         failures === 0
           ? status

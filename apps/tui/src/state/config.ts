@@ -5,7 +5,7 @@ import type { ClaraModelRef } from '@clara/sdk'
 import type { TuiConfig } from '../types.ts'
 import { normalizeSpaceIDs } from './selection.ts'
 
-export const CONFIG_VERSION = 1 as const
+export const CONFIG_VERSION = 2 as const
 export const PROMPT_HISTORY_LIMIT = 50
 
 export function defaultConfig(): TuiConfig {
@@ -80,13 +80,18 @@ export function normalizeConfig(value: unknown): TuiConfig {
       ? value.activeSpaceID
       : undefined
 
+  // Older files keyed threads by adapter session ID. Those IDs no longer
+  // resolve, so drop only the thread selections and keep every other setting.
+  const lastThreadBySpace =
+    value.version === CONFIG_VERSION ? stringRecord(value.lastThreadBySpace) : {}
+
   return {
     version: CONFIG_VERSION,
     spaceIDs: normalizeSpaceIDs(value.spaceIDs),
     ...(activeSpaceID ? { activeSpaceID } : {}),
     lastProjectBySpace: stringRecord(value.lastProjectBySpace),
     lastLocationBySpace: stringRecord(value.lastLocationBySpace),
-    lastThreadBySpace: stringRecord(value.lastThreadBySpace),
+    lastThreadBySpace,
     lastAgentByHarness: stringRecord(value.lastAgentByHarness),
     lastModelByHarness: modelRecord(value.lastModelByHarness),
     promptHistory: promptHistory(value.promptHistory),

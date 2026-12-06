@@ -10,10 +10,19 @@ import type { CaseRecord, CaseRevision, CaseStep, CaseThreadRecord } from './sto
 
 const TEMPORARY_TITLE = 'Untitled case'
 
-export function toCaseSummary(record: CaseRecord): ClaraCaseSummary {
+/** Map a stored harness thread ID to the public thread ID clients see. */
+export type ThreadIDResolver = (harnessID: string | undefined, threadID: string) => string
+
+export function toCaseSummary(
+  record: CaseRecord,
+  resolveThreadID?: ThreadIDResolver
+): ClaraCaseSummary {
+  const threadID = record.threadID
+    ? (resolveThreadID?.(record.harnessID, record.threadID) ?? record.threadID)
+    : undefined
   return {
     id: record.id,
-    ...(record.threadID !== undefined ? { threadID: record.threadID } : {}),
+    ...(threadID !== undefined ? { threadID } : {}),
     ...(record.harnessID !== undefined ? { harnessID: record.harnessID } : {}),
     ...(record.spaceID ? { spaceID: record.spaceID } : {}),
     ...(record.projectID ? { projectID: record.projectID } : {}),
@@ -32,10 +41,13 @@ export function toCaseSummary(record: CaseRecord): ClaraCaseSummary {
   }
 }
 
-export function toCaseThread(record: CaseThreadRecord): ClaraCaseThread {
+export function toCaseThread(
+  record: CaseThreadRecord,
+  resolveThreadID?: ThreadIDResolver
+): ClaraCaseThread {
   return {
     harnessID: record.harnessID,
-    threadID: record.threadID,
+    threadID: resolveThreadID?.(record.harnessID, record.threadID) ?? record.threadID,
     role: record.role,
     title: record.title?.trim() || 'Untitled thread',
     ...(record.agent ? { agent: record.agent } : {}),
@@ -80,18 +92,21 @@ export function toCaseStep(record: CaseStep): ClaraCaseStep {
   }
 }
 
-export function toCaseDetail(input: {
-  case: CaseRecord
-  threads: CaseThreadRecord[]
-  revisions: CaseRevision[]
-  steps: CaseStep[]
-}): ClaraCaseDetail {
+export function toCaseDetail(
+  input: {
+    case: CaseRecord
+    threads: CaseThreadRecord[]
+    revisions: CaseRevision[]
+    steps: CaseStep[]
+  },
+  resolveThreadID?: ThreadIDResolver
+): ClaraCaseDetail {
   return {
-    case: toCaseSummary(input.case),
+    case: toCaseSummary(input.case, resolveThreadID),
     request: input.case.request,
     notes: input.case.notes,
     revisions: input.revisions.map(toCaseRevision),
-    threads: input.threads.map(toCaseThread),
+    threads: input.threads.map((thread) => toCaseThread(thread, resolveThreadID)),
     steps: input.steps.map(toCaseStep),
   }
 }

@@ -33,7 +33,7 @@ function tempDirectory(): string {
 
 function fullConfig(): TuiConfig {
   return {
-    version: 1,
+    version: 2,
     spaceIDs: ['space-a', 'space-b'],
     activeSpaceID: 'space-b',
     lastProjectBySpace: { 'space-a': 'project-a' },
@@ -46,9 +46,9 @@ function fullConfig(): TuiConfig {
 }
 
 describe('defaultConfig', () => {
-  it('starts empty at version 1', () => {
+  it('starts empty at version 2', () => {
     expect(defaultConfig()).toEqual({
-      version: 1,
+      version: 2,
       spaceIDs: [],
       lastProjectBySpace: {},
       lastLocationBySpace: {},
@@ -83,7 +83,7 @@ describe('normalizeConfig', () => {
       promptHistory: ['one', 'one', 3, '', 'two'],
     })
 
-    expect(config.version).toBe(1)
+    expect(config.version).toBe(2)
     expect(config.spaceIDs).toEqual(['a', 'b', 'c', 'd', 'e'])
     expect(config.activeSpaceID).toBe('a')
     expect(config.lastProjectBySpace).toEqual({ a: 'p1' })
@@ -108,6 +108,28 @@ describe('normalizeConfig', () => {
     const config = fullConfig()
 
     expect(normalizeConfig(config)).toEqual(config)
+  })
+
+  it('clears thread selections from a v1 config but keeps every other field', () => {
+    const legacy = {
+      version: 1,
+      spaceIDs: ['space-a', 'space-b'],
+      activeSpaceID: 'space-b',
+      lastProjectBySpace: { 'space-a': 'project-a' },
+      lastLocationBySpace: { 'space-a': 'location-a' },
+      lastThreadBySpace: { 'space-a': 'adapter-session-a', 'space-b': 'adapter-session-b' },
+      lastAgentByHarness: { harness: 'build' },
+      lastModelByHarness: { harness: { id: 'model', providerID: 'provider' } },
+      promptHistory: ['first prompt'],
+    }
+
+    const config = normalizeConfig(legacy)
+
+    expect(config).toEqual({
+      ...legacy,
+      version: 2,
+      lastThreadBySpace: {},
+    })
   })
 })
 

@@ -6,12 +6,15 @@ import {
   COMPOSER_HEIGHT_MAX,
   COMPOSER_HEIGHT_MIN,
   COMPOSER_HEIGHT_MIN_COMPACT,
+  migrateThreadIdKeys,
   nextComposerHeightOnToggle,
   normalizeActiveSpaceIDs,
   readCasesStatusFilter,
   readProjectFilter,
   saveCasesStatusFilter,
   saveProjectFilter,
+  THREAD_ID_VERSION,
+  THREAD_ID_VERSION_KEY,
 } from './storage'
 
 const DESKTOP_WIDTH = 1200
@@ -175,6 +178,98 @@ describe('cases status filter storage', () => {
 
     store.set('clara.casesStatusFilter', 'not json')
     expect(readCasesStatusFilter()).toEqual([])
+  })
+})
+
+describe('thread ID key migration', () => {
+  const store = new Map<string, string>()
+
+  function stubStorage(): void {
+    vi.stubGlobal('window', {
+      localStorage: {
+        get length() {
+          return store.size
+        },
+        key: (index: number) => [...store.keys()][index] ?? null,
+        getItem: (name: string) => store.get(name) ?? null,
+        setItem: (name: string, value: string) => {
+          store.set(name, value)
+        },
+        removeItem: (name: string) => {
+          store.delete(name)
+        },
+      },
+    })
+  }
+
+  beforeEach(() => {
+    store.clear()
+    stubStorage()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('removes old drafts and composer tabs, then records the version', () => {
+    store.set('clara.draft.adapter-one', 'old draft')
+    store.set('clara.draft.adapter-two', 'another old draft')
+    store.set('clara.composerTabs', '[{"threadID":"adapter-one"}]')
+    store.set('clara.lastSpace', 'space-1')
+    store.set('clara.theme', 'dark')
+
+    migrateThreadIdKeys()
+
+    expect(store.has('clara.draft.adapter-one')).toBe(false)
+    expect(store.has('clara.draft.adapter-two')).toBe(false)
+    expect(store.has('clara.composerTabs')).toBe(false)
+    expect(store.get('clara.lastSpace')).toBe('space-1')
+    expect(store.get('clara.theme')).toBe('dark')
+    expect(store.get(THREAD_ID_VERSION_KEY)).toBe(THREAD_ID_VERSION)
+  })
+
+  it('migrates a v1 marker exactly once and keeps current drafts afterwards', () => {
+    store.set(THREAD_ID_VERSION_KEY, '1')
+    store.set('clara.draft.adapter-one', 'old draft')
+
+    migrateThreadIdKeys()
+    expect(store.has('clara.draft.adapter-one')).toBe(false)
+
+    store.set('clara.draft.hub-thread', 'current draft')
+    store.set('clara.composerTabs', '[{"threadID":"hub-thread"}]')
+    migrateThreadIdKeys()
+
+    expect(store.get('clara.draft.hub-thread')).toBe('current draft')
+    expect(store.get('clara.composerTabs')).toBe('[{"threadID":"hub-thread"}]')
+    expect(store.get(THREAD_ID_VERSION_KEY)).toBe(THREAD_ID_VERSION)
+  })
+
+  it('does nothing on the server', () => {
+    vi.unstubAllGlobals()
+
+    expect(() => migrateThreadIdKeys()).not.toThrow()
+    expect(store.size).toBe(0)
+  })
+
+  it('stays quiet when storage cannot enumerate keys', () => {
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: () => null,
+        setItem: () => undefined,
+      },
+    })
+
+    expect(() => migrateThreadIdKeys()).not.toThrow()
+  })
+
+  it('runs when the module loads', async () => {
+    store.set('clara.draft.adapter-one', 'old draft')
+
+    vi.resetModules()
+    await import('./storage')
+
+    expect(store.has('clara.draft.adapter-one')).toBe(false)
+    expect(store.get(THREAD_ID_VERSION_KEY)).toBe(THREAD_ID_VERSION)
   })
 })
 

@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import type { ClaraEvent } from '@clara/api-contract'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
+import { createEventStream, EVENT_HEARTBEAT_MS } from '../src/api/event-stream.ts'
+import type { HarnessEvent, HarnessEventHub } from '../src/harness/events.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
 import type { SpaceStore } from '../src/spaces/store.ts'
 
@@ -28,6 +31,14 @@ function json(value: unknown, status = 200): Response {
 function createTestApi() {
   const calls: Array<{ harnessID: string; path: string; search?: string }> = []
   const connections = [connection('harness-a', true), connection('harness-b', false)]
+  const listeners = new Set<(frame: HarnessEvent) => void>()
+
+  const events = {
+    subscribe: (listener: (frame: HarnessEvent) => void) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  } as unknown as HarnessEventHub
 
   const harness = {
     configured: true,
@@ -37,6 +48,9 @@ function createTestApi() {
     harnessId: 'harness-a',
     list: () => connections,
     connection: (harnessID: string) => connections.find((item) => item.harnessId === harnessID),
+    metadata: {
+      ensureThread: (harnessID: string, threadID: string) => `public-${harnessID}-${threadID}`,
+    },
     spaces: {
       locationsForDirectory: (directory: string) =>
         directory === '/repo/shared'
@@ -56,11 +70,6 @@ function createTestApi() {
         return json({
           location: { directory },
           data: [{ id: 'skill', name: 'test', path: '/skill', content: 'body' }],
-        })
-      }
-      if (input.path === '/events') {
-        return new Response('data: {"type":"thread.idle"}\n\n', {
-          headers: { 'content-type': 'text/event-stream' },
         })
       }
       if (input.path === '/git/log') {
@@ -85,15 +94,45 @@ function createTestApi() {
     startedAt: 1000,
     canAccess: () => true,
     sessionCount: () => 0,
+    events: () => events,
     log: () => undefined,
   }
-  return { api: createApiApp(deps, { token: 'secret' }), calls }
+  const publish = (harnessID: string, event: unknown): void => {
+    for (const listener of listeners) listener({ harnessID, event: event as ClaraEvent })
+  }
+  return {
+    api: createApiApp(deps, { token: 'secret' }),
+    calls,
+    publish,
+    subscribers: () => listeners.size,
+  }
 }
 
 function request(path: string): Request {
   return new Request(`http://clara.local${path}`, {
     headers: { authorization: 'Bearer secret' },
   })
+}
+
+async function nextEvent(
+  reader: ReadableStreamDefaultReader<Uint8Array>
+): Promise<{ raw: string; event: ClaraEvent }> {
+  const decoder = new TextDecoder()
+  let buffer = ''
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) throw new Error('the event stream ended before the next event')
+    buffer += decoder.decode(value, { stream: true })
+    const boundary = buffer.indexOf('\n\n')
+    if (boundary < 0) continue
+    const block = buffer.slice(0, boundary)
+    buffer = buffer.slice(boundary + 2)
+    const data = block
+      .split('\n')
+      .flatMap((line) => (line.startsWith('data:') ? [line.slice(5).trimStart()] : []))
+      .join('\n')
+    if (data) return { raw: block, event: JSON.parse(data) as ClaraEvent }
+  }
 }
 
 describe('harness-scoped routes', () => {
@@ -123,14 +162,122 @@ describe('harness-scoped routes', () => {
     })
   })
 
-  it('forwards the event stream to the requested harness', async () => {
-    const { api, calls } = createTestApi()
+  it('streams hub events for the requested harness without opening an adapter stream', async () => {
+    const { api, calls, publish, subscribers } = createTestApi()
 
     const response = await api.fetch(request('/v1/events?harnessID=harness-b'))
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toContain('text/event-stream')
-    expect(await response.text()).toContain('thread.idle')
-    expect(calls.at(-1)).toMatchObject({ harnessID: 'harness-b', path: '/events' })
+    expect(subscribers()).toBe(1)
+
+    publish('harness-a', { type: 'thread.idle', data: { threadID: 'thread-a' } })
+    publish('harness-b', { type: 'thread.idle', data: { threadID: 'thread-b' } })
+
+    const reader = response.body!.getReader()
+    const { event } = await nextEvent(reader)
+    expect(event).toMatchObject({
+      type: 'thread.idle',
+      data: {
+        threadID: 'public-harness-b-thread-b',
+        harnessThreadID: 'thread-b',
+      },
+    })
+
+    await reader.cancel()
+    expect(subscribers()).toBe(0)
+    expect(calls.filter((call) => call.path === '/events')).toHaveLength(0)
+  })
+
+  it('rewrites thread IDs on text deltas to public IDs', async () => {
+    const { api, publish } = createTestApi()
+
+    const response = await api.fetch(request('/v1/events?harnessID=harness-b'))
+    const reader = response.body!.getReader()
+    publish('harness-b', {
+      type: 'thread.text.delta',
+      data: {
+        threadID: 'thread-b',
+        assistantMessageID: 'message-1',
+        ordinal: 0,
+        delta: 'hello',
+      },
+    })
+
+    const { event } = await nextEvent(reader)
+    expect(event.data).toMatchObject({
+      threadID: 'public-harness-b-thread-b',
+      harnessThreadID: 'thread-b',
+      delta: 'hello',
+    })
+    await reader.cancel()
+  })
+
+  it('rewrites a created thread parent ID to a public ID', async () => {
+    const { api, publish } = createTestApi()
+
+    const response = await api.fetch(request('/v1/events?harnessID=harness-b'))
+    const reader = response.body!.getReader()
+    publish('harness-b', {
+      type: 'thread.created',
+      data: {
+        threadID: 'child',
+        parentID: 'parent',
+        harnessProjectID: 'project-1',
+        location: { directory: '/repo/demo' },
+        slug: 'child',
+        version: '1',
+      },
+    })
+
+    const { event } = await nextEvent(reader)
+    expect(event.data).toMatchObject({
+      threadID: 'public-harness-b-child',
+      parentID: 'public-harness-b-parent',
+      harnessThreadID: 'child',
+    })
+    await reader.cancel()
+  })
+
+  it('rewrites nested form and inbox thread IDs', async () => {
+    const { api, publish } = createTestApi()
+
+    const response = await api.fetch(request('/v1/events?harnessID=harness-b'))
+    const reader = response.body!.getReader()
+
+    publish('harness-b', {
+      type: 'form.created',
+      data: {
+        form: { id: 'form-1', threadID: 'thread-b', title: 'Pick one', fields: [] },
+      },
+    })
+    const form = await nextEvent(reader)
+    expect(form.event.data).toMatchObject({
+      harnessThreadID: 'thread-b',
+      form: { threadID: 'public-harness-b-thread-b' },
+    })
+
+    publish('harness-b', {
+      type: 'thread.inbox.delivered',
+      data: {
+        threadID: 'thread-b',
+        inboxID: 'inbox-1',
+        item: {
+          id: 'item-1',
+          threadID: 'thread-b',
+          delivery: 'queue',
+          time: { created: 1 },
+          type: 'user',
+          payload: { text: 'hi' },
+        },
+      },
+    })
+    const delivered = await nextEvent(reader)
+    expect(delivered.event.data).toMatchObject({
+      threadID: 'public-harness-b-thread-b',
+      item: { threadID: 'public-harness-b-thread-b' },
+    })
+
+    await reader.cancel()
   })
 
   it('routes git history by explicit harness before directory', async () => {
@@ -143,5 +290,45 @@ describe('harness-scoped routes', () => {
     expect(((await response.json()) as Array<{ hash: string }>)[0]?.hash).toBe('abc123')
     expect(calls.at(-1)).toMatchObject({ harnessID: 'harness-a', path: '/git/log' })
     expect(calls.at(-1)?.search).not.toContain('harnessID')
+  })
+})
+
+describe('event stream', () => {
+  it('writes a heartbeat comment every 15 seconds', async () => {
+    vi.useFakeTimers()
+    try {
+      const stream = createEventStream()
+      const reader = stream.response.body!.getReader()
+
+      await vi.advanceTimersByTimeAsync(EVENT_HEARTBEAT_MS)
+      const { value } = await reader.read()
+      expect(new TextDecoder().decode(value)).toContain(': heartbeat')
+      await reader.cancel()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('emits an event without waiting for a heartbeat', async () => {
+    const stream = createEventStream()
+    const reader = stream.response.body!.getReader()
+
+    stream.send({ type: 'thread.idle', data: { threadID: 'public' } } as ClaraEvent)
+    const { value } = await reader.read()
+    const chunk = new TextDecoder().decode(value)
+    expect(chunk).toContain('data:')
+    expect(chunk).not.toContain(': heartbeat')
+    await reader.cancel()
+  })
+
+  it('disconnects a client whose queue is full', () => {
+    let closed = 0
+    const stream = createEventStream({ maxQueued: 1, onClose: () => (closed += 1) })
+    const event = { type: 'thread.idle', data: { threadID: 'public' } } as ClaraEvent
+
+    stream.send(event)
+    stream.send(event)
+
+    expect(closed).toBe(1)
   })
 })
