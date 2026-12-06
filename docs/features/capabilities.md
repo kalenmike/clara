@@ -92,15 +92,15 @@ claim.
   with a different mount can still differ. Targets are enumerated for the root
   package and its direct imports, and source view caps at 512 KB.
 - **Thread list** returns the newest 50 threads; there is no infinite scroll.
-- **Chat history** loads the newest 100 messages first and fetches older pages
-  as the conversation is scrolled toward the top.
-- **Command preview** shows only the name and description because the server does
-  not expose command templates.
-- **Plan** reads the newest completed `todowrite` tool call. The OpenCode adapter
-  requires the server to enable the experimental todo tool (`experimental.todo`) or the section
-  stays empty and Request Plan cannot create a list. Forked threads hide the
-  parent's checklist client-side; the copied call cannot be removed from the
-  transcript.
+- **Chat history** loads the newest 100 messages, then older pages on scroll.
+- **Retained history** is opt-in and hub-wide. It stores full transcripts,
+  including sub-agents, and exports compressed NDJSON before clearing messages
+  and keeping a tombstone. Read and download through the hub API; no browser
+  view ships yet. Turning it off keeps existing transcripts.
+- **Command preview** shows the name and description; templates are not exposed.
+- **Plan** reads the newest completed `todowrite` call. The OpenCode adapter needs
+  `experimental.todo` or the section stays empty and Request Plan cannot create a
+  list. Forked threads hide the parent's checklist client-side.
 - **Mentions** insert `@path` text references; they do not upload file contents.
 - **Git changes** are read-only statistics for the working tree, the last three
   commits, or the branch base; there is no patch review.
@@ -135,7 +135,7 @@ claim.
 - A sandbox for command execution, or a positive allowlist of every proxied
   harness route
 - Simultaneous connections to multiple hubs
-- Thread sharing, export, or import
+- Thread sharing or importing a retained transcript
 - Per-Space or per-kind push filtering
 - Fetching OpenCode Go allowance or remaining usage limits
 - A namespace picker, per-device namespaces, or a conflict-resolution UI for

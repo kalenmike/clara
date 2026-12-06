@@ -17,7 +17,8 @@ state, and survives a hub restart.
 ## User flow
 
 1. Open **Network**. Local transport, relay, and push each carry a switch at the
-   top right of their card; client sync and orchestration sit beside them.
+   top right of their card; client sync, retained history, and orchestration sit
+   beside them.
    Adapter install actions are always offered from **Harness**, with no setup
    switch, so the **Harness** header shows only its status chip.
 2. Toggle a feature. The panel posts the change, waits for the hub to apply it,
@@ -32,7 +33,8 @@ state, and survives a hub restart.
 4. In **Network → Client sync**, turn settings sync on or off and choose the
    cadence at which paired clients check for changes. Turning it off hides the
    web Sync tab and rejects sync requests, but keeps the stored namespace and
-   each device's category choices.
+   each device's category choices. **Retained history** stops new captures but
+   keeps existing transcripts.
 5. Choose **Go offline** at the far right of the **Overview** header and confirm.
    The served panel keeps that control; inside Clara it is hidden and **Sign
    out** takes its place. External connections close, E2EE connections reset, the
@@ -70,12 +72,10 @@ state, and survives a hub restart.
 5. **Dependencies are visible.** Turning off the legacy harness gate stops the
    push event monitor but leaves the local and relay transports connected. Push
    actions are gated separately.
-6. **Cards follow their feature.** A disabled feature keeps its switch and status
-   chip but hides its details and cannot expand. The client-sync interval stays
-   editable while the global gate is off, so the cadence can be prepared first.
+6. **Cards follow their feature.** A disabled feature keeps its switch but hides
+   its details and cannot expand; the client-sync interval stays editable.
 7. **Choices are durable.** Feature choices, the stopped flag, monitoring, sync,
-   and orchestration live in the hub database and load before any transport
-   starts.
+   retained history, and orchestration load from the hub database before startup.
 8. **Sync is global with immediate local pushes.** One gate and one interval
    apply to every paired client and every new pairing. A local edit still pushes
    immediately; clients pull only when the server revision changes.
@@ -134,12 +134,12 @@ state, and survives a hub restart.
 - Keys: `features.opencode` (the historical harness key), `features.local`,
   `features.relay`, `features.push`, `agent.stopped` (the historical
   stopped-connections key), `monitoring.enabled`, `sync.enabled` plus
-  `sync.intervalMs`, and `orchestration.enabled`
+  `sync.intervalMs`, `history.enabled`, and `orchestration.enabled`
 - Read: `GET /panel/api/v1/status` (authenticated)
 - Case card: `GET|POST /panel/api/v1/cases` and `GET .../cases/catalog`;
   settings and routes are in [cases.md](../cases.md)
 - Mutations: `POST /panel/api/v1/features`, `/agent` (`{ "stopped": true }`),
-  `/monitoring`, `/sync`, and `/orchestration`
+  `/monitoring`, `/sync`, `/history`, and `/orchestration`
 - Guards: thread, optional bridge source opt-in, `Host`, `Origin`,
   `Sec-Fetch-Site`, `content-type: application/json`, `x-clara-panel: 1`, an
   8 KB body limit, no unknown fields, and no CORS headers

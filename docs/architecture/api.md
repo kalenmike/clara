@@ -33,6 +33,7 @@ thread's owner, the Location that holds the directory, an explicit
 | Forms       | `GET /v1/threads/:threadID/forms`, `POST .../forms/:formID/reply`, `DELETE .../forms/:formID`                                                                                                                                                                                                                                                                                                                                        |
 | Inbox       | `GET /v1/threads/:threadID/inbox`, `DELETE .../inbox/:inboxID`                                                                                                                                                                                                                                                                                                                                                                       |
 | Permissions | `GET /v1/permissions`, `POST /v1/threads/:threadID/permissions/:requestID/reply`                                                                                                                                                                                                                                                                                                                                                     |
+| History     | `GET /v1/history/threads`, `GET /v1/history/threads/:threadID`, `GET .../messages`, `DELETE .../threadID`, `POST /v1/history/export`, `GET /v1/history/exports`, `GET .../exports/:exportID`, and per-thread or combined downloads                                                                                                                                                                                                   |
 | Catalog     | `GET /v1/agents`, `/v1/models`, `/v1/providers`, `/v1/commands`, `/v1/skills`, `/v1/references`                                                                                                                                                                                                                                                                                                                                      |
 | Files       | `GET /v1/files/find`, `GET /v1/files/list`, `GET /v1/files/read`                                                                                                                                                                                                                                                                                                                                                                     |
 | VCS         | `GET /v1/vcs`, `/v1/vcs/base`, `/v1/vcs/status`, `/v1/vcs/diff`                                                                                                                                                                                                                                                                                                                                                                      |
@@ -142,6 +143,12 @@ or Project list ignores it because that list always fans out; see below.
 `POST /v1/threads` accepts an optional `harnessID` and otherwise resolves the
 parent thread or a unique directory Location. If none of those name a harness,
 it fails with `harness_required`.
+
+Every public `:threadID` is the hub-owned UUID from `clara_threads.id`, not the
+adapter's session ID. Thread responses carry the adapter ID as
+`harnessThreadID`; the hub translates it before forwarding, and `parentID` uses
+public IDs too. Events carry both fields. An unknown public ID answers
+`404 thread_unknown`.
 
 `PATCH /v1/threads/:threadID` with `archived` mirrors the state onto every
 non-fork sub-agent thread below it, for both archive and reopen. The hub reads
@@ -299,6 +306,25 @@ the prompt guard is its fallback. The threads stay out of `/v1/activity/threads`
 panel threads, push, and Case tracking, and are archived or deleted after use.
 Case reads work while the owning harness is offline; lifecycle actions and
 summaries need it online. See [cases.md](../features/cases.md).
+
+### Retained history
+
+When `history.enabled` is on, the hub captures thread transcripts into a
+separate `history.db` and exposes them under `/v1/history`. The list and read
+routes work while the adapter is offline and after the thread is archived or
+exported. A thread response carries a `history` marker with its capture status,
+time, truncation, export ID, and message count.
+
+`GET /v1/history/threads/:threadID/messages` returns the stored transcript, or
+the exported transcript when the message rows were cleared. `POST
+/v1/history/export` accepts an optional `{ "scope": { "spaceID"?, "projectID"?,
+"harnessID"? } }` and an optional `clear` that defaults to `true`; it answers
+`202` with an export record. Files live under
+`<dataDir>/history/exports/<exportID>/` as `manifest.json` and
+`threads/<threadID>.jsonl.gz`. A successful clear keeps the thread tombstone and
+its last-message watermark. Turning the setting off stops new captures; it does
+not delete existing history. See
+[retained history](../features/threads/history.md).
 
 ## Authentication
 

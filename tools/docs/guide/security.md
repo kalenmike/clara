@@ -54,6 +54,18 @@ it routes requests between the browser and the adapter. The adapter host is the
 other boundary: it holds the harness credentials and talks to the harness. Pair
 only with a hub and adapter you trust.
 
+## Retained history
+
+Retained history is off by default. When the owner turns it on in the hub
+panel's **Network** view, the hub writes thread transcripts to its local data
+directory, including sub-agent threads, so they can be reviewed or exported
+after the adapter is gone. The relay still sees only ciphertext, but the hub
+host and anyone who can read its data directory can read the stored transcripts.
+
+Turning the setting off stops new captures but keeps existing transcripts until
+they are deleted. Exported files are separate copies: deleting a thread removes
+the hub's retained copy, not an export you already downloaded.
+
 ## Local and remote connections
 
 A local pairing connects directly over `ws://` and never leaves the trusted

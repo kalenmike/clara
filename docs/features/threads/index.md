@@ -108,7 +108,7 @@ through what needs them. A thread is a **Thread** by default.
 ## Out of scope
 
 - Organizing threads into folders or tags
-- Sharing, export, or import
+- Sharing or importing threads; [retained history](history.md) covers export
 - Historical activity, usage charts, or per-file timelines
 - Grouping or hiding orchestration worker threads in this client
 
@@ -145,6 +145,6 @@ through what needs them. A thread is a **Thread** by default.
 - Unread: `isThreadUnread` honors `time.unread`, then compares `time.idle` with
   `time.viewed`; `useMarkThreadViewed` reports the newest idle watermark,
   clearing the marker. The row menu writes `client.thread.update({ unread: true })`.
-- Related: [lifecycle](lifecycle.md), [spaces](spaces.md), [activity](activity.md), [chat](../chat/index.md).
+- Related: [lifecycle](lifecycle.md), [spaces](spaces.md), [activity](activity.md), [history](history.md), [chat](../chat/index.md).
 
 </details>
