@@ -20,6 +20,8 @@ FROM ${BASE_IMAGE} AS build
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV HUSKY=0
+ARG CLARA_REGISTRY_URL=
+ENV CLARA_REGISTRY_URL=$CLARA_REGISTRY_URL
 ENV PNPM_HOME=/pnpm
 ENV CARGO_HOME=/usr/local/cargo
 ENV RUSTUP_HOME=/usr/local/rustup
@@ -72,6 +74,10 @@ COPY packages/api/api-client/package.json packages/api/api-client/package.json
 COPY packages/contracts/api-contract/package.json packages/contracts/api-contract/package.json
 COPY packages/contracts/shared-types/package.json packages/contracts/shared-types/package.json
 COPY packages/crypto/package.json packages/crypto/package.json
+# The root `prepare` lifecycle bakes the official registry defaults. This
+# partial install only has manifests, so provide the generator inputs first.
+COPY tools/build/registry-defaults.mjs tools/build/registry-defaults.mjs
+COPY packages/registry/registry.defaults.json packages/registry/registry.defaults.json
 RUN pnpm install --frozen-lockfile --filter @clara/desktop... --filter @clara/desktop-host... --filter @clara/web...
 
 # `apps/desktop` includes `apps/desktop/host`, the adapter host sidecar.
