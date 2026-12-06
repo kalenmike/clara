@@ -1,21 +1,14 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { buildVersion } from '../build/version.mjs'
+import { buildVersion, channelVersion } from '../build/version.mjs'
 
 // The lab server owns the orchestrator token and enforces its own origin, so
 // the dev proxy presents the lab listener as both Host and Origin.
 const LAB_API = 'http://127.0.0.1:8791'
 const root = fileURLToPath(new URL('../..', import.meta.url))
-
-const packageVersion = (
-  JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as {
-    version: string
-  }
-).version
 
 function git(args: string[]): string | undefined {
   try {
@@ -33,7 +26,7 @@ const dirty =
     : dirtyFromEnv === '1' || dirtyFromEnv === 'true'
 const builtAt = new Date().toISOString()
 const version = buildVersion({
-  packageVersion,
+  packageVersion: channelVersion(root, 'core'),
   commit: process.env.CLARA_COMMIT?.trim().slice(0, 7) || git(['rev-parse', '--short=7', 'HEAD']),
 })
 

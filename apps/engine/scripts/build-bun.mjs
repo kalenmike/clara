@@ -13,14 +13,14 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildVersion } from '../../../tools/build/version.mjs'
+import { buildVersion, channelVersion } from '../../../tools/build/version.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const packageRoot = resolve(here, '..')
 const repoRoot = resolve(packageRoot, '../..')
 const engineRoot = join(repoRoot, 'packages/orchestration/engine')
 const version = buildVersion({
-  packageVersion: readPackageVersion(),
+  packageVersion: channelVersion(repoRoot, 'core'),
   commit: git(['rev-parse', '--short=7', 'HEAD']) || 'local',
 })
 const srcDir = join(packageRoot, 'src')
@@ -67,15 +67,6 @@ run(
   repoRoot
 )
 console.log(`Executable: ${outfile}`)
-
-function readPackageVersion() {
-  try {
-    const manifest = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'))
-    return typeof manifest.version === 'string' ? manifest.version : '0.0.0'
-  } catch {
-    return '0.0.0'
-  }
-}
 
 function git(args) {
   const result = spawnSync('git', args, { cwd: repoRoot, encoding: 'utf8' })

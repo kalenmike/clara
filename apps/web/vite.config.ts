@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -7,15 +6,9 @@ import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { PROTOCOL_VERSION } from '@clara/shared-types/protocol'
 import { featureEnabled } from '../../tools/build/feature-flags.mjs'
-import { buildVersion } from '../../tools/build/version.mjs'
+import { buildVersion, channelVersion } from '../../tools/build/version.mjs'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
-
-const packageVersion = (
-  JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as {
-    version: string
-  }
-).version
 
 function git(args: string[]): string | undefined {
   try {
@@ -32,13 +25,6 @@ const dirty =
     ? Boolean(git(['status', '--porcelain']))
     : dirtyFromEnv === '1' || dirtyFromEnv === 'true'
 const builtAt = new Date().toISOString()
-// The version shown in the UI and published at /healthz. A release passes
-// CLARA_VERSION; a checkout build tags itself with the same short commit that
-// `clara status` reports.
-const version = buildVersion({
-  packageVersion,
-  commit: process.env.CLARA_COMMIT?.trim().slice(0, 7) || git(['rev-parse', '--short=7', 'HEAD']),
-})
 
 // The identity a page and its service worker compare before offering an update.
 // A clean checkout is identified by its commit, so rebuilding the same code does
@@ -81,6 +67,15 @@ export default defineConfig(({ command, mode }) => {
   // The desktop shell bundles the same app without the service worker, into its
   // own directory so a Tauri build can never leak into the deployed web build.
   const desktop = mode === 'desktop'
+  // The version shown in the UI and published at /healthz. A release passes
+  // CLARA_VERSION; a checkout build tags itself with the same short commit that
+  // `clara status` reports. Each surface reads the channel that ships it: the
+  // desktop app owns its version, while the web client ships inside the command.
+  const packageVersion = channelVersion(root, desktop ? 'desktop' : 'core')
+  const version = buildVersion({
+    packageVersion,
+    commit: process.env.CLARA_COMMIT?.trim().slice(0, 7) || git(['rev-parse', '--short=7', 'HEAD']),
+  })
 
   return {
     plugins: [
