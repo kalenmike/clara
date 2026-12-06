@@ -12,9 +12,11 @@ import {
 } from '@clara/registry'
 import { checkForUpdate, defaultBinDir, installLatest } from '@clara/release'
 import { parseThemeFile, THEME_SCHEMA_VERSION } from '@clara/theme'
-import { resolvePaths } from '../paths.ts'
+import { resolvePaths, type ClaraPaths } from '../paths.ts'
 import { resolvePorts } from '../ports.ts'
-import { liveState, restartStack } from '../service/lifecycle.ts'
+import { liveState } from '../service/lifecycle.ts'
+import { restartInstalledStack } from '../service/restart.ts'
+import { refreshInstalledLoginService } from '../service-manager/refresh.ts'
 import { officialRegistrySource, readCliRegistryConfig } from '../registry/config.ts'
 import { createRegistrySet } from '../registry/set.ts'
 import { dim, green } from '../ui/color.ts'
@@ -258,7 +260,7 @@ async function installCandidate(
   throw new Error(`Unsupported section: ${String(candidate.section)}`)
 }
 
-async function installCore(
+export async function installCore(
   candidate: RegistryCandidate,
   _parsed: Flags,
   json: boolean
@@ -303,13 +305,41 @@ async function installCore(
     )
     return 1
   }
-  if (json) console.log(JSON.stringify(result, null, 2))
-  else console.log(success(`Installed Clara ${result.version}.`))
+  if (!json) console.log(success(`Installed Clara ${result.version}.`))
+  refreshLoginService(paths, result.binary, wasRunning)
+  let restarted = true
   if (wasRunning) {
-    await restartStack(paths, resolvePorts())
-    if (!json) console.log(success('Restarted the Clara stack.'))
+    const code = await restartInstalledStack({
+      paths,
+      ports: resolvePorts(),
+      binary: result.binary,
+      ...(json ? { log: () => {}, error: () => {} } : {}),
+    })
+    restarted = code === 0
   }
-  return 0
+  if (json) {
+    console.log(JSON.stringify(wasRunning ? { ...result, restarted } : result, null, 2))
+  }
+  return restarted ? 0 : 1
+}
+
+/** Keep an installed login service on the active command before restarting. */
+function refreshLoginService(paths: ClaraPaths, binary: string, detach: boolean): void {
+  const result = refreshInstalledLoginService({
+    paths,
+    binDir: defaultBinDir(),
+    fallbackExecPath: binary,
+    detach,
+  })
+  if (result.errors.length > 0) {
+    // Keep stdout clean for `clara install --json`; the install itself worked.
+    console.error(
+      warn(
+        `The login service still points at the previous install: ${result.errors.join('; ')}. ` +
+          'Run `clara service install` to repair it.'
+      )
+    )
+  }
 }
 
 async function installTheme(

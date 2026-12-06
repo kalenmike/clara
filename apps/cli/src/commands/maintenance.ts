@@ -34,6 +34,7 @@ import {
   uninstallPlan,
   type ServiceOptions,
 } from '../service-manager/index.ts'
+import { loginServiceExecPath } from '../service-manager/refresh.ts'
 import { bold, dim } from '../ui/color.ts'
 import { failure, success, warn } from '../ui/index.ts'
 import { confirm } from '../ui/prompt.ts'
@@ -252,6 +253,6 @@ function serviceOptions(): ServiceOptions {
     dataDir: paths.dataDir,
     cacheDir: paths.cacheDir,
     logDir: paths.logDir,
-    execPath: process.execPath,
+    execPath: loginServiceExecPath(),
   }
 }
