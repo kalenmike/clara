@@ -18,11 +18,10 @@ through what needs them. A thread is a **Thread** by default.
 ## User flow
 
 1. After connecting, Clara opens the start view with the last Space, or the first when none has been used. Its placeholder content sits over a faint, palette-colored matrix rain where each glyph falls straight down, bumps around the pointer while it touches it, and then falls straight again; a **Matrix rain** switch in the bottom-right corner turns it off, and the device remembers the choice.
-2. The sidebar order is the Spaces section, a separator, the search row, and the
-   thread list. The Spaces header keeps its picker, always collapses even with
-   one Space, and shows **No spaces selected** when empty. Drag the Space icon,
-   or press `Alt+ArrowUp`/`Alt+ArrowDown`, to reorder; the order persists and
-   does not switch the open Space.
+2. The sidebar order is the Spaces section, separator, search row, then threads.
+   The Spaces header always renders and collapses, shows **No spaces selected**
+   when empty, and reorders by dragging or `Alt+ArrowUp`/`Alt+ArrowDown`
+   without switching. `Alt+1` through `Alt+5` open a slot in that order.
 3. The filter icon beside the search lists every Project in the open Space. All
    start checked; the last cannot be unchecked, and **Show all projects** clears
    the filter. It changes threads, counts, and New targets.
@@ -80,11 +79,11 @@ through what needs them. A thread is a **Thread** by default.
    mark fills the status mark until the thread is opened; a multi-row menu offers
    **Snooze N**, **Archive N**, and **Delete N** after confirmation, and a browser
    keeps the native link menu.
-8. The sidebar keeps at most five Spaces and always includes the open one. At
-   five the selector disables the other rows; opening a Space outside the list
-   adds it and drops the first other Space. Inactive Spaces show the same marks
-   as thread rows plus a running spinner. Drag the Space icon or press
-   `Alt+ArrowUp`/`Alt+ArrowDown` to reorder; the order persists without switching.
+8. The sidebar keeps at most five Spaces and always includes the open one; at
+   five the selector disables other rows, and opening an outside Space drops the
+   first other one. Inactive Spaces show thread-row marks plus a spinner. Drag
+   or use `Alt+ArrowUp`/`Alt+ArrowDown` to reorder without switching;
+   `Alt+1` through `Alt+5` open a slot in that order.
 9. The project filter lists every Project in the open Space and starts checked.
    No stored filter shows all; the last checked Project cannot be unchecked and
    its checkbox is disabled. **Show all projects** clears the filter. It changes
@@ -131,9 +130,10 @@ through what needs them. A thread is a **Thread** by default.
 - Section state: `clara.sidebarSections`; Inbox never stores a collapsed state;
   monitor `clara.monitorInbox`.
 - Active Spaces: `clara.activeSpaces` (max five); drag or
-  `Alt+ArrowUp`/`Alt+ArrowDown` rewrites the order without changing the open
-  Space. Section: `src/components/spaces/active-spaces-section.tsx`. Inactive
-  probes read the newest 12 threads and share the `threads` invalidation root.
+  `Alt+ArrowUp`/`Alt+ArrowDown` rewrites the order without switching, and
+  `Alt+1` through `Alt+5` open that rendered slot
+  (`src/features/spaces/use-space-shortcuts.ts`). Inactive probes read the newest
+  12 threads and share the `threads` invalidation root.
 - Project filter: `clara.projectFilter:<spaceID>` holds selected Project IDs, or
   nothing when all are visible. `src/lib/project-filter.ts` normalizes,
   `src/features/spaces/project-filter.ts` toggles and scopes threads,

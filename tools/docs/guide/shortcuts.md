@@ -40,6 +40,7 @@ The leader expires silently after two seconds. An unknown key resets it.
 | `Escape`                        | Close a menu or dialog, or cancel a part selection |
 | `Shift+Enter`                   | New line in the composer                           |
 | `Shift+Enter` on a thread row   | Extend a selection from the anchor                 |
+| `Alt+1` … `Alt+5`               | Open the Space in that sidebar slot                |
 | `Alt+ArrowUp` / `Alt+ArrowDown` | Move the focused Space up or down                  |
 | `Delete` / `Backspace`          | Delete selected threads after confirmation         |
 
@@ -48,8 +49,13 @@ status bar's Plan/Act control is the immediate switch and has no Tab shortcut. E
 cancels a part selection. It does not interrupt a run; use the stop button in
 the thread header.
 
+`Alt+1` through `Alt+5` follow the order of the Spaces section, so reordering
+Spaces changes which slot each number opens. They work from the composer and
+wait while a dialog or menu is open.
+
 `ctrl+x` keeps its native cut behavior while a text field has focus. The browser
-may intercept combinations such as `ctrl+t` depending on platform and focus.
+may intercept combinations such as `ctrl+t` or `Alt+1..5` depending on platform
+and focus.
 
 ## Sidebar selection
 
@@ -58,7 +64,8 @@ row selects the range between them. Shift+Enter extends the selection from a
 focused row. With a selection, Delete or Backspace opens the confirmation dialog.
 The shortcut is ignored while typing or while another dialog is open. In the
 **Spaces** section, focus a Space and press `Alt+ArrowUp` or `Alt+ArrowDown` to
-reorder it without switching the open Space.
+reorder it without switching the open Space. `Alt+1` through `Alt+5` open the
+Space in that slot after any reorder.
 
 ## Related
 

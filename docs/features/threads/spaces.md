@@ -27,9 +27,9 @@ the rules.
    shows **No spaces selected** and keeps the picker reachable. The list uses
    saved order, marking the open Space and the others' attention or running
    state. Choosing one opens its start view. The current Space cannot be removed;
-   at five the selector disables other rows. Drag the Space icon or press
-   `Alt+ArrowUp`/`Alt+ArrowDown` to reorder without switching. **New space** sits
-   in the selector.
+   at five other rows disable. Drag the icon or press `Alt+ArrowUp`/`Alt+ArrowDown`
+   to reorder without switching. `Alt+1` through `Alt+5` open a saved-order slot.
+   **New space** sits in the selector.
 2. The filter icon beside the search lists every Project in the open Space. No
    stored filter shows all and checks all; the last checked Project cannot be
    unchecked, and **Show all projects** clears the filter. It is per Space and
@@ -48,11 +48,11 @@ the rules.
 
 ## Core business rules
 
-1. Space recency comes from Clara's `last_active_at`, following the newest
-   thread update seen for the Space's Projects. The selector lists visible
-   Spaces newest first; the sidebar keeps up to five chosen Spaces, initially in
-   added order. Dragging the Space icon or `Alt+ArrowUp`/`Alt+ArrowDown` changes
-   and persists that order without switching the open Space.
+1. Space recency is `last_active_at`, the newest thread update seen for the
+   Space's Projects. The selector lists visible Spaces newest first; the sidebar
+   keeps up to five chosen Spaces in added order. Drag or use
+   `Alt+ArrowUp`/`Alt+ArrowDown` to change and persist that order without
+   switching. `Alt+1` through `Alt+5` read it and open the matching Space.
 2. Every active Space stays visible in the selector and Spaces tab, including one
    with no threads yet. Archive hides a Space until the archived filter reveals
    it; the filter is saved on the device.
@@ -137,7 +137,7 @@ the rules.
   (`clara.showArchivedSpaces`).
 - Sidebar Spaces: `clara.activeSpaces` holds kept IDs; drag or
   `Alt+ArrowUp`/`Alt+ArrowDown` rewrites the order in
-  `src/components/spaces/active-spaces-section.tsx`.
+  `src/components/spaces/active-spaces-section.tsx`; `Alt+1`..`Alt+5` open it.
 - Project filter: `clara.projectFilter:<spaceID>` holds selected Project IDs, or
   nothing when all are visible. `src/lib/project-filter.ts` normalizes;
   `src/features/spaces/project-filter.ts` toggles and scopes threads;
