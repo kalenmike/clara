@@ -52,12 +52,34 @@ describe('Case summary lifecycle', () => {
     const hiddenID = context.fake.hiddenIDs[0]!
     expect(context.metadata.harnessIdForThread(hiddenID)).toBe(context.harnessID)
     expect(context.fake.deleteCalls).toContain(hiddenID)
+    expect(create?.permissions).toEqual([{ action: '*', resource: '*', effect: 'deny' }])
 
     const detail = context.service.get(caseID)
     expect(detail?.case.intentSummary).toBe('Ship the cases feature')
     expect(detail?.revisions).toMatchObject([
       { kind: 'intent', state: 'applied', summary: 'Ship the cases feature' },
     ])
+  })
+
+  it('keeps a summary thread hidden when the adapter drops create metadata', async () => {
+    const context = setup({ cases: { userTurnThreshold: 1 } })
+    context.fake.setDropCreateMetadata(true)
+    context.fake.failDelete.add('hidden-1')
+    const caseID = await activeCase(context)
+
+    const hiddenID = context.fake.hiddenIDs[0]!
+    const hidden = context.fake.threads.get(hiddenID)!
+    expect(hidden.metadata?.automation).toBeUndefined()
+    expect(context.metadata.thread(context.harnessID, hiddenID).metadata.automation).toBe(true)
+    expect(context.metadata.overlayThread(context.harnessID, hidden).metadata?.automation).toBe(
+      true
+    )
+
+    context.events.emit(context.harnessID, threadCreatedEvent(context, hidden))
+    await context.service.flush()
+
+    expect(context.service.get(caseIDFor(context.harnessID, hiddenID))).toBeUndefined()
+    expect(context.service.get(caseID)?.case.intentSummary).toBe('Ship the cases feature')
   })
 
   it('uses a fixed adapter, provider, and model when configured', async () => {
@@ -107,7 +129,7 @@ describe('Case summary lifecycle', () => {
     const caseID = await activeCase(context)
     const detail = context.service.get(caseID)
 
-    expect(context.service.warning).toMatch(/did not contain a JSON object/)
+    expect(context.service.warning).toBeUndefined()
     expect(detail?.case.summaryError).toMatch(/did not contain a JSON object/)
     const revision = detail?.revisions.at(-1)
     expect(revision).toMatchObject({
@@ -137,6 +159,33 @@ describe('Case summary target safety', () => {
     expect(context.service.get(caseID)?.case.summaryError).toMatch(/not paired/)
     expect(context.fake.createRequests).toHaveLength(0)
     expect(context.fake.hiddenIDs).toHaveLength(0)
+  })
+
+  it('pauses after a target failure and resumes when the target changes', async () => {
+    const context = setup({
+      cases: {
+        userTurnThreshold: 1,
+        target: 'fixed',
+        adapterId: 'missing-adapter',
+        provider: 'provider-a',
+        model: 'model-a',
+      },
+    })
+    const caseID = await activeCase(context)
+    expect(context.service.warning).toMatch(/not paired/)
+
+    for (let index = 0; index < 10; index += 1) {
+      context.fake.addAssistant('thread-1', `progress ${index}`)
+    }
+    context.events.emit(context.harnessID, threadEvent('thread.idle', 'thread-1'))
+    await context.service.flush()
+    expect(context.fake.createRequests).toHaveLength(0)
+
+    context.settings.updateCases({ target: 'thread' })
+    await context.service.retryStep(caseID, 'summary:current')
+
+    expect(context.fake.createRequests).toHaveLength(1)
+    expect(context.service.warning).toBeUndefined()
   })
 
   it('warns when the thread adapter is offline instead of choosing another one', async () => {

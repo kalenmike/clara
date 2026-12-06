@@ -247,6 +247,49 @@ describe('PushMonitor across harnesses', () => {
     }
   })
 
+  it('drops per-harness state when a harness is removed', async () => {
+    let online = new Set(['harness-a', 'harness-b'])
+    const fake = fakeHarness({ online: () => online })
+    const { push, notifications } = fakePush()
+    const monitor = new PushMonitor({ harness: fake.harness, push })
+
+    try {
+      monitor.start()
+      await vi.waitFor(() => expect(fake.streams.size).toBe(2))
+
+      fake.streams.get('harness-b')?.enqueue(
+        fake.encoder.encode(
+          `data: ${JSON.stringify({
+            type: 'thread.execution.interrupted',
+            data: { threadID: 's-b', reason: 'user' },
+          })}\n\n`
+        )
+      )
+      await new Promise((resolve) => setTimeout(resolve, 20))
+
+      online = new Set(['harness-a'])
+      monitor.sync()
+      await vi.waitFor(() => expect(fake.cancelled.has('harness-b')).toBe(true))
+
+      online = new Set(['harness-a', 'harness-b'])
+      monitor.sync()
+      await vi.waitFor(() =>
+        expect(fake.calls.filter((call) => call === 'harness-b:/events').length).toBe(2)
+      )
+
+      fake.streams
+        .get('harness-b')
+        ?.enqueue(
+          fake.encoder.encode(
+            `data: ${JSON.stringify({ type: 'thread.idle', data: { threadID: 's-b' } })}\n\n`
+          )
+        )
+      await vi.waitFor(() => expect(notifications).toHaveLength(1))
+    } finally {
+      monitor.close()
+    }
+  })
+
   it('reconciles only the stream for a harness that goes offline', async () => {
     let online = new Set(['harness-a', 'harness-b'])
     const fake = fakeHarness({ online: () => online })

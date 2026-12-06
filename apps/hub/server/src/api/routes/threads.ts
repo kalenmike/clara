@@ -525,8 +525,9 @@ export function registerThreadRoutes(
       const removal = await getCaseService()?.deleteForPrimaryThread(harnessID, threadID)
       if (removal?.handled) {
         if (!removal.removed) {
+          const busy = removal.code === 'case_busy'
           throw new ApiRequestError(
-            502,
+            busy ? 409 : 502,
             removal.code ?? 'case_delete_partial',
             removal.error ?? 'The Case and its linked threads could not all be deleted.'
           )

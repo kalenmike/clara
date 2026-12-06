@@ -88,6 +88,8 @@ export class FakeEvents implements CaseEventSource {
 export type FakeHarnessApi = {
   harness: HarnessManager
   online: boolean
+  dropCreateMetadata: boolean
+  setDropCreateMetadata: (value: boolean) => void
   threads: Map<string, ClaraThread>
   messages: Map<string, ClaraThreadMessage[]>
   createRequests: Array<Record<string, unknown>>
@@ -108,6 +110,8 @@ export type FakeHarnessApi = {
       archived?: boolean
       automation?: boolean
       model?: ClaraThread['model']
+      mode?: ClaraThread['mode']
+      fork?: ClaraThread['fork']
     }
   ) => ClaraThread
   addUser: (threadID: string, text: string, created?: number) => ClaraThreadMessage
@@ -136,7 +140,9 @@ export type CasesHarness = {
   close: () => void
 }
 
-export function createCasesHarness(options: { cases?: Partial<CasesSettings> } = {}): CasesHarness {
+export function createCasesHarness(
+  options: { cases?: Partial<CasesSettings>; canAccess?: () => boolean } = {}
+): CasesHarness {
   const dir = mkdtempSync(join(tmpdir(), 'clara-cases-service-'))
   const db = openDatabase(join(dir, 'clara.db'))
   const now = Date.now()
@@ -172,6 +178,7 @@ export function createCasesHarness(options: { cases?: Partial<CasesSettings> } =
     settings,
     events,
     scheduler,
+    ...(options.canAccess ? { canAccess: options.canAccess } : {}),
     log: () => undefined,
   })
 
@@ -209,6 +216,7 @@ function createFakeHarness(db: ClaraDatabase): FakeHarnessApi {
   let hidden = 0
   let clock = 10
   let online = true
+  let dropCreateMetadata = false
 
   const connection: HarnessConnection = {
     id: `connection-${harnessID}`,
@@ -244,6 +252,8 @@ function createFakeHarness(db: ClaraDatabase): FakeHarnessApi {
       ...(options.parentID ? { parentID: options.parentID } : {}),
       ...(options.title ? { title: options.title } : {}),
       ...(options.model ? { model: options.model } : {}),
+      ...(options.mode ? { mode: options.mode } : {}),
+      ...(options.fork ? { fork: options.fork } : {}),
       ...(options.automation ? { metadata: { automation: true } } : {}),
       location: { directory },
     } satisfies ClaraThread
@@ -396,7 +406,7 @@ function createFakeHarness(db: ClaraDatabase): FakeHarnessApi {
         ...(body.model && typeof body.model === 'object'
           ? { model: body.model as ClaraThread['model'] }
           : {}),
-        ...(body.metadata && typeof body.metadata === 'object'
+        ...(body.metadata && typeof body.metadata === 'object' && !dropCreateMetadata
           ? { metadata: body.metadata as ClaraThread['metadata'] }
           : {}),
         location:
@@ -440,6 +450,10 @@ function createFakeHarness(db: ClaraDatabase): FakeHarnessApi {
   return {
     harness,
     online,
+    dropCreateMetadata: false,
+    setDropCreateMetadata: (value) => {
+      dropCreateMetadata = value
+    },
     threads,
     messages,
     createRequests,
@@ -529,6 +543,7 @@ export function threadCreatedEvent(
       ...(thread.parentID ? { parentID: thread.parentID } : {}),
       ...(thread.agent ? { agent: thread.agent } : {}),
       ...(thread.model ? { model: thread.model } : {}),
+      ...(thread.mode ? { mode: thread.mode } : {}),
       ...(thread.metadata ? { metadata: thread.metadata } : {}),
       version: '1',
       ...extra,

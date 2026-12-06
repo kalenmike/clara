@@ -307,6 +307,7 @@ export class RuntimeController {
         harness: options.harness,
         settings: options.settings,
         events: this.harnessEvents,
+        canAccess: () => this.canProxy(),
         log: options.log,
       })
       setCaseService(this.caseService)
@@ -1526,6 +1527,7 @@ export class RuntimeController {
     switch (feature) {
       case 'opencode':
         this.syncPushMonitor()
+        this.refreshCases()
         return
       case 'local':
         if (enabled) {
@@ -1655,6 +1657,7 @@ export class RuntimeController {
     this.harnessEvents.sync()
     this.refreshCases()
     this.caseService?.sync()
+    this.pushMonitor?.sync()
     await this.refreshHarnessInfo()
     this.syncPushMonitor()
     const connections = this.options.harness.list()

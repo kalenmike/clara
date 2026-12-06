@@ -84,6 +84,18 @@ export class PushMonitor {
   /** Reconcile the shared streams when a harness pairs, reconnects, or leaves. */
   sync(): void {
     if (this.stopped) return
+    const current = new Set(this.harness.list().map((connection) => connection.harnessId))
+    for (const [key, timer] of this.timers) {
+      if (current.has(harnessOf(key))) continue
+      clearTimeout(timer)
+      this.timers.delete(key)
+    }
+    for (const key of this.interrupted) {
+      if (!current.has(harnessOf(key))) this.interrupted.delete(key)
+    }
+    for (const key of this.lastAlert.keys()) {
+      if (!current.has(harnessOf(key))) this.lastAlert.delete(key)
+    }
     this.events.sync()
   }
 
@@ -237,4 +249,9 @@ export class PushMonitor {
 
 function alertKey(harnessID: string, threadID: string): string {
   return `${harnessID}:${threadID}`
+}
+
+function harnessOf(key: string): string {
+  const separator = key.indexOf(':')
+  return separator < 0 ? key : key.slice(0, separator)
 }
