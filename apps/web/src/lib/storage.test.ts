@@ -124,28 +124,57 @@ describe('cases status filter storage', () => {
   })
 
   it('defaults to all when the key is missing', () => {
-    expect(readCasesStatusFilter()).toBe('all')
+    expect(readCasesStatusFilter()).toEqual([])
   })
 
-  it('round-trips every supported status', () => {
-    for (const value of ['all', 'active', 'draft', 'closed'] as const) {
-      saveCasesStatusFilter(value)
-      expect(readCasesStatusFilter()).toBe(value)
-    }
+  it('round-trips an array of statuses in canonical order', () => {
+    saveCasesStatusFilter(['closed', 'active'])
+
+    expect(store.get('clara.casesStatusFilter')).toBe('["active","closed"]')
+    expect(readCasesStatusFilter()).toEqual(['active', 'closed'])
   })
 
-  it('stores the filter under the device-local key', () => {
-    saveCasesStatusFilter('draft')
+  it('stores the filter as a JSON array under the device-local key', () => {
+    saveCasesStatusFilter(['draft'])
 
-    expect(store.get('clara.casesStatusFilter')).toBe('draft')
+    expect(store.get('clara.casesStatusFilter')).toBe('["draft"]')
+    expect(readCasesStatusFilter()).toEqual(['draft'])
+  })
+
+  it('reads legacy single-status and all strings', () => {
+    store.set('clara.casesStatusFilter', 'draft')
+    expect(readCasesStatusFilter()).toEqual(['draft'])
+
+    store.set('clara.casesStatusFilter', 'closed')
+    expect(readCasesStatusFilter()).toEqual(['closed'])
+
+    store.set('clara.casesStatusFilter', 'all')
+    expect(readCasesStatusFilter()).toEqual([])
+  })
+
+  it('normalizes a full selection to all', () => {
+    saveCasesStatusFilter(['active', 'draft', 'closed'])
+    expect(store.get('clara.casesStatusFilter')).toBe('[]')
+    expect(readCasesStatusFilter()).toEqual([])
+
+    store.set('clara.casesStatusFilter', '["active","draft","closed"]')
+    expect(readCasesStatusFilter()).toEqual([])
+  })
+
+  it('drops unknown and repeated statuses', () => {
+    store.set('clara.casesStatusFilter', '["draft","archived","draft",3,null]')
+    expect(readCasesStatusFilter()).toEqual(['draft'])
   })
 
   it('reads an invalid value as all', () => {
     store.set('clara.casesStatusFilter', 'archived')
-    expect(readCasesStatusFilter()).toBe('all')
+    expect(readCasesStatusFilter()).toEqual([])
 
     store.set('clara.casesStatusFilter', '')
-    expect(readCasesStatusFilter()).toBe('all')
+    expect(readCasesStatusFilter()).toEqual([])
+
+    store.set('clara.casesStatusFilter', 'not json')
+    expect(readCasesStatusFilter()).toEqual([])
   })
 })
 

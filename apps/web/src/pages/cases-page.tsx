@@ -11,6 +11,8 @@ import { FullWindowShell } from '@/components/layout/full-window-shell'
 import { Button } from '@clara/ui/components/button'
 import {
   caseEmptyDescription,
+  caseStatusLabel,
+  isAllCaseStatuses,
   sortCases,
   type CaseStatusFilter,
 } from '@/features/cases/case-presentation'
@@ -75,6 +77,12 @@ function CasesScreen() {
     saveCasesStatusFilter(next)
   }
 
+  const emptyTitle = isAllCaseStatuses(status)
+    ? 'No Cases yet'
+    : status.length === 1
+      ? `No ${caseStatusLabel(status[0])} Cases`
+      : 'No Cases match this filter'
+
   return (
     <ActivityHeader
       active="cases"
@@ -133,7 +141,7 @@ function CasesScreen() {
 
           {cases.length === 0 ? (
             <CaseEmptyState
-              title={status === 'all' ? 'No Cases yet' : `No ${status} Cases`}
+              title={emptyTitle}
               description={caseEmptyDescription(Boolean(space))}
               action={
                 !space ? (
