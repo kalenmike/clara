@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   advanceRain,
   createRainState,
+  RAIN_BURST_COUNT,
+  RAIN_BURST_LIMIT,
+  RAIN_BURST_SPREAD,
   RAIN_COLUMN_WIDTH,
   RAIN_FONT_SIZE,
   RAIN_GLYPHS,
@@ -10,6 +13,7 @@ import {
   RAIN_SPEED_MIN,
   RAIN_TRAIL_MAX,
   RAIN_TRAIL_MIN,
+  spawnRainBurst,
   type RainGlyph,
   type RainPointer,
 } from '@/components/start/matrix-rain-model'
@@ -77,7 +81,50 @@ describe('createRainState', () => {
       }
       expect(stream.vy).toBeGreaterThanOrEqual(RAIN_SPEED_MIN)
       expect(stream.vy).toBeLessThanOrEqual(RAIN_SPEED_MAX)
+      expect(stream.burst).toBe(false)
     }
+  })
+})
+
+describe('spawnRainBurst', () => {
+  it('starts a cluster of burst streams at the click point', () => {
+    const state = createRainState(300, 400, RAIN_FONT_SIZE, seeded(14))
+    const before = state.streams.length
+
+    spawnRainBurst(state, 150, 120, seeded(15))
+
+    expect(state.streams).toHaveLength(before + RAIN_BURST_COUNT)
+    for (const stream of state.streams.slice(before)) {
+      expect(stream.burst).toBe(true)
+      expect(stream.headY).toBeLessThanOrEqual(120)
+      expect(stream.headY).toBeGreaterThanOrEqual(120 - RAIN_FONT_SIZE)
+      expect(stream.baseX).toBeGreaterThanOrEqual(150 - RAIN_BURST_SPREAD)
+      expect(stream.baseX).toBeLessThanOrEqual(150 + RAIN_BURST_SPREAD)
+    }
+  })
+
+  it('caps how many burst streams can be alive at once', () => {
+    const state = createRainState(300, 400, RAIN_FONT_SIZE, seeded(16))
+
+    for (let index = 0; index < 20; index += 1) {
+      spawnRainBurst(state, 150, 120, seeded(17))
+    }
+
+    const bursts = state.streams.filter((stream) => stream.burst)
+    expect(bursts).toHaveLength(RAIN_BURST_LIMIT)
+  })
+
+  it('removes a burst stream once its trail leaves the view', () => {
+    const state = createRainState(300, 400, RAIN_FONT_SIZE, seeded(18))
+    spawnRainBurst(state, 150, 120, seeded(19))
+    const burst = state.streams.find((stream) => stream.burst)!
+    const before = state.streams.length
+
+    burst.headY = state.height + burst.glyphs.length * state.fontSize + 1
+    advanceRain(state, 0, null, seeded(20))
+
+    expect(state.streams).toHaveLength(before - 1)
+    expect(state.streams.includes(burst)).toBe(false)
   })
 })
 

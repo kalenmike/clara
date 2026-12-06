@@ -27,6 +27,8 @@ export type RainStream = {
   accent: boolean
   /** The side used when a glyph is exactly centered on the pointer. */
   fallbackSide: -1 | 1
+  /** A one-shot stream spawned by a click; removed once it leaves the view. */
+  burst: boolean
 }
 
 export type RainState = {
@@ -59,6 +61,11 @@ export const RAIN_SPEED_MIN = 26
 export const RAIN_SPEED_MAX = 74
 export const RAIN_TRAIL_MIN = 5
 export const RAIN_TRAIL_MAX = 15
+/** Streams spawned by one click, and the most burst streams kept at once. */
+export const RAIN_BURST_COUNT = 4
+export const RAIN_BURST_LIMIT = 24
+/** How far a burst spreads to either side of the click, in CSS pixels. */
+export const RAIN_BURST_SPREAD = 48
 
 /** Printable ASCII only: a CJK fallback is not guaranteed on every platform. */
 export const RAIN_GLYPHS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ+=<>[]{}/*-!?%&'
@@ -78,7 +85,38 @@ export function createRainState(
   return { width, height, fontSize, streams }
 }
 
-function createStream(baseX: number, headY: number, random: () => number): RainStream {
+/**
+ * Drop a handful of fresh streams at the click point. They fall with the
+ * others but are removed once their whole trail has left the view, so clicks
+ * add rain without permanently thickening the field.
+ */
+export function spawnRainBurst(
+  state: RainState,
+  x: number,
+  y: number,
+  random: () => number = Math.random
+): void {
+  const active = state.streams.reduce((count, stream) => count + (stream.burst ? 1 : 0), 0)
+  const room = RAIN_BURST_LIMIT - active
+  if (room <= 0) return
+
+  const count = Math.min(RAIN_BURST_COUNT, room)
+  for (let index = 0; index < count; index += 1) {
+    const offset = (random() - 0.5) * RAIN_BURST_SPREAD * 2
+    const baseX = Math.max(0, Math.min(state.width, x + offset))
+    const stream = createStream(baseX, y - random() * state.fontSize, random)
+    stream.burst = true
+    stream.brightness = 0.7 + random() * 0.3
+    state.streams.push(stream)
+  }
+}
+
+function createStream(
+  baseX: number,
+  headY: number,
+  random: () => number,
+  burst = false
+): RainStream {
   const trailLength = RAIN_TRAIL_MIN + Math.floor(random() * (RAIN_TRAIL_MAX - RAIN_TRAIL_MIN + 1))
   const glyphs: RainGlyph[] = []
   for (let index = 0; index < trailLength; index += 1) {
@@ -100,6 +138,7 @@ function createStream(baseX: number, headY: number, random: () => number): RainS
     brightness: 0.45 + random() * 0.55,
     accent: random() < 0.18,
     fallbackSide: random() < 0.5 ? -1 : 1,
+    burst,
   }
 }
 
@@ -117,7 +156,11 @@ export function advanceRain(
 ): void {
   const step = Math.max(0, dtSeconds)
 
-  for (const stream of state.streams) {
+  // Walk backwards so a spent burst stream can be removed in place.
+  for (let streamIndex = state.streams.length - 1; streamIndex >= 0; streamIndex -= 1) {
+    const stream = state.streams[streamIndex]
+    if (!stream) continue
+
     stream.headY += stream.vy * step
 
     for (let index = 0; index < stream.glyphs.length; index += 1) {
@@ -135,7 +178,8 @@ export function advanceRain(
 
     // Recycle only once the whole trail, not just the head, has left the view.
     if (stream.headY - stream.glyphs.length * state.fontSize > state.height) {
-      resetStream(stream, state, random)
+      if (stream.burst) state.streams.splice(streamIndex, 1)
+      else resetStream(stream, state, random)
     }
   }
 }
