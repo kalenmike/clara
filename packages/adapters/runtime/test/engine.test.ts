@@ -84,6 +84,21 @@ describe('engine orchestrator', () => {
       expect(await response.json()).toEqual({ workspace: '/workspace/project' })
       const rejected = await fetch(`${config!.url}/v1/config`)
       expect(rejected.status).toBe(401)
+
+      // The engine rejects bodies above 1 MB, and a larger frame cannot fit the
+      // sealed wire cap. The gateway refuses it before it reaches the transport.
+      const oversized = await fetch(`${config!.url}/v1/runs`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${config!.token}`,
+          'content-type': 'application/json',
+        },
+        body: 'x'.repeat(1_100_000),
+      })
+      expect(oversized.status).toBe(413)
+      expect(await oversized.json()).toMatchObject({
+        error: expect.stringContaining('too large'),
+      })
     } finally {
       await orchestrator.close()
       rmSync(root, { recursive: true, force: true })
