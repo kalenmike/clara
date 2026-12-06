@@ -133,8 +133,9 @@ send its first message, so choosing `/new` and then changing your mind does not
 leave empty threads behind.
 
 `/snooze` puts the open thread under Snoozed and keeps it on screen; run it again
-to bring the thread back. `/archive` files the open thread away and clears the
-screen for a new one. Archived threads no longer appear in `/threads`.
+to bring the thread back. `/archive` files the open thread and its sub-agent
+runs away and clears the screen for a new one. Archived threads no longer appear
+in `/threads`.
 
 `/spaces` sets which Spaces fill the five slots. At five, adding another removes
 the oldest slot that is not active. The active Space cannot be removed.

@@ -52,6 +52,7 @@ import { ThreadMonitor } from './threads/monitor.ts'
 import { clearPushSubscriptions, PushSubscriptionStore } from './push/store.ts'
 import { loadVapidDetails } from './push/vapid.ts'
 import { RuntimeController } from './runtime/controller.ts'
+import { ArchiveBackfill } from './threads/archive-backfill.ts'
 import { ClientStorageStore } from './store/client-storage.ts'
 import { closeDatabase, openDatabase, schemaVersion } from './store/database.ts'
 import { DeviceStore } from './store/devices.ts'
@@ -226,6 +227,8 @@ async function runServe(
   const harnessMetadata = new HarnessMetadataStore(database, spaces)
   const harness = new HarnessManager(harnessStore, harnessMetadata, spaces)
   await harness.load()
+  const archiveBackfill = new ArchiveBackfill({ harness, log })
+  archiveBackfill.start()
 
   const panelEnabled = !args.includes('--no-panel') && process.env.CLARA_PANEL_DISABLED !== '1'
   const auth = new PanelAuth({
@@ -498,6 +501,7 @@ async function runServe(
     }, 3_000)
     deadline.unref?.()
     log('shutting down')
+    await archiveBackfill.stop()
     install.close()
     await controller.close()
     cloudflare?.close()

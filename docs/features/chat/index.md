@@ -41,7 +41,8 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    every message. The Verbosity menu beside it chooses detail levels.
 8. When the run is idle, the status bar reads **Idle**, **Waiting on you**, or
    **Waiting on subagents** while a delegated child run is active. Choose **Done**
-   or **Reopen**; prompts and questions pause the thread; see [approvals.md](approvals.md).
+   to archive the thread and its sub-agent tree, or **Reopen**; prompts and
+   questions pause the thread; see [approvals.md](approvals.md).
 9. Choose **Undo** beside **You** on a new prompt, or **Edit and resend** on any
    user message, to stop the run and replace it; see [edit.md](edit.md).
 
