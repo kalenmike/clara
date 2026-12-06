@@ -2,9 +2,9 @@
 
 ## Summary
 
-Clara mirrors the OpenCode keyboard model so people can drive threads without
-reaching for the mouse. A leader key covers thread, model, agent, and info
-actions; direct keys handle agent cycling, model variants, and sidebar selection.
+Clara mirrors OpenCode's keyboard model so threads stay workable without the
+mouse. A leader key covers thread, model, agent, and info actions; direct keys
+cover agent cycling, model variants, Space slots, and sidebar selection.
 
 ## User flow
 
@@ -21,18 +21,18 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 5. Press Tab in the message box to stage the next Plan/Act mode without leaving
    the field. The status bar's Plan/Act control is the immediate switch.
 6. Press `ctrl+t` to stage the current model's next variant.
-7. Press Escape to close an open menu or dialog.
-8. In the sidebar, Shift+Enter on a focused thread extends the selection from
-   the anchor; Delete or Backspace opens the delete confirmation for the selected
-   range.
+7. Press `Alt+1` through `Alt+5` to open a sidebar Space slot. The slots follow
+   the saved order, so reordering Spaces changes the mapping.
+8. Press Escape to close an open menu or dialog. In the sidebar, Shift+Enter
+   extends a selection; Delete or Backspace starts the delete confirmation.
 
 ## Core business rules
 
 1. The leader is `ctrl+x` and expires after 2 seconds. It only starts when
    focus is outside a text field.
 2. Shortcuts do not fire while typing in an input, textarea, or contenteditable
-   element, except mode cycling (Tab in the message box) and `ctrl+t`.
-   The leader is not available there, so `ctrl+x` keeps its native cut behavior.
+   element, except mode cycling (Tab in the message box), `ctrl+t`, and the
+   Space slots. The leader is unavailable there, so `ctrl+x` keeps native cut.
 3. Tab stages the next Plan/Act mode while the message box has focus and keeps
    focus there instead of indenting. Tab outside the composer is normal focus
    traversal. Staged choices apply with the next send.
@@ -41,45 +41,46 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
    thread header's stop button to interrupt.
 5. Shortcuts act on the selected thread and Space; they do nothing when the
    action has no target.
-6. In the sidebar, Shift+Enter extends a thread selection from the anchor, and
-   Delete or Backspace opens the delete confirmation only when the selection is
-   non-empty. Both are ignored inside inputs, textareas, selects,
-   contenteditable text, open Clara dialogs, menus, popovers, or sheets, and
-   while a deletion runs; the composer keeps Shift+Enter as a newline. Delete
-   and Backspace call `preventDefault` so Backspace cannot navigate browser
-   history. Only the visible sidebar surface listens: the desktop instance is
-   inert below `md` and while the drawer is open, and the drawer responds only
-   inside its own open sheet.
-7. `Alt+ArrowUp`/`Alt+ArrowDown` move the focused Space, persist the order in
+6. In the sidebar, Shift+Enter extends a selection and Delete or Backspace
+   opens the delete confirmation for a non-empty range. Both stay inert inside
+   text fields, open overlays, and while a deletion runs; the composer keeps
+   Shift+Enter as a newline, and Backspace never navigates history. Only the
+   visible sidebar surface listens: the desktop instance is inert below `md`
+   and while the drawer is open; the drawer listens only inside its own sheet.
+7. `Alt+1` through `Alt+5` open the Space in that sidebar slot. Slots follow the
+   saved `clara.activeSpaces` order rendered in the Spaces section, so drag or
+   `Alt+ArrowUp`/`Alt+ArrowDown` reordering changes the mapping; an empty slot
+   does nothing. They work from text fields but wait for an open dialog or menu.
+8. `Alt+ArrowUp`/`Alt+ArrowDown` move the focused Space, persist the order in
    `clara.activeSpaces`, and never switch the open Space.
 
 ## Edge cases
 
 - **Leader pressed alone** — the sequence expires silently after two seconds.
-- **Caret in a text field** — `ctrl+x` cuts the selection, or does nothing when
-  there is no selection, and never starts the leader. A leader armed before
-  focus moved into the field is dropped on the next key press.
+- **Caret in a text field** — `ctrl+x` cuts or does nothing and never starts
+  the leader; a leader armed before focus moved is dropped on the next key.
 - **Leader then unknown key** — nothing happens; the leader resets.
 - **No Space selected** — `n` and `l` are no-ops.
 - **No model variants** — `ctrl+t` is a no-op.
+- **Fewer than five Spaces** — an empty slot is a no-op, and a number never wraps
+  or falls back to another Space.
+- **Reordered Spaces** — the numbers follow the new order as soon as a move is
+  committed.
 - **Running agent** — Escape does not interrupt; use the stop button after the
   status line.
 - **Menu open in the composer** — Escape closes the menu first, and Tab
   selects the highlighted item instead of cycling agents.
-- **Browser-reserved keys** — the browser may intercept combinations such as
-  `ctrl+t` before Clara sees them, depending on platform and focus. Clara leaves
-  `ctrl+x` to the browser while a text field has focus.
-- **Dialog open** — Escape closes the dialog.
+- **Browser-reserved keys** — the browser or desktop shell may intercept
+  `ctrl+t` or `Alt+1..5` before Clara sees them. Clara leaves `ctrl+x` to the
+  browser while a text field has focus.
+- **Dialog or menu open** — Escape closes it; the Space slots wait until it
+  closes.
 - **Part selection active** — Escape cancels the selection and leaves the run
   alone, even while the agent is working.
 - **Shift+Enter in the composer** — inserts a newline; range selection applies
   only to a focused sidebar thread row.
-- **Delete or Backspace while typing** — the sidebar shortcut is ignored so the
-  field keeps its native editing behavior.
-- **Delete or Backspace with no selection** — nothing happens and no dialog
-  opens; an open dialog or menu consumes the key first.
-- **Delete or Backspace during deletion** — ignored while the confirmation
-  dialog is busy.
+- **Delete or Backspace** — ignored while typing, with no selection, or during
+  a deletion; an open dialog or menu consumes the key first.
 - **Viewport below `md` with a desktop selection** — the desktop instance is
   inert; the mobile drawer owns its own selection.
 
@@ -98,9 +99,9 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
   theme, and does not cycle through "system".
 - Tab stages the next Plan/Act mode inside the message box, so the textarea
   cannot be left with Tab; click elsewhere to move focus.
-- Settings lists the shortcut table only on devices with a fine primary pointer.
-  A touch device with an attached hardware keyboard can still use the shortcuts,
-  but the reference card stays hidden.
+- Settings lists the shortcut table only on devices with a fine primary pointer;
+  a touch device with a hardware keyboard can use the shortcuts but not see the
+  reference card.
 
 ## Technical appendix
 
@@ -126,20 +127,21 @@ actions; direct keys handle agent cycling, model variants, and sidebar selection
 | `escape`                        | Close a menu or dialog, or cancel a part selection         |
 | `shift+enter`                   | Newline in the composer; extend the selected sidebar range |
 | `delete` / `backspace`          | Open bulk delete for selected sidebar threads              |
+| `alt+1` … `alt+5`               | Open the Space in that sidebar slot                        |
 | `alt+arrowup` / `alt+arrowdown` | Move the focused Space in the Spaces section               |
 
-`ctrl+x` only starts the leader when focus is outside a text field; inside one
-it stays the browser's cut. On touch devices Enter inserts a newline because
-those keyboards have no Shift key, and the composer's Send button submits. In
-the sidebar, Shift+Enter extends the range from the anchor; Delete and Backspace
-open the confirmation only outside text-entry targets and open Clara dialogs.
-`Alt+ArrowUp` and `Alt+ArrowDown` reorder a focused Space, persist the order in
-`clara.activeSpaces`, and leave the open Space alone.
+`ctrl+x` only starts the leader outside text fields; inside one it stays the
+browser's cut. On touch devices Enter inserts a newline and the Send button
+submits. In the sidebar, Shift+Enter extends the range from the anchor; Delete
+and Backspace open the confirmation only outside text fields and open dialogs.
+`Alt+ArrowUp`/`Alt+ArrowDown` reorder a focused Space in `clara.activeSpaces`
+without switching it. `Alt+1` through `Alt+5` read that order from the rendered
+sidebar list, open the matching Space, and wait while a dialog or menu is open.
 
-- Hook: `src/hooks/use-keybinds.ts`
-- Text-field check: `src/lib/keyboard.ts` (`isTextEntryTarget`)
-- Settings screen lists the same table on pointer devices: `/settings`
-- Device check: `src/hooks/use-is-touch-device.ts` (`pointer: coarse`)
+- Hooks: `src/hooks/use-keybinds.ts`, `src/features/spaces/use-space-shortcuts.ts`
+- Keyboard helpers: `src/lib/keyboard.ts` (`spaceShortcutIndex`,
+  `isTextEntryTarget`)
+- Settings lists the table on pointer devices (`use-is-touch-device.ts`): `/settings`
 - Related: [composer](chat/composer.md), [chat](chat/index.md),
   [thread panel](thread-panel.md)
 

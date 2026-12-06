@@ -46,7 +46,18 @@ describe('ActiveSpacesSection', () => {
     expect(html).toContain('Choose spaces')
     expect(html).toContain('Clara')
     expect(html).toContain('cursor-grab')
-    expect(html).toContain('aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"')
+    expect(html).toContain('aria-keyshortcuts="Alt+1 Alt+ArrowUp Alt+ArrowDown"')
     expect(html).not.toContain('No spaces selected')
+  })
+
+  it('numbers shortcuts in the order the spaces are rendered', () => {
+    const html = render([
+      makeSpace({ id: 'space-1', name: 'First' }),
+      makeSpace({ id: 'space-2', name: 'Second' }),
+    ])
+
+    expect(html).toContain('aria-keyshortcuts="Alt+1 Alt+ArrowUp Alt+ArrowDown"')
+    expect(html).toContain('aria-keyshortcuts="Alt+2 Alt+ArrowUp Alt+ArrowDown"')
+    expect(html.indexOf('>First<')).toBeLessThan(html.indexOf('>Second<'))
   })
 })
