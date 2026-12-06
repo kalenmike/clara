@@ -5,6 +5,7 @@ import {
   formatVersion,
   runnerStateCell,
   statusColumns,
+  versionNote,
 } from '../src/service/status-view.ts'
 import { applyColorChoice } from '../src/ui/color.ts'
 import { renderTable } from '../src/ui/table.ts'
@@ -55,6 +56,16 @@ describe('status columns', () => {
     const table = renderTable([service({ version: '0.1.0', protocol: 3 })], statusColumns(expected))
     expect(table.split('\n')[1]).toContain('0.1.0*')
     expect(table.split('\n')[1]).toContain('3*')
+  })
+
+  it('explains a version mismatch and how to switch the stack', () => {
+    const note = versionNote([service({ version: '0.1.0' })], expected.version)
+    expect(note).toContain('different build')
+    expect(note).toContain('clara restart')
+  })
+
+  it('has no version note when every service matches', () => {
+    expect(versionNote([service({ version: expected.version })], expected.version)).toBeUndefined()
   })
 
   it('matches a dev-tagged build of this command', () => {

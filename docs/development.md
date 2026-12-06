@@ -83,10 +83,13 @@ because tsup inlines them and copies the assets into `dist`. The cached CLI
 binary task hashes the same assets plus the engine, lab, and hub sources it
 embeds.
 
-The web and panel builds embed the checkout commit and dirty flag. `CLARA_COMMIT`
-and `CLARA_DIRTY` are part of their cache keys when set; without them, a
-docs-only commit can reuse a cached build stamped with the previous commit. Run
-`pnpm build:force` when the embedded identity must match the current commit.
+The web and panel builds embed the checkout commit, dirty flag, and build
+version. `CLARA_VERSION`, `CLARA_COMMIT`, and `CLARA_DIRTY` are part of their
+cache keys when set. `pnpm cli:build` computes one identity for the whole turbo
+run, so the command and the assets it embeds always agree. A direct
+`build-binary.mjs --skip-assets` rejects a web or panel dist stamped by another
+build instead of embedding it. Run `pnpm build:force` when the embedded identity
+must match the current commit.
 
 The local cache lives in `.turbo/cache`, is capped at 10GB by `cacheMaxSize`, and
 is shared with the primary checkout when running in a task worktree. Turn off

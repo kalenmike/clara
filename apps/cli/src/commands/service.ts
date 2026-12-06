@@ -21,7 +21,7 @@ import { followLogs } from '../service/logs.ts'
 import { isServiceName, SPECS } from '../service/specs.ts'
 import { readServicesState } from '../state/services.ts'
 import type { ControlResult } from '../state/control.ts'
-import { endpointNote, statusColumns } from '../service/status-view.ts'
+import { endpointNote, statusColumns, versionNote } from '../service/status-view.ts'
 import { adapterListReport } from './adapters.ts'
 import { printStatusExtras, statusDeviceJson, type LocalDeviceStatus } from './status-extras.ts'
 import { readHubRunnerControl } from '../runner/hub-control.ts'
@@ -423,12 +423,14 @@ async function printStatus(
     console.log(bold(`Clara ${version()} · ${role === 'hub' ? 'hub host' : 'local'}${suffix}`))
     console.log('')
   }
-  const expected = { version: version(), protocol: PROTOCOL_VERSION }
+  const expected = { version: known?.version ?? version(), protocol: PROTOCOL_VERSION }
   console.log(renderTable(list, statusColumns(expected)))
-  const endpoint = endpointNote(list)
-  if (endpoint) {
+  const notes = [endpointNote(list), versionNote(list, expected.version)].filter(
+    (note): note is string => note !== undefined
+  )
+  if (notes.length > 0) {
     console.log('')
-    console.log(`  ${endpoint}`)
+    for (const note of notes) console.log(`  ${note}`)
   }
 }
 

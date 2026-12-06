@@ -1,10 +1,18 @@
 import { isCompiled } from '../self.ts'
-import { liveState, restartStack, statusStack } from '../service/lifecycle.ts'
-import { resolvePaths } from '../paths.ts'
+import { liveState, statusStack } from '../service/lifecycle.ts'
+import { restartInstalledStack } from '../service/restart.ts'
+import { resolvePaths, type ClaraPaths } from '../paths.ts'
 import { resolvePorts } from '../ports.ts'
 import { runSetup as setup } from '../setup/setup.ts'
-import { applyLocalArchive, applyUpdate, checkForUpdate, rollback } from '@clara/release'
+import {
+  applyLocalArchive,
+  applyUpdate,
+  checkForUpdate,
+  defaultBinDir,
+  rollback,
+} from '@clara/release'
 import { detectService } from '../service-manager/index.ts'
+import { refreshInstalledLoginService } from '../service-manager/refresh.ts'
 import { detectRole } from '../state/role.ts'
 import { officialRegistrySource, readCliRegistryConfig } from '../registry/config.ts'
 import { cyan, dim } from '../ui/color.ts'
@@ -96,7 +104,12 @@ export async function runUpdateCommand(args: readonly string[]): Promise<number>
   if (parsed.flags.has('rollback')) {
     const result = rollback(paths)
     console.log(success(`Rolled back to ${result.version}.`))
-    if (wasRunning) await restartStack(paths, ports)
+    const restart = wasRunning && !parsed.flags.has('no-restart')
+    refreshLoginService(paths, result.binary, restart)
+    if (restart) {
+      const code = await restartInstalledStack({ paths, ports, binary: result.binary })
+      if (code !== 0) return code
+    }
     return 0
   }
 
@@ -153,9 +166,11 @@ export async function runUpdateCommand(args: readonly string[]): Promise<number>
       },
     })
     spinner.succeed(`Installed Clara ${result.version}.`)
-    if (wasRunning && !parsed.flags.has('no-restart')) {
-      await restartStack(paths, ports)
-      console.log(success('Restarted the Clara stack.'))
+    const restart = wasRunning && !parsed.flags.has('no-restart')
+    refreshLoginService(paths, result.binary, restart)
+    if (restart) {
+      const code = await restartInstalledStack({ paths, ports, binary: result.binary })
+      if (code !== 0) return code
     }
     return 0
   } catch (cause) {
@@ -175,6 +190,32 @@ async function installFromFile(parsed: Flags, wasRunning: boolean): Promise<numb
   }
   const result = await applyLocalArchive({ paths, archive: file, version: release })
   console.log(success(`Installed Clara ${result.version} → ${result.binary}`))
-  if (wasRunning && !parsed.flags.has('no-restart')) await restartStack(paths, ports)
+  const restart = wasRunning && !parsed.flags.has('no-restart')
+  refreshLoginService(paths, result.binary, restart)
+  if (restart) {
+    const code = await restartInstalledStack({ paths, ports, binary: result.binary })
+    if (code !== 0) return code
+  }
   return 0
+}
+
+/**
+ * Keep an installed login service on the active command. Runs before the
+ * restart so a launchd job never respawns the previous binary.
+ */
+function refreshLoginService(paths: ClaraPaths, binary: string, detach: boolean): void {
+  const result = refreshInstalledLoginService({
+    paths,
+    binDir: defaultBinDir(),
+    fallbackExecPath: binary,
+    detach,
+  })
+  if (result.errors.length > 0) {
+    console.log(
+      warn(
+        `The login service still points at the previous install: ${result.errors.join('; ')}. ` +
+          'Run `clara service install` to repair it.'
+      )
+    )
+  }
 }

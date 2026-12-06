@@ -7,6 +7,7 @@ import { selfCommand } from '../self.ts'
 import { defaultServices, startStack } from '../service/lifecycle.ts'
 import { detectService, installPlan, applyPlan } from '../service-manager/index.ts'
 import type { ServiceKind } from '../service-manager/index.ts'
+import { loginServiceExecPath } from '../service-manager/refresh.ts'
 
 export type SetupOptions = {
   paths: ClaraPaths
@@ -97,7 +98,8 @@ export async function runSetup(options: SetupOptions): Promise<SetupResult> {
         detail: 'no supported service manager; run `clara start`',
       })
     } else {
-      const binary = process.execPath
+      // Follow the stable launcher so the unit never pins a version directory.
+      const binary = loginServiceExecPath()
       const plan = installPlan(service, {
         homeDir: process.env.HOME ?? options.paths.configDir,
         configDir: options.paths.configDir,

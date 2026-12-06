@@ -19,7 +19,13 @@
     "@clara/web#build": {
       "dependsOn": ["clean", "^build"],
       "outputs": ["dist/**"],
-      "env": ["ENABLE_CLOUDFLARE_DEPLOYMENT", "CLARA_COMMIT", "CLARA_DIRTY", "VITE_CLARA_WS_URL"]
+      "env": [
+        "ENABLE_CLOUDFLARE_DEPLOYMENT",
+        "CLARA_VERSION",
+        "CLARA_COMMIT",
+        "CLARA_DIRTY",
+        "VITE_CLARA_WS_URL"
+      ]
     },
     "@clara/web#build:desktop": {
       "dependsOn": ["clean", "^build"],
@@ -29,7 +35,7 @@
     "@clara/hub-panel#build": {
       "dependsOn": ["clean", "^build"],
       "outputs": ["dist/**"],
-      "env": ["ENABLE_CLOUDFLARE_DEPLOYMENT", "CLARA_COMMIT", "CLARA_DIRTY"]
+      "env": ["ENABLE_CLOUDFLARE_DEPLOYMENT", "CLARA_VERSION", "CLARA_COMMIT", "CLARA_DIRTY"]
     },
     "@clara/hub-server#build": {
       "dependsOn": ["clean", "^build", "@clara/hub-panel#build"],
@@ -82,7 +88,7 @@
         "$TURBO_ROOT$/packages/sqlite/src/**"
       ],
       "outputs": ["dist/**", "src/embedded-assets.generated.mjs"],
-      "env": ["CLARA_VERSION", "CLARA_RELEASE_PUBLIC_KEY", "BUN_BIN"]
+      "env": ["CLARA_VERSION", "CLARA_COMMIT", "CLARA_DIRTY", "CLARA_RELEASE_PUBLIC_KEY", "BUN_BIN"]
     }
   }
 }

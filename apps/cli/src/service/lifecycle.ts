@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
+import { isAbsolute, join, relative } from 'node:path'
 import { isRuntimeLive, readRuntimeState } from '@clara/runtime-state'
 import { serviceLogPath, type ClaraPaths } from '../paths.ts'
 import type { Ports, ServiceName } from '../ports.ts'
@@ -135,11 +136,58 @@ export function reportedService(body: Record<string, unknown> | undefined): {
   }
 }
 
+/**
+ * How a supervisor is launched. A freshly installed binary replaces
+ * `process.execPath`, which still points at the version the update ran from.
+ */
+export function supervisorInvocation(
+  services: readonly ServiceName[],
+  binary?: string
+): { command: string; args: string[] } {
+  const args = ['__supervise', `--services=${services.join(',')}`]
+  return binary ? { command: binary, args } : selfCommand(args)
+}
+
+const EMBEDDED_ASSET_VARS = [
+  'CLARA_PANEL_ASSETS_DIR',
+  'CLARA_WEB_ASSETS_DIR',
+  'CLARA_ENGINE_ASSETS_DIR',
+] as const
+
+/**
+ * Environment for a new supervisor.
+ *
+ * A packaged command extracts its embedded panel, web, and engine assets into
+ * the cache and exports those paths. Passing them to a supervisor from another
+ * build makes the child serve the previous build's assets, because the child's
+ * bootstrap treats an existing value as an override. Drop only paths under this
+ * install's asset cache; a deliberate external override is preserved.
+ */
+export function supervisorEnv(
+  paths: Pick<ClaraPaths, 'cacheDir'>,
+  env: NodeJS.ProcessEnv = process.env
+): NodeJS.ProcessEnv {
+  const assetsRoot = join(paths.cacheDir, 'assets')
+  const next = { ...env }
+  for (const name of EMBEDDED_ASSET_VARS) {
+    const value = next[name]?.trim()
+    if (value && isUnder(assetsRoot, value)) delete next[name]
+  }
+  return next
+}
+
+function isUnder(root: string, value: string): boolean {
+  const rel = relative(root, value)
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+}
+
 export async function startStack(options: {
   paths: ClaraPaths
   ports: Ports
   services: readonly ServiceName[]
   foreground: boolean
+  /** Spawn this binary instead of the running process. */
+  binary?: string
   onProgress?: (message: string) => void
 }): Promise<number> {
   const names = options.services.length > 0 ? [...options.services] : defaultServices()
@@ -159,16 +207,17 @@ export async function startStack(options: {
   }
 
   if (options.foreground) {
+    if (options.binary) return runBinarySupervisor(options.binary, names, options.paths)
     const { runSupervisor } = await import('../supervisor/run.ts')
     return runSupervisor({ services: names, paths: options.paths, ports: options.ports })
   }
 
-  const invocation = selfCommand(['__supervise', `--services=${names.join(',')}`])
+  const invocation = supervisorInvocation(names, options.binary)
   const child = spawn(invocation.command, invocation.args, {
     detached: true,
     stdio: 'ignore',
     windowsHide: true,
-    env: process.env,
+    env: supervisorEnv(options.paths),
   })
   child.unref()
 
@@ -184,7 +233,14 @@ export async function startStack(options: {
   return 0
 }
 
-export async function restartStack(paths: ClaraPaths, ports: Ports): Promise<number> {
+export type RestartStackOptions = { binary?: string }
+
+export async function restartStack(
+  paths: ClaraPaths,
+  ports: Ports,
+  options: RestartStackOptions | string = {}
+): Promise<number> {
+  const binary = typeof options === 'string' ? options : options.binary
   const state = readServicesState(paths.stateFile)
   const previous = state?.supervisor.services ?? []
   const result = await stopStack(paths)
@@ -194,6 +250,23 @@ export async function restartStack(paths: ClaraPaths, ports: Ports): Promise<num
     ports,
     services: previous.length > 0 ? previous : defaultServices(),
     foreground: false,
+    ...(binary ? { binary } : {}),
+  })
+}
+
+/** Run another binary's supervisor in the foreground and mirror its exit code. */
+function runBinarySupervisor(
+  binary: string,
+  services: readonly ServiceName[],
+  paths: ClaraPaths
+): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(binary, ['__supervise', `--services=${services.join(',')}`], {
+      stdio: 'inherit',
+      env: supervisorEnv(paths),
+    })
+    child.once('error', reject)
+    child.once('exit', (code, signal) => resolve(code ?? (signal ? 1 : 0)))
   })
 }
 
