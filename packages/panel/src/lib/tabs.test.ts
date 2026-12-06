@@ -12,6 +12,7 @@ describe('panelTabFromHash', () => {
     expect(panelTabFromHash('#traffic')).toBe('traffic')
     expect(panelTabFromHash('clients')).toBe('clients')
     expect(panelTabFromHash('#threads')).toBe('threads')
+    expect(panelTabFromHash('#notifications')).toBe('notifications')
   })
 
   it('falls back to the overview for unknown or empty hashes', () => {
@@ -45,6 +46,7 @@ describe('panel tab metadata', () => {
   it('keeps the primary rail order stable', () => {
     expect(PANEL_TABS.filter((tab) => tab.primary).map((tab) => tab.id)).toEqual([
       'overview',
+      'notifications',
       'harness',
       'clients',
       'connections',

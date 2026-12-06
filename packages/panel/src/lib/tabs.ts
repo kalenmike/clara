@@ -1,4 +1,5 @@
 import {
+  Bell,
   Cable,
   Gauge,
   LayoutDashboard,
@@ -16,6 +17,7 @@ import {
  */
 export type PanelTab =
   | 'overview'
+  | 'notifications'
   | 'harness'
   | 'threads'
   | 'connections'
@@ -45,6 +47,16 @@ export const PANEL_TABS: PanelTabMeta[] = [
     kicker: 'Hub',
     title: 'Overview',
     description: 'Live state of the hub, its harness, and the connections paired clients use.',
+    primary: true,
+  },
+  {
+    id: 'notifications',
+    label: 'Notifications',
+    icon: Bell,
+    kicker: 'Attention',
+    title: 'Notifications',
+    description:
+      'Current issues the hub needs you to resolve, each linked to the view that fixes it.',
     primary: true,
   },
   {
