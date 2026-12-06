@@ -28,6 +28,11 @@ their online state, and the full path. If a harness is offline, Clara still
 saves the Project and links its Location when the harness reconnects. Use
 **Sync** after a directory moves or a harness comes online again.
 
+The same directory and harness project can be added to more than one Space.
+Each Space keeps its own Project and Location, and each one shows the work from
+the shared harness project. Removing or renaming one Space's Project does not
+change the other.
+
 ## Find a Space
 
 The Spaces picker sits in the **Spaces** header, to the right of the title, and
@@ -47,8 +52,9 @@ the Space and press `Alt+ArrowUp` or `Alt+ArrowDown`; reordering does not switch
 the Space you are viewing. The Space you are viewing always stays in the
 list. At five, the picker disables the other Spaces; opening a Space outside the
 kept list adds it and drops the first one. **Spaces** sits above the thread
-groups, with a divider and then the search row between them. Spaces without
-threads are hidden from the selector by default. Choosing a
+groups, with a divider and then the search row between them. Every active Space
+stays visible, including one that does not have any threads yet; the filter
+beside **New space** in Settings → Spaces reveals archived Spaces. Choosing a
 Space opens its start view, where you can start a new thread or pick up recent
 work. The settings button beside **New thread** opens that Space's settings.
 
@@ -60,13 +66,12 @@ checked Project starts a new thread there, while several open the usual
 directory menu. Clara remembers the filter for each Space on this device, so
 another Space or browser keeps its own.
 
-Open **Settings → Spaces** to see every non-empty Space inside the Spaces card.
-The filter icon at the right of its header reveals empty and archived Spaces. A
-Space card shows its Project summary, last activity, and active and archived
-thread counts. Choose a card to open its detail; an **All Spaces** breadcrumb in
-the first card returns to the list. The detail covers the Space's Projects and
-settings, plus a details card for its ID and timestamps; its threads stay in
-the sidebar.
+Open **Settings → Spaces** to see every active Space inside the Spaces card.
+The filter beside **New space** reveals archived Spaces. A Space card shows its
+Project summary, last activity, and active and archived thread counts. Choose a
+card to open its detail; an **All Spaces** breadcrumb in the first card returns
+to the list. The detail covers the Space's Projects and settings, plus a details
+card for its ID and timestamps; its threads stay in the sidebar.
 
 The detail groups its Project rows by directory across harnesses: the Location
 label or folder name, a VCS chip when one is detected, the full path, the
@@ -87,11 +92,13 @@ are left out and marked partial, and the card names the harness that is missing.
 The Space menu offers three different actions:
 
 - **Archive space** hides the Space and asks every linked harness to archive its
-  harness project data. Restore reverses that.
+  harness project data. Restore reverses that. A harness project also used by
+  another Space is left alone, so the other Space keeps its work.
 - **Delete space** deletes the Clara Space and asks every linked harness to
   delete its harness project data. With the included OpenCode adapter, this
   permanently deletes every harness session in the linked harness project
-  records; the harness project record may remain.
+  records; the harness project record may remain. A harness project also used by
+  another Space is left alone.
 - **Remove from Clara** deletes only the Clara Space, its Projects, and their
   Locations. Harness project records and harness sessions stay untouched.
 

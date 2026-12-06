@@ -38,11 +38,9 @@ import { resolveAttentionKind } from '@/features/notifications/attention'
 import { addActiveSpace } from '@/features/spaces/active-spaces'
 import { resolveActiveSpace, resolveRouteSpace } from '@/features/spaces/active-space'
 import { filterThreadsByProject, visibleProjects } from '@/features/spaces/project-filter'
-import { filterVisibleSpaces, sortSpacesByRecency } from '@/features/spaces/space-list'
+import { sortSpacesByRecency } from '@/features/spaces/space-list'
 import { useActiveSpaces } from '@/features/spaces/use-active-spaces'
 import { useProjectFilter } from '@/features/spaces/use-project-filter'
-import { useSpaceThreadPresence } from '@/features/spaces/use-space-presence'
-import { useShowEmptySpaces } from '@/features/spaces/use-show-empty-spaces'
 import {
   isLocationStartable,
   locationHarnessLabels,
@@ -187,7 +185,6 @@ export function SidebarContent({
     () => [...spaces, ...(archivedSpacesQuery.data ?? [])],
     [archivedSpacesQuery.data, spaces]
   )
-  const { showEmpty } = useShowEmptySpaces()
   const [search, setSearch] = useState('')
   const [openSections, setOpenSections] = useState(readSidebarSections)
   const [selection, setSelection] = useState<SelectionState>({
@@ -215,18 +212,7 @@ export function SidebarContent({
   const searching = search.trim().length > 0
 
   const spaceOptions = spaces
-  const spaceIDs = useMemo(
-    () => spaceOptions.filter((space) => space.projects.length > 0).map((space) => space.id),
-    [spaceOptions]
-  )
-  const { hasThreads, incomplete: presenceIncomplete } = useSpaceThreadPresence(
-    spaceIDs,
-    !showEmpty
-  )
-  const visibleSpaceOptions = useMemo(
-    () => filterVisibleSpaces(spaceOptions, hasThreads, showEmpty, presenceIncomplete),
-    [hasThreads, presenceIncomplete, spaceOptions, showEmpty]
-  )
+  const visibleSpaceOptions = spaceOptions
 
   const selectedSpace = useMemo(
     () => resolveActiveSpace(resolutionSpaces, params.spaceId, readLastSpace()),

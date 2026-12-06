@@ -30,7 +30,6 @@ import {
   SHOW_ARCHIVED_SPACES_KEY,
   saveShowArchivedSpaces,
 } from '@/features/spaces/show-archived-spaces'
-import { SHOW_EMPTY_SPACES_KEY, saveShowEmptySpaces } from '@/features/spaces/show-empty-spaces'
 import {
   USER_PROFILE_KEY,
   applyUserProfileValue,
@@ -324,21 +323,6 @@ function lastProjectField(): SyncField {
   }
 }
 
-function showEmptyProjectsField(): SyncField {
-  return {
-    key: SHOW_EMPTY_SPACES_KEY,
-    read: () => {
-      const raw = readRaw(SHOW_EMPTY_SPACES_KEY)
-      return raw === 'shown' || raw === 'hidden' ? raw : null
-    },
-    apply: (value) => {
-      if (value !== 'shown' && value !== 'hidden') return false
-      saveShowEmptySpaces(value === 'shown')
-      return true
-    },
-  }
-}
-
 function showArchivedProjectsField(): SyncField {
   return {
     key: SHOW_ARCHIVED_SPACES_KEY,
@@ -392,7 +376,7 @@ export function buildSyncFields(overrides: SyncFieldOverrides = {}): SyncFieldGr
     preferences: [defaultModeField(), lastModeField(), costDisplayField(), verbosityField()],
     models: [hiddenModelsField()],
     notifications: [notificationsField()],
-    project: [lastProjectField(), showEmptyProjectsField(), showArchivedProjectsField()],
+    project: [lastProjectField(), showArchivedProjectsField()],
     inbox: [inboxMonitorField(overrides)],
   }
 }

@@ -220,6 +220,8 @@ export type ClaraThreadCreateInput = {
   readonly model?: ClaraModelRef | null
   /** Hub-owned routing field; stripped before the request reaches the adapter. */
   readonly harnessID?: string
+  /** Hub-owned routing hint for the Space the new thread belongs to. */
+  readonly spaceID?: string
   readonly location?: { readonly directory: string } | null
   readonly metadata?: ClaraThreadMetadata | null
   readonly permissions?: readonly ClaraPermissionRule[] | null

@@ -114,4 +114,39 @@ describe('harness thread metadata', () => {
     metadata.setUnread('harness-a', 's1', false)
     expect(metadata.thread('harness-a', 's1').unreadAt).toBeUndefined()
   })
+
+  it('overlays one thread into each space that links its harness project', () => {
+    const spaces = new SpaceStore(db)
+    const first = spaces.create({ name: 'First' })
+    const second = spaces.create({ name: 'Second' })
+    const firstLocation = spaces.addProject(first.id, {
+      harnessID: 'harness-a',
+      directory: '/repo/demo',
+    })
+    const secondLocation = spaces.addProject(second.id, {
+      harnessID: 'harness-a',
+      directory: '/repo/demo',
+    })
+    for (const [space, location] of [
+      [first, firstLocation],
+      [second, secondLocation],
+    ] as const) {
+      spaces.linkHarnessProject({
+        harnessID: 'harness-a',
+        harnessProjectID: 'harness-project',
+        spaceID: space.id,
+        projectID: location.projectID,
+        locationID: location.id,
+      })
+    }
+
+    const inFirst = metadata.overlayThread('harness-a', thread(), { spaceID: first.id })
+    expect(inFirst).toMatchObject({ spaceID: first.id, projectID: firstLocation.projectID })
+
+    const inSecond = metadata.overlayThread('harness-a', thread(), { spaceID: second.id })
+    expect(inSecond).toMatchObject({ spaceID: second.id, projectID: secondLocation.projectID })
+
+    // The stored home keeps the first space instead of following the overlay.
+    expect(spaces.threadLocation('harness-a', 's1')?.projectID).toBe(firstLocation.projectID)
+  })
 })

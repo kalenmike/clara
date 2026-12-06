@@ -219,6 +219,7 @@ export function useStartThread({
         const thread = await createThread.mutateAsync({
           directory,
           harnessID: target.harnessID,
+          spaceID: targetSpaceID,
           ...modeRequest,
           model: options?.model ?? modelForHarness(target.harnessID),
         })

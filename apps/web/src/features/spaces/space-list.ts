@@ -57,19 +57,3 @@ function compareSpaces(a: ClaraSpace, b: ClaraSpace): number {
 export function sortSpacesByRecency(spaces: ClaraSpace[]): ClaraSpace[] {
   return [...spaces].sort(compareSpaces)
 }
-
-/**
- * Hide spaces without threads unless the person asked to show them. Spaces
- * whose thread lookup is still unknown stay visible so a failed lookup cannot
- * hide real work, and spaces with an offline or failed harness stay visible
- * because their threads may simply not have been counted.
- */
-export function filterVisibleSpaces(
-  spaces: ClaraSpace[],
-  hasThreads: ReadonlyMap<string, boolean>,
-  showEmpty: boolean,
-  incomplete: ReadonlySet<string> = new Set()
-): ClaraSpace[] {
-  if (showEmpty) return spaces
-  return spaces.filter((space) => incomplete.has(space.id) || hasThreads.get(space.id) !== false)
-}

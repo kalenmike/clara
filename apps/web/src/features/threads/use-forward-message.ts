@@ -47,11 +47,13 @@ export function useForwardMessage({ thread, spaceID }: ThreadTarget) {
         throw new Error('This message has nothing to forward')
       }
 
+      const targetSpaceID = spaceID ?? thread.spaceID
       const created = await client.thread.create({
         title: selection ? forwardTitleFromText(selection) : forwardTitle(message),
         agent: thread.agent,
         model: resolveInheritedModel(thread.model, visibility),
         ...(thread.harnessID ? { harnessID: thread.harnessID } : {}),
+        ...(targetSpaceID ? { spaceID: targetSpaceID } : {}),
         location: { directory: thread.location.directory },
       })
       saveDraft(created.id, text)
