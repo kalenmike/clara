@@ -4,10 +4,11 @@
 
 Forking branches a thread without disturbing the original. Clara can fork the
 whole conversation, fork from a specific message, or forward one message into a
-new draft with the composer tab prefilled. A long reply can also be forwarded one
+new draft with the composer tab prefilled. A long reply can also be handled one
 section at a time: **Select part** turns the rendered markdown into pickable
-blocks, and **Forward selection** sends only that slice into a new draft. The
-source thread keeps running in its current direction in every case.
+blocks, and the floating bar can copy the slice, forward it into a new draft, or
+append it to the thread's open composer. The source thread keeps running in its
+current direction in every case.
 
 ## User flow
 
@@ -28,8 +29,10 @@ source thread keeps running in its current direction in every case.
    extend the range.
 5. The floating bar shows the section path and length. **Expand** walks up one
    level, from a block to its subsection, its section, and then the whole part of
-   the reply. **Forward selection** creates the draft; **Cancel** or Escape
-   leaves the reply untouched.
+   the reply; **Reduce** steps back through those expansions. **Copy** puts the
+   slice on the clipboard, **Forward selection** creates a new draft, and the
+   add button appends the slice to this thread's composer after any text already
+   there. The close button or Escape leaves the reply untouched.
 6. Edit the forwarded text or attachments, then send it like any other prompt.
    The source thread is unchanged throughout.
 7. Click the fork's title to rename it; the server titles forks
@@ -64,9 +67,13 @@ source thread keeps running in its current direction in every case.
    paragraph, list, code fence, table, quote, or divider, and Shift-click unions
    the range with another block. The slice is taken from the original markdown
    source, so formatting survives. Selection is available on an expanded
-   assistant text part, and it forwards text only: reasoning, tool calls, and
-   user attachments never travel with it. On a reply that is still streaming,
-   the forwarded slice is the text as it stands when you trigger it.
+   assistant text part, and its actions carry text only: reasoning, tool calls,
+   and user attachments never travel with it. On a reply that is still streaming,
+   the slice is the text as it stands when you trigger the action.
+7. Copy, forward, and add never modify the source thread. Copy writes the slice
+   to the clipboard and keeps the card open. Forward creates an empty standalone
+   draft. Add reveals the current thread's composer and appends the slice after
+   the existing draft text, leaving its attachments in place; it does not send.
 
 ## Edge cases
 
@@ -90,8 +97,8 @@ source thread keeps running in its current direction in every case.
   `#` and a later `##` closes it.
 - **Reply split by tool calls** — a selection stays in the text part where it
   started; forwarding the whole message still carries every text part.
-- **Fork, forward, or selection fails** — a toast explains the failure and the
-  source stays open and untouched.
+- **Selection action fails** — a toast explains the failure, and the source and
+  the open composer stay as they were.
 
 ## Out of scope
 
@@ -123,7 +130,10 @@ source thread keeps running in its current direction in every case.
   `{ compose: true, draftText, draftFiles }`
 - Selection: `src/features/chat/markdown-blocks.ts` builds heading sections and
   slices the source; `src/components/chat/markdown-selection.tsx` owns hover,
-  click, Expand, Escape, and the floating bar
+  click, Copy, Add, Reduce, Expand, Escape, and the floating bar
+- Adding to the composer calls `openComposer({ text, append: true })`;
+  `appendDraftText` in `src/features/chat/composer-tabs.ts` joins the slice after
+  the current draft
 - Fork titles come from the server; `forwardTitleFromText` in
   `src/features/threads/forward.ts` derives forwarded titles
 - Plan filtering: `thread-plan.ts` hides pre-fork `todowrite` calls

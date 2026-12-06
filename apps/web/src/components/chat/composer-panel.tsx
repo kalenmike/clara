@@ -133,6 +133,7 @@ function ConnectedComposer({
   }
   const startText = handoff?.threadID === threadID ? handoff.text : undefined
   const startFiles = handoff?.threadID === threadID ? handoff.files : undefined
+  const handoffAppend = handoff?.threadID === threadID ? handoff.append : undefined
   const handoffID = handoff?.threadID === threadID ? handoff.id : undefined
   const edit = editFor(threadID)
 
@@ -332,6 +333,7 @@ function ConnectedComposer({
           initialDraft={initialDraft}
           startText={startText}
           startFiles={startFiles}
+          appendText={handoffAppend}
           handoffID={handoffID}
           edit={edit}
           revert={thread?.revert}

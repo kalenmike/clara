@@ -43,12 +43,16 @@ type ComposerHandoff = {
   threadID: string
   text?: string
   files?: PromptFile[]
+  /** Add the text after the current draft instead of replacing it. */
+  append?: boolean
 }
 
 type OpenComposerOptions = {
   target?: ComposerTarget
   text?: string
   files?: PromptFile[]
+  /** Add the text after the current draft instead of replacing it. */
+  append?: boolean
   model?: boolean
   agent?: boolean
 }
@@ -280,6 +284,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
           threadID: target.threadID,
           text: options.text,
           files: options.files,
+          append: options.append,
         })
       } else {
         setHandoff(null)
