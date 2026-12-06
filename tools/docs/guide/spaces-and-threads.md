@@ -57,9 +57,10 @@ stays visible, including one that does not have any threads yet; the filter
 beside **New space** in Settings → Spaces reveals archived Spaces. Choosing a
 Space opens its start view, where you can start a new thread or pick up recent
 work. The settings button beside **New thread** opens that Space's settings. The
-placeholder sits over a faint, palette-colored rain that drifts down, deflects
-around your pointer, and keeps its new heading. **Matrix rain** in the
-bottom-right corner turns it off, and the choice is remembered on this device.
+placeholder sits over a faint, palette-colored rain where each glyph falls
+straight down, bumps around your pointer while it touches it, and then falls
+straight again. **Matrix rain** in the bottom-right corner turns it off, and the
+choice is remembered on this device.
 
 The filter icon beside the sidebar search opens a list of the open Space's
 Projects. Every Project is checked until you uncheck one; the last checked

@@ -90,22 +90,15 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     for (const stream of state.streams) {
       const color = stream.accent ? colors.accent : colors.primary
 
-      paintGlyph(
-        stream.headX,
-        stream.headY,
-        stream.headGlyph,
-        0.62 * stream.brightness,
-        color,
-        true
-      )
+      for (let index = 0; index < stream.glyphs.length; index += 1) {
+        const glyph = stream.glyphs[index]
+        if (!glyph) continue
 
-      for (let index = 0; index < stream.trail.length; index += 1) {
-        const point = stream.trail[index]
-        if (!point) continue
-        const remaining = 1 - index / stream.trailLength
-        const alpha = 0.4 * remaining * remaining * stream.brightness
+        const y = stream.headY - index * RAIN_FONT_SIZE
+        const remaining = 1 - index / stream.glyphs.length
+        const alpha = (index === 0 ? 0.62 : 0.4 * remaining * remaining) * stream.brightness
         if (alpha <= 0.01) continue
-        paintGlyph(point.x, point.y, point.glyph, alpha, color, false)
+        paintGlyph(glyph.x, y, glyph.glyph, alpha, color, index === 0)
       }
     }
 

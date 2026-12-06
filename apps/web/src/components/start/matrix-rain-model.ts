@@ -1,33 +1,28 @@
 /** The falling streams behind the Space start view. */
 
-export type RainPoint = {
+export type RainGlyph = {
+  /** World x in CSS pixels; moves only while the pointer bumps this glyph. */
   x: number
-  y: number
   glyph: string
+  /** The side chosen for the current bump, or 0 while outside the ring. */
+  bumpSide: -1 | 0 | 1
 }
 
 export type RainStream = {
-  /** Head position in CSS pixels. */
-  headX: number
+  /** The column this streak falls in. */
+  baseX: number
+  /** Head y in CSS pixels. */
   headY: number
-  headGlyph: string
-  /** Lateral drift in CSS pixels per second; kept after a deflection. */
-  vx: number
   /** Downward speed in CSS pixels per second; never negative. */
   vy: number
-  /** Sampled path behind the head, newest first. */
-  trail: RainPoint[]
-  trailLength: number
-  /** Distance traveled since the last trail sample. */
-  trailDistance: number
+  /** Head at index 0, then the tail. Each glyph keeps its own x. */
+  glyphs: RainGlyph[]
   glyphTimer: number
   brightness: number
   /** Draw this stream in the secondary accent instead of the primary. */
   accent: boolean
-  /** The side used while the head is centered on the pointer. */
+  /** The side used when a glyph is exactly centered on the pointer. */
   fallbackSide: -1 | 1
-  /** The side chosen for the current deflection, or 0 while outside. */
-  deflectSide: -1 | 0 | 1
 }
 
 export type RainState = {
@@ -48,9 +43,8 @@ export type RainPointer = {
 export const RAIN_FONT_SIZE = 14
 /** Two streams per former column: the start view needs a little more rain. */
 export const RAIN_COLUMN_WIDTH = RAIN_FONT_SIZE / 2
-export const RAIN_RADIUS = 150
-export const RAIN_DEFLECT_ACCELERATION = 520
-export const RAIN_MAX_DRIFT = 120
+export const RAIN_RADIUS = 80
+export const RAIN_BUMP_SPEED = 280
 export const RAIN_SPEED_MIN = 26
 export const RAIN_SPEED_MAX = 74
 export const RAIN_TRAIL_MIN = 5
@@ -69,48 +63,34 @@ export function createRainState(
   const columns = Math.max(1, Math.ceil(width / RAIN_COLUMN_WIDTH))
   const streams: RainStream[] = []
   for (let column = 0; column < columns; column += 1) {
-    streams.push(createStream(column * RAIN_COLUMN_WIDTH, random() * height, fontSize, random))
+    streams.push(createStream(column * RAIN_COLUMN_WIDTH, random() * height, random))
   }
   return { width, height, fontSize, streams }
 }
 
-function createStream(
-  headX: number,
-  headY: number,
-  fontSize: number,
-  random: () => number
-): RainStream {
+function createStream(baseX: number, headY: number, random: () => number): RainStream {
   const trailLength = RAIN_TRAIL_MIN + Math.floor(random() * (RAIN_TRAIL_MAX - RAIN_TRAIL_MIN + 1))
-  const trail: RainPoint[] = []
+  const glyphs: RainGlyph[] = []
   for (let index = 0; index < trailLength; index += 1) {
-    trail.push({
-      x: headX,
-      y: headY - (index + 1) * fontSize,
-      glyph: randomGlyph(random),
-    })
+    glyphs.push({ x: baseX, glyph: randomGlyph(random), bumpSide: 0 })
   }
 
   return {
-    headX,
+    baseX,
     headY,
-    headGlyph: randomGlyph(random),
-    vx: 0,
     vy: RAIN_SPEED_MIN + random() * (RAIN_SPEED_MAX - RAIN_SPEED_MIN),
-    trail,
-    trailLength,
-    trailDistance: 0,
+    glyphs,
     glyphTimer: random() * 0.16,
     brightness: 0.45 + random() * 0.55,
     accent: random() < 0.18,
     fallbackSide: random() < 0.5 ? -1 : 1,
-    deflectSide: 0,
   }
 }
 
 /**
- * Advance every stream by `dtSeconds`. The pointer nudges the head sideways,
- * and the new lateral velocity survives after the pointer is gone, so the
- * stream keeps its deflected heading while it continues to fall.
+ * Advance every stream straight down. Only the individual glyphs inside the
+ * pointer ring are bumped sideways; once a glyph leaves the ring it keeps its
+ * new x and continues straight down.
  */
 export function advanceRain(
   state: RainState,
@@ -121,18 +101,13 @@ export function advanceRain(
   const step = Math.max(0, dtSeconds)
 
   for (const stream of state.streams) {
-    deflectStream(stream, pointer, step)
+    stream.headY += stream.vy * step
 
-    const dx = stream.vx * step
-    const dy = stream.vy * step
-    stream.headX += dx
-    stream.headY += dy
-    stream.trailDistance += Math.hypot(dx, dy)
-
-    while (stream.trailDistance >= state.fontSize) {
-      stream.trailDistance -= state.fontSize
-      stream.trail.unshift(sampleTrailPoint(stream, state.fontSize, random))
-      if (stream.trail.length > stream.trailLength) stream.trail.pop()
+    for (let index = 0; index < stream.glyphs.length; index += 1) {
+      const glyph = stream.glyphs[index]
+      if (!glyph) continue
+      const worldY = stream.headY - index * state.fontSize
+      bumpGlyph(glyph, worldY, pointer, step, stream.fallbackSide)
     }
 
     stream.glyphTimer -= step
@@ -141,72 +116,53 @@ export function advanceRain(
       stream.glyphTimer += 0.07 + random() * 0.13
     }
 
-    const span = stream.trailLength * state.fontSize
-    if (
-      stream.headY - span > state.height ||
-      stream.headX < -span ||
-      stream.headX > state.width + span
-    ) {
+    // Recycle only once the whole trail, not just the head, has left the view.
+    if (stream.headY - stream.glyphs.length * state.fontSize > state.height) {
       resetStream(stream, state, random)
     }
   }
 }
 
-function deflectStream(stream: RainStream, pointer: RainPointer | null, dtSeconds: number): void {
+function bumpGlyph(
+  glyph: RainGlyph,
+  worldY: number,
+  pointer: RainPointer | null,
+  dtSeconds: number,
+  fallbackSide: -1 | 1
+): void {
   if (!pointer || pointer.strength <= 0) {
-    stream.deflectSide = 0
+    glyph.bumpSide = 0
     return
   }
 
-  const dx = stream.headX - pointer.x
-  const dy = stream.headY - pointer.y
+  const dx = glyph.x - pointer.x
+  const dy = worldY - pointer.y
   const distance = Math.hypot(dx, dy)
   if (distance >= RAIN_RADIUS) {
-    stream.deflectSide = 0
+    glyph.bumpSide = 0
     return
   }
 
-  // Stay on the side already chosen while the head is nearly centered, so it
+  // Stay on the side already chosen while nearly centered, so the glyph
   // slides around the pointer instead of jittering across the centerline.
   let side: -1 | 1
   if (dx > 4) side = 1
   else if (dx < -4) side = -1
-  else side = stream.deflectSide || stream.fallbackSide
-  stream.deflectSide = side
+  else side = glyph.bumpSide || fallbackSide
+  glyph.bumpSide = side
 
   const falloff = 1 - distance / RAIN_RADIUS
-  stream.vx += side * RAIN_DEFLECT_ACCELERATION * falloff * falloff * pointer.strength * dtSeconds
-  // Sideways drift never overtakes the fall: the stream stays recognizably rain.
-  const maxDrift = Math.min(RAIN_MAX_DRIFT, stream.vy)
-  stream.vx = Math.max(-maxDrift, Math.min(maxDrift, stream.vx))
-}
-
-function sampleTrailPoint(stream: RainStream, step: number, random: () => number): RainPoint {
-  const speed = Math.hypot(stream.vx, stream.vy) || 1
-  return {
-    x: stream.headX - (stream.vx / speed) * step,
-    y: stream.headY - (stream.vy / speed) * step,
-    glyph: randomGlyph(random),
-  }
+  glyph.x += side * RAIN_BUMP_SPEED * falloff * falloff * pointer.strength * dtSeconds
 }
 
 function mutateGlyph(stream: RainStream, random: () => number): void {
-  if (random() < 0.2) {
-    stream.headGlyph = randomGlyph(random)
-    return
-  }
-  const index = Math.min(stream.trail.length - 1, Math.floor(random() * stream.trail.length))
-  const point = stream.trail[index]
-  if (point) point.glyph = randomGlyph(random)
+  const index = Math.min(stream.glyphs.length - 1, Math.floor(random() * stream.glyphs.length))
+  const glyph = stream.glyphs[index]
+  if (glyph) glyph.glyph = randomGlyph(random)
 }
 
 function resetStream(stream: RainStream, state: RainState, random: () => number): void {
-  const fresh = createStream(
-    random() * state.width,
-    -state.fontSize - random() * state.height * 0.25,
-    state.fontSize,
-    random
-  )
+  const fresh = createStream(stream.baseX, -state.fontSize - random() * state.height * 0.25, random)
   Object.assign(stream, fresh)
 }
 
