@@ -53,6 +53,8 @@ import { subscribeEvents } from './sse.ts'
 import type {
   ClaraClient,
   ClaraClientOptions,
+  ClaraHistoryListInput,
+  ClaraHistoryMessagesInput,
   ClaraThemeFileInput,
   RequestOptions,
 } from './types.ts'
@@ -89,6 +91,17 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
     const text = await response.text()
     if (!text) return undefined as T
     return JSON.parse(text) as T
+  }
+
+  async function download(path: string, options?: RequestOptions): Promise<Blob> {
+    const url = new URL(path, baseUrl)
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: new Headers(options?.headers),
+      signal: options?.signal,
+    })
+    if (!response.ok) throw await ClaraApiError.from(response)
+    return response.blob()
   }
 
   return {
@@ -288,6 +301,51 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           query: { directory: input?.location?.directory, harnessID: input?.harnessID },
           options: requestOptions,
         }),
+    },
+    history: {
+      list: (input?: ClaraHistoryListInput, requestOptions?: RequestOptions) =>
+        request<ClaraThreadsResponse>('GET', '/v1/history/threads', {
+          query: {
+            space: input?.space,
+            project: input?.project,
+            harnessID: input?.harnessID,
+            status: input?.status,
+            exported: input?.exported,
+            limit: input?.limit,
+          },
+          options: requestOptions,
+        }),
+      get: (input: { threadID: string }, requestOptions?: RequestOptions) =>
+        request<ClaraThread>('GET', `/v1/history/threads/${encodeURIComponent(input.threadID)}`, {
+          options: requestOptions,
+        }),
+      messages: (input: ClaraHistoryMessagesInput, requestOptions?: RequestOptions) => {
+        const { threadID, ...query } = input
+        return request<ClaraThreadMessagesResponse>(
+          'GET',
+          `/v1/history/threads/${encodeURIComponent(threadID)}/messages`,
+          {
+            query: {
+              order: query.order,
+              limit: query.limit,
+              cursor: query.cursor,
+            },
+            options: requestOptions,
+          }
+        )
+      },
+      remove: (input: { threadID: string }, requestOptions?: RequestOptions) =>
+        request<void>('DELETE', `/v1/history/threads/${encodeURIComponent(input.threadID)}`, {
+          options: requestOptions,
+        }),
+      downloadThread: (
+        input: { exportID: string; threadID: string },
+        requestOptions?: RequestOptions
+      ) =>
+        download(
+          `/v1/history/exports/${encodeURIComponent(input.exportID)}/threads/${encodeURIComponent(input.threadID)}`,
+          requestOptions
+        ),
     },
     thread: {
       list: (input, requestOptions) =>

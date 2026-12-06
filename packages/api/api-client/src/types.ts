@@ -226,6 +226,38 @@ export type ClaraThreadListInput = {
   readonly cursor?: string
 }
 
+/** A retained-history list filter. */
+export type ClaraHistoryListInput = {
+  readonly space?: string
+  readonly project?: string
+  readonly harnessID?: string
+  readonly status?: 'live' | 'partial' | 'complete'
+  readonly exported?: boolean
+  readonly limit?: number
+}
+
+export type ClaraHistoryMessagesInput = {
+  readonly threadID: string
+  readonly order?: 'asc' | 'desc'
+  readonly limit?: number
+  readonly cursor?: string
+}
+
+/** One retained-history export record returned by the hub. */
+export type ClaraHistoryExport = {
+  readonly id: string
+  readonly createdAt: number
+  readonly completedAt?: number
+  readonly status: 'writing' | 'written' | 'cleared' | 'failed'
+  readonly scope: Record<string, unknown>
+  readonly path?: string
+  readonly bytes?: number
+  readonly sha256?: string
+  readonly threadCount: number
+  readonly messageCount: number
+  readonly error?: string
+}
+
 export type ClaraThreadActiveInput = {
   readonly harnessID?: string
 }
@@ -537,6 +569,19 @@ export type ClaraClient = {
   }
   location: {
     get: (input?: ClaraLocationInput, options?: RequestOptions) => Promise<ClaraLocation>
+  }
+  history: {
+    list: (input?: ClaraHistoryListInput, options?: RequestOptions) => Promise<ClaraThreadsResponse>
+    get: (input: { threadID: string }, options?: RequestOptions) => Promise<ClaraThread>
+    messages: (
+      input: ClaraHistoryMessagesInput,
+      options?: RequestOptions
+    ) => Promise<ClaraThreadMessagesResponse>
+    remove: (input: { threadID: string }, options?: RequestOptions) => Promise<void>
+    downloadThread: (
+      input: { exportID: string; threadID: string },
+      options?: RequestOptions
+    ) => Promise<Blob>
   }
   thread: {
     list: (input?: ClaraThreadListInput, options?: RequestOptions) => Promise<ClaraThreadsResponse>
