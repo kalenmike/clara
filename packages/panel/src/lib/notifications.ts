@@ -23,6 +23,7 @@ const ACTION_BY_TAB: Record<PanelTab, string> = {
   notifications: 'Open notifications',
   harness: 'Open harness',
   threads: 'Open threads',
+  store: 'Open store',
   connections: 'Open network',
   clients: 'Open clients',
   traffic: 'Open traffic',

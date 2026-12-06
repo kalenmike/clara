@@ -67,7 +67,6 @@ export type HarnessPairingFlow = {
   targetsError?: string
   sshError?: string
   dockerError?: string
-  installEnabled: boolean
   installAvailable: boolean
   registryId?: string
   registryCandidates: PanelInstallRegistryCandidate[]
@@ -136,7 +135,6 @@ export function useHarnessPairing({
 }): HarnessPairingFlow {
   const host = usePanelAdapterHost()
   const runtime = usePanelRuntime()
-  const installEnabled = snapshot.controls.install.enabled
   const relayUsable = snapshot.relay.configured && findFeature(snapshot.controls, 'relay').effective
   const localUsable = findFeature(snapshot.controls, 'local').effective
   const containerized = snapshot.agent.container
@@ -306,7 +304,7 @@ export function useHarnessPairing({
 
   const pairing = offer?.pairing
   const step: 1 | 2 = pairing ? 2 : 1
-  const installAvailable = installEnabled && info?.available === true
+  const installAvailable = info?.available === true
   const registryCandidates = installCandidates(info, kind)
 
   useEffect(() => {
@@ -354,37 +352,32 @@ export function useHarnessPairing({
 
   const canInstall =
     Boolean(host && offer?.manifest && pairing) &&
-    installEnabled &&
     !snapshot.controls.stopped &&
     targetReady &&
     job?.state !== 'running'
 
   // Creating the code also starts the install when this surface can run it.
-  const autoInstall =
-    Boolean(host && manifest) && installEnabled && !snapshot.controls.stopped && targetReady
+  const autoInstall = Boolean(host && manifest) && !snapshot.controls.stopped && targetReady
 
   const notice = snapshot.controls.stopped
     ? 'External connections are off. Turn them on from Overview before pairing an adapter.'
-    : !installEnabled
-      ? 'Adapter setup is off. Turn it on in Network → Adapter setup.'
-      : info && !info.available
-        ? info.reason
-        : !transportUsable
-          ? directMode
-            ? 'Local transport is off. Turn it on from Network before pairing a direct adapter.'
-            : 'Relay pairing is unavailable. Configure the relay from Network or choose Direct.'
-          : needsAddress
-            ? machine === 'remote'
-              ? 'Enter the hub WebSocket URL the remote machine can reach, or configure the relay from Network.'
-              : 'Enter the hub WebSocket URL the container can reach, or allow Docker access from Network.'
-            : directProtocolInvalid
-              ? 'A direct WebSocket URL must start with ws://. Use the relay for a wss:// pairing.'
-              : directLoopback
-                ? 'This address is loopback. A remote or container adapter can only use it through an SSH or port-forwarding tunnel.'
-                : info && !manifest
-                  ? (registryError(info, kind) ??
-                    'No adapter release is published for this harness.')
-                  : undefined
+    : info && !info.available
+      ? info.reason
+      : !transportUsable
+        ? directMode
+          ? 'Local transport is off. Turn it on from Network before pairing a direct adapter.'
+          : 'Relay pairing is unavailable. Configure the relay from Network or choose Direct.'
+        : needsAddress
+          ? machine === 'remote'
+            ? 'Enter the hub WebSocket URL the remote machine can reach, or configure the relay from Network.'
+            : 'Enter the hub WebSocket URL the container can reach, or allow Docker access from Network.'
+          : directProtocolInvalid
+            ? 'A direct WebSocket URL must start with ws://. Use the relay for a wss:// pairing.'
+            : directLoopback
+              ? 'This address is loopback. A remote or container adapter can only use it through an SSH or port-forwarding tunnel.'
+              : info && !manifest
+                ? (registryError(info, kind) ?? 'No adapter release is published for this harness.')
+                : undefined
 
   const transportNotice = directMode
     ? directUrl
@@ -488,7 +481,7 @@ export function useHarnessPairing({
   }, [host, jobId, running])
 
   const startInstall = async (targetOffer: AdapterInstallOffer) => {
-    if (!host || !installEnabled || snapshot.controls.stopped) return
+    if (!host || snapshot.controls.stopped) return
     if (!targetOffer.manifest || !targetReady || job?.state === 'running') return
     setPending('install')
     setError(undefined)
@@ -627,7 +620,6 @@ export function useHarnessPairing({
     ...(targetsError ? { targetsError } : {}),
     ...(sshError ? { sshError } : {}),
     ...(dockerError ? { dockerError } : {}),
-    installEnabled,
     installAvailable,
     ...(registryId ? { registryId } : {}),
     registryCandidates,

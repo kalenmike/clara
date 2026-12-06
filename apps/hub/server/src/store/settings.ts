@@ -14,7 +14,6 @@ export const MONITORING_SETTING = 'monitoring.enabled'
 export const SYNC_ENABLED_SETTING = 'sync.enabled'
 export const SYNC_INTERVAL_SETTING = 'sync.intervalMs'
 export const ORCHESTRATION_SETTING = 'orchestration.enabled'
-export const INSTALL_SETTING = 'install.enabled'
 
 export const CASES_ENABLED_SETTING = 'cases.enabled'
 export const CASES_TARGET_SETTING = 'cases.target'
@@ -34,7 +33,6 @@ export type SettingKey =
   | typeof SYNC_ENABLED_SETTING
   | typeof SYNC_INTERVAL_SETTING
   | typeof ORCHESTRATION_SETTING
-  | typeof INSTALL_SETTING
   | typeof CASES_ENABLED_SETTING
   | typeof CASES_TARGET_SETTING
   | typeof CASES_ADAPTER_SETTING
@@ -85,8 +83,6 @@ export type AgentSettings = {
   sync: SyncSettings
   /** Keeps a local Clara orchestration service running. */
   orchestration: boolean
-  /** Allows the panel to run an adapter install script on a remote target. */
-  install: boolean
   /** Optional hub-owned Cases and their summarizer target. */
   cases: CasesSettings
 }
@@ -100,7 +96,6 @@ const SETTING_KEYS = new Set<string>([
   SYNC_ENABLED_SETTING,
   SYNC_INTERVAL_SETTING,
   ORCHESTRATION_SETTING,
-  INSTALL_SETTING,
   CASES_ENABLED_SETTING,
   CASES_TARGET_SETTING,
   CASES_ADAPTER_SETTING,
@@ -142,7 +137,6 @@ export class SettingsStore {
       monitoring: this.readBoolean(MONITORING_SETTING),
       sync: this.getSync(),
       orchestration: this.readBoolean(ORCHESTRATION_SETTING),
-      install: this.readBoolean(INSTALL_SETTING),
       cases: this.getCases(),
     }
   }
@@ -161,10 +155,6 @@ export class SettingsStore {
 
   getOrchestration(): boolean {
     return this.readBoolean(ORCHESTRATION_SETTING)
-  }
-
-  getInstall(): boolean {
-    return this.readBoolean(INSTALL_SETTING)
   }
 
   /**
@@ -269,12 +259,6 @@ export class SettingsStore {
   setOrchestration(enabled: boolean): AgentSettings {
     assertBoolean(enabled, ORCHESTRATION_SETTING)
     this.writeValue(ORCHESTRATION_SETTING, enabled)
-    return this.get()
-  }
-
-  setInstall(enabled: boolean): AgentSettings {
-    assertBoolean(enabled, INSTALL_SETTING)
-    this.writeValue(INSTALL_SETTING, enabled)
     return this.get()
   }
 

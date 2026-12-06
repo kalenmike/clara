@@ -49,6 +49,7 @@ const HARNESSES_PREFIX = '/panel/api/v1/harnesses'
 const DEVICES_PREFIX = '/panel/api/v1/devices'
 const INSTALL_PATH = '/panel/api/v1/install'
 const REGISTRIES_PATH = '/panel/api/v1/registries'
+const STORE_PATH = '/panel/api/v1/store'
 const HEALTH_PATH = '/health'
 const ASSETS_PREFIX = '/assets/'
 const PANEL_HEADER = 'x-clara-panel'
@@ -283,6 +284,11 @@ async function handleRequest(
 
     if (pathname === THREADS_PATH) {
       await handleThreads(request, response, context, method)
+      return
+    }
+
+    if (pathname === STORE_PATH) {
+      await handleStore(request, response, context, method)
       return
     }
 
@@ -905,6 +911,56 @@ async function handlePassword(
   }
 }
 
+async function handleStore(
+  request: IncomingMessage,
+  response: ServerResponse,
+  context: RequestContext,
+  method: string
+): Promise<void> {
+  const registry = context.registry
+  if (!registry) {
+    sendJson(response, method, 503, {
+      error: { code: 'registry_unavailable', message: 'The registry service is not available' },
+    })
+    return
+  }
+
+  if (method !== 'GET' && method !== 'HEAD') {
+    response.setHeader('allow', 'GET, HEAD')
+    sendJson(response, method, 405, {
+      error: { code: 'method_not_allowed', message: 'The store is read-only' },
+    })
+    return
+  }
+
+  const refresh = booleanParam(
+    new URL(request.url ?? '/', 'http://localhost').searchParams,
+    'refresh'
+  )
+  if (refresh === 'invalid') {
+    sendJson(response, method, 400, {
+      error: { code: 'invalid_query', message: 'The refresh value must be true or false' },
+    })
+    return
+  }
+
+  try {
+    sendJson(response, method, 200, await registry.catalog(refresh === true))
+  } catch (cause) {
+    const failure = readControlFailure(cause)
+    if (failure) {
+      sendJson(response, method, failure.status, {
+        error: { code: failure.code, message: failure.message },
+      })
+      return
+    }
+    context.log?.('could not read the registry catalog', cause)
+    sendJson(response, method, 500, {
+      error: { code: 'store_failed', message: 'Could not read the registry catalog' },
+    })
+  }
+}
+
 async function handleInstall(
   request: IncomingMessage,
   response: ServerResponse,
@@ -944,37 +1000,6 @@ async function handleInstall(
         return
       }
       await startInstall(request, response, context)
-      return
-    }
-
-    if (pathname === `${INSTALL_PATH}/settings`) {
-      if (method !== 'POST') {
-        response.setHeader('allow', 'POST')
-        sendJson(response, method, 405, {
-          error: { code: 'method_not_allowed', message: 'Use POST to change the install setting' },
-        })
-        return
-      }
-      if (!requireMutationHeader(request, response, method, true)) return
-      const body = await readJsonBody(request)
-      if (!body.ok) return sendBodyFailure(response, method, body)
-      if (!isRecord(body.value)) {
-        return sendJson(response, method, 400, {
-          error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
-        })
-      }
-      const unknown = unknownFields(body.value, ['enabled'])
-      if (unknown) return invalidField(response, method, unknown)
-      if (typeof body.value.enabled !== 'boolean') {
-        return invalidField(response, method, 'enabled')
-      }
-      const controls = context.controls
-      if (!controls) {
-        return sendJson(response, method, 503, {
-          error: { code: 'controls_unavailable', message: 'Hub controls are not available' },
-        })
-      }
-      sendJson(response, method, 200, { controls: await controls.setInstall(body.value.enabled) })
       return
     }
 

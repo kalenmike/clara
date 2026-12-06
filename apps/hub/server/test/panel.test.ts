@@ -140,7 +140,6 @@ function snapshot(): PanelSnapshot {
         state: 'stopped',
         url: 'http://127.0.0.1:8789',
       },
-      install: { enabled: false },
     },
     storage: [],
     events: [],
@@ -199,7 +198,6 @@ type FakeControls = PanelControlService & {
   monitorings: boolean[]
   syncs: Array<{ enabled: boolean; intervalMs: number }>
   orchestration: boolean[]
-  installs: boolean[]
   configs: PanelConfigUpdate[]
   relayUpdates: PanelRelayUpdate[]
   pushStorage: Array<'reload' | 'reset'>
@@ -227,7 +225,6 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
       state: 'stopped',
       url: 'http://127.0.0.1:8789',
     },
-    install: { enabled: false },
     ...initial,
   }
   const config: PanelConfigInfo = {
@@ -243,7 +240,6 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
   const monitorings: boolean[] = []
   const syncs: Array<{ enabled: boolean; intervalMs: number }> = []
   const orchestration: boolean[] = []
-  const installs: boolean[] = []
   const configs: PanelConfigUpdate[] = []
   const relayUpdates: PanelRelayUpdate[] = []
   const pushStorage: Array<'reload' | 'reset'> = []
@@ -260,7 +256,6 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
     monitorings,
     syncs,
     orchestration,
-    installs,
     configs,
     relayUpdates,
     pushStorage,
@@ -305,11 +300,6 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
     setOrchestration: async (enabled) => {
       orchestration.push(enabled)
       state.orchestration = { ...state.orchestration, desired: enabled, effective: enabled }
-      return state
-    },
-    setInstall: async (enabled) => {
-      installs.push(enabled)
-      state.install = { enabled }
       return state
     },
     reloadPushStorage: () => {
@@ -751,10 +741,6 @@ describe('panel server', () => {
 
     const invalid = await post(server, 'install', { kind: 'opencode', transport: 'carrier-pigeon' })
     expect(invalid.status).toBe(400)
-
-    const toggle = await post(server, 'install/settings', { enabled: true })
-    expect(toggle.status).toBe(200)
-    expect(controls.installs).toEqual([true])
   })
 
   it('lists and mutates registry sources through the panel', async () => {
@@ -852,6 +838,73 @@ describe('panel server', () => {
     expect(forbidden.status).toBe(403)
 
     expect(calls).toEqual(['list:true', 'add:dev', 'check:dev', 'update:dev:50', 'delete:dev'])
+  })
+
+  it('serves the store catalog and honours force refresh', async () => {
+    const calls: boolean[] = []
+    const catalog = {
+      provider: 'clara' as const,
+      checkedAt: new Date(0).toISOString(),
+      packages: [
+        {
+          registryId: 'official',
+          provider: 'clara',
+          section: 'core' as const,
+          product: 'clara',
+          name: 'Clara',
+          description: 'The Clara core command',
+          latestVersion: '1.0.0',
+          versions: ['1.0.0'],
+          sourceCount: 1,
+          priority: 100,
+          trusted: true,
+          signed: true,
+          stale: false,
+        },
+      ],
+      sources: [],
+    }
+    const registry = {
+      catalog: async (force = false) => {
+        calls.push(force)
+        return catalog
+      },
+    } as unknown as RegistryService
+    const server = await start(undefined, fakeControls(), undefined, undefined, registry)
+
+    const listed = await fetchPanel(server, 'panel/api/v1/store')
+    expect(listed.status).toBe(200)
+    expect(await listed.json()).toMatchObject({
+      provider: 'clara',
+      packages: [{ section: 'core', product: 'clara', latestVersion: '1.0.0' }],
+    })
+
+    const refreshed = await fetchPanel(server, 'panel/api/v1/store?refresh=true')
+    expect(refreshed.status).toBe(200)
+
+    expect(calls).toEqual([false, true])
+  })
+
+  it('rejects an invalid store refresh and non-read methods', async () => {
+    const registry = {
+      catalog: async () => ({
+        provider: 'clara' as const,
+        checkedAt: new Date(0).toISOString(),
+        packages: [],
+        sources: [],
+      }),
+    } as unknown as RegistryService
+    const server = await start(undefined, fakeControls(), undefined, undefined, registry)
+
+    const invalid = await fetchPanel(server, 'panel/api/v1/store?refresh=maybe')
+    expect(invalid.status).toBe(400)
+
+    const rejected = await fetchPanel(server, 'panel/api/v1/store', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-clara-panel': '1' },
+      body: '{}',
+    })
+    expect(rejected.status).toBe(405)
   })
 
   it('passes the chosen registry source to an install offer', async () => {

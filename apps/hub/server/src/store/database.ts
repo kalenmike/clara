@@ -558,18 +558,10 @@ const MIGRATIONS: Migration[] = [
     `)
   },
   /**
-   * Adapter installs can run a registry script over SSH or Docker. Existing
-   * hubs start with the capability off until the owner enables it.
+   * Retired adapter install gate. The slot stays because migrations are
+   * append-only; install actions are always available now.
    */
-  (db) => {
-    const hasSettings = db
-      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'settings'")
-      .get()
-    if (!hasSettings) return
-    db.prepare(
-      'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO NOTHING'
-    ).run('install.enabled', JSON.stringify(false), Date.now())
-  },
+  () => {},
   /**
    * Harnesses are peers. The workspace or session selects one, so the hub no
    * longer stores a globally active connection.
@@ -1423,7 +1415,6 @@ export const DEFAULT_SETTINGS = {
   'sync.enabled': true,
   'sync.intervalMs': DEFAULT_SYNC_INTERVAL_MS,
   'orchestration.enabled': false,
-  'install.enabled': false,
   'cases.enabled': false,
   'cases.target': 'thread',
   'cases.adapterId': '',

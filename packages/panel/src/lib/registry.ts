@@ -1,4 +1,5 @@
 import type {
+  PanelRegistryCatalog,
   PanelRegistrySource,
   PanelRegistrySourceInput,
   PanelRegistrySourceStatus,
@@ -46,6 +47,13 @@ export async function fetchRegistrySources(
     ? '/panel/api/v1/registries?refresh=true'
     : '/panel/api/v1/registries'
   return getPanel<PanelRegistrySources>(path, options.signal ? { signal: options.signal } : {})
+}
+
+export async function fetchRegistryCatalog(
+  options: { refresh?: boolean; signal?: AbortSignal } = {}
+): Promise<PanelRegistryCatalog> {
+  const path = options.refresh ? '/panel/api/v1/store?refresh=true' : '/panel/api/v1/store'
+  return getPanel<PanelRegistryCatalog>(path, options.signal ? { signal: options.signal } : {})
 }
 
 export async function addRegistrySource(

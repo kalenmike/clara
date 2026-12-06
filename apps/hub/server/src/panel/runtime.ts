@@ -402,7 +402,6 @@ export class PanelRuntime implements PanelDataSource {
         state: 'stopped',
         url: '',
       },
-      install: { enabled: false },
     }
     return this.withCases(controls)
   }
