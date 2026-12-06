@@ -57,6 +57,9 @@ describe('Case summary lifecycle', () => {
 
     const detail = context.service.get(caseID)
     expect(detail?.case.intentSummary).toBe('Ship the cases feature')
+    expect(detail?.case.summary).toBe(
+      'The conversation is in progress; no plan has been confirmed yet.'
+    )
     expect(detail?.revisions).toMatchObject([
       { kind: 'intent', state: 'applied', summary: 'Ship the cases feature' },
     ])
@@ -274,6 +277,8 @@ describe('Case summary scheduling', () => {
     expect(detail?.revisions.length).toBe(before + 1)
     expect(detail?.revisions.at(-1)?.kind).toBe('current')
     expect(detail?.revisions.at(-1)?.summary).toBe('Case is progressing')
+    expect(detail?.case.summary).toBe('Case is progressing')
+    expect(detail?.case.intentSummary).toBe('Ship the cases feature')
 
     const after = detail?.revisions.length ?? 0
     await context.service.retryStep(caseID, 'summary:current')

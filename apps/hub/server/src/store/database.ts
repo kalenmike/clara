@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 29
+export const SCHEMA_VERSION = 30
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1368,6 +1368,44 @@ const MIGRATIONS: Migration[] = [
         ON clara_cases(status, updated_at);
       CREATE INDEX clara_cases_updated
         ON clara_cases(updated_at);
+    `)
+  },
+  /**
+   * Earlier activations copied the first intent summary into both slots, so a
+   * Case showed its intent as its current state. Seed a deterministic current
+   * summary for active Cases and clear the stale copy on other statuses;
+   * Cases with an applied current revision already have a real current state.
+   */
+  (db) => {
+    const tables = db
+      .prepare(
+        `SELECT name FROM sqlite_master
+          WHERE type = 'table' AND name IN ('clara_cases', 'clara_case_revisions')`
+      )
+      .all() as Array<{ name: string }>
+    const names = new Set(tables.map((table) => table.name))
+    if (!names.has('clara_cases') || !names.has('clara_case_revisions')) return
+
+    db.exec(`
+      UPDATE clara_cases
+         SET summary = CASE
+           WHEN status = 'active'
+             AND plan_json IS NOT NULL
+             AND plan_json NOT IN ('[]', 'null')
+           THEN 'Work is underway; a plan is already in place.'
+           WHEN status = 'active'
+           THEN 'The conversation is in progress; no plan has been confirmed yet.'
+           ELSE NULL
+         END
+       WHERE summary IS NOT NULL
+         AND intent_summary IS NOT NULL
+         AND summary = intent_summary
+         AND NOT EXISTS (
+           SELECT 1 FROM clara_case_revisions
+            WHERE clara_case_revisions.case_id = clara_cases.id
+              AND clara_case_revisions.kind = 'current'
+              AND clara_case_revisions.state = 'applied'
+         );
     `)
   },
 ]
