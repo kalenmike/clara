@@ -10,6 +10,7 @@ import { useLogin, type LoginController } from './lib/use-login.ts'
 import { usePanelTab } from './lib/use-panel-tab.ts'
 import { useOnboarding } from './lib/use-onboarding.ts'
 import { buildHealth, needsAttention, storageHealth, type HealthTone } from './lib/health.ts'
+import { buildNotifications } from './lib/notifications.ts'
 import type { PanelTab } from './lib/tabs.ts'
 import { usePanelCapabilities } from './lib/capabilities-context.ts'
 import { AuthScreen } from './components/auth-screen.tsx'
@@ -18,6 +19,7 @@ import { ActivityView } from './components/views/activity.tsx'
 import { ClientsView } from './components/views/clients.tsx'
 import { ConnectionsView } from './components/views/connections.tsx'
 import { HarnessView } from './components/views/harness.tsx'
+import { NotificationsView } from './components/views/notifications.tsx'
 import { OverviewView } from './components/views/overview.tsx'
 import { ThreadsView } from './components/views/threads.tsx'
 import { SettingsView } from './components/views/settings.tsx'
@@ -61,10 +63,10 @@ function Panel({
   const { embedded } = usePanelCapabilities()
   const clock = now ?? updatedAt ?? 0
   const [tab, setTab] = usePanelTab()
-  const badges = useMemo(() => (data ? buildBadges(data) : {}), [data])
-  const outdatedCount = useMemo(
-    () => data?.harnesses.filter((harness) => harness.outdated && !harness.forgottenAt).length ?? 0,
-    [data]
+  const notifications = useMemo(() => buildNotifications(data, error), [data, error])
+  const badges = useMemo(
+    () => (data ? buildBadges(data, notifications) : {}),
+    [data, notifications]
   )
   const onboarding = useOnboarding(data)
 
@@ -79,55 +81,13 @@ function Panel({
       <Rail active={tab} onSelect={setTab} badges={badges} />
 
       <main className="panel-workbench">
-        {error && data ? (
-          <div className="panel-banner warn" role="status">
-            <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            <span>Showing the last snapshot. {redact(error)}</span>
-          </div>
-        ) : null}
-
-        {data?.controls.stopped ? (
-          <div className="panel-banner warn" role="status">
-            <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              External connections are off. Open{' '}
-              <Button
-                type="button"
-                variant="link"
-                className="inline h-auto p-0 text-xs"
-                onClick={() => setTab('overview')}
-              >
-                Overview
-              </Button>{' '}
-              to go online.
-            </span>
-          </div>
-        ) : null}
-
-        {outdatedCount > 0 ? (
-          <div className="panel-banner warn" role="status">
-            <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              <strong>{outdatedCount === 1 ? 'Adapter outdated.' : 'Adapters outdated.'}</strong>{' '}
-              {outdatedCount === 1
-                ? '1 paired adapter is behind the current harness protocol.'
-                : `${outdatedCount} paired adapters are behind the current harness protocol.`}{' '}
-              <Button
-                type="button"
-                variant="link"
-                className="inline h-auto p-0 text-xs"
-                onClick={() => setTab('harness')}
-              >
-                Review harnesses
-              </Button>
-            </span>
-          </div>
-        ) : null}
-
         {loading && !data ? (
           <LoadingState />
         ) : data ? (
           <>
+            <div className="panel-view-slot" hidden={tab !== 'notifications'}>
+              <NotificationsView notifications={notifications} onSelect={setTab} />
+            </div>
             <div className="panel-view-slot" hidden={tab !== 'overview'}>
               <OverviewView
                 snapshot={data}
@@ -197,7 +157,10 @@ function Panel({
   )
 }
 
-function buildBadges(snapshot: PanelSnapshot): Partial<Record<PanelTab, RailBadge>> {
+function buildBadges(
+  snapshot: PanelSnapshot,
+  notifications: ReturnType<typeof buildNotifications>
+): Partial<Record<PanelTab, RailBadge>> {
   const health = buildHealth(snapshot)
   const [harness, local, relay, push] = health
   const traffic = snapshot.traffic.spike.length > 0
@@ -208,6 +171,12 @@ function buildBadges(snapshot: PanelSnapshot): Partial<Record<PanelTab, RailBadg
 
   const badges: Partial<Record<PanelTab, RailBadge>> = {}
 
+  if (notifications.length > 0) {
+    badges.notifications = {
+      count: notifications.length,
+      tone: notifications.some((item) => item.tone === 'error') ? 'bad' : 'warn',
+    }
+  }
   if (attention.length > 0) {
     badges.overview = {
       tone: attention.some((item) => item.tone === 'bad') ? 'bad' : 'warn',
