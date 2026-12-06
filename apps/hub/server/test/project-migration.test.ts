@@ -193,6 +193,143 @@ describe('space, project, and location migration', () => {
     }
   })
 
+  it('allows one harness project and directory in more than one space', () => {
+    const legacy = new Database(path)
+    legacy.pragma('foreign_keys = ON')
+    legacy.exec(`
+      CREATE TABLE harness_identities (
+        harness_id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        first_seen_at INTEGER NOT NULL,
+        last_seen_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE clara_spaces (
+        id TEXT PRIMARY KEY,
+        name TEXT,
+        archived_at INTEGER,
+        last_active_at INTEGER,
+        default_project_id TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE clara_projects (
+        id TEXT PRIMARY KEY,
+        space_id TEXT NOT NULL REFERENCES clara_spaces(id) ON DELETE CASCADE,
+        canonical TEXT NOT NULL,
+        name TEXT,
+        default_location_id TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        UNIQUE(space_id, canonical)
+      );
+
+      CREATE TABLE clara_project_locations (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES clara_projects(id) ON DELETE CASCADE,
+        harness_id TEXT NOT NULL REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
+        directory TEXT NOT NULL,
+        canonical TEXT,
+        label TEXT,
+        snapshot_json TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        last_seen_at INTEGER,
+        UNIQUE(harness_id, directory)
+      );
+
+      CREATE TABLE harness_project_links (
+        harness_id TEXT NOT NULL REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
+        harness_project_id TEXT NOT NULL,
+        space_id TEXT NOT NULL REFERENCES clara_spaces(id) ON DELETE CASCADE,
+        project_id TEXT REFERENCES clara_projects(id) ON DELETE CASCADE,
+        location_id TEXT REFERENCES clara_project_locations(id) ON DELETE CASCADE,
+        last_seen_at INTEGER NOT NULL,
+        PRIMARY KEY (harness_id, harness_project_id)
+      );
+
+      CREATE TABLE clara_threads (
+        harness_id TEXT NOT NULL REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
+        thread_id TEXT NOT NULL,
+        space_id TEXT REFERENCES clara_spaces(id) ON DELETE CASCADE,
+        project_id TEXT REFERENCES clara_projects(id) ON DELETE CASCADE,
+        location_id TEXT REFERENCES clara_project_locations(id) ON DELETE SET NULL,
+        first_seen_at INTEGER NOT NULL,
+        last_seen_at INTEGER NOT NULL,
+        PRIMARY KEY (harness_id, thread_id)
+      );
+
+      INSERT INTO harness_identities (harness_id, kind, first_seen_at, last_seen_at)
+      VALUES ('harness-a', 'opencode', 1, 1);
+
+      INSERT INTO clara_spaces (id, name, created_at, updated_at)
+      VALUES ('s1', 'First', 1, 1), ('s2', 'Second', 1, 1);
+
+      INSERT INTO clara_projects (id, space_id, canonical, created_at, updated_at)
+      VALUES ('p1', 's1', '/repo/demo', 1, 1);
+
+      INSERT INTO clara_project_locations
+        (id, project_id, harness_id, directory, canonical, created_at, updated_at)
+      VALUES ('l1', 'p1', 'harness-a', '/repo/demo', '/repo/demo', 1, 1);
+
+      INSERT INTO harness_project_links
+        (harness_id, harness_project_id, space_id, project_id, location_id, last_seen_at)
+      VALUES ('harness-a', 'hp1', 's1', 'p1', 'l1', 1);
+
+      INSERT INTO clara_threads
+        (harness_id, thread_id, space_id, project_id, location_id, first_seen_at, last_seen_at)
+      VALUES ('harness-a', 't1', 's1', 'p1', 'l1', 1, 1);
+
+      PRAGMA user_version = 24;
+    `)
+    legacy.close()
+
+    const db = openDatabase(path)
+    try {
+      expect(db.pragma('user_version', { simple: true })).toBe(SCHEMA_VERSION)
+
+      // The rebuild must not clear references that pointed at the old table.
+      const thread = db
+        .prepare("SELECT location_id FROM clara_threads WHERE thread_id = 't1'")
+        .get() as { location_id: string }
+      expect(thread.location_id).toBe('l1')
+
+      db.prepare(
+        `INSERT INTO clara_projects (id, space_id, canonical, created_at, updated_at)
+         VALUES ('p2', 's2', '/repo/demo', 2, 2)`
+      ).run()
+      db.prepare(
+        `INSERT INTO clara_project_locations
+           (id, project_id, harness_id, directory, canonical, created_at, updated_at)
+         VALUES ('l2', 'p2', 'harness-a', '/repo/demo', '/repo/demo', 2, 2)`
+      ).run()
+      db.prepare(
+        `INSERT INTO harness_project_links
+           (harness_id, harness_project_id, space_id, project_id, location_id, last_seen_at)
+         VALUES ('harness-a', 'hp1', 's2', 'p2', 'l2', 2)`
+      ).run()
+
+      expect(
+        db
+          .prepare(
+            "SELECT COUNT(*) AS count FROM clara_project_locations WHERE harness_id = 'harness-a' AND directory = '/repo/demo'"
+          )
+          .get()
+      ).toEqual({ count: 2 })
+      expect(
+        db
+          .prepare(
+            "SELECT COUNT(*) AS count FROM harness_project_links WHERE harness_id = 'harness-a' AND harness_project_id = 'hp1'"
+          )
+          .get()
+      ).toEqual({ count: 2 })
+      expect(db.pragma('foreign_key_check')).toEqual([])
+    } finally {
+      closeDatabase(db)
+    }
+  })
+
   it('leaves a cleared location unresolved and nulls its thread references', () => {
     const legacy = new Database(path)
     legacy.pragma('foreign_keys = ON')

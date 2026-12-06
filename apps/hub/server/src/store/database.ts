@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 24
+export const SCHEMA_VERSION = 25
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1120,6 +1120,66 @@ const MIGRATIONS: Migration[] = [
       db.exec('ALTER TABLE panel_users RENAME COLUMN session_version TO login_version')
     }
   },
+  /**
+   * A harness project can belong to more than one Clara space. Rebuild the
+   * location and link tables without the global (harness, directory) and
+   * (harness, harness project) uniqueness so each space keeps its own binding.
+   */
+  (db) => {
+    const hasTable = (name: string): boolean =>
+      Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name))
+    if (!hasTable('clara_project_locations') || !hasTable('harness_project_links')) return
+
+    // The migration runner turns foreign keys off around schema rewrites, so a
+    // dropped table cannot fire the ON DELETE actions of tables that reference it.
+    db.exec(`
+      CREATE TABLE clara_project_locations_next (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES clara_projects(id) ON DELETE CASCADE,
+        harness_id TEXT NOT NULL REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
+        directory TEXT NOT NULL,
+        canonical TEXT,
+        label TEXT,
+        snapshot_json TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        last_seen_at INTEGER,
+        UNIQUE(project_id, harness_id, directory)
+      );
+
+      INSERT INTO clara_project_locations_next
+        (id, project_id, harness_id, directory, canonical, label, snapshot_json,
+         created_at, updated_at, last_seen_at)
+      SELECT id, project_id, harness_id, directory, canonical, label, snapshot_json,
+             created_at, updated_at, last_seen_at
+        FROM clara_project_locations;
+
+      CREATE TABLE harness_project_links_next (
+        harness_id TEXT NOT NULL REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
+        harness_project_id TEXT NOT NULL,
+        space_id TEXT NOT NULL REFERENCES clara_spaces(id) ON DELETE CASCADE,
+        project_id TEXT REFERENCES clara_projects(id) ON DELETE CASCADE,
+        location_id TEXT REFERENCES clara_project_locations_next(id) ON DELETE CASCADE,
+        last_seen_at INTEGER NOT NULL,
+        PRIMARY KEY (harness_id, harness_project_id, location_id)
+      );
+
+      INSERT INTO harness_project_links_next
+        (harness_id, harness_project_id, space_id, project_id, location_id, last_seen_at)
+      SELECT harness_id, harness_project_id, space_id, project_id, location_id, last_seen_at
+        FROM harness_project_links;
+
+      DROP TABLE harness_project_links;
+      DROP TABLE clara_project_locations;
+      ALTER TABLE clara_project_locations_next RENAME TO clara_project_locations;
+      ALTER TABLE harness_project_links_next RENAME TO harness_project_links;
+
+      CREATE INDEX clara_project_locations_project ON clara_project_locations(project_id);
+      CREATE INDEX harness_project_links_space ON harness_project_links(space_id);
+      CREATE INDEX harness_project_links_project ON harness_project_links(project_id);
+      CREATE INDEX harness_project_links_location ON harness_project_links(location_id);
+    `)
+  },
 ]
 
 /** The settings seeded into every new database. */
@@ -1215,14 +1275,23 @@ function migrate(db: ClaraDatabase): void {
     )
   }
 
-  for (let version = current; version < MIGRATIONS.length; version += 1) {
-    const migration = MIGRATIONS[version]
-    if (!migration) continue
-    const run = db.transaction(() => {
-      migration(db)
-      db.pragma(`user_version = ${version + 1}`)
-    })
-    run()
+  // Schema rewrites drop and recreate referenced tables. Disable enforcement
+  // while they run so DROP TABLE cannot fire ON DELETE actions that clear real
+  // references, then restore the connection's original setting.
+  const foreignKeys = Boolean(db.pragma('foreign_keys', { simple: true }))
+  db.pragma('foreign_keys = OFF')
+  try {
+    for (let version = current; version < MIGRATIONS.length; version += 1) {
+      const migration = MIGRATIONS[version]
+      if (!migration) continue
+      const run = db.transaction(() => {
+        migration(db)
+        db.pragma(`user_version = ${version + 1}`)
+      })
+      run()
+    }
+  } finally {
+    db.pragma(`foreign_keys = ${foreignKeys ? 'ON' : 'OFF'}`)
   }
 }
 

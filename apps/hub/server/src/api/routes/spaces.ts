@@ -335,25 +335,14 @@ export function registerSpaceRoutes(
       if (body.projectID && !spaces.projectState(body.projectID)) {
         throw new ApiRequestError(400, 'invalid_project', 'That project does not exist')
       }
-      const existing = spaces.findLocationByCanonical(body.harnessID, body.directory)
-      if (existing) {
-        const existingProject = spaces.projectState(existing.projectID)
-        if (!existingProject || existingProject.spaceID !== spaceID) {
-          throw new ApiRequestError(
-            409,
-            'project_exists',
-            'That directory is already a project in another Clara space',
-            { spaceID: existingProject?.spaceID }
-          )
-        }
-        if (body.projectID && body.projectID !== existing.projectID) {
-          throw new ApiRequestError(
-            409,
-            'project_conflict',
-            'That directory is already linked to another Clara project',
-            { projectID: existing.projectID }
-          )
-        }
+      const existing = spaces.findLocationByCanonical(body.harnessID, body.directory, spaceID)
+      if (existing && body.projectID && body.projectID !== existing.projectID) {
+        throw new ApiRequestError(
+          409,
+          'project_conflict',
+          'That directory is already linked to another Clara project',
+          { projectID: existing.projectID }
+        )
       }
       const project = spaces.projectState(body.projectID ?? '')
       if (body.projectID && project?.spaceID !== spaceID) {
