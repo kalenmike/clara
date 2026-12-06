@@ -15,10 +15,12 @@ export function MatrixRain({ enabled }: { enabled: boolean }) {
   if (!enabled) return null
 
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+    <div className="absolute inset-0 select-none overflow-hidden" aria-hidden="true">
       <canvas
         ref={canvasRef}
-        className="block size-full opacity-60 [mask-image:linear-gradient(to_bottom,transparent,black_12%,black_88%,transparent)]"
+        draggable={false}
+        onDragStart={(event) => event.preventDefault()}
+        className="block size-full cursor-default opacity-60 [-webkit-user-drag:none] [mask-image:linear-gradient(to_bottom,transparent,black_12%,black_88%,transparent)]"
       />
     </div>
   )
