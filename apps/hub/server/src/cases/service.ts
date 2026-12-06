@@ -148,7 +148,6 @@ export class CaseService {
   private readonly waiters = new Map<string, Set<() => void>>()
   private readonly suppressed = new Map<string, unknown>()
   private readonly lifecycleBusy = new Set<string>()
-  private readonly preCloseStatus = new Map<string, CaseStatus>()
   private readonly lastMode = new Map<string, ClaraThreadModeKind>()
   private readonly hiddenThreads = new Set<string>()
   private hiddenCreates = 0
@@ -187,6 +186,9 @@ export class CaseService {
 
   /** The last summarizer target or response failure, for the panel warning. */
   get warning(): string | undefined {
+    // Reading the warning is also the panel's chance to notice that the target
+    // settings changed and the stale pause no longer applies.
+    this.isSummaryPaused()
     return this.warningValue
   }
 
@@ -339,10 +341,8 @@ export class CaseService {
     if (!record) return undefined
     if (this.lifecycleBusy.has(caseID)) return this.detail(caseID)
     const priorStatus =
-      record.status === 'closed' ? (this.preCloseStatus.get(caseID) ?? 'active') : record.status
-    if (record.status !== 'closed' && !this.preCloseStatus.has(caseID)) {
-      this.preCloseStatus.set(caseID, priorStatus)
-    }
+      record.status === 'closed' ? (record.preCloseStatus ?? 'active') : record.status
+    this.store.setPreCloseStatus(caseID, priorStatus)
     this.lifecycleBusy.add(caseID)
     const signal = AbortSignal.timeout(LIFECYCLE_TIMEOUT_MS)
     const threads = this.store.listThreads(caseID)
@@ -418,7 +418,7 @@ export class CaseService {
     if (!record) return undefined
     if (this.lifecycleBusy.has(caseID)) return this.detail(caseID)
     const targetStatus =
-      this.preCloseStatus.get(caseID) ?? (record.status === 'closed' ? 'active' : record.status)
+      record.preCloseStatus ?? (record.status === 'closed' ? 'active' : record.status)
     this.lifecycleBusy.add(caseID)
     const signal = AbortSignal.timeout(LIFECYCLE_TIMEOUT_MS)
     const threads = this.store.listThreads(caseID)
@@ -434,17 +434,23 @@ export class CaseService {
         const step = `reopen:${thread.harnessID}:${thread.threadID}`
         this.store.upsertStep({ caseID, step, status: 'running', startedAt: this.scheduler.now() })
         try {
+          let missing = false
           if (thread.archived) {
-            await patchThreadArchived(
+            const result = await patchThreadArchived(
               this.harness,
               thread.harnessID,
               thread.threadID,
               false,
               signal
             )
+            missing = result === 'missing'
           }
-          this.harness.metadata.setArchived(thread.harnessID, thread.threadID, false)
-          this.store.setThreadArchived(caseID, thread.harnessID, thread.threadID, false)
+          if (missing) {
+            this.store.removeThread(caseID, thread.harnessID, thread.threadID)
+          } else {
+            this.harness.metadata.setArchived(thread.harnessID, thread.threadID, false)
+            this.store.setThreadArchived(caseID, thread.harnessID, thread.threadID, false)
+          }
           this.store.upsertStep({
             caseID,
             step,
@@ -464,6 +470,7 @@ export class CaseService {
         }
       }
 
+      this.store.refreshThreadCount(caseID)
       if (failures === 0) {
         this.store.updateLifecycle(caseID, {
           status: targetStatus,
@@ -475,7 +482,7 @@ export class CaseService {
           status: 'succeeded',
           finishedAt: this.scheduler.now(),
         })
-        this.preCloseStatus.delete(caseID)
+        this.store.setPreCloseStatus(caseID, null)
         succeeded = true
       } else {
         const message = `${failures} of ${threads.length} linked threads could not be reopened${
@@ -499,6 +506,7 @@ export class CaseService {
   }
 
   async retryStep(caseID: string, step: string): Promise<ClaraCaseDetail | undefined> {
+    this.assertAccess()
     if (!this.store.get(caseID)) return undefined
     if (step === 'close' || step.startsWith('close:')) return this.close(caseID)
     if (step === 'reopen' || step.startsWith('reopen:')) return this.reopen(caseID)
@@ -572,7 +580,6 @@ export class CaseService {
       }
 
       if (failures === 0) {
-        this.preCloseStatus.delete(caseID)
         this.store.remove(caseID)
         return { removed: true }
       }
@@ -843,6 +850,7 @@ export class CaseService {
   }
 
   private async maybePromote(caseID: string, root: ThreadBundle): Promise<void> {
+    if (!this.settings.getCases().enabled) return
     const record = this.store.get(caseID)
     if (!record || record.status !== 'draft' || root.messagesUnavailable) return
     const users = countHumanUserMessages(root.messages)
@@ -899,13 +907,17 @@ export class CaseService {
     } catch {
       // A harness can publish the event before the thread is readable.
     }
+    if (this.isHiddenThread(harnessID, data.threadID)) return
     if (created?.fork) return
     const observed = created ? this.harness.overlayThread(harnessID, created) : undefined
     if (isAutomationThread(data) || (observed && isAutomationThread(observed))) return
 
     const eventMode = (data as { mode?: { kind?: ClaraThreadModeKind } }).mode?.kind
     const mode = created?.mode?.kind ?? eventMode
-    if (mode) this.lastMode.set(threadKey(harnessID, data.threadID), mode)
+    if (mode) {
+      this.lastMode.set(threadKey(harnessID, data.threadID), mode)
+      this.harness.metadata.setMode(harnessID, data.threadID, mode)
+    }
 
     const settings = this.settings.getCases()
     const parentID = data.parentID ?? created?.parentID
@@ -984,8 +996,13 @@ export class CaseService {
     kind: ClaraThreadModeKind
   ): Promise<void> {
     const key = threadKey(harnessID, threadID)
-    const previous = this.lastMode.get(key) ?? (await this.currentMode(harnessID, threadID))
+    const previous =
+      this.lastMode.get(key) ??
+      this.harness.metadata.mode(harnessID, threadID) ??
+      (await this.currentMode(harnessID, threadID))
     this.lastMode.set(key, kind)
+    this.harness.metadata.setMode(harnessID, threadID, kind)
+    if (!this.settings.getCases().enabled) return
     if (kind !== 'act' || previous !== 'plan') return
 
     const record = this.store.getByThread(harnessID, threadID)
@@ -1024,6 +1041,10 @@ export class CaseService {
     threadID: string,
     archived: boolean
   ): Promise<void> {
+    if (!this.settings.getCases().enabled) {
+      this.updateLinkArchived(harnessID, threadID, archived)
+      return
+    }
     const record = this.store.getByThread(harnessID, threadID)
     if (record) {
       const closed = record.status === 'closed'
@@ -1058,6 +1079,7 @@ export class CaseService {
   private async onThreadDeleted(harnessID: string, threadID: string): Promise<void> {
     if (this.isSuppressed(harnessID, threadID)) return
     this.lastMode.delete(threadKey(harnessID, threadID))
+    this.harness.metadata.setMode(harnessID, threadID, undefined)
     const record = this.store.getByThread(harnessID, threadID)
     if (record) {
       await this.remove(record.id)
@@ -1295,17 +1317,24 @@ export class CaseService {
       )
 
       if (!result.ok) {
-        if (result.raw !== undefined) {
+        const hasRaw = result.raw !== undefined && result.raw.trim() !== ''
+        if (hasRaw) {
           this.store.addRevision({
             caseID,
             kind,
             schemaVersion: 1,
-            summary: result.raw,
+            summary: result.raw ?? '',
             state: 'invalid',
             error: result.error,
             ...(result.model ? { model: result.model } : {}),
             ...(result.provider ? { provider: result.provider } : {}),
           })
+        } else {
+          // No assistant text means the configured target could not create or
+          // run the hidden thread. That is a target failure, not bad JSON, so
+          // pause and warn exactly like a resolution failure.
+          this.summaryPause = { fingerprint: this.caseTargetFingerprint() }
+          this.warningValue = result.error
         }
         this.store.updateSummary(caseID, { summaryError: result.error })
         this.store.upsertStep({
@@ -1435,11 +1464,12 @@ export class CaseService {
 
   /**
    * The adapter may publish thread.created before the create response reaches
-   * the hub. Wait briefly for the hidden-create window to close so a summary
-   * thread never becomes a Case.
+   * the hub. Wait for the hidden-create window to close so a summary thread
+   * never becomes a Case. The window is bounded by the create timeout; the
+   * 30s poll cap only protects a stuck listener, not the normal path.
    */
   private async waitForHiddenCreateSettled(harnessID: string, threadID: string): Promise<void> {
-    for (let attempt = 0; attempt < 40; attempt += 1) {
+    for (let attempt = 0; attempt < 1200; attempt += 1) {
       if (this.isHiddenThread(harnessID, threadID) || this.hiddenCreates === 0) return
       await new Promise<void>((resolve) => {
         const timer = setTimeout(resolve, 25)
@@ -1473,7 +1503,7 @@ export class CaseService {
   }
 
   private async cleanupOrphans(): Promise<void> {
-    if (!this.canAccess() || !this.settings.getCases().enabled) return
+    if (!this.canAccess()) return
     for (const connection of this.harness.list()) {
       if (!connection.online) continue
       try {

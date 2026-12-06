@@ -145,6 +145,27 @@ describe('Case drafts and activation', () => {
 
     expect(context.service.get(caseIDFor(context.harnessID, 'thread-1'))).toBeUndefined()
   })
+
+  it('cleans hub-local hidden threads even while Cases are disabled', async () => {
+    const context = setup({ cases: { enabled: false } })
+    context.fake.addThread('hub-orphan')
+    context.metadata.setAutomation(context.harnessID, 'hub-orphan', true, {
+      caseID: 'orphan-case',
+      revisionKind: 'current',
+    })
+    context.fake.addThread('hub-orphan-2')
+    context.metadata.setAutomation(context.harnessID, 'hub-orphan-2', true, {
+      caseID: 'orphan-case-2',
+      revisionKind: 'intent',
+    })
+
+    context.service.stop()
+    context.service.start()
+    await context.service.flush()
+
+    expect(context.fake.threads.has('hub-orphan')).toBe(false)
+    expect(context.fake.threads.has('hub-orphan-2')).toBe(false)
+  })
 })
 
 describe('Case deterministic tracking', () => {
@@ -255,6 +276,63 @@ describe('Case deterministic tracking', () => {
       stage: 'created',
     })
   })
+
+  it('restores a draft after a restart using the persisted pre-close status', async () => {
+    const context = setup({ cases: { userTurnThreshold: 5 } })
+    const caseID = await createPrimary(context, 'thread-1')
+
+    context.events.emit(context.harnessID, threadEvent('thread.archived', 'thread-1'))
+    await context.service.flush()
+    expect(context.service.get(caseID)?.case.status).toBe('closed')
+
+    context.restart()
+    context.events.emit(context.harnessID, threadEvent('thread.unarchived', 'thread-1'))
+    await context.service.flush()
+
+    expect(context.service.get(caseID)?.case).toMatchObject({
+      status: 'draft',
+      stage: 'created',
+    })
+  })
+
+  it('promotes Plan to Act after a restart using the persisted mode', async () => {
+    const context = setup({ cases: { userTurnThreshold: 10 } })
+    const caseID = await createPrimary(context, 'thread-1', { mode: 'plan' })
+    expect(context.metadata.mode(context.harnessID, 'thread-1')).toBe('plan')
+
+    context.restart()
+    // The harness already reports act when the event arrives; only the hub's
+    // persisted previous mode can prove this was a Plan→Act transition.
+    const thread = context.fake.threads.get('thread-1')!
+    thread.mode = { kind: 'act', label: 'Act', planAvailable: true }
+
+    context.events.emit(context.harnessID, modeSelectedEvent('thread-1', 'act'))
+    await context.service.flush()
+
+    expect(context.service.get(caseID)?.case.status).toBe('active')
+  })
+
+  it('does not promote or summarize while Cases are disabled', async () => {
+    const context = setup({ cases: { userTurnThreshold: 5 } })
+    const caseID = await createPrimary(context, 'thread-1', { mode: 'plan' })
+    context.settings.updateCases({ enabled: false })
+
+    for (let index = 0; index < 5; index += 1) {
+      context.fake.addUser('thread-1', `turn ${index}`)
+    }
+    context.events.emit(context.harnessID, threadEvent('thread.idle', 'thread-1'))
+    context.events.emit(context.harnessID, modeSelectedEvent('thread-1', 'act'))
+    await context.service.flush()
+    expect(context.service.get(caseID)?.case.status).toBe('draft')
+
+    context.events.emit(context.harnessID, threadEvent('thread.archived', 'thread-1'))
+    await context.service.flush()
+    expect(context.service.get(caseID)?.case.status).toBe('draft')
+    expect(
+      context.service.get(caseID)?.threads.find((thread) => thread.role === 'root')?.archived
+    ).toBe(true)
+    expect(context.fake.createRequests).toHaveLength(0)
+  })
 })
 
 describe('Case close and delete cascades', () => {
@@ -314,6 +392,29 @@ describe('Case close and delete cascades', () => {
     )
   })
 
+  it('removes a linked thread when reopen finds it missing', async () => {
+    const context = setup({ cases: { userTurnThreshold: 1 } })
+    const caseID = await activate(context, 'thread-1')
+    const child = context.fake.addThread('child-1', { parentID: 'thread-1' })
+    context.events.emit(context.harnessID, threadCreatedEvent(context, child))
+    await context.service.flush()
+
+    context.events.emit(context.harnessID, threadEvent('thread.archived', 'thread-1'))
+    await context.service.flush()
+    context.fake.threads.delete('child-1')
+
+    context.events.emit(context.harnessID, threadEvent('thread.unarchived', 'thread-1'))
+    await context.service.flush()
+
+    const detail = context.service.get(caseID)
+    expect(detail?.case.status).toBe('active')
+    expect(detail?.threads.some((thread) => thread.threadID === 'child-1')).toBe(false)
+    expect(detail?.case.subthreadCount).toBe(0)
+    expect(detail?.steps.find((step) => step.step === 'reopen:harness-a:child-1')?.status).toBe(
+      'succeeded'
+    )
+  })
+
   it('treats a missing linked thread as archived during close', async () => {
     const context = setup({ cases: { userTurnThreshold: 1 } })
     const caseID = await activate(context, 'thread-1')
@@ -335,6 +436,21 @@ describe('Case close and delete cascades', () => {
     await expect(context.service.retryStep(caseID, 'delete')).rejects.toMatchObject({
       status: 400,
       code: 'delete_not_retryable',
+    })
+  })
+
+  it('refuses summary retries while harness access is disabled', async () => {
+    let allowed = true
+    const context = setup({
+      cases: { userTurnThreshold: 1 },
+      canAccess: () => allowed,
+    })
+    const caseID = await activate(context, 'thread-1')
+    allowed = false
+
+    await expect(context.service.retryStep(caseID, 'summary:current')).rejects.toMatchObject({
+      status: 403,
+      code: 'disabled',
     })
   })
 

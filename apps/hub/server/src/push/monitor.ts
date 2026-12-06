@@ -84,7 +84,12 @@ export class PushMonitor {
   /** Reconcile the shared streams when a harness pairs, reconnects, or leaves. */
   sync(): void {
     if (this.stopped) return
-    const current = new Set(this.harness.list().map((connection) => connection.harnessId))
+    const current = new Set(
+      this.harness
+        .list()
+        .filter((connection) => connection.online)
+        .map((connection) => connection.harnessId)
+    )
     for (const [key, timer] of this.timers) {
       if (current.has(harnessOf(key))) continue
       clearTimeout(timer)

@@ -170,13 +170,15 @@ export async function promptSynthetic(
   if (!response.ok) throw await upstreamError(response)
 }
 
+export type ThreadPatchResult = 'ok' | 'missing'
+
 export async function patchThreadArchived(
   harness: HarnessManager,
   harnessID: string,
   threadID: string,
   archived: boolean,
   signal: AbortSignal
-): Promise<void> {
+): Promise<ThreadPatchResult> {
   const response = await harness.requestFor(
     harnessID,
     {
@@ -187,9 +189,10 @@ export async function patchThreadArchived(
     },
     signal
   )
-  // A thread that already disappeared is effectively archived/reopened.
-  if (response.status === 404) return
+  // Close treats a missing thread as archived; reopen removes the stale link.
+  if (response.status === 404) return 'missing'
   if (!response.ok) throw await upstreamError(response)
+  return 'ok'
 }
 
 /** A missing thread already satisfies a delete cascade. */

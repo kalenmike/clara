@@ -35,6 +35,8 @@ export type CaseRecord = {
   createdAt: number
   updatedAt: number
   closedAt?: number
+  /** The status to restore when a closed Case is reopened. */
+  preCloseStatus?: CaseStatus
 }
 
 export type CaseThreadRecord = {
@@ -189,6 +191,7 @@ type CaseRow = {
   created_at: number
   updated_at: number
   closed_at: number | null
+  pre_close_status: string | null
 }
 
 type CaseThreadRow = {
@@ -241,7 +244,7 @@ const CASE_COLUMNS = `
   id, harness_id, thread_id, space_id, project_id, title, status, stage,
   request, notes, summary, summary_error, intent_summary, outcome_summary,
   completion_json, plan_json, plan_updated_at, subthread_count,
-  created_at, updated_at, closed_at
+  created_at, updated_at, closed_at, pre_close_status
 `
 
 const CASE_THREAD_COLUMNS = `
@@ -429,6 +432,17 @@ export class CaseStore {
       )
       .run(status, stage, closedAt, now, caseID)
     return this.get(caseID)
+  }
+
+  /**
+   * Remember the status to restore on reopen. This survives a hub restart so a
+   * draft archived before a restart does not come back as active.
+   */
+  setPreCloseStatus(caseID: string, status: CaseStatus | null): CaseRecord | undefined {
+    const result = this.db
+      .prepare('UPDATE clara_cases SET pre_close_status = ?, updated_at = ? WHERE id = ?')
+      .run(status, Date.now(), caseID)
+    return result.changes > 0 ? this.get(caseID) : undefined
   }
 
   updateSummary(caseID: string, input: CaseSummaryInput): CaseRecord | undefined {
@@ -801,6 +815,9 @@ function caseFromRow(row: CaseRow): CaseRecord {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     ...(row.closed_at !== null ? { closedAt: row.closed_at } : {}),
+    ...(row.pre_close_status !== null
+      ? { preCloseStatus: toCaseStatus(row.pre_close_status) }
+      : {}),
   }
 }
 

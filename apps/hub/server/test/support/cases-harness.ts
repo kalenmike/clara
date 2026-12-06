@@ -90,6 +90,7 @@ export type FakeHarnessApi = {
   online: boolean
   dropCreateMetadata: boolean
   setDropCreateMetadata: (value: boolean) => void
+  setFailCreate: (value: boolean) => void
   threads: Map<string, ClaraThread>
   messages: Map<string, ClaraThreadMessage[]>
   createRequests: Array<Record<string, unknown>>
@@ -137,6 +138,7 @@ export type CasesHarness = {
   harnessID: string
   spaceID: string
   projectID: string
+  restart: () => CaseService
   close: () => void
 }
 
@@ -172,18 +174,22 @@ export function createCasesHarness(
   const events = new FakeEvents()
   const fake = createFakeHarness(db)
   const harness = fake.harness
-  const service = new CaseService({
-    db,
-    harness,
-    settings,
-    events,
-    scheduler,
-    ...(options.canAccess ? { canAccess: options.canAccess } : {}),
-    log: () => undefined,
-  })
+  const createService = (): CaseService =>
+    new CaseService({
+      db,
+      harness,
+      settings,
+      events,
+      scheduler,
+      ...(options.canAccess ? { canAccess: options.canAccess } : {}),
+      log: () => undefined,
+    })
+  let service = createService()
 
   return {
-    service,
+    get service() {
+      return service
+    },
     settings,
     scheduler,
     events,
@@ -194,6 +200,12 @@ export function createCasesHarness(
     harnessID,
     spaceID: space.id,
     projectID,
+    restart: () => {
+      service.stop()
+      service = createService()
+      service.start()
+      return service
+    },
     close: () => {
       service.stop()
       closeDatabase(db)
@@ -217,6 +229,7 @@ function createFakeHarness(db: ClaraDatabase): FakeHarnessApi {
   let clock = 10
   let online = true
   let dropCreateMetadata = false
+  let failCreate = false
 
   const connection: HarnessConnection = {
     id: `connection-${harnessID}`,
@@ -392,6 +405,9 @@ function createFakeHarness(db: ClaraDatabase): FakeHarnessApi {
     }
 
     if (input.method === 'POST' && input.path === '/threads') {
+      if (failCreate) {
+        return json({ error: { code: 'create_failed', message: 'model rejected the create' } }, 400)
+      }
       const body = parseBody(input.body)
       hidden += 1
       const id = `hidden-${hidden}`
@@ -453,6 +469,9 @@ function createFakeHarness(db: ClaraDatabase): FakeHarnessApi {
     dropCreateMetadata: false,
     setDropCreateMetadata: (value) => {
       dropCreateMetadata = value
+    },
+    setFailCreate: (value) => {
+      failCreate = value
     },
     threads,
     messages,

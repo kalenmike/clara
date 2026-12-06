@@ -168,7 +168,10 @@ export class CaseSummarizer {
           target.harnessID,
           {
             title: `Clara case summary: ${request.record.title ?? request.record.id}`,
-            mode: 'act',
+            // Plan is the harness's read-only mode where available (Claude and
+            // OpenCode enforce it). Pi does not enforce permissions, so the
+            // prompt guard below remains the only tool restriction there.
+            mode: 'plan',
             model: { id: target.model, providerID: target.provider },
             location: { directory: target.directory },
             permissions: [{ action: '*', resource: '*', effect: 'deny' }],
@@ -193,7 +196,10 @@ export class CaseSummarizer {
         request.record.projectID,
         target.locationID
       )
-      this.harness.metadata.setAutomation(target.harnessID, thread.id, true)
+      this.harness.metadata.setAutomation(target.harnessID, thread.id, true, {
+        caseID: request.record.id,
+        revisionKind: request.kind,
+      })
       this.harness.metadata.setTitle(
         target.harnessID,
         thread.id,
