@@ -1407,7 +1407,7 @@ async function loadRecord(
     if (previous === undefined) previous = result.cursor?.previous
     next = result.cursor?.next ?? null
     for (const thread of result.data) {
-      const overlaid = deps.harness.overlayThread(harnessID, thread, scope)
+      const overlaid = withCaseLink(harnessID, deps.harness.overlayThread(harnessID, thread, scope))
       if (!rows.has(overlaid.id)) rows.set(overlaid.id, overlaid)
     }
     scanned += result.data.length
@@ -1531,7 +1531,17 @@ function overlayThread(
   thread: ClaraThread,
   scope?: { spaceID?: string; projectID?: string }
 ): ClaraThread {
-  return deps.harness.overlayThread(harnessID, thread, scope)
+  return withCaseLink(harnessID, deps.harness.overlayThread(harnessID, thread, scope))
+}
+
+/**
+ * Case links are hub-owned. Strip any value the adapter reported so a harness
+ * cannot claim a link, then add the live Case record when one exists.
+ */
+function withCaseLink(harnessID: string, thread: ClaraThread): ClaraThread {
+  const { caseID: _adapterCaseID, ...rest } = thread
+  const caseID = getCaseService()?.caseIDForThread(harnessID, thread.id)
+  return caseID ? { ...rest, caseID } : rest
 }
 
 /** Overlay a thread page with the harness that served it. */
@@ -1542,6 +1552,8 @@ function overlayThreadListFor(
 ): ClaraThreadsResponse {
   return {
     ...value,
-    data: value.data.map((thread) => deps.harness.overlayThread(harnessID, thread)),
+    data: value.data.map((thread) =>
+      withCaseLink(harnessID, deps.harness.overlayThread(harnessID, thread))
+    ),
   }
 }

@@ -21,10 +21,10 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
 ## User flow
 
 1. Open a thread from the sidebar or Settings → Spaces. The app header hosts
-   the title, menus, and side-panel toggle; the status bar below it names the
-   active Plan/Act mode and whether it is thinking, idle, waiting on you, or
-   waiting on its sub-agents. Its mode control switches immediately; composer
-   choices apply on send.
+   the title, menus, and side-panel toggle; a linked thread adds a Case icon
+   while Case management is on. The status bar names the Plan/Act mode and the
+   thread's state: thinking, idle, waiting on you, or waiting on sub-agents.
+   Its mode control switches immediately; composer choices apply on send.
 2. Clara opens the thread at its newest output; sending or the step arrows move
    it. New output never moves it.
 3. Type in the composer and press Enter. The prompt appears immediately and the

@@ -93,6 +93,8 @@ export type AgentInfo = {
   syncIntervalMs?: number
   /** True while the Clara orchestration service is reachable. */
   orchestration?: boolean
+  /** True while the hub has Case management enabled. */
+  casesEnabled?: boolean
   /** Adapter-only orchestration endpoint descriptor. */
   engine?: AgentEngineInfo
   /** Controller-side service endpoints; adapters only. */

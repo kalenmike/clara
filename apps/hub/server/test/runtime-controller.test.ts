@@ -301,6 +301,20 @@ describe('RuntimeController', () => {
     }
   })
 
+  it('reports Case management in hub info', async () => {
+    const { controller, settings, info, close } = await createController()
+    await controller.start()
+    try {
+      expect(info.casesEnabled).toBe(false)
+
+      settings.updateCases({ enabled: true })
+      controller.refreshCases()
+      expect(info.casesEnabled).toBe(true)
+    } finally {
+      await close()
+    }
+  })
+
   it('stops and restarts the local listener without losing its socket set', async () => {
     const { controller, close } = await createController()
     await controller.start()

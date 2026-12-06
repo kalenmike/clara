@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import type { ClaraThread } from '@clara/api-contract'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
 import { setCaseService } from '../src/cases/registry.ts'
@@ -38,7 +39,19 @@ function request(path: string, init: RequestInit = {}): Request {
   return new Request(`http://clara.local${path}`, { ...init, headers })
 }
 
-describe('thread creation with a Case link', () => {
+describe('thread Case link', () => {
+  it('omits the Case link for a thread without one', async () => {
+    const context = setup()
+    context.fake.addThread('plain-thread')
+    context.metadata.ensureThread(context.harnessID, 'plain-thread')
+    const api = apiFor(context)
+
+    const detail = await api.fetch(request('/v1/threads/plain-thread'))
+
+    expect(detail.status).toBe(200)
+    expect(((await detail.json()) as ClaraThread).caseID).toBeUndefined()
+  })
+
   it('strips the Case link from the adapter request and attaches the new thread', async () => {
     const context = setup()
     const draft = context.service.createDraft({
@@ -77,6 +90,13 @@ describe('thread creation with a Case link', () => {
     })
     expect(attached?.notes).toBe('Keep these notes')
     expect(attached?.threads).toMatchObject([{ role: 'root', threadID }])
+
+    const created = (await response.json()) as ClaraThread
+    expect(created.caseID).toBe(draft.case.id)
+
+    const detail = await api.fetch(request(`/v1/threads/${threadID}`))
+    expect(detail.status).toBe(200)
+    expect(((await detail.json()) as ClaraThread).caseID).toBe(draft.case.id)
   })
 
   it('rejects an invalid Case before creating a thread', async () => {

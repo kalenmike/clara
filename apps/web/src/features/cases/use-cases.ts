@@ -25,6 +25,12 @@ import {
 } from './case-actions'
 import type { CaseStatusFilter } from './case-presentation'
 
+/** Whether the hub has Case management enabled for this connection. */
+export function useCasesEnabled(): boolean {
+  const { relayStatus } = useClaraConnection()
+  return relayStatus?.agent?.casesEnabled === true
+}
+
 /** The hub accepts one status per request, so "all" fans out to one query per status. */
 export function caseListStatuses(filter: CaseStatusFilter): ClaraCaseStatus[] {
   return filter === 'all' ? ['active', 'draft', 'closed'] : [filter]

@@ -26,8 +26,10 @@ import { Input } from '@clara/ui/components/input'
 import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { DeleteThreadDialog } from '@/components/threads/delete-thread-dialog'
+import { ThreadCaseLink } from '@/components/chat/thread-case-link'
 import { useCompactThread } from '@/features/chat/use-chat'
 import { useChatToolsSlot } from '@/features/chat/composer-header-slot'
+import { useCasesEnabled } from '@/features/cases/use-cases'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import {
@@ -93,6 +95,7 @@ export function ChatHeader({
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const headerSlot = useAppHeaderSlot()
   const chatToolsSlot = useChatToolsSlot()
+  const casesEnabled = useCasesEnabled()
 
   const archived = thread != null && isArchivedThread(thread)
   const snoozed = thread != null && isSnoozedThread(thread)
@@ -284,6 +287,7 @@ export function ChatHeader({
                 </span>
                 <PencilIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
               </button>
+              {casesEnabled && thread?.caseID && <ThreadCaseLink caseID={thread.caseID} />}
             </div>
           </div>
 

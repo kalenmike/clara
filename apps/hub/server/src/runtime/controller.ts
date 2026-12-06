@@ -222,6 +222,7 @@ export class RuntimeController {
     options.info.syncEnabled = sync.enabled
     options.info.syncIntervalMs = sync.intervalMs
     options.info.orchestration = false
+    options.info.casesEnabled = options.settings.getCases().enabled
 
     this.api = createApiApp(
       {
@@ -1505,8 +1506,13 @@ export class RuntimeController {
    * the panel can toggle the feature without restarting it.
    */
   refreshCases(): void {
-    if (!this.caseService) return
     const settings = this.options.settings.get()
+    if (this.options.info.casesEnabled !== settings.cases.enabled) {
+      this.options.info.casesEnabled = settings.cases.enabled
+      this.localAgent.broadcastAgentInfo()
+      this.relayAgent?.broadcastAgentInfo()
+    }
+    if (!this.caseService) return
     if (settings.stopped || !this.options.harness.configured) {
       this.caseService.stop()
       return

@@ -8,10 +8,9 @@ description: Optional hub-owned Cases that summarize and track primary threads, 
 ## Summary
 
 Case management is an optional, hub-owned feature that turns each primary
-Thread into a **Case**: a durable record of the work, its executive summary, and
-plan completion. A Case can also start as a manual **Draft** with a Project,
-title, and notes before a thread exists. The hub owns lifecycle, summary, and
-plan logic; clients only read the hub API. See [Capabilities](capabilities.md).
+Thread into a **Case**: a durable record of the work, its summary, and plan
+completion. A Case can also start as a **Draft** with a Project, title, and
+notes before a thread. The hub owns lifecycle, summary, and plan logic.
 
 ## User flow
 
@@ -35,12 +34,14 @@ plan logic; clients only read the hub API. See [Capabilities](capabilities.md).
 8. The status filter defaults to **All**, is remembered on the device, and lists
    active Cases first. A Case page shows summaries, plan, notes, timeline,
    subthreads, and steps, with plan refresh/request, close, reopen, and delete.
+   While Case management is on, a linked thread's header shows a Case icon that
+   opens the Case.
 
 ## Core business rules
 
-1. **The hub is the only implementation.** Case records, settings, manual
-   drafts, triggers, summaries, plans, and lifecycle actions live in the hub;
-   clients read the hub API and never derive state. Settings are shared.
+1. **The hub is the only implementation.** Case records, settings, drafts,
+   triggers, summaries, plans, and lifecycle actions live in the hub; clients
+   read its API, never derive state, and see `caseID` and `casesEnabled` there.
 2. **The primary thread is the lifecycle authority.** A primary thread is a
    top-level, human-owned Thread; subthreads, forks, and automation threads are
    not primary. A manual Draft has no lifecycle until **Start thread** attaches a
@@ -114,7 +115,6 @@ plan logic; clients only read the hub API. See [Capabilities](capabilities.md).
 
 <details>
 <summary>Routes, data, and references</summary>
-
 - Settings: `cases.enabled`, `cases.target` (`thread` or `fixed`), adapter,
   provider, and model when fixed, `cases.userTurnThreshold` (3),
   `cases.assistantMessageInterval` (10), and `cases.minSummaryIntervalMs` (120000).
@@ -133,7 +133,8 @@ plan logic; clients only read the hub API. See [Capabilities](capabilities.md).
   `ClaraCaseThread`, `ClaraCaseRevision`, `ClaraCaseStep`, and
   `ClaraCaseCreateBody`; `harnessID` and `threadID` are optional on a summary for
   a manual Draft. Revision kind is `intent`, `current`, or `outcome`; link role
-  is `root`, `subthread`, or `related`.
+  is `root`, `subthread`, or `related`. `ClaraThread.caseID` is the hub-owned
+  link; `AgentInfo.casesEnabled` says whether the feature is on.
 - Data: `clara_cases`, `clara_case_threads`, `clara_case_revisions`, and
   `clara_case_steps` in `clara.db`; `clara_cases.harness_id` and `thread_id` are
   nullable for a manual Draft, while `(harness_id, thread_id)` stays unique.
@@ -146,5 +147,4 @@ plan logic; clients only read the hub API. See [Capabilities](capabilities.md).
   no harness tools, deleted or archived after use, and debounced by hash.
 - Related: [Threads](threads/index.md), [Activity](threads/activity.md),
   [Panel controls](panel/controls.md), [Capabilities](capabilities.md).
-
 </details>

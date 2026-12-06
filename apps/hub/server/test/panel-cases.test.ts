@@ -122,9 +122,13 @@ function fakeHarness(
 describe('panel case control', () => {
   it('maps settings and persists an edit', async () => {
     const settings = fakeSettings({ ...DEFAULT_CASES_SETTINGS, enabled: true })
+    let updates = 0
     const control = createPanelCaseControl({
       settings,
       warning: () => 'The configured adapter is offline',
+      onUpdate: () => {
+        updates += 1
+      },
     })
 
     expect(control.read()).toMatchObject({
@@ -146,6 +150,7 @@ describe('panel case control', () => {
     expect(settings.updates).toEqual([
       { target: 'fixed', adapterId: 'adapter-1', provider: 'opencode', model: 'gpt-5' },
     ])
+    expect(updates).toBe(1)
     expect(updated).toMatchObject({
       target: 'fixed',
       adapterId: 'adapter-1',

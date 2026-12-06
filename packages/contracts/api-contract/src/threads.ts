@@ -187,6 +187,8 @@ export const claraThreadSchema = passthroughObject({
   spaceID: z.string().optional(),
   /** The Clara project (one directory grouped across harnesses), when known. */
   projectID: z.string().optional(),
+  /** The hub-owned Case this thread is linked to, when one exists. */
+  caseID: z.string().optional(),
   /** The harness's own project record for the thread directory. */
   harnessProjectID: z.string(),
   parentID: z.string().optional(),

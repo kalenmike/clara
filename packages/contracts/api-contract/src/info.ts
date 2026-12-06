@@ -9,6 +9,7 @@ export const agentInfoSchema = z.object({
   syncEnabled: z.boolean().optional(),
   syncIntervalMs: z.number().optional(),
   orchestration: z.boolean().optional(),
+  casesEnabled: z.boolean().optional(),
 })
 
 export const apiInfoSchema = z.object({
