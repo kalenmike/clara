@@ -144,9 +144,11 @@ has fork and forward actions in a vertical rail at its right edge. On a long
 message the rail stays pinned below the header until the message ends, so you
 never have to scroll back up to reach it. On a phone, the same actions live in
 the message's overflow menu. **Select part** on a long reply lets you pick one
-paragraph, list, code block, table, quote, or heading section before forwarding.
-Fork and forward stay available while the thread is running, so you can branch
-or copy a message into another thread without interrupting the current run.
+paragraph, list, code block, table, quote, or heading section. The floating bar
+then copies the slice, forwards it into a new thread, or adds it to the current
+composer after any text already there. Fork and forward stay available while the
+thread is running, so you can branch or copy a message into another thread
+without interrupting the current run.
 
 ## Browse files
 
