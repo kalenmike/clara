@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ClaraSpace } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
@@ -14,6 +13,7 @@ import {
 import { Input } from '@clara/ui/components/input'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { useUpdateSpace } from '@/features/spaces/use-spaces'
+import { SpinnerIcon } from '@phosphor-icons/react'
 
 export function RenameSpaceDialog({
   space,
@@ -78,7 +78,7 @@ export function RenameSpaceDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={!name.trim() || rename.isPending}>
-              {rename.isPending && <Loader2 className="size-4 animate-spin" />}
+              {rename.isPending && <SpinnerIcon className="size-4 animate-spin" />}
               Rename
             </Button>
           </DialogFooter>

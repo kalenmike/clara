@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState } from 'react'
-import { Bell, Radio, Server, Settings2 } from 'lucide-react'
+import { BellIcon, RadioIcon, HardDrivesIcon, GearSixIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import {
@@ -73,7 +73,7 @@ export function AgentCard({
     <CollapsibleCard
       title="Hub"
       description="The hub service and its pairing state"
-      icon={<Server className="size-4" aria-hidden="true" />}
+      icon={<HardDrivesIcon className="size-4" aria-hidden="true" />}
       defaultExpanded
       action={
         <Badge tone={agent.stopped ? 'warning' : 'success'}>
@@ -144,7 +144,7 @@ export function LocalCard({
     <CollapsibleCard
       title="Local transport"
       description="The WebSocket browsers and adapters pair with"
-      icon={<Radio className="size-4" aria-hidden="true" />}
+      icon={<RadioIcon className="size-4" aria-hidden="true" />}
       action={<Badge tone={tone}>{status}</Badge>}
       defaultExpanded={defaultExpanded}
       expandable={feature.desired}
@@ -368,7 +368,7 @@ export function RelayCard({
     <CollapsibleCard
       title="Relay"
       description="Outbound remote access through a relay"
-      icon={<Radio className="size-4" aria-hidden="true" />}
+      icon={<RadioIcon className="size-4" aria-hidden="true" />}
       action={<Badge tone={tone}>{status}</Badge>}
       defaultExpanded={defaultExpanded}
       expandable={feature.desired}
@@ -469,7 +469,7 @@ export function PushCard({
     <CollapsibleCard
       title="Push"
       description="Web Push delivery while Clara is closed"
-      icon={<Bell className="size-4" aria-hidden="true" />}
+      icon={<BellIcon className="size-4" aria-hidden="true" />}
       action={<Badge tone={tone}>{status}</Badge>}
       defaultExpanded={defaultExpanded}
       expandable={feature.desired}
@@ -560,7 +560,7 @@ export function ConfigCard({
     <CollapsibleCard
       title="Effective configuration"
       description="Where each value came from. The Web URL and VAPID contact can be edited here."
-      icon={<Settings2 className="size-4" aria-hidden="true" />}
+      icon={<GearSixIcon className="size-4" aria-hidden="true" />}
       defaultExpanded
     >
       <CardBody>

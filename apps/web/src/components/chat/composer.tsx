@@ -8,26 +8,7 @@ import {
   useState,
 } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  ArchiveRestore,
-  BookOpen,
-  Bot,
-  Check,
-  ChevronDown,
-  FileText,
-  ListEnd,
-  Paperclip,
-  Pencil,
-  Play,
-  RotateCcw,
-  Save,
-  Send,
-  SkipForward,
-  Slash,
-  Sparkles,
-  Trash2,
-  X,
-} from 'lucide-react'
+
 import type {
   ClaraProjectLocation,
   ClaraThreadInboxUser,
@@ -118,6 +99,26 @@ import { describeConnectionError } from '@clara/sdk'
 import { saveDraft } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
 import { cn } from '@clara/ui/lib/utils'
+import {
+  BookOpenIcon,
+  RobotIcon,
+  CheckIcon,
+  CaretDownIcon,
+  FileTextIcon,
+  PaperclipIcon,
+  PencilIcon,
+  FloppyDiskIcon,
+  PaperPlaneTiltIcon,
+  SparkleIcon,
+  TrashIcon,
+  XIcon,
+  ArchiveIcon,
+  QueueIcon,
+  PlayIcon,
+  ArrowCounterClockwiseIcon,
+  SkipForwardIcon,
+  LineSegmentIcon,
+} from '@phosphor-icons/react'
 
 type MenuItem = {
   id: string
@@ -1117,7 +1118,7 @@ export function Composer({
     <div className="flex min-h-0 flex-1 flex-col">
       {edit ? (
         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b bg-amber-500/10 px-3 py-2 text-xs max-md:px-2">
-          <Pencil className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <PencilIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
           <span className="min-w-0 flex-1">
             Editing this message. Sending replaces it and removes everything after it.
           </span>
@@ -1141,7 +1142,7 @@ export function Composer({
         </div>
       ) : revert ? (
         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b bg-amber-500/10 px-3 py-2 text-xs max-md:px-2">
-          <RotateCcw className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <ArrowCounterClockwiseIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
           <span className="min-w-0 flex-1">
             Messages after this point are rolled back. Sending replaces them.
           </span>
@@ -1230,14 +1231,14 @@ export function Composer({
                   title={file.name}
                   className="max-w-full gap-1 text-[10px] max-md:h-9 max-md:overflow-visible"
                 >
-                  <FileText className="size-3 shrink-0" />
+                  <FileTextIcon className="size-3 shrink-0" />
                   <span className="min-w-0 truncate">{file.name ?? 'file'}</span>
                   <button
                     type="button"
                     onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
                     className="relative ml-1 shrink-0 rounded-full hover:bg-background/50 max-md:size-7 max-md:after:absolute max-md:after:-inset-2 max-md:after:content-['']"
                   >
-                    <X className="size-3 max-md:size-4" />
+                    <XIcon className="size-3 max-md:size-4" />
                   </button>
                 </Badge>
               ))}
@@ -1287,7 +1288,7 @@ export function Composer({
               className="size-10 md:size-7"
               onClick={() => fileInputRef.current?.click()}
             >
-              <Paperclip className="size-4 md:size-3.5" />
+              <PaperclipIcon className="size-4 md:size-3.5" />
               <span className="sr-only">Attach file</span>
             </Button>
           </TooltipTrigger>
@@ -1346,7 +1347,7 @@ export function Composer({
                   {rejectForm.isPending ? (
                     <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent sm:size-3.5" />
                   ) : (
-                    <SkipForward className="size-4 sm:size-3.5" />
+                    <SkipForwardIcon className="size-4 sm:size-3.5" />
                   )}
                   <span className="max-md:sr-only">Skip</span>
                 </Button>
@@ -1371,7 +1372,7 @@ export function Composer({
                   {sendPending ? (
                     <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent sm:size-3.5" />
                   ) : (
-                    <Send className="size-4 sm:size-3.5" />
+                    <PaperPlaneTiltIcon className="size-4 sm:size-3.5" />
                   )}
                   <span className="max-md:sr-only">Send</span>
                 </Button>
@@ -1390,7 +1391,7 @@ export function Composer({
                         className="size-10 rounded-l-none border-l border-primary-foreground/25 sm:h-8 sm:w-7"
                         disabled={pending}
                       >
-                        <ChevronDown className="size-5 sm:size-3.5" />
+                        <CaretDownIcon className="size-5 sm:size-3.5" />
                         <span className="sr-only">Message options</span>
                       </Button>
                     </DropdownMenuTrigger>
@@ -1509,7 +1510,7 @@ function ComposerActionItem({
         {starting ? (
           <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
         ) : (
-          <Play className="size-3.5" />
+          <PlayIcon className="size-3.5" />
         )}
         <span className="flex-1">Start work</span>
         <span className="text-[10px] text-muted-foreground">
@@ -1521,7 +1522,7 @@ function ComposerActionItem({
   if (action === 'save-draft') {
     return (
       <DropdownMenuItem onSelect={onSaveDraft}>
-        <Save className="size-3.5" />
+        <FloppyDiskIcon className="size-3.5" />
         <span className="flex-1">Save as draft</span>
         <span className="text-[10px] text-muted-foreground">no reply</span>
       </DropdownMenuItem>
@@ -1530,7 +1531,7 @@ function ComposerActionItem({
   if (action === 'queue') {
     return (
       <DropdownMenuItem onSelect={onQueue} disabled={!modelReady}>
-        <ListEnd className="size-3.5" />
+        <QueueIcon className="size-3.5" />
         <span className="flex-1">Send as queued</span>
         <span className="text-[10px] text-muted-foreground">after this run</span>
       </DropdownMenuItem>
@@ -1539,7 +1540,7 @@ function ComposerActionItem({
   if (action === 'done') {
     return (
       <DropdownMenuItem onSelect={onDone}>
-        <Check className="size-3.5" />
+        <CheckIcon className="size-3.5" />
         <span className="flex-1">Done</span>
         <span className="text-[10px] text-muted-foreground">archive</span>
       </DropdownMenuItem>
@@ -1548,25 +1549,26 @@ function ComposerActionItem({
   if (action === 'delete-empty') {
     return (
       <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-        <Trash2 className="size-3.5" />
+        <TrashIcon className="size-3.5" />
         <span className="flex-1">Delete empty draft</span>
       </DropdownMenuItem>
     )
   }
   return (
     <DropdownMenuItem onSelect={onReopen}>
-      <ArchiveRestore className="size-3.5" />
+      <ArchiveIcon className="size-3.5" />
       <span className="flex-1">Reopen</span>
     </DropdownMenuItem>
   )
 }
 
 function MenuIcon({ kind }: { kind: MenuItem['kind'] }) {
-  if (kind === 'command') return <Slash className="mt-0.5 size-3.5 text-muted-foreground" />
-  if (kind === 'file') return <FileText className="mt-0.5 size-3.5 text-muted-foreground" />
-  if (kind === 'agent') return <Bot className="mt-0.5 size-3.5 text-muted-foreground" />
-  if (kind === 'skill') return <Sparkles className="mt-0.5 size-3.5 text-muted-foreground" />
-  return <BookOpen className="mt-0.5 size-3.5 text-muted-foreground" />
+  if (kind === 'command')
+    return <LineSegmentIcon className="mt-0.5 size-3.5 text-muted-foreground" />
+  if (kind === 'file') return <FileTextIcon className="mt-0.5 size-3.5 text-muted-foreground" />
+  if (kind === 'agent') return <RobotIcon className="mt-0.5 size-3.5 text-muted-foreground" />
+  if (kind === 'skill') return <SparkleIcon className="mt-0.5 size-3.5 text-muted-foreground" />
+  return <BookOpenIcon className="mt-0.5 size-3.5 text-muted-foreground" />
 }
 
 function readAsDataUrl(file: File): Promise<string> {

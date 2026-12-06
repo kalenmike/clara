@@ -1,12 +1,3 @@
-import {
-  Bot,
-  Check,
-  ClipboardCheck,
-  Loader2,
-  Pencil,
-  RefreshCw,
-  SlidersHorizontal,
-} from 'lucide-react'
 import type { ClaraAgent, ClaraModelVariant, ClaraThreadModeOption } from '@clara/api-contract'
 import {
   DropdownMenuItem,
@@ -14,6 +5,15 @@ import {
   DropdownMenuSeparator,
 } from '@clara/ui/components/dropdown-menu'
 import type { AgentPickerStatus } from '@/features/agents/agent-picker-status'
+import {
+  RobotIcon,
+  CheckIcon,
+  SpinnerIcon,
+  ArrowsClockwiseIcon,
+  ClipboardTextIcon,
+  PencilIcon,
+  SlidersHorizontalIcon,
+} from '@phosphor-icons/react'
 
 export function AgentPickerMenu({
   status,
@@ -56,10 +56,10 @@ export function AgentPickerMenu({
           {modes.map((option) => {
             const Icon =
               option.kind === 'plan'
-                ? ClipboardCheck
+                ? ClipboardTextIcon
                 : option.kind === 'act'
-                  ? Pencil
-                  : SlidersHorizontal
+                  ? PencilIcon
+                  : SlidersHorizontalIcon
             return (
               <DropdownMenuItem
                 key={option.id}
@@ -75,7 +75,7 @@ export function AgentPickerMenu({
                     </span>
                   )}
                 </span>
-                {option.id === selectedModeID && <Check className="size-3.5" />}
+                {option.id === selectedModeID && <CheckIcon className="size-3.5" />}
               </DropdownMenuItem>
             )
           })}
@@ -91,14 +91,14 @@ export function AgentPickerMenu({
               onSelect={() => onSelectAgent(agent.id)}
               className="gap-2"
             >
-              <Bot className="size-3.5 text-muted-foreground" />
+              <RobotIcon className="size-3.5 text-muted-foreground" />
               <span className="min-w-0 flex-1">
                 <span className="block text-xs">{agent.name}</span>
                 <span className="block truncate text-[10px] text-muted-foreground">
                   {agent.description}
                 </span>
               </span>
-              {agent.id === selectedAgent && <Check className="size-3.5" />}
+              {agent.id === selectedAgent && <CheckIcon className="size-3.5" />}
             </DropdownMenuItem>
           ))}
         </>
@@ -118,7 +118,7 @@ export function AgentPickerMenu({
           <div className="px-2 pb-1 text-[10px] text-muted-foreground">Invoked by the model</div>
           {delegated.map((agent) => (
             <DropdownMenuItem key={agent.id} disabled className="gap-2">
-              <Bot className="size-3.5 text-muted-foreground" />
+              <RobotIcon className="size-3.5 text-muted-foreground" />
               <span className="min-w-0 flex-1">
                 <span className="block text-xs">{agent.name}</span>
                 <span className="block truncate text-[10px] text-muted-foreground">
@@ -157,9 +157,9 @@ function VariantSection({
           onSelect={() => onSelectVariant(variant.id)}
           className="gap-2"
         >
-          <SlidersHorizontal className="size-3.5 text-muted-foreground" />
+          <SlidersHorizontalIcon className="size-3.5 text-muted-foreground" />
           <span className="min-w-0 flex-1 text-xs">{variant.id}</span>
-          {variant.id === selectedVariant && <Check className="size-3.5" />}
+          {variant.id === selectedVariant && <CheckIcon className="size-3.5" />}
         </DropdownMenuItem>
       ))}
     </>
@@ -178,7 +178,7 @@ function AgentPickerNotice({
   if (status === 'loading') {
     return (
       <div className="flex items-center gap-2 px-2 py-1.5 text-xs text-muted-foreground">
-        <Loader2 className="size-3.5 animate-spin" />
+        <SpinnerIcon className="size-3.5 animate-spin" />
         Loading agents…
       </div>
     )
@@ -202,9 +202,9 @@ function AgentPickerNotice({
         className="gap-2"
       >
         {refreshing ? (
-          <Loader2 className="size-3.5 animate-spin" />
+          <SpinnerIcon className="size-3.5 animate-spin" />
         ) : (
-          <RefreshCw className="size-3.5 text-muted-foreground" />
+          <ArrowsClockwiseIcon className="size-3.5 text-muted-foreground" />
         )}
         {refreshing
           ? status === 'error'

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { Upload } from 'lucide-react'
+import { UploadIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Textarea } from '@clara/ui/components/textarea'
 
@@ -36,7 +36,7 @@ export function ThemeImportSource({
           size="sm"
           onClick={() => fileInput.current?.click()}
         >
-          <Upload className="size-4" />
+          <UploadIcon className="size-4" />
           Choose JSON file
         </Button>
         <span className="text-[11px] text-muted-foreground">or paste it below</span>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertCircle, GitBranch, GitCommitHorizontal, Loader2, RefreshCw } from 'lucide-react'
+
 import { useQueryClient } from '@tanstack/react-query'
 import type { ClaraVcsFileStatus } from '@clara/api-contract'
 import { GitCommitList } from '@/components/layout/git-commit-list'
@@ -28,6 +28,13 @@ import { errorMessage } from '@/lib/errors'
 import { formatCount } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import { useClaraConnection } from '@clara/sdk-react'
+import {
+  WarningCircleIcon,
+  GitBranchIcon,
+  SpinnerIcon,
+  ArrowsClockwiseIcon,
+  GitCommitIcon,
+} from '@phosphor-icons/react'
 
 const STATUS_COLOR: Record<ClaraVcsFileStatus['status'], string> = {
   added: 'text-emerald-600 dark:text-emerald-400',
@@ -185,7 +192,7 @@ export function GitPanel({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-1.5 font-medium">
-            <GitBranch className="size-3.5 shrink-0 text-muted-foreground" />
+            <GitBranchIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <span className="truncate">{currentBranch || 'detached HEAD'}</span>
             {currentBranch && currentBranch === defaultBranch && (
               <Badge variant="secondary" className="shrink-0 text-[9px]">
@@ -206,9 +213,9 @@ export function GitPanel({
           title="Refresh git changes"
         >
           {fetching ? (
-            <Loader2 className="size-3.5 animate-spin max-md:size-5" />
+            <SpinnerIcon className="size-3.5 animate-spin max-md:size-5" />
           ) : (
-            <RefreshCw className="size-3.5 max-md:size-5" />
+            <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
           )}
           <span className="sr-only">Refresh git changes</span>
         </Button>
@@ -276,7 +283,7 @@ export function GitPanel({
             />
           ) : files.length === 0 ? (
             <div className="flex flex-col items-center gap-1.5 py-8 text-center text-muted-foreground">
-              <GitCommitHorizontal className="size-5" />
+              <GitCommitIcon className="size-5" />
               <p className="text-[10px]">No changes in this range.</p>
             </div>
           ) : (
@@ -404,7 +411,7 @@ function ChangeError({
   return (
     <div className="space-y-2 rounded-lg border border-dashed p-2">
       <div className="flex items-start gap-1.5 text-[10px] text-muted-foreground">
-        <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+        <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
         <div className="min-w-0 space-y-1">
           <p>
             {range === 'commits'

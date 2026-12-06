@@ -63,6 +63,18 @@ mounts inside the top layer. The harness pairing flow does this through its
 `HarnessSelectPortalProvider`; apply the same pattern to any new select inside a
 native modal.
 
+## Icons
+
+The web client, hub panel, and Clara Lab draw icons from Phosphor Icons
+(`@phosphor-icons/react`). Each surface mounts `IconProvider` from
+`@clara/ui/patterns/icon-provider` at its root; it uses the `light` weight, keeps
+the old 24px default, and marks icons decorative by default. Override `weight`,
+`size`, or `aria-hidden` on an icon only when that icon is a real exception.
+Both `components.json` files declare `"iconLibrary": "phosphor"`, so
+`pnpm dlx shadcn@latest add <component>` emits Phosphor imports. Brand marks and
+avatars stay hand-drawn SVG; the lab's hand-drawn `Icon` set uses the same 1px
+stroke.
+
 ## Patterns
 
 `src/patterns` holds the composites the three surfaces share:

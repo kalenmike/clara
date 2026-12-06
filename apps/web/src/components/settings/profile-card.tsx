@@ -1,4 +1,3 @@
-import { Check, Palette, RotateCcw, UserRound } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -17,6 +16,7 @@ import {
   saveUserProfile,
   type UserProfile,
 } from '@/features/profile/user-profile'
+import { CheckIcon, PaletteIcon, ArrowCounterClockwiseIcon, UserIcon } from '@phosphor-icons/react'
 
 export function ProfileCard() {
   const profile = useUserProfile()
@@ -27,7 +27,7 @@ export function ProfileCard() {
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1.5">
             <CardTitle className="flex items-center gap-2 text-sm">
-              <UserRound className="size-4" /> Your profile
+              <UserIcon className="size-4" /> Your profile
             </CardTitle>
             <CardDescription>
               Choose the color and character Clara uses for you in chat.
@@ -40,7 +40,7 @@ export function ProfileCard() {
             onClick={() => saveUserProfile({ color: null, avatar: null })}
             disabled={profile.color === null && profile.avatar === DEFAULT_USER_AVATAR}
           >
-            <RotateCcw className="size-3.5" />
+            <ArrowCounterClockwiseIcon className="size-3.5" />
             Reset
           </Button>
         </div>
@@ -79,7 +79,7 @@ function ProfileColorPicker({ color }: { color: string | null }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2 text-xs font-medium">
-        <Palette className="size-3.5 text-muted-foreground" /> Color
+        <PaletteIcon className="size-3.5 text-muted-foreground" /> Color
       </div>
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Profile color">
         <Button
@@ -108,7 +108,7 @@ function ProfileColorPicker({ color }: { color: string | null }) {
               )}
               style={{ backgroundColor: option.value }}
             >
-              {active && <Check className="size-3.5 text-white" />}
+              {active && <CheckIcon className="size-3.5 text-white" />}
             </button>
           )
         })}
@@ -144,7 +144,7 @@ function CustomColorInput({
           className="absolute inset-0 bg-[conic-gradient(from_45deg,var(--color-violet-500),var(--color-sky-500),var(--color-emerald-500),var(--color-amber-500),var(--color-rose-500),var(--color-violet-500))]"
         />
       )}
-      <Palette className="relative size-3.5 text-white drop-shadow" />
+      <PaletteIcon className="relative size-3.5 text-white drop-shadow" />
       <input
         type="color"
         aria-label="Custom profile color"
@@ -185,7 +185,7 @@ function ProfileAvatarPicker({ profile }: { profile: UserProfile }) {
                 />
                 {active && (
                   <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-foreground text-background">
-                    <Check className="size-2.5" />
+                    <CheckIcon className="size-2.5" />
                   </span>
                 )}
               </span>

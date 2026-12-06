@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FolderGit2 } from 'lucide-react'
+import { FolderSimpleIcon } from '@phosphor-icons/react'
 import type { ClaraSpace } from '@clara/api-contract'
 import {
   spaceAvatarSource,
@@ -111,7 +111,7 @@ export function SpaceAvatar({
         className
       )}
     >
-      <FolderGit2 className={dimensions.icon} />
+      <FolderSimpleIcon className={dimensions.icon} />
     </span>
   )
 }

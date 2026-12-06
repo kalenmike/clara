@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { Activity } from 'lucide-react'
+import { PulseIcon } from '@phosphor-icons/react'
 import { PageShell } from '@/components/layout/page-shell'
 import { Tabs, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import { ACTIVITY_TABS, type ActivityTab } from './activity-tabs'
@@ -24,7 +24,7 @@ export function ActivityHeader({
       title="Activity"
       eyebrow={
         <>
-          <Activity className="size-3.5" />
+          <PulseIcon className="size-3.5" />
           <span>Space</span>
         </>
       }

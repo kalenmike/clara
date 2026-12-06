@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Layers, TriangleAlert } from 'lucide-react'
+import { StackIcon, WarningIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Card, CardContent, CardHeader } from '@clara/ui/components/card'
 import { Skeleton } from '@clara/ui/components/skeleton'
@@ -50,7 +50,7 @@ export function CaseDetailSkeleton() {
 export function CaseErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
-      <TriangleAlert className="size-8 text-muted-foreground" />
+      <WarningIcon className="size-8 text-muted-foreground" />
       <p className="mt-3 text-sm font-medium">Could not load Cases</p>
       <p className="mt-1 max-w-sm break-words text-xs text-muted-foreground">{message}</p>
       <Button className="mt-4" size="sm" variant="outline" onClick={onRetry}>
@@ -71,7 +71,7 @@ export function CaseEmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
-      <Layers className="size-8 text-muted-foreground" />
+      <StackIcon className="size-8 text-muted-foreground" />
       <p className="mt-3 text-sm font-medium">{title}</p>
       <p className="mt-1 max-w-md text-xs text-muted-foreground">{description}</p>
       {action && <div className="mt-4">{action}</div>}

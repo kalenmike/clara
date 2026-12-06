@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react'
+import { CircleNotchIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import {
   Dialog,
@@ -86,7 +86,7 @@ export function CaseActionDialog({
             onClick={onConfirm}
             disabled={pending}
           >
-            {pending && <Loader2 className="size-3.5 animate-spin" />}
+            {pending && <CircleNotchIcon className="size-3.5 animate-spin" />}
             {kind ? CONFIRM_LABEL[kind] : 'Confirm'}
           </Button>
         </DialogFooter>

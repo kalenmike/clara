@@ -1,4 +1,4 @@
-import { Gauge } from 'lucide-react'
+import { GaugeIcon } from '@phosphor-icons/react'
 import type { HostDiskMetrics, HostResourceMetrics, PanelHarness } from '@clara/shared-types'
 import {
   formatBytes,
@@ -30,7 +30,7 @@ export function HostResourcesCard({ harnesses, now }: { harnesses: PanelHarness[
     <CollapsibleCard
       title="Host resources"
       description="CPU, memory, and disk on the machine or container running each adapter"
-      icon={<Gauge className="size-4" aria-hidden="true" />}
+      icon={<GaugeIcon className="size-4" aria-hidden="true" />}
       action={
         <Badge tone={reporting.length > 0 ? 'info' : 'neutral'}>{reporting.length} reporting</Badge>
       }

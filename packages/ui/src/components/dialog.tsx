@@ -5,7 +5,7 @@ import { cn } from '../lib/utils'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 
 import { Button } from './button'
-import { XIcon } from 'lucide-react'
+import { XIcon } from '@phosphor-icons/react'
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />

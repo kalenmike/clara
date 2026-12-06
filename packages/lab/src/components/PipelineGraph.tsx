@@ -1,23 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Bot,
-  Boxes,
-  CheckCircle2,
-  CircleDashed,
-  Clock,
-  Layers,
-  LoaderCircle,
-  Maximize2,
-  MinusCircle,
-  RotateCcw,
-  SquareTerminal,
-  Waypoints,
-  Workflow,
-  Wrench,
-  XCircle,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react'
+  RobotIcon,
+  StackIcon,
+  CheckCircleIcon,
+  CircleDashedIcon,
+  ClockIcon,
+  CircleNotchIcon,
+  ArrowsOutIcon,
+  MinusCircleIcon,
+  ArrowCounterClockwiseIcon,
+  TerminalWindowIcon,
+  ShareNetworkIcon,
+  FlowArrowIcon,
+  WrenchIcon,
+  XCircleIcon,
+  MagnifyingGlassPlusIcon,
+  MagnifyingGlassMinusIcon,
+} from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
 import {
@@ -32,59 +31,59 @@ import type { CompiledNode, PackageEntryInfo } from '../types'
 
 const KIND_STYLE: Record<
   ReviewNodeKind,
-  { icon: typeof Bot; label: string; accent: string; border: string; glow: string }
+  { icon: typeof RobotIcon; label: string; accent: string; border: string; glow: string }
 > = {
   pipeline: {
-    icon: Workflow,
+    icon: FlowArrowIcon,
     label: 'Pipeline',
     accent: 'text-violet-500 dark:text-violet-400',
     border: 'border-violet-500/45 bg-violet-500/[0.06]',
     glow: 'shadow-violet-500/20',
   },
   wrapper: {
-    icon: Wrench,
+    icon: WrenchIcon,
     label: 'Wrapper',
     accent: 'text-amber-500 dark:text-amber-400',
     border: 'border-amber-500/45 bg-amber-500/[0.06]',
     glow: 'shadow-amber-500/20',
   },
   group: {
-    icon: Boxes,
+    icon: StackIcon,
     label: 'Group',
     accent: 'text-sky-500 dark:text-sky-400',
     border: 'border-sky-500/45 bg-sky-500/[0.06]',
     glow: 'shadow-sky-500/20',
   },
   router: {
-    icon: Waypoints,
+    icon: ShareNetworkIcon,
     label: 'Router',
     accent: 'text-orange-500 dark:text-orange-400',
     border: 'border-orange-500/45 bg-orange-500/[0.06]',
     glow: 'shadow-orange-500/20',
   },
   agent: {
-    icon: Bot,
+    icon: RobotIcon,
     label: 'Agent',
     accent: 'text-emerald-500 dark:text-emerald-400',
     border: 'border-emerald-500/45 bg-emerald-500/[0.06]',
     glow: 'shadow-emerald-500/20',
   },
   script: {
-    icon: SquareTerminal,
+    icon: TerminalWindowIcon,
     label: 'Script',
     accent: 'text-cyan-500 dark:text-cyan-400',
     border: 'border-cyan-500/45 bg-cyan-500/[0.06]',
     glow: 'shadow-cyan-500/20',
   },
   recovery: {
-    icon: RotateCcw,
+    icon: ArrowCounterClockwiseIcon,
     label: 'Recovery',
     accent: 'text-rose-500 dark:text-rose-400',
     border: 'border-rose-500/45 bg-rose-500/[0.06]',
     glow: 'shadow-rose-500/20',
   },
   slot: {
-    icon: CircleDashed,
+    icon: CircleDashedIcon,
     label: 'Slot',
     accent: 'text-indigo-500 dark:text-indigo-400',
     border: 'border-dashed border-indigo-500/60 bg-indigo-500/[0.04]',
@@ -98,14 +97,15 @@ interface HoveredInput {
   label: string
 }
 
-const STATUS_STYLE: Record<RunNodeTone, { icon: typeof Bot; className: string } | undefined> = {
-  running: { icon: LoaderCircle, className: 'animate-spin text-status-info' },
-  failed: { icon: XCircle, className: 'text-status-danger' },
-  done: { icon: CheckCircle2, className: 'text-status-success' },
-  skipped: { icon: MinusCircle, className: 'text-muted-foreground' },
-  waiting: { icon: Clock, className: 'text-muted-foreground' },
-  idle: undefined,
-}
+const STATUS_STYLE: Record<RunNodeTone, { icon: typeof RobotIcon; className: string } | undefined> =
+  {
+    running: { icon: CircleNotchIcon, className: 'animate-spin text-status-info' },
+    failed: { icon: XCircleIcon, className: 'text-status-danger' },
+    done: { icon: CheckCircleIcon, className: 'text-status-success' },
+    skipped: { icon: MinusCircleIcon, className: 'text-muted-foreground' },
+    waiting: { icon: ClockIcon, className: 'text-muted-foreground' },
+    idle: undefined,
+  }
 
 export function PipelineGraph({
   root,
@@ -222,7 +222,7 @@ export function PipelineGraph({
           aria-label="Zoom out"
           title="Zoom out"
         >
-          <ZoomOut />
+          <MagnifyingGlassMinusIcon />
         </Button>
         <span className="min-w-10 text-center font-mono text-[10px] text-muted-foreground">
           {Math.round(zoom * 100)}%
@@ -235,7 +235,7 @@ export function PipelineGraph({
           aria-label="Zoom in"
           title="Zoom in"
         >
-          <ZoomIn />
+          <MagnifyingGlassPlusIcon />
         </Button>
         <Button
           type="button"
@@ -245,7 +245,7 @@ export function PipelineGraph({
           aria-label="Fit graph"
           title="Fit graph"
         >
-          <Maximize2 />
+          <ArrowsOutIcon />
         </Button>
         <Button
           type="button"
@@ -255,7 +255,7 @@ export function PipelineGraph({
           aria-label="Fit graph width"
           title="Fit graph width"
         >
-          <Layers />
+          <StackIcon />
         </Button>
       </div>
 
@@ -492,7 +492,7 @@ function GraphNodeCard({
 
       {node.slot ? (
         <div className="mt-1.5 flex items-center gap-1.5 rounded-md border border-dashed border-indigo-500/40 bg-indigo-500/5 px-2 py-1 text-[10px] text-indigo-600 dark:text-indigo-300">
-          <CircleDashed className="size-3.5 shrink-0" aria-hidden="true" />
+          <CircleDashedIcon className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">Runtime pipeline runs here</span>
         </div>
       ) : (

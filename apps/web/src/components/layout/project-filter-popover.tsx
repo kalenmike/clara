@@ -1,4 +1,4 @@
-import { ListFilter } from 'lucide-react'
+import { FunnelIcon } from '@phosphor-icons/react'
 import type { ClaraProject } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { Checkbox } from '@clara/ui/components/checkbox'
@@ -80,7 +80,7 @@ export function ProjectFilterPopover({
           title="Filter projects"
           disabled={disabled || noProjects}
         >
-          <ListFilter className="size-5 md:size-4" />
+          <FunnelIcon className="size-5 md:size-4" />
           {filter !== null && (
             <span aria-hidden className="absolute right-1 top-1 size-1.5 rounded-full bg-primary" />
           )}

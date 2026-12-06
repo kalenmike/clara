@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ChevronRight, SquareTerminal } from 'lucide-react'
+
 import type { ClaraThreadMessage } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
 import {
@@ -10,6 +10,7 @@ import {
 import { formatDuration } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
 import { useClaraEvents } from '@clara/sdk-react'
+import { ArrowDownIcon, CaretRightIcon, TerminalWindowIcon } from '@phosphor-icons/react'
 
 export function PairTerminal({
   threadID,
@@ -79,7 +80,7 @@ export function PairTerminal({
   return (
     <div className="flex h-full min-h-0 flex-col bg-[#090d12] text-zinc-200">
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-white/10 bg-zinc-900 px-3">
-        <SquareTerminal className="size-3.5 shrink-0 text-emerald-400" />
+        <TerminalWindowIcon className="size-3.5 shrink-0 text-emerald-400" />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[11px] font-medium text-zinc-100">Pair terminal</div>
           <div className="truncate font-mono text-[10px] text-zinc-500">
@@ -136,7 +137,7 @@ export function PairTerminal({
             onClick={jumpToLive}
             className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-zinc-800 px-2.5 py-1 text-[10px] text-zinc-200 shadow-lg transition-colors hover:bg-zinc-700"
           >
-            <ArrowDown className="size-3" /> Jump to live
+            <ArrowDownIcon className="size-3" /> Jump to live
           </button>
         )}
       </div>
@@ -202,7 +203,7 @@ export function TerminalEntryView({
           )}
           {commandStatus(entry)}
           {details && (
-            <ChevronRight
+            <CaretRightIcon
               aria-hidden
               className={cn(
                 'size-3 shrink-0 text-zinc-600 transition-transform',

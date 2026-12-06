@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { Check, ChevronDown } from 'lucide-react'
 import { PageShell } from '@/components/layout/page-shell'
 import { FullWindowShell } from '@/components/layout/full-window-shell'
 import { Button } from '@clara/ui/components/button'
@@ -38,6 +37,7 @@ import { SpaceView } from '@/pages/space-page'
 import { ConnectedProviders } from '@/providers/connected-providers'
 import { useSettingsSync } from '@/providers/settings-sync-provider'
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
+import { CheckIcon, CaretDownIcon } from '@phosphor-icons/react'
 
 type SettingsTab =
   | 'appearance'
@@ -158,7 +158,7 @@ function SettingsScreen() {
             aria-label={`Settings section: ${activeTab.label}`}
           >
             {activeTab.label}
-            <ChevronDown className="size-4" />
+            <CaretDownIcon className="size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
@@ -174,7 +174,7 @@ function SettingsScreen() {
                 className={active ? 'bg-accent text-accent-foreground' : undefined}
               >
                 {item.label}
-                {active && <Check className="ml-auto size-4" />}
+                {active && <CheckIcon className="ml-auto size-4" />}
               </DropdownMenuItem>
             )
           })}

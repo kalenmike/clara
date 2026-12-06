@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, ChevronUp, CircleDashed } from 'lucide-react'
+import { CaretDownIcon, CaretUpIcon, CircleDashedIcon } from '@phosphor-icons/react'
 import { Badge, Empty, Field } from './Badge'
 import { computeBudget } from '@clara/policy'
 import { Notice } from '@clara/ui/patterns/notice'
@@ -86,7 +86,7 @@ export function DetailPanel({
           aria-label={collapsed ? 'Expand detail panel' : 'Collapse detail panel'}
           title={collapsed ? 'Expand details' : 'Collapse details'}
         >
-          {collapsed ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+          {collapsed ? <CaretUpIcon className="size-4" /> : <CaretDownIcon className="size-4" />}
         </button>
         <span className="text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
           Detail
@@ -167,7 +167,7 @@ export function DetailPanel({
           ) : null}
           {node?.slot ? (
             <div className="flex items-start gap-2 border-b bg-muted/25 px-3 py-2 text-xs text-muted-foreground">
-              <CircleDashed
+              <CircleDashedIcon
                 className="mt-0.5 size-3.5 shrink-0 text-indigo-500"
                 aria-hidden="true"
               />

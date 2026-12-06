@@ -1,10 +1,10 @@
-import { AlertCircle, GitCommitHorizontal } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { gitHistoryFailure, useGitCommits, type CommitWindow } from '@/features/git/use-git'
 import { errorMessage } from '@/lib/errors'
 import { GitCommitRow } from './git-commit-row'
 import { GitPanelMessage } from './git-panel-parts'
+import { WarningCircleIcon, GitCommitIcon } from '@phosphor-icons/react'
 
 /** Commits made between the thread start and its latest message. */
 export function GitCommitList({
@@ -19,7 +19,7 @@ export function GitCommitList({
   const commits = query.data ?? []
   const empty = (
     <div className="flex flex-col items-center gap-1.5 py-8 text-center text-muted-foreground">
-      <GitCommitHorizontal className="size-5" />
+      <GitCommitIcon className="size-5" />
       <p className="text-[10px]">No commits since this thread started.</p>
     </div>
   )
@@ -84,7 +84,7 @@ function CommitError({ query }: { query: ReturnType<typeof useGitCommits> }) {
   return (
     <div className="space-y-2 rounded-lg border border-dashed p-2">
       <div className="flex items-start gap-1.5 text-[10px] text-muted-foreground">
-        <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+        <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
         <div className="min-w-0 space-y-1">
           <p>Could not read commit history.</p>
           <p className="truncate font-mono text-[9px]">{errorMessage(query.error)}</p>

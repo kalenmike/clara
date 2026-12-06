@@ -1,7 +1,8 @@
 import { useId, useState, type ReactNode } from 'react'
-import { ChevronDown, type LucideIcon } from 'lucide-react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
 import { cn } from '@clara/ui/lib/utils'
+import { CaretDownIcon } from '@phosphor-icons/react'
 
 export type RequestCardTone = 'primary' | 'violet'
 
@@ -26,7 +27,7 @@ export function RequestCard({
   children,
 }: {
   title: string
-  icon: LucideIcon
+  icon: PhosphorIcon
   tone?: RequestCardTone
   badge?: ReactNode
   children: ReactNode
@@ -51,7 +52,7 @@ export function RequestCard({
         <Icon className={cn('size-4 shrink-0', styles.icon)} aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate text-xs font-medium">{title}</span>
         {badge ? <span className="shrink-0">{badge}</span> : null}
-        <ChevronDown
+        <CaretDownIcon
           aria-hidden="true"
           className={cn(
             'size-4 shrink-0 text-muted-foreground transition-transform',

@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { CircleAlert, LoaderCircle } from 'lucide-react'
+import { WarningCircleIcon, CircleNotchIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Card } from '@clara/ui/components/card'
 import type { PanelSnapshot } from '@clara/shared-types'
@@ -220,7 +220,7 @@ function LoginLoading() {
       <div className="panel-boot-mark" aria-hidden="true">
         C
       </div>
-      <LoaderCircle className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
+      <CircleNotchIcon className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
       <p>Clara hub panel</p>
     </div>
   )
@@ -244,13 +244,13 @@ function ErrorState({ error, onRetry }: { error?: string; onRetry: () => void })
   return (
     <Card asChild>
       <div className="mx-auto mt-10 w-full max-w-lg p-6 text-center">
-        <CircleAlert className="mx-auto size-6 text-red-500" aria-hidden="true" />
+        <WarningCircleIcon className="mx-auto size-6 text-red-500" aria-hidden="true" />
         <h2 className="mt-3 text-sm font-semibold">Could not read the hub status</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           {error ?? 'The panel API did not answer.'}
         </p>
         <Button type="button" variant="outline" onClick={onRetry} className="mt-4">
-          <LoaderCircle className="size-3.5" aria-hidden="true" />
+          <CircleNotchIcon className="size-3.5" aria-hidden="true" />
           Try again
         </Button>
         <p className="mt-3 text-[11px] text-muted-foreground">

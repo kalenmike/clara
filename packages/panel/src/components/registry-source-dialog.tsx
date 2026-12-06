@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { CircleNotchIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import {
   Dialog,
@@ -186,7 +186,9 @@ export function RegistrySourceDialog({
             Cancel
           </Button>
           <Button type="button" onClick={() => void submit()} disabled={pending}>
-            {pending ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}
+            {pending ? (
+              <CircleNotchIcon className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : null}
             {pending ? 'Saving…' : mode === 'create' ? 'Add source' : 'Save'}
           </Button>
         </DialogFooter>

@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { Bot, ChevronRight, Loader2 } from 'lucide-react'
 import type { ClaraThread } from '@clara/api-contract'
 import {
   Collapsible,
@@ -12,6 +11,7 @@ import { subagentThreads } from '@/features/threads/thread-subagents'
 import { useActiveThreads } from '@/features/threads/use-threads'
 import { useThreadMailboxSignals } from '@/features/threads/use-thread-mailbox'
 import { useSubagentThreads } from '@/features/threads/use-subagent-threads'
+import { RobotIcon, CaretRightIcon, SpinnerIcon } from '@phosphor-icons/react'
 
 /**
  * The open thread's delegated runs. A dock rather than a tab: it stays visible
@@ -44,10 +44,10 @@ export function SubagentDock({
     <section aria-label="Sub-agents" className="shrink-0 border-t">
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger className="flex w-full items-center gap-1.5 px-3 py-2 text-xs font-medium transition-colors hover:bg-sidebar-accent/60">
-          <ChevronRight
+          <CaretRightIcon
             className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-90')}
           />
-          <Bot className="size-3.5 shrink-0 text-muted-foreground" />
+          <RobotIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <span>Sub-agents</span>
           <span className="ml-auto font-mono text-[10px] tabular-nums text-muted-foreground">
             {pending ? '—' : ordered.length}
@@ -57,7 +57,7 @@ export function SubagentDock({
           <div className="max-h-56 overflow-y-auto px-2 pb-2 [scrollbar-gutter:stable] [scrollbar-width:thin]">
             {pending ? (
               <div className="flex items-center gap-2 px-2 py-2 text-[11px] text-muted-foreground">
-                <Loader2 className="size-3.5 animate-spin" />
+                <SpinnerIcon className="size-3.5 animate-spin" />
                 Loading sub-agents…
               </div>
             ) : failed ? (

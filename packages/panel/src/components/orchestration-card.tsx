@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Workflow } from 'lucide-react'
+import { FlowArrowIcon } from '@phosphor-icons/react'
 import type { PanelOrchestrationControl, PanelOrchestrationState } from '@clara/shared-types'
 import { postPanel } from '../lib/panel-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
@@ -65,7 +65,7 @@ export function OrchestrationCard({
     <CollapsibleCard
       title="Orchestration"
       description="Package runs, worker sessions, and result delivery"
-      icon={<Workflow className="size-4" aria-hidden="true" />}
+      icon={<FlowArrowIcon className="size-4" aria-hidden="true" />}
       defaultExpanded={defaultExpanded}
       action={
         <Badge tone={tone}>

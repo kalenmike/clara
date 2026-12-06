@@ -1,4 +1,4 @@
-import { RefreshCw } from 'lucide-react'
+import { ArrowsClockwiseIcon } from '@phosphor-icons/react'
 import { PANEL_API_VERSION, claraVersionLabel, type PanelSnapshot } from '@clara/shared-types'
 import { panelBuildTitle, panelDisplayVersion } from '../../lib/build-info.ts'
 import { buildHealth, type HealthTone } from '../../lib/health.ts'
@@ -128,7 +128,10 @@ function RefreshControl({ refreshing, onRefresh }: { refreshing: boolean; onRefr
       onClick={onRefresh}
       disabled={refreshing}
     >
-      <RefreshCw className={`size-3 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+      <ArrowsClockwiseIcon
+        className={`size-3 ${refreshing ? 'animate-spin' : ''}`}
+        aria-hidden="true"
+      />
       <span className="panel-status-refresh-label">Refresh</span>
     </button>
   )

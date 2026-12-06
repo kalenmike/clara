@@ -1,6 +1,5 @@
 import { useRef, type ComponentProps } from 'react'
 import type { ClaraThread } from '@clara/api-contract'
-import { Loader2 } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
 import {
   Dialog,
@@ -12,6 +11,7 @@ import {
 } from '@clara/ui/components/dialog'
 import { threadActionDialogCopy } from '@/features/threads/thread-action-copy'
 import type { ThreadAction } from '@/features/threads/thread-action'
+import { SpinnerIcon } from '@phosphor-icons/react'
 
 export function ThreadActionDialog({
   action,
@@ -76,7 +76,7 @@ export function ThreadActionDialog({
               disabled={pending}
               aria-label={copy.confirmLabel}
             >
-              {pending && <Loader2 className="size-3.5 animate-spin" />}
+              {pending && <SpinnerIcon className="size-3.5 animate-spin" />}
               {pending ? copy.pendingLabel : copy.confirmLabel}
             </Button>
           </DialogFooter>

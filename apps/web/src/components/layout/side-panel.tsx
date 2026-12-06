@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { BarChart3, FolderTree, SquareTerminal, X } from 'lucide-react'
+
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { PairTerminal } from '@/components/chat/pair-terminal'
 import { FilesPanel, type FilesView } from '@/components/layout/files-panel'
@@ -13,6 +13,7 @@ import { lastThreadActivity, type CommitWindow } from '@/features/git/use-git'
 import { useSidePanelWidth } from '@/hooks/use-side-panel-width'
 import { SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, type SidePanelTab } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
+import { XIcon, ChartBarIcon, TreeStructureIcon, TerminalWindowIcon } from '@phosphor-icons/react'
 
 export function SidePanel({
   thread,
@@ -105,15 +106,15 @@ export function SidePanel({
         <div className="flex shrink-0 items-center gap-1 border-b p-2">
           <TabsList className="min-w-0 flex-1 max-md:h-[51px]!">
             <TabsTrigger value="info" className="text-[11px]">
-              <BarChart3 className="size-3.5" />
+              <ChartBarIcon className="size-3.5" />
               Info
             </TabsTrigger>
             <TabsTrigger value="files" className="text-[11px]">
-              <FolderTree className="size-3.5" />
+              <TreeStructureIcon className="size-3.5" />
               Files
             </TabsTrigger>
             <TabsTrigger value="terminal" className="text-[11px]">
-              <SquareTerminal className="size-3.5" />
+              <TerminalWindowIcon className="size-3.5" />
               Terminal
             </TabsTrigger>
           </TabsList>
@@ -125,7 +126,7 @@ export function SidePanel({
               title="Close panel"
               className="shrink-0 max-md:size-11"
             >
-              <X className="size-4 max-md:size-5" />
+              <XIcon className="size-4 max-md:size-5" />
               <span className="sr-only">Close panel</span>
             </Button>
           )}

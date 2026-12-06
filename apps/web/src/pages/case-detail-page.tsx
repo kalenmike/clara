@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ArrowLeft, Loader2, RefreshCw } from 'lucide-react'
+import { ArrowLeftIcon, CircleNotchIcon, ArrowsClockwiseIcon } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import type { ClaraCaseDetail } from '@clara/api-contract'
 import { ActivityHeader } from '@/components/activity/activity-header'
@@ -63,7 +63,7 @@ function CaseDetailScreen() {
         <div className="flex items-center gap-2">
           <Button asChild size="sm" variant="outline">
             <Link to="/activity/cases">
-              <ArrowLeft className="size-3.5" />
+              <ArrowLeftIcon className="size-3.5" />
               Cases
             </Link>
           </Button>
@@ -74,9 +74,9 @@ function CaseDetailScreen() {
             disabled={query.isFetching}
           >
             {query.isFetching ? (
-              <Loader2 className="size-3.5 animate-spin" />
+              <CircleNotchIcon className="size-3.5 animate-spin" />
             ) : (
-              <RefreshCw className="size-3.5" />
+              <ArrowsClockwiseIcon className="size-3.5" />
             )}
             Refresh
           </Button>

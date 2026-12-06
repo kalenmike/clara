@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Cable, FlaskConical, RefreshCw, Trash2 } from 'lucide-react'
+import {
+  PlugsConnectedIcon,
+  FlaskIcon,
+  ArrowsClockwiseIcon,
+  TrashIcon,
+} from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Switch } from '@clara/ui/components/switch'
 import {
@@ -184,7 +189,7 @@ export function HarnessConnectionsCard({
     <CollapsibleCard
       title="Paired harnesses"
       description="Adapters enrolled with their own credential"
-      icon={<Cable className="size-4" aria-hidden="true" />}
+      icon={<PlugsConnectedIcon className="size-4" aria-hidden="true" />}
       action={
         <span className="inline-flex items-center gap-1">
           <Badge tone={active.length > 0 ? 'info' : 'neutral'}>{active.length} paired</Badge>
@@ -363,7 +368,7 @@ export function HarnessConnectionsCard({
                             onClick={() => void purge(connection)}
                             disabled={pending !== undefined}
                           >
-                            <Trash2 className="size-3" aria-hidden="true" />
+                            <TrashIcon className="size-3" aria-hidden="true" />
                             {pending === `delete:${connection.id}` ? 'Deleting…' : 'Delete'}
                           </Button>
                         ) : (
@@ -378,7 +383,7 @@ export function HarnessConnectionsCard({
                                 }
                                 disabled={pending !== undefined || updating || !latest}
                               >
-                                <RefreshCw
+                                <ArrowsClockwiseIcon
                                   className={`size-3 ${updating ? 'animate-spin' : ''}`}
                                   aria-hidden="true"
                                 />
@@ -392,7 +397,7 @@ export function HarnessConnectionsCard({
                               onClick={() => void runTest(connection)}
                               disabled={pending !== undefined || updating}
                             >
-                              <FlaskConical className="size-3" aria-hidden="true" />
+                              <FlaskIcon className="size-3" aria-hidden="true" />
                               {pending === `test:${connection.id}` ? 'Testing…' : 'Test'}
                             </Button>
                             <Button

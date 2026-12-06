@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { CaretDownIcon } from '@phosphor-icons/react'
 import type { PanelThread, PanelThreadState } from '@clara/shared-types'
 import { formatRelative, formatTimestamp, shortId } from '../lib/format.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
@@ -125,7 +125,7 @@ function ThreadRow({
           {formatRelative(thread.updatedAt, now)}
         </td>
         <td className="px-2 py-2 text-right">
-          <ChevronDown
+          <CaretDownIcon
             className={`mx-auto size-3.5 text-muted-foreground transition ${open ? 'rotate-180' : ''}`}
             aria-hidden="true"
           />

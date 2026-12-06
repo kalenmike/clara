@@ -1,4 +1,9 @@
-import { AlertTriangle, CheckCircle2, ChevronRight, CircleAlert } from 'lucide-react'
+import {
+  WarningIcon,
+  CheckCircleIcon,
+  CaretRightIcon,
+  WarningCircleIcon,
+} from '@phosphor-icons/react'
 import { Card } from '@clara/ui/components/card'
 import type { PanelNotification } from '../../lib/notifications.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
@@ -39,7 +44,7 @@ export function NotificationsView({
     >
       {notifications.length === 0 ? (
         <Card className="flex flex-col items-center gap-2 p-6 text-center">
-          <CheckCircle2
+          <CheckCircleIcon
             className="size-5 text-emerald-600 dark:text-emerald-400"
             aria-hidden="true"
           />
@@ -49,7 +54,7 @@ export function NotificationsView({
       ) : (
         <ul className="panel-notification-list" aria-label="Current notifications">
           {notifications.map((item) => {
-            const Icon = item.tone === 'error' ? CircleAlert : AlertTriangle
+            const Icon = item.tone === 'error' ? WarningCircleIcon : WarningIcon
             return (
               <li key={item.id}>
                 <button
@@ -74,7 +79,7 @@ export function NotificationsView({
                   </span>
                   <span className="panel-notification-action">
                     {item.action}
-                    <ChevronRight className="size-3.5" aria-hidden="true" />
+                    <CaretRightIcon className="size-3.5" aria-hidden="true" />
                   </span>
                 </button>
               </li>

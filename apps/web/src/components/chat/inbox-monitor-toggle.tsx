@@ -1,8 +1,9 @@
 import { useId } from 'react'
-import { CircleDot, Inbox } from 'lucide-react'
+
 import { Label } from '@clara/ui/components/label'
 import { Switch } from '@clara/ui/components/switch'
 import { useInboxMonitor } from '@/features/threads/inbox-monitor'
+import { TrayIcon, RecordIcon } from '@phosphor-icons/react'
 
 export function InboxMonitorToggle() {
   const id = useId()
@@ -15,7 +16,7 @@ export function InboxMonitorToggle() {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <Label htmlFor={id} className="text-sm">
-            <Inbox className="size-4 text-muted-foreground" />
+            <TrayIcon className="size-4 text-muted-foreground" />
             Auto-open latest thread
           </Label>
           <p id={descriptionID} className="mt-1 text-xs text-muted-foreground">
@@ -23,7 +24,7 @@ export function InboxMonitorToggle() {
           </p>
           <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
             {working ? (
-              <CircleDot className="size-3 shrink-0 animate-pulse text-emerald-500" />
+              <RecordIcon className="size-3 shrink-0 animate-pulse text-emerald-500" />
             ) : (
               <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground/30" />
             )}

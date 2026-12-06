@@ -18,7 +18,7 @@
     "@clara/theme": "workspace:*",
     "@clara/ui": "workspace:*",
     "@fontsource-variable/geist": "^5.3.0",
-    "lucide-react": "^1.64.0",
+    "@phosphor-icons/react": "^2.1.10",
     "qrcode.react": "4.2.0"
   },
   "peerDependencies": {

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { FolderPlus, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -15,6 +14,7 @@ import { Input } from '@clara/ui/components/input'
 import { Label } from '@clara/ui/components/label'
 import { useCreateSpace } from '@/features/spaces/use-spaces'
 import { settingsSpacePath } from '@/lib/routes'
+import { FolderPlusIcon, SpinnerIcon } from '@phosphor-icons/react'
 
 export function AddSpaceDialog({
   open,
@@ -57,7 +57,7 @@ export function AddSpaceDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FolderPlus className="size-4" /> New space
+            <FolderPlusIcon className="size-4" /> New space
           </DialogTitle>
           <DialogDescription>
             A space is a container. Add one or more projects after creating it.
@@ -81,7 +81,7 @@ export function AddSpaceDialog({
             Cancel
           </Button>
           <Button onClick={submit} disabled={!name.trim() || create.isPending}>
-            {create.isPending && <Loader2 className="size-4 animate-spin" />}
+            {create.isPending && <SpinnerIcon className="size-4 animate-spin" />}
             Create space
           </Button>
         </DialogFooter>

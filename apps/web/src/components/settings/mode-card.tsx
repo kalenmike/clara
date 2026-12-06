@@ -1,4 +1,9 @@
-import { ClipboardCheck, History, Pencil, Sparkles } from 'lucide-react'
+import {
+  ClipboardTextIcon,
+  ClockCounterClockwiseIcon,
+  PencilIcon,
+  SparkleIcon,
+} from '@phosphor-icons/react'
 import {
   Card,
   CardContent,
@@ -21,31 +26,31 @@ const CHOICES: Array<{
   value: DefaultModeChoice
   label: string
   description: string
-  icon: typeof Sparkles
+  icon: typeof SparkleIcon
 }> = [
   {
     value: 'last',
     label: 'Last used',
     description: "Follow each harness's last used mode.",
-    icon: History,
+    icon: ClockCounterClockwiseIcon,
   },
   {
     value: 'plan',
     label: 'Plan',
     description: 'Start in Plan where the harness supports it.',
-    icon: ClipboardCheck,
+    icon: ClipboardTextIcon,
   },
   {
     value: 'act',
     label: 'Act',
     description: 'Start with write access.',
-    icon: Pencil,
+    icon: PencilIcon,
   },
   {
     value: 'default',
     label: 'Default',
     description: 'Let the adapter and harness choose.',
-    icon: Sparkles,
+    icon: SparkleIcon,
   },
 ]
 
@@ -57,7 +62,7 @@ export function ModeCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
-          <ClipboardCheck className="size-4" /> Default mode
+          <ClipboardTextIcon className="size-4" /> Default mode
         </CardTitle>
         <CardDescription>
           Choose how a new thread starts. Existing threads keep their mode. Plan is used only where

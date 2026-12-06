@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Cloud } from 'lucide-react'
+import { CloudIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Checkbox } from '@clara/ui/components/checkbox'
 import { Input } from '@clara/ui/components/input'
@@ -379,7 +379,7 @@ export function DeployForm({
       {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
 
       <Button type="button" onClick={() => void deploy()} disabled={pending !== undefined}>
-        <Cloud className="size-3.5" aria-hidden="true" />
+        <CloudIcon className="size-3.5" aria-hidden="true" />
         {pending === 'deploy' ? 'Deploying…' : 'Deploy relay'}
       </Button>
       <p className="text-[10px] text-muted-foreground">
