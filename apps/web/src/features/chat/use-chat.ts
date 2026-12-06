@@ -15,6 +15,7 @@ export type PromptFile = {
 import { saveLastMode } from '@/features/agents/default-mode'
 import { chatStore, type ChatSnapshot } from '@clara/sdk'
 import { withLocationRecovery } from '@/features/chat/location-recovery'
+import type { OlderPageResult } from '@/features/chat/history-fill'
 import { clearThreadMailboxOnEngage } from '@/features/threads/engage'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -66,10 +67,11 @@ export function useThreadMessages(threadID: string) {
     setLoadingOlder(false)
   }, [threadID])
 
-  const loadOlder = useCallback(async () => {
-    if (!client || loading.current === threadID) return
+  const loadOlder = useCallback(async (): Promise<OlderPageResult> => {
+    if (!client) return 'exhausted'
+    if (loading.current === threadID) return 'busy'
     const { cursor, generation } = chatStore.getOlderPage(threadID)
-    if (!cursor) return
+    if (!cursor) return 'exhausted'
 
     loading.current = threadID
     setLoadingOlder(true)
@@ -85,8 +87,10 @@ export function useThreadMessages(threadID: string) {
         result.data.length >= MESSAGE_PAGE_SIZE ? (result.cursor.next ?? null) : null,
         generation
       )
+      return 'loaded'
     } catch {
       toast.error('Could not load earlier messages')
+      return 'failed'
     } finally {
       if (loading.current === threadID) {
         loading.current = null
