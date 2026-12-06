@@ -61,9 +61,9 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    empty draft, Reopen clears archive or snooze, Save as draft appears before the
    first reply, Send as queued waits behind a run, and sending unarchives.
 5. Unsent text is stored per thread in local storage; attachments and staged
-   mode, agent, and variant choices stay with the open tab. The bottom toolbar has
-   attach, the model (with its harness dialog), an icon-only settings gear, a
-   Plan/Act pill, Skip, Send, and send options. The gear opens the harness-specific
+   mode, agent, and variant choices stay with the open tab. Attach is left; the
+   toolbar groups the model, icon-only gear, and ghost Plan/Act pill, then a
+   divider before Skip, Send, and send options. The gear opens the harness-specific
    mode and agent list, the current model's variants, and read-only subagents. The
    pill shows the staged mode and stages the opposite Plan/Act choice. Mode, agent,
    and variant choices wait for the next send, which applies them in order; Start
