@@ -155,6 +155,15 @@ export type PanelHarness = {
    * older hub omits the field.
    */
   notifyWhenOffline?: boolean
+  /**
+   * Whether the connected adapter's harness answered its health check. Absent
+   * while the adapter is offline or when reachability has not been checked.
+   */
+  harnessReachable?: boolean
+  /** The adapter's last harness health error, when the harness is unreachable. */
+  harnessError?: string
+  /** When the adapter last checked the harness. */
+  harnessCheckedAt?: string
   harnessVersion?: string
   capabilities?: Record<string, unknown>
   /** Live host sample; absent while the adapter is offline or does not report it. */
@@ -199,6 +208,8 @@ export type PanelHarnessState = {
   configured: boolean
   paired: number
   online: number
+  /** Online adapters whose harness is not reachable. Defaults to zero. */
+  unreachable?: number
   desired: boolean
   effective: boolean
   error?: string
