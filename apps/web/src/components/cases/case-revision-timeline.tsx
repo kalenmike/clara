@@ -29,7 +29,10 @@ export function CaseRevisionTimeline({ revisions }: { revisions: readonly ClaraC
                     {revisionKindLabel(revision.kind)}
                   </Badge>
                   {revision.state && (
-                    <Badge variant="secondary" className="text-[10px]">
+                    <Badge
+                      variant={revision.state === 'applied' ? 'secondary' : 'destructive'}
+                      className="text-[10px]"
+                    >
                       {revision.state}
                     </Badge>
                   )}

@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { ClaraCaseDetail } from '@clara/api-contract'
 import type { ClaraCaseListInput } from '@clara/api-client'
-import { queryKeys, type ClaraClient } from '@clara/sdk'
+import { ClaraApiError, queryKeys, type ClaraClient } from '@clara/sdk'
 
 /** The Case calls the web uses; tests can provide only this slice. */
 export type CaseClient = Pick<ClaraClient, 'cases'>
@@ -47,10 +47,6 @@ export function reopenCase(client: CaseClient, caseID: string) {
   return client.cases.reopen({ caseID })
 }
 
-export function retryCaseStep(client: CaseClient, caseID: string, step: string) {
-  return client.cases.retry({ caseID, step })
-}
-
 export function removeCase(client: CaseClient, caseID: string) {
   return client.cases.remove({ caseID })
 }
@@ -71,4 +67,48 @@ export async function storeCaseDetail(cache: CaseCache, detail: ClaraCaseDetail)
 export async function forgetCase(cache: CaseCache, caseID: string): Promise<void> {
   cache.removeQueries({ queryKey: queryKeys.case(caseID) })
   await cache.invalidateQueries({ queryKey: queryKeys.casesRoot })
+}
+
+/**
+ * A partial delete still has a Case and a set of failed threads. The hub sends
+ * the fresh detail in the API error, so recover it before the caller's toast.
+ */
+export async function recoverCaseFromError(
+  cache: CaseCache,
+  caseID: string,
+  cause: unknown
+): Promise<ClaraCaseDetail | undefined> {
+  const detail = caseDetailFromError(cause)
+  if (detail) {
+    cache.setQueryData(queryKeys.case(caseID), detail)
+    await cache.invalidateQueries({ queryKey: queryKeys.case(caseID) })
+  }
+  await cache.invalidateQueries({ queryKey: queryKeys.casesRoot })
+  return detail
+}
+
+function caseDetailFromError(cause: unknown): ClaraCaseDetail | undefined {
+  if (!(cause instanceof ClaraApiError)) return undefined
+  const details = cause.details
+  if (isCaseDetail(details)) return details
+  if (isRecord(details) && isCaseDetail(details.detail)) return details.detail
+  return undefined
+}
+
+function isCaseDetail(value: unknown): value is ClaraCaseDetail {
+  if (!isRecord(value) || !isRecord(value.case)) return false
+  return (
+    typeof value.case.id === 'string' &&
+    typeof value.case.threadID === 'string' &&
+    typeof value.case.status === 'string' &&
+    typeof value.request === 'string' &&
+    typeof value.notes === 'string' &&
+    Array.isArray(value.revisions) &&
+    Array.isArray(value.threads) &&
+    Array.isArray(value.steps)
+  )
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

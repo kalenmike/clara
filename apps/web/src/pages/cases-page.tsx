@@ -8,7 +8,12 @@ import { CaseListCard } from '@/components/cases/case-list-card'
 import { CaseEmptyState, CaseErrorState, CaseListSkeleton } from '@/components/cases/case-states'
 import { FullWindowShell } from '@/components/layout/full-window-shell'
 import { Button } from '@clara/ui/components/button'
-import { sortCases, type CaseStatusFilter } from '@/features/cases/case-presentation'
+import {
+  caseEmptyDescription,
+  DEFAULT_CASE_STATUS_FILTER,
+  sortCases,
+  type CaseStatusFilter,
+} from '@/features/cases/case-presentation'
 import { useCases } from '@/features/cases/use-cases'
 import { resolveActiveSpace } from '@/features/spaces/active-space'
 import { projectLabel } from '@/features/projects/project-locations'
@@ -45,7 +50,7 @@ function CasesScreen() {
     [resolutionSpaces]
   )
   const [spaceFilter, setSpaceFilter] = useState<string | undefined>(undefined)
-  const [status, setStatus] = useState<CaseStatusFilter>('all')
+  const [status, setStatus] = useState<CaseStatusFilter>(DEFAULT_CASE_STATUS_FILTER)
 
   const effectiveSpaceID = spaceFilter === ALL_SPACES ? null : (spaceFilter ?? space?.id ?? null)
   const selectedSpace = useMemo(
@@ -130,20 +135,21 @@ function CasesScreen() {
           {cases.length === 0 ? (
             <CaseEmptyState
               title={status === 'all' ? 'No Cases yet' : `No ${status} Cases`}
-              description={
-                resolutionSpaces.length === 0
-                  ? 'Create a Space with a Project and a primary thread before Cases can appear.'
-                  : 'Cases appear when Case management is enabled and a primary thread is created. Try another Space or status filter.'
-              }
+              description={caseEmptyDescription(resolutionSpaces.length > 0)}
               action={
                 resolutionSpaces.length === 0 ? (
                   <Button asChild size="sm" variant="outline">
                     <Link to={SETTINGS_SPACES_PATH}>Browse spaces</Link>
                   </Button>
                 ) : (
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/">Start a thread</Link>
-                  </Button>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button asChild size="sm" variant="outline">
+                      <Link to="/hub">Open hub panel</Link>
+                    </Button>
+                    <Button asChild size="sm" variant="outline">
+                      <Link to="/">Start a thread</Link>
+                    </Button>
+                  </div>
                 )
               }
             />

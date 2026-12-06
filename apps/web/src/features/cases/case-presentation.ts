@@ -11,6 +11,9 @@ import type {
 /** The Cases list filter: a concrete lifecycle status or every status. */
 export type CaseStatusFilter = ClaraCaseStatus | 'all'
 
+/** Activity opens on the hub's active Cases, matching the service default. */
+export const DEFAULT_CASE_STATUS_FILTER: CaseStatusFilter = 'active'
+
 export const CASE_STATUS_FILTERS: readonly { value: CaseStatusFilter; label: string }[] = [
   { value: 'all', label: 'All statuses' },
   { value: 'active', label: 'Active' },
@@ -75,13 +78,17 @@ export function caseThreadPath(spaceID: string | undefined, threadID: string): s
   return `/s/${encodeURIComponent(space)}/t/${encodeURIComponent(threadID)}`
 }
 
+/**
+ * The newest validated revision for a summary kind. Rejected responses keep
+ * their raw text for the revision timeline, but never become a Case summary.
+ */
 export function latestRevision(
   revisions: readonly ClaraCaseRevision[],
   kind: ClaraCaseRevisionKind
 ): ClaraCaseRevision | undefined {
   let latest: ClaraCaseRevision | undefined
   for (const revision of revisions) {
-    if (revision.kind !== kind) continue
+    if (revision.kind !== kind || revision.state !== 'applied') continue
     if (!latest || revision.createdAt > latest.createdAt) latest = revision
   }
   return latest
@@ -139,6 +146,13 @@ export function caseStepErrors(
   steps: readonly { step: string; error?: string }[]
 ): Array<{ step: string; error: string }> {
   return steps.flatMap((step) => (step.error ? [{ step: step.step, error: step.error }] : []))
+}
+
+/** Empty-state copy points at the hub panel, where Case management is enabled. */
+export function caseEmptyDescription(hasSpaces: boolean): string {
+  return hasSpaces
+    ? 'Cases appear when Case management is enabled in the hub panel and a primary thread is created. Try another Space or status filter.'
+    : 'Create a Space and Project, then enable Case management in the hub panel before Cases can appear.'
 }
 
 export function caseDeleteWarning(title: string, threadCount: number): string {
