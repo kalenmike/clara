@@ -8,17 +8,16 @@ description: Optional hub-owned Cases that summarize and track primary threads.
 ## Summary
 
 Case management is an optional, hub-owned feature that turns each primary
-Thread into a **Case**: a durable record of what the work is, its current
-executive summary, and its plan completion. The hub owns all lifecycle,
-summary, and plan logic; the web, desktop, panel, and future clients only read
-the hub API. This spec defines the required behavior; the feature is not yet
-shipped.
+Thread into a **Case**: a durable record of the work, its current executive
+summary, and its plan completion. The hub owns all lifecycle, summary, and plan
+logic; clients only read the hub API. See [Capabilities](capabilities.md).
 
 ## User flow
 
-1. The owner enables **Case management** in the hub panel and chooses the
-   summarizer: **Same as thread** (default) or a specific paired adapter and
-   provider/model, including a local model.
+1. The owner enables **Case management** in the hub panel's **Settings** view and
+   chooses the summarizer: **Same as thread** (default) or a fixed paired
+   adapter and provider/model, including a local model. Optional thresholds set
+   when a draft activates and how often summaries run.
 2. Creating a primary thread creates a draft Case immediately, before the
    thread has a title.
 3. When the title arrives, the Case title, links, and plan snapshot update
@@ -27,83 +26,89 @@ shipped.
    turn threshold or switches from Plan to Act. Until then it stays draft.
 5. An active Case updates deterministically when plans change, and receives a
    debounced LLM summary after the configured number of assistant messages or
-   when a plan item completes.
-6. Activity opens on **Cases** when case management is enabled. It lists active
-   Cases with the current executive summary and completion rate from the
-   primary plan.
-7. Opening a Case shows the summary timeline, the full primary plan, an
-   editable user-notes section, and one card per linked subthread with its own
-   completion rate. A subthread expands to its plan or opens in Chat.
-8. Closing a Case archives all linked threads. Reopening the primary thread
-   reopens the Case. Deleting the primary thread deletes the Case. Deleting a
-   Case deletes all linked threads.
+   when completed plan items increase. Closing an active Case requests an outcome
+   revision; reopening an active Case requests a current revision.
+6. While Case management is enabled, Activity opens on **Cases**; the raw
+   thread view is the **Threads** tab. Cases lists the last active Space or every
+   Space, defaults to Active, filters by status, and shows the current summary
+   and primary-plan completion.
+7. Opening a Case shows intent, current-state, and outcome summaries, the
+   primary plan, notes, summary timeline, subthread cards, and tracker steps.
+8. Case actions refresh the stored plan, request a plan update from the primary
+   thread, close or reopen the Case, and delete it. Closing archives all linked
+   threads; reopening restores them. Deleting the primary thread deletes the
+   Case, and deleting a Case deletes all linked threads after confirmation.
 
 ## Core business rules
 
 1. **The hub is the only implementation.** Case records, settings, triggers,
-   summaries, plan aggregation, and lifecycle actions live in the hub. The web,
-   desktop, panel, TUI, and future clients retrieve Cases through the hub API
-   and render them; they never derive Case state. The enable toggle and
-   summarizer target are hub settings in the panel, not per-device preferences.
+   summaries, plan aggregation, and lifecycle actions live in the hub; clients
+   retrieve through the hub API and never derive Case state. The enable toggle,
+   summarizer target, and thresholds are shared hub settings, not per-device.
 2. **The primary thread is the lifecycle authority.** A primary thread is a
    top-level, human-owned Thread; subthreads, forks, and automation threads are
    not primary. A draft becomes active on the configured user-turn threshold or
    Plan→Act. A Case closes when its primary thread is archived and reopens when
-   it is unarchived. Subthread archive, reopen, or delete changes only that
-   subthread's card. Deleting the primary thread deletes the Case and every
-   linked thread.
+   it is unarchived; a draft that is archived and reopened returns to draft until
+   it activates. Archive and unarchive cascade to every linked thread, while a
+   subthread change affects only its card. Deleting the primary thread deletes
+   the Case and its tree.
 3. **Deterministic and LLM updates stay separate.** The hub deterministically
-   maintains the Case ID, title, status, Space/Project, thread links, plan
-   snapshots, completion rate, notes, and timestamps. The LLM writes only a
-   structured summary revision: intent, current state, or close/outcome. It
-   never overwrites notes, titles, completion rate, or links. The Case ID is
-   deterministic from the primary harness and thread.
+   maintains the Case ID, title, status, Space/Project, links, plan snapshots,
+   completion rate, notes, and timestamps. Status is `draft`, `active`, or
+   `closed`; stage is `created`, `tracking`, `summarizing`, or `closed`, though
+   the hub writes all but `summarizing`. The LLM writes only a structured
+   revision and never overwrites notes, titles, completion, or links; the Case
+   ID is stable for the primary harness and thread.
 4. **Summaries are structured and isolated.** The hub creates a hidden
-   automation thread on the configured adapter, sends the transcript, plan, and
-   an exact JSON schema, waits for idle, validates the response, and then
-   archives or deletes the hidden thread. No summarization tool is installed in
-   the harness. A configured adapter or model that fails raises a hub warning
-   and pauses summaries; it never silently falls back to another target because
-   tokens are spent. Summaries are debounced, deduplicated by content hash, and
+   automation thread on the configured target, sends the transcript, plan, and
+   an exact JSON schema, validates the answer, and then deletes or archives it.
+   The hub marks it locally on every adapter and creates it with deny-all
+   permissions, keeping it out of Activity, panel threads, push, and Case
+   tracking. A configured target failure raises a warning and pauses summaries
+   until the settings change or a retry runs; it never falls back. An invalid
+   response is not a target failure: the raw revision and summary error stay on
+   that Case and summaries continue. Summaries are debounced by content hash and
    limited to one in flight per Case.
 5. **Cases own their thread tree for close and delete.** Closing a Case archives
-   every linked thread. Deleting a Case deletes every linked thread. Both
-   require confirmation, report partial failures, and remain retryable. The
-   Cases list is the default Activity view while enabled; the existing Threads
-   view stays available as the raw Inbox/Outbox surface.
+   every linked thread; deleting it deletes them all. Both require confirmation
+   and report partial failures. Close or reopen can be retried; a failed delete
+   is retried by deleting again, not through the retry action. Cases is the
+   default Activity tab while Case management is enabled; Threads stays raw.
 
 ## Edge cases
 
-- **No title yet** — the Case stays draft with a temporary label; the title
-  updates deterministically when the harness reports it.
-- **No plan** — completion rate is **No plan**, never 0%.
-- **Cancelled plan items** — excluded from the completion-rate denominator.
-- **Threshold never reached** — the Case stays draft and receives no LLM
+- **No title yet** — the Case stays draft with the temporary label **Untitled
+  case**; the title updates deterministically when the harness reports it.
+- **No plan or only cancelled items** — completion rate is **No plan**, never 0%;
+  cancelled items are excluded from the completion-rate denominator.
+- **Threshold never reached** — the Case stays draft and receives no mid-work
   summaries.
 - **Configured adapter offline or model missing** — a hub warning names the
-  failure; summaries pause until the target is fixed. Existing Cases stay
-  readable.
+  failure; summaries pause until the target settings change or a retry runs.
+  Existing Cases stay readable.
 - **Invalid summary JSON** — retry once with the validation error, then store the
-  raw response and a summary error on the Case.
-- **Subthread archived or reopened** — the Case status does not change; its card
-  does.
-- **Primary thread reopened** — a closed Case becomes active again and resumes
-  updates.
+  raw response as an invalid revision and a summary error on the Case. It does
+  not raise the panel warning or pause other summaries.
+- **Subthread archived, reopened, or deleted** — the Case status does not change;
+  only that card changes.
+- **Primary thread reopened** — a closed Case becomes active again; a draft
+  returns to draft until it activates.
 - **Close or delete partially fails** — the Case remains with an error, failed
-  threads stay listed, and the action can be retried.
+  threads stay listed, and close or reopen can be retried. A failed delete is
+  retried by deleting again. A duplicate close or reopen returns the current
+  Case; a delete while another Case action runs returns `409 case_busy`.
 - **Case management disabled** — no new Cases or summary jobs; existing Cases
   remain readable. Re-enabling starts with new primary threads.
-- **Hidden summary thread** — excluded from Activity, Case links, and case
-  tracking; deleted after use, or cleaned up if deletion fails.
+- **Linked thread deleted** — a subthread delete removes only its card; a primary
+  delete removes the Case and every linked thread.
 
 ## Out of scope
 
-- Coupling Case management to the orchestration engine, engine packages, or
-  pipeline DSL
+- Coupling Cases to orchestration, engine packages, or the pipeline DSL
 - Referencing a Case ID from a new session (reserved for later)
 - Backfilling Cases for threads created before the feature was enabled
-- Manual Case status changes, manual summary editing, or sharing Cases across
-  Spaces
+- Manual status changes, manual summary editing, or cross-Space sharing
 - Sending user notes to the summarizer by default
 
 ## Technical appendix
@@ -111,27 +116,33 @@ shipped.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Settings: hub panel stores `cases.enabled`, `cases.adapterId`,
-  `cases.provider`, `cases.model`, `cases.userTurnThreshold`, and
-  `cases.assistantMessageInterval`; `cases.model` may be the sentinel
-  `same-as-thread`.
-- Hub API: `GET /v1/cases`, `GET /v1/cases/:caseID`,
-  `PATCH /v1/cases/:caseID/notes`, `POST /v1/cases/:caseID/plans/refresh`,
-  `POST /v1/cases/:caseID/plans/request`, `POST /v1/cases/:caseID/close`,
-  `POST /v1/cases/:caseID/reopen`, and `DELETE /v1/cases/:caseID`.
+- Settings: hub panel stores `cases.enabled`, `cases.target` (`thread` or
+  `fixed`), adapter/provider/model when fixed, `cases.userTurnThreshold` (3),
+  `cases.assistantMessageInterval` (10), and `cases.minSummaryIntervalMs`
+  (120000); the panel loads the fixed catalog on demand.
+- Hub API: list `GET /v1/cases?space=&status=&limit=`, read
+  `GET /v1/cases/:caseID`, notes `PATCH .../notes`, plans
+  `POST .../plans/refresh` (no body or `{ threadID }`) and `.../plans/request`,
+  lifecycle `POST .../close`, `.../reopen`, `.../retry`, and `DELETE ...`.
+  `retry` handles close, reopen, and summary; a delete step returns 400
+  `invalid_step`, so repeat the DELETE. A delete or primary-thread delete while
+  another Case action runs returns 409 `case_busy`. The list defaults to active;
+  clients ask for draft, closed, or all statuses separately.
+- DTOs in `@clara/api-contract`: `ClaraCaseSummary`, `ClaraCaseDetail`,
+  `ClaraCaseThread`, `ClaraCaseRevision`, `ClaraCaseStep`; revision kind is
+  `intent`, `current`, or `outcome`; link role is `root`, `subthread`, or `related`.
 - Data: `clara_cases`, `clara_case_threads`, `clara_case_revisions`, and
-  `clara_case_steps` in `clara.db`. Plan snapshots and completion rates are
-  deterministic; revisions hold validated summary JSON and its model/usage.
+  `clara_case_steps` in `clara.db`; plan snapshots and completion are
+  deterministic, and revisions hold validated or raw JSON with state `applied`
+  or `invalid`, model/provider, and an optional run id.
 - Events: the hub watches harness `thread.created`, `thread.renamed`,
   `thread.mode.selected`, `thread.archived`, `thread.unarchived`,
-  `thread.deleted`, and plan changes. The existing harness event stream is
-  shared rather than duplicated per consumer.
-- Summarizer: hidden automation thread on the chosen adapter, one prompt per
-  revision, strict JSON schema, no harness tools, debounced by content hash and
-  the configured thresholds.
-- Clients: Activity renders the Cases and Threads views from the hub API only.
-  No web, desktop, or TUI code calculates Case state, completion rate, or
-  summary text.
+  `thread.deleted`, and the thread settle events; plan changes are read from the
+  refreshed transcript snapshot.
+- Summarizer: hub-marked hidden thread with deny-all permissions, one prompt
+  per revision, one validation retry, strict JSON schema, no harness tools,
+  deleted or archived after use, and debounced by content hash and thresholds.
+- Clients render only hub API data; no client calculates Case state.
 - Related: [Threads](threads/index.md), [Activity](threads/activity.md),
   [Panel controls](panel/controls.md), [Capabilities](capabilities.md).
 
