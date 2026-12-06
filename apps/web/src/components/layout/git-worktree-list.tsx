@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { FolderGit2, Loader2, RefreshCw } from 'lucide-react'
+
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Skeleton } from '@clara/ui/components/skeleton'
@@ -10,6 +10,7 @@ import { cn } from '@clara/ui/lib/utils'
 import { errorMessage } from '@/lib/errors'
 import { pathBasename } from '@/lib/path'
 import { GitPanelMessage } from './git-panel-parts'
+import { SpinnerIcon, ArrowsClockwiseIcon, FolderSimpleIcon } from '@phosphor-icons/react'
 
 /**
  * Every worktree the harness knows about for this project. The server returns
@@ -70,9 +71,9 @@ export function GitWorktreeList({
         title="Rescan worktrees"
       >
         {scanning ? (
-          <Loader2 className="size-3 animate-spin max-md:size-5" />
+          <SpinnerIcon className="size-3 animate-spin max-md:size-5" />
         ) : (
-          <RefreshCw className="size-3 max-md:size-5" />
+          <ArrowsClockwiseIcon className="size-3 max-md:size-5" />
         )}
         <span className="sr-only">Rescan worktrees</span>
       </Button>
@@ -114,7 +115,7 @@ export function GitWorktreeList({
               )}
             >
               <div className="flex min-w-0 items-center gap-1.5">
-                <FolderGit2 className="size-3 shrink-0 text-muted-foreground" />
+                <FolderSimpleIcon className="size-3 shrink-0 text-muted-foreground" />
                 <span className="truncate font-mono text-[10px]" title={worktree.directory}>
                   {pathBasename(worktree.directory)}
                 </span>

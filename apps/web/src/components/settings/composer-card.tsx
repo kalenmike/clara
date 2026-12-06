@@ -1,4 +1,4 @@
-import { PanelBottom } from 'lucide-react'
+import { RowsIcon } from '@phosphor-icons/react'
 import {
   Card,
   CardContent,
@@ -17,7 +17,7 @@ export function ComposerCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
-          <PanelBottom className="size-4" /> Composer
+          <RowsIcon className="size-4" /> Composer
         </CardTitle>
         <CardDescription>
           Keep the composer out of the way until you need it. Point at its title bar to expand it,

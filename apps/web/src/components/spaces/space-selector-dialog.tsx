@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FolderPlus, Search } from 'lucide-react'
 import type { ClaraSpace } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
@@ -17,6 +16,7 @@ import { cn } from '@clara/ui/lib/utils'
 import { SpaceAvatar } from '@/components/spaces/space-avatar'
 import { spaceLabel, spaceProjectSummary } from '@/features/spaces/space-list'
 import { ACTIVE_SPACE_LIMIT } from '@/lib/storage'
+import { FolderPlusIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
 
 /**
  * Pick the spaces kept in the sidebar. The open space cannot be removed
@@ -70,7 +70,7 @@ export function SpaceSelectorDialog({
         </DialogHeader>
 
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -137,7 +137,7 @@ export function SpaceSelectorDialog({
             onClick={onNewSpace}
             className="justify-start"
           >
-            <FolderPlus className="size-3.5" />
+            <FolderPlusIcon className="size-3.5" />
             New space
           </Button>
           <div className="flex items-center justify-between gap-3 sm:justify-end">

@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { ArrowUpRight, ExternalLink, GitBranch } from 'lucide-react'
+import { ArrowUpRightIcon, ArrowSquareOutIcon, GitBranchIcon } from '@phosphor-icons/react'
 import type { ClaraCaseSummary } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
@@ -36,7 +36,7 @@ export function CaseListCard({
             className="inline-flex items-start gap-1 hover:underline"
           >
             <span className="line-clamp-2">{title}</span>
-            <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+            <ArrowUpRightIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
           </Link>
         </CardTitle>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
@@ -49,7 +49,7 @@ export function CaseListCard({
               to={threadPath}
               className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground"
             >
-              <ExternalLink className="size-3" />
+              <ArrowSquareOutIcon className="size-3" />
               Thread
             </Link>
           )}
@@ -72,7 +72,7 @@ export function CaseListCard({
         <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-[11px]">
           <CaseCompletion completion={item.completion} />
           <span className="inline-flex items-center gap-1 text-muted-foreground">
-            <GitBranch className="size-3" />
+            <GitBranchIcon className="size-3" />
             {subthreadLabel(item.subthreadCount)}
           </span>
         </div>

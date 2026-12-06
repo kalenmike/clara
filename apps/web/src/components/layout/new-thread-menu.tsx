@@ -1,4 +1,3 @@
-import { Loader2, Plus } from 'lucide-react'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
@@ -20,6 +19,7 @@ import {
   isLocationStartable,
   type LocationDirectory,
 } from '@/features/projects/project-locations'
+import { SpinnerIcon, PlusIcon } from '@phosphor-icons/react'
 
 type NewThreadMenuProps = {
   directories: LocationDirectory[]
@@ -45,7 +45,11 @@ export function NewThreadMenu({
     (directory) => !directory.locations.some(isLocationStartable)
   )
   const blocked = disabled || noStartableDirectory || pending
-  const icon = pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />
+  const icon = pending ? (
+    <SpinnerIcon className="size-4 animate-spin" />
+  ) : (
+    <PlusIcon className="size-4" />
+  )
 
   if (directories.length <= 1) {
     return (

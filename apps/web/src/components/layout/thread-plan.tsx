@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ClaraThreadMessage } from '@clara/api-contract'
-import { ListTodo, Loader2, RefreshCw } from 'lucide-react'
+
 import { toast } from 'sonner'
 import { PlanTodoList } from '@/components/chat/plan-todo-list'
 import { Button } from '@clara/ui/components/button'
@@ -13,6 +13,7 @@ import {
 import type { PlanTodo } from '@/features/chat/thread-plan'
 import { claraEventMetadata } from '@/features/chat/system-events'
 import { useSendSynthetic } from '@/features/chat/use-chat'
+import { SpinnerIcon, ArrowsClockwiseIcon, ListChecksIcon } from '@phosphor-icons/react'
 
 /** Idle requests may set up a plan without starting work. */
 const PLAN_REQUEST =
@@ -97,7 +98,7 @@ export function ThreadPlan({
     <section aria-label="Plan" className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 font-medium">
-          <ListTodo className="size-3.5 text-muted-foreground" /> Plan
+          <ListChecksIcon className="size-3.5 text-muted-foreground" /> Plan
         </div>
         {hasPlan && (
           <span className="font-mono text-[10px] text-muted-foreground">
@@ -125,11 +126,11 @@ export function ThreadPlan({
             disabled={pending || !threadID}
           >
             {pending ? (
-              <Loader2 className="size-3.5 animate-spin" />
+              <SpinnerIcon className="size-3.5 animate-spin" />
             ) : hasPlan ? (
-              <RefreshCw className="size-3.5" />
+              <ArrowsClockwiseIcon className="size-3.5" />
             ) : (
-              <ListTodo className="size-3.5" />
+              <ListChecksIcon className="size-3.5" />
             )}
             {pending ? 'Requesting…' : hasPlan ? 'Request Update' : 'Request Plan'}
           </Button>

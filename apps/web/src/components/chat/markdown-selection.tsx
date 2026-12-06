@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, ChevronUp, Copy, Forward, Plus, TextSelect, X } from 'lucide-react'
+
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
@@ -33,6 +33,15 @@ import {
   type OutlineNode,
 } from '@/features/chat/markdown-blocks'
 import { cn } from '@clara/ui/lib/utils'
+import {
+  CaretDownIcon,
+  CaretUpIcon,
+  CopyIcon,
+  PlusIcon,
+  XIcon,
+  ArrowBendRightUpIcon,
+  CursorTextIcon,
+} from '@phosphor-icons/react'
 
 type PartBlock = MarkdownBlock & { element: HTMLElement }
 
@@ -377,11 +386,11 @@ export function MarkdownSelectionProvider({
             {active && !selection ? (
               <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-center px-3 md:bottom-6">
                 <div className="pointer-events-auto flex items-center gap-2 rounded-full border bg-popover/95 py-1 pr-1 pl-3 text-xs shadow-md backdrop-blur">
-                  <TextSelect className="size-3.5 text-muted-foreground" />
+                  <CursorTextIcon className="size-3.5 text-muted-foreground" />
                   <span>Click a block or section to select</span>
                   <span className="text-muted-foreground">· Esc to cancel</span>
                   <Button type="button" variant="ghost" size="sm" onClick={exit}>
-                    <X className="size-3.5" />
+                    <XIcon className="size-3.5" />
                     Cancel
                   </Button>
                 </div>
@@ -435,7 +444,7 @@ export function MarkdownSelectionProvider({
                           onClick={exit}
                           aria-label="Close selection"
                         >
-                          <X className="size-3.5" />
+                          <XIcon className="size-3.5" />
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>Close selection (Esc)</TooltipContent>
@@ -461,7 +470,7 @@ export function MarkdownSelectionProvider({
                         onClick={reduce}
                         disabled={expandHistory.length === 0}
                       >
-                        <ChevronDown className="size-3" />
+                        <CaretDownIcon className="size-3" />
                         Reduce
                       </Button>
                       <Button
@@ -471,7 +480,7 @@ export function MarkdownSelectionProvider({
                         onClick={expand}
                         disabled={atWholePart}
                       >
-                        <ChevronUp className="size-3" />
+                        <CaretUpIcon className="size-3" />
                         Expand
                       </Button>
                     </div>
@@ -487,7 +496,7 @@ export function MarkdownSelectionProvider({
                             disabled={!text}
                             aria-label="Copy selection"
                           >
-                            <Copy className="size-3.5" />
+                            <CopyIcon className="size-3.5" />
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>Copy selection</TooltipContent>
@@ -503,7 +512,7 @@ export function MarkdownSelectionProvider({
                             disabled={!text}
                             aria-label="Forward to a new thread"
                           >
-                            <Forward className="size-3.5" />
+                            <ArrowBendRightUpIcon className="size-3.5" />
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>Forward to a new thread</TooltipContent>
@@ -518,7 +527,7 @@ export function MarkdownSelectionProvider({
                             disabled={!text}
                             aria-label="Add to current composer"
                           >
-                            <Plus className="size-3.5" />
+                            <PlusIcon className="size-3.5" />
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>Add to current composer</TooltipContent>

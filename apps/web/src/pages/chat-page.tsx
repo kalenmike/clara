@@ -3,7 +3,6 @@ import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } 
 import { useQueryClient } from '@tanstack/react-query'
 import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
-import { ArrowLeft, Loader2 } from 'lucide-react'
 import type {
   ClaraModelRef,
   ClaraProjectLocation,
@@ -100,6 +99,7 @@ import {
 } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
 import { describeConnectionError } from '@clara/sdk'
+import { ArrowLeftIcon, SpinnerIcon } from '@phosphor-icons/react'
 
 export function ChatPage() {
   return (
@@ -647,7 +647,7 @@ function ChatPageContent() {
   if (status !== 'connected') {
     return (
       <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-        <Loader2 className="mr-2 size-4 animate-spin" /> Connecting…
+        <SpinnerIcon className="mr-2 size-4 animate-spin" /> Connecting…
       </div>
     )
   }
@@ -683,7 +683,7 @@ function ChatPageContent() {
         <div className="relative flex min-h-0 flex-1 flex-col">
           {threadQuery.isLoading ? (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-              <Loader2 className="mr-2 size-4 animate-spin" /> Loading thread…
+              <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading thread…
             </div>
           ) : threadQuery.isError || !thread ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
@@ -693,7 +693,7 @@ function ChatPageContent() {
               </p>
               <Button asChild variant="outline" size="sm">
                 <Link to={spaceId ? settingsSpacePath(spaceId) : SETTINGS_SPACES_PATH}>
-                  <ArrowLeft className="size-4" /> Back to threads
+                  <ArrowLeftIcon className="size-4" /> Back to threads
                 </Link>
               </Button>
             </div>
@@ -745,7 +745,7 @@ function ChatPageContent() {
 
                   {messagesPending ? (
                     <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                      <Loader2 className="mr-2 size-4 animate-spin" /> Loading conversation…
+                      <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading conversation…
                     </div>
                   ) : messagesQuery.isError && allMessages.length === 0 ? (
                     <div className="flex h-full flex-col items-center justify-center gap-3 text-center">

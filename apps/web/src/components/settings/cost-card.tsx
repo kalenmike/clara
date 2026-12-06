@@ -1,4 +1,3 @@
-import { Check, Coins } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -8,6 +7,7 @@ import {
 } from '@clara/ui/components/card'
 import { useCostDisplay } from '@/features/cost/use-cost-display'
 import { cn } from '@clara/ui/lib/utils'
+import { CheckIcon, CoinsIcon } from '@phosphor-icons/react'
 
 const SOURCES = [
   {
@@ -29,7 +29,7 @@ export function CostCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
-          <Coins className="size-4" /> Cost display
+          <CoinsIcon className="size-4" /> Cost display
         </CardTitle>
         <CardDescription>
           Choose whether Clara shows the harness-reported cost or an estimate calculated from model
@@ -59,7 +59,7 @@ export function CostCard() {
                     {option.description}
                   </span>
                 </span>
-                {selected && <Check className="mt-0.5 size-3.5 shrink-0" />}
+                {selected && <CheckIcon className="mt-0.5 size-3.5 shrink-0" />}
               </button>
             )
           })}

@@ -1,8 +1,8 @@
 import { useId, type ReactNode } from 'react'
-import { ChevronDown } from 'lucide-react'
 import { Card } from '../components/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../components/collapsible'
 import { cn } from '../lib/utils'
+import { CaretDownIcon } from '@phosphor-icons/react'
 
 export function SectionCard({
   title,
@@ -42,7 +42,7 @@ export function SectionCard({
         <div className="flex flex-wrap items-center gap-2 text-base leading-snug font-medium">
           {title}
           {collapsible ? (
-            <ChevronDown
+            <CaretDownIcon
               className="size-3.5 shrink-0 text-muted-foreground transition group-data-[state=open]/trigger:rotate-180"
               aria-hidden="true"
             />

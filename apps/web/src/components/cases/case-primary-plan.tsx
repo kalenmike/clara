@@ -1,4 +1,4 @@
-import { ListTodo } from 'lucide-react'
+import { ListChecksIcon } from '@phosphor-icons/react'
 import type { ClaraCaseDetail } from '@clara/api-contract'
 import { PlanTodoList } from '@/components/chat/plan-todo-list'
 import { CaseCompletion } from '@/components/cases/case-completion'
@@ -15,7 +15,7 @@ export function CasePrimaryPlan({ detail }: { detail: ClaraCaseDetail }) {
       <CardHeader className="px-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-1.5 text-sm">
-            <ListTodo className="size-3.5 text-muted-foreground" />
+            <ListChecksIcon className="size-3.5 text-muted-foreground" />
             Primary plan
           </CardTitle>
           <CaseCompletion completion={completion} />

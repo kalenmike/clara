@@ -1,15 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import {
-  Archive,
-  ArchiveRestore,
-  FolderPlus,
-  Loader2,
-  MoreHorizontal,
-  Pencil,
-  Trash2,
-  Unplug,
-} from 'lucide-react'
+
 import { toast } from 'sonner'
 import type {
   ClaraSpace,
@@ -38,6 +29,15 @@ import {
 import { spaceLabel } from '@/features/spaces/space-list'
 import { useArchiveSpace, useDeleteSpace } from '@/features/spaces/use-spaces'
 import { SETTINGS_SPACES_PATH } from '@/lib/routes'
+import {
+  ArchiveIcon,
+  FolderPlusIcon,
+  SpinnerIcon,
+  DotsThreeOutlineIcon,
+  PencilIcon,
+  TrashIcon,
+  PlugsIcon,
+} from '@phosphor-icons/react'
 
 type SpaceDialog = 'archive' | 'unarchive' | 'delete' | 'disconnect'
 
@@ -120,26 +120,26 @@ export function SpaceActionsMenu({
             className="size-8 max-md:size-11"
             aria-label={`Actions for ${label}`}
           >
-            <MoreHorizontal className="size-4 max-md:size-5" />
+            <DotsThreeOutlineIcon className="size-4 max-md:size-5" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuItem onSelect={() => setRenameOpen(true)}>
-            <Pencil className="size-3.5" /> Rename space
+            <PencilIcon className="size-3.5" /> Rename space
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setProjectOpen(true)}>
-            <FolderPlus className="size-3.5" /> Add project
+            <FolderPlusIcon className="size-3.5" /> Add project
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setDialog(archived ? 'unarchive' : 'archive')}>
-            {archived ? <ArchiveRestore className="size-3.5" /> : <Archive className="size-3.5" />}
+            {archived ? <ArchiveIcon className="size-3.5" /> : <ArchiveIcon className="size-3.5" />}
             {archived ? 'Restore space' : 'Archive space'}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onSelect={() => setDialog('delete')}>
-            <Trash2 className="size-3.5" /> Delete space…
+            <TrashIcon className="size-3.5" /> Delete space…
           </DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onSelect={() => setDialog('disconnect')}>
-            <Unplug className="size-3.5" /> Remove from Clara…
+            <PlugsIcon className="size-3.5" /> Remove from Clara…
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -162,7 +162,7 @@ export function SpaceActionsMenu({
               onClick={confirm}
               disabled={pending}
             >
-              {pending && <Loader2 className="size-4 animate-spin" />}
+              {pending && <SpinnerIcon className="size-4 animate-spin" />}
               {dialogAction(dialog, archived)}
             </Button>
           </DialogFooter>

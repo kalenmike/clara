@@ -1,16 +1,5 @@
 import { useEffect, useState } from 'react'
-import {
-  Bot,
-  Brain,
-  ChevronRight,
-  CircleAlert,
-  FileText,
-  Info,
-  RefreshCw,
-  Sparkles,
-  Terminal,
-  Undo2,
-} from 'lucide-react'
+
 import type {
   ClaraModelRef,
   ClaraThreadMessageAssistant,
@@ -39,6 +28,18 @@ import { formatUsageSummary, type UsageSummary } from '@/features/chat/usage-sum
 import type { DisplayCost } from '@/features/cost/estimate'
 import { formatCost, formatTokens } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
+import {
+  RobotIcon,
+  BrainIcon,
+  CaretRightIcon,
+  WarningCircleIcon,
+  FileTextIcon,
+  InfoIcon,
+  ArrowsClockwiseIcon,
+  SparkleIcon,
+  TerminalIcon,
+  ArrowUUpLeftIcon,
+} from '@phosphor-icons/react'
 
 export function MessageItem({
   message,
@@ -103,7 +104,7 @@ export function MessageItem({
       return (
         <SystemRow
           title="Announcement"
-          icon={Info}
+          icon={InfoIcon}
           tone="muted"
           time={message.time.created}
           message={message.text}
@@ -113,7 +114,7 @@ export function MessageItem({
       return (
         <SystemRow
           title="Skill"
-          icon={Sparkles}
+          icon={SparkleIcon}
           tone="accent"
           time={message.time.created}
           message={`Skill ${message.name} activated`}
@@ -123,7 +124,7 @@ export function MessageItem({
       return (
         <SystemRow
           title="Model"
-          icon={Bot}
+          icon={RobotIcon}
           tone="muted"
           time={message.time.created}
           message={`Model switched to ${modelName?.(message.model) ?? message.model.id}`}
@@ -133,7 +134,7 @@ export function MessageItem({
       return (
         <SystemRow
           title="Compaction"
-          icon={RefreshCw}
+          icon={ArrowsClockwiseIcon}
           tone="muted"
           time={message.time.created}
           message={`Context compaction ${message.status}`}
@@ -144,7 +145,7 @@ export function MessageItem({
       return (
         <SystemRow
           title="Agent"
-          icon={Bot}
+          icon={RobotIcon}
           tone="muted"
           time={message.time.created}
           message={`Agent switched to ${message.agent}`}
@@ -194,7 +195,7 @@ function UserMessage({
             disabled={undoPending}
             title="Undo sending this message"
           >
-            <Undo2 className="size-3" />
+            <ArrowUUpLeftIcon className="size-3" />
             Undo
           </Button>
         ) : undefined
@@ -218,7 +219,7 @@ function UserMessage({
                 title={name}
                 className="max-w-full gap-1 text-[10px]"
               >
-                <FileText className="size-3" />
+                <FileTextIcon className="size-3" />
                 <span className="min-w-0 truncate">{name}</span>
               </Badge>
             )
@@ -299,7 +300,7 @@ function AssistantMessage({
             className="h-4 shrink-0 gap-1 px-1.5 text-[10px] font-normal text-muted-foreground"
             title={`Agent ${message.agent}`}
           >
-            <Bot className="size-3" />
+            <RobotIcon className="size-3" />
             {message.agent}
           </Badge>
         ) : undefined
@@ -313,7 +314,7 @@ function AssistantMessage({
     >
       {message.error && (
         <Alert variant="destructive" className="mb-3">
-          <CircleAlert className="size-4" />
+          <WarningCircleIcon className="size-4" />
           <AlertTitle>
             {message.error.type}
             {message.error.status ? ` · HTTP ${message.error.status}` : ''}
@@ -376,8 +377,8 @@ function ReasoningPart({ text }: { text: string }) {
           type="button"
           className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
         >
-          <ChevronRight className={cn('size-3 transition-transform', open && 'rotate-90')} />
-          <Brain className="size-3" />
+          <CaretRightIcon className={cn('size-3 transition-transform', open && 'rotate-90')} />
+          <BrainIcon className="size-3" />
           Thinking
           <span className="text-muted-foreground/60">({text.length.toLocaleString()} chars)</span>
         </button>
@@ -456,7 +457,7 @@ function ShellMessage({
     >
       <div className="overflow-hidden rounded-lg border bg-card">
         <div className="flex items-center gap-2 border-b px-3 py-1.5 text-[11px]">
-          <Terminal className="size-3.5 text-muted-foreground" />
+          <TerminalIcon className="size-3.5 text-muted-foreground" />
           <span className="font-mono">{message.command}</span>
           <span className="ml-auto text-muted-foreground">{message.status}</span>
         </div>

@@ -1,4 +1,3 @@
-import { Forward, GitFork, MoreHorizontal, Pencil, TextSelect } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
 import {
   DropdownMenu,
@@ -6,6 +5,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@clara/ui/components/dropdown-menu'
+import {
+  DotsThreeOutlineIcon,
+  PencilIcon,
+  ArrowBendRightUpIcon,
+  GitForkIcon,
+  CursorTextIcon,
+} from '@phosphor-icons/react'
 
 export function MessageActions({
   disabled,
@@ -52,7 +58,7 @@ export function MessageActions({
               title="Edit and resend"
               className="size-8"
             >
-              <Pencil className="size-3.5" />
+              <PencilIcon className="size-3.5" />
               <span className="sr-only">Edit and resend</span>
             </Button>
           ) : null}
@@ -67,7 +73,7 @@ export function MessageActions({
               aria-pressed={selecting}
               className="size-8"
             >
-              <TextSelect className="size-3.5" />
+              <CursorTextIcon className="size-3.5" />
               <span className="sr-only">
                 {selecting ? 'Stop selecting parts' : 'Select part of this reply'}
               </span>
@@ -83,7 +89,7 @@ export function MessageActions({
               title="Fork from this message"
               className="size-8"
             >
-              <GitFork className="size-3.5" />
+              <GitForkIcon className="size-3.5" />
               <span className="sr-only">Fork from this message</span>
             </Button>
           )}
@@ -96,7 +102,7 @@ export function MessageActions({
             title="Forward this message to a new thread"
             className="size-8"
           >
-            <Forward className="size-3.5" />
+            <ArrowBendRightUpIcon className="size-3.5" />
             <span className="sr-only">Forward this message to a new thread</span>
           </Button>
         </div>
@@ -112,28 +118,28 @@ export function MessageActions({
               className="size-11"
               aria-label="Message actions"
             >
-              <MoreHorizontal className="size-5" />
+              <DotsThreeOutlineIcon className="size-5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {canEdit ? (
               <DropdownMenuItem onSelect={onEdit} disabled={disabled}>
-                <Pencil className="size-3.5" /> Edit and resend
+                <PencilIcon className="size-3.5" /> Edit and resend
               </DropdownMenuItem>
             ) : null}
             {canSelect ? (
               <DropdownMenuItem onSelect={onSelect} disabled={disabled}>
-                <TextSelect className="size-3.5" />
+                <CursorTextIcon className="size-3.5" />
                 {selecting ? 'Stop selecting' : 'Select part'}
               </DropdownMenuItem>
             ) : null}
             {canFork && (
               <DropdownMenuItem onSelect={onFork} disabled={disabled}>
-                <GitFork className="size-3.5" /> Fork from here
+                <GitForkIcon className="size-3.5" /> Fork from here
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onSelect={onForward} disabled={forwardDisabled}>
-              <Forward className="size-3.5" /> Forward to new thread
+              <ArrowBendRightUpIcon className="size-3.5" /> Forward to new thread
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

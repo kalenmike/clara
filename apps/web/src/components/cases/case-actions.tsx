@@ -1,5 +1,11 @@
 import { useState } from 'react'
-import { Archive, ArchiveRestore, Loader2, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import {
+  ArchiveIcon,
+  CircleNotchIcon,
+  ArrowsClockwiseIcon,
+  SparkleIcon,
+  TrashIcon,
+} from '@phosphor-icons/react'
 import { toast } from 'sonner'
 import type { ClaraCaseDetail } from '@clara/api-contract'
 import { CaseActionDialog, type CaseActionKind } from '@/components/cases/case-action-dialog'
@@ -112,9 +118,9 @@ export function CaseActions({
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={refreshPlans} disabled={busy}>
             {refresh.isPending ? (
-              <Loader2 className="size-3.5 animate-spin" />
+              <CircleNotchIcon className="size-3.5 animate-spin" />
             ) : (
-              <RefreshCw className="size-3.5" />
+              <ArrowsClockwiseIcon className="size-3.5" />
             )}
             Refresh plans
           </Button>
@@ -124,7 +130,7 @@ export function CaseActions({
             onClick={() => openDialog('request-plan')}
             disabled={busy || detail.case.status === 'closed'}
           >
-            <Sparkles className="size-3.5" />
+            <SparkleIcon className="size-3.5" />
             Request plan update
           </Button>
           {detail.case.status === 'closed' ? (
@@ -134,12 +140,12 @@ export function CaseActions({
               onClick={() => openDialog('reopen')}
               disabled={busy}
             >
-              <ArchiveRestore className="size-3.5" />
+              <ArchiveIcon className="size-3.5" />
               Reopen Case
             </Button>
           ) : (
             <Button size="sm" variant="outline" onClick={() => openDialog('close')} disabled={busy}>
-              <Archive className="size-3.5" />
+              <ArchiveIcon className="size-3.5" />
               Close Case
             </Button>
           )}
@@ -149,7 +155,7 @@ export function CaseActions({
             onClick={() => openDialog('delete')}
             disabled={busy}
           >
-            <Trash2 className="size-3.5" />
+            <TrashIcon className="size-3.5" />
             Delete Case
           </Button>
         </div>

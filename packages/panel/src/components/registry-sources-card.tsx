@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Layers, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import {
+  StackIcon,
+  PencilIcon,
+  PlusIcon,
+  ArrowsClockwiseIcon,
+  TrashIcon,
+} from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import type {
   PanelRegistrySource,
@@ -117,7 +123,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
     <CollapsibleCard
       title="Registry sources"
       description="Verified adapter and theme sources, ordered by priority"
-      icon={<Layers className="size-4" aria-hidden="true" />}
+      icon={<StackIcon className="size-4" aria-hidden="true" />}
       action={<Badge tone={list.length > 0 ? 'info' : 'neutral'}>{list.length} sources</Badge>}
       defaultExpanded
     >
@@ -132,7 +138,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button type="button" variant="outline" size="xs" onClick={() => setCreateOpen(true)}>
-            <Plus className="size-3" aria-hidden="true" />
+            <PlusIcon className="size-3" aria-hidden="true" />
             Add source
           </Button>
           <Button
@@ -143,7 +149,10 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
             disabled={loading}
             aria-busy={loading}
           >
-            <RefreshCw className={`size-3 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <ArrowsClockwiseIcon
+              className={`size-3 ${loading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
             {loading ? 'Checking…' : 'Check all'}
           </Button>
           <span role="status" aria-live="polite" className="text-muted-foreground text-[10px]">
@@ -225,7 +234,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
                       onClick={() => void check(source)}
                       disabled={pending !== undefined || !source.enabled}
                     >
-                      <RefreshCw
+                      <ArrowsClockwiseIcon
                         className={`size-3 ${pending === `check:${source.id}` ? 'animate-spin' : ''}`}
                         aria-hidden="true"
                       />
@@ -238,7 +247,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
                       onClick={() => setEditing(source)}
                       disabled={pending !== undefined}
                     >
-                      <Pencil className="size-3" aria-hidden="true" />
+                      <PencilIcon className="size-3" aria-hidden="true" />
                       Edit
                     </Button>
                     <Button
@@ -263,7 +272,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
                         onClick={() => setRemoving(source)}
                         disabled={pending !== undefined}
                       >
-                        <Trash2 className="size-3" aria-hidden="true" />
+                        <TrashIcon className="size-3" aria-hidden="true" />
                         Remove
                       </Button>
                     ) : null}

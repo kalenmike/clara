@@ -1,7 +1,7 @@
-import { Loader2 } from 'lucide-react'
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { AppFooter } from '@/components/pwa/app-footer'
 import { cn } from '@clara/ui/lib/utils'
+import { SpinnerIcon } from '@phosphor-icons/react'
 
 export function ConnectionSplash({ label, className }: { label: string; className?: string }) {
   return (
@@ -14,7 +14,7 @@ export function ConnectionSplash({ label, className }: { label: string; classNam
         >
           <ClaraMark className="size-14" />
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
+            <SpinnerIcon className="size-4 animate-spin" />
             {label}
           </div>
         </div>

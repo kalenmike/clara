@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { Loader2, RefreshCw } from 'lucide-react'
+import { CircleNotchIcon, ArrowsClockwiseIcon } from '@phosphor-icons/react'
 import type { ClaraProject, ClaraSpace } from '@clara/api-contract'
 import { ActivityHeader } from '@/components/activity/activity-header'
 import { CaseFilters, ALL_SPACES } from '@/components/cases/case-filters'
@@ -93,9 +93,9 @@ function CasesScreen() {
           disabled={casesQuery.isFetching}
         >
           {casesQuery.isFetching ? (
-            <Loader2 className="size-3.5 animate-spin" />
+            <CircleNotchIcon className="size-3.5 animate-spin" />
           ) : (
-            <RefreshCw className="size-3.5" />
+            <ArrowsClockwiseIcon className="size-3.5" />
           )}
           Refresh
         </Button>

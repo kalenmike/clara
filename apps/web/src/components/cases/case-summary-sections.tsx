@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Activity, Flag, Trophy } from 'lucide-react'
+import { PulseIcon, FlagIcon, TrophyIcon } from '@phosphor-icons/react'
 import type { ClaraCaseDetail } from '@clara/api-contract'
 import { Markdown } from '@/components/chat/markdown'
 import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
@@ -13,19 +13,19 @@ export function CaseSummarySections({ detail }: { detail: ClaraCaseDetail }) {
     <div className="grid gap-4 lg:grid-cols-3">
       <SummaryCard
         title="Intent"
-        icon={<Flag className="size-3.5 text-muted-foreground" />}
+        icon={<FlagIcon className="size-3.5 text-muted-foreground" />}
         text={sections.intent}
         empty="No intent summary yet."
       />
       <SummaryCard
         title="Current state"
-        icon={<Activity className="size-3.5 text-muted-foreground" />}
+        icon={<PulseIcon className="size-3.5 text-muted-foreground" />}
         text={sections.current}
         empty="No current summary yet."
       />
       <SummaryCard
         title="Outcome"
-        icon={<Trophy className="size-3.5 text-muted-foreground" />}
+        icon={<TrophyIcon className="size-3.5 text-muted-foreground" />}
         text={sections.outcome}
         empty="No outcome summary yet."
       />

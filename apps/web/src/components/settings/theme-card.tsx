@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Palette, Store, Upload } from 'lucide-react'
+
 import { Button } from '@clara/ui/components/button'
 import {
   Card,
@@ -16,6 +16,7 @@ import { ThemeGalleryDialog } from './theme-gallery-dialog'
 import { ThemeModePicker } from './theme-mode-picker'
 import { ThemeOptionGrid } from './theme-option-grid'
 import { ThemeRemoveDialog } from './theme-remove-dialog'
+import { PaletteIcon, StorefrontIcon, UploadIcon } from '@phosphor-icons/react'
 
 export function ThemeCard() {
   const { theme, setTheme } = useColorTheme()
@@ -28,7 +29,7 @@ export function ThemeCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
-          <Palette className="size-4" /> Appearance
+          <PaletteIcon className="size-4" /> Appearance
         </CardTitle>
         <CardDescription>
           Choose a color theme and whether Clara follows light, dark, or your system.
@@ -44,11 +45,11 @@ export function ThemeCard() {
             <div className="text-xs font-medium">Color theme</div>
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => setGalleryOpen(true)}>
-                <Store className="size-3.5" />
+                <StorefrontIcon className="size-3.5" />
                 Browse themes
               </Button>
               <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
-                <Upload className="size-3.5" />
+                <UploadIcon className="size-3.5" />
                 Import theme
               </Button>
             </div>

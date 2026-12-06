@@ -1,5 +1,4 @@
 import { Link } from 'react-router'
-import { Loader2 } from 'lucide-react'
 import { SpaceMetaCard } from '@/components/spaces/space-meta-card'
 import { SpaceOverviewCard } from '@/components/spaces/space-overview-card'
 import { Button } from '@clara/ui/components/button'
@@ -7,6 +6,7 @@ import { HarnessScopeProvider } from '@/features/harness/harness-scope'
 import { useSpace } from '@/features/spaces/use-spaces'
 import { useSpaceStats } from '@/features/spaces/use-space-stats'
 import { SETTINGS_SPACES_PATH } from '@/lib/routes'
+import { SpinnerIcon } from '@phosphor-icons/react'
 
 /**
  * One space's projects and settings. It is mounted inside the Settings Spaces
@@ -24,7 +24,7 @@ export function SpaceView({ spaceID }: { spaceID: string }) {
   if (spaceQuery.isLoading) {
     return (
       <Centered>
-        <Loader2 className="size-4 animate-spin" /> Loading space…
+        <SpinnerIcon className="size-4 animate-spin" /> Loading space…
       </Centered>
     )
   }

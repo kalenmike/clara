@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Power } from 'lucide-react'
+import { PowerIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { usePanelCapabilities } from '../lib/capabilities-context.ts'
 import { postPanel } from '../lib/panel-api.ts'
@@ -60,7 +60,7 @@ export function HubPowerButton({
             : 'bg-red-600 text-white hover:bg-red-500'
         }
       >
-        <Power className="size-3.5" aria-hidden="true" />
+        <PowerIcon className="size-3.5" aria-hidden="true" />
         {pending
           ? stopped
             ? 'Going online…'

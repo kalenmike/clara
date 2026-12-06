@@ -1,12 +1,13 @@
 import { useTheme } from 'next-themes'
-import { Check, Monitor, Moon, Sun } from 'lucide-react'
+
 import { Button } from '@clara/ui/components/button'
 import { cn } from '@clara/ui/lib/utils'
+import { CheckIcon, MonitorIcon, MoonIcon, SunIcon } from '@phosphor-icons/react'
 
 const MODES = [
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
-  { value: 'system', label: 'System', icon: Monitor },
+  { value: 'light', label: 'Light', icon: SunIcon },
+  { value: 'dark', label: 'Dark', icon: MoonIcon },
+  { value: 'system', label: 'System', icon: MonitorIcon },
 ] as const
 
 export function ThemeModePicker() {
@@ -27,7 +28,7 @@ export function ThemeModePicker() {
           >
             <option.icon className="size-4" />
             {option.label}
-            {mode === option.value && <Check className="size-3.5" />}
+            {mode === option.value && <CheckIcon className="size-3.5" />}
           </Button>
         ))}
       </div>

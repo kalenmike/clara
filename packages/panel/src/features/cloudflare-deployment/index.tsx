@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Cloud, RefreshCw, Trash2 } from 'lucide-react'
+import { CloudIcon, ArrowsClockwiseIcon, TrashIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { formatRelative, formatTimestamp } from '../../lib/format.ts'
 import { postPanel } from '../../lib/panel-api.ts'
@@ -128,9 +128,9 @@ export default function CloudflareRelaySlot({ relay, now, onChanged }: Cloudflar
             disabled={forgetting}
           >
             {cloudflare.managed ? (
-              <RefreshCw className="size-3.5" aria-hidden="true" />
+              <ArrowsClockwiseIcon className="size-3.5" aria-hidden="true" />
             ) : (
-              <Cloud className="size-3.5" aria-hidden="true" />
+              <CloudIcon className="size-3.5" aria-hidden="true" />
             )}
             {open ? 'Close' : cloudflare.managed ? 'Deploy again' : 'Deploy relay to Cloudflare'}
           </Button>
@@ -142,7 +142,7 @@ export default function CloudflareRelaySlot({ relay, now, onChanged }: Cloudflar
             onClick={() => void forget()}
             disabled={forgetting}
           >
-            <Trash2 className="size-3.5" aria-hidden="true" />
+            <TrashIcon className="size-3.5" aria-hidden="true" />
             {forgetting ? 'Forgetting…' : 'Forget token'}
           </Button>
         ) : null}

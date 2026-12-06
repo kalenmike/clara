@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Square } from 'lucide-react'
 import type { ClaraThread } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -22,6 +21,7 @@ import {
   useRunningSubagentThreads,
 } from '@/features/threads/use-subagent-threads'
 import { cn } from '@clara/ui/lib/utils'
+import { StopCircleIcon } from '@phosphor-icons/react'
 
 /**
  * The thin state line below the chat header. A live run shows what the agent
@@ -109,7 +109,7 @@ export function ThreadStatusBar({
               title={active ? 'Stop run' : 'Stop all sub-agents'}
               className="size-5 shrink-0 max-md:size-11"
             >
-              <Square className="size-3 max-md:size-5" />
+              <StopCircleIcon className="size-3 max-md:size-5" />
               <span className="sr-only">{active ? 'Stop run' : 'Stop all sub-agents'}</span>
             </Button>
           </span>

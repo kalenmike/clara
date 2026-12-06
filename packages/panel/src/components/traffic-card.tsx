@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Activity } from 'lucide-react'
+import { PulseIcon } from '@phosphor-icons/react'
 import type {
   PanelMonitoringControl,
   PanelTraffic,
@@ -85,7 +85,7 @@ export function TrafficCard({
     <CollapsibleCard
       title="Traffic"
       description="Bytes, requests, and errors through the hub"
-      icon={<Activity className="size-4" aria-hidden="true" />}
+      icon={<PulseIcon className="size-4" aria-hidden="true" />}
       action={<Badge tone={tone}>{status}</Badge>}
       defaultExpanded={defaultExpanded}
       expandable={enabled}

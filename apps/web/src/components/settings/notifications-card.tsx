@@ -1,17 +1,5 @@
 import { useState } from 'react'
-import {
-  Bell,
-  BellOff,
-  CircleAlert,
-  ClipboardCheck,
-  Eye,
-  MessageCircleQuestion,
-  Play,
-  Send,
-  Sparkles,
-  Volume2,
-  VolumeX,
-} from 'lucide-react'
+
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -49,12 +37,25 @@ import { playAttentionSound, playDoneSound } from '@/features/notifications/soun
 import { DESK_IDLE_OPTIONS_MS, simplifiedInboxSoundPatch } from '@/features/notifications/settings'
 import { useClaraPush } from '@clara/sdk-react'
 import { isDesktop } from '@/lib/runtime'
+import {
+  BellIcon,
+  PaperPlaneTiltIcon,
+  SparkleIcon,
+  SpeakerHighIcon,
+  SpeakerSlashIcon,
+  BellSlashIcon,
+  WarningCircleIcon,
+  ClipboardTextIcon,
+  EyeIcon,
+  ChatCircleDotsIcon,
+  PlayIcon,
+} from '@phosphor-icons/react'
 
-const KIND_ICONS: Record<AttentionKind, typeof Eye> = {
-  review: Eye,
-  question: MessageCircleQuestion,
-  plan: ClipboardCheck,
-  error: CircleAlert,
+const KIND_ICONS: Record<AttentionKind, typeof EyeIcon> = {
+  review: EyeIcon,
+  question: ChatCircleDotsIcon,
+  plan: ClipboardTextIcon,
+  error: WarningCircleIcon,
 }
 
 export function NotificationsCard({
@@ -88,7 +89,7 @@ export function NotificationsCard({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
-          <Bell className="size-4" /> Notifications &amp; sounds
+          <BellIcon className="size-4" /> Notifications &amp; sounds
         </CardTitle>
         <CardDescription>
           Inbox alerts, system notifications, and sound preferences.
@@ -118,7 +119,11 @@ export function NotificationsCard({
 
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            {settings.sounds ? <Volume2 className="size-4" /> : <BellOff className="size-4" />}
+            {settings.sounds ? (
+              <SpeakerHighIcon className="size-4" />
+            ) : (
+              <BellSlashIcon className="size-4" />
+            )}
             <div>
               <div className="text-sm">Inbox notification sounds</div>
               <p className="mt-0.5 text-xs text-muted-foreground">
@@ -135,7 +140,7 @@ export function NotificationsCard({
 
         {!simplified && (
           <div className="flex items-center gap-3 pl-6">
-            <Volume2 className="size-3.5 shrink-0 text-muted-foreground" />
+            <SpeakerHighIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <Slider
               value={[Math.round(settings.volume * 100)]}
               onValueChange={([value]) => update({ volume: value / 100 })}
@@ -170,7 +175,7 @@ export function NotificationsCard({
                     aria-label={`Preview the ${ATTENTION_LABELS[kind]} sound`}
                     title="Preview"
                   >
-                    <Play className="size-3 max-md:size-5" />
+                    <PlayIcon className="size-3 max-md:size-5" />
                   </Button>
                   <Switch
                     size="sm"
@@ -189,7 +194,11 @@ export function NotificationsCard({
 
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            {settings.uiSounds ? <Sparkles className="size-4" /> : <VolumeX className="size-4" />}
+            {settings.uiSounds ? (
+              <SparkleIcon className="size-4" />
+            ) : (
+              <SpeakerSlashIcon className="size-4" />
+            )}
             <div>
               <div className="text-sm">UI sounds</div>
               <p className="mt-0.5 text-xs text-muted-foreground">
@@ -207,7 +216,7 @@ export function NotificationsCard({
               aria-label="Preview the UI sound"
               title="Preview"
             >
-              <Play className="size-3 max-md:size-5" />
+              <PlayIcon className="size-3 max-md:size-5" />
             </Button>
             <Switch
               checked={settings.uiSounds}
@@ -299,7 +308,7 @@ function DesktopNotificationsSetting({
             onClick={() => void sendTest()}
             disabled={testing}
           >
-            <Send className="size-3.5" /> Send test
+            <PaperPlaneTiltIcon className="size-3.5" /> Send test
           </Button>
         </div>
       )}
@@ -331,7 +340,7 @@ function PushNotificationsSetting({
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm">
-            <Send className="size-3.5 text-muted-foreground" /> Push notifications
+            <PaperPlaneTiltIcon className="size-3.5 text-muted-foreground" /> Push notifications
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {push.reason ?? 'Receive alerts when Clara is closed or in the background.'}
@@ -355,7 +364,7 @@ function PushNotificationsSetting({
             onClick={() => void push.test()}
             disabled={push.busy}
           >
-            <Send className="size-3.5" /> Send test
+            <PaperPlaneTiltIcon className="size-3.5" /> Send test
           </Button>
           {push.count !== null && (
             <span className="text-[11px] text-muted-foreground">

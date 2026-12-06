@@ -1,4 +1,3 @@
-import { Archive, ArchiveRestore, Loader2 } from 'lucide-react'
 import type { ClaraThread } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
@@ -12,6 +11,7 @@ import { THREAD_STATUS_LABELS, type ThreadStatusKind } from '@/features/threads/
 import { useArchiveThread, useReopenThread } from '@/features/threads/use-threads'
 import { formatCost } from '@/lib/format'
 import { pathBasename, samePath } from '@/lib/path'
+import { ArchiveIcon, SpinnerIcon } from '@phosphor-icons/react'
 
 /**
  * The rich preview for a sidebar thread. It loads its model catalog and git
@@ -90,11 +90,11 @@ export function SidebarThreadCard({
           onClick={runArchive}
         >
           {pending ? (
-            <Loader2 className="animate-spin" />
+            <SpinnerIcon className="animate-spin" />
           ) : archived ? (
-            <ArchiveRestore />
+            <ArchiveIcon />
           ) : (
-            <Archive />
+            <ArchiveIcon />
           )}
         </Button>
       </div>

@@ -1,10 +1,10 @@
-import { Loader2, ShieldAlert } from 'lucide-react'
 import type { ClaraThemeCatalogEntry } from '@clara/api-contract'
 import type { ThemeDefinition, ThemeParseError } from '@clara/theme'
 import { Button } from '@clara/ui/components/button'
 import { StatusBadge } from '@clara/ui/patterns/status-badge'
 import { themeLabel } from '@/features/theme/theme-gallery'
 import { ThemePreview } from './theme-preview'
+import { SpinnerIcon, ShieldWarningIcon } from '@phosphor-icons/react'
 
 export type ThemePreviewState =
   | { state: 'loading' }
@@ -73,7 +73,7 @@ export function ThemeGalleryCard({
       ) : null}
       {!entry.signed ? (
         <p className="flex items-start gap-1 text-[10px] text-amber-700 dark:text-amber-300">
-          <ShieldAlert className="mt-0.5 size-3 shrink-0" />
+          <ShieldWarningIcon className="mt-0.5 size-3 shrink-0" />
           The hub verified this source&apos;s hash chain but not a signature.
         </p>
       ) : null}
@@ -85,7 +85,7 @@ export function ThemeGalleryCard({
         onClick={onImport}
         disabled={shadowed || unavailable || importing}
       >
-        {importing ? <Loader2 className="size-3.5 animate-spin" /> : null}
+        {importing ? <SpinnerIcon className="size-3.5 animate-spin" /> : null}
         {importing ? 'Importing…' : shadowed ? 'Shadowed' : 'Import theme'}
       </Button>
     </div>

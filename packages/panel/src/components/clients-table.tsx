@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react'
+import { UsersIcon } from '@phosphor-icons/react'
 import type { PanelClientInfo, PanelDeviceInfo } from '@clara/shared-types'
 import {
   formatBytes,
@@ -37,7 +37,7 @@ export function ClientsTable({
     <CollapsibleCard
       title="Connected clients"
       description="Live end-to-end encrypted browser connections linked to paired devices"
-      icon={<Users className="size-4" aria-hidden="true" />}
+      icon={<UsersIcon className="size-4" aria-hidden="true" />}
       action={
         <span className="inline-flex items-center gap-1">
           <Badge tone={active > 0 ? 'info' : 'neutral'}>{active} active</Badge>

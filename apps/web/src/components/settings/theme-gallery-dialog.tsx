@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Loader2, RefreshCw, Store } from 'lucide-react'
+
 import type { ClaraThemeCatalog, ClaraThemeCatalogEntry } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -28,6 +28,7 @@ import {
   themeRegistryIds,
 } from '@/features/theme/theme-gallery'
 import { ThemeGalleryCard, type ThemePreviewState } from './theme-gallery-card'
+import { SpinnerIcon, ArrowsClockwiseIcon, StorefrontIcon } from '@phosphor-icons/react'
 
 const ALL = 'all'
 
@@ -141,7 +142,7 @@ export function ThemeGalleryDialog({
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Store className="size-4" /> Browse themes
+            <StorefrontIcon className="size-4" /> Browse themes
           </DialogTitle>
           <DialogDescription>
             Themes come from the registry sources your hub has verified. Clara fetches the file
@@ -154,7 +155,7 @@ export function ThemeGalleryDialog({
             <p className="text-xs text-destructive">{error}</p>
             {client ? (
               <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
-                <RefreshCw className="size-3.5" />
+                <ArrowsClockwiseIcon className="size-3.5" />
                 Try again
               </Button>
             ) : null}
@@ -202,7 +203,7 @@ export function ThemeGalleryDialog({
               </Select>
             </label>
             <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
-              <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <ArrowsClockwiseIcon className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
           </div>
@@ -210,7 +211,7 @@ export function ThemeGalleryDialog({
 
         {loading && !catalog ? (
           <div className="flex items-center gap-2 py-6 text-xs text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
+            <SpinnerIcon className="size-4 animate-spin" />
             Reading verified registry themes.
           </div>
         ) : null}

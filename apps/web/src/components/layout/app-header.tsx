@@ -1,6 +1,5 @@
 import type { CSSProperties } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { Menu, X } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { ClaraMark } from '@/components/brand/clara-mark'
@@ -11,6 +10,7 @@ import { useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { claraBuildStamp, claraSurfaceLabel, claraVersion } from '@/lib/build-info'
 import { isChatPath, isThreadPath } from '@/lib/routes'
 import { cn } from '@clara/ui/lib/utils'
+import { ListIcon, XIcon } from '@phosphor-icons/react'
 
 /**
  * Fixed chrome for every connected surface. One row keeps the Clara mark, the
@@ -57,7 +57,7 @@ export function AppHeader({
               onClick={onOpenNav}
               title="Open navigation"
             >
-              <Menu className="size-5" />
+              <ListIcon className="size-5" />
               <span className="sr-only">Open navigation</span>
             </Button>
           )}
@@ -105,7 +105,7 @@ export function AppHeader({
               onClick={() => navigate('/')}
               title="Back to chat"
             >
-              <X className="size-5 md:size-4" />
+              <XIcon className="size-5 md:size-4" />
               <span className="sr-only">Back to chat</span>
             </Button>
           )}

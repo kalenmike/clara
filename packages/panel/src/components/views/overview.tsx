@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LogOut } from 'lucide-react'
+import { SignOutIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Card, CardContent, CardHeader } from '@clara/ui/components/card'
 import type { PanelEvent, PanelSnapshot, PanelStorageEntry } from '@clara/shared-types'
@@ -68,7 +68,7 @@ export function OverviewView({
       actions={
         embedded ? (
           <Button type="button" variant="outline" onClick={onLogout}>
-            <LogOut className="size-3.5" aria-hidden="true" />
+            <SignOutIcon className="size-3.5" aria-hidden="true" />
             Sign out
           </Button>
         ) : (

@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { ChevronDown, ExternalLink, ListTodo } from 'lucide-react'
+import { CaretDownIcon, ArrowSquareOutIcon, ListChecksIcon } from '@phosphor-icons/react'
 import type { ClaraCaseThread } from '@clara/api-contract'
 import { PlanTodoList } from '@/components/chat/plan-todo-list'
 import { CaseCompletion } from '@/components/cases/case-completion'
@@ -58,7 +58,7 @@ export function CaseSubthreadCard({
               to={path}
               className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground"
             >
-              <ExternalLink className="size-3" />
+              <ArrowSquareOutIcon className="size-3" />
               Open in Chat
             </Link>
           )}
@@ -75,10 +75,10 @@ export function CaseSubthreadCard({
               className="group h-7 w-full justify-between px-0 text-[11px]"
             >
               <span className="flex items-center gap-1.5">
-                <ListTodo className="size-3.5 text-muted-foreground" />
+                <ListChecksIcon className="size-3.5 text-muted-foreground" />
                 Plan
               </span>
-              <ChevronDown className="size-3.5 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+              <CaretDownIcon className="size-3.5 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent className="pt-2">

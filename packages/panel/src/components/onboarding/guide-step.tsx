@@ -1,6 +1,13 @@
 import { type ReactNode } from 'react'
 import { Button } from '@clara/ui/components/button'
-import { ArrowLeftRight, Cable, Cloud, ExternalLink, Laptop, Server } from 'lucide-react'
+import {
+  ArrowsLeftRightIcon,
+  PlugsConnectedIcon,
+  CloudIcon,
+  ArrowSquareOutIcon,
+  LaptopIcon,
+  HardDrivesIcon,
+} from '@phosphor-icons/react'
 import type { PanelSnapshot } from '@clara/shared-types'
 import type { SetupState } from '../../lib/onboarding.ts'
 import { Badge } from '../primitives.tsx'
@@ -52,7 +59,7 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
         </dl>
         <Button asChild variant="outline" className="mt-2">
           <a href={webUrl} target="_blank" rel="noreferrer">
-            <ExternalLink className="size-3.5" aria-hidden="true" />
+            <ArrowSquareOutIcon className="size-3.5" aria-hidden="true" />
             Open Clara
           </a>
         </Button>
@@ -68,16 +75,16 @@ export function GuideStep({ snapshot, setup }: { snapshot: PanelSnapshot; setup:
 
       <div className="rounded-lg border border-border bg-muted p-3">
         <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-medium">
-          <DiagramNode icon={<Laptop className="size-3.5" />} label="Clients" />
-          <ArrowLeftRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
-          <DiagramNode icon={<Server className="size-3.5" />} label="Hub" />
-          <ArrowLeftRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
-          <DiagramNode icon={<Cable className="size-3.5" />} label="Adapter" />
-          <ArrowLeftRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
-          <DiagramNode icon={<Cable className="size-3.5" />} label="Harness" />
+          <DiagramNode icon={<LaptopIcon className="size-3.5" />} label="Clients" />
+          <ArrowsLeftRightIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <DiagramNode icon={<HardDrivesIcon className="size-3.5" />} label="Hub" />
+          <ArrowsLeftRightIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <DiagramNode icon={<PlugsConnectedIcon className="size-3.5" />} label="Adapter" />
+          <ArrowsLeftRightIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <DiagramNode icon={<PlugsConnectedIcon className="size-3.5" />} label="Harness" />
         </div>
         <div className="mt-2 flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
-          <Cloud className="size-3.5" aria-hidden="true" />
+          <CloudIcon className="size-3.5" aria-hidden="true" />
           Optional relay for clients and adapters on another network. It sees encrypted frames only.
         </div>
       </div>

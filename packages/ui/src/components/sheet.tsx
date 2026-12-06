@@ -3,7 +3,7 @@ import { cn } from '../lib/utils'
 import { Dialog as SheetPrimitive } from 'radix-ui'
 
 import { Button } from './button'
-import { XIcon } from 'lucide-react'
+import { XIcon } from '@phosphor-icons/react'
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />

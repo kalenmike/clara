@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronRight, Cpu } from 'lucide-react'
+
 import type { ClaraModel } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import {
@@ -10,6 +10,7 @@ import {
 import { Switch } from '@clara/ui/components/switch'
 import { ModelDetails } from '@/components/settings/model-details'
 import { cn } from '@clara/ui/lib/utils'
+import { CaretRightIcon, CpuIcon } from '@phosphor-icons/react'
 
 export function ModelProviderRow({
   providerID,
@@ -40,7 +41,7 @@ export function ModelProviderRow({
             className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-muted/60"
             aria-label={`${open ? 'Collapse' : 'Expand'} ${providerName}`}
           >
-            <ChevronRight
+            <CaretRightIcon
               className={cn(
                 'size-3.5 shrink-0 text-muted-foreground transition-transform',
                 open && 'rotate-90'
@@ -77,7 +78,7 @@ export function ModelProviderRow({
                 )}
               >
                 <div className="flex items-start gap-2">
-                  <Cpu className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                  <CpuIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 items-center gap-1.5">
                       <span className="truncate text-xs font-medium">{model.name}</span>

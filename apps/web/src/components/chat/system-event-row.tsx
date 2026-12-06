@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import {
-  CircleHelp,
-  FolderSymlink,
-  Hammer,
-  Info,
-  ListTodo,
-  Play,
-  RefreshCw,
-  type LucideIcon,
-} from 'lucide-react'
+  QuestionIcon,
+  FolderSimpleIcon,
+  HammerIcon,
+  InfoIcon,
+  ListChecksIcon,
+  PlayIcon,
+  ArrowsClockwiseIcon,
+} from '@phosphor-icons/react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { Avatar, AvatarFallback } from '@clara/ui/components/avatar'
 import { Badge } from '@clara/ui/components/badge'
 import { MessageAvatar, MessageRow } from '@/components/chat/message-row'
@@ -41,7 +41,7 @@ export function SystemRow({
   detail,
 }: {
   title: string
-  icon: LucideIcon
+  icon: PhosphorIcon
   tone: SystemTone
   time: number
   message: string
@@ -121,7 +121,7 @@ function UserEventRow({ event }: { event: SystemEvent }) {
   )
 }
 
-function SystemAvatar({ icon: Icon, tone }: { icon: LucideIcon; tone: SystemTone }) {
+function SystemAvatar({ icon: Icon, tone }: { icon: PhosphorIcon; tone: SystemTone }) {
   return (
     <Avatar aria-hidden="true" className="size-9">
       <AvatarFallback className={cn('font-medium', TONE_CLASSES[tone])}>
@@ -131,25 +131,25 @@ function SystemAvatar({ icon: Icon, tone }: { icon: LucideIcon; tone: SystemTone
   )
 }
 
-function iconFor(kind: SystemEventKind): LucideIcon {
+function iconFor(kind: SystemEventKind): PhosphorIcon {
   switch (kind) {
     case 'plan-request':
-      return ListTodo
+      return ListChecksIcon
     case 'plan-update':
-      return RefreshCw
+      return ArrowsClockwiseIcon
     case 'build-start':
-      return Hammer
+      return HammerIcon
     case 'draft-start':
-      return Play
+      return PlayIcon
     case 'location-switched':
-      return FolderSymlink
+      return FolderSimpleIcon
     case 'question-answer':
     case 'question-dismissed':
-      return CircleHelp
+      return QuestionIcon
     case 'system-reminder':
-      return Info
+      return InfoIcon
     default:
-      return Info
+      return InfoIcon
   }
 }
 
