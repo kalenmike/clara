@@ -57,6 +57,27 @@ function endpointCell(service: ServiceStatus): string {
   return `${cyan(service.url)}${service.wildcardBind ? yellow('*') : ''}`
 }
 
+/**
+ * One line explaining a `*` on a version. A running stack keeps the build it
+ * started with, so a newly installed command can report a different service
+ * version until the stack restarts.
+ */
+export function versionNote(
+  services: readonly ServiceStatus[],
+  expected: string
+): string | undefined {
+  if (expected === '0.0.0') return undefined
+  const stale = services.some(
+    (service) =>
+      service.version !== undefined &&
+      service.version !== '' &&
+      service.version !== '-' &&
+      service.version !== expected
+  )
+  if (!stale) return undefined
+  return `${yellow('*')} ${dim('a service is running a different build; run `clara restart` to switch the stack.')}`
+}
+
 /** Format a version, marking a value that differs from this command's build. */
 export function formatVersion(value: string | undefined, expected: string): string {
   if (value === undefined || value === '' || value === '-') return '-'
