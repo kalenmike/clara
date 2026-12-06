@@ -47,10 +47,10 @@ export function findPiBinary(
   explicit?: string,
   env: NodeJS.ProcessEnv = process.env
 ): string | undefined {
-  const candidates: string[] = []
-  if (explicit?.trim()) candidates.push(explicit.trim())
-  if (env.PI_BIN?.trim()) candidates.push(env.PI_BIN.trim())
+  const configured = explicit?.trim() || env.PI_BIN?.trim()
+  if (configured) return executable(configured) ? configured : undefined
 
+  const candidates: string[] = []
   for (const directory of (env.PATH ?? '').split(delimiter)) {
     if (directory) candidates.push(join(directory, 'pi'))
   }
@@ -62,14 +62,18 @@ export function findPiBinary(
   )
 
   for (const candidate of candidates) {
-    try {
-      accessSync(candidate, constants.X_OK)
-      return candidate
-    } catch {
-      // Try the next candidate.
-    }
+    if (executable(candidate)) return candidate
   }
   return undefined
+}
+
+function executable(path: string): boolean {
+  try {
+    accessSync(path, constants.X_OK)
+    return true
+  } catch {
+    return false
+  }
 }
 
 export function readPiVersion(binary: string): string | undefined {

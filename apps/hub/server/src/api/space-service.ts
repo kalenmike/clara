@@ -130,6 +130,12 @@ export async function syncSpace(
 function spaceLinkGroups(deps: ApiDependencies, spaceID: string): Map<string, string[]> {
   const groups = new Map<string, string[]>()
   for (const link of deps.harness.spaces.linksForSpace(spaceID)) {
+    const shared = deps.harness.spaces
+      .linksForHarnessProject(link.harness_id, link.harness_project_id)
+      .some((other) => other.space_id !== spaceID)
+    // A harness project linked from another space is shared work. Archiving or
+    // deleting it from this space would change the other space too.
+    if (shared) continue
     const current = groups.get(link.harness_id) ?? []
     if (!current.includes(link.harness_project_id)) current.push(link.harness_project_id)
     groups.set(link.harness_id, current)
@@ -287,8 +293,8 @@ export async function availableProjects(
   const store = deps.harness.spaces
   return projects
     .filter((project) => {
-      if (store.linkForHarnessProject(harnessID, project.id)) return false
-      return !store.findLocationByCanonical(harnessID, project.canonical)
+      if (store.linkForHarnessProject(harnessID, project.id, spaceID)) return false
+      return !store.findLocationByCanonical(harnessID, project.canonical, spaceID)
     })
     .map((project) => ({ connection, project, spaceID }))
 }

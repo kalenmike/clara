@@ -194,7 +194,7 @@ describe('space store', () => {
     expect(row.space_id).toBeNull()
   })
 
-  it('never reassigns a harness record to another Clara project', () => {
+  it('links a harness record independently from more than one Clara space', () => {
     const first = spaces.create({ name: 'First' })
     const second = spaces.create({ name: 'Second' })
     const firstLocation = spaces.addProject(first.id, {
@@ -223,10 +223,21 @@ describe('space store', () => {
         projectID: secondLocation.projectID,
         locationID: secondLocation.id,
       })
-    ).toBe(false)
+    ).toBe(true)
 
-    expect(spaces.projectForHarnessProject('harness-a', 'hp1')?.id).toBe(firstLocation.projectID)
-    expect(spaces.locationForHarnessProject('harness-a', 'hp1')?.id).toBe(firstLocation.id)
+    expect(spaces.projectForHarnessProject('harness-a', 'hp1', first.id)?.id).toBe(
+      firstLocation.projectID
+    )
+    expect(spaces.projectForHarnessProject('harness-a', 'hp1', second.id)?.id).toBe(
+      secondLocation.projectID
+    )
+    expect(spaces.locationForHarnessProject('harness-a', 'hp1', first.id)?.id).toBe(
+      firstLocation.id
+    )
+    expect(spaces.locationForHarnessProject('harness-a', 'hp1', second.id)?.id).toBe(
+      secondLocation.id
+    )
+    expect(spaces.linksForHarnessProject('harness-a', 'hp1')).toHaveLength(2)
   })
 })
 
@@ -337,7 +348,7 @@ describe('space routes', () => {
     expect(missing.status).toBe(404)
   })
 
-  it('does not move a linked harness record to another Clara space', async () => {
+  it('adds the same linked harness record to another Clara space', async () => {
     const api = createTestApi()
     const first = await addProject(api, await createSpace(api, 'First'))
     const second = await createSpace(api, 'Second')
@@ -350,11 +361,58 @@ describe('space routes', () => {
       })
     )
 
-    expect(response.status).toBe(409)
-    const body = (await response.json()) as { error: { code: string } }
-    expect(body.error.code).toBe('project_conflict')
-    expect(spaces.get(second.id)?.projects).toEqual([])
-    expect(spaces.projectForHarnessProject('harness-a', 'hp1')?.id).toBe(first.projects[0]?.id)
+    const text = await response.text()
+    expect(response.status, text).toBe(200)
+    const updated = JSON.parse(text) as ClaraSpace
+    expect(updated.projects).toHaveLength(1)
+    expect(updated.projects[0]?.canonical).toBe('/repo/demo')
+    expect(updated.projects[0]?.locations[0]).toMatchObject({
+      directory: '/repo/demo/sub',
+      harnessProjectIDs: ['hp1'],
+      linked: true,
+    })
+    expect(spaces.harnessProjectIds('harness-a', first.projects[0]!.id)).toEqual(['hp1'])
+    expect(spaces.linksForHarnessProject('harness-a', 'hp1')).toHaveLength(2)
+  })
+
+  it('offers a harness project already linked in another space', async () => {
+    const api = createTestApi()
+    await addProject(api, await createSpace(api, 'First'))
+    const second = await createSpace(api, 'Second')
+
+    const response = await api.fetch(
+      request(`/v1/spaces/${second.id}/projects/available?harnessID=harness-a`)
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual([
+      expect.objectContaining({ harnessID: 'harness-a', harnessProjectID: 'hp1' }),
+    ])
+  })
+
+  it('leaves a harness project shared by another space untouched on archive and delete', async () => {
+    const api = createTestApi()
+    const first = await addProject(api, await createSpace(api, 'First'))
+    const second = await addProject(api, await createSpace(api, 'Second'), '/repo/demo/sub')
+    calls = []
+
+    const archived = await api.fetch(request(`/v1/spaces/${first.id}/archive`, { method: 'POST' }))
+    expect(archived.status).toBe(200)
+    const archiveBody = (await archived.json()) as {
+      space: ClaraSpace
+      harnesses: Array<{ ok: boolean }>
+    }
+    expect(archiveBody.space.time.archived).toBeDefined()
+    expect(archiveBody.harnesses).toEqual([])
+    expect(calls).toEqual([])
+
+    const removed = await api.fetch(request(`/v1/spaces/${first.id}`, { method: 'DELETE' }))
+    expect(removed.status).toBe(200)
+    const deleteBody = (await removed.json()) as { harnesses: Array<{ ok: boolean }> }
+    expect(deleteBody.harnesses).toEqual([])
+    expect(calls).toEqual([])
+    expect(spaces.get(second.id)?.projects).toHaveLength(1)
+    expect(spaces.linksForHarnessProject('harness-a', 'hp1')).toHaveLength(1)
   })
 
   it('drops stale linked records when a location is resolved again', async () => {

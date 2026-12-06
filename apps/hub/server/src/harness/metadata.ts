@@ -92,26 +92,38 @@ export class HarnessMetadataStore {
       .run(harnessId, threadId, spaceId ?? null, projectId ?? null, locationId ?? null, now, now)
   }
 
-  overlayThread(harnessId: string, thread: ClaraThread): ClaraThread {
+  overlayThread(
+    harnessId: string,
+    thread: ClaraThread,
+    scope?: { spaceID?: string; projectID?: string }
+  ): ClaraThread {
     const state = this.thread(harnessId, thread.id)
     // The harness and the hub both track the newest viewed idle watermark.
     // Keep whichever is newer so a lagging clock never resurrects unread.
     const viewed = Math.max(thread.time.viewed ?? 0, state.viewedAt ?? 0)
     const canonical = thread.location?.directory
     const harnessProjectID = thread.harnessProjectID
-    let project =
-      harnessProjectID && harnessProjectID !== 'global'
-        ? this.spaces.projectForHarnessProject(harnessId, harnessProjectID)
-        : undefined
-    let location =
-      harnessProjectID && harnessProjectID !== 'global'
-        ? this.spaces.locationForHarnessProject(harnessId, harnessProjectID)
-        : undefined
-    if (!project && canonical && harnessProjectID && harnessProjectID !== 'global') {
-      location = this.spaces.linkMatchingLocation(harnessId, harnessProjectID, canonical)
-      project = location
-        ? this.spaces.projectForHarnessProject(harnessId, harnessProjectID)
-        : undefined
+    const linkedProjectID =
+      harnessProjectID && harnessProjectID !== 'global' ? harnessProjectID : undefined
+    const scopedProject = scope?.projectID ? this.spaces.projectState(scope.projectID) : undefined
+    const spaceID = scopedProject?.spaceID ?? scope?.spaceID
+    let project = linkedProjectID
+      ? this.spaces.projectForHarnessProject(harnessId, linkedProjectID, spaceID)
+      : undefined
+    let location = linkedProjectID
+      ? this.spaces.locationForHarnessProject(harnessId, linkedProjectID, spaceID)
+      : undefined
+    if (!spaceID && linkedProjectID) {
+      // Without a requested space, keep a thread in the Clara home it already
+      // has instead of moving it to whichever duplicate link sorts first.
+      const home = this.spaces.threadLocation(harnessId, thread.id)
+      const homeProject = home?.projectID ? this.spaces.projectState(home.projectID) : undefined
+      if (homeProject) project = homeProject
+      if (home?.locationID) location = this.spaces.location(home.locationID)
+    }
+    if (!project && canonical && linkedProjectID) {
+      location = this.spaces.linkMatchingLocation(harnessId, linkedProjectID, canonical, spaceID)
+      project = location ? this.spaces.projectState(location.projectID) : undefined
     }
     if (project) {
       this.spaces.touchSpaceActivity(project.spaceID, thread.time.updated)

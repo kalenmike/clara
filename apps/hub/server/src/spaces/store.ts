@@ -328,16 +328,33 @@ export class SpaceStore {
     return rows.map(toLocationState)
   }
 
-  findLocationByCanonical(harnessID: string, canonical: string): ProjectLocationState | undefined {
-    const row = this.db
-      .prepare(
-        `SELECT ${LOCATION_COLUMNS}
-           FROM clara_project_locations
-          WHERE harness_id = ? AND (canonical = ? OR directory = ?)
-          ORDER BY created_at ASC
-          LIMIT 1`
-      )
-      .get(harnessID, canonical, canonical) as LocationRow | undefined
+  findLocationByCanonical(
+    harnessID: string,
+    canonical: string,
+    spaceID?: string
+  ): ProjectLocationState | undefined {
+    const row = spaceID
+      ? (this.db
+          .prepare(
+            `SELECT ${LOCATION_COLUMNS.split(',')
+              .map((column) => `l.${column.trim()}`)
+              .join(', ')}
+               FROM clara_project_locations l
+               JOIN clara_projects p ON p.id = l.project_id
+              WHERE l.harness_id = ? AND (l.canonical = ? OR l.directory = ?) AND p.space_id = ?
+              ORDER BY l.created_at ASC
+              LIMIT 1`
+          )
+          .get(harnessID, canonical, canonical, spaceID) as LocationRow | undefined)
+      : (this.db
+          .prepare(
+            `SELECT ${LOCATION_COLUMNS}
+               FROM clara_project_locations
+              WHERE harness_id = ? AND (canonical = ? OR directory = ?)
+              ORDER BY created_at ASC
+              LIMIT 1`
+          )
+          .get(harnessID, canonical, canonical) as LocationRow | undefined)
     return row ? toLocationState(row) : undefined
   }
 
@@ -352,16 +369,19 @@ export class SpaceStore {
     const now = Date.now()
     const existing = this.db
       .prepare(
-        `SELECT ${LOCATION_COLUMNS}
-           FROM clara_project_locations
-          WHERE harness_id = ? AND directory = ?`
+        `SELECT ${LOCATION_COLUMNS.split(',')
+          .map((column) => `l.${column.trim()}`)
+          .join(', ')}
+           FROM clara_project_locations l
+           JOIN clara_projects p ON p.id = l.project_id
+          WHERE l.harness_id = ? AND l.directory = ? AND p.space_id = ?`
       )
-      .get(input.harnessID, directory) as LocationRow | undefined
+      .get(input.harnessID, directory, spaceID) as LocationRow | undefined
     if (existing) {
       const current = toLocationState(existing)
       const project = this.projectState(current.projectID)
-      if (!project || project.spaceID !== spaceID) {
-        throw new Error('That directory is already linked to another Clara space')
+      if (!project) {
+        throw new Error('That directory is linked to a project that no longer exists')
       }
       if (input.projectID && input.projectID !== current.projectID) {
         throw new Error('That directory is already linked to another Clara project')
@@ -551,20 +571,27 @@ export class SpaceStore {
    * Apply one resolved location atomically: move it to the project that owns its
    * canonical path, remove stale links, attach every matching harness record,
    * and store the harness snapshot. A record already owned by another Clara
-   * project is a conflict and is never reassigned.
+   * project in the same space is a conflict; the same record may be linked from
+   * another space.
    */
   reconcileLocationLinks(input: ReconcileLocationLinksInput): ReconcileLocationLinksResult {
-    const conflicts = input.harnessProjectIDs.filter((harnessProjectID) => {
-      const existing = this.linkForHarnessProject(input.harnessID, harnessProjectID)
-      return existing !== undefined && existing.location_id !== input.locationID
-    })
+    const location = this.location(input.locationID)
+    const spaceID = location
+      ? (this.projectState(location.projectID)?.spaceID ?? undefined)
+      : undefined
+    const conflicts = spaceID
+      ? input.harnessProjectIDs.filter((harnessProjectID) => {
+          const existing = this.linkForHarnessProject(input.harnessID, harnessProjectID, spaceID)
+          return existing !== undefined && existing.location_id !== input.locationID
+        })
+      : []
     if (conflicts.length > 0) return { linked: 0, conflicts }
 
     const write = this.db.transaction(() => {
-      const location = this.location(input.locationID)
-      if (!location) throw new Error('That location no longer exists')
+      const current = this.location(input.locationID)
+      if (!current) throw new Error('That location no longer exists')
       const canonical = input.canonical?.trim()
-      const projectID = this.regroupLocation(location, canonical)
+      const projectID = this.regroupLocation(current, canonical)
       this.removeLocationLinksExcept(input.locationID, input.harnessProjectIDs)
       for (const harnessProjectID of input.harnessProjectIDs) {
         this.linkHarnessProject({
@@ -630,7 +657,7 @@ export class SpaceStore {
     return project.id
   }
 
-  /** Attach a harness record unless another Clara project already owns it. */
+  /** Attach a harness record unless another Clara project in the space owns it. */
   claimHarnessProject(input: {
     harnessID: string
     harnessProjectID: string
@@ -639,15 +666,19 @@ export class SpaceStore {
     locationID: string
     lastSeenAt?: number
   }): boolean {
-    const existing = this.linkForHarnessProject(input.harnessID, input.harnessProjectID)
+    const existing = this.linkForHarnessProject(
+      input.harnessID,
+      input.harnessProjectID,
+      input.spaceID
+    )
     if (existing) return existing.project_id === input.projectID
     this.linkHarnessProject(input)
     return true
   }
 
   /**
-   * Low-level upsert that can reassign a harness record. Prefer
-   * claimHarnessProject or reconcileLocationLinks so threads never move
+   * Low-level upsert that can reassign a harness record inside its location.
+   * Prefer claimHarnessProject or reconcileLocationLinks so threads never move
    * between Clara projects by accident.
    */
   linkHarnessProject(input: {
@@ -663,10 +694,9 @@ export class SpaceStore {
         `INSERT INTO harness_project_links
            (harness_id, harness_project_id, space_id, project_id, location_id, last_seen_at)
          VALUES (?, ?, ?, ?, ?, ?)
-         ON CONFLICT(harness_id, harness_project_id) DO UPDATE SET
+         ON CONFLICT(harness_id, harness_project_id, location_id) DO UPDATE SET
            space_id = excluded.space_id,
            project_id = excluded.project_id,
-           location_id = excluded.location_id,
            last_seen_at = excluded.last_seen_at`
       )
       .run(
@@ -713,17 +743,49 @@ export class SpaceStore {
       .all(projectID) as LinkRow[]
   }
 
-  linkForHarnessProject(harnessID: string, harnessProjectID: string): LinkRow | undefined {
+  linksForHarnessProject(harnessID: string, harnessProjectID: string): LinkRow[] {
     return this.db
       .prepare(
         `SELECT harness_id, harness_project_id, space_id, project_id, location_id, last_seen_at
            FROM harness_project_links
-          WHERE harness_id = ? AND harness_project_id = ?`
+          WHERE harness_id = ? AND harness_project_id = ?
+          ORDER BY last_seen_at ASC, space_id ASC`
       )
-      .get(harnessID, harnessProjectID) as LinkRow | undefined
+      .all(harnessID, harnessProjectID) as LinkRow[]
   }
 
-  projectForHarnessProject(harnessID: string, harnessProjectID: string): ProjectState | undefined {
+  linkForHarnessProject(
+    harnessID: string,
+    harnessProjectID: string,
+    spaceID?: string
+  ): LinkRow | undefined {
+    const row = spaceID
+      ? (this.db
+          .prepare(
+            `SELECT harness_id, harness_project_id, space_id, project_id, location_id, last_seen_at
+               FROM harness_project_links
+              WHERE harness_id = ? AND harness_project_id = ? AND space_id = ?
+              ORDER BY last_seen_at ASC
+              LIMIT 1`
+          )
+          .get(harnessID, harnessProjectID, spaceID) as LinkRow | undefined)
+      : (this.db
+          .prepare(
+            `SELECT harness_id, harness_project_id, space_id, project_id, location_id, last_seen_at
+               FROM harness_project_links
+              WHERE harness_id = ? AND harness_project_id = ?
+              ORDER BY last_seen_at ASC, space_id ASC
+              LIMIT 1`
+          )
+          .get(harnessID, harnessProjectID) as LinkRow | undefined)
+    return row
+  }
+
+  projectForHarnessProject(
+    harnessID: string,
+    harnessProjectID: string,
+    spaceID?: string
+  ): ProjectState | undefined {
     const row = this.db
       .prepare(
         `SELECT ${PROJECT_COLUMNS.split(',')
@@ -731,13 +793,22 @@ export class SpaceStore {
           .join(', ')}
            FROM harness_project_links l
            JOIN clara_projects p ON p.id = l.project_id
-          WHERE l.harness_id = ? AND l.harness_project_id = ?`
+          WHERE l.harness_id = ? AND l.harness_project_id = ?
+            ${spaceID ? 'AND l.space_id = ?' : ''}
+          ORDER BY p.created_at ASC, p.id ASC
+          LIMIT 1`
       )
-      .get(harnessID, harnessProjectID) as ProjectRow | undefined
+      .get(
+        ...(spaceID ? [harnessID, harnessProjectID, spaceID] : [harnessID, harnessProjectID])
+      ) as ProjectRow | undefined
     return row ? toProjectState(row) : undefined
   }
 
-  spaceForHarnessProject(harnessID: string, harnessProjectID: string): SpaceState | undefined {
+  spaceForHarnessProject(
+    harnessID: string,
+    harnessProjectID: string,
+    spaceID?: string
+  ): SpaceState | undefined {
     const row = this.db
       .prepare(
         `SELECT ${SPACE_COLUMNS.split(',')
@@ -745,15 +816,21 @@ export class SpaceStore {
           .join(', ')}
            FROM harness_project_links l
            JOIN clara_spaces s ON s.id = l.space_id
-          WHERE l.harness_id = ? AND l.harness_project_id = ?`
+          WHERE l.harness_id = ? AND l.harness_project_id = ?
+            ${spaceID ? 'AND l.space_id = ?' : ''}
+          ORDER BY s.created_at ASC, s.id ASC
+          LIMIT 1`
       )
-      .get(harnessID, harnessProjectID) as SpaceRow | undefined
+      .get(
+        ...(spaceID ? [harnessID, harnessProjectID, spaceID] : [harnessID, harnessProjectID])
+      ) as SpaceRow | undefined
     return row ? toSpaceState(row) : undefined
   }
 
   locationForHarnessProject(
     harnessID: string,
-    harnessProjectID: string
+    harnessProjectID: string,
+    spaceID?: string
   ): ProjectLocationState | undefined {
     const row = this.db
       .prepare(
@@ -762,39 +839,55 @@ export class SpaceStore {
           .join(', ')}
            FROM harness_project_links l
            JOIN clara_project_locations loc ON loc.id = l.location_id
-          WHERE l.harness_id = ? AND l.harness_project_id = ?`
+          WHERE l.harness_id = ? AND l.harness_project_id = ?
+            ${spaceID ? 'AND l.space_id = ?' : ''}
+          ORDER BY loc.created_at ASC, loc.id ASC
+          LIMIT 1`
       )
-      .get(harnessID, harnessProjectID) as LocationRow | undefined
+      .get(
+        ...(spaceID ? [harnessID, harnessProjectID, spaceID] : [harnessID, harnessProjectID])
+      ) as LocationRow | undefined
     return row ? toLocationState(row) : undefined
   }
 
-  /** Attach an unlinked harness record to a location with the same directory. */
+  /**
+   * Attach an unlinked harness record to every location with the same directory,
+   * once per space. Returns the location in the requested space, or the oldest
+   * match when no space is named.
+   */
   linkMatchingLocation(
     harnessID: string,
     harnessProjectID: string,
-    canonical: string
+    canonical: string,
+    spaceID?: string
   ): ProjectLocationState | undefined {
-    const row = this.db
+    const rows = this.db
       .prepare(
         `SELECT ${LOCATION_COLUMNS}
            FROM clara_project_locations
           WHERE harness_id = ? AND (canonical = ? OR directory = ?)
-          ORDER BY created_at ASC
-          LIMIT 1`
+          ORDER BY created_at ASC, id ASC`
       )
-      .get(harnessID, canonical, canonical) as LocationRow | undefined
-    if (!row) return undefined
-    const location = toLocationState(row)
-    const project = this.projectState(location.projectID)
-    if (!project) return undefined
-    const claimed = this.claimHarnessProject({
-      harnessID,
-      harnessProjectID,
-      spaceID: project.spaceID,
-      projectID: location.projectID,
-      locationID: location.id,
-    })
-    return claimed ? location : undefined
+      .all(harnessID, canonical, canonical) as LocationRow[]
+
+    let preferred: ProjectLocationState | undefined
+    for (const row of rows) {
+      const location = toLocationState(row)
+      const project = this.projectState(location.projectID)
+      if (!project) continue
+      if (spaceID && project.spaceID !== spaceID) continue
+      const claimed = this.claimHarnessProject({
+        harnessID,
+        harnessProjectID,
+        spaceID: project.spaceID,
+        projectID: location.projectID,
+        locationID: location.id,
+      })
+      if (!claimed) continue
+      if (spaceID) return location
+      preferred = preferred ?? location
+    }
+    return preferred
   }
 
   touchSpaceActivity(spaceID: string, at: number): void {
@@ -806,6 +899,27 @@ export class SpaceStore {
           WHERE id = ?`
       )
       .run(at, spaceID)
+  }
+
+  /** The Clara home already stored for a thread, when it has one. */
+  threadLocation(
+    harnessID: string,
+    threadID: string
+  ): { spaceID?: string; projectID?: string; locationID?: string } | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT space_id, project_id, location_id
+           FROM clara_threads
+          WHERE harness_id = ? AND thread_id = ?`
+      )
+      .get(harnessID, threadID) as
+      { space_id: string | null; project_id: string | null; location_id: string | null } | undefined
+    if (!row) return undefined
+    return {
+      ...(row.space_id ? { spaceID: row.space_id } : {}),
+      ...(row.project_id ? { projectID: row.project_id } : {}),
+      ...(row.location_id ? { locationID: row.location_id } : {}),
+    }
   }
 
   /** Forget Clara-side archive markers so harness state becomes authoritative again. */
