@@ -9,6 +9,7 @@ import {
 const keyPair = generateKeyPairSync('ed25519')
 const privateKey = keyPair.privateKey
 const publicPem = keyPair.publicKey.export({ type: 'spki', format: 'pem' }).toString()
+const publicSpki = keyPair.publicKey.export({ type: 'spki', format: 'der' }).toString('base64')
 
 function wire(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -84,7 +85,10 @@ describe('core release manifest', () => {
     const bytes = Buffer.from(JSON.stringify(wire()))
     const signature = sign(null, bytes, privateKey)
     expect(verifyManifestSignature(bytes, signature, publicPem)).toBe(true)
-    expect(verifyManifestSignature(Buffer.from(`${bytes} `), signature, publicPem)).toBe(false)
+    // The registry publishes the public key as base64 SPKI, not PEM.
+    expect(verifyManifestSignature(bytes, signature, publicSpki)).toBe(true)
+    expect(verifyManifestSignature(bytes, signature, `${publicSpki}\n`)).toBe(true)
+    expect(verifyManifestSignature(Buffer.from(`${bytes} `), signature, publicSpki)).toBe(false)
     expect(verifyManifestSignature(bytes, signature, 'not-a-key')).toBe(false)
   })
 
@@ -104,7 +108,7 @@ describe('core release manifest', () => {
     }) as typeof fetch
     const fetched = await fetchCoreRelease({
       baseUrl: 'https://registry.test/v1',
-      publicKey: publicPem,
+      publicKey: publicSpki,
       fetchImpl,
     })
     expect(fetched.manifest.version).toBe('0.2.0')

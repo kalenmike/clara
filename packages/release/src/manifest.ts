@@ -1,5 +1,5 @@
-import { verify } from 'node:crypto'
 import { officialRegistryUrl } from '@clara/registry/defaults'
+import { verifyDetachedSignature } from '@clara/registry/verify'
 
 export type ReleaseArtifact = {
   url: string
@@ -126,9 +126,8 @@ export function verifyManifestSignature(
   signature: Buffer,
   publicKey: string
 ): boolean {
-  const key = normalizeKey(publicKey)
   try {
-    return verify(null, bytes, key, signature)
+    return verifyDetachedSignature(bytes, signature, publicKey)
   } catch {
     return false
   }
@@ -164,12 +163,6 @@ export async function fetchCoreRelease(options: {
     throw new Error('The core release manifest signature did not match.')
   }
   return { manifest, bytes, signature }
-}
-
-function normalizeKey(value: string): string | Buffer {
-  const trimmed = value.trim()
-  if (trimmed.includes('BEGIN PUBLIC KEY')) return trimmed
-  return Buffer.from(trimmed, 'base64')
 }
 
 function isAllowedUrl(value: string, allowInsecure: boolean | undefined): boolean {
