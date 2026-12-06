@@ -554,7 +554,7 @@ export class LabRuntime {
   }
 
   async registerAdapter(workspace: string): Promise<ToolResult> {
-    return this.callTool(
+    const result = await this.callTool(
       'clara_adapter_register',
       {
         harness: 'clara-lab',
@@ -563,6 +563,11 @@ export class LabRuntime {
       },
       'ui'
     )
+    // The preflight immediately following a registration reads the cached
+    // adapter list, so refresh it before returning instead of racing the
+    // background refresh scheduled by callTool.
+    await this.refreshAdapters(this.engineWorkspace()).catch(() => undefined)
+    return result
   }
 
   async removeAdapter(id: string): Promise<ToolResult> {
