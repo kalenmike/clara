@@ -56,6 +56,7 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     targetX: 0,
     targetY: 0,
     strength: 0,
+    vx: 0,
     active: false,
   }
   let hasPointerPosition = false
@@ -111,17 +112,26 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     const dt = lastTime === 0 ? 0 : Math.min((time - lastTime) / 1000, 0.05)
     lastTime = time
 
+    const previousX = pointer.x
+    let snapped = false
+
     if (pointer.active) {
       if (!hasPointerPosition) {
         pointer.x = pointer.targetX
         pointer.y = pointer.targetY
         hasPointerPosition = true
+        snapped = true
       }
       const follow = Math.min(1, dt * 14)
       pointer.x += (pointer.targetX - pointer.x) * follow
       pointer.y += (pointer.targetY - pointer.y) * follow
     }
     pointer.strength += ((pointer.active ? 1 : 0) - pointer.strength) * Math.min(1, dt * 7)
+
+    // Smoothed pointer speed feeds the wake; a snap on entry must not look
+    // like a flick.
+    const instantVx = dt > 0 && !snapped ? (pointer.x - previousX) / dt : 0
+    pointer.vx += (instantVx - pointer.vx) * Math.min(1, dt * 20)
 
     if (state) advanceRain(state, dt, pointer)
     draw()
