@@ -62,6 +62,32 @@ describe('Case summary lifecycle', () => {
     ])
   })
 
+  it('summarizes a transcript the harness paginates with a cursor', async () => {
+    const context = setup({ cases: { userTurnThreshold: 1 } })
+    context.fake.setStrictMessagePagination(true)
+    const thread = context.fake.addThread('thread-1', { model })
+    context.events.emit(context.harnessID, threadCreatedEvent(context, thread))
+    await context.service.flush()
+
+    context.fake.addUser('thread-1', 'Ship the feature')
+    for (let index = 0; index < 140; index += 1) {
+      context.fake.addAssistant('thread-1', `progress ${index}`)
+    }
+    context.events.emit(context.harnessID, threadEvent('thread.idle', 'thread-1'))
+    await context.service.flush()
+
+    const caseID = caseIDFor(context.harnessID, 'thread-1')
+    const detail = context.service.get(caseID)
+    expect(detail?.case.intentSummary).toBe('Ship the cases feature')
+    expect(detail?.revisions.at(-1)).toMatchObject({ kind: 'intent', state: 'applied' })
+
+    const hiddenID = context.fake.hiddenIDs[0]!
+    const prompt = context.fake.prompts.find((item) => item.threadID === hiddenID)?.text ?? ''
+    expect(prompt).toContain('User: Ship the feature')
+    expect(prompt).toContain('Assistant: progress 0')
+    expect(prompt).toContain('Assistant: progress 139')
+  })
+
   it('keeps a summary thread hidden when the adapter drops create metadata', async () => {
     const context = setup({ cases: { userTurnThreshold: 1 } })
     context.fake.setDropCreateMetadata(true)
