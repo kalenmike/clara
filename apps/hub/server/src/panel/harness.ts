@@ -23,6 +23,13 @@ export function toPanelHarness(connection: HarnessConnection): PanelHarness {
     ...(connection.protocolVersion !== undefined
       ? { protocolVersion: connection.protocolVersion }
       : {}),
+    ...(connection.harnessReachable !== undefined
+      ? { harnessReachable: connection.harnessReachable }
+      : {}),
+    ...(connection.harnessError ? { harnessError: connection.harnessError } : {}),
+    ...(connection.harnessCheckedAt !== undefined
+      ? { harnessCheckedAt: new Date(connection.harnessCheckedAt).toISOString() }
+      : {}),
     requiredProtocolVersion: HARNESS_PROTOCOL_VERSION,
     outdated: isHarnessProtocolOutdated(connection.protocolVersion),
     notifyWhenOffline: connection.notifyWhenOffline !== false,
@@ -52,10 +59,14 @@ export function harnessState(
   control: { desired: boolean; effective: boolean }
 ): PanelHarnessState {
   const connections = manager.list()
+  const unreachable = connections.filter(
+    (connection) => connection.online && connection.harnessReachable === false
+  ).length
   return {
     configured: manager.configured,
     paired: connections.length,
     online: connections.filter((connection) => connection.online).length,
+    ...(unreachable > 0 ? { unreachable } : {}),
     desired: control.desired,
     effective: control.effective,
     ...(manager.lastError ? { error: manager.lastError } : {}),

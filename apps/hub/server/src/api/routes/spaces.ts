@@ -126,6 +126,13 @@ export function registerSpaceRoutes(
           requiredProtocolVersion: HARNESS_PROTOCOL_VERSION,
           outdated: isHarnessProtocolOutdated(connection.protocolVersion),
           notifyWhenOffline: connection.notifyWhenOffline !== false,
+          ...(connection.harnessReachable !== undefined
+            ? { harnessReachable: connection.harnessReachable }
+            : {}),
+          ...(connection.harnessError ? { harnessError: connection.harnessError } : {}),
+          ...(connection.harnessCheckedAt !== undefined
+            ? { harnessCheckedAt: new Date(connection.harnessCheckedAt).toISOString() }
+            : {}),
         }))
       )
     }

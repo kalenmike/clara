@@ -85,7 +85,8 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 ## Edge cases
 
 - **Harness not reachable** — OpenCode prompts for URL and credentials, then
-  retests; Claude Code reports a missing binary or signed-out machine.
+  retests; a connected adapter whose harness fails `/health` shows **Online ·
+  Harness unreachable**, pauses its stream, and clears on recovery.
 - **Wrong or stale code** — an expired, used, or wrong-kind code is rejected and
   the web points to the harness machine or **Clients → Pair Client**.
 - **Adapter offline** — the panel shows **Paired · Offline**, `/v1` returns

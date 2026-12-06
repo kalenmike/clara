@@ -1460,6 +1460,7 @@ export class RuntimeController {
     this.stopPushMonitor()
     this.caseService?.stop()
     this.stopEventHub()
+    this.options.harness.close()
     if (this.caseService) setCaseService(undefined)
     this.localAgent.close()
     this.relayAgent?.close()
