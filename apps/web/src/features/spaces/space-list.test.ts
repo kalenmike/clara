@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraProject, ClaraProjectLocation, ClaraSpace } from '@clara/api-contract'
-import {
-  filterVisibleSpaces,
-  spaceLabel,
-  spaceRecency,
-  spaceProjectSummary,
-  sortSpacesByRecency,
-} from './space-list'
+import { spaceLabel, spaceRecency, spaceProjectSummary, sortSpacesByRecency } from './space-list'
 
 function makeLocation(
   id: string,
@@ -132,46 +126,5 @@ describe('sortSpacesByRecency', () => {
     const spaces = [older, newer]
     expect(sortSpacesByRecency(spaces).map((space) => space.id)).toEqual(['newer', 'older'])
     expect(spaces.map((space) => space.id)).toEqual(['older', 'newer'])
-  })
-})
-
-describe('filterVisibleSpaces', () => {
-  const spaces = [
-    makeSpace({ id: 'active', canonical: '/active', active: 2 }),
-    makeSpace({ id: 'empty', canonical: '/empty', active: 1 }),
-    makeSpace({ id: 'unknown', canonical: '/unknown', active: 3 }),
-  ]
-
-  it('keeps every space when empty spaces are shown', () => {
-    expect(filterVisibleSpaces(spaces, new Map([['empty', false]]), true)).toEqual(spaces)
-  })
-
-  it('hides spaces known to have no threads', () => {
-    const hasThreads = new Map([
-      ['active', true],
-      ['empty', false],
-      ['unknown', true],
-    ])
-    expect(filterVisibleSpaces(spaces, hasThreads, false).map((space) => space.id)).toEqual([
-      'active',
-      'unknown',
-    ])
-  })
-
-  it('keeps spaces whose thread lookup is unknown', () => {
-    expect(filterVisibleSpaces(spaces, new Map([['empty', false]]), false)).toEqual([
-      spaces[0],
-      spaces[2],
-    ])
-  })
-
-  it('keeps spaces with an incomplete harness answer when counts look empty', () => {
-    const hasThreads = new Map([
-      ['active', false],
-      ['empty', false],
-    ])
-    expect(
-      filterVisibleSpaces(spaces, hasThreads, false, new Set(['active'])).map((space) => space.id)
-    ).toEqual(['active', 'unknown'])
   })
 })

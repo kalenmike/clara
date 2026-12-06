@@ -11,10 +11,8 @@ import {
 } from '@clara/ui/components/popover'
 import { Switch } from '@clara/ui/components/switch'
 import { useShowArchivedSpaces } from '@/features/spaces/use-show-archived-spaces'
-import { useShowEmptySpaces } from '@/features/spaces/use-show-empty-spaces'
 
 export function SpaceFilter() {
-  const { showEmpty, setShowEmpty } = useShowEmptySpaces()
   const { showArchived, setShowArchived } = useShowArchivedSpaces()
 
   return (
@@ -34,22 +32,10 @@ export function SpaceFilter() {
         <PopoverHeader>
           <PopoverTitle>Filter spaces</PopoverTitle>
           <PopoverDescription>
-            Empty and archived spaces are hidden by default. These preferences are saved on this
-            device.
+            Archived spaces are hidden by default. This preference is saved on this device.
           </PopoverDescription>
         </PopoverHeader>
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="show-empty-spaces" className="font-normal">
-              Show empty spaces
-            </Label>
-            <Switch
-              id="show-empty-spaces"
-              checked={showEmpty}
-              onCheckedChange={setShowEmpty}
-              aria-label="Show empty spaces"
-            />
-          </div>
           <div className="flex items-center justify-between gap-3">
             <Label htmlFor="show-archived-spaces" className="font-normal">
               Show archived spaces
