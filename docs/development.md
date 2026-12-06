@@ -427,7 +427,8 @@ registry deploy is pending.
 the registry workflow without a release, and adding `--registry` to a release
 rebuilds the registry after it publishes.
 
-Every deploy target builds first: `web` runs `pnpm build`, `relay` bundles the
+Every deploy target builds first: `web` runs `pnpm build --filter @clara/web` so
+only the web client and its dependency graph are rebuilt, `relay` bundles the
 Worker, and `registry` rebuilds and verifies the signed tree. Add `--dry-run` to
 print the steps without running them.
 
