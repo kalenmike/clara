@@ -438,8 +438,12 @@ export class HarnessManager {
     return () => this.listeners.delete(listener)
   }
 
-  overlayThread(harnessId: string, thread: ClaraThread): ClaraThread {
-    return this.metadata.overlayThread(harnessId, thread)
+  overlayThread(
+    harnessId: string,
+    thread: ClaraThread,
+    scope?: { spaceID?: string; projectID?: string }
+  ): ClaraThread {
+    return this.metadata.overlayThread(harnessId, thread, scope)
   }
 
   private bump(): void {
