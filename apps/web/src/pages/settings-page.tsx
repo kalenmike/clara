@@ -75,6 +75,7 @@ function shortcutList(): Array<[string, string]> {
     ['ctrl+x then y', 'Copy last reply'],
     ['tab', 'Stage the next Plan/Act mode'],
     ['ctrl+t', 'Stage next model variant'],
+    ['alt+1..5', 'Switch to a Spaces slot'],
     ['shift+enter', 'New line'],
   ]
 }
