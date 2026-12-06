@@ -9,7 +9,7 @@ function thread(id: string, parentID?: string, fork?: ClaraThread['fork']): Clar
 /** Serve a fixed set of pages for each parent and record the requests. */
 function paged(byParent: Record<string, ClaraThread[][]>) {
   const calls: { parentID: string; cursor?: string }[] = []
-  const list: ListThreadChildren = async (parentID, cursor) => {
+  const list: ListThreadChildren<ClaraThread> = async (parentID, cursor) => {
     calls.push({ parentID, cursor })
     const pages = byParent[parentID] ?? []
     const index = cursor ? Number(cursor) : 0
