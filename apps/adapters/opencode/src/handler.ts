@@ -690,7 +690,9 @@ function eventStream(
   const encoder = new TextEncoder()
   const controller = new AbortController()
   let closed = false
+  let started = false
   let lastCommentAt = 0
+  let keepalive: ReturnType<typeof setInterval> | undefined
 
   const abort = () => controller.abort()
   if (requestSignal.aborted) controller.abort()
@@ -706,20 +708,37 @@ function eventStream(
           closed = true
         }
       }
+      // Comments are only proof of a live subscription once upstream reports
+      // activity. Sending one at start would tell the hub a dead harness is up.
+      const markStarted = () => {
+        if (started) return
+        started = true
+        lastCommentAt = Date.now()
+        send(':\n\n')
+      }
       const comment = () => {
+        if (!started) return
         const now = Date.now()
         if (now - lastCommentAt < KEEPALIVE_MS) return
         lastCommentAt = now
         send(':\n\n')
       }
+      const cleanup = () => {
+        if (keepalive) {
+          clearInterval(keepalive)
+          keepalive = undefined
+        }
+        requestSignal.removeEventListener('abort', abort)
+      }
 
-      lastCommentAt = Date.now()
-      send(':\n\n')
+      keepalive = setInterval(comment, KEEPALIVE_MS)
+      keepalive.unref?.()
       try {
         for await (const event of gateway.client.event.subscribe({
           signal: controller.signal,
-          onActivity: comment,
+          onActivity: markStarted,
         })) {
+          markStarted()
           const mode = await resolveMode?.(event)
           const mapped = toHarnessEvent(event, mode)
           send(`data: ${JSON.stringify(mapped)}\n\n`)
@@ -745,11 +764,13 @@ function eventStream(
         }
       } finally {
         closed = true
-        requestSignal.removeEventListener('abort', abort)
+        cleanup()
       }
     },
     cancel() {
       closed = true
+      if (keepalive) clearInterval(keepalive)
+      keepalive = undefined
       controller.abort()
       requestSignal.removeEventListener('abort', abort)
     },
