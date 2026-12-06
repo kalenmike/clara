@@ -41,4 +41,14 @@ describe('onlineHarnessIDs', () => {
   it('returns nothing when every harness is offline', () => {
     expect(onlineHarnessIDs([{ harnessID: 'a', online: false }])).toEqual([])
   })
+
+  it('skips an online harness whose own harness is unreachable', () => {
+    expect(
+      onlineHarnessIDs([
+        { harnessID: 'a', online: true, harnessReachable: true },
+        { harnessID: 'b', online: true, harnessReachable: false },
+        { harnessID: 'c', online: true },
+      ])
+    ).toEqual(['a', 'c'])
+  })
 })

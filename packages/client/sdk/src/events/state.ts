@@ -15,14 +15,16 @@ export function aggregateStreamState(states: readonly StreamState[]): StreamStat
   return 'reconnecting'
 }
 
-/** Online harness ids that deserve their own event stream, deduplicated. */
+/** Online, reachable harness ids that deserve their own event stream, deduplicated. */
 export function onlineHarnessIDs(
-  harnesses: readonly Pick<ClaraHarnessConnection, 'harnessID' | 'online'>[]
+  harnesses: readonly Pick<ClaraHarnessConnection, 'harnessID' | 'online' | 'harnessReachable'>[]
 ): string[] {
   const seen = new Set<string>()
   const ids: string[] = []
   for (const harness of harnesses) {
-    if (!harness.online || seen.has(harness.harnessID)) continue
+    if (!harness.online || harness.harnessReachable === false || seen.has(harness.harnessID)) {
+      continue
+    }
     seen.add(harness.harnessID)
     ids.push(harness.harnessID)
   }

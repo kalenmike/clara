@@ -37,10 +37,20 @@ export function HarnessBanner() {
   }
 
   const banners = spaceHarnessBanners(harnessesQuery.data ?? [], spaceLocations(space ?? null))
-  if (!banners.offline && !banners.outdatedCount) return null
+  if (!banners.offline && !banners.unreachableCount && !banners.outdatedCount) return null
 
   return (
     <>
+      {banners.unreachableCount ? (
+        <HarnessNotice
+          title={banners.unreachableCount === 1 ? 'Harness unreachable.' : 'Harnesses unreachable.'}
+          description={
+            banners.unreachableCount === 1
+              ? 'An adapter is connected, but its harness is not answering.'
+              : `${banners.unreachableCount} adapters are connected, but their harnesses are not answering.`
+          }
+        />
+      ) : null}
       {banners.offline ? (
         <HarnessNotice
           title="Harness unavailable."

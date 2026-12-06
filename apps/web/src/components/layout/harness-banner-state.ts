@@ -11,6 +11,7 @@ export type HarnessBannerHarness = Pick<
   | 'requiredProtocolVersion'
   | 'host'
   | 'notifyWhenOffline'
+  | 'harnessReachable'
 >
 
 export type HarnessBannerLocation = Pick<
@@ -21,6 +22,8 @@ export type HarnessBannerLocation = Pick<
 export type HarnessBanners = {
   /** Set when a harness bound to the Space is offline and still warns. */
   offline?: true
+  /** Number of bound adapters that are connected but cannot reach their harness. */
+  unreachableCount?: number
   /** Number of adapters bound to the Space that are behind the protocol. */
   outdatedCount?: number
 }
@@ -46,6 +49,17 @@ export function spaceHarnessBanners(
   const outdatedCount = harnesses.filter(
     (harness) => boundHarnessIDs.has(harness.harnessID) && harness.outdated === true
   ).length
+  const unreachableIDs = new Set(
+    harnesses
+      .filter(
+        (harness) =>
+          boundHarnessIDs.has(harness.harnessID) &&
+          harness.online === true &&
+          harness.harnessReachable === false &&
+          harness.notifyWhenOffline !== false
+      )
+      .map((harness) => harness.harnessID)
+  )
   const offline = linkedLocations.some((location) => {
     if (location.online) return false
     return byHarnessID.get(location.harnessID)?.notifyWhenOffline !== false
@@ -53,6 +67,7 @@ export function spaceHarnessBanners(
 
   return {
     ...(offline ? { offline: true as const } : {}),
+    ...(unreachableIDs.size > 0 ? { unreachableCount: unreachableIDs.size } : {}),
     ...(outdatedCount > 0 ? { outdatedCount } : {}),
   }
 }

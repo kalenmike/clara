@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactNode } from 'react'
+import { useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { onlineHarnessIDs, queryKeys, type ClaraEvent, type ClaraThread } from '@clara/sdk'
@@ -6,7 +6,12 @@ import { ClaraEventsProvider } from '@clara/sdk-react'
 import { saveLastMode } from '@/features/agents/default-mode'
 import { useHarnesses } from '@/features/spaces/use-spaces'
 
-const RECONNECT_NOTICE_MS = 5_000
+const RECONNECT_NOTICE_MS = 30_000
+/**
+ * A harness that is up but flapping reconnects in a loop. Keep one recovery
+ * notice per quiet period instead of toasting on every bounce.
+ */
+const RECONNECT_COOLDOWN_MS = 60_000
 
 /**
  * Selects the online harnesses and supplies the web surface's event side
@@ -38,10 +43,14 @@ export function LiveEvents({ children }: { children: ReactNode }) {
     [queryClient]
   )
 
+  const lastNoticeAt = useRef(0)
+
   const onRecovered = useCallback((downForMs: number) => {
-    if (downForMs > RECONNECT_NOTICE_MS) {
-      toast.success('Reconnected', { id: 'stream-reconnected' })
-    }
+    if (downForMs <= RECONNECT_NOTICE_MS) return
+    const now = Date.now()
+    if (now - lastNoticeAt.current < RECONNECT_COOLDOWN_MS) return
+    lastNoticeAt.current = now
+    toast.success('Reconnected', { id: 'stream-reconnected' })
   }, [])
 
   return (
