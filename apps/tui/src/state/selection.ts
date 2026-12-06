@@ -99,6 +99,36 @@ export function resolveLocation(
 }
 
 /**
+ * Pick the Location an open thread runs under. The harness is a hard
+ * constraint: a thread moved to a worktree keeps a directory no Location
+ * stores, and one Project can hold Locations on several harnesses. Prefer the
+ * exact directory, then the first Location on the thread's own harness, so a
+ * thread is never labeled or targeted by another harness.
+ */
+export function resolveThreadLocation(
+  project: ClaraProject | null | undefined,
+  thread: Pick<ClaraThread, 'harnessID' | 'projectID' | 'location'>
+): ClaraProjectLocation | undefined {
+  if (!project) return undefined
+  const candidates = thread.projectID
+    ? project.locations.filter((location) => location.projectID === thread.projectID)
+    : project.locations
+  const sameHarness = candidates.filter(
+    (location) => !thread.harnessID || location.harnessID === thread.harnessID
+  )
+  return (
+    sameHarness.find((location) =>
+      samePath(location.canonical ?? location.directory, thread.location.directory)
+    ) ?? sameHarness[0]
+  )
+}
+
+/** Compare two directories while ignoring trailing separators. */
+function samePath(left: string, right: string): boolean {
+  return left.replace(/[\\/]+$/, '') === right.replace(/[\\/]+$/, '')
+}
+
+/**
  * Pick the thread a space's view should show. A requested thread wins while it
  * is still an active primary thread; otherwise the most recently updated one
  * does. Archived threads and delegated child runs are never opened here.
