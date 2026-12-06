@@ -2,6 +2,7 @@ import {
   advanceRain,
   createRainState,
   RAIN_FONT_SIZE,
+  spawnRainBurst,
   type RainPointer,
   type RainState,
 } from '@/components/start/matrix-rain-model'
@@ -184,6 +185,22 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     pointer.active = false
   }
 
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.button !== 0 || !state) return
+
+    const rect = canvas.getBoundingClientRect()
+    const x = event.clientX - rect.left
+    const y = event.clientY - rect.top
+    if (x < 0 || y < 0 || x > rect.width || y > rect.height) return
+
+    spawnRainBurst(state, x, y)
+    if (reduced) draw()
+  }
+
+  const onDragStart = (event: DragEvent) => {
+    event.preventDefault()
+  }
+
   const onBlur = () => {
     pointer.active = false
   }
@@ -216,6 +233,8 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
   const resizeObserver = new ResizeObserver(measure)
   resizeObserver.observe(canvas)
 
+  canvas.addEventListener('pointerdown', onPointerDown)
+  canvas.addEventListener('dragstart', onDragStart)
   window.addEventListener('pointermove', onPointerMove, { passive: true })
   window.addEventListener('pointerout', onPointerLeave)
   window.addEventListener('blur', onBlur)
@@ -230,6 +249,8 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     stop()
     resizeObserver.disconnect()
     themeObserver.disconnect()
+    canvas.removeEventListener('pointerdown', onPointerDown)
+    canvas.removeEventListener('dragstart', onDragStart)
     window.removeEventListener('pointermove', onPointerMove)
     window.removeEventListener('pointerout', onPointerLeave)
     window.removeEventListener('blur', onBlur)
