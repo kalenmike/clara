@@ -64,8 +64,8 @@ clara install clara/adapters/opencode --registry dev
    success. Return to Clara: the pairing card changes to **Connected** when the
    adapter registers. If the adapter cannot start or connect, the install card
    shows the adapter state and log and the install fails instead of claiming
-   success. When it connects it becomes **Online** and appears in
-   **Harness Adapters**. If harness access is disabled, the page shows
+   success. When it connects it appears in **Harness Adapters** and its traffic
+   counters start. If harness access is disabled, the page shows
    **Off** instead of a live state.
 
 The installer keeps its output short. It prints the download, then a short
@@ -81,12 +81,19 @@ code starts with `clara1_`.
 
 ### The Harness Adapters table
 
-The **Harness Adapters** card lists every paired adapter. Each adapter takes two
-rows, with the harness logo spanning both. The first shows the harness name and
-version, whether it connects **local** or through the **relay**, when it was last
-seen, its request count, separate **IN** and **OUT** data-transfer rows in MB,
-and a settings icon. The second shows the adapter version, an **Update** button
-only when a newer release is published, and a refresh icon under **Last seen**.
+The **Harness Adapters** card lists every paired adapter and stays permanently
+open. Each adapter takes two rows, with the harness logo spanning both. The first
+shows the harness name and version, whether it connects **local** or through the
+**relay**, when it was last seen, its request count, separate **IN** and **OUT**
+data-transfer rows in MB, and a settings icon. The second shows the adapter
+version as `v0.0.0`, an **Update** button only when a newer release is published,
+and a refresh icon under **Last seen**.
+
+The table has no status dot. An online adapter shows traffic in **Requests** and
+**Data transfer**. An offline adapter replaces those two columns with a single
+**Offline** cell, and an adapter that is connected but cannot reach its harness
+shows **Error** there instead. Rows are sorted online first, then error, then
+offline; a forgotten adapter stays at the bottom.
 
 The refresh icon runs a health check against that adapter's harness. The
 settings icon opens the adapter details: identity, device and connection type,
@@ -116,11 +123,11 @@ version, so `clara install clara/adapters/<kind>@<version>` installs a listed
 version when a harness needs an older release. See
 [Install the Clara command](get-clara.md#registry-sources).
 
-### Which machine is this harness on?
+### Which host is this harness on?
 
-Each adapter reports the machine it runs on. The **Devices** cards group
+Each adapter reports the machine it runs on. The **Hosts** cards group
 adapters by host and mark each as **local**, **SSH**, or **Docker**; the adapter
-settings show the same device and connection type, and the new-thread directory
+settings show the same connection type, and the new-thread directory
 picker shows the hostname beside the harness name. An adapter inside a container
 reports the container hostname and is marked as a container. This tells two
 adapters of the same kind on different machines apart. An offline adapter keeps
@@ -267,7 +274,7 @@ support. If `--model` is omitted, the first installed model with tool support
 becomes the default. On Docker, use `host.docker.internal` instead of
 `localhost` when Ollama runs on the host.
 
-If the panel shows **Paired · Offline**, start the adapter with:
+If **Harness Adapters** shows **Offline** for the adapter, start it with:
 
 ```bash
 clara adapter start claude
@@ -299,8 +306,7 @@ session from Clara and the Pi terminal at the same time; if the file changed
 while a session was idle, Clara reloads it before the next prompt.
 
 Pi has one built-in agent and does not move harness sessions between directories.
-If the
-panel shows **Paired · Offline**, start the adapter with:
+If **Harness Adapters** shows **Offline** for the adapter, start it with:
 
 ```bash
 clara adapter start pi
@@ -326,17 +332,19 @@ always runs on the harness that owns its Location.
   request says the path matches more than one harness. Pick the Location you
   mean, and label the Locations clearly.
 
-## Devices
+## Hosts
 
-The **Harness** view shows a **Devices** card for each device. A card names the
-host and its connection type — **local**, **SSH**, or **Docker** — shows CPU,
-memory, and disk bars, and lists the adapter logos on that device. A forgotten
-adapter keeps its row in **Harness Adapters** but adds no **Devices** card.
+The **Harness** view shows a **Hosts** card for each adapter host. A card names
+the host and its connection type — **local**, **SSH**, or **Docker** — shows CPU,
+memory, and disk bars, and lists the adapter logos on that host. A forgotten
+adapter keeps its row in **Harness Adapters** but adds no **Hosts** card. Both
+Harness cards stay permanently open.
 
-A device with no online adapter reads **Offline**. If an adapter on the device is
-online but no resource sample is available, the stats read **Error**. Samples
-describe the machine or container that runs the adapter, and they do not measure
-the disk where your Project directories live.
+A host with no online adapter reads **Offline**. If an adapter on the host is
+online but no resource sample is available, the stats read **Error**. Hosts are
+sorted online first, then error, then offline. Samples describe the machine or
+container that runs the adapter, and they do not measure the disk where your
+Project directories live.
 
 ## Verify native access
 
@@ -425,8 +433,9 @@ and offers only **Delete**, which removes it and its metadata permanently.
 - **The browser rejects a panel code** — adapter codes install the adapter, not
   the browser. Use a browser code from **Clients → Pair Client** or
   `clara pair hub`, then paste that link or code in Clara.
-- **The adapter is offline** — **Harness Adapters** says **Paired · Offline**.
-  A hub restart clears Online for that moment only; a running adapter retries
+- **The adapter is offline** — **Harness Adapters** replaces the **Requests**
+  and **Data transfer** columns with **Offline**.
+  A hub restart marks it offline for that moment only; a running adapter retries
   and registers again by itself. If it stays offline, start the adapter service
   and use the refresh icon under **Last seen** to run a health check. Clara shows
   a short harness banner with **Fix**, which opens the panel; the **Panel** icon
@@ -436,7 +445,7 @@ and offers only **Delete**, which removes it and its metadata permanently.
   warnings.
 - **The adapter is online but the harness is unreachable** — the adapter link to
   the hub is healthy, but the harness itself is not answering. **Harness Adapters**
-  says **Online · Harness unreachable**, **Notifications** explains
+  replaces the traffic columns with **Error**, **Notifications** explains
   which harness and host failed, and the panel keeps a **Retry** action. Start
   the harness (for example the OpenCode server) on the adapter machine, then
   retry. Clara pauses that harness's event stream while it is unreachable, so
@@ -449,10 +458,10 @@ and offers only **Delete**, which removes it and its metadata permanently.
   location on that harness. Follow the row's
   `clara adapter upgrade <kind>` command, or use **Update** when a newer release
   is published.
-- **The panel says Online but requests time out** — check whether the row also
-  says **Harness unreachable**. That means the adapter is connected to the hub
-  and the harness is down; start the harness on the adapter machine and use
-  **Retry**. If the row says only **Online**, run
+- **Requests time out while the adapter is online** — check whether the row
+  shows **Error** instead of traffic counters. That means the adapter is
+  connected to the hub and the harness is down; start the harness on the adapter
+  machine and use **Retry**. If the row shows traffic counters, run
   `clara adapter status claude` (or `opencode`). The **hub** and
   **link** lines show whether the adapter has an authenticated connection with the
   hub and how long ago it last heard from it; **health** shows the adapter's last

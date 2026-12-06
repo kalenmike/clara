@@ -25,7 +25,7 @@ state, and survives a hub restart.
    card cannot expand; turning it on makes the header expandable again. Cards
    are accordions: every card on **Network** starts collapsed, cards that form
    another view's body start expanded, and Traffic expands only while monitoring
-   is on. Click a header to collapse or reopen it.
+   is on. Click a header to collapse or reopen it; the two **Harness** cards stay open.
 3. Read **Desired** and **Effective** on the switch and its card. Desired is the
    saved choice; effective also requires connections to be on and the transport
    to have started. A failed start shows an error instead of claiming success.

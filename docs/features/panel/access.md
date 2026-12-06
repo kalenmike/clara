@@ -48,20 +48,20 @@ forgetting a harness, and editing a label all take effect from this surface.
    computer**, an **SSH host**, or a local **Docker container**, streams the log
    below the install button, and can cancel; the hub host never receives SSH
    keys, Docker access, or a route to the harness machine.
-7. The pairing card waits for the adapter, then reports **Connected**; the new adapter appears as
-   **Paired · Offline** in **Harness Adapters** and turns **Online** after its credential
-   authenticates. Each adapter occupies two rows with the harness logo spanning both. The first row
-   carries the harness name · harness version, WebSocket type (**local** or **relay**), last seen,
-   requests, data transfer with separate **IN** and **OUT** rows in MB, and a settings icon; the
-   second carries the adapter version, an **Update** button only when a newer release is published,
-   and a refresh icon under **Last seen**.
-8. The settings icon opens the adapter details: identity, device and connection type, connected and
-   added times, last seen, fingerprint, protocol, registry source, and **Warn when offline** with
-   **Save** and **Forget**. A forgotten adapter sits at the bottom of the table with the warning
-   disabled and only **Delete**.
-9. **Devices** shows one card per device with the host name and connection type, CPU, memory, and
-   disk bars, and the adapter logos on it. A device with no online adapter reads **Offline**; an
-   online adapter without a resource sample reads **Error**. Forgotten adapters add no card.
+7. The pairing card waits for the adapter, then reports **Connected**; the new adapter appears in
+   **Harness Adapters** showing **Offline** until its credential authenticates, then traffic in
+   **Requests** and **Data transfer**. Its two rows share the harness logo; the first carries name ·
+   version, **Connection** (**local** or **relay**), last seen, requests, **IN**/**OUT** transfer, and a
+   settings icon, the second the adapter version as `v0.0.0`, **Update** for a newer release, and a
+   refresh icon. No status dot: offline shows **Offline**, an unreachable harness **Error**, and rows
+   sort online, then error, then offline.
+8. The settings icon opens adapter details: identity, device and connection type, connected and added
+   times, last seen, fingerprint, protocol, registry source, and **Warn when offline** with **Save**
+   and **Forget**. A forgotten adapter sits at the bottom with the warning disabled and only **Delete**.
+9. **Hosts** shows one card per adapter host with hostname, connection type, CPU, memory, and disk
+   bars, and the adapter logos on it. A host with no online adapter reads **Offline**; an online
+   adapter without a sample reads **Error**. Forgotten adapters add no card. Both Harness cards stay
+   permanently open, and Hosts sort online, then error, then offline.
 
 ## Core business rules
 
@@ -94,18 +94,18 @@ forgetting a harness, and editing a label all take effect from this surface.
 
 - **A code is cancelled or expires** — it cannot enroll a device. Create a new
   code; a cancelled token is removed and an expired one is pruned later.
-- **The adapter is paired but offline** — the row says **Paired · Offline**, no
-  probe runs, and harness-backed `/v1` calls return `harness_offline`.
+- **The adapter is paired but offline** — **Harness Adapters** replaces the
+  **Requests** and **Data transfer** columns with **Offline**, no probe runs, and
+  harness-backed `/v1` calls return `harness_offline`.
 - **Harness access is disabled** — the status says **Off**, no probe runs, and
   proxied requests fail with a disabled error while local and relay clients stay
   connected.
 - **The adapter credential cannot be opened** — the connection stays listed but
   cannot authenticate. Re-pair the adapter; the rest of the hub keeps running.
-- **An adapter is connected** — it has its own two-row entry under **Harness Adapters** with its
-  harness name, version, fingerprint, and traffic counters; it never appears in the Clients table.
-- **Device resources are stale or missing** — a transient probe keeps the last sample for up to
-  thirty seconds. A device with no online adapter reads **Offline**, and an adapter that is online
-  without a resource sample reads **Error**.
+- **An adapter is connected** — its two-row entry under **Harness Adapters** shows its harness name,
+  version, fingerprint, and traffic counters, or **Error** when its harness is unreachable.
+- **Host resources are stale or missing** — a probe keeps the last sample for up to thirty seconds.
+  A host with no online adapter reads **Offline**; an adapter without a sample reads **Error**.
 - **A thread is archived or capped** — archived rows stay hidden until **Show
   archived**; a harness above the per-harness cap marks the view **capped**.
 
