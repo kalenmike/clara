@@ -23,6 +23,7 @@ export function HarnessView({
   const { redact } = usePeek()
   const [pairingOpen, setPairingOpen] = useState(Boolean(initialPairingCode))
   const [pairingCode, setPairingCode] = useState(initialPairingCode)
+  const [highlightedHarnessId, setHighlightedHarnessId] = useState<string>()
   const feature = findFeature(snapshot.controls, 'opencode')
   const adapterClients = snapshot.clients.filter((client) => client.kind === 'adapter')
   const notice = snapshot.harness.error
@@ -57,8 +58,15 @@ export function HarnessView({
           enabled={feature.desired}
           onChanged={onChanged}
           now={now}
+          highlightedHarnessId={highlightedHarnessId}
+          onHoverHarness={(id) => setHighlightedHarnessId(id)}
         />
-        <HarnessDevicesCard harnesses={snapshot.harnesses} now={now} />
+        <HarnessDevicesCard
+          harnesses={snapshot.harnesses}
+          now={now}
+          highlightedHarnessId={highlightedHarnessId}
+          onHoverHarness={(id) => setHighlightedHarnessId(id)}
+        />
       </div>
       <HarnessPairDialog
         open={pairingOpen}

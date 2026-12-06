@@ -17,15 +17,25 @@ const BAR_TONES: Record<Tone, string> = {
 
 const ROW_GRID = 'grid grid-cols-[3rem_minmax(0,1fr)_minmax(4rem,1.4fr)_2.75rem] items-center gap-2'
 
-export function HarnessDevicesCard({ harnesses, now }: { harnesses: PanelHarness[]; now: number }) {
+export function HarnessDevicesCard({
+  harnesses,
+  now,
+  highlightedHarnessId,
+  onHoverHarness,
+}: {
+  harnesses: PanelHarness[]
+  now: number
+  highlightedHarnessId?: string
+  onHoverHarness?: (id: string | undefined) => void
+}) {
   const { masked } = usePeek()
   const devices = groupHarnessDevices(harnesses)
   const online = devices.filter((device) => device.status === 'online').length
-  const noun = devices.length === 1 ? 'device' : 'devices'
+  const noun = devices.length === 1 ? 'host' : 'hosts'
 
   return (
     <CollapsibleCard
-      title="Devices"
+      title="Hosts"
       description="CPU, memory, and disk on the machine or container running each adapter"
       icon={<DevicesIcon className="size-4" aria-hidden="true" />}
       action={
@@ -34,25 +44,28 @@ export function HarnessDevicesCard({ harnesses, now }: { harnesses: PanelHarness
           {devices.length > 0 ? ` · ${online} online` : ''}
         </Badge>
       }
-      defaultExpanded
+      permanentlyOpen
     >
       <CardBody>
         {devices.length === 0 ? (
           <EmptyState>
-            Devices appear once a harness adapter is paired. Each card follows the machine or
+            Hosts appear once a harness adapter is paired. Each card follows the machine or
             container the adapter runs on.
           </EmptyState>
         ) : (
           <ul className="divide-y divide-border">
             {devices.map((device) => (
-              <DeviceRow key={device.key} device={device} masked={masked} now={now} />
+              <DeviceRow
+                key={device.key}
+                device={device}
+                masked={masked}
+                now={now}
+                highlightedHarnessId={highlightedHarnessId}
+                onHoverHarness={onHoverHarness}
+              />
             ))}
           </ul>
         )}
-        <p className="pt-2 text-xs text-muted-foreground">
-          Samples describe the adapter host, not the workspaces it serves. A container shows its own
-          limits and filesystem.
-        </p>
       </CardBody>
     </CollapsibleCard>
   )
@@ -62,10 +75,14 @@ function DeviceRow({
   device,
   masked,
   now,
+  highlightedHarnessId,
+  onHoverHarness,
 }: {
   device: HarnessDevice
   masked: boolean
   now: number
+  highlightedHarnessId?: string
+  onHoverHarness?: (id: string | undefined) => void
 }) {
   const sample = device.resources
   const container =
@@ -88,7 +105,11 @@ function DeviceRow({
         <DeviceFailure status={device.status === 'offline' ? 'offline' : 'error'} />
       )}
 
-      <HarnessLogos harnesses={device.harnesses} />
+      <HarnessLogos
+        harnesses={device.harnesses}
+        highlightedHarnessId={highlightedHarnessId}
+        onHoverHarness={onHoverHarness}
+      />
     </li>
   )
 }
@@ -105,7 +126,7 @@ function DeviceStats({ resources, masked }: { resources: HostResourceMetrics; ma
       : undefined
 
   return (
-    <div className="mt-2 space-y-1.5">
+    <div className="mt-2 space-y-1.5 py-2">
       <UsageRow
         label="CPU"
         detail={coresLabel(resources)}
@@ -199,7 +220,7 @@ function UsageRow({
 function DeviceFailure({ status }: { status: 'offline' | 'error' }) {
   const offline = status === 'offline'
   return (
-    <div className="mt-2 flex items-start gap-2 rounded-md border border-border bg-muted/40 px-2 py-1.5">
+    <div className="mt-2 inline-flex w-fit max-w-full items-start gap-2 rounded-md border border-border bg-muted/40 px-2 py-2">
       {offline ? (
         <PlugsIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       ) : (
@@ -209,7 +230,7 @@ function DeviceFailure({ status }: { status: 'offline' | 'error' }) {
         <span className="font-medium text-foreground">{offline ? 'Offline' : 'Error'}</span>{' '}
         <span className="text-muted-foreground">
           {offline
-            ? 'No adapter on this device is connected.'
+            ? 'No adapter on this host is connected.'
             : 'An adapter is online but has not reported a resource sample.'}
         </span>
       </div>
@@ -217,14 +238,28 @@ function DeviceFailure({ status }: { status: 'offline' | 'error' }) {
   )
 }
 
-function HarnessLogos({ harnesses }: { harnesses: PanelHarness[] }) {
+function HarnessLogos({
+  harnesses,
+  highlightedHarnessId,
+  onHoverHarness,
+}: {
+  harnesses: PanelHarness[]
+  highlightedHarnessId?: string
+  onHoverHarness?: (id: string | undefined) => void
+}) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
       {harnesses.map((harness) => (
         <span
           key={harness.harnessId}
-          className="inline-flex items-center rounded-md border border-border bg-muted/40 p-1"
+          className={`inline-flex items-center rounded-md border bg-muted/40 p-1 ${
+            highlightedHarnessId === harness.id
+              ? 'border-primary ring-1 ring-primary'
+              : 'border-border'
+          }`}
           title={`${harness.label} · ${harness.kind}${harness.online ? '' : ' · offline'}`}
+          onMouseEnter={() => onHoverHarness?.(harness.id)}
+          onMouseLeave={() => onHoverHarness?.(undefined)}
         >
           <HarnessLogo kind={harness.kind} />
         </span>

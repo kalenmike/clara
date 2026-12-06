@@ -60,7 +60,16 @@ export function groupHarnessDevices(harnesses: readonly PanelHarness[]): Harness
     device.status = deviceStatus(device)
   }
 
-  return [...devices.values()]
+  // Healthiest first; the sort is stable, so first-seen order holds within a status.
+  return [...devices.values()].sort(
+    (left, right) => DEVICE_STATUS_ORDER[left.status] - DEVICE_STATUS_ORDER[right.status]
+  )
+}
+
+const DEVICE_STATUS_ORDER: Record<HarnessDeviceStatus, number> = {
+  online: 0,
+  error: 1,
+  offline: 2,
 }
 
 /**

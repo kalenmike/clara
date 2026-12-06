@@ -9,22 +9,18 @@ import {
 import { Button } from '@clara/ui/components/button'
 import type { PanelClientInfo, PanelHarness, PanelInstallInfo } from '@clara/shared-types'
 import { formatMegabytes, formatRelative, formatTimestamp } from '../lib/format.ts'
-import { harnessAdapterRows, type HarnessAdapterRow } from '../lib/harness-adapters.ts'
+import {
+  adapterConnectionState,
+  harnessAdapterRows,
+  type HarnessAdapterRow,
+} from '../lib/harness-adapters.ts'
 import { harnessState } from '../lib/harness-state.ts'
 import { adapterUpdate } from '../lib/install.ts'
 import { useHarnessAdapters, type HarnessAdapterUpdate } from '../lib/use-harness-adapters.ts'
 import { ConfirmDialog } from './confirm-dialog.tsx'
 import { HarnessAdapterDialog } from './harness-adapter-dialog.tsx'
 import { HarnessLogo } from './harness-logo.tsx'
-import { Badge, CardBody, CollapsibleCard, EmptyState, Notice, type Tone } from './primitives.tsx'
-
-const DOT_TONES: Record<Tone, string> = {
-  neutral: 'bg-muted-foreground',
-  success: 'bg-emerald-500',
-  warning: 'bg-amber-500',
-  danger: 'bg-red-500',
-  info: 'bg-sky-500',
-}
+import { Badge, CardBody, CollapsibleCard, EmptyState, Notice } from './primitives.tsx'
 
 const TRANSFER_MISSING =
   'Traffic counters are unavailable while traffic monitoring is off or the adapter is offline.'
@@ -35,12 +31,16 @@ export function HarnessAdaptersCard({
   enabled,
   onChanged,
   now,
+  highlightedHarnessId,
+  onHoverHarness,
 }: {
   harnesses: PanelHarness[]
   clients: PanelClientInfo[]
   enabled: boolean
   onChanged: () => void
   now: number
+  highlightedHarnessId?: string
+  onHoverHarness?: (id: string | undefined) => void
 }) {
   const adapters = useHarnessAdapters({ harnesses, enabled, onChanged })
   const rows = harnessAdapterRows(harnesses, clients)
@@ -65,7 +65,7 @@ export function HarnessAdaptersCard({
           {forgotten > 0 ? <Badge tone="neutral">{forgotten} forgotten</Badge> : null}
         </span>
       }
-      defaultExpanded
+      permanentlyOpen
     >
       <CardBody>
         {adapters.error ? <Notice tone="danger">{adapters.redact(adapters.error)}</Notice> : null}
@@ -118,18 +118,13 @@ export function HarnessAdaptersCard({
             pending={adapters.pending}
             update={adapters.update}
             now={now}
+            highlightedHarnessId={highlightedHarnessId}
+            onHoverHarness={onHoverHarness}
             onTest={(connection) => void adapters.runTest(connection)}
             onUpdate={(connection, to) => adapters.setUpdateTarget({ connection, to })}
             onSettings={(id) => setDialogId(id)}
           />
         )}
-
-        <p className="pt-2 text-xs text-muted-foreground">
-          Each adapter is paired with its own credential and reaches the hub over the same encrypted
-          WebSocket as a browser. Refresh tests the harness endpoint; Update asks a connected
-          adapter to pull the published release and restart. A forgotten adapter keeps its identity
-          until you delete it.
-        </p>
 
         <HarnessAdapterDialog
           open={dialogRow != null}
@@ -211,6 +206,8 @@ function AdapterTable({
   pending,
   update,
   now,
+  highlightedHarnessId,
+  onHoverHarness,
   onTest,
   onUpdate,
   onSettings,
@@ -221,6 +218,8 @@ function AdapterTable({
   pending?: string
   update?: HarnessAdapterUpdate
   now: number
+  highlightedHarnessId?: string
+  onHoverHarness?: (id: string | undefined) => void
   onTest: (connection: PanelHarness) => void
   onUpdate: (connection: PanelHarness, to: string) => void
   onSettings: (id: string) => void
@@ -234,15 +233,15 @@ function AdapterTable({
               Harness adapter
             </th>
             <th scope="col" className="px-1 py-2 font-medium">
-              WS type
+              Connection
             </th>
-            <th scope="col" className="px-1 py-2 font-medium">
+            <th scope="col" className="px-1 py-2 text-center font-medium">
               Last seen
             </th>
             <th scope="col" className="px-1 py-2 text-right font-medium">
               Requests
             </th>
-            <th scope="col" className="px-1 py-2 font-medium">
+            <th scope="col" className="py-2 pl-4 pr-1 font-medium">
               Data transfer
             </th>
             <th scope="col" className="px-1 py-2 text-right font-medium">
@@ -260,6 +259,8 @@ function AdapterTable({
               pending={pending}
               update={update}
               now={now}
+              highlightedHarnessId={highlightedHarnessId}
+              onHoverHarness={onHoverHarness}
               onTest={onTest}
               onUpdate={onUpdate}
               onSettings={onSettings}
@@ -278,6 +279,8 @@ function AdapterRowPair({
   pending,
   update,
   now,
+  highlightedHarnessId,
+  onHoverHarness,
   onTest,
   onUpdate,
   onSettings,
@@ -288,12 +291,16 @@ function AdapterRowPair({
   pending?: string
   update?: HarnessAdapterUpdate
   now: number
+  highlightedHarnessId?: string
+  onHoverHarness?: (id: string | undefined) => void
   onTest: (connection: PanelHarness) => void
   onUpdate: (connection: PanelHarness, to: string) => void
   onSettings: (id: string) => void
 }) {
   const { harness, forgotten } = row
   const status = harnessState(harness, enabled)
+  const connectionState = adapterConnectionState(harness)
+  const highlighted = highlightedHarnessId === harness.id
   const published = adapterUpdate(installInfo, harness)
   const latest = published.latest
   const updating = update?.id === harness.id
@@ -308,47 +315,49 @@ function AdapterRowPair({
   const name = harness.label?.trim() || harness.kind
   const total =
     row.bytesIn !== undefined && row.bytesOut !== undefined ? row.bytesIn + row.bytesOut : undefined
-  const adapterVersion = harness.adapterVersion
-    ? `adapter v${harness.adapterVersion}`
-    : 'adapter version unknown'
+  const adapterVersion = harness.adapterVersion ? `v${harness.adapterVersion}` : 'version unknown'
   const title = `${name}${harness.harnessVersion ? ` · ${harness.harnessVersion}` : ''}`
+  const rowTone = forgotten ? 'text-muted-foreground' : ''
+  const rowHighlight = highlighted ? 'bg-muted/50' : ''
+  const hover = {
+    onMouseEnter: () => onHoverHarness?.(harness.id),
+    onMouseLeave: () => onHoverHarness?.(undefined),
+  }
 
   return (
     <>
-      <tr
-        className={`border-t border-border align-top ${forgotten ? 'text-muted-foreground' : ''}`}
-      >
-        <td rowSpan={2} className="px-1 py-2 align-top">
-          <span className="inline-flex size-10 items-center justify-center rounded-lg border border-border bg-muted/30">
-            <HarnessLogo kind={harness.kind} className="size-5" />
+      <tr className={`border-t border-border align-top ${rowTone} ${rowHighlight}`} {...hover}>
+        <td rowSpan={2} className="w-7 py-2 pl-1 pr-1 align-top">
+          <HarnessLogo kind={harness.kind} className="size-5" />
+        </td>
+        <td className="pt-2 pl-0">
+          <span className="block truncate font-medium" title={title}>
+            {title}
           </span>
         </td>
-        <td className="px-1 pt-2">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <span
-              className={`inline-block size-1.5 shrink-0 rounded-full ${DOT_TONES[status.tone]}`}
-              role="img"
-              aria-label={status.label}
-              title={status.label}
-            />
-            <span className="truncate font-medium" title={title}>
-              {title}
-            </span>
-          </div>
-        </td>
-        <td className="px-1 pt-2">
+        <td rowSpan={2} className="px-1 py-2 align-middle">
           <Badge tone={row.transport === 'local' ? 'info' : 'neutral'}>{row.transport}</Badge>
         </td>
         <td
-          className="px-1 pt-2"
+          className="px-1 pt-2 text-center"
           title={row.lastSeenAt ? formatTimestamp(row.lastSeenAt) : undefined}
         >
           {row.lastSeenAt ? formatRelative(row.lastSeenAt, now) : 'Never'}
         </td>
-        <td className="px-1 pt-2 text-right tabular-nums">{row.requests ?? '—'}</td>
-        <td className="px-1 pt-2">
-          <TransferBar label="IN" bytes={row.bytesIn} total={total} />
-        </td>
+        {connectionState === 'online' ? (
+          <>
+            <td className="px-1 pt-2 text-right tabular-nums">{row.requests ?? '—'}</td>
+            <td className="py-2 pl-4 pr-1">
+              <TransferBar label="IN" bytes={row.bytesIn} total={total} />
+            </td>
+          </>
+        ) : (
+          <td colSpan={2} rowSpan={2} className="px-1 py-2 text-center align-middle">
+            <Badge tone={connectionState === 'error' ? 'warning' : 'neutral'}>
+              {connectionState === 'error' ? 'Error' : 'Offline'}
+            </Badge>
+          </td>
+        )}
         <td rowSpan={2} className="px-1 py-2 text-right align-top">
           <Button
             type="button"
@@ -361,8 +370,8 @@ function AdapterRowPair({
           </Button>
         </td>
       </tr>
-      <tr className={`border-b border-border ${forgotten ? 'text-muted-foreground' : ''}`}>
-        <td className="px-1 pb-2 pt-1">
+      <tr className={`border-b border-border ${rowTone} ${rowHighlight}`} {...hover}>
+        <td className="pb-2 pt-1 pl-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-mono text-[10px] text-muted-foreground">{adapterVersion}</span>
             {harness.outdated && !forgotten ? <Badge tone="warning">Outdated</Badge> : null}
@@ -391,8 +400,7 @@ function AdapterRowPair({
             </div>
           ) : null}
         </td>
-        <td className="px-1 pb-2 pt-1" aria-hidden="true" />
-        <td className="px-1 pb-2 pt-1">
+        <td className="px-1 pb-2 pt-1 text-center">
           {!forgotten ? (
             <Button
               type="button"
@@ -420,10 +428,14 @@ function AdapterRowPair({
             </Button>
           ) : null}
         </td>
-        <td className="px-1 pb-2 pt-1" aria-hidden="true" />
-        <td className="px-1 pb-2 pt-1">
-          <TransferBar label="OUT" bytes={row.bytesOut} total={total} />
-        </td>
+        {connectionState === 'online' ? (
+          <>
+            <td className="px-1 pb-2 pt-1" aria-hidden="true" />
+            <td className="pb-2 pl-4 pr-1 pt-1">
+              <TransferBar label="OUT" bytes={row.bytesOut} total={total} />
+            </td>
+          </>
+        ) : null}
       </tr>
     </>
   )
