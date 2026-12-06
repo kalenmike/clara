@@ -8,7 +8,13 @@ import type { AdapterTransport } from './transport.ts'
 
 const PROBE_TIMEOUT_MS = 900
 const PROBE_LIMIT = 8
-const MAX_BODY_BYTES = 10 * 1024 * 1024
+/**
+ * The engine itself rejects a request body above 1,000,000 bytes. A larger body
+ * also cannot fit one sealed frame under the 2 MiB wire cap once base64 and the
+ * envelope are added, so refuse it locally with a 413 instead of letting the
+ * hub close the whole adapter connection.
+ */
+const MAX_BODY_BYTES = 1_000_000
 
 export function engineConfigPath(env: NodeJS.ProcessEnv = process.env): string {
   return join(claraPaths(env).dataDir, 'engine.json')
@@ -308,6 +314,12 @@ export class EngineGateway {
       return
     }
     let body: GatewayRequest['body']
+    const declared = Number(request.headers['content-length'])
+    if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+      writeJson(response, 413, { error: 'The engine request body is too large' })
+      request.resume()
+      return
+    }
     try {
       body = await readBody(request)
     } catch (cause) {
@@ -378,16 +390,23 @@ function readBody(request: IncomingMessage): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = []
     let size = 0
+    let tooLarge = false
     request.on('data', (chunk: Buffer) => {
       size += chunk.byteLength
       if (size > MAX_BODY_BYTES) {
-        reject(new Error('The engine request body is too large'))
-        request.destroy()
+        if (!tooLarge) {
+          tooLarge = true
+          // Keep draining instead of destroying the socket so the caller still
+          // receives the 413 instead of a connection reset.
+          reject(new Error('The engine request body is too large'))
+        }
         return
       }
       chunks.push(chunk)
     })
-    request.on('end', () => resolve(Buffer.concat(chunks)))
+    request.on('end', () => {
+      if (!tooLarge) resolve(Buffer.concat(chunks))
+    })
     request.on('error', reject)
   })
 }

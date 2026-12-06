@@ -51,6 +51,36 @@ describe('HubAccessGate', () => {
       limits: mergeAccessLimits({ maxFrameBytes: 10 }),
     })
     expect(gate.admit(connection('a'), identity, 11)).toBe(false)
+    expect(gate.admitFrame(connection('a'), identity, 11)).toMatchObject({
+      ok: false,
+      reason: 'size',
+    })
+  })
+
+  it('names the bucket that refused a frame', () => {
+    const gate = new HubAccessGate({
+      devices: devices(),
+      limits: mergeAccessLimits({
+        client: { framesPerSecond: 1, frameBurst: 1, bytesPerSecond: 10, byteBurst: 10 },
+      }),
+    })
+    expect(gate.admitFrame(connection('a'), identity, 5)).toMatchObject({ ok: true })
+    // The frame burst is spent, but the byte bucket still has room.
+    expect(gate.admitFrame(connection('a'), identity, 1)).toMatchObject({
+      ok: false,
+      reason: 'frames',
+    })
+    const byteGate = new HubAccessGate({
+      devices: devices(),
+      limits: mergeAccessLimits({
+        client: { framesPerSecond: 100, frameBurst: 100, bytesPerSecond: 10, byteBurst: 10 },
+      }),
+    })
+    expect(byteGate.admitFrame(connection('b'), identity, 10)).toMatchObject({ ok: true })
+    expect(byteGate.admitFrame(connection('b'), identity, 1)).toMatchObject({
+      ok: false,
+      reason: 'bytes',
+    })
   })
 
   it('binds a session to one connection and releases it', () => {

@@ -20,6 +20,7 @@ import {
   RELAY_AUTH_PREFIX,
   type AdapterHostIdentity,
   type AgentInfo,
+  type DeviceErrorCode,
   type RelayGrantState,
 } from '@clara/shared-types'
 import { REINSTALL_GRANT_MESSAGE } from '../src/config'
@@ -45,7 +46,7 @@ type FakeHub = {
     payload: unknown,
     options?: { signingKey?: string; seq?: number }
   ) => Promise<void>
-  sendError: (sid: string, message?: string) => void
+  sendError: (sid: string, message?: string, code?: DeviceErrorCode) => void
   sendForeignSealed: (sid: string) => void
   dropClient: () => void
   closeClient: (code: number, reason: string) => void
@@ -416,7 +417,7 @@ describe('AdapterTransport chunking and disconnect diagnostics', () => {
     transport.close()
   }, 15_000)
 
-  it('records a relay limit close and backs off before reconnecting', async () => {
+  it('records a relay limit close, throttles, and backs off before reconnecting', async () => {
     const hub = await startHub()
     const logs: string[] = []
     const transport = createTransport(hub, logs)
@@ -433,10 +434,52 @@ describe('AdapterTransport chunking and disconnect diagnostics', () => {
       code: 4008,
       reason: 'rate limit',
     })
+    expect(logs.some((line) => line.startsWith('adapter throttled;'))).toBe(true)
 
-    await waitFor(() => hub.connectionCount() >= 2, 6_000)
-    // A relay refusal must not reset backoff on the next TCP open.
-    expect(Date.now() - closedAt).toBeGreaterThanOrEqual(1_000)
+    await waitFor(() => hub.connectionCount() >= 2, 8_000)
+    // A volume refusal must not reset backoff on the next TCP open.
+    expect(Date.now() - closedAt).toBeGreaterThanOrEqual(4_000)
+
+    transport.close()
+  }, 20_000)
+
+  it('treats a hub rate_limited error frame as throttling', async () => {
+    const hub = await startHub()
+    const logs: string[] = []
+    const transport = createTransport(hub, logs)
+
+    transport.start()
+    const hello = await hub.hello()
+    await hub.sendSealed(hello, { type: 'ready', agent: { version: 'test', protocol: 4 } })
+    await waitFor(() => logs.includes('adapter authenticated'))
+
+    hub.sendError(hello.sid, 'The hub rate limit refused this frame', 'rate_limited')
+    await waitFor(() => logs.includes('adapter disconnected (4008 rate_limited)'))
+    expect(transport.status.lastDisconnect).toMatchObject({
+      code: 4008,
+      reason: 'rate_limited',
+    })
+    expect(logs.some((line) => line.startsWith('adapter throttled;'))).toBe(true)
+
+    transport.close()
+  }, 15_000)
+
+  it('settles an in-flight engine request when the connection closes', async () => {
+    const hub = await startHub()
+    const logs: string[] = []
+    const transport = createTransport(hub, logs)
+
+    transport.start()
+    const hello = await hub.hello()
+    await hub.sendSealed(hello, { type: 'ready', agent: { version: 'test', protocol: 4 } })
+    await waitFor(() => logs.includes('adapter authenticated'))
+
+    const pending = transport.fetchEngine(new Request('http://engine/v1/config'))
+    await hub.waitForClient((frames) =>
+      frames.some((frame) => frame.payload.type === 'engine.request')
+    )
+    hub.closeClient(1000, 'Connection ended')
+    await expect(pending).rejects.toThrow(/disconnected/i)
 
     transport.close()
   }, 15_000)
@@ -610,13 +653,13 @@ async function startHub(options: StartHubOptions = {}): Promise<FakeHub> {
         })
       )
     },
-    sendError: (sid, message = 'not allowed') => {
+    sendError: (sid, message = 'not allowed', code = 'invalid_device') => {
       client?.send(
         JSON.stringify({
           t: 'error',
           v: PROTOCOL_VERSION,
           sid,
-          code: 'invalid_device',
+          code,
           message,
         })
       )

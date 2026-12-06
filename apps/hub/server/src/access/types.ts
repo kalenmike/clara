@@ -89,6 +89,22 @@ export type AccessGateDependencies = {
   onLimited?: () => void
 }
 
+type FrameRefusal = {
+  ok: false
+  /** `size` is a single frame above the cap; the others are buckets. */
+  reason: 'size' | 'frames' | 'bytes'
+  /** Tokens available when the frame was refused. */
+  frames: number
+  availableBytes: number
+}
+
+/**
+ * The hub refuses a sealed frame for one of three reasons. The wire code is
+ * `frame_too_large` for a single oversized frame and `rate_limited` for a
+ * depleted bucket; the reason and counters make the log actionable.
+ */
+export type FrameAdmission = { ok: true } | FrameRefusal
+
 export type RevocationListener = (kind: PeerKind, id: string) => void
 
 export interface AccessGate {
@@ -113,6 +129,11 @@ export interface AccessGate {
   revoke(kind: PeerKind, id: string): void
   onRevoked(listener: RevocationListener): () => void
   admit(connection: Connection, identity: PeerIdentity | undefined, bytes: number): boolean
+  admitFrame(
+    connection: Connection,
+    identity: PeerIdentity | undefined,
+    bytes: number
+  ): FrameAdmission
   admitHello(connection: Connection): boolean
   admitIdentityHello(identity: PeerIdentity): boolean
   beginRequest(identity: PeerIdentity): boolean

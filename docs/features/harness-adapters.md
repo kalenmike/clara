@@ -49,8 +49,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    so the hub runner and several adapters share one child on that device. The
    binding stamps that machine on the run origin and registers the policy plugin, so a running server reloads its Clara tools without a restart. The adapter
    resolves the engine from the hub after authentication and writes `engine.json`; the pairing code carries no endpoint or token.
-4. On the target the adapter authenticates the harness, keeps its password in
-   `config.json`, translates traffic into Clara frames, and samples its machine.
+4. On the target the adapter authenticates the harness, keeps its password in `config.json`, translates traffic into Clara frames, and samples its machine. It paces sealed frames below the hub and relay adapter budgets, treats a `rate_limited` or `frame_too_large` refusal as throttling (five-second backoff, halved rate, recovered after a stable connection), and caps a loopback engine request body at 1 MB.
 5. A stable harness identity means reinstall and re-pair reconnect the same
    threads and Clara metadata. **Forget** revokes the credential and ends its
    live connection; **Delete** removes it all. The hub rechecks before every action.

@@ -484,6 +484,11 @@ them. The reference client budgets:
   listener caps a WebSocket message at 2 MiB. Neither is a chunking mechanism:
   send a smaller frame. The hub already splits response bodies; reduce a request
   body or move the payload out of one frame instead of raising the limit.
+- The adapter applies the same rule with its own budgets: 600 frames/s and
+  6 MiB/s with a 600-frame and 12 MiB burst locally, and 300 frames/s and
+  3 MiB/s with a 300-frame and 6 MiB burst over a relay. Its `ping`, `pong`, and
+  `ready.ack` frames use a control lane so a large response cannot delay the
+  heartbeat.
 
 ### Heartbeat
 
@@ -519,7 +524,7 @@ them. The reference client budgets:
 | `1013` | relay            | Relay offline or no hub; retry when it returns.               |
 | `4002` | relay            | Another socket took over this grant; the replaced one closes. |
 | `4008` | relay or hub     | Frame/byte budget refused; throttle and retry.                |
-| `4009` | relay            | One sealed frame exceeded 128 KiB; split the body.            |
+| `4009` | relay or hub     | One sealed frame exceeded the cap; split the body.            |
 | `401`  | relay (upgrade)  | Grant expired or unknown; stop retrying and pair again.       |
 | `4000` | reference client | Handshake timed out.                                          |
 | `4001` | reference client | Handshake failed (bad MAC or a credential dead code).         |
@@ -540,6 +545,7 @@ them. The reference client budgets:
 | `invalid_device`     | Malformed device or enrollment request.               | Fix the request; do not blind-retry. |
 | `not_allowed`        | Action is invalid for this connection (often enroll). | Stop and surface the error.          |
 | `rate_limited`       | Hub refused a frame above its budget.                 | Throttle and retry after a pause.    |
+| `frame_too_large`    | Hub refused one frame above its size cap.             | Send a smaller frame; do not retry.  |
 | `protocol_error`     | Frame or handshake version is wrong.                  | Update the client and hub together.  |
 
 Credential-dead codes (`unknown_device`, `revoked_device`, `enrollment_expired`,

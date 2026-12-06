@@ -839,6 +839,59 @@ describe('agent access limits', () => {
       expect(detail).toContain('kind=device')
       expect(detail).toContain('transport=local')
       expect(detail).toMatch(/bytes=\d+/)
+      expect(detail).toContain('reason=frames')
+    } finally {
+      await fake.close()
+    }
+  })
+
+  it('refuses a frame above the frame size cap as frame_too_large', async () => {
+    const fake = await startFakeOpenCode()
+    try {
+      const key = generateKey()
+      const frames: WireFrame[] = []
+      const logs: Array<{ message: string; detail?: unknown }> = []
+      const agent = new Agent({
+        api: fakeApi(fake),
+        devices: testDevices(key),
+        info: { version: 'test', protocol: PROTOCOL_VERSION },
+        send: (frame) => frames.push(frame),
+        transport: 'local',
+        limits: mergeAccessLimits({
+          maxFrameBytes: 64,
+          helloWindowMs: 60_000,
+          maxHellosPerWindow: 100,
+          maxIdentityHellosPerWindow: 100,
+        }),
+        log: (message, detail) => logs.push({ message, detail }),
+      })
+      agents.push(agent)
+
+      const client = await openClient(
+        agent,
+        frames,
+        key,
+        { deviceId: DEVICE_ID },
+        { sid: 'oversized-frame-session' }
+      )
+      await send(client, agent, {
+        type: 'ready.ack',
+        agent: { version: 'web', protocol: PROTOCOL_VERSION },
+      })
+
+      const error = await waitFor(() =>
+        frames.find((frame) => frame.t === 'error' && frame.sid === client.sid)
+      )
+      expect(error).toMatchObject({
+        t: 'error',
+        code: 'frame_too_large',
+        message: 'The hub refused a frame above the frame size limit',
+      })
+      expect(agent.sessionCount).toBe(0)
+
+      const refusals = logs.filter((entry) => entry.message.includes('above the access limit'))
+      expect(refusals).toHaveLength(1)
+      expect(String(refusals[0]?.detail ?? '')).toContain('reason=size')
     } finally {
       await fake.close()
     }

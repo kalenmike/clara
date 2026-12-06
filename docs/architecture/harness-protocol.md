@@ -205,9 +205,18 @@ new routes without a new pairing.
   request budget on every transport. The relay's limits stay the tighter outer
   gate; the hub budget is the authority and survives a reconnect or a second
   transport.
+- The adapter paces every sealed frame below both budgets: 600 frames/s and
+  6 MiB/s with a 600-frame and 12 MiB burst locally, and 300 frames/s and
+  3 MiB/s with a 300-frame and 6 MiB burst over a relay. `ping`, `pong`, and
+  `ready.ack` use a control lane so a large response cannot starve the
+  heartbeat. A `rate_limited` or `frame_too_large` error is throttling, not a
+  lost socket: close with `4008`/`4009`, wait five seconds, halve the rate down
+  to a floor, and recover after 45 seconds on one stable connection.
 - A strict sequence guard rejects a replayed or out-of-order frame before
   decryption. A frame that fails to open closes the socket as a bad frame.
-- An adapter JSON request body is capped at 10 MiB.
+- The adapter's loopback engine gateway rejects a request body above 1 MB,
+  matching the engine and keeping one sealed request frame under the 2 MiB wire
+  cap.
 
 ## Close codes
 
@@ -217,12 +226,14 @@ new routes without a new pairing.
 | `1001` | hub                 | Hub restarting; the adapter reconnects with backoff          |
 | `1013` | relay               | Relay offline; retry when it returns                         |
 | `4002` | relay               | Another socket took over this grant; the replaced one closes |
-| `4008` | relay               | Frame or byte budget refused; back off, then pace the sender |
-| `4009` | relay               | One sealed frame exceeded 128 KiB; split the response        |
+| `4008` | relay or hub        | Frame or byte budget refused; back off, then pace the sender |
+| `4009` | relay or hub        | One sealed frame exceeded the cap; split the frame           |
 | `401`  | relay (pre-upgrade) | Grant expired or unknown; stop retrying and pair again       |
 
 An error frame from the hub closes the adapter socket with `1000` and the hub's
-code in the reason. The adapter keeps the last close for `adapter status`.
+code in the reason. A volume refusal (`rate_limited` or `frame_too_large`)
+closes with `4008`/`4009` instead so the adapter backs off and paces. The
+adapter keeps the last close for `adapter status`.
 
 ## Per-harness mapping
 

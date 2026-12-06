@@ -22,6 +22,7 @@ export type DeviceErrorCode =
   | 'invalid_device'
   | 'not_allowed'
   | 'rate_limited'
+  | 'frame_too_large'
   | 'protocol_error'
 
 /** WebSocket subprotocol offered by both clients and the hub. */
