@@ -273,6 +273,80 @@ describe('buildNotifications', () => {
     ])
   })
 
+  it('reports each online harness that is unreachable, with its host and error', () => {
+    const items = buildNotifications(
+      snapshot({
+        harnesses: [
+          harness({
+            id: 'harness-a',
+            label: 'Studio',
+            kind: 'opencode',
+            harnessReachable: false,
+            harnessError: 'The harness did not answer its health check',
+            host: { hostname: 'studio', installMethod: 'ssh' },
+          }),
+        ],
+      })
+    )
+
+    const item = items.find((entry) => entry.id === 'harness-unreachable:harness-a')
+    expect(item).toMatchObject({
+      id: 'harness-unreachable:harness-a',
+      tone: 'warning',
+      target: 'harness',
+      action: 'Open harness',
+      title: 'OpenCode is unreachable on Studio',
+    })
+    expect(item?.detail).toContain('connected to the hub')
+    expect(item?.detail).toContain('studio · SSH')
+    expect(item?.detail).toContain('did not answer its health check')
+    expect(item?.detail).toContain('retry')
+  })
+
+  it('does not repeat an identical adapter and harness label', () => {
+    const items = buildNotifications(
+      snapshot({ harnesses: [harness({ harnessReachable: false })] })
+    )
+    expect(items.find((entry) => entry.id === 'harness-unreachable:harness-a')).toMatchObject({
+      title: 'OpenCode is unreachable',
+    })
+  })
+
+  it('keeps a muted or forgotten unreachable harness quiet', () => {
+    const items = buildNotifications(
+      snapshot({
+        harnesses: [
+          harness({ id: 'harness-a', harnessReachable: false, notifyWhenOffline: false }),
+          harness({
+            id: 'harness-b',
+            label: 'Claude Code',
+            kind: 'claude',
+            harnessReachable: false,
+            forgottenAt: '2026-01-01',
+          }),
+        ],
+      })
+    )
+
+    expect(items.filter((item) => item.id.startsWith('harness-unreachable:'))).toEqual([])
+  })
+
+  it('clears the unreachable notification when reachability recovers', () => {
+    const unreachable = buildNotifications(
+      snapshot({
+        harnesses: [harness({ harnessReachable: false })],
+      })
+    )
+    expect(unreachable.some((item) => item.id === 'harness-unreachable:harness-a')).toBe(true)
+
+    const recovered = buildNotifications(
+      snapshot({
+        harnesses: [harness({ harnessReachable: true })],
+      })
+    )
+    expect(recovered.some((item) => item.id === 'harness-unreachable:harness-a')).toBe(false)
+  })
+
   it('keeps every notification target navigable', () => {
     const items = buildNotifications(
       snapshot({

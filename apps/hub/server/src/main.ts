@@ -226,7 +226,7 @@ async function runServe(
   })
   const spaces = new SpaceStore(database)
   const harnessMetadata = new HarnessMetadataStore(database, spaces)
-  const harness = new HarnessManager(harnessStore, harnessMetadata, spaces)
+  const harness = new HarnessManager(harnessStore, harnessMetadata, spaces, log)
   await harness.load()
   const archiveBackfill = new ArchiveBackfill({ harness, log })
   archiveBackfill.start()

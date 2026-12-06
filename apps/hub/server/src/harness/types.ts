@@ -26,6 +26,15 @@ export type HarnessConnection = {
   harnessVersion?: string
   /** Whether an offline adapter raises a warning; true unless muted. */
   notifyWhenOffline?: boolean
+  /**
+   * Whether the connected adapter's harness answered `/harness/v1/health`.
+   * Absent while the adapter is offline or before the first probe.
+   */
+  harnessReachable?: boolean
+  /** The last harness health failure, when the harness is unreachable. */
+  harnessError?: string
+  /** When the hub last probed the harness, in epoch milliseconds. */
+  harnessCheckedAt?: number
   capabilities: Record<string, unknown>
   credentialConfigured: boolean
   lastTestAt?: number
@@ -35,6 +44,19 @@ export type HarnessConnection = {
   createdAt: number
   updatedAt: number
   forgottenAt?: number
+}
+
+/**
+ * The hub's in-memory view of whether one adapter's harness is actually
+ * reachable. Adapter liveness (`online`) only proves the WebSocket is up; this
+ * state comes from the adapter's own `/harness/v1/health` probe.
+ */
+export type HarnessReachability = {
+  reachable: boolean
+  code: HarnessProbe['code']
+  message?: string
+  version?: string
+  checkedAt: number
 }
 
 export type HarnessProbe = {

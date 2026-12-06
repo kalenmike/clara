@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { HarnessEventHub, type HarnessEvent } from '../src/harness/events.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
 
@@ -12,12 +12,16 @@ type StreamHandle = {
 type FakeHarness = {
   harness: HarnessManager
   online: Set<string>
+  reachable: Map<string, boolean>
   streams: StreamHandle[]
+  probes: string[]
 }
 
 function fakeHarness(harnessIDs: string[]): FakeHarness {
   const online = new Set(harnessIDs)
+  const reachable = new Map<string, boolean>()
   const streams: StreamHandle[] = []
+  const probes: string[] = []
   const connections = harnessIDs.map((harnessID, index) => ({
     id: `connection-${harnessID}`,
     harnessId: harnessID,
@@ -33,10 +37,17 @@ function fakeHarness(harnessIDs: string[]): FakeHarness {
 
   const harness = {
     list: () =>
-      connections.map((connection) => ({
-        ...connection,
-        online: online.has(connection.harnessId),
-      })),
+      connections.map((connection) => {
+        const value = reachable.get(connection.harnessId)
+        return {
+          ...connection,
+          online: online.has(connection.harnessId),
+          ...(value === undefined ? {} : { harnessReachable: value }),
+        }
+      }),
+    probeHarnessReachability: async (harnessID: string) => {
+      probes.push(harnessID)
+    },
     requestFor: async (_harnessID: string, input: { path: string }, signal: AbortSignal) => {
       if (input.path !== '/events') return new Response('{}', { status: 200 })
       const handle = eventStream(signal)
@@ -48,7 +59,7 @@ function fakeHarness(harnessIDs: string[]): FakeHarness {
     },
   } as unknown as HarnessManager
 
-  return { harness, online, streams }
+  return { harness, online, reachable, streams, probes }
 }
 
 function eventStream(signal: AbortSignal): StreamHandle {
@@ -173,6 +184,102 @@ describe('HarnessEventHub', () => {
     expect(fake.streams.every((stream) => stream.signal.aborted)).toBe(true)
     expect(hub.client('harness-a')).toBeUndefined()
     expect(hub.client('harness-b')).toBeUndefined()
+  })
+
+  it('does not open a stream for a harness known to be unreachable', async () => {
+    const fake = fakeHarness(['harness-a'])
+    fake.reachable.set('harness-a', false)
+    const hub = new HarnessEventHub({ harness: fake.harness })
+    try {
+      hub.start()
+      await new Promise((resolve) => setTimeout(resolve, 50))
+
+      expect(fake.streams).toHaveLength(0)
+      expect(hub.client('harness-a')).toBeUndefined()
+    } finally {
+      hub.stop()
+    }
+  })
+
+  it('still streams a harness whose reachability is not known yet', async () => {
+    const fake = fakeHarness(['harness-a'])
+    const hub = new HarnessEventHub({ harness: fake.harness })
+    try {
+      hub.start()
+      await waitFor(() => fake.streams.length === 1)
+
+      expect(hub.client('harness-a')).toBeDefined()
+    } finally {
+      hub.stop()
+    }
+  })
+
+  it('drops a stream when a harness becomes unreachable and restarts it on recovery', async () => {
+    const fake = fakeHarness(['harness-a'])
+    const hub = new HarnessEventHub({ harness: fake.harness })
+    try {
+      hub.start()
+      await waitFor(() => fake.streams.length === 1)
+
+      fake.reachable.set('harness-a', false)
+      hub.sync()
+
+      expect(fake.streams[0]!.signal.aborted).toBe(true)
+      expect(hub.client('harness-a')).toBeUndefined()
+
+      fake.reachable.set('harness-a', true)
+      hub.sync()
+      await waitFor(() => fake.streams.length === 2)
+      expect(hub.client('harness-a')).toBeDefined()
+    } finally {
+      hub.stop()
+    }
+  })
+
+  it('keeps backing off when a stream answers and then fails immediately', async () => {
+    vi.useFakeTimers()
+    let attempts = 0
+    const probes: string[] = []
+    const harness = {
+      list: () => [
+        {
+          id: 'connection-harness-a',
+          harnessId: 'harness-a',
+          kind: 'opencode',
+          label: 'harness-a',
+          transport: 'local' as const,
+          online: true,
+          capabilities: {},
+          credentialConfigured: true,
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      ],
+      requestFor: async () => {
+        attempts += 1
+        return new Response('nope', { status: 502 })
+      },
+      probeHarnessReachability: async (harnessID: string) => {
+        probes.push(harnessID)
+      },
+    } as unknown as HarnessManager
+    const hub = new HarnessEventHub({ harness })
+    try {
+      hub.start()
+      await vi.advanceTimersByTimeAsync(10)
+      expect(attempts).toBe(1)
+
+      await vi.advanceTimersByTimeAsync(4_000)
+
+      // A reset on the response head would retry about once a second. Keeping
+      // the counter across fast failures grows the backoff window instead.
+      expect(attempts).toBeGreaterThanOrEqual(2)
+      expect(attempts).toBeLessThanOrEqual(3)
+      expect(probes).toContain('harness-a')
+    } finally {
+      hub.stop()
+      vi.useRealTimers()
+    }
   })
 
   it('reconnects after a stream ends', async () => {

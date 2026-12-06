@@ -76,6 +76,39 @@ describe('spaceHarnessBanners', () => {
     ).toEqual({})
   })
 
+  it('counts a bound harness that is online but unreachable', () => {
+    expect(spaceHarnessBanners([harness({ harnessReachable: false })], [location()])).toEqual({
+      unreachableCount: 1,
+    })
+  })
+
+  it('keeps a muted unreachable harness quiet', () => {
+    expect(
+      spaceHarnessBanners(
+        [harness({ harnessReachable: false, notifyWhenOffline: false })],
+        [location()]
+      )
+    ).toEqual({})
+  })
+
+  it('ignores an unreachable harness that is not bound to the Space', () => {
+    expect(
+      spaceHarnessBanners(
+        [harness({ harnessID: 'harness-b', harnessReachable: false })],
+        [location()]
+      )
+    ).toEqual({})
+  })
+
+  it('does not count a stale unreachable flag on an offline bound harness', () => {
+    expect(
+      spaceHarnessBanners(
+        [harness({ online: false, harnessReachable: false })],
+        [location({ online: false })]
+      )
+    ).toEqual({ offline: true })
+  })
+
   it('ignores an unresolved location even when its harness is outdated', () => {
     expect(
       spaceHarnessBanners(

@@ -541,14 +541,95 @@ describe('adapter handler', () => {
     if (!reader) throw new Error('Expected an event stream')
 
     const decoder = new TextDecoder()
-    expect(decoder.decode((await reader.read()).value)).toBe(':\n\n')
     await streamStarted
     streamController?.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`))
+    // The initial comment still precedes the first event, but only once the
+    // upstream has actually produced activity.
+    expect(decoder.decode((await reader.read()).value)).toBe(':\n\n')
     expect(decoder.decode((await reader.read()).value)).toBe(`data: ${JSON.stringify(event)}\n\n`)
 
     controller.abort()
     await vi.waitFor(() => expect(upstreamSignal?.aborted).toBe(true))
     await reader.cancel().catch(() => undefined)
+  })
+
+  it('does not claim a live stream before the upstream reports activity', async () => {
+    vi.useFakeTimers()
+    try {
+      const { fetch } = createFakeFetch(
+        () =>
+          new Response(new ReadableStream<Uint8Array>({ start() {} }), {
+            status: 200,
+            headers: { 'content-type': 'text/event-stream' },
+          })
+      )
+      const app = createApp(fetch)
+      const controller = new AbortController()
+
+      const response = await app.request('/harness/v1/events', { signal: controller.signal })
+      const reader = response.body?.getReader()
+      if (!reader) throw new Error('Expected an event stream')
+
+      let received = false
+      const pending = reader.read().then(() => {
+        received = true
+      })
+      await vi.advanceTimersByTimeAsync(31_000)
+      await Promise.resolve()
+      expect(received).toBe(false)
+
+      controller.abort()
+      await reader.cancel().catch(() => undefined)
+      await pending.catch(() => undefined)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps an idle upstream warm after its first activity', async () => {
+    vi.useFakeTimers()
+    try {
+      const encoder = new TextEncoder()
+      const event = { id: 'e1', created: 1, type: 'thread.idle', data: { threadID: 's1' } }
+      let streamController: ReadableStreamDefaultController<Uint8Array> | undefined
+      let resolveStream!: () => void
+      const streamStarted = new Promise<void>((resolve) => {
+        resolveStream = resolve
+      })
+      const { fetch } = createFakeFetch(
+        () =>
+          new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller) {
+                streamController = controller
+                resolveStream()
+              },
+            }),
+            { status: 200, headers: { 'content-type': 'text/event-stream' } }
+          )
+      )
+      const app = createApp(fetch)
+      const controller = new AbortController()
+
+      const response = await app.request('/harness/v1/events', { signal: controller.signal })
+      const reader = response.body?.getReader()
+      if (!reader) throw new Error('Expected an event stream')
+      const decoder = new TextDecoder()
+
+      await streamStarted
+      streamController?.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`))
+      expect(decoder.decode((await reader.read()).value)).toBe(':\n\n')
+      expect(decoder.decode((await reader.read()).value)).toBe(`data: ${JSON.stringify(event)}\n\n`)
+
+      const keepalive = reader.read()
+      await vi.advanceTimersByTimeAsync(15_000)
+      expect(decoder.decode((await keepalive).value)).toBe(':\n\n')
+
+      controller.abort()
+      await reader.cancel().catch(() => undefined)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('runs git log through the SDK shell methods and cleans up', async () => {

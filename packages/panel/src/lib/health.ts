@@ -57,7 +57,11 @@ export function hubHealth(agent: PanelAgentInfo): HealthItem {
   }
 }
 
-type HarnessHealthInput = Pick<PanelHarness, 'online' | 'notifyWhenOffline' | 'forgottenAt'>
+type HarnessHealthInput = Pick<
+  PanelHarness,
+  'online' | 'notifyWhenOffline' | 'forgottenAt' | 'harnessReachable'
+> &
+  Partial<Pick<PanelHarness, 'label' | 'kind' | 'harnessError'>>
 
 export function harnessHealth(
   harness: PanelHarnessState,
@@ -78,6 +82,11 @@ export function harnessHealth(
   }
 
   const active = harnesses.filter((item) => !item.forgottenAt)
+  const unreachable = active.filter(
+    (item) => item.online && item.harnessReachable === false && item.notifyWhenOffline !== false
+  )
+  const reachabilityReported = active.some((item) => item.harnessReachable !== undefined)
+  const unreachableCount = reachabilityReported ? unreachable.length : (harness.unreachable ?? 0)
   const expectedOffline = active.filter(
     (item) => !item.online && item.notifyWhenOffline === false
   ).length
@@ -85,6 +94,24 @@ export function harnessHealth(
     active.length > 0
       ? active.filter((item) => !item.online && item.notifyWhenOffline !== false).length
       : Math.max(0, harness.paired - harness.online)
+
+  if (unreachableCount > 0) {
+    const named = unreachable
+      .slice(0, 2)
+      .map((item) => {
+        const label = item.label ?? item.kind ?? 'Harness'
+        return `${label}: ${item.harnessError || 'did not answer its health check'}`
+      })
+      .join(' · ')
+    return {
+      ...base,
+      tone: 'warn',
+      status: `${harness.online} of ${harness.paired} online · ${unreachableCount} unreachable`,
+      detail:
+        named ||
+        `${unreachableCount} connected adapter${unreachableCount === 1 ? '' : 's'} cannot reach its harness`,
+    }
+  }
 
   if (harness.online === 0) {
     if (expectedOffline > 0 && unexpectedOffline === 0) {

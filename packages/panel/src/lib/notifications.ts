@@ -1,4 +1,4 @@
-import type { PanelSnapshot } from '@clara/shared-types'
+import { harnessHostSummary, harnessKindLabel, type PanelSnapshot } from '@clara/shared-types'
 import { buildHealth, needsAttention, type HealthItem } from './health.ts'
 import type { PanelTab } from './tabs.ts'
 
@@ -81,6 +81,33 @@ export function buildNotifications(
       tone: 'warning',
       title: `${harness.label} adapter is outdated`,
       detail: `Adapter protocol ${protocol}; this hub requires ${harness.requiredProtocolVersion}. Update the adapter to reconnect.`,
+      target: 'harness',
+      action: actionFor('harness'),
+    })
+  }
+
+  for (const harness of snapshot.harnesses) {
+    if (harness.forgottenAt || !harness.online) continue
+    if (harness.harnessReachable !== false) continue
+    if (harness.notifyWhenOffline === false) continue
+    const kindLabel = harnessKindLabel(harness.kind) || harness.label
+    const host = harnessHostSummary(harness.host)
+    const error = harness.harnessError?.trim()
+    const label = harness.label.trim()
+    items.push({
+      id: `harness-unreachable:${harness.id}`,
+      tone: 'warning',
+      title:
+        label && label !== kindLabel
+          ? `${kindLabel} is unreachable on ${label}`
+          : `${kindLabel} is unreachable`,
+      detail: [
+        `The adapter is connected to the hub, but ${kindLabel} did not answer its health check${host ? ` on ${host}` : ''}.`,
+        error ? `The probe reported: ${error}.` : undefined,
+        `Start ${kindLabel} on that machine and retry.`,
+      ]
+        .filter(Boolean)
+        .join(' '),
       target: 'harness',
       action: actionFor('harness'),
     })

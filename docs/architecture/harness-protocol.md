@@ -123,6 +123,16 @@ errors the caller's stream when an adapter disconnects.
   `harness` (`kind` and optional `version`), and `capabilities`. `/health` is the
   live harness probe and `/host` is the adapter machine's CPU, memory, and disk
   sample.
+- Adapter liveness and harness reachability are separate. A connected adapter can
+  report an unreachable harness. The hub probes `/harness/v1/health` when the
+  adapter registers and every 15 seconds while it stays online, and overlays
+  `harnessReachable`, `harnessError`, and `harnessCheckedAt` on the connection.
+  A 404, an invalid health payload, a non-2xx adapter response, or a failed
+  request leaves reachability unknown; the hub never treats it as reachable and
+  never falls back to `/info`. The harness event stream is opened only while the
+  harness is online and not known to be unreachable, and it is restarted when a
+  probe recovers. Reachability transitions are logged once per change; stream
+  reconnect attempts while a harness is down stay quiet.
 - `/maintenance/update` is adapter maintenance, not harness traffic. `GET`
   returns the last update state; `POST` with `{ version? }` asks the adapter to
   pull its recorded registry source, stage a strictly newer release, verify the

@@ -38,9 +38,9 @@ first-run, headless, and emergency surface.
    a host reset, the sign-in screen accepts the one-time reset token and a new
    password.
 5. **Notifications** sits after **Home**. Its badge counts every current issue: a
-   failed refresh, connections off, outdated adapters, unhealthy transports, and
-   storage entries marked warn, error, or missing. It turns red on any error. Each
-   row opens the view that fixes it, and entries clear when the snapshot recovers.
+   failed refresh, connections off, outdated adapters, unreachable harnesses,
+   unhealthy transports, and storage entries marked warn, error, or missing. It
+   turns red on any error; each row opens the view that fixes it.
 6. **Overview** leads with six health tiles — Hub, Local, Relay, Harness, Push,
    and Orchestration — then Active clients and Active adapters previews, five
    recent events, and a storage summary. Preview cards put **View all** bottom

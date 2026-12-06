@@ -13,21 +13,25 @@ import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/da
 let dir: string
 let db: ClaraDatabase
 let manager: HarnessManager
+let logMessages: string[]
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'clara-harness-manager-'))
   db = openDatabase(join(dir, 'clara.db'))
   const key = await loadSecretKey(generateSecretKey())
   const projects = new SpaceStore(db)
+  logMessages = []
   manager = new HarnessManager(
     new HarnessStore({ db, key, keyVersion: 1 }),
     new HarnessMetadataStore(db, projects),
-    projects
+    projects,
+    (message) => logMessages.push(message)
   )
   await manager.load()
 })
 
 afterEach(() => {
+  manager.close()
   closeDatabase(db)
   rmSync(dir, { recursive: true, force: true })
 })
@@ -205,6 +209,147 @@ describe('harness manager', () => {
     })
   })
 
+  it('overlays harness reachability from the health route', async () => {
+    const enrolled = await enroll()
+    const calls: string[] = []
+    await manager.setLive(
+      'harness-a',
+      async (request) => {
+        const path = new URL(request.url).pathname
+        calls.push(path)
+        if (path === '/harness/v1/info') return Response.json(infoResponse())
+        return Response.json({ ok: true, code: 'ok', version: '2.1.1', latencyMs: 4 })
+      },
+      'local'
+    )
+
+    await waitFor(() => manager.connection('harness-a')?.harnessReachable === true)
+    const connection = manager.list().find((item) => item.id === enrolled.connection.id)
+    expect(connection).toMatchObject({
+      harnessReachable: true,
+      harnessCheckedAt: expect.any(Number),
+    })
+    expect(connection?.harnessError).toBeUndefined()
+    expect(calls).toContain('/harness/v1/health')
+  })
+
+  it('treats a missing health route as unsupported without falling back to info', async () => {
+    await enroll()
+    const calls: string[] = []
+    await manager.setLive(
+      'harness-a',
+      async (request) => {
+        const path = new URL(request.url).pathname
+        calls.push(path)
+        if (path === '/harness/v1/info') return Response.json(infoResponse())
+        return new Response('not found', { status: 404 })
+      },
+      'local'
+    )
+
+    await waitFor(() => calls.includes('/harness/v1/health'))
+    await waitFor(() => calls.includes('/harness/v1/info'))
+    // Let the probe started by `setLive` settle so this direct probe is not
+    // skipped as an overlapping one.
+    await new Promise((resolve) => setTimeout(resolve, 25))
+    const connection = manager.connection('harness-a')
+    expect(connection?.harnessReachable).toBeUndefined()
+    expect(connection?.harnessError).toBeUndefined()
+
+    const before = calls.length
+    await expect(manager.probeHarnessReachability('harness-a')).resolves.toBeUndefined()
+    expect(calls.slice(before)).toEqual(['/harness/v1/health'])
+    expect(manager.connection('harness-a')?.harnessReachable).toBeUndefined()
+  })
+
+  it('clears reachability when the harness reports unsupported health', async () => {
+    await enroll()
+    let unsupported = false
+    await manager.setLive(
+      'harness-a',
+      async (request) => {
+        const path = new URL(request.url).pathname
+        if (path === '/harness/v1/info') return Response.json(infoResponse())
+        return Response.json(
+          unsupported
+            ? { ok: false, code: 'unsupported', message: 'No health route' }
+            : { ok: true, code: 'ok', version: '2.1.1' }
+        )
+      },
+      'local'
+    )
+    await waitFor(() => manager.connection('harness-a')?.harnessReachable === true)
+
+    unsupported = true
+    await manager.probeHarnessReachability('harness-a')
+
+    const connection = manager.connection('harness-a')
+    expect(connection?.harnessReachable).toBeUndefined()
+    expect(connection?.harnessError).toBeUndefined()
+  })
+
+  it('does not mark an offline harness and clears reachability when the adapter leaves', async () => {
+    await enroll()
+    await expect(manager.probeHarnessReachability('harness-a')).resolves.toBeUndefined()
+
+    await manager.setLive(
+      'harness-a',
+      async (request) => {
+        const path = new URL(request.url).pathname
+        if (path === '/harness/v1/info') return Response.json(infoResponse())
+        return Response.json({ ok: true, code: 'ok', version: '2.1.1' })
+      },
+      'local'
+    )
+    await waitFor(() => manager.connection('harness-a')?.harnessReachable === true)
+
+    await manager.clearLive('harness-a')
+
+    expect(manager.connection('harness-a')?.harnessReachable).toBeUndefined()
+    await expect(manager.probeHarnessReachability('harness-a')).resolves.toBeUndefined()
+  })
+
+  it('logs and notifies only when reachability changes', async () => {
+    await enroll()
+    let healthy = false
+    await manager.setLive(
+      'harness-a',
+      async (request) => {
+        const path = new URL(request.url).pathname
+        if (path === '/harness/v1/info') return Response.json(infoResponse())
+        return Response.json(
+          healthy
+            ? { ok: true, code: 'ok', version: '2.1.1' }
+            : { ok: false, code: 'unreachable', message: 'OpenCode is down' }
+        )
+      },
+      'local'
+    )
+
+    await waitFor(() => manager.connection('harness-a')?.harnessReachable === false)
+    const unreachable = () =>
+      logMessages.filter((message) => message.startsWith('harness unreachable'))
+    expect(unreachable()).toHaveLength(1)
+    expect(unreachable()[0]).toBe('harness unreachable (opencode, OpenCode): OpenCode is down')
+
+    const generation = manager.generation
+    await manager.probeHarnessReachability('harness-a')
+    expect(manager.generation).toBe(generation)
+    expect(unreachable()).toHaveLength(1)
+
+    healthy = true
+    await manager.probeHarnessReachability('harness-a')
+
+    expect(manager.generation).toBeGreaterThan(generation)
+    const reachable = () =>
+      logMessages.filter((message) => message.startsWith('harness reachable again'))
+    expect(reachable()).toHaveLength(1)
+    expect(reachable()[0]).toBe('harness reachable again (opencode, OpenCode): 2.1.1')
+
+    await manager.probeHarnessReachability('harness-a')
+    expect(reachable()).toHaveLength(1)
+  })
+
   it('reads a host resource sample from a live adapter', async () => {
     await enroll()
     const metrics = {
@@ -294,4 +439,13 @@ async function waitFor(check: () => boolean, timeoutMs = 1_500): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 25))
   }
   throw new Error('Timed out waiting for the condition')
+}
+
+function infoResponse() {
+  return {
+    protocol: 1,
+    adapter: { name: 'opencode', version: '0.1.0' },
+    harness: { kind: 'opencode', version: '2.1.1' },
+    capabilities: {},
+  }
 }

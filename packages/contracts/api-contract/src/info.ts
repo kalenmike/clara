@@ -77,6 +77,15 @@ export const claraHarnessConnectionSchema = z.object({
    * client can still talk to an older hub; absence means "warn when offline".
    */
   notifyWhenOffline: z.boolean().optional(),
+  /**
+   * Whether the connected adapter's harness answered its health check. Absent
+   * while the adapter is offline or an older hub does not report reachability.
+   */
+  harnessReachable: z.boolean().optional(),
+  /** The adapter's last harness health error, when the harness is unreachable. */
+  harnessError: z.string().optional(),
+  /** When the adapter last checked the harness. */
+  harnessCheckedAt: z.string().optional(),
 })
 
 export const claraHarnessConnectionListSchema = z.array(claraHarnessConnectionSchema)

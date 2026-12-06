@@ -16,11 +16,17 @@ import {
   type HarnessConnection,
   type HarnessPairing,
   type HarnessProbe,
+  type HarnessReachability,
   type HarnessRequestInput,
   type HarnessTransport,
 } from './types.ts'
 
 export type HarnessChangeListener = () => void | Promise<void>
+
+/** Harness reachability is independent of adapter liveness. */
+const REACHABILITY_INTERVAL_MS = 15_000
+const REACHABILITY_CONCURRENCY = 4
+const REACHABILITY_TIMEOUT_MS = 2_000
 
 /**
  * The outcome of asking one adapter for a host sample. `unsupported` is stable
@@ -40,15 +46,28 @@ export class HarnessManager {
   readonly spaces: SpaceStore
   private readonly listeners = new Set<HarnessChangeListener>()
   private readonly live = new Map<string, Fetch>()
+  /** Last harness health result per harness, overlaid onto `list` output. */
+  private readonly reachability = new Map<string, HarnessReachability>()
+  /** Harness probes currently in flight, so a periodic probe cannot stack. */
+  private readonly probing = new Set<string>()
+  private reachabilityTimer?: ReturnType<typeof setInterval>
   /** Last outdated protocol version logged per harness, so reconnects stay quiet. */
   private readonly protocolWarnings = new Map<string, string>()
+  private readonly log?: (message: string, detail?: unknown) => void
   private error?: string
   private generationValue = 0
+  private closed = false
 
-  constructor(store: HarnessStore, metadata: HarnessMetadataStore, spaces: SpaceStore) {
+  constructor(
+    store: HarnessStore,
+    metadata: HarnessMetadataStore,
+    spaces: SpaceStore,
+    log?: (message: string, detail?: unknown) => void
+  ) {
     this.store = store
     this.metadata = metadata
     this.spaces = spaces
+    this.log = log
   }
 
   get configured(): boolean {
@@ -64,17 +83,186 @@ export class HarnessManager {
   }
 
   list(): HarnessConnection[] {
-    return this.store.list()
+    return this.store.list().map((connection) => this.withReachability(connection))
   }
 
   /** Include forgotten connections for the panel table. */
   listAll(): HarnessConnection[] {
-    return this.store.listAll()
+    return this.store.listAll().map((connection) => this.withReachability(connection))
   }
 
   async load(): Promise<void> {
     this.store.resetOnline()
+    this.reachability.clear()
     this.bump()
+  }
+
+  /**
+   * Probe one adapter's harness through `/harness/v1/health`. Only a valid
+   * health object with a boolean `ok` may record reachability. A 404, an
+   * invalid shape, a non-2xx adapter response, or a failed request all clear
+   * the entry to unknown; they never mark the harness unreachable and never
+   * fall back to `/info`. An offline adapter has no state to update, so this
+   * returns `undefined` without marking anything.
+   */
+  async probeHarnessReachability(
+    harnessId: string,
+    timeoutMs = REACHABILITY_TIMEOUT_MS
+  ): Promise<HarnessReachability | undefined> {
+    const fetch = this.live.get(harnessId)
+    if (!fetch) return undefined
+    if (this.probing.has(harnessId)) return this.reachability.get(harnessId)
+    this.probing.add(harnessId)
+
+    const controller = new AbortController()
+    try {
+      const response = await withTimeout(
+        fetch(
+          new Request('http://adapter/harness/v1/health', {
+            signal: controller.signal,
+          })
+        ),
+        timeoutMs,
+        () => controller.abort(timeoutError(timeoutMs))
+      )
+      if (this.live.get(harnessId) !== fetch) return this.reachability.get(harnessId)
+
+      if (!response.ok) {
+        await cancelBody(response)
+        await this.clearReachability(harnessId)
+        return undefined
+      }
+
+      const health = (await response.json()) as {
+        ok?: unknown
+        version?: unknown
+        status?: unknown
+        latencyMs?: unknown
+        code?: unknown
+        message?: unknown
+      }
+      if (typeof health.ok !== 'boolean') {
+        await this.clearReachability(harnessId)
+        return undefined
+      }
+      if (!health.ok && health.code === 'unsupported') {
+        await this.clearReachability(harnessId)
+        return undefined
+      }
+      return await this.recordReachability(harnessId, {
+        reachable: health.ok,
+        code:
+          typeof health.code === 'string'
+            ? (health.code as HarnessReachability['code'])
+            : health.ok
+              ? 'ok'
+              : 'http',
+        ...(typeof health.message === 'string' ? { message: health.message } : {}),
+        ...(typeof health.version === 'string' ? { version: health.version } : {}),
+        checkedAt: Date.now(),
+      })
+    } catch {
+      if (this.live.get(harnessId) !== fetch) return this.reachability.get(harnessId)
+      await this.clearReachability(harnessId)
+      return undefined
+    } finally {
+      this.probing.delete(harnessId)
+    }
+  }
+
+  private withReachability(connection: HarnessConnection): HarnessConnection {
+    const state = this.reachability.get(connection.harnessId)
+    if (!state) return connection
+    return {
+      ...connection,
+      harnessReachable: state.reachable,
+      ...(state.message ? { harnessError: state.message } : {}),
+      harnessCheckedAt: state.checkedAt,
+    }
+  }
+
+  /**
+   * Store one probe result. Only a change in reachability bumps the generation
+   * and notifies listeners, so a stable harness does not churn the panel or
+   * restart the event hub every 15 seconds.
+   */
+  private async recordReachability(
+    harnessId: string,
+    next: HarnessReachability
+  ): Promise<HarnessReachability> {
+    const previous = this.reachability.get(harnessId)
+    this.reachability.set(harnessId, next)
+    if (previous?.reachable === next.reachable || this.closed) return next
+
+    if (!next.reachable) {
+      this.logReachability(harnessId, next)
+    } else if (previous) {
+      this.logReachability(harnessId, next)
+    }
+    this.bump()
+    await this.notify()
+    return next
+  }
+
+  /**
+   * Return one harness to the unknown state. An adapter that cannot answer the
+   * health route is not the same as a harness that reported itself down, so the
+   * entry is dropped (which also lets the event hub stream again) rather than
+   * recorded as unreachable.
+   */
+  private async clearReachability(harnessId: string): Promise<void> {
+    if (!this.reachability.delete(harnessId) || this.closed) return
+    this.bump()
+    await this.notify()
+  }
+
+  private logReachability(harnessId: string, state: HarnessReachability): void {
+    const connection = this.connection(harnessId)
+    if (!connection) return
+    const target = `(${connection.kind}, ${connection.label})`
+    if (!state.reachable) {
+      const message = `harness unreachable ${target}: ${state.message ?? state.code}`
+      if (this.log) this.log(message)
+      else console.warn(message)
+      return
+    }
+    const message = `harness reachable again ${target}: ${state.version ?? 'ok'}`
+    if (this.log) this.log(message)
+    else console.log(message)
+  }
+
+  private startReachabilityTimer(): void {
+    if (this.reachabilityTimer) return
+    this.reachabilityTimer = setInterval(() => {
+      void this.probeOnlineHarnesses()
+    }, REACHABILITY_INTERVAL_MS)
+    this.reachabilityTimer.unref?.()
+  }
+
+  private stopReachabilityTimerIfIdle(): void {
+    if (this.live.size > 0 || !this.reachabilityTimer) return
+    clearInterval(this.reachabilityTimer)
+    this.reachabilityTimer = undefined
+  }
+
+  /** Probe every online adapter, capped so many harnesses stay cheap. */
+  private async probeOnlineHarnesses(): Promise<void> {
+    const harnessIds = [...this.live.keys()].filter(
+      (harnessId) => this.connection(harnessId)?.online === true
+    )
+    let index = 0
+    const workers = Array.from(
+      { length: Math.min(REACHABILITY_CONCURRENCY, harnessIds.length) },
+      async () => {
+        while (index < harnessIds.length) {
+          const harnessId = harnessIds[index]
+          index += 1
+          if (!harnessId) return
+          await this.probeHarnessReachability(harnessId).catch(() => undefined)
+        }
+      }
+    )
+    await Promise.all(workers)
   }
 
   async probeConnection(id: string, timeoutMs = 2_000): Promise<HarnessProbe> {
@@ -248,7 +436,7 @@ export class HarnessManager {
   }
 
   connection(harnessId: string): HarnessConnection | undefined {
-    return this.store.list().find((connection) => connection.harnessId === harnessId)
+    return this.list().find((connection) => connection.harnessId === harnessId)
   }
 
   /** Resolve the adapter credential id from a panel connection id. */
@@ -273,7 +461,9 @@ export class HarnessManager {
     if (connection) {
       this.live.delete(connection.harnessId)
       this.protocolWarnings.delete(connection.harnessId)
+      this.reachability.delete(connection.harnessId)
     }
+    this.stopReachabilityTimerIfIdle()
     this.bump()
     await this.notify()
   }
@@ -284,7 +474,9 @@ export class HarnessManager {
     if (connection) {
       this.live.delete(connection.harnessId)
       this.protocolWarnings.delete(connection.harnessId)
+      this.reachability.delete(connection.harnessId)
     }
+    this.stopReachabilityTimerIfIdle()
     this.bump()
     await this.notify()
   }
@@ -348,6 +540,8 @@ export class HarnessManager {
     this.store.setOnline(harnessId, true)
     this.bump()
     await this.notify()
+    this.startReachabilityTimer()
+    void this.probeHarnessReachability(harnessId).catch(() => undefined)
     void this.refreshInfo(harnessId)
   }
 
@@ -408,9 +602,23 @@ export class HarnessManager {
     // replaced it. Without a fetch argument the caller explicitly clears it.
     if (fetch && this.live.get(harnessId) !== fetch) return
     this.live.delete(harnessId)
+    this.reachability.delete(harnessId)
     this.store.setOnline(harnessId, false)
+    this.stopReachabilityTimerIfIdle()
     this.bump()
     await this.notify()
+  }
+
+  /**
+   * Stop periodic harness probes on shutdown. The timer is unref'd, so this is
+   * only about clearing state deterministically in tests and long-lived hubs.
+   */
+  close(): void {
+    this.closed = true
+    if (this.reachabilityTimer) clearInterval(this.reachabilityTimer)
+    this.reachabilityTimer = undefined
+    this.reachability.clear()
+    this.probing.clear()
   }
 
   async setHost(harnessId: string, host: AdapterHostIdentity): Promise<void> {
@@ -491,6 +699,14 @@ function timeoutError(timeoutMs: number): Error {
   const error = new Error(`The adapter did not answer within ${timeoutMs}ms`)
   error.name = 'TimeoutError'
   return error
+}
+
+async function cancelBody(response: Response): Promise<void> {
+  try {
+    await response.body?.cancel()
+  } catch {
+    // The body may already be closed.
+  }
 }
 
 function adapterInfo(info: HarnessInfo): {

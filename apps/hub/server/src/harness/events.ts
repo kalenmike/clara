@@ -7,6 +7,8 @@ import type { HarnessRequest } from './types.ts'
 const STALL_MS = 45_000
 const WATCHDOG_MS = 5_000
 const MAX_BACKOFF_MS = 30_000
+/** How long a stream must survive before its retry counter is reset. */
+const STABLE_MS = 10_000
 
 type HarnessStream = {
   harnessID: string
@@ -38,6 +40,8 @@ export class HarnessEventHub {
   private readonly log?: (message: string, detail?: unknown) => void
   private readonly listeners = new Set<HarnessEventListener>()
   private readonly streams = new Map<string, HarnessStream>()
+  /** Harnesses whose last stream attempt failed, for one recovery log. */
+  private readonly degraded = new Set<string>()
   private stopped = true
 
   constructor(options: HarnessEventHubOptions) {
@@ -70,12 +74,16 @@ export class HarnessEventHub {
     this.stopped = true
     for (const stream of this.streams.values()) stream.controller?.abort()
     this.streams.clear()
+    this.degraded.clear()
   }
 
   /**
-   * Reconcile the supervised streams with the harnesses that are online right
-   * now. Pairing, forgetting, or an adapter reconnect only touches the stream
-   * for the harness that changed.
+   * Reconcile the supervised streams with the harnesses that are online and not
+   * known to be unreachable right now. Reachability is unknown until the first
+   * probe, and an unknown harness may stream. When a probe marks a harness
+   * unreachable the stream is dropped; when it recovers, `sync` starts it again.
+   * Pairing, forgetting, or an adapter reconnect only touches the stream for the
+   * harness that changed.
    */
   sync(): void {
     if (this.stopped) return
@@ -83,7 +91,7 @@ export class HarnessEventHub {
     const online = new Set(
       this.harness
         .list()
-        .filter((connection) => connection.online)
+        .filter((connection) => connection.online && connection.harnessReachable !== false)
         .map((connection) => connection.harnessId)
     )
 
@@ -111,6 +119,8 @@ export class HarnessEventHub {
     while (!this.stopped && current()) {
       const controller = new AbortController()
       stream.controller = controller
+      const startedAt = Date.now()
+      let firstDataAt: number | undefined
       let lastActivity = Date.now()
       const watchdog = setInterval(() => {
         if (Date.now() - lastActivity > STALL_MS) controller.abort()
@@ -119,18 +129,28 @@ export class HarnessEventHub {
 
       try {
         const body = await openEventStream(stream.client, controller.signal)
-        retry = 0
-        this.log?.(`harness event stream connected (${stream.harnessID})`)
 
         for await (const event of parseSse(body, () => {
           lastActivity = Date.now()
         })) {
           lastActivity = Date.now()
+          if (firstDataAt === undefined) {
+            firstDataAt = Date.now()
+            if (this.degraded.delete(stream.harnessID)) {
+              this.log?.(`harness event stream recovered (${stream.harnessID})`)
+            }
+          }
           this.dispatch(stream.harnessID, event as ClaraEvent)
         }
-      } catch (cause) {
+      } catch {
+        // A down harness fails here repeatedly. Do not log every retry; probe
+        // reachability once so the operator gets one clear transition message.
         if (!this.stopped && current()) {
-          this.log?.(`harness event stream disconnected (${stream.harnessID})`, cause)
+          this.degraded.add(stream.harnessID)
+          const probe = this.harness.probeHarnessReachability
+          if (typeof probe === 'function') {
+            void Promise.resolve(probe.call(this.harness, stream.harnessID)).catch(() => undefined)
+          }
         }
       } finally {
         clearInterval(watchdog)
@@ -138,6 +158,14 @@ export class HarnessEventHub {
       }
 
       if (this.stopped || !current()) break
+      // A response head is not proof of health: an upstream that answers and
+      // then fails immediately must keep backing off. Reset only after the
+      // stream survives the stability window with real data.
+      const aliveFor = Date.now() - startedAt
+      const stable =
+        aliveFor >= STABLE_MS ||
+        (firstDataAt !== undefined && Date.now() - firstDataAt >= STABLE_MS)
+      if (stable) retry = 0
       retry += 1
       await sleep(backoff(retry))
     }

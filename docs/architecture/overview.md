@@ -254,7 +254,11 @@ ConnectionProvider
   clients drop frames for other connections.
 - For push, the hub keeps one harness event stream per online harness and stores
   Web Push subscriptions at `~/.config/clara/subscriptions.json`. VAPID keys
-  live in `~/.config/clara/vapid.json`.
+  live in `~/.config/clara/vapid.json`. A connected adapter whose harness fails
+  `/harness/v1/health` is online but unreachable: the hub pauses that harness's
+  event stream, retries the probe, and restarts the stream on recovery. Stream
+  backoff only resets after the stream survives a stability window, so a
+  head-then-error upstream keeps backing off instead of spinning.
 - The hub service serves `apps/hub/panel` on a second listener (default
   `127.0.0.1:8790`). It requires a panel login, provides first-run owner
   setup and harness configuration, reads one allowlisted runtime snapshot, exposes
