@@ -750,13 +750,17 @@ function ChatPageContent() {
                         Retry
                       </Button>
                     </div>
-                  ) : timeline.length === 0 ? (
+                  ) : timeline.length === 0 && !snapshot.hasOlder ? (
                     isDraftThread ? (
                       <DraftThreadView hasDraft={hasLocalDraft} />
                     ) : (
                       <EmptyThreadView
-                        title="No messages"
-                        description={`This thread has no messages yet.`}
+                        title={allMessages.length > 0 ? 'Nothing to show' : 'No messages'}
+                        description={
+                          allMessages.length > 0
+                            ? 'This thread has messages, but the current verbosity hides them.'
+                            : 'This thread has no messages yet.'
+                        }
                       />
                     )
                   ) : (
@@ -773,7 +777,7 @@ function ChatPageContent() {
                         pendingMessageIDs={pendingMessageIDs}
                         hasOlder={snapshot.hasOlder}
                         loadingOlder={messagesQuery.loadingOlder}
-                        onLoadOlder={() => void messagesQuery.loadOlder()}
+                        onLoadOlder={messagesQuery.loadOlder}
                         onToggleMessage={toggleMessage}
                         onForkMessage={handleForkMessage}
                         onForwardMessage={handleForwardMessage}
