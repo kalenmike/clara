@@ -22,8 +22,11 @@ The official source keeps every published version, so a coordinate may pin
    example `clara install clara/adapters/opencode`,
    `clara install clara/interfaces/tui`, or `clara install themes/aurora`.
    Append `@<version>` to pin any listed adapter, interface, or theme version.
-5. In the hub panel's **Registry sources** card, add, edit, check, enable,
-   disable, or remove the same sources and read the same badges.
+5. In the hub panel's **Store**, manage the same sources and read the same
+   badges, plus a read-only catalog: one winning row per coordinate across core,
+   interfaces, adapters, themes, and plugins. **All**, **Core**, **Interfaces**,
+   **Adapters**, **Themes**, and **Plugins** filters, name and description search,
+   latest and current versions, and update badges on core and adapters.
 6. In **Settings → Appearance → Browse themes**, filter by source and provider,
    preview a theme, and import it. A shadowed theme is shown but not importable.
 7. With **Theme** sync on, imported themes and the selection reach other paired
@@ -33,9 +36,10 @@ The official source keeps every published version, so a coordinate may pin
 
 ## Core business rules
 
-1. **One config, two surfaces.** `~/.config/clara/config.json` (or
+1. **One config, two control surfaces.** `~/.config/clara/config.json` (or
    `$CLARA_CONFIG_DIR/config.json`) holds the sources. `clara registry` and the
-   panel write it, and the hub reloads its `RegistrySet` when it changes.
+   panel's **Store** write it, and the hub reloads its `RegistrySet` when it
+   changes. Store's package catalog is read-only and never installs.
 2. **Official is fixed.** `official` is always present and enabled, though its
    priority and trust may change. A trusted source with higher priority may
    shadow it; an untrusted source cannot publish the `clara` provider and its
@@ -43,12 +47,14 @@ The official source keeps every published version, so a coordinate may pin
 3. **Verified before use.** Every document is checked against its parent's
    SHA-256 and the index signatures when a public key is configured. A missing or
    bad signature makes the source `invalid`; a source with no key is `unsigned`.
+   The Store catalog lists only verified packages and labels a source that is
+   serving a stale cache.
 4. **Section behavior differs.** Adapters delegate to the adapter installer with
-   the resolved source. The interfaces section installs `desktop` or `tui`. Core
-   defers to `clara update` against official; older core versions stay listed,
-   but the updater installs the newest stable projection. Themes are downloaded,
-   validated, and written under the config directory's `themes/` folder. Plugins
-   resolve but do not activate.
+   the resolved source; interfaces install `desktop` or `tui`; core defers to
+   `clara update`, which installs the newest stable projection while older core
+   versions stay listed; themes are validated and written under `<config>/themes/`;
+   plugins resolve without activating. Store joins core to the running hub and
+   adapters to the newest paired adapter; other sections report no current version.
 5. **The browser never contacts a source.** The hub serves adapter manifests and
    theme bytes over `/v1`, so registry URLs and credentials stay on the hub.
 
@@ -71,11 +77,10 @@ The official source keeps every published version, so a coordinate may pin
 - **Adapter cannot update** — its recorded source was removed. Add it again or
   reinstall from another source.
 - **Older core version requested** — the registry lists it, but `clara update`
-  installs the newest stable core. Use `clara update --rollback` to return to
-  the previous local command, or pin the desktop or terminal interface version
-  instead.
+  installs the newest stable core. Use `--rollback` or pin the desktop or
+  terminal interface version instead.
 - **Theme gallery empty or blocked** — no verified theme is available, or the hub
-  is unreachable. Add a source in the panel, choose **Refresh**, or import a
+  is unreachable. Add a source in **Store**, choose **Refresh**, or import a
   theme file instead.
 
 ## Out of scope
@@ -111,10 +116,9 @@ Run `pnpm task release status` to compare published artifacts with `origin/main`
 and check the registry; `--json`, `--check`, and `--offline` adjust the report.
 
 Release a channel with `pnpm task release <channel> <major|minor|patch>` or
-`--version <semver>`. `adapters` bumps only the selected kinds, and
-`pnpm task release all <level>` bumps every channel. Add `--registry` to
-dispatch the registry rebuild after the release. The registry lists every
-published version; `latest` follows the newest stable release.
+`--version <semver>`; `adapters` bumps only the selected kinds. Add `--registry`
+to dispatch the registry rebuild. The registry lists every published version;
+`latest` follows the newest stable release.
 
 A bare product searches every enabled source. An ambiguous match or a missing
 candidate lists the coordinates and exits non-zero. `--all` lists every candidate
@@ -130,20 +134,17 @@ with its source, version, priority, and status (`winner`, `candidate`, or
 | `plugins`    | Resolve and report; activation unavailable.                         |
 
 Panel: `GET|POST /panel/api/v1/registries`,
-`GET|PATCH|DELETE /panel/api/v1/registries/:id`, and
-`POST .../:id/check`. Adapter manifests: `GET /v1/harness/adapters/:kind
-?registryId=`. Themes: `GET /v1/themes` and
-`GET /v1/themes/:registryId/:provider/:product/:version/:file`. The browser
-reads themes through `@clara/api-client`; the gallery code is
-`src/features/theme/theme-gallery.ts` with `theme-gallery-dialog.tsx` and
-`theme-gallery-card.tsx`.
+`GET|PATCH|DELETE /panel/api/v1/registries/:id`, and `POST .../:id/check` manage
+sources; `GET /panel/api/v1/store?refresh=true` returns the verified catalog
+and otherwise the cache. Adapter manifests:
+`GET /v1/harness/adapters/:kind?registryId=`. Themes: `GET /v1/themes` and
+`GET /v1/themes/:registryId/:provider/:product/:version/:file`; the browser
+reads them through `@clara/api-client`.
 
-Cache: the CLI and hub cache verified documents in memory and optionally on disk;
-the hub can serve an expired cache and report the source as `stale`. Removing a
-source stops future reads but does not uninstall what it installed.
+Cache: the CLI and hub cache verified documents in memory and on disk; the hub
+may serve an expired cache as `stale`. Removing a source does not uninstall.
 
 Related: [registry architecture](../architecture/registry.md),
-[harness adapters](harness-adapters.md), [theme](theme.md),
-[settings](settings.md), [panel](panel/index.md).
+[harness adapters](harness-adapters.md), [theme](theme.md), [settings](settings.md), [panel](panel/index.md).
 
 </details>

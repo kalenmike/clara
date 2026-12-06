@@ -225,7 +225,7 @@ one-release hub shim, but the next release drops that shim.
 
 ## A registry source is unavailable
 
-The hub panel's **Registry sources** card shows a status for every source; the CLI
+The hub panel's **Store** shows a status for every source; the CLI
 shows the same with `clara registry list`.
 
 - **Unreachable** — the host or URL did not answer. Check the URL, the network,
@@ -249,9 +249,9 @@ clara registry remove dev
 ## A theme is missing from the gallery
 
 - The gallery only lists themes the hub can verify. Choose **Refresh** and check
-  the **Registry sources** card.
-- An empty gallery means no enabled source publishes a theme. Add a source in the
-  hub panel, or import a theme file instead.
+  **Store**.
+- An empty gallery means no enabled source publishes a theme. Add a source in
+  the panel's **Store**, or import a theme file instead.
 - A **shadowed** theme was beaten by a higher-priority source. It cannot be
   imported; raise the other source or remove it.
 - An **unsigned** theme can still be imported, but the hub verified only its hash

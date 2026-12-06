@@ -43,8 +43,8 @@ themes your hub can serve, filters by source and provider, and previews the ligh
 and dark result. **Import theme** stores the theme on this device and selects it.
 A theme that a higher-priority source shadows is shown but cannot be imported, and
 an unsigned theme is marked because the hub verified its hash chain but not a
-signature. If the gallery is empty, add a registry source in the hub panel or
-import a file instead.
+signature. If the gallery is empty, add a registry source in the panel's
+**Store** or import a file instead.
 
 To add your own, choose **Import theme**, then upload a theme file or paste its
 JSON. Clara checks the document, shows the problems it finds, and previews the

@@ -17,9 +17,9 @@ state, and survives a hub restart.
 ## User flow
 
 1. Open **Network**. Local transport, relay, and push each carry a switch at the
-   top right of their card. Client sync, orchestration, and adapter setup sit
-   beside them. The **Harness** header shows only its status chip, because
-   multiple harnesses are supported and the legacy harness gate has no switch.
+   top right of their card; client sync and orchestration sit beside them.
+   Adapter install actions are always offered from **Harness**, with no setup
+   switch, so the **Harness** header shows only its status chip.
 2. Toggle a feature. The panel posts the change, waits for the hub to apply it,
    then refreshes the snapshot. A feature that is off hides its details and its
    card cannot expand; turning it on makes the header expandable again. Cards
@@ -74,8 +74,8 @@ state, and survives a hub restart.
    chip but hides its details and cannot expand. The client-sync interval stays
    editable while the global gate is off, so the cadence can be prepared first.
 7. **Choices are durable.** Feature choices, the stopped flag, monitoring, sync,
-   orchestration, and adapter setup live in the hub database and load before any
-   transport starts.
+   and orchestration live in the hub database and load before any transport
+   starts.
 8. **Sync is global with immediate local pushes.** One gate and one interval
    apply to every paired client and every new pairing. A local edit still pushes
    immediately; clients pull only when the server revision changes.

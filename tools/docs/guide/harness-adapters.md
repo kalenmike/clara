@@ -55,8 +55,8 @@ clara install clara/adapters/opencode --registry dev
    command. Run it on the machine that hosts the harness. For a container, run
    it inside the container. The install command resolves the adapter from its
    registry source; the repository command works from a Clara checkout.
-6. Turn on adapter setup first in **Network → Adapter setup** if the code
-   cannot be created. A hosted or Docker-hosted hub does not need SSH or Docker
+6. If the code cannot be created, check the adapter's source in **Store**. A
+   hosted or Docker-hosted hub does not need SSH or Docker
    access; the command runs where the harness is.
 7. The installer looks for the harness and starts a user service, or a
    background process when systemd is not available. A panel install also starts
@@ -83,9 +83,9 @@ code starts with `clara1_`.
 
 Adapters install from **registry sources**: the hosted `official` source plus
 any source you add. The CLI, hub, and panel share one list, so a source you add
-with `clara registry` appears in the panel's **Registry sources** card, and the
-reverse. The card shows each source's status, priority, trust, signature, and
-package counts.
+with `clara registry` appears in the panel's **Store**, and the
+reverse. Store shows each source's status, priority, trust, signature, and
+package counts, plus a read-only catalog of the verified packages.
 
 The adapter records the source it came from. When Clara offers **Update**, the
 adapter downloads from that source, verifies it, and reconnects with the same
@@ -380,8 +380,6 @@ its metadata permanently.
 - **Claude Code says it is not signed in** — sign in on the harness machine. The
   adapter does not store an API key.
 - **The code expired** — create a new code in the panel.
-- **Adapter setup is off** — turn on **Network → Adapter setup**. That
-  switch only lets the hub read its registry sources and issue a code.
 - **The hub is hosted on another machine** — copy the command and run it on the
   harness machine, or open the link with Clara Desktop. The hub never runs the
   installer itself.
@@ -391,9 +389,8 @@ its metadata permanently.
   neither `curl` nor `wget`. Select a different container, or copy the code and
   run the installer by hand.
 - **The adapter release is unavailable** — the pinned registry source could not
-  be read or does not publish that adapter. Check **Network → Adapter setup** and
-  the **Registry sources** card, then choose **Check** on the source; the card
-  shows when the last check finished.
+  be read or does not publish that adapter. Check **Store**, then choose
+  **Check** on the source; Store shows when the last check finished.
 - **The adapter is behind the registry** — **Paired harnesses** shows the
   installed and published versions when they differ. Use **Update**; the
   adapter pulls and verifies the release itself. If the source it recorded was

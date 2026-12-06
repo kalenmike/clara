@@ -11,14 +11,13 @@ sidebar_position: 1
 The hub panel is the authenticated control surface served by the hub service. It
 uses the Clara Lab workbench layout when the hub serves it; inside Clara Web and
 Desktop, the app header takes the title bar's place. It shows live state,
-transports, clients, adapters, threads, push, configuration, storage, and
-traffic without exposing secrets. Every paired harness is a peer; a request naming neither a thread nor a Project must name its harness.
+transports, clients, adapters, registry packages, threads, push, configuration,
+storage, and traffic without exposing secrets. Every paired harness is a peer; a request naming neither a thread nor a Project must name its harness.
 
-It is also the setup surface for the owner account, browser pairing, and
-adapters. On first run it serves only a local setup screen until the owner
-exists. The UI is `@clara/panel`, so `/hub` mounts the same views through the
-paired E2EE connection and `/v1/hub-panel` bridge; the served page remains the
-first-run, headless, and emergency surface.
+It is also the setup surface for the owner account, browser pairing, adapters,
+and registry sources, serving only a local setup screen until the owner exists.
+The UI is `@clara/panel`, so `/hub` mounts the same views over the paired E2EE
+connection and `/v1/hub-panel` bridge; the served page stays first-run and emergency.
 
 ## User flow
 
@@ -44,28 +43,29 @@ first-run, headless, and emergency surface.
 6. **Overview** leads with six health tiles — Hub, Local, Relay, Harness, Push,
    and Orchestration — then Active clients and Active adapters previews, five
    recent events, and a storage summary. Preview cards put **View all** bottom
-   right and connection cards put **Pair** top right; tiles open their view (Hub
-   → Settings, Orchestration → Network). **Go offline** sits at the far right of
-   the served panel, and **Sign out** replaces it inside Clara.
+   right and connection cards put **Pair** top right; tiles open their view.
+   **Go offline** sits at the far right of the served panel, **Sign out** inside Clara.
 7. The activity rail holds **Home**, **Notifications**, **Harness**, **Clients**,
-   **Network**, **Traffic**, **Activity**, **Threads**, and **Settings**. Views
-   are hash links and keep scroll; cards open from their header, and a feature
-   that is off cannot expand. **Reveal sensitive data** in Settings unmasks ids,
-   fingerprints, paths, endpoints, relay room, and connection ids for the tab. The
-   served panel's title bar carries **Sign out**, and **Refresh** is first in the
-   status bar.
-8. In Clara, open **Hub** for the same views at `/hub`; the app header replaces the
-   panel title bar, holds the token, disables tunnel-cutting controls, and polls
-   every five seconds while visible. **Sign out** in Overview, **Refresh** in the status bar, and **Fix** opens `/hub#notifications` for a Space harness issue.
+   **Store**, **Network**, **Traffic**, **Activity**, **Threads**, and
+   **Settings**. Views are hash links and keep scroll; cards open from their
+   header, and a feature that is off cannot expand. **Reveal sensitive data** in
+   Settings unmasks ids, fingerprints, paths, endpoints, and connection ids for
+   the tab; **Sign out** sits on the title bar and **Refresh** first in the
+   status bar. In Clara, **Hub** shows the same views at `/hub`, with the app
+   header replacing the title bar, disabling tunnel-cutting controls, and polling
+   every five seconds; its **Fix** action opens `/hub#notifications`.
+8. Open **Store** to manage registry sources and read the verified package
+   catalog: one winning row per coordinate across core, interfaces, adapters,
+   themes, and plugins, with filters, search, current and latest versions, and
+   update badges. Adapters still install from **Harness**.
 
 ## Core business rules
 
 1. **Authenticated and loopback by default.** The panel listens on
    `127.0.0.1:8790`; every API request except health, login, setup, and assets
-   needs a panel login. `CLARA_PANEL_BIND_HOST` and
-   `CLARA_PANEL_ALLOW_REMOTE` are exposure controls, but the `Host`/`Origin`
-   guard still expects loopback, so remote access uses an SSH tunnel. The panel
-   is never served through the relay or Pages.
+   needs a panel login. `CLARA_PANEL_BIND_HOST` and `CLARA_PANEL_ALLOW_REMOTE`
+   are exposure controls, but the `Host`/`Origin` guard still expects loopback:
+   remote access uses an SSH tunnel, never the relay or Pages.
 2. **First run blocks the hub.** With no owner account, panel API routes except
    health, assets, login, and setup return `503 setup_required`; transports and
    pairing stay stopped. The password is scrypt-hashed; only host-side
@@ -78,8 +78,8 @@ first-run, headless, and emergency surface.
    in the response that creates it. Those secrets are encrypted at rest with a
    key outside SQLite. Peek masks the rendered panel only, never the JSON.
 4. **Settings are durable, presentation is local.** Feature choices, the stopped
-   flag, monitoring, orchestration, sync, adapter setup, users, and harness
-   connections live in SQLite. Web URL and relay target live in `server.json`,
+   flag, monitoring, orchestration, sync, users, and harness connections live in
+   SQLite. Web URL and relay target live in `server.json`,
    the VAPID contact in `vapid.json`, and the relay token in encrypted
    `relay-credentials.json`; registry sources live in `~/.config/clara/config.json`
    with the CLI. Appearance and peek are browser-local. A panel failure never stops the hub.
@@ -95,6 +95,7 @@ first-run, headless, and emergency surface.
 | --------------------------------------------- | ---------------------------------------------------------- |
 | [controls.md](controls.md)                    | You need feature switches, offline, sync, or orchestration |
 | [access.md](access.md)                        | You need clients, devices, pairing, or adapters            |
+| [store.md](store.md)                          | You need registry sources or the verified package catalog  |
 | [network.md](network.md)                      | You need the listener, relay, push, traffic, or storage    |
 | [connection.md](../connection.md)             | You are connecting a client to a hub                       |
 | [harness-adapters.md](../harness-adapters.md) | You are working on adapter pairing or transport            |
@@ -136,15 +137,14 @@ first-run, headless, and emergency surface.
   login `GET|POST|DELETE /panel/api/v1/login`; setup
   `POST /panel/api/v1/setup` with `username`, `password`, and an optional token.
 - Mutations `POST` features, agent stop, orchestration, monitoring, sync,
-  config, relay, relay room, and password; registry sources use
-  `GET|POST /panel/api/v1/registries` and `GET|PATCH|DELETE .../:id`.
-  Device and harness routes are in [access.md](access.md); transport and storage
-  routes in [network.md](network.md). Every mutation sends `x-clara-panel: 1`;
-  JSON bodies also send `content-type: application/json`; bodies are capped at
-  8 KB, unknown fields are rejected, and no CORS headers are sent.
+  config, relay, relay room, and password; sources use `GET|POST`
+  `/panel/api/v1/registries` and `GET|PATCH|DELETE .../:id`, plus
+  `POST .../:id/check`, while `GET /panel/api/v1/store?refresh=true` reads the
+  catalog. Device, harness, transport, and storage routes are in
+  [access.md](access.md) and [network.md](network.md). Mutations send
+  `x-clara-panel: 1`; bodies cap at 8 KB, reject unknown fields, and send no CORS.
 - Bundled panel `/hub` renders `packages/panel`; `/v1/hub-panel` forwards typed
   panel API requests without adding a listener. Assets live in `apps/hub/server/dist/panel`.
-- Related: [controls.md](controls.md), [access.md](access.md), [network.md](network.md),
-  [hub-service.md](../hub-service.md), [capabilities.md](../capabilities.md), [overview.md](../../architecture/overview.md), [relay.md](../../architecture/relay.md)
+- Related: [controls.md](controls.md), [access.md](access.md), [store.md](store.md), [network.md](network.md), [hub-service.md](../hub-service.md), [capabilities.md](../capabilities.md), [overview.md](../../architecture/overview.md), [relay.md](../../architecture/relay.md)
 
 </details>

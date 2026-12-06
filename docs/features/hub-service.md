@@ -63,8 +63,8 @@ Both use the same database, transports, pairing, and adapter routing.
 10. Adapters are pulled, not bundled. The command resolves the adapter package
     from the registry sources, verifies the artifact SHA-256, installs it, and
     runs the adapter's own installer with a code from the hub. The hub never
-    executes an install; adapter setup is off until enabled. The CLI and hub
-    share `~/.config/clara/config.json`; see [registry](../architecture/registry.md).
+    executes an install; installs start from **Harness**, sources live in
+    **Store**. The CLI and hub share `~/.config/clara/config.json`; see [registry](../architecture/registry.md).
 11. `clara start` detaches one supervisor that starts engine → Lab → hub → web and restarts crashed children. It also accepts per-service requests: named `start`, `stop`, and `restart` change only those services, bare `start` adds every missing default service, bare `stop` stops the set, and stopping the last service stops the supervisor.
     `status`/`ps` reads live state and `logs` follows one service.
 12. The hub bridges the Lab; it does not host it. `/v1/lab/*` is forwarded to `CLARA_LAB_URL` with the shared `CLARA_LAB_TOKEN`;

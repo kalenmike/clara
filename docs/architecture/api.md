@@ -48,7 +48,7 @@ Web Push is supervised apart from the browser: while the hub runs, it keeps one
 event stream per online harness, so a closed client is still notified for
 threads on any paired harness.
 
-### Adapter setup
+### Adapter pairing
 
 `POST /v1/harness/pairings` issues a one-time adapter code plus the registry
 manifest, the one-line install command, and a `clara://adapter?code=…&kind=…`
@@ -66,7 +66,9 @@ The desktop client uses it when a `clara://` link carries a code but no manifest
 Both routes are device-authenticated like every other `/v1` call. The hub reads
 the resolved registry package and never downloads the artifact. Pass
 `?registryId=<id>` to choose one configured source; otherwise the winning
-candidate is used. See [registry.md](registry.md).
+candidate is used. Registry source management and the read-only package catalog
+are panel routes under `/panel/api/v1/registries` and `/panel/api/v1/store`. See
+[registry.md](registry.md).
 
 ### Themes
 

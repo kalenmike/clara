@@ -1,7 +1,7 @@
 ---
 title: Panel network
 description: Local access, relay, push, traffic, and storage health.
-sidebar_position: 4
+sidebar_position: 5
 ---
 
 # Panel network
@@ -11,7 +11,8 @@ sidebar_position: 4
 The **Network** view configures how clients and adapters reach the hub and stay
 in step. It owns the local listener and direct-access mode, the relay target and
 generated room, the optional Cloudflare deployment, Web Push, client settings
-sync, local orchestration, and adapter setup.
+sync, local orchestration, traffic, and storage health. Registry sources and the
+verified package catalog live in [Store](store.md).
 
 ## User flow
 
@@ -49,18 +50,17 @@ sync, local orchestration, and adapter setup.
    clients pull only when the server revision changes.
 9. **Orchestration** starts or stops a local service and reports local, Docker,
    external, or stopped state. External instances stay under their own management.
-10. **Registry sources** manages the shared `config.json` (add, edit, check,
-    enable, disable, remove) with status, trust, signature, and priority badges.
-    **Adapter setup** is the separate install switch; the hub never runs an
-    adapter. See [registry](../registry.md).
-11. **Traffic** reports minute rates, two sparklines, totals, the
+10. **Traffic** reports minute rates, two sparklines, totals, the
     local-versus-relay split, the peak minute, and errors. An amber **Spike**
     badge compares the last minute with the previous half hour.
-12. The **Traffic** switch stops recording, discards counters, and drops the
+11. The **Traffic** switch stops recording, discards counters, and drops the
     client table's traffic columns. Turning it on starts a fresh warm-up window
     and works while offline.
-13. **Activity** lists storage files with health, readable and writable state,
+12. **Activity** lists storage files with health, readable and writable state,
     mode, bytes, schema, and sync counts; it never shows file contents.
+
+Registry source management and the read-only package catalog live in **Store**,
+next to this view; Network no longer carries a registry or adapter-setup card.
 
 ## Core business rules
 
@@ -145,6 +145,6 @@ sync, local orchestration, and adapter setup.
 - Settings files: `server.json` (Web URL and relay URL/room), `vapid.json`
   (VAPID contact), and encrypted `relay-credentials.json` (relay token).
 - Related: [index.md](index.md), [controls.md](controls.md), [access.md](access.md),
-  [hub-service.md](../hub-service.md), [relay.md](../../architecture/relay.md), [overview.md](../../architecture/overview.md)
+  [store.md](store.md), [hub-service.md](../hub-service.md), [relay.md](../../architecture/relay.md), [overview.md](../../architecture/overview.md)
 
 </details>
