@@ -380,12 +380,23 @@ export class Agent {
         )
         return
       }
-      if (!this.access.admit(source, session.identity, bytes)) {
+      const admission = this.access.admitFrame(source, session.identity, bytes)
+      if (!admission.ok) {
         this.options.log?.(
           'refused a frame above the access limit',
-          `sid=${session.sid} kind=${session.kind} transport=${this.transport} bytes=${bytes}`
+          `sid=${session.sid} kind=${session.kind} transport=${this.transport} size=${bytes} ` +
+            `reason=${admission.reason} frames=${Math.floor(admission.frames)} ` +
+            `available_bytes=${Math.floor(admission.availableBytes)}`
         )
-        this.failSession(session, 'rate_limited', 'The hub rate limit refused this frame')
+        if (admission.reason === 'size') {
+          this.failSession(
+            session,
+            'frame_too_large',
+            'The hub refused a frame above the frame size limit'
+          )
+        } else {
+          this.failSession(session, 'rate_limited', 'The hub rate limit refused this frame')
+        }
         return
       }
       if (this.monitoring) session.bytesIn += bytes
@@ -1728,6 +1739,7 @@ function toDeviceErrorCode(code: string): DeviceErrorCode {
     case 'device_limit':
     case 'not_allowed':
     case 'rate_limited':
+    case 'frame_too_large':
       return code
     default:
       return 'invalid_device'

@@ -5,6 +5,7 @@ import type {
   AccessGateDependencies,
   AdapterCredentials,
   Connection,
+  FrameAdmission,
   PeerCredential,
   PeerIdentity,
   PeerKind,
@@ -276,8 +277,16 @@ export class HubAccessGate implements AccessGate {
   }
 
   admit(connection: Connection, identity: PeerIdentity | undefined, bytes: number): boolean {
+    return this.admitFrame(connection, identity, bytes).ok
+  }
+
+  admitFrame(
+    connection: Connection,
+    identity: PeerIdentity | undefined,
+    bytes: number
+  ): FrameAdmission {
     if (!Number.isSafeInteger(bytes) || bytes < 0 || bytes > this.limits.maxFrameBytes) {
-      return false
+      return { ok: false, reason: 'size', frames: 0, availableBytes: 0 }
     }
     const key = identity ? identityKey(identity) : `connection:${connection.id}`
     const kind = identity?.kind ?? 'client'
@@ -288,12 +297,17 @@ export class HubAccessGate implements AccessGate {
     const availableBytes = refill(state.bytes, budget.byteBurst, budget.bytesPerSecond, now)
     if (frames < 1 || availableBytes < bytes) {
       this.onLimited?.()
-      return false
+      return {
+        ok: false,
+        reason: frames < 1 ? 'frames' : 'bytes',
+        frames,
+        availableBytes,
+      }
     }
     state.frames.tokens -= 1
     state.bytes.tokens -= bytes
     state.lastSeen = now
-    return true
+    return { ok: true }
   }
 
   admitHello(connection: Connection): boolean {
