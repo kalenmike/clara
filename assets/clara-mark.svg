@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512" fill="none" stroke-linecap="round">
+  <defs>
+    <linearGradient id="clara-mark-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="64" y2="0">
+      <stop offset="0" stop-color="#a21fd0" />
+      <stop offset="1" stop-color="#0f8f96" />
+    </linearGradient>
+  </defs>
+  <path d="M 46.141 48.853 A 22 22 0 1 1 46.141 15.147" stroke="url(#clara-mark-gradient)" stroke-width="8.5" />
+  <path d="M 34.287 42.76 A 11 11 0 1 1 34.287 21.24" stroke="url(#clara-mark-gradient)" stroke-width="3.6" />
+</svg>
