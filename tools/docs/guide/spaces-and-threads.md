@@ -60,8 +60,10 @@ Space opens its start view, where you can start a new thread or pick up recent
 work. The settings button beside **New thread** opens that Space's settings. The
 placeholder sits over a faint, palette-colored rain where each glyph falls
 straight down, flows around your pointer with a little inertia while it touches
-it, and then falls straight again. **Matrix rain** in the bottom-right corner
-turns it off, and the choice is remembered on this device.
+it, and then falls straight again. Clicking the rain drops a short burst of
+fresh streams at the pointer; the rain itself cannot be selected or dragged,
+while the placeholder content stays selectable. **Matrix rain** in the
+bottom-right corner turns it off, and the choice is remembered on this device.
 
 The filter icon beside the sidebar search opens a list of the open Space's
 Projects. Every Project is checked until you uncheck one; the last checked
