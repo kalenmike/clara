@@ -96,6 +96,22 @@ export type RegistryResolution = {
   sources: string[]
 }
 
+/** One winning package coordinate across every loaded source. */
+export type RegistryCatalogEntry = {
+  provider?: string
+  section: RegistrySection
+  product: string
+  name: string
+  description?: string
+  homepage?: string
+  tags?: string[]
+  latestVersion: string
+  publishedAt?: string
+  versions: string[]
+  candidate: RegistryCandidate
+  sourceCount: number
+}
+
 export type RegistryResolveOptions = {
   target?: string
   version?: string
@@ -302,6 +318,46 @@ export class RegistrySet {
 
   async search(product: string, options: RegistryResolveOptions = {}): Promise<RegistryResolution> {
     return this.resolve(product, options)
+  }
+
+  /** Every loaded package coordinate with its winning candidate. */
+  async catalog(): Promise<RegistryCatalogEntry[]> {
+    await this.load()
+    const coordinates = new Map<string, RegistryQuery>()
+    for (const loaded of this.loaded.values()) {
+      for (const entry of loaded.packageList) {
+        coordinates.set(coordinate(entry.section, entry.provider, entry.product), {
+          section: entry.section,
+          ...(entry.provider ? { provider: entry.provider } : {}),
+          product: entry.product,
+        })
+      }
+    }
+    const entries: RegistryCatalogEntry[] = []
+    for (const query of coordinates.values()) {
+      const resolution = await this.resolve(query)
+      const candidate = resolution.candidate
+      if (!candidate) continue
+      entries.push({
+        ...(candidate.provider ? { provider: candidate.provider } : {}),
+        section: candidate.section,
+        product: candidate.product,
+        name: candidate.package.name,
+        ...(candidate.package.description ? { description: candidate.package.description } : {}),
+        ...(candidate.package.homepage ? { homepage: candidate.package.homepage } : {}),
+        ...(candidate.package.tags ? { tags: candidate.package.tags } : {}),
+        latestVersion: candidate.version,
+        ...(candidate.manifest.publishedAt ? { publishedAt: candidate.manifest.publishedAt } : {}),
+        versions: sortVersionsDescending(Object.keys(candidate.package.versions)),
+        candidate,
+        sourceCount: resolution.candidates.length,
+      })
+    }
+    entries.sort(
+      (left, right) =>
+        left.section.localeCompare(right.section) || left.product.localeCompare(right.product)
+    )
+    return entries
   }
 
   async fetchArtifact(

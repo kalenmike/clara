@@ -301,3 +301,75 @@ describe('RegistrySet', () => {
     expect(missing.candidate).toBeUndefined()
   })
 })
+
+describe('RegistrySet catalog', () => {
+  it('lists winning rows across every section and source', async () => {
+    const official = new RegistryFixture('https://official.test/v1')
+    publishRegistry(official, [
+      { section: 'core', product: 'clara-core', version: '1.0.0' },
+      { section: 'interfaces', provider: 'clara', product: 'web', version: '1.0.0' },
+      {
+        section: 'adapters',
+        provider: 'clara',
+        product: 'opencode',
+        version: '1.0.0',
+        description: 'Official adapter',
+      },
+      { section: 'plugins', provider: 'clara', product: 'notify', version: '1.0.0' },
+      { section: 'themes', provider: 'clara', product: 'aurora', version: '1.0.0' },
+    ])
+    const dev = new RegistryFixture('https://dev.test/v1')
+    publishRegistry(dev, [
+      {
+        section: 'adapters',
+        provider: 'clara',
+        product: 'opencode',
+        version: '2.0.0',
+        description: 'Dev adapter',
+      },
+    ])
+    const set = new RegistrySet({
+      config: config({
+        official: { fixture: official },
+        dev: { fixture: dev, source: { priority: 200 } },
+      }),
+      fetchImpl: async (input, init) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+        return url === official.baseUrl || url.startsWith(`${official.baseUrl}/`)
+          ? official.fetch(input, init)
+          : dev.fetch(input, init)
+      },
+    })
+
+    const entries = await set.catalog()
+    expect(entries.map((entry) => `${entry.section}/${entry.product}`)).toEqual([
+      'adapters/opencode',
+      'core/clara-core',
+      'interfaces/web',
+      'plugins/notify',
+      'themes/aurora',
+    ])
+
+    const adapter = entries.find((entry) => entry.product === 'opencode')!
+    expect(adapter).toMatchObject({
+      provider: 'clara',
+      section: 'adapters',
+      product: 'opencode',
+      name: 'Opencode',
+      description: 'Dev adapter',
+      latestVersion: '2.0.0',
+      versions: ['2.0.0'],
+      sourceCount: 2,
+    })
+    expect(adapter.candidate.source).toBe('dev')
+    expect(adapter.candidate.priority).toBe(200)
+
+    const core = entries.find((entry) => entry.section === 'core')!
+    expect(core.provider).toBeUndefined()
+    expect(core.latestVersion).toBe('1.0.0')
+    expect(core.versions).toEqual(['1.0.0'])
+    expect(core.sourceCount).toBe(1)
+    expect(core.candidate.provider).toBeUndefined()
+  })
+})

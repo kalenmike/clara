@@ -17,6 +17,7 @@ import {
   RegistrySet,
   resolveDownloadUrl,
   type RegistryCandidate,
+  type RegistryCatalogEntry,
   type RegistryConfig,
   type RegistryResolution,
   type RegistrySource,
@@ -31,7 +32,9 @@ import type {
   PanelInstallRegistryCandidate,
   PanelInstallRegistryEntry,
   PanelRegistryCandidate,
+  PanelRegistryCatalog,
   PanelRegistryIgnored,
+  PanelRegistryPackage,
   PanelRegistrySource,
   PanelRegistrySourceInput,
   PanelRegistrySourceStatus,
@@ -361,6 +364,21 @@ export class RegistryService {
       provider: 'clara',
       checkedAt,
       themes,
+      sources,
+      ...(state.error ? { error: state.error } : {}),
+    }
+  }
+
+  /** Every verified package coordinate across all registry sections. */
+  async catalog(force = false): Promise<PanelRegistryCatalog> {
+    const state = await this.ensureSet(force)
+    const checkedAt = new Date(this.now()).toISOString()
+    const sources = await this.sourceStatuses(state, force)
+    const packages = (await state.set.catalog()).map(toPanelPackage)
+    return {
+      provider: 'clara',
+      checkedAt,
+      packages,
       sources,
       ...(state.error ? { error: state.error } : {}),
     }
@@ -719,11 +737,32 @@ export function toPanelManifest(kind: string, candidate: RegistryCandidate): Pan
   }
 }
 
+function toPanelPackage(entry: RegistryCatalogEntry): PanelRegistryPackage {
+  return {
+    registryId: entry.candidate.source,
+    ...(entry.provider ? { provider: entry.provider } : {}),
+    section: entry.section,
+    product: entry.product,
+    name: entry.name,
+    ...(entry.description ? { description: entry.description } : {}),
+    ...(entry.homepage ? { homepage: entry.homepage } : {}),
+    ...(entry.tags ? { tags: entry.tags } : {}),
+    latestVersion: entry.latestVersion,
+    ...(entry.publishedAt ? { publishedAt: entry.publishedAt } : {}),
+    versions: entry.versions,
+    sourceCount: entry.sourceCount,
+    priority: entry.candidate.priority,
+    trusted: entry.candidate.trusted,
+    signed: entry.candidate.signed,
+    stale: entry.candidate.stale,
+  }
+}
+
 function toIgnored(entry: RegistryResolution['ignored'][number]): PanelRegistryIgnored {
   return {
     registryId: entry.source,
     provider: entry.provider,
-    section: entry.section === 'themes' ? 'themes' : 'adapters',
+    section: entry.section,
     product: entry.product,
     version: entry.version,
     reason: entry.reason,
