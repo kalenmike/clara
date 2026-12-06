@@ -5,6 +5,9 @@ import { harnessHostSummary } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import { EmptyThreadView } from '@/components/chat/empty-thread-view'
 import { InboxMonitorToggle } from '@/components/chat/inbox-monitor-toggle'
+import { MatrixRain } from '@/components/start/matrix-rain'
+import { MatrixRainToggle } from '@/components/start/matrix-rain-toggle'
+import { useMatrixRain } from '@/features/background/use-matrix-rain'
 import { resolveActiveSpace } from '@/features/spaces/active-space'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
@@ -40,6 +43,7 @@ export function HomePage() {
     space: space ?? undefined,
     location,
   })
+  const matrixRain = useMatrixRain()
 
   if (status !== 'connected' || spacesQuery.isLoading || archivedSpacesQuery.isLoading) {
     return (
@@ -110,6 +114,14 @@ export function HomePage() {
         </Button>
       }
       footer={<InboxMonitorToggle />}
+      background={<MatrixRain enabled={matrixRain.enabled} />}
+      corner={
+        <MatrixRainToggle
+          enabled={matrixRain.enabled}
+          onEnabledChange={matrixRain.setEnabled}
+          className="absolute right-4 bottom-4 z-20 max-md:right-3 max-md:bottom-3 max-md:py-2"
+        />
+      }
     />
   )
 }
