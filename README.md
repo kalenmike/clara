@@ -1,17 +1,43 @@
-# Clara
+<div align="center">
 
-> [!WARNING]
-> **Clara is a work in progress.** Install paths, APIs, and interfaces may
-> change. Run it with a hub and harness you control, and expect rough edges.
+<a href="https://clara.kalenmichael.com">
+  <img src="apps/web/public/clara-mark.png" alt="Clara" width="96" height="96" />
+</a>
 
-Clara is a browser, home-screen, and desktop client for agent harnesses. It lets
-you browse projects, start and steer threads, approve tool calls, and watch
-usage from another device. A small **hub** on your machine carries the connection
-to a paired **adapter**, which owns the harness connection and keeps the harness
-password on its own host. Traffic is end-to-end encrypted, over a local WebSocket
-or the optional Cloudflare relay.
+<h1>Clara</h1>
 
-The included adapters target OpenCode 2.1.x, Claude Code 2.1.325, and Pi 1.5.x.
+<p><strong>Your workflow. Your rules. Fully yours.</strong></p>
+
+<a href="https://github.com/kalenmike/clara/releases">
+  <img src="https://img.shields.io/github/v/tag/kalenmike/clara?label=latest%20version&style=flat-square" alt="Latest version" />
+</a>
+
+<hr />
+
+<p>The modular workspace for multi-harness coding agents.</p>
+
+<img src="assets/clara-desktop.png" alt="Clara Desktop showing a thread, activity sidebar, and conversation panel" width="900" />
+
+</div>
+
+## What's included
+
+Clara is a browser, home-screen, and desktop client for agent harnesses. A small
+**hub** on your machine carries the connection to a paired **adapter**, which
+owns the harness connection and keeps the harness password on its own host.
+Traffic is end-to-end encrypted over a local WebSocket or the optional Cloudflare
+relay.
+
+| Component         | What it gives you                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hub**           | Local service that pairs adapters and clients, stores state in SQLite, and carries encrypted traffic over a local WebSocket or relay. |
+| **Web and PWA**   | Installable browser client for desktop and iPhone with an offline app shell, notifications, and themes.                               |
+| **Clara Desktop** | Tauri shell around the web client with native notifications.                                                                          |
+| **Terminal**      | Full-screen terminal client built on the client SDK.                                                                                  |
+| **Adapters**      | Included adapters for OpenCode 2.1.x, Claude Code 2.1.325, and Pi 1.5.x, paired from the hub panel.                                   |
+| **Registry**      | Signed sources for adapters, interfaces, and themes, with a hosted `official` source and a local `dev` source.                        |
+| **Orchestration** | Optional deterministic pipelines, step policy, and Clara Lab.                                                                         |
+| **Client SDK**    | Framework-agnostic runtime and React bindings for building another Clara client.                                                      |
 
 ## Install
 
@@ -45,7 +71,7 @@ flags, direct release downloads, and signature details.
 - Optional: a Cloudflare account and domain if devices connect from outside your
   network.
 
-## Set up
+## Setup
 
 ```bash
 clara setup
@@ -66,7 +92,7 @@ clara pair hub
 Self-hosting details, relay setup, and headless installs are in the
 [self-hosting guide](tools/docs/guide/self-hosting/index.md).
 
-## Everyday commands
+### Everyday commands
 
 | Command                        | What it does                              |
 | ------------------------------ | ----------------------------------------- |
@@ -76,30 +102,15 @@ Self-hosting details, relay setup, and headless installs are in the
 | `clara pair hub`               | Print a browser pairing code              |
 | `clara adapter install <kind>` | Install and pair a harness adapter        |
 | `clara install <package>`      | Install a package from a registry source  |
-| `clara registry list`          | Show the configured registry sources      |
 | `clara desktop install`        | Install or update Clara Desktop           |
 | `clara update`                 | Verify and install a newer signed release |
 
 `clara doctor` prints paths, versions, login service state, and the installed
-desktop version.
-
-Adapters, the desktop interface, and themes come from **registry sources**: the
-hosted `official` source, plus a local `dev` source for development. The CLI, hub,
-and panel share `~/.config/clara/config.json`. Use
-`clara install [<registry>/]<provider>/<section>/<product>[@<version>]` to resolve
-a package by coordinate, and `clara registry` to add or check a source. See the
-[registry guide](docs/features/registry.md).
-
-## What Clara does
-
-- Projects and threads across every paired harness, with an inbox for work that
-  needs you.
-- Streaming chat, tool calls, approvals, questions, and plan handoff.
-- Model selection, token usage, and cost.
-- One-click adapter setup from the hub panel or Clara Desktop.
-- Local-only or relay connections with E2EE, per-device keys, and revocation.
-- Clara Desktop with native notifications, plus optional orchestration and Clara
-  Lab.
+desktop version. Adapters, the desktop interface, and themes come from
+**registry sources**: the hosted `official` source, plus a local `dev` source
+for development. The CLI, hub, and panel share `~/.config/clara/config.json`.
+See the [registry guide](docs/features/registry.md) for coordinates and source
+management.
 
 ## Documentation
 
@@ -116,7 +127,7 @@ a package by coordinate, and `clara registry` to add or check a source. See the
 Run the documentation site locally with `pnpm docs`; it serves the user guide at
 `/guide/` and the internal docs at `/internals/`.
 
-## Work on Clara
+## Contributing
 
 Clara is a pnpm workspace on Node 22, with Bun 1.4+ for the packaged command and
 Tauri/Rust for the desktop shell.
@@ -132,3 +143,11 @@ Work happens in a task worktree under `../clara-worktrees`. The full workflow,
 workspace layout, release commands, and tooling live in
 [docs/development.md](docs/development.md). Agent-specific rules are in
 [AGENTS.md](AGENTS.md).
+
+## License
+
+The source code in this repository is released under the
+[MIT License](LICENSE.md).
+
+The Clara name, logo, application icons, screenshots, and other brand assets are
+not covered by that license.
