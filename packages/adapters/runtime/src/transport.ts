@@ -2,6 +2,7 @@ import { WebSocket } from 'ws'
 import type { AdapterDisconnect, AdapterIdentity } from './types.ts'
 import { REINSTALL_GRANT_MESSAGE } from './config.ts'
 import { describeError } from './errors.ts'
+import { TokenBucket } from './pacer.ts'
 import {
   ReplayGuard,
   base64UrlToBytes,
@@ -40,8 +41,31 @@ const RECONNECT_MAX_MS = 30_000
 const HEARTBEAT_MS = 20_000
 const STALL_MS = 45_000
 const HANDSHAKE_TIMEOUT_MS = 10_000
-/** Relay limit close codes; back off instead of reconnecting immediately. */
-const RELAY_LIMIT_CODES = new Set([4008, 4009])
+/**
+ * The hub charges one adapter identity 1,200 frames a second and 8 MiB a
+ * second, with a 1,200-frame and 16 MiB burst, and ends the session on the
+ * first frame above it. A relay-connected hub has a tighter 600 frames and
+ * 4 MiB a second budget. Pace below both so a harness response waits locally
+ * instead of taking the whole connection down.
+ */
+const LOCAL_FRAME_RATE = 600
+const LOCAL_FRAME_BURST = 600
+const LOCAL_BYTE_RATE = 6 * 1024 * 1024
+const LOCAL_BYTE_BURST = 12 * 1024 * 1024
+const RELAY_FRAME_RATE = 300
+const RELAY_FRAME_BURST = 300
+const RELAY_BYTE_RATE = 3 * 1024 * 1024
+const RELAY_BYTE_BURST = 6 * 1024 * 1024
+/** A throttled connection halves its rate down to these floors. */
+const MIN_FRAME_RATE = 20
+const MIN_BYTE_RATE = 512 * 1024
+/** Volume close codes share one code; the close reason names the limit. */
+const THROTTLE_CLOSE_CODES = new Set([4008, 4009])
+const THROTTLE_CLOSE_CODE = 4008
+const FRAME_TOO_LARGE_CLOSE_CODE = 4009
+const THROTTLE_RECONNECT_MS = 5_000
+/** A connection must hold this long before a throttled rate climbs back. */
+const THROTTLE_STABLE_MS = 45_000
 /**
  * Keep each chunk under the relay's 128 KiB frame cap after base64 and JSON
  * overhead. A raw read is often the whole response body, which can be much
@@ -91,13 +115,36 @@ type Pending = {
   started: boolean
 }
 
+type QueuedSend = {
+  payload: unknown
+  /** Control frames jump the data queue; data frames must stay in order. */
+  control: boolean
+  socket: WebSocket | null
+  sid: string
+  resolve: () => void
+  reject: (cause: unknown) => void
+}
+
 export class AdapterTransport {
   private readonly options: AdapterTransportOptions
   private socket: WebSocket | null = null
   private keys: V4SessionKeys | null = null
   private sid = ''
   private sendSeq = 0
-  private sendChain: Promise<void> = Promise.resolve()
+  private readonly controlQueue: QueuedSend[] = []
+  private readonly dataQueue: QueuedSend[] = []
+  private pumping = false
+  private readonly frameBaseRate: number
+  private readonly frameBaseBurst: number
+  private readonly byteBaseRate: number
+  private readonly byteBaseBurst: number
+  private frameRate: number
+  private byteRate: number
+  private readonly framePacer: TokenBucket
+  private readonly bytePacer: TokenBucket
+  /** Minimum reconnect delay after a volume refusal. */
+  private throttleDelayMs = 0
+  private rateRecoveryTimer: NodeJS.Timeout | null = null
   private receive = new ReplayGuard()
   private pending = new Map<string, Pending>()
   /** In-flight engine requests this adapter asked the hub to proxy. */
@@ -128,6 +175,23 @@ export class AdapterTransport {
   constructor(options: AdapterTransportOptions) {
     this.options = options
     this.grant = options.grant ?? ''
+    // A relay connection is metered by the room's tighter adapter budget;
+    // a local connection only meets the hub's own limit.
+    const metered = this.grant !== ''
+    this.frameBaseRate = metered ? RELAY_FRAME_RATE : LOCAL_FRAME_RATE
+    this.frameBaseBurst = metered ? RELAY_FRAME_BURST : LOCAL_FRAME_BURST
+    this.byteBaseRate = metered ? RELAY_BYTE_RATE : LOCAL_BYTE_RATE
+    this.byteBaseBurst = metered ? RELAY_BYTE_BURST : LOCAL_BYTE_BURST
+    this.frameRate = this.frameBaseRate
+    this.byteRate = this.byteBaseRate
+    this.framePacer = new TokenBucket({
+      capacity: this.frameBaseBurst,
+      rate: this.frameBaseRate,
+    })
+    this.bytePacer = new TokenBucket({
+      capacity: this.byteBaseBurst,
+      rate: this.byteBaseRate,
+    })
   }
 
   get online(): boolean {
@@ -165,14 +229,18 @@ export class AdapterTransport {
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer)
     if (this.handshakeTimer) clearTimeout(this.handshakeTimer)
+    if (this.rateRecoveryTimer) clearTimeout(this.rateRecoveryTimer)
     this.reconnectTimer = null
     this.heartbeatTimer = null
     this.handshakeTimer = null
+    this.rateRecoveryTimer = null
     this.socket?.close(1000, 'adapter shutting down')
     this.socket = null
     this.keys = null
     this.ephemeral = null
-    this.sendChain = Promise.resolve()
+    this.settleSends()
+    this.framePacer.release()
+    this.bytePacer.release()
     this.connected = false
     this.authenticated = false
     this.lastHubFrameAt = 0
@@ -203,9 +271,11 @@ export class AdapterTransport {
         controller = value
       },
     })
-    const response = new Promise<Response>((resolve, reject) => {
-      this.pending.set(id, { controller, stream, resolve, reject, started: false })
-    })
+    const response = observed(
+      new Promise<Response>((resolve, reject) => {
+        this.pending.set(id, { controller, stream, resolve, reject, started: false })
+      })
+    )
     try {
       await this.send(action)
     } catch (cause) {
@@ -249,28 +319,30 @@ export class AdapterTransport {
       },
     })
     const signal = request.signal
-    const response = new Promise<Response>((resolve, reject) => {
-      const onAbort = () => {
-        const pending = this.enginePending.get(id)
-        if (!pending) return
-        this.enginePending.delete(id)
-        try {
-          if (pending.started) pending.controller.error(new Error('Request aborted'))
-          else pending.reject(new Error('Request aborted'))
-        } catch {
-          // The stream may already be closed.
+    const response = observed(
+      new Promise<Response>((resolve, reject) => {
+        const onAbort = () => {
+          const pending = this.enginePending.get(id)
+          if (!pending) return
+          this.enginePending.delete(id)
+          try {
+            if (pending.started) pending.controller.error(new Error('Request aborted'))
+            else pending.reject(new Error('Request aborted'))
+          } catch {
+            // The stream may already be closed.
+          }
+          void this.send({ type: 'engine.abort', id }).catch(() => {})
         }
-        void this.send({ type: 'engine.abort', id }).catch(() => {})
-      }
-      signal.addEventListener('abort', onAbort, { once: true })
-      this.enginePending.set(id, {
-        controller,
-        stream,
-        resolve,
-        reject,
-        started: false,
+        signal.addEventListener('abort', onAbort, { once: true })
+        this.enginePending.set(id, {
+          controller,
+          stream,
+          resolve,
+          reject,
+          started: false,
+        })
       })
-    })
+    )
     try {
       await this.send(action)
     } catch (cause) {
@@ -319,7 +391,6 @@ export class AdapterTransport {
       this.lastSeen = Date.now()
       this.lastHubFrameAt = Date.now()
       this.lastError = undefined
-      this.sendChain = Promise.resolve()
       this.startHeartbeat(socket)
       this.startHandshakeTimer(socket)
       void this.handshake(socket).catch((cause) => {
@@ -354,7 +425,7 @@ export class AdapterTransport {
         // Keep the close code visible. Without this the adapter log only shows
         // the next handshake and the refusal that caused the reconnect is lost.
         this.options.log?.(`adapter disconnected (${code} ${detail})`)
-        if (RELAY_LIMIT_CODES.has(code)) this.retry = Math.max(this.retry, 1)
+        if (THROTTLE_CLOSE_CODES.has(code)) this.throttle()
       }
       this.preserveError = false
       this.socket = null
@@ -363,7 +434,9 @@ export class AdapterTransport {
       this.connected = false
       this.authenticated = false
       this.lastHubFrameAt = 0
-      this.sendChain = Promise.resolve()
+      this.settleSends()
+      this.framePacer.release()
+      this.bytePacer.release()
       this.stopHeartbeat()
       this.stopHandshakeTimer()
       this.abortInbound()
@@ -441,7 +514,6 @@ export class AdapterTransport {
       this.ephemeral = null
       this.receive = new ReplayGuard()
       this.sendSeq = 0
-      this.sendChain = Promise.resolve()
       this.connected = true
       this.lastHubFrameAt = Date.now()
       this.lastError = undefined
@@ -454,7 +526,15 @@ export class AdapterTransport {
       if (parsed.sid !== this.sid) return
       this.lastError = `${parsed.code}: ${parsed.message}`
       this.options.log?.(`adapter connection error: ${parsed.code} ${parsed.message}`)
-      this.socket?.close(1000, parsed.code)
+      // A volume refusal is throttling, not a dead credential: close with the
+      // code the relay uses so the close handler halves the pacer and waits.
+      const code =
+        parsed.code === 'frame_too_large'
+          ? FRAME_TOO_LARGE_CLOSE_CODE
+          : parsed.code === 'rate_limited'
+            ? THROTTLE_CLOSE_CODE
+            : 1000
+      this.socket?.close(code, parsed.code)
       return
     }
 
@@ -479,6 +559,7 @@ export class AdapterTransport {
         this.retry = 0
         this.lastError = undefined
         this.stopHandshakeTimer()
+        this.scheduleRateRecovery()
         this.options.log?.('adapter authenticated')
       }
     } catch (cause) {
@@ -515,7 +596,7 @@ export class AdapterTransport {
         this.handleEngineResponse(payload)
         return
       case 'ping':
-        await this.send({ type: 'pong', at: payload.at })
+        await this.send({ type: 'pong', at: payload.at }, { control: true })
         return
       case 'ready': {
         // The hub refreshes the adapter grant on every accepted connect. Keep
@@ -529,11 +610,14 @@ export class AdapterTransport {
           }
         }
         this.rememberHubInfo(payload.agent)
-        await this.send({
-          type: 'ready.ack',
-          agent: payload.agent,
-          ...(this.options.info.host ? { host: this.options.info.host } : {}),
-        })
+        await this.send(
+          {
+            type: 'ready.ack',
+            agent: payload.agent,
+            ...(this.options.info.host ? { host: this.options.info.host } : {}),
+          },
+          { control: true }
+        )
         return
       }
       case 'agent.status':
@@ -676,37 +760,123 @@ export class AdapterTransport {
     }
   }
 
-  private send(payload: unknown): Promise<void> {
-    const socket = this.socket
-    const sid = this.sid
-    const run = this.sendChain.then(async () => {
-      // A frame queued for an old connection must not consume a sequence number
-      // in the connection that replaced it.
-      if (this.socket !== socket || this.sid !== sid) return
-      const keys = this.keys
-      if (!socket || socket.readyState !== WebSocket.OPEN || !keys) {
-        throw new Error('The harness adapter is offline')
+  private send(payload: unknown, options: { control?: boolean } = {}): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      const job: QueuedSend = {
+        payload,
+        control: options.control === true,
+        socket: this.socket,
+        sid: this.sid,
+        resolve,
+        reject,
       }
-      const seq = this.sendSeq
-      this.sendSeq += 1
-      const box = await seal(
-        keys.c2s,
-        { sid, direction: 'c2s', seq },
-        utf8(JSON.stringify(payload))
-      )
-      if (this.socket !== socket || this.sid !== sid) return
-      const frame: WireFrame = {
-        t: 'sealed',
-        v: PROTOCOL_VERSION,
-        sid,
-        seq,
-        iv: box.iv,
-        ct: box.ct,
-      }
-      socket.send(JSON.stringify(frame))
+      if (job.control) this.controlQueue.push(job)
+      else this.dataQueue.push(job)
+      void this.pump()
     })
-    this.sendChain = run.catch(() => {})
-    return run
+  }
+
+  /**
+   * Send queued frames one at a time, control frames first. Every frame waits
+   * for its share of the adapter budget, so a harness response cannot outrun
+   * the hub and take the whole connection down.
+   */
+  private async pump(): Promise<void> {
+    if (this.pumping) return
+    this.pumping = true
+    try {
+      for (;;) {
+        const job = this.controlQueue.shift() ?? this.dataQueue.shift()
+        if (!job) break
+        // A frame queued for an old connection must not consume a sequence
+        // number, or block the caller, in the connection that replaced it.
+        if (this.socket !== job.socket || this.sid !== job.sid) {
+          job.resolve()
+          continue
+        }
+        const socket = this.socket
+        const keys = this.keys
+        if (!socket || socket.readyState !== WebSocket.OPEN || !keys) {
+          job.reject(new Error('The harness adapter is offline'))
+          continue
+        }
+        try {
+          await this.framePacer.take(1)
+          if (this.socket !== job.socket || this.sid !== job.sid) {
+            job.resolve()
+            continue
+          }
+          const seq = this.sendSeq
+          this.sendSeq += 1
+          const box = await seal(
+            keys.c2s,
+            { sid: job.sid, direction: 'c2s', seq },
+            utf8(JSON.stringify(job.payload))
+          )
+          const frame: WireFrame = {
+            t: 'sealed',
+            v: PROTOCOL_VERSION,
+            sid: job.sid,
+            seq,
+            iv: box.iv,
+            ct: box.ct,
+          }
+          const text = JSON.stringify(frame)
+          await this.bytePacer.take(Buffer.byteLength(text))
+          if (this.socket !== job.socket || this.sid !== job.sid) {
+            job.resolve()
+            continue
+          }
+          socket.send(text)
+          job.resolve()
+        } catch (cause) {
+          job.reject(cause)
+        }
+      }
+    } finally {
+      this.pumping = false
+    }
+  }
+
+  /** Settle every queued frame so a close does not leave a caller waiting. */
+  private settleSends(): void {
+    for (const job of [...this.controlQueue.splice(0), ...this.dataQueue.splice(0)]) {
+      job.resolve()
+    }
+  }
+
+  /**
+   * The hub or relay refused this connection for volume. Wait long enough for
+   * the bucket to refill, and halve the pacer so the next burst converges
+   * instead of tripping the same limit forever.
+   */
+  private throttle(): void {
+    this.frameRate = Math.max(MIN_FRAME_RATE, Math.floor(this.frameRate / 2))
+    this.byteRate = Math.max(MIN_BYTE_RATE, Math.floor(this.byteRate / 2))
+    this.framePacer.setRate(this.frameRate)
+    this.bytePacer.setRate(this.byteRate)
+    this.framePacer.drain()
+    this.bytePacer.drain()
+    this.throttleDelayMs = Math.max(this.throttleDelayMs, THROTTLE_RECONNECT_MS)
+    this.options.log?.(
+      `adapter throttled; pacing at ${this.frameRate} frames/s and ` +
+        `${Math.round(this.byteRate / 1024)} KiB/s`
+    )
+  }
+
+  /** One stable connection lets a throttled rate climb back to its budget. */
+  private scheduleRateRecovery(): void {
+    if (this.frameRate >= this.frameBaseRate && this.byteRate >= this.byteBaseRate) return
+    if (this.rateRecoveryTimer) clearTimeout(this.rateRecoveryTimer)
+    this.rateRecoveryTimer = setTimeout(() => {
+      this.rateRecoveryTimer = null
+      this.frameRate = this.frameBaseRate
+      this.byteRate = this.byteBaseRate
+      this.framePacer.setRate(this.frameRate)
+      this.bytePacer.setRate(this.byteRate)
+      this.options.log?.('adapter throttle recovered')
+    }, THROTTLE_STABLE_MS)
+    this.rateRecoveryTimer.unref()
   }
 
   private abortInbound(): void {
@@ -730,7 +900,8 @@ export class AdapterTransport {
   private scheduleReconnect(): void {
     if (this.stopped) return
     const base = Math.min(1_000 * 2 ** Math.min(this.retry, 5), RECONNECT_MAX_MS)
-    const delay = Math.round(base * (0.8 + Math.random() * 0.4))
+    const delay = Math.max(Math.round(base * (0.8 + Math.random() * 0.4)), this.throttleDelayMs)
+    this.throttleDelayMs = 0
     this.retry += 1
     // A closed socket references nothing. Keep this timer referenced or the
     // process can exit during backoff and never attempt the reconnect.
@@ -758,7 +929,7 @@ export class AdapterTransport {
         return
       }
       if (this.authenticated) {
-        void this.send({ type: 'ping', at: Date.now() }).catch(() => {})
+        void this.send({ type: 'ping', at: Date.now() }, { control: true }).catch(() => {})
       }
       socket.ping()
     }, HEARTBEAT_MS)
@@ -809,4 +980,15 @@ export class AdapterTransport {
     this.lastError = REINSTALL_GRANT_MESSAGE
     this.options.log?.(REINSTALL_GRANT_MESSAGE)
   }
+}
+
+/**
+ * Keep a silent observer attached from the moment a response promise exists. A
+ * disconnect can reject it while the request frame is still queued, before the
+ * caller gets the promise back; Bun treats that gap as an unhandled rejection
+ * and exits. The caller still observes the rejection when it awaits the promise.
+ */
+function observed<T>(promise: Promise<T>): Promise<T> {
+  void promise.catch(() => {})
+  return promise
 }

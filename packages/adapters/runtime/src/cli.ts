@@ -445,6 +445,12 @@ async function serve<THarness>(
   hostMetrics.start()
   runnerConsumer.start()
   writeLive()
+  // A disconnect can reject a deferred the adapter already handed back. The
+  // transport observes its own deferreds, but a future gap must not turn into
+  // a silent daemon exit: log it and keep the reconnect loop alive.
+  process.on('unhandledRejection', (reason) => {
+    console.error(`[adapter] unhandled rejection: ${describeError(reason)}`)
+  })
   // The adapter is a long-running service. This timer stays referenced so a
   // disconnected hub cannot empty the event loop and exit the process; the
   // transport owns reconnecting, and the state file keeps reporting it.
