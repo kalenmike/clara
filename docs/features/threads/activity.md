@@ -46,9 +46,10 @@ want to see waiting work and work in progress in one place.
    the card's badge instead of moving it; new threads append to their harness.
 4. Thread totals and spend come from the thread record the harness returns.
    Spend is the amount the harness reports, not a price estimate.
-5. The plan is the newest completed `todowrite` call in the loaded assistant
-   messages. An empty list means the agent cleared the plan, or that the newest
-   plan was written before the loaded window.
+5. The plan is the newest completed `todowrite` call in the newest assistant
+   messages. When that page has no plan and older messages exist, the hub reads
+   the thread context the same way the thread panel does. An empty list means
+   the agent cleared the plan.
 6. The page is read-only. It cannot start, steer, interrupt, or delete a
    thread, and it cannot switch the active Space.
 7. A Space harness that is offline or fails its lookup is reported on the page
@@ -90,8 +91,8 @@ want to see waiting work and work in progress in one place.
 - The hub reads up to 1,000 non-archived threads per Space harness; older
   Inbox or Outbox threads beyond that bound are not shown.
 - Plans load for Outbox threads first and then the 50 most recently updated
-  threads per harness; older cards show Plan not loaded, and a plan written
-  before the newest 50 assistant messages is not shown.
+  threads per harness; older cards show Plan not loaded. A plan older than the
+  context the harness keeps, such as one dropped by compaction, is not shown.
 - Running plans can be up to five seconds stale and idle plans up to five
   minutes stale during polling. **Refresh** bypasses both caches.
 
