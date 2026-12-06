@@ -209,7 +209,11 @@ function CaseDetailView({
         <div className="min-w-0 space-y-6">
           <CasePrimaryPlan detail={detail} />
           <CaseSubthreads detail={detail} />
-          <CaseRevisionTimeline revisions={detail.revisions} />
+          <CaseRevisionTimeline
+            revisions={detail.revisions}
+            caseID={detail.case.id}
+            harnessID={detail.case.harnessID}
+          />
         </div>
         <aside className="min-w-0 space-y-6">
           <CaseNotesEditor

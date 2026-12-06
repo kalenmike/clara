@@ -53,6 +53,7 @@ describe('CaseDetailHeader', () => {
     expect(html).toContain('Open primary thread')
     expect(html).toContain('href="/s/space-1/t/thread-1"')
     expect(html).not.toContain('Start thread')
+    expect(html).not.toContain('harness-1')
   })
 
   it('offers Start thread and Not started for an unlinked draft', () => {

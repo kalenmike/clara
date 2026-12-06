@@ -43,9 +43,10 @@ describe('CaseListCard', () => {
     expect(html).toContain('Work · Clara')
     expect(html).toContain('href="/activity/cases/case-1"')
     expect(html).toContain('href="/s/space-1/t/thread-1"')
+    expect(html).not.toContain('harness-1')
   })
 
-  it('shows Not started and hides the harness badge and thread link for a draft', () => {
+  it('shows Not started and hides the thread link for an unlinked draft', () => {
     const html = render(summary({ threadID: undefined, harnessID: undefined }))
 
     expect(html).toContain('Not started')

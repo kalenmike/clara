@@ -5,13 +5,31 @@ import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/c
 import { revisionBody, revisionKindLabel } from '@/features/cases/case-presentation'
 import { formatDateTime } from '@/lib/format'
 
-export function CaseRevisionTimeline({ revisions }: { revisions: readonly ClaraCaseRevision[] }) {
+export function CaseRevisionTimeline({
+  revisions,
+  caseID,
+  harnessID,
+}: {
+  revisions: readonly ClaraCaseRevision[]
+  caseID: string
+  harnessID?: string
+}) {
   const ordered = [...revisions].sort((left, right) => right.createdAt - left.createdAt)
 
   return (
     <Card className="py-4">
       <CardHeader className="px-4">
         <CardTitle className="text-sm">Summary timeline</CardTitle>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] text-muted-foreground">
+          <span className="max-w-[14rem] truncate" title={`Case ${caseID}`}>
+            Case {caseID}
+          </span>
+          {harnessID && (
+            <span className="max-w-[14rem] truncate" title={`Harness ${harnessID}`}>
+              Harness {harnessID}
+            </span>
+          )}
+        </div>
       </CardHeader>
       <CardContent className="px-4">
         {ordered.length === 0 ? (
