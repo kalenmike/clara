@@ -173,6 +173,35 @@ export class HarnessMetadataStore {
       .run(harnessId, threadId, archived ? Date.now() : null, Date.now(), Date.now())
   }
 
+  /** Every thread the hub currently records as archived on one harness. */
+  archivedThreadIds(harnessId: string): string[] {
+    const rows = this.db
+      .prepare(
+        `SELECT thread_id FROM clara_threads
+          WHERE harness_id = ? AND archived_at IS NOT NULL`
+      )
+      .all(harnessId) as Array<{ thread_id: string }>
+    return rows.map((row) => row.thread_id)
+  }
+
+  /** True once the parent-to-child archive cascade was applied to a harness. */
+  isArchiveBackfilled(harnessId: string): boolean {
+    const row = this.db
+      .prepare('SELECT 1 AS found FROM thread_archive_backfills WHERE harness_id = ?')
+      .get(harnessId) as { found?: number } | undefined
+    return Boolean(row?.found)
+  }
+
+  markArchiveBackfilled(harnessId: string): void {
+    this.db
+      .prepare(
+        `INSERT INTO thread_archive_backfills (harness_id, completed_at)
+         VALUES (?, ?)
+         ON CONFLICT(harness_id) DO UPDATE SET completed_at = excluded.completed_at`
+      )
+      .run(harnessId, Date.now())
+  }
+
   /**
    * Advance the viewed watermark. The caller passes the idle transition the
    * viewer observed, so a stale or duplicate report never marks a newer turn

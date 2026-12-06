@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 25
+export const SCHEMA_VERSION = 26
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1178,6 +1178,22 @@ const MIGRATIONS: Migration[] = [
       CREATE INDEX harness_project_links_space ON harness_project_links(space_id);
       CREATE INDEX harness_project_links_project ON harness_project_links(project_id);
       CREATE INDEX harness_project_links_location ON harness_project_links(location_id);
+    `)
+  },
+  /**
+   * A thread archive now covers its delegated sub-agent tree. Existing hubs
+   * may have archived parents whose children predate the cascade, so the
+   * metadata store records one completed reconciliation per harness. The
+   * backfill itself runs when a harness is online; this table only remembers
+   * that the tree was already applied.
+   */
+  (db) => {
+    db.exec(`
+      CREATE TABLE thread_archive_backfills (
+        harness_id TEXT PRIMARY KEY
+          REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
+        completed_at INTEGER NOT NULL
+      ) WITHOUT ROWID;
     `)
   },
 ]
