@@ -53,6 +53,7 @@ describe('api contract', () => {
     expect(
       claraThreadSchema.safeParse({ ...thread, harnessID: 'h1', projectID: 'p1' }).success
     ).toBe(true)
+    expect(claraThreadSchema.safeParse({ ...thread, caseID: 'case-1' }).success).toBe(true)
   })
 
   it('accepts per-harness status on a project thread page', () => {
@@ -175,7 +176,7 @@ describe('api contract', () => {
         online: 1,
         lastError: null,
       },
-      agent: { version: '0.1.0', protocol: 1 },
+      agent: { version: '0.1.0', protocol: 1, casesEnabled: true },
       api: { version: 'v1', openapi: '/openapi.json', docs: '/docs' },
     })
     expect(parsed.success).toBe(true)

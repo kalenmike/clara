@@ -286,6 +286,11 @@ export class CaseService {
     return this.detail(caseID)
   }
 
+  /** The Case linked to a primary thread or subthread, when one exists. */
+  caseIDForThread(harnessID: string, threadID: string): string | undefined {
+    return this.store.findThreadLink(harnessID, threadID)?.caseID
+  }
+
   updateNotes(caseID: string, notes: string): ClaraCaseDetail | undefined {
     const record = this.store.updateNotes(caseID, notes)
     return record ? this.detail(caseID) : undefined

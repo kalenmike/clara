@@ -420,6 +420,7 @@ async function runServe(
       settings,
       harness,
       warning: () => controller.casesWarning,
+      onUpdate: () => controller.refreshCases(),
     })
     const runtime = new PanelRuntime({
       config,

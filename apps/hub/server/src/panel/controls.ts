@@ -93,6 +93,8 @@ type CreatePanelCaseControlOptions = {
   harness?: PanelCaseHarness
   /** A warning raised by the Case service when its configured target failed. */
   warning?: () => string | undefined
+  /** Called after Case settings change, so the hub can refresh its live state. */
+  onUpdate?: () => void
 }
 
 export type PanelControlFailure = {
@@ -159,6 +161,7 @@ export function createPanelCaseControl(options: CreatePanelCaseControlOptions): 
     read,
     update: async (update) => {
       options.settings.updateCases(update)
+      options.onUpdate?.()
       return read()
     },
     catalog: async (adapterId) => {
