@@ -272,12 +272,15 @@ delete while another Case action runs returns 409 `case_busy`.
 Only a configured summarizer target failure pauses summaries and raises the
 panel warning; changing the target or retrying resumes. Invalid summary JSON
 stores an invalid revision plus `summaryError` on that Case, keeps other
-summaries running, and appears only in the revision timeline. Hidden summary
-threads are marked in the hub on every adapter and created with deny-all
-permissions, so they stay out of `/v1/activity/threads`, panel threads, push,
-and Case tracking; they are archived or deleted after use. Case reads work
-while the owning harness is offline; lifecycle actions and summaries need it
-online. See [cases.md](../features/cases.md).
+summaries running, and appears only in the revision timeline. Disabling Case
+management stops new Cases, draft activation, summaries, and lifecycle
+transitions; Case reads remain available. Hidden summary threads are marked in
+the hub on every adapter and created in Plan mode with deny-all permissions.
+OpenCode and Claude enforce that restriction; Pi ignores permission payloads, so
+the prompt guard is its fallback. The threads stay out of `/v1/activity/threads`,
+panel threads, push, and Case tracking, and are archived or deleted after use.
+Case reads work while the owning harness is offline; lifecycle actions and
+summaries need it online. See [cases.md](../features/cases.md).
 
 ## Authentication
 
