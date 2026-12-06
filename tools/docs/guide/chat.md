@@ -58,7 +58,11 @@ turned on independently:
   compaction, and system reminders.
 
 Token and cost totals from hidden steps roll into the next visible reply, so
-turning **Activity** off does not lose usage. While the agent is working, the
+turning **Activity** off does not lose usage. Hiding steps never changes what
+history is fetched: scrolling up keeps loading earlier pages until a visible
+prompt or reply appears, even when several pages contain only hidden steps. If
+the thread is too short to scroll at all, a **Load earlier messages** row appears
+above the feed. While the agent is working, the
 status bar below the header shows the live turn's thinking characters, tokens,
 cost, tools, and turns; the feed keeps only three animated dots. Once the run
 settles, the bar reads **Idle**, **Waiting on you** when an approval or question
