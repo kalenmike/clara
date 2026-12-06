@@ -33,8 +33,21 @@ function stepWith(
   }
 }
 
-function glyphAt(x: number): RainGlyph {
-  return { x, glyph: '0', bumpSide: 0 }
+function glyphAt(x: number, response = 1): RainGlyph {
+  return { x, vx: 0, glyph: '0', bumpSide: 0, response }
+}
+
+function pointerAt(x: number, y: number, vx = 0): RainPointer {
+  return { x, y, strength: 1, vx }
+}
+
+function singleGlyphState(seed: number) {
+  const state = createRainState(300, 400, RAIN_FONT_SIZE, seeded(seed))
+  const stream = state.streams[0]!
+  stream.glyphs = [glyphAt(stream.baseX)]
+  stream.headY = 120
+  stream.fallbackSide = 1
+  return { state, stream }
 }
 
 describe('createRainState', () => {
@@ -45,7 +58,7 @@ describe('createRainState', () => {
     }
   })
 
-  it('doubles the old column density with every glyph starting at the base column', () => {
+  it('starts every glyph at its base column with its own weight', () => {
     const state = createRainState(300, 200, RAIN_FONT_SIZE, seeded(1))
 
     expect(state.streams).toHaveLength(Math.ceil(300 / RAIN_COLUMN_WIDTH))
@@ -56,7 +69,12 @@ describe('createRainState', () => {
       expect(stream.headY).toBeLessThan(200)
       expect(stream.glyphs.length).toBeGreaterThanOrEqual(RAIN_TRAIL_MIN)
       expect(stream.glyphs.length).toBeLessThanOrEqual(RAIN_TRAIL_MAX)
-      for (const glyph of stream.glyphs) expect(glyph.x).toBe(stream.baseX)
+      for (const glyph of stream.glyphs) {
+        expect(glyph.x).toBe(stream.baseX)
+        expect(glyph.vx).toBe(0)
+        expect(glyph.response).toBeGreaterThanOrEqual(0.75)
+        expect(glyph.response).toBeLessThanOrEqual(1.25)
+      }
       expect(stream.vy).toBeGreaterThanOrEqual(RAIN_SPEED_MIN)
       expect(stream.vy).toBeLessThanOrEqual(RAIN_SPEED_MAX)
     }
@@ -72,7 +90,10 @@ describe('advanceRain', () => {
     advanceRain(state, 0.05, null, seeded(3))
 
     expect(stream.headY).toBeCloseTo(before + stream.vy * 0.05, 5)
-    for (const glyph of stream.glyphs) expect(glyph.x).toBe(stream.baseX)
+    for (const glyph of stream.glyphs) {
+      expect(glyph.x).toBe(stream.baseX)
+      expect(glyph.vx).toBe(0)
+    }
   })
 
   it('bumps only the glyphs inside the pointer ring', () => {
@@ -82,21 +103,64 @@ describe('advanceRain', () => {
     stream.headY = 120
     stream.fallbackSide = 1
 
-    stepWith(state, 6, { x: stream.baseX, y: 120, strength: 1 })
+    stepWith(state, 6, pointerAt(stream.baseX, 120))
 
     expect(stream.glyphs[0]!.x).toBeGreaterThan(stream.baseX)
-    // Twelve glyphs span 154px, so the last one is outside a 120px ring.
+    // Twelve glyphs span 154px, so the last one is outside the ring.
     expect(stream.glyphs[11]!.x).toBe(stream.baseX)
+    expect(stream.glyphs[11]!.vx).toBe(0)
+  })
+
+  it('eases the glyph into motion instead of jumping', () => {
+    const { state, stream } = singleGlyphState(5)
+    const glyph = stream.glyphs[0]!
+
+    advanceRain(state, 0.05, pointerAt(stream.baseX, 120), seeded(10))
+    const first = glyph.x - stream.baseX
+
+    advanceRain(state, 0.05, pointerAt(stream.baseX, 120), seeded(11))
+    const second = glyph.x - stream.baseX - first
+
+    expect(first).toBeGreaterThan(0)
+    expect(second).toBeGreaterThan(first)
+    expect(glyph.vx).toBeGreaterThan(0)
+  })
+
+  it('gives a lighter glyph more travel than a heavier one', () => {
+    const light = singleGlyphState(6)
+    light.stream.glyphs[0]!.response = 1.25
+    const heavy = singleGlyphState(6)
+    heavy.stream.glyphs[0]!.response = 0.75
+
+    stepWith(light.state, 6, pointerAt(light.stream.baseX, 120))
+    stepWith(heavy.state, 6, pointerAt(heavy.stream.baseX, 120))
+
+    expect(light.stream.glyphs[0]!.x - light.stream.baseX).toBeGreaterThan(
+      heavy.stream.glyphs[0]!.x - heavy.stream.baseX
+    )
+  })
+
+  it('lets a moving pointer add a wake without reversing the bump', () => {
+    const still = singleGlyphState(7)
+    const moving = singleGlyphState(7)
+    const against = singleGlyphState(7)
+    against.stream.glyphs[0]!.x = against.stream.baseX + 30
+
+    stepWith(still.state, 6, pointerAt(still.stream.baseX, 120))
+    stepWith(moving.state, 6, pointerAt(moving.stream.baseX, 120, 500))
+    // Pointer moves left while the glyph sits to its right: avoidance still wins.
+    stepWith(against.state, 6, pointerAt(against.stream.baseX - 10, 120, -500))
+
+    expect(moving.stream.glyphs[0]!.x - moving.stream.baseX).toBeGreaterThan(
+      still.stream.glyphs[0]!.x - still.stream.baseX
+    )
+    expect(against.stream.glyphs[0]!.x).toBeGreaterThan(against.stream.baseX + 30)
   })
 
   it('stops moving a bumped glyph as soon as the pointer is gone', () => {
-    const state = createRainState(300, 400, RAIN_FONT_SIZE, seeded(5))
-    const stream = state.streams[0]!
-    stream.glyphs = Array.from({ length: 12 }, () => glyphAt(stream.baseX))
-    stream.headY = 120
-    stream.fallbackSide = 1
+    const { state, stream } = singleGlyphState(8)
 
-    stepWith(state, 6, { x: stream.baseX, y: 120, strength: 1 })
+    stepWith(state, 6, pointerAt(stream.baseX, 120))
     const bumpedX = stream.glyphs[0]!.x
     const bumpedY = stream.headY
     expect(bumpedX).toBeGreaterThan(stream.baseX)
@@ -104,46 +168,41 @@ describe('advanceRain', () => {
     stepWith(state, 10, null)
 
     expect(stream.glyphs[0]!.x).toBe(bumpedX)
+    expect(stream.glyphs[0]!.vx).toBe(0)
     expect(stream.headY).toBeGreaterThan(bumpedY)
-    expect(stream.glyphs[0]!.bumpSide).toBe(0)
   })
 
   it('picks a stable fallback side when the cursor is exactly centered', () => {
-    const state = createRainState(300, 400, RAIN_FONT_SIZE, seeded(6))
-    const stream = state.streams[0]!
-    stream.glyphs = [glyphAt(stream.baseX)]
-    stream.headY = 120
+    const { state, stream } = singleGlyphState(9)
     stream.fallbackSide = -1
 
-    stepWith(state, 6, { x: stream.baseX, y: 120, strength: 1 })
+    stepWith(state, 6, pointerAt(stream.baseX, 120))
 
     expect(stream.glyphs[0]!.x).toBeLessThan(stream.baseX)
   })
 
   it('leaves glyphs alone outside the pointer radius', () => {
-    const state = createRainState(300, 400, RAIN_FONT_SIZE, seeded(7))
-    const stream = state.streams[0]!
-    stream.glyphs = [glyphAt(stream.baseX)]
-    stream.headY = 120
+    const { state, stream } = singleGlyphState(10)
 
-    stepWith(state, 6, {
-      x: stream.baseX + RAIN_RADIUS + 1,
-      y: 120,
-      strength: 1,
-    })
+    stepWith(state, 6, pointerAt(stream.baseX + RAIN_RADIUS + 1, 120))
 
     expect(stream.glyphs[0]!.x).toBe(stream.baseX)
+    expect(stream.glyphs[0]!.vx).toBe(0)
   })
 
-  it('resets bumped offsets when a stream recycles', () => {
-    const state = createRainState(120, 300, RAIN_FONT_SIZE, seeded(8))
+  it('resets bumped offsets and velocity when a stream recycles', () => {
+    const state = createRainState(120, 300, RAIN_FONT_SIZE, seeded(12))
     const stream = state.streams[0]!
     stream.glyphs[0]!.x = stream.baseX + 40
+    stream.glyphs[0]!.vx = 120
     stream.headY = state.height + stream.glyphs.length * state.fontSize + 1
 
-    advanceRain(state, 0, null, seeded(9))
+    advanceRain(state, 0, null, seeded(13))
 
     expect(stream.headY).toBeLessThan(0)
-    for (const glyph of stream.glyphs) expect(glyph.x).toBe(stream.baseX)
+    for (const glyph of stream.glyphs) {
+      expect(glyph.x).toBe(stream.baseX)
+      expect(glyph.vx).toBe(0)
+    }
   })
 })
