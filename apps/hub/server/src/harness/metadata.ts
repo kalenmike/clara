@@ -1,6 +1,10 @@
+import { randomUUID } from 'node:crypto'
 import type { ClaraThread, ClaraThreadModeKind } from '@clara/api-contract'
 import type { ClaraDatabase } from '../store/database.ts'
 import type { SpaceStore } from '../spaces/store.ts'
+
+/** A harness thread after Clara metadata and its public ID are applied. */
+export type OverlaidThread = ClaraThread & { publicID?: string }
 
 export type ClaraThreadState = {
   titleOverride?: string
@@ -70,33 +74,68 @@ export class HarnessMetadataStore {
     }
   }
 
+  /**
+   * Record that the hub has seen a harness thread and return its public ID.
+   * The public ID is created once and never derived from the harness ID, so an
+   * adapter reconnect cannot move a thread or create a second identity.
+   */
   ensureThread(
     harnessId: string,
     threadId: string,
     spaceId?: string,
     projectId?: string,
     locationId?: string
-  ): void {
+  ): string {
     const now = Date.now()
     this.db
       .prepare(
         `INSERT INTO clara_threads
-           (harness_id, thread_id, space_id, project_id, location_id, first_seen_at, last_seen_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
+           (id, harness_id, thread_id, space_id, project_id, location_id, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, thread_id) DO UPDATE SET
            space_id = COALESCE(clara_threads.space_id, excluded.space_id),
            project_id = COALESCE(clara_threads.project_id, excluded.project_id),
            location_id = COALESCE(clara_threads.location_id, excluded.location_id),
            last_seen_at = excluded.last_seen_at`
       )
-      .run(harnessId, threadId, spaceId ?? null, projectId ?? null, locationId ?? null, now, now)
+      .run(
+        randomUUID(),
+        harnessId,
+        threadId,
+        spaceId ?? null,
+        projectId ?? null,
+        locationId ?? null,
+        now,
+        now
+      )
+    const row = this.db
+      .prepare('SELECT id FROM clara_threads WHERE harness_id = ? AND thread_id = ?')
+      .get(harnessId, threadId) as { id: string } | undefined
+    if (!row?.id) throw new Error(`Could not record thread ${threadId} on harness ${harnessId}`)
+    return row.id
+  }
+
+  /** The public ID for a thread the hub already records. */
+  publicIdForThread(harnessId: string, threadId: string): string | undefined {
+    const row = this.db
+      .prepare('SELECT id FROM clara_threads WHERE harness_id = ? AND thread_id = ?')
+      .get(harnessId, threadId) as { id: string } | undefined
+    return row?.id
+  }
+
+  /** Resolve a public thread ID back to its harness and adapter thread ID. */
+  threadForPublicId(publicId: string): { harnessID: string; threadID: string } | undefined {
+    const row = this.db
+      .prepare('SELECT harness_id, thread_id FROM clara_threads WHERE id = ?')
+      .get(publicId) as { harness_id: string; thread_id: string } | undefined
+    return row ? { harnessID: row.harness_id, threadID: row.thread_id } : undefined
   }
 
   overlayThread(
     harnessId: string,
     thread: ClaraThread,
     scope?: { spaceID?: string; projectID?: string }
-  ): ClaraThread {
+  ): OverlaidThread {
     const state = this.thread(harnessId, thread.id)
     // The harness and the hub both track the newest viewed idle watermark.
     // Keep whichever is newer so a lagging clock never resurrects unread.
@@ -128,7 +167,13 @@ export class HarnessMetadataStore {
     if (project) {
       this.spaces.touchSpaceActivity(project.spaceID, thread.time.updated)
     }
-    this.ensureThread(harnessId, thread.id, project?.spaceID, project?.id, location?.id)
+    const publicID = this.ensureThread(
+      harnessId,
+      thread.id,
+      project?.spaceID,
+      project?.id,
+      location?.id
+    )
     const metadata: NonNullable<ClaraThread['metadata']> = {
       ...(thread.metadata ?? {}),
       ...state.metadata,
@@ -144,6 +189,7 @@ export class HarnessMetadataStore {
     return {
       ...thread,
       harnessID: harnessId,
+      publicID,
       ...(project ? { spaceID: project.spaceID, projectID: project.id } : {}),
       ...(state.titleOverride ? { title: state.titleOverride } : {}),
       time,
@@ -155,22 +201,22 @@ export class HarnessMetadataStore {
     this.db
       .prepare(
         `INSERT INTO clara_threads
-           (harness_id, thread_id, snoozed_at, first_seen_at, last_seen_at)
-         VALUES (?, ?, ?, ?, ?)
+           (id, harness_id, thread_id, snoozed_at, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, thread_id) DO UPDATE SET snoozed_at = excluded.snoozed_at`
       )
-      .run(harnessId, threadId, snoozed ? Date.now() : null, Date.now(), Date.now())
+      .run(randomUUID(), harnessId, threadId, snoozed ? Date.now() : null, Date.now(), Date.now())
   }
 
   setArchived(harnessId: string, threadId: string, archived: boolean): void {
     this.db
       .prepare(
         `INSERT INTO clara_threads
-           (harness_id, thread_id, archived_at, first_seen_at, last_seen_at)
-         VALUES (?, ?, ?, ?, ?)
+           (id, harness_id, thread_id, archived_at, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, thread_id) DO UPDATE SET archived_at = excluded.archived_at`
       )
-      .run(harnessId, threadId, archived ? Date.now() : null, Date.now(), Date.now())
+      .run(randomUUID(), harnessId, threadId, archived ? Date.now() : null, Date.now(), Date.now())
   }
 
   /**
@@ -223,11 +269,11 @@ export class HarnessMetadataStore {
     this.db
       .prepare(
         `INSERT INTO clara_threads
-           (harness_id, thread_id, metadata_json, first_seen_at, last_seen_at)
-         VALUES (?, ?, ?, ?, ?)
+           (id, harness_id, thread_id, metadata_json, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, thread_id) DO UPDATE SET metadata_json = excluded.metadata_json`
       )
-      .run(harnessId, threadId, JSON.stringify(metadata), now, now)
+      .run(randomUUID(), harnessId, threadId, JSON.stringify(metadata), now, now)
   }
 
   /** Every thread the hub currently records as archived on one harness. */
@@ -270,13 +316,13 @@ export class HarnessMetadataStore {
     this.db
       .prepare(
         `INSERT INTO clara_threads
-           (harness_id, thread_id, viewed_at, first_seen_at, last_seen_at)
-         VALUES (?, ?, ?, ?, ?)
+           (id, harness_id, thread_id, viewed_at, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, thread_id) DO UPDATE SET
            viewed_at = MAX(COALESCE(clara_threads.viewed_at, 0), excluded.viewed_at),
            unread_at = NULL`
       )
-      .run(harnessId, threadId, viewedAt, Date.now(), Date.now())
+      .run(randomUUID(), harnessId, threadId, viewedAt, Date.now(), Date.now())
   }
 
   /** Mark a thread unread until the person opens it again. */
@@ -284,22 +330,22 @@ export class HarnessMetadataStore {
     this.db
       .prepare(
         `INSERT INTO clara_threads
-           (harness_id, thread_id, unread_at, first_seen_at, last_seen_at)
-         VALUES (?, ?, ?, ?, ?)
+           (id, harness_id, thread_id, unread_at, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, thread_id) DO UPDATE SET unread_at = excluded.unread_at`
       )
-      .run(harnessId, threadId, unread ? Date.now() : null, Date.now(), Date.now())
+      .run(randomUUID(), harnessId, threadId, unread ? Date.now() : null, Date.now(), Date.now())
   }
 
   setTitle(harnessId: string, threadId: string, title: string | undefined): void {
     this.db
       .prepare(
         `INSERT INTO clara_threads
-           (harness_id, thread_id, title_override, first_seen_at, last_seen_at)
-         VALUES (?, ?, ?, ?, ?)
+           (id, harness_id, thread_id, title_override, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, thread_id) DO UPDATE SET title_override = excluded.title_override`
       )
-      .run(harnessId, threadId, title ?? null, Date.now(), Date.now())
+      .run(randomUUID(), harnessId, threadId, title ?? null, Date.now(), Date.now())
   }
 
   forget(harnessId: string): void {

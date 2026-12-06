@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 30
+export const SCHEMA_VERSION = 31
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1399,6 +1399,32 @@ const MIGRATIONS: Migration[] = [
               AND clara_case_revisions.state = 'applied'
          );
     `)
+  },
+  /**
+   * Clara threads get a hub-owned public ID. The adapter's thread ID stays in
+   * `thread_id` as the routing key; `id` is what clients, URLs, events, and
+   * retained history use. Existing rows are backfilled so every thread keeps
+   * one stable identity across adapter reconnects and hub restarts.
+   */
+  (db) => {
+    const hasThreads = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'clara_threads'")
+      .get()
+    if (!hasThreads) return
+    const columns = db.prepare('PRAGMA table_info(clara_threads)').all() as Array<{
+      name: string
+    }>
+    if (!columns.some((column) => column.name === 'id')) {
+      db.exec('ALTER TABLE clara_threads ADD COLUMN id TEXT')
+    }
+    const rows = db
+      .prepare('SELECT harness_id, thread_id FROM clara_threads WHERE id IS NULL')
+      .all() as Array<{ harness_id: string; thread_id: string }>
+    const update = db.prepare(
+      'UPDATE clara_threads SET id = ? WHERE harness_id = ? AND thread_id = ?'
+    )
+    for (const row of rows) update.run(randomUUID(), row.harness_id, row.thread_id)
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS clara_threads_id ON clara_threads(id)')
   },
 ]
 

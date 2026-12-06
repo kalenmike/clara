@@ -9,7 +9,7 @@ import type {
   PanelTransport,
 } from '@clara/shared-types'
 import type { SpaceStore } from '../spaces/store.ts'
-import type { HarnessMetadataStore } from './metadata.ts'
+import type { HarnessMetadataStore, OverlaidThread } from './metadata.ts'
 import type { EnrollAdapterInput, EnrollAdapterResult, HarnessStore } from './store.ts'
 import {
   HarnessOfflineError,
@@ -650,8 +650,22 @@ export class HarnessManager {
     harnessId: string,
     thread: ClaraThread,
     scope?: { spaceID?: string; projectID?: string }
-  ): ClaraThread {
+  ): OverlaidThread {
     return this.metadata.overlayThread(harnessId, thread, scope)
+  }
+
+  /**
+   * Map an overlaid thread to its public shape. Internal services keep the
+   * harness thread ID; API responses, events, URLs, and retained history use
+   * the stable public ID.
+   */
+  publicThread(harnessId: string, thread: ClaraThread): ClaraThread {
+    const harnessThreadID = thread.harnessThreadID ?? thread.id
+    const publicID =
+      (thread as Partial<OverlaidThread>).publicID ??
+      this.metadata.publicIdForThread(harnessId, harnessThreadID) ??
+      this.metadata.ensureThread(harnessId, harnessThreadID)
+    return { ...thread, id: publicID, harnessThreadID }
   }
 
   private bump(): void {
