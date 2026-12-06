@@ -122,6 +122,11 @@ Self-hosting details, relay setup, and headless installs are in the
 | `clara desktop install`        | Install or update Clara Desktop           |
 | `clara update`                 | Verify and install a newer signed release |
 
+`clara status`, `clara adapter verify`, and `clara adapter search` against a
+live hub:
+
+<img src="assets/clara-cli.gif" alt="The Clara CLI showing hub status, adapter verification, and adapter search" width="900" />
+
 `clara doctor` prints paths, versions, login service state, and the installed
 desktop version. Adapters, the desktop interface, and themes come from
 **registry sources**: the hosted `official` source, plus a local `dev` source
