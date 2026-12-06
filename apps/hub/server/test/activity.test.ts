@@ -399,7 +399,6 @@ describe('activity threads', () => {
       'harness-a:s1',
       'harness-a:s2',
       'harness-a:s3',
-      'harness-a:s7',
       'harness-a:s10',
     ])
     expect(body.data.map((item) => `${item.thread.id}:${item.mailbox}`)).toEqual([
@@ -409,7 +408,6 @@ describe('activity threads', () => {
       's1:outbox',
       's2:inbox',
       's3:inbox',
-      's7:outbox',
       's10:outbox',
     ])
     expect(body.data[0]?.thread.harnessProjectID).toBe('hp1')
@@ -418,7 +416,7 @@ describe('activity threads', () => {
       { content: 'Ship it', status: 'in_progress' },
       { content: 'Write docs', status: 'pending' },
     ])
-    expect(body.data.find((item) => item.thread.id === 's7')?.mailbox).toBe('outbox')
+    expect(body.data.some((item) => item.thread.id === 's7')).toBe(false)
     expect(body.data.some((item) => item.thread.id === 's4')).toBe(false)
     expect(body.data.some((item) => item.thread.id === 's5')).toBe(false)
     expect(body.data.some((item) => item.thread.id === 's6')).toBe(false)
@@ -447,7 +445,6 @@ describe('activity threads', () => {
       'harness-a:s1',
       'harness-a:s2',
       'harness-a:s3',
-      'harness-a:s7',
       'harness-a:s10',
     ])
     expect(body.harnesses.map((item) => item.harnessID)).toEqual(['harness-b', 'harness-a'])
@@ -499,7 +496,7 @@ describe('activity threads', () => {
       await api.fetch(request('/v1/activity/running?space=s_demo'))
     ).json()) as ActivityBody
 
-    expect(body.data.map((item) => item.thread.id)).toEqual(['s1', 's7'])
+    expect(body.data.map((item) => item.thread.id)).toEqual(['s1'])
     expect(body.harnesses.map((item) => item.harnessID)).toEqual(['harness-a'])
   })
 
@@ -569,7 +566,7 @@ describe('activity threads', () => {
 
     const body = (await (await api.fetch(request('/v1/activity/running'))).json()) as ActivityBody
 
-    expect(body.data.map((item) => item.thread.id)).toEqual(['s1', 's7'])
+    expect(body.data.map((item) => item.thread.id)).toEqual(['s1'])
     expect(body.data.every((item) => item.mailbox === 'outbox')).toBe(true)
   })
 

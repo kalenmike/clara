@@ -16,6 +16,7 @@ import type {
 } from '@clara/shared-types'
 import { HarnessOfflineError, type HarnessConnection } from '../harness/types.ts'
 import type { HarnessManager } from '../harness/manager.ts'
+import { isAutomationThread } from '../cases/hygiene.ts'
 import {
   normalizeHarnessThread,
   normalizeHarnessThreadsResponse,
@@ -157,6 +158,7 @@ export class ThreadMonitor {
     const rows: PanelThread[] = []
     for (const thread of details.values()) {
       const overlaid = this.options.harness.overlayThread(connection.harnessId, thread)
+      if (isAutomationThread(overlaid)) continue
       if (!request.includeArchived && overlaid.time.archived != null) continue
       if (request.runningOnly && !activeIDs.has(overlaid.id)) continue
       if (request.search && !matches(overlaid, request.search)) continue

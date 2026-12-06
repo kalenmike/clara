@@ -2,6 +2,7 @@ import type { ClaraEvent, ClaraThread } from '@clara/api-contract'
 import type { AttentionKind } from '@clara/shared-types'
 import { isSubagentThread } from '@clara/shared-types'
 import { HarnessEventHub } from '../harness/events.ts'
+import { isAutomationThread } from '../cases/hygiene.ts'
 import type { HarnessManager } from '../harness/manager.ts'
 import { isArchivedThread, isSnoozedThread, loadThreadAttention } from './attention.ts'
 import { getThread } from './harness.ts'
@@ -59,7 +60,9 @@ export class PushMonitor {
 
   start(): void {
     this.stopped = false
-    this.events.start()
+    // A shared hub belongs to the runtime controller, which starts it even
+    // when push is off. Only a private hub is started and stopped here.
+    if (this.ownsEvents) this.events.start()
     if (!this.eventUnsubscribe) {
       this.eventUnsubscribe = this.events.subscribe(({ harnessID, event }) =>
         this.handleEvent(harnessID, event)
@@ -170,6 +173,7 @@ export class PushMonitor {
       const thread = loaded ? this.overlayThread(harnessID, loaded) : null
       if (!thread || isArchivedThread(thread) || isSnoozedThread(thread)) return
       if (isSubagentThread(thread)) return
+      if (isAutomationThread(thread)) return
 
       const url = this.resolveThreadUrl(harnessID, thread)
       await this.push.notify(

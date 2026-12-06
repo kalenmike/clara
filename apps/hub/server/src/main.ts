@@ -371,6 +371,7 @@ async function runServe(
     sync: clientStorage,
     push,
     pushError,
+    database,
     devices,
     startedAt,
     apiToken,
