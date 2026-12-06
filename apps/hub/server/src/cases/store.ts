@@ -593,6 +593,61 @@ export class CaseStore {
     return rows.map(caseThreadFromRow)
   }
 
+  /**
+   * The Case that links a thread, when one exists. A thread belongs to at most
+   * one Case in practice, but the lookup stays arbitrary so a stale duplicate
+   * link cannot make event routing fail.
+   */
+  findThreadLink(harnessID: string, threadID: string): CaseThreadRecord | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT ${CASE_THREAD_COLUMNS}
+           FROM clara_case_threads
+          WHERE harness_id = ? AND thread_id = ?
+          ORDER BY CASE role
+                     WHEN 'root' THEN 0
+                     WHEN 'subthread' THEN 1
+                     ELSE 2
+                   END,
+                   created_at ASC
+          LIMIT 1`
+      )
+      .get(harnessID, threadID) as CaseThreadRow | undefined
+    return row ? caseThreadFromRow(row) : undefined
+  }
+
+  setThreadArchived(
+    caseID: string,
+    harnessID: string,
+    threadID: string,
+    archived: boolean
+  ): CaseThreadRecord | undefined {
+    const result = this.db
+      .prepare(
+        `UPDATE clara_case_threads
+            SET archived = ?, updated_at = ?
+          WHERE case_id = ? AND harness_id = ? AND thread_id = ?`
+      )
+      .run(archived ? 1 : 0, Date.now(), caseID, harnessID, threadID)
+    return result.changes > 0 ? this.getThread(caseID, harnessID, threadID) : undefined
+  }
+
+  setThreadTitle(
+    caseID: string,
+    harnessID: string,
+    threadID: string,
+    title: string | undefined
+  ): CaseThreadRecord | undefined {
+    const result = this.db
+      .prepare(
+        `UPDATE clara_case_threads
+            SET title = ?, updated_at = ?
+          WHERE case_id = ? AND harness_id = ? AND thread_id = ?`
+      )
+      .run(optionalString(title) ?? null, Date.now(), caseID, harnessID, threadID)
+    return result.changes > 0 ? this.getThread(caseID, harnessID, threadID) : undefined
+  }
+
   removeThread(caseID: string, harnessID: string, threadID: string): boolean {
     return (
       this.db

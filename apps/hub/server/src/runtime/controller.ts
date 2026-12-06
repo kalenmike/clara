@@ -55,6 +55,9 @@ import { readAccessLimits } from '../access/limits.ts'
 import { Agent } from '../agent.ts'
 import { createApiApp } from '../api/app.ts'
 import type { AdapterManifestResult, ApiApp, LabEndpoint, PanelEndpoint } from '../api/context.ts'
+import { CaseService } from '../cases/service.ts'
+import { setCaseService } from '../cases/registry.ts'
+import type { ClaraDatabase } from '../store/database.ts'
 import {
   createRelayRoom,
   defaultPairingBaseUrl,
@@ -124,6 +127,8 @@ export type ControllerOptions = {
   sync?: ClientStorageStore
   push?: PushService
   pushError?: string
+  /** Hub-owned Case records and summaries. */
+  database?: ClaraDatabase
   devices: DeviceStore
   startedAt: number
   apiToken: string
@@ -194,6 +199,7 @@ export class RuntimeController {
   private readonly localTransport: LocalTransport
   private readonly localCandidates: { docker: string[]; lan: string[] }
   private readonly harnessEvents: HarnessEventHub
+  private readonly caseService?: CaseService
   private readonly pushMonitor?: PushMonitor
   private pushMonitorRunning = false
   private readonly errors = new Map<FeatureName, string>()
@@ -295,6 +301,16 @@ export class RuntimeController {
       harness: options.harness,
       log: options.log,
     })
+    if (options.database) {
+      this.caseService = new CaseService({
+        db: options.database,
+        harness: options.harness,
+        settings: options.settings,
+        events: this.harnessEvents,
+        log: options.log,
+      })
+      setCaseService(this.caseService)
+    }
     if (options.push) {
       this.pushMonitor = new PushMonitor({
         harness: options.harness,
@@ -393,6 +409,20 @@ export class RuntimeController {
 
   get pushError(): string | undefined {
     return this.options.pushError
+  }
+
+  get cases(): CaseService | undefined {
+    return this.caseService
+  }
+
+  /** The active summarizer warning, for the panel's Cases card. */
+  get casesWarning(): string | undefined {
+    return this.caseService?.warning
+  }
+
+  /** True while the shared harness event hub is streaming. */
+  get eventHubRunning(): boolean {
+    return this.harnessEvents.running
   }
 
   get localConnections(): number {
@@ -1406,6 +1436,8 @@ export class RuntimeController {
       await this.stopLocal()
       this.relayClient?.close()
       this.stopPushMonitor()
+      this.caseService?.stop()
+      this.stopEventHub()
       this.localAgent.reset()
       this.relayAgent?.reset()
       return this.controls()
@@ -1424,6 +1456,9 @@ export class RuntimeController {
     await this.stopLocal('agent shutting down')
     this.relayClient?.close()
     this.stopPushMonitor()
+    this.caseService?.stop()
+    this.stopEventHub()
+    if (this.caseService) setCaseService(undefined)
     this.localAgent.close()
     this.relayAgent?.close()
   }
@@ -1457,6 +1492,34 @@ export class RuntimeController {
         this.options.log(`could not ${enabled ? 'enable' : 'disable'} ${feature}`, cause)
       }
     }
+    // The harness event stream is a hub concern: Cases, push, and future
+    // consumers share it, so it starts even when push is off.
+    this.startEventHub()
+    this.refreshCases()
+  }
+
+  /**
+   * Start or stop the Case service with the transport, independent of push.
+   * The service itself gates new Cases and summary jobs on `cases.enabled`, so
+   * the panel can toggle the feature without restarting it.
+   */
+  refreshCases(): void {
+    if (!this.caseService) return
+    const settings = this.options.settings.get()
+    if (settings.stopped || !this.options.harness.configured) {
+      this.caseService.stop()
+      return
+    }
+    this.caseService.start()
+  }
+
+  private startEventHub(): void {
+    if (this.options.settings.getStopped()) return
+    this.harnessEvents.start()
+  }
+
+  private stopEventHub(): void {
+    this.harnessEvents.stop()
   }
 
   private async applyFeature(feature: FeatureName, enabled: boolean): Promise<void> {
@@ -1518,7 +1581,6 @@ export class RuntimeController {
 
   private stopPushMonitor(): void {
     this.pushMonitor?.close()
-    this.harnessEvents.stop()
     this.pushMonitorRunning = false
   }
 
@@ -1590,7 +1652,9 @@ export class RuntimeController {
     // Adapters own their live sessions. Resetting the agents here would drop
     // the enrollment session before the hub can answer it, and would tear down
     // the credential session the moment it registers.
-    this.pushMonitor?.sync()
+    this.harnessEvents.sync()
+    this.refreshCases()
+    this.caseService?.sync()
     await this.refreshHarnessInfo()
     this.syncPushMonitor()
     const connections = this.options.harness.list()

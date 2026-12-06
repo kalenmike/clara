@@ -15,6 +15,7 @@ import {
   parseClaraThreadActive,
 } from '../api/dto.ts'
 import { query } from '../api/harness.ts'
+import { isAutomationThread } from '../cases/hygiene.ts'
 import type { HarnessConnection } from '../harness/types.ts'
 import { ThreadPlanService } from './thread-plan.ts'
 import type { ThreadSignalsService } from './thread-signals.ts'
@@ -166,7 +167,12 @@ export class ActivityThreadsService {
     const scope = options.spaceID ? { spaceID: options.spaceID } : undefined
     const visible = threads
       .map((thread) => this.deps.harness.overlayThread(connection.harnessId, thread, scope))
-      .filter((thread) => thread.time.archived == null && thread.metadata?.snoozed !== true)
+      .filter(
+        (thread) =>
+          thread.time.archived == null &&
+          thread.metadata?.snoozed !== true &&
+          !isAutomationThread(thread)
+      )
     if (!options.runningOnly) this.pruneCaches(connection.harnessId, visible)
     const scoped = options.spaceID
       ? visible.filter((thread) => thread.spaceID === options.spaceID)

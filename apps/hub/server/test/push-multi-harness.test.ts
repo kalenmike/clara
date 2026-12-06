@@ -189,6 +189,36 @@ describe('PushMonitor across harnesses', () => {
     }
   })
 
+  it('skips a hidden automation thread', async () => {
+    const automation: ClaraThread = {
+      ...remoteSession,
+      metadata: { automation: true },
+      title: 'Hidden case summary',
+    }
+    const fake = fakeHarness({ session: automation })
+    const { push, notifications } = fakePush()
+    const monitor = new PushMonitor({ harness: fake.harness, push })
+
+    try {
+      monitor.start()
+      await vi.waitFor(() => expect(fake.streams.size).toBe(2))
+
+      fake.streams
+        .get('harness-b')
+        ?.enqueue(
+          fake.encoder.encode(
+            `data: ${JSON.stringify({ type: 'thread.idle', data: { threadID: 's-b' } })}\n\n`
+          )
+        )
+
+      await vi.waitFor(() => expect(fake.calls).toContain('harness-b:/threads/s-b/messages'))
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(notifications).toHaveLength(0)
+    } finally {
+      monitor.close()
+    }
+  })
+
   it('passes worker suppression to push instead of dropping the alert', async () => {
     const fake = fakeHarness()
     const { push, notifications, options } = fakePush()

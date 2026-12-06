@@ -252,6 +252,19 @@ describe('RuntimeController', () => {
     }
   })
 
+  it('starts the shared harness event hub even when push is off', async () => {
+    const { controller, close } = await createController()
+    await controller.start()
+    try {
+      expect(controller.push).toBeUndefined()
+      expect(controller.eventHubRunning).toBe(true)
+      await controller.setStopped(true)
+      expect(controller.eventHubRunning).toBe(false)
+    } finally {
+      await close()
+    }
+  })
+
   it('toggles traffic monitoring without stopping the agent', async () => {
     const { controller, settings, close } = await createController()
     await controller.start()
