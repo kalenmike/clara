@@ -17,7 +17,7 @@ through what needs them. A thread is a **Thread** by default.
 
 ## User flow
 
-1. After connecting, Clara opens the start view with the last Space, or the first when none has been used. Its placeholder content sits over a faint, palette-colored matrix rain that falls, deflects around the pointer, and keeps its new heading; a **Matrix rain** switch in the bottom-right corner turns it off, and the device remembers the choice.
+1. After connecting, Clara opens the start view with the last Space, or the first when none has been used. Its placeholder content sits over a faint, palette-colored matrix rain where each glyph falls straight down, bumps around the pointer while it touches it, and then falls straight again; a **Matrix rain** switch in the bottom-right corner turns it off, and the device remembers the choice.
 2. The sidebar order is the Spaces section, a separator, the search row, and the
    thread list. The Spaces header keeps its picker, always collapses even with
    one Space, and shows **No spaces selected** when empty. Drag the Space icon,
