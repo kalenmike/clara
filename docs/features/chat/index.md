@@ -2,12 +2,11 @@
 
 ## Summary
 
-The chat view reads and steers one Thread, backed by a harness session, in an
-email-style timeline, streams new output, exposes tool activity behind a
-Verbosity menu, and pauses for approval when the agent needs permission. Prompt
-and reply text renders as GitHub-flavored Markdown with line breaks preserved,
-wide tables scroll and the composer stays plain text. Each message is a
-full-width, left-aligned row with a small avatar, sender, and timestamp above it.
+The chat view reads and steers one Thread, backed by a harness session: an
+email-style timeline that streams new output, exposes tool activity behind a
+Verbosity menu, and pauses for approval. Prompt and reply text renders as
+GitHub-flavored Markdown with preserved line breaks; wide tables scroll. Each
+full-width, left-aligned row carries a small avatar, sender, and timestamp.
 
 ## Read when
 
@@ -15,6 +14,7 @@ full-width, left-aligned row with a small avatar, sender, and timestamp above it
 | ---------------------------- | ------------------------------------------------------------------------------- |
 | [approvals.md](approvals.md) | You are working on permission prompts, thinking, questions, or the plan handoff |
 | [composer.md](composer.md)   | You are working on the prompt box, its tabs, attachments, or send menu          |
+| [history.md](history.md)     | You are working on page loading, hidden steps, or scroll position               |
 | [fork.md](fork.md)           | You are working on forking a thread or forwarding a message                     |
 | [edit.md](edit.md)           | You are working on retracting, editing, or undoing a sent message               |
 
@@ -25,8 +25,8 @@ full-width, left-aligned row with a small avatar, sender, and timestamp above it
    active Plan/Act mode and whether it is thinking, idle, waiting on you, or
    waiting on its sub-agents. Its mode control switches immediately; composer
    choices apply on send.
-2. Clara opens the thread at its newest output, below the header, status bar, and
-   request panel. New output never moves it; sending or the step arrows move it.
+2. Clara opens the thread at its newest output; sending or the step arrows move
+   it. New output never moves it.
 3. Type in the composer and press Enter. The prompt appears immediately and the
    status bar switches to the live thinking summary with a stop button after it.
    A prompt sent while the agent works stays pending until the agent receives it.
@@ -52,12 +52,13 @@ full-width, left-aligned row with a small avatar, sender, and timestamp above it
    ignored so a newer server cannot break the view. The frame-by-frame model is
    described in [the streaming model](../../architecture/overview.md#streaming-model).
 2. History loads the newest 100 messages first; scrolling near the top fetches
-   older pages with the server's cursor while keeping the first visible message
-   anchored. A request panel above the thread sits in normal flow, so the newest
-   message starts just below it. New output never moves the view; the down arrow
-   lights when output lands below the fold, and sending a prompt scrolls to the
-   newest output. The arrows step by message and skip system rows, first
-   revealing a header scrolled off the top edge.
+   older pages with the cursor while keeping the first visible message anchored,
+   continuing past hidden-only pages. A fallback row covers a view that cannot
+   scroll; see [history.md](history.md). A request panel above the thread sits in
+   normal flow, so the newest message starts just below it. New output never
+   moves the view; the down arrow lights when output lands below the fold, and
+   sending a prompt scrolls to the newest output. The arrows step by message and
+   skip system rows, first revealing a header scrolled off the top edge.
 3. Each message renders as one row with an avatar, sender name, timestamp, and fold control.
    A user message with `metadata.synthetic === true` uses a Zap avatar and **Automation**
    instead of your chosen profile avatar and **You**; this attribution is not gated by orchestration.
@@ -102,8 +103,6 @@ full-width, left-aligned row with a small avatar, sender, and timestamp above it
   stays open and the send menu offers **Delete empty draft**.
 - **Running thread opened mid-run** — the stop button appears from the active
   map and clears when the run ends.
-- **Very long conversation** — older pages load near the top and the first
-  visible message stays in place while pages are prepended.
 - **History changed** — compaction or a rollback clears cached pages and reloads
   the newest page; a staged rollback also hides its boundary and everything
   after it.
