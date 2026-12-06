@@ -70,7 +70,6 @@ function useInvalidateSpaces() {
     void queryClient.invalidateQueries({ queryKey: queryKeys.archivedSpaces })
     void queryClient.invalidateQueries({ queryKey: ['threads'] })
     void queryClient.invalidateQueries({ queryKey: queryKeys.archivedThreadsRoot })
-    void queryClient.invalidateQueries({ queryKey: ['space-presence'] })
     void queryClient.invalidateQueries({ queryKey: ['space-stats'] })
     void queryClient.invalidateQueries({ queryKey: ['git'] })
   }
