@@ -415,15 +415,27 @@ its metadata permanently.
   which opens the panel; the **Panel** icon also carries a warning dot for the
   current Space. Threads
   on your other harnesses keep working. An adapter you start only when needed
-  can turn off **Warn when offline** and then reads **Expected offline** without
-  raising those warnings.
+  can turn off **Warn when offline or unreachable** and then reads **Expected
+  offline** without raising those warnings.
+- **The adapter is online but the harness is unreachable** — the adapter link to
+  the hub is healthy, but the harness itself is not answering. **Paired
+  harnesses** says **Online · Harness unreachable**, **Notifications** explains
+  which harness and host failed, and the panel keeps a **Retry** action. Start
+  the harness (for example the OpenCode server) on the adapter machine, then
+  retry. Clara pauses that harness's event stream while it is unreachable, so
+  there is no reconnect loop; the stream and the notification clear on their own
+  when the harness answers again. The web client shows **Harness unreachable**
+  with **Fix** for the open Space.
 - **The adapter is outdated** — the panel shows **Outdated**, lists the adapter
   in **Notifications**, and counts it on the rail badge. The web banner says
   **Adapter outdated** with **Fix** only while the open Space has a linked
   location on that harness. Follow the row's
   `clara adapter upgrade <kind>` command, or use **Update** when a newer release
   is published.
-- **The panel says Online but requests time out** — run
+- **The panel says Online but requests time out** — check whether the row also
+  says **Harness unreachable**. That means the adapter is connected to the hub
+  and the harness is down; start the harness on the adapter machine and use
+  **Retry**. If the row says only **Online**, run
   `clara adapter status claude` (or `opencode`). The **hub** and
   **link** lines show whether the adapter has an authenticated connection with the
   hub and how long ago it last heard from it; **health** shows the adapter's last
