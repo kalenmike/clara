@@ -28,6 +28,13 @@ export function formatBytes(bytes: number | undefined): string {
   return `${value.toFixed(value >= 10 ? 0 : 1)} ${unit}`
 }
 
+/** Network transfer totals are always shown in megabytes. */
+export function formatMegabytes(bytes: number | undefined): string {
+  if (bytes === undefined || !Number.isFinite(bytes) || bytes < 0) return '—'
+  const megabytes = bytes / 1_048_576
+  return `${megabytes >= 100 ? megabytes.toFixed(0) : megabytes.toFixed(1)} MB`
+}
+
 export function formatPercent(value: number | undefined, digits = 0): string {
   if (value === undefined || !Number.isFinite(value) || value < 0) return '—'
   return `${value.toFixed(digits)}%`

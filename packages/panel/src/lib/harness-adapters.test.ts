@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest'
+import type { PanelClientInfo, PanelHarness } from '@clara/shared-types'
+import { harnessAdapterRows } from './harness-adapters.ts'
+
+function harness(overrides: Partial<PanelHarness> & { harnessId: string }): PanelHarness {
+  return {
+    id: overrides.harnessId,
+    kind: 'opencode',
+    label: overrides.harnessId,
+    transport: 'local',
+    online: true,
+    requiredProtocolVersion: 2,
+    outdated: false,
+    credentialConfigured: true,
+    createdAt: '2026-12-06T00:00:00.000Z',
+    updatedAt: '2026-12-06T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
+function client(
+  overrides: Partial<PanelClientInfo> & { sid: string; harnessId: string }
+): PanelClientInfo {
+  return {
+    transport: 'local',
+    kind: 'adapter',
+    connectedAt: '2026-12-06T10:00:00.000Z',
+    lastSeenAt: '2026-12-06T10:05:00.000Z',
+    idleMs: 0,
+    requests: 1,
+    holdPhone: false,
+    ...overrides,
+  }
+}
+
+describe('harnessAdapterRows', () => {
+  it('joins the live adapter session by harness id', () => {
+    const live = client({ sid: 'session-1', harnessId: 'h-one' })
+    const rows = harnessAdapterRows(
+      [harness({ harnessId: 'h-one' }), harness({ harnessId: 'h-two' })],
+      [
+        live,
+        client({ sid: 'session-2', harnessId: 'h-two' }),
+        // A browser client with no harness identity must not join anything.
+        client({ sid: 'session-3', harnessId: 'h-one', kind: 'device' }),
+      ]
+    )
+
+    expect(rows).toHaveLength(2)
+    expect(rows[0]?.client).toBe(live)
+    expect(rows[1]?.client?.sid).toBe('session-2')
+  })
+
+  it('prefers the live session for transport, timing, requests, and traffic', () => {
+    const rows = harnessAdapterRows(
+      [
+        harness({
+          harnessId: 'h-one',
+          transport: 'relay',
+          lastSeenAt: '2026-12-05T00:00:00.000Z',
+        }),
+      ],
+      [
+        client({
+          sid: 'session-1',
+          harnessId: 'h-one',
+          transport: 'local',
+          connectedAt: '2026-12-06T10:00:00.000Z',
+          lastSeenAt: '2026-12-06T10:30:00.000Z',
+          requestsTotal: 42,
+          bytesIn: 2_097_152,
+          bytesOut: 1_048_576,
+        }),
+      ]
+    )
+
+    expect(rows[0]).toMatchObject({
+      transport: 'local',
+      connectedAt: '2026-12-06T10:00:00.000Z',
+      lastSeenAt: '2026-12-06T10:30:00.000Z',
+      requests: 42,
+      bytesIn: 2_097_152,
+      bytesOut: 1_048_576,
+      forgotten: false,
+    })
+  })
+
+  it('falls back to the harness record while the adapter is offline', () => {
+    const rows = harnessAdapterRows(
+      [
+        harness({
+          harnessId: 'h-one',
+          transport: 'relay',
+          lastSeenAt: '2026-12-05T08:00:00.000Z',
+        }),
+      ],
+      []
+    )
+
+    expect(rows[0]).toMatchObject({
+      transport: 'relay',
+      lastSeenAt: '2026-12-05T08:00:00.000Z',
+      forgotten: false,
+    })
+    expect(rows[0]?.client).toBeUndefined()
+    expect(rows[0]?.connectedAt).toBeUndefined()
+    expect(rows[0]?.requests).toBeUndefined()
+    expect(rows[0]?.bytesIn).toBeUndefined()
+    expect(rows[0]?.bytesOut).toBeUndefined()
+  })
+
+  it('lists active harnesses before forgotten ones', () => {
+    const rows = harnessAdapterRows(
+      [
+        harness({ harnessId: 'forgotten-one', forgottenAt: '2026-12-05T00:00:00.000Z' }),
+        harness({ harnessId: 'active-one' }),
+        harness({ harnessId: 'active-two' }),
+        harness({ harnessId: 'forgotten-two', forgottenAt: '2026-12-04T00:00:00.000Z' }),
+      ],
+      []
+    )
+
+    expect(rows.map((row) => row.harness.harnessId)).toEqual([
+      'active-one',
+      'active-two',
+      'forgotten-one',
+      'forgotten-two',
+    ])
+    expect(rows.map((row) => row.forgotten)).toEqual([false, false, true, true])
+  })
+
+  it('uses the newest session when a reconnect leaves two behind', () => {
+    const rows = harnessAdapterRows(
+      [harness({ harnessId: 'h-one' })],
+      [
+        client({
+          sid: 'older',
+          harnessId: 'h-one',
+          connectedAt: '2026-12-06T09:00:00.000Z',
+        }),
+        client({
+          sid: 'newer',
+          harnessId: 'h-one',
+          connectedAt: '2026-12-06T10:00:00.000Z',
+        }),
+      ]
+    )
+
+    expect(rows[0]?.client?.sid).toBe('newer')
+  })
+})

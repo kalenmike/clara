@@ -3,10 +3,9 @@ import type { PanelSnapshot } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import { findFeature } from '../../lib/feature-control.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
-import { HarnessConnectionsCard } from '../harness-connections-card.tsx'
+import { HarnessAdaptersCard } from '../harness-adapters-card.tsx'
+import { HarnessDevicesCard } from '../harness-devices-card.tsx'
 import { HarnessPairDialog } from '../harness-pair-dialog.tsx'
-import { HarnessSessionsCard } from '../harness-sessions-card.tsx'
-import { HostResourcesCard } from '../host-resources-card.tsx'
 import { Notice } from '../primitives.tsx'
 import { View } from '../shell/view.tsx'
 
@@ -52,14 +51,14 @@ export function HarnessView({
         </div>
       ) : null}
       <div className="space-y-3">
-        <HarnessSessionsCard clients={adapterClients} harnesses={snapshot.harnesses} now={now} />
-        <HostResourcesCard harnesses={snapshot.harnesses} now={now} />
-        <HarnessConnectionsCard
+        <HarnessAdaptersCard
           harnesses={snapshot.harnesses}
+          clients={adapterClients}
           enabled={feature.desired}
           onChanged={onChanged}
           now={now}
         />
+        <HarnessDevicesCard harnesses={snapshot.harnesses} now={now} />
       </div>
       <HarnessPairDialog
         open={pairingOpen}
