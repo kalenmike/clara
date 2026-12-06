@@ -71,6 +71,8 @@ jobs:
     name: ${{ matrix.name }}
     needs: prepare
     runs-on: ${{ matrix.os }}
+    env:
+      CLARA_REGISTRY_URL: ${{ vars.CLARA_REGISTRY_URL }}
     strategy:
       fail-fast: false
       matrix:
@@ -130,6 +132,8 @@ jobs:
             patchelf
 
       - run: pnpm install --frozen-lockfile
+
+      - run: pnpm registry:defaults
 
       - name: Build installers
         env:

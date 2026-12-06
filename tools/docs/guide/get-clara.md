@@ -13,7 +13,7 @@ own. The checkout workflow still works for development.
 ## Install
 
 ```bash
-curl -fsSL https://registry.clara.kalenmichael.com/install | sh
+curl -fsSL https://registry.kalenmichael.com/install | sh
 ```
 
 The installer detects your platform, verifies the signed release manifest and
@@ -23,19 +23,19 @@ it also installs the Clara desktop app. Pass `--no-desktop` to install only the
 command, or `--desktop` to try the desktop app on a headless host:
 
 ```bash
-curl -fsSL https://registry.clara.kalenmichael.com/install | sh -s -- --no-desktop
+curl -fsSL https://registry.kalenmichael.com/install | sh -s -- --no-desktop
 ```
 
 On Windows, use PowerShell:
 
 ```powershell
-irm https://registry.clara.kalenmichael.com/install.ps1 | iex
+irm https://registry.kalenmichael.com/install.ps1 | iex
 ```
 
 Download `install.ps1` first when you need `-NoDesktop`:
 
 ```powershell
-irm https://registry.clara.kalenmichael.com/install.ps1 -OutFile install.ps1
+irm https://registry.kalenmichael.com/install.ps1 -OutFile install.ps1
 ./install.ps1 -NoDesktop
 ```
 
@@ -80,7 +80,7 @@ Clara installs the desktop and terminal interfaces, harness adapters, and themes
 from **registry sources**. Two are built in:
 
 - **official** — the hosted source at
-  `https://registry.clara.kalenmichael.com/v1`. It is always present and cannot
+  `https://registry.kalenmichael.com/v1`. It is always present and cannot
   be removed or disabled.
 - **dev** — an optional local source for development. It is partial and
   unsigned, and is never used by a normal install.

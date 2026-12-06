@@ -80,7 +80,6 @@ The official source keeps every published version, so a coordinate may pin
 
 ## Out of scope
 
-- The legacy `/release`, `/adapters`, and web-app `/install` endpoints.
 - Plugin activation; plugins resolve and report only.
 - A second provider or a provider-owned core package.
 - A visual registry authoring or publishing UI.

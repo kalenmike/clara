@@ -182,7 +182,7 @@ loopback listener. OpenAPI is at `/openapi.json` and Swagger UI at `/docs`. See
 
 The CLI, hub, and registry site share `@clara/registry` for config, schemas, the
 hash chain, the verified client, and resolution. A **registry source** is a base URL under `/v1`; the built-in sources are
-`official` (hosted at `https://registry.clara.kalenmichael.com/v1`) and `dev`
+`official` (hosted at `https://registry.kalenmichael.com/v1`) and `dev`
 (a local checkout build). Packages are grouped into `core`, `interfaces`,
 `adapters`, `plugins`, and `themes`, and every package is owned by the `clara`
 provider except the provider-less core command.

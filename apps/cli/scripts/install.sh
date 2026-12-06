@@ -1,17 +1,17 @@
 #!/bin/sh
 # Clara installer.
 #
-#   curl -fsSL https://registry.clara.kalenmichael.com/v1/install | sh
-#   curl -fsSL https://registry.clara.kalenmichael.com/v1/install | sh -s -- --no-desktop
+#   curl -fsSL __CLARA_REGISTRY_URL__/install | sh
+#   curl -fsSL __CLARA_REGISTRY_URL__/install | sh -s -- --no-desktop
 #
 # Reads the signed installer projection from core/install.json, verifies the
 # Ed25519 signature, downloads the matching core archive, and installs the
 # `clara` command under ~/.local/share/clara/versions.
 set -eu
 
-BASE_URL="${CLARA_RELEASE_BASE_URL:-${CLARA_REGISTRY_BASE_URL:-__CLARA_REGISTRY_BASE_URL__}}"
+BASE_URL="${CLARA_REGISTRY_URL:-__CLARA_REGISTRY_URL__}"
 BASE_URL_EXPLICIT=0
-if [ -n "${CLARA_RELEASE_BASE_URL:-}" ] || [ -n "${CLARA_REGISTRY_BASE_URL:-}" ]; then BASE_URL_EXPLICIT=1; fi
+if [ -n "${CLARA_REGISTRY_URL:-}" ]; then BASE_URL_EXPLICIT=1; fi
 BASE_URL="${BASE_URL%/}"
 REQUESTED_VERSION=""
 BIN_DIR="${CLARA_BIN_DIR:-$HOME/.local/bin}"

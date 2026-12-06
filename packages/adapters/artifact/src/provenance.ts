@@ -1,9 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 
-/** The public registry base. Adapters use it when no source is recorded. */
-export const DEFAULT_ADAPTER_REGISTRY_URL = 'https://registry.clara.kalenmichael.com/v1'
-
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/
 const KIND = /^[a-z0-9][a-z0-9_-]{0,31}$/
 const PLATFORM = /^[a-z0-9][a-z0-9_-]{0,31}$/
