@@ -99,11 +99,13 @@ COPY packages/contracts/api-contract packages/contracts/api-contract
 COPY packages/contracts/shared-types packages/contracts/shared-types
 COPY packages/crypto packages/crypto
 
-# `.git` is outside the context, so the CLI passes the version stamp instead.
+# `.git` is outside the context, so the CLI passes the build identity instead.
+ARG CLARA_VERSION=
 ARG CLARA_COMMIT=
 ARG CLARA_DIRTY=0
 ARG TAURI_BUNDLES=deb,rpm,appimage
-ENV CLARA_COMMIT=$CLARA_COMMIT \
+ENV CLARA_VERSION=$CLARA_VERSION \
+    CLARA_COMMIT=$CLARA_COMMIT \
     CLARA_DIRTY=$CLARA_DIRTY \
     TAURI_BUNDLES=$TAURI_BUNDLES
 # linuxdeploy's strip step cannot read newer ELF relocation sections, and

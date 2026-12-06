@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { channelVersion } from '../../../tools/build/version.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const distRoot = join(root, 'dist')
@@ -23,6 +24,8 @@ const help = `Build the Clara desktop bundles for Linux in Docker.
 Usage: pnpm task desktop docker [options]
 
 Options:
+  --version <version>   Version stamped into the app and installers
+                        (default: CLARA_VERSION, then apps/desktop/package.json)
   --bundles <list>      Comma-separated Linux bundles (default: ${defaultBundles})
   --platform <platform> Docker platform, for example linux/amd64 (default: host)
   --output <dir>        Extraction directory under dist/ (default: dist/desktop)
@@ -45,6 +48,14 @@ function capture(command, args) {
   return result.status === 0 ? result.stdout.trim() : ''
 }
 
+function normalizeVersion(version) {
+  const normalized = version.trim().replace(/^v/, '')
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(normalized)) {
+    fail(`invalid version ${version}. Use a semver such as 0.2.0 or 0.2.0-rc.1.`)
+  }
+  return normalized
+}
+
 function formatBytes(bytes) {
   const units = ['B', 'KB', 'MB', 'GB']
   let value = bytes
@@ -58,6 +69,7 @@ function formatBytes(bytes) {
 
 function parseArgs(argv) {
   const options = {
+    version: process.env.CLARA_VERSION?.trim() || '',
     bundles: process.env.TAURI_BUNDLES?.trim() || defaultBundles,
     platform: '',
     output: defaultOutput,
@@ -74,6 +86,9 @@ function parseArgs(argv) {
     }
 
     switch (arg) {
+      case '--version':
+        options.version = value()
+        break
       case '--bundles':
         options.bundles = value()
         break
@@ -133,6 +148,7 @@ function main() {
   const options = parseArgs(process.argv.slice(2))
   requireDocker()
 
+  const version = normalizeVersion(options.version || channelVersion(root, 'desktop'))
   const commit =
     process.env.CLARA_COMMIT?.trim() || capture('git', ['rev-parse', '--short=8', 'HEAD'])
   const dirty =
@@ -140,6 +156,8 @@ function main() {
 
   rmSync(options.output, { recursive: true, force: true })
   mkdirSync(options.output, { recursive: true })
+
+  console.log(`Version: ${version}`)
 
   const args = [
     'buildx',
@@ -152,6 +170,8 @@ function main() {
     `type=local,dest=${options.output}`,
     '--build-arg',
     `TAURI_BUNDLES=${options.bundles}`,
+    '--build-arg',
+    `CLARA_VERSION=${version}`,
     '--build-arg',
     `CLARA_COMMIT=${commit}`,
     '--build-arg',

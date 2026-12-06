@@ -1,6 +1,7 @@
 // Build and deploy the web client, relay Worker, or signed registry.
 
-import { runPnpm } from '../lib/router.mjs'
+import { channelVersion } from '../../../build/version.mjs'
+import { root, runPnpm } from '../lib/router.mjs'
 
 const notes = [
   'Web and registry deploy separately; a web deploy does not publish the registry.',
@@ -16,6 +17,12 @@ const targets = {
   web: {
     steps: [['build', '--filter', '@clara/web']],
     deploy: ['--filter', '@clara/web', 'run', 'deploy'],
+    // A deploy is a distribution build, so it carries the core channel version
+    // rather than the checkout's -dev identity. The web client ships inside the
+    // command, so apps/cli owns the version it reports.
+    env: () => ({
+      CLARA_VERSION: process.env.CLARA_VERSION?.trim() || channelVersion(root, 'core'),
+    }),
   },
   relay: {
     steps: [['--filter', '@clara/relay', 'run', 'build']],
@@ -37,7 +44,9 @@ function deploy(name) {
     const dryRun = args.includes('--dry-run')
     const passthrough = args.filter((arg) => arg !== '--dry-run')
     const steps = [...target.steps, [...target.deploy, ...passthrough]]
+    const env = target.env?.()
 
+    if (env?.CLARA_VERSION) console.log(`Version: ${env.CLARA_VERSION}`)
     if (dryRun) {
       console.log('Would run:')
       for (const step of steps) console.log(`  ${format(step)}`)
@@ -46,7 +55,7 @@ function deploy(name) {
 
     for (const step of steps) {
       console.log(`Running: ${format(step)}`)
-      const code = runPnpm(step)
+      const code = runPnpm(step, env ? { env } : undefined)
       if (code !== 0) {
         console.error(`error: ${format(step)} exited ${code}; stopped before deploying.`)
         return code

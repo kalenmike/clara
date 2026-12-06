@@ -54,6 +54,12 @@ test('web deploy dry-run builds only the web dependency graph before deploying',
   assert.doesNotMatch(stdout, /pnpm build\n/)
 })
 
+test('web deploy stamps the command channel version', () => {
+  const stdout = deployDryRun('web')
+  const version = readChannelVersion(root, 'cli')
+  assert.match(stdout, new RegExp(`Version: ${escapeRegex(version)}`))
+})
+
 test('relay deploy dry-run builds the Worker before deploying', () => {
   const stdout = deployDryRun('relay')
   const build = stdout.indexOf('pnpm --filter @clara/relay run build')
@@ -219,6 +225,17 @@ test('hub help lists headless', () => {
   const result = run(['hub', '--help'])
   assert.equal(result.status, 0, result.stderr)
   assert.match(result.stdout, /headless\s+Build a headless hub archive/)
+})
+
+test('desktop docker help documents the version stamp', () => {
+  const result = spawnSync(
+    process.execPath,
+    [join(root, 'apps', 'desktop', 'scripts', 'build-docker.mjs'), '--help'],
+    { encoding: 'utf8' }
+  )
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /--version <version>/)
+  assert.match(result.stdout, /apps\/desktop\/package\.json/)
 })
 
 test('icons help lists the render and desktop follow-up', () => {
