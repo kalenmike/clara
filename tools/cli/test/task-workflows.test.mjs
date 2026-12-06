@@ -45,12 +45,13 @@ function deployDryRun(target, ...args) {
   return result.stdout
 }
 
-test('web deploy dry-run builds the workspace before deploying', () => {
+test('web deploy dry-run builds only the web dependency graph before deploying', () => {
   const stdout = deployDryRun('web')
-  const build = stdout.indexOf('pnpm build')
+  const build = stdout.indexOf('pnpm build --filter @clara/web')
   const deploy = stdout.indexOf('pnpm --filter @clara/web run deploy')
   assert.ok(build >= 0, stdout)
   assert.ok(deploy > build, stdout)
+  assert.doesNotMatch(stdout, /pnpm build\n/)
 })
 
 test('relay deploy dry-run builds the Worker before deploying', () => {

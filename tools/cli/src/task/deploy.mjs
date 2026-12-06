@@ -4,16 +4,17 @@ import { runPnpm } from '../lib/router.mjs'
 
 const notes = [
   'Web and registry deploy separately; a web deploy does not publish the registry.',
-  'Every target builds first: `web` runs `pnpm build`, `relay` builds the Worker, and `registry` runs `pnpm build:registry` and `pnpm check:registry`.',
+  'Every target builds first: `web` rebuilds only the web client and its dependency graph, `relay` builds the Worker, and `registry` runs `pnpm build:registry` and `pnpm check:registry`.',
   'The registry build needs `CLARA_RELEASE_SIGNING_KEY` and resolves the latest releases.',
   '`pnpm dev:registry` serves a local, unsigned source; never deploy it.',
 ]
 
 // Each target owns its build and verification steps; the package `deploy`
-// scripts only run wrangler.
+// scripts only run wrangler. Filter the web build so a deploy does not rebuild
+// the whole monorepo.
 const targets = {
   web: {
-    steps: [['build']],
+    steps: [['build', '--filter', '@clara/web']],
     deploy: ['--filter', '@clara/web', 'run', 'deploy'],
   },
   relay: {
