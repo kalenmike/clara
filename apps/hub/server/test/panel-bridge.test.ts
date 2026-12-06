@@ -55,6 +55,7 @@ function controlsState(stopped: boolean): PanelControls {
     features: [],
     monitoring: { enabled: true },
     sync: { enabled: true, intervalMs: 30_000 },
+    history: { enabled: false },
     orchestration: {
       desired: false,
       effective: false,

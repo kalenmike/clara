@@ -5,7 +5,9 @@ import type {
   PanelInstallManifest,
   PanelThemeCatalog,
 } from '@clara/shared-types'
+import type { HarnessEventHub } from '../harness/events.ts'
 import type { HarnessManager } from '../harness/manager.ts'
+import type { HistoryService } from '../history/service.ts'
 import type { CaseRouteService } from './routes/cases.ts'
 
 /** The live loopback panel listener the tunnel bridge forwards to. */
@@ -62,6 +64,10 @@ export type ApiDependencies = {
   lab?: () => LabEndpoint | undefined
   /** Resolved lazily; the runtime controller builds the Case service after the API. */
   cases?: () => CaseRouteService | undefined
+  /** Resolved lazily; the runtime builds the shared event hub after the API app. */
+  events?: () => HarnessEventHub | undefined
+  /** Resolved lazily; retained history may be disabled or fail to open. */
+  history?: () => HistoryService | undefined
   log: (message: string, detail?: unknown) => void
 }
 

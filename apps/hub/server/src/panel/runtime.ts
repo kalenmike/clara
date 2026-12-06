@@ -396,6 +396,7 @@ export class PanelRuntime implements PanelDataSource {
       ],
       monitoring: { enabled: this.options.traffic?.enabled ?? false },
       sync: { enabled: true, intervalMs: DEFAULT_SYNC_INTERVAL_MS },
+      history: { enabled: false },
       orchestration: {
         desired: false,
         effective: false,

@@ -40,6 +40,7 @@ const CASES_PATH = '/panel/api/v1/cases'
 const CASES_CATALOG_PATH = '/panel/api/v1/cases/catalog'
 const MONITORING_PATH = '/panel/api/v1/monitoring'
 const SYNC_PATH = '/panel/api/v1/sync'
+const HISTORY_PATH = '/panel/api/v1/history'
 const ORCHESTRATION_PATH = '/panel/api/v1/orchestration'
 const CONFIG_PATH = '/panel/api/v1/config'
 const RELAY_PATH = '/panel/api/v1/relay'
@@ -1708,7 +1709,9 @@ async function handleMutation(
           ? 'monitoring'
           : pathname === SYNC_PATH
             ? 'sync'
-            : pathname === ORCHESTRATION_PATH
+            : pathname === HISTORY_PATH
+              ? 'history'
+              : pathname === ORCHESTRATION_PATH
               ? 'orchestration'
               : pathname === PUSH_PATH
                 ? 'push'
@@ -1778,6 +1781,13 @@ async function handleMutation(
         return invalidField(response, method, 'enabled')
       }
       updated = await controls.setOrchestration(body.value.enabled)
+    } else if (kind === 'history') {
+      const unknown = unknownFields(body.value, ['enabled'])
+      if (unknown) return invalidField(response, method, unknown)
+      if (typeof body.value.enabled !== 'boolean') {
+        return invalidField(response, method, 'enabled')
+      }
+      updated = await controls.setHistory(body.value.enabled)
     } else if (kind === 'push') {
       const unknown = unknownFields(body.value, ['action'])
       if (unknown) return invalidField(response, method, unknown)

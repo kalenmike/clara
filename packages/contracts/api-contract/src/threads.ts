@@ -179,6 +179,16 @@ export const claraThreadModesSchema = passthroughObject({
   options: z.array(claraThreadModeOptionSchema),
 }).meta({ id: 'ClaraThreadModes' })
 
+/** Retained-history provenance on a thread, live or tombstoned. */
+export const claraThreadHistorySchema = passthroughObject({
+  status: z.enum(['live', 'partial', 'complete']),
+  capturedAt: z.number(),
+  truncated: z.boolean().optional(),
+  exportedAt: z.number().optional(),
+  exportID: z.string().optional(),
+  messageCount: z.number().optional(),
+}).meta({ id: 'ClaraThreadHistory' })
+
 export const claraThreadSchema = passthroughObject({
   /** The hub-owned public thread ID. */
   id: z.string(),
@@ -192,6 +202,8 @@ export const claraThreadSchema = passthroughObject({
   projectID: z.string().optional(),
   /** The hub-owned Case this thread is linked to, when one exists. */
   caseID: z.string().optional(),
+  /** Present when the hub retains a transcript or tombstone for this thread. */
+  history: claraThreadHistorySchema.optional(),
   /** The harness's own project record for the thread directory. */
   harnessProjectID: z.string(),
   parentID: z.string().optional(),

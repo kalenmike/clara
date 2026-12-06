@@ -102,6 +102,7 @@ function snapshot(overrides: Partial<PanelSnapshot> = {}): PanelSnapshot {
       features: [],
       monitoring: { enabled: false },
       sync: { enabled: false, intervalMs: 30_000 },
+      history: { enabled: false },
       orchestration: { desired: false, effective: false, state: 'stopped', url: '' },
     },
     storage: [],

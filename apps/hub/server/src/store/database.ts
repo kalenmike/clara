@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 31
+export const SCHEMA_VERSION = 32
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1426,6 +1426,20 @@ const MIGRATIONS: Migration[] = [
     for (const row of rows) update.run(randomUUID(), row.harness_id, row.thread_id)
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS clara_threads_id ON clara_threads(id)')
   },
+  /**
+   * Retained thread history is opt-in. Existing hubs gain the key with the
+   * privacy-preserving default so an upgrade never starts storing transcripts
+   * without the owner turning it on.
+   */
+  (db) => {
+    const hasSettings = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'settings'")
+      .get()
+    if (!hasSettings) return
+    db.prepare(
+      'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO NOTHING'
+    ).run('history.enabled', JSON.stringify(false), Date.now())
+  },
 ]
 
 /** The settings seeded into every new database. */
@@ -1441,6 +1455,7 @@ export const DEFAULT_SETTINGS = {
   'sync.enabled': true,
   'sync.intervalMs': DEFAULT_SYNC_INTERVAL_MS,
   'orchestration.enabled': false,
+  'history.enabled': false,
   'cases.enabled': false,
   'cases.target': 'thread',
   'cases.adapterId': '',

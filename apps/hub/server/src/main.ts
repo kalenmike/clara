@@ -53,6 +53,12 @@ import { ThreadMonitor } from './threads/monitor.ts'
 import { clearPushSubscriptions, PushSubscriptionStore } from './push/store.ts'
 import { loadVapidDetails } from './push/vapid.ts'
 import { RuntimeController } from './runtime/controller.ts'
+import {
+  closeHistoryDatabase,
+  historyDatabasePath,
+  openHistoryDatabase,
+  type HistoryDatabase,
+} from './history/database.ts'
 import { ArchiveBackfill } from './threads/archive-backfill.ts'
 import { ClientStorageStore } from './store/client-storage.ts'
 import { closeDatabase, openDatabase, schemaVersion } from './store/database.ts'
@@ -181,6 +187,12 @@ async function runServe(
   panelPortHint?: number
 ): Promise<void> {
   const database = openDatabase(config.dbPath)
+  let historyDatabase: HistoryDatabase | undefined
+  try {
+    historyDatabase = openHistoryDatabase(historyDatabasePath(config.dataDir))
+  } catch (cause) {
+    log('thread history is unavailable; capture is disabled', cause)
+  }
   const secretKey = await readSecretKey(config.configDir)
   let storedCredentials = await loadRelayCredentials(config.configDir, secretKey)
   const legacyAgentToken =
@@ -372,6 +384,7 @@ async function runServe(
     push,
     pushError,
     database,
+    historyDatabase,
     devices,
     startedAt,
     apiToken,
@@ -515,6 +528,7 @@ async function runServe(
     await controller.close()
     cloudflare?.close()
     await panel?.close()
+    if (historyDatabase) closeHistoryDatabase(historyDatabase)
     closeDatabase(database)
     finalize()
     clearTimeout(deadline)

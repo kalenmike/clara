@@ -14,6 +14,7 @@ export const MONITORING_SETTING = 'monitoring.enabled'
 export const SYNC_ENABLED_SETTING = 'sync.enabled'
 export const SYNC_INTERVAL_SETTING = 'sync.intervalMs'
 export const ORCHESTRATION_SETTING = 'orchestration.enabled'
+export const HISTORY_ENABLED_SETTING = 'history.enabled'
 
 export const CASES_ENABLED_SETTING = 'cases.enabled'
 export const CASES_TARGET_SETTING = 'cases.target'
@@ -33,6 +34,7 @@ export type SettingKey =
   | typeof SYNC_ENABLED_SETTING
   | typeof SYNC_INTERVAL_SETTING
   | typeof ORCHESTRATION_SETTING
+  | typeof HISTORY_ENABLED_SETTING
   | typeof CASES_ENABLED_SETTING
   | typeof CASES_TARGET_SETTING
   | typeof CASES_ADAPTER_SETTING
@@ -83,6 +85,8 @@ export type AgentSettings = {
   sync: SyncSettings
   /** Keeps a local Clara orchestration service running. */
   orchestration: boolean
+  /** Retains thread transcripts in the hub's local history store. */
+  history: boolean
   /** Optional hub-owned Cases and their summarizer target. */
   cases: CasesSettings
 }
@@ -96,6 +100,7 @@ const SETTING_KEYS = new Set<string>([
   SYNC_ENABLED_SETTING,
   SYNC_INTERVAL_SETTING,
   ORCHESTRATION_SETTING,
+  HISTORY_ENABLED_SETTING,
   CASES_ENABLED_SETTING,
   CASES_TARGET_SETTING,
   CASES_ADAPTER_SETTING,
@@ -137,6 +142,7 @@ export class SettingsStore {
       monitoring: this.readBoolean(MONITORING_SETTING),
       sync: this.getSync(),
       orchestration: this.readBoolean(ORCHESTRATION_SETTING),
+      history: this.getHistoryEnabled(),
       cases: this.getCases(),
     }
   }
@@ -155,6 +161,10 @@ export class SettingsStore {
 
   getOrchestration(): boolean {
     return this.readBoolean(ORCHESTRATION_SETTING)
+  }
+
+  getHistoryEnabled(): boolean {
+    return this.readBoolean(HISTORY_ENABLED_SETTING)
   }
 
   /**
@@ -259,6 +269,12 @@ export class SettingsStore {
   setOrchestration(enabled: boolean): AgentSettings {
     assertBoolean(enabled, ORCHESTRATION_SETTING)
     this.writeValue(ORCHESTRATION_SETTING, enabled)
+    return this.get()
+  }
+
+  setHistoryEnabled(enabled: boolean): AgentSettings {
+    assertBoolean(enabled, HISTORY_ENABLED_SETTING)
+    this.writeValue(HISTORY_ENABLED_SETTING, enabled)
     return this.get()
   }
 

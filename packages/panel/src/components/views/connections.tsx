@@ -1,5 +1,6 @@
 import type { PanelSnapshot } from '@clara/shared-types'
 import { ClientSyncCard } from '../client-sync-card.tsx'
+import { HistoryCard } from '../history-card.tsx'
 import { OrchestrationCard } from '../orchestration-card.tsx'
 import { LocalCard, PushCard, RelayCard } from '../overview-cards.tsx'
 import { View } from '../shell/view.tsx'
@@ -40,6 +41,7 @@ export function ConnectionsView({
         />
         <PushCard push={snapshot.push} controls={snapshot.controls} onChanged={onChanged} />
         <ClientSyncCard sync={snapshot.controls.sync} onChanged={onChanged} />
+        <HistoryCard history={snapshot.controls.history} onChanged={onChanged} />
         <OrchestrationCard orchestration={snapshot.controls.orchestration} onChanged={onChanged} />
       </div>
     </View>

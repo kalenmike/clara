@@ -74,6 +74,9 @@ import {
 } from '../config.ts'
 import type { HarnessManager } from '../harness/manager.ts'
 import { HarnessEventHub } from '../harness/events.ts'
+import type { HistoryDatabase } from '../history/database.ts'
+import { HistoryService } from '../history/service.ts'
+import { HistoryStore } from '../history/store.ts'
 import { HarnessOfflineError, HarnessValidationError } from '../harness/types.ts'
 import { broadcast, LocalTransport } from '../local-server.ts'
 import { PanelControlError } from '../panel/controls.ts'
@@ -129,6 +132,8 @@ export type ControllerOptions = {
   pushError?: string
   /** Hub-owned Case records and summaries. */
   database?: ClaraDatabase
+  /** Optional retained thread history, opened by the process entry point. */
+  historyDatabase?: HistoryDatabase
   devices: DeviceStore
   startedAt: number
   apiToken: string
@@ -200,6 +205,7 @@ export class RuntimeController {
   private readonly localCandidates: { docker: string[]; lan: string[] }
   private readonly harnessEvents: HarnessEventHub
   private readonly caseService?: CaseService
+  private readonly historyService?: HistoryService
   private readonly pushMonitor?: PushMonitor
   private pushMonitorRunning = false
   private readonly errors = new Map<FeatureName, string>()
@@ -241,6 +247,8 @@ export class RuntimeController {
           : {}),
         ...(options.panel ? { panel: options.panel } : {}),
         ...(options.lab ? { lab: options.lab } : {}),
+        events: () => this.harnessEvents,
+        history: () => this.historyService,
         log: options.log,
       },
       { token: options.apiToken }
@@ -312,6 +320,17 @@ export class RuntimeController {
         log: options.log,
       })
       setCaseService(this.caseService)
+    }
+    if (options.historyDatabase) {
+      this.historyService = new HistoryService({
+        harness: options.harness,
+        settings: options.settings,
+        store: new HistoryStore(options.historyDatabase),
+        events: this.harnessEvents,
+        canAccess: () => this.canProxy(),
+        log: options.log,
+        dataDir: options.config.dataDir,
+      })
     }
     if (options.push) {
       this.pushMonitor = new PushMonitor({
@@ -614,6 +633,7 @@ export class RuntimeController {
       features,
       monitoring: { enabled: settings.monitoring },
       sync: { ...settings.sync },
+      history: { enabled: settings.history },
       orchestration: this.orchestration,
     }
   }
@@ -735,6 +755,18 @@ export class RuntimeController {
     const next = this.options.settings.getOrchestration()
     if (previous !== next) {
       this.options.log(next ? 'orchestration enabled' : 'orchestration disabled')
+    }
+    return this.controls()
+  }
+
+  async setHistory(enabled: boolean): Promise<PanelControls> {
+    const previous = this.options.settings.getHistoryEnabled()
+    this.options.settings.setHistoryEnabled(enabled)
+    this.refreshHistory()
+    if (previous !== enabled) {
+      this.options.log(
+        enabled ? 'retained thread history enabled' : 'retained thread history disabled'
+      )
     }
     return this.controls()
   }
@@ -1450,6 +1482,7 @@ export class RuntimeController {
     this.relayClient?.close()
     this.stopPushMonitor()
     this.caseService?.stop()
+    await this.historyService?.stop()
     this.stopEventHub()
     this.options.harness.close()
     if (this.caseService) setCaseService(undefined)
@@ -1490,6 +1523,18 @@ export class RuntimeController {
     // consumers share it, so it starts even when push is off.
     this.startEventHub()
     this.refreshCases()
+    this.refreshHistory()
+  }
+
+  /** Start retained-history capture with the transport; the service gates on its own setting. */
+  refreshHistory(): void {
+    if (!this.historyService) return
+    if (this.options.settings.getStopped() || !this.options.harness.configured) {
+      void this.historyService.stop()
+      return
+    }
+    this.historyService.start()
+    this.historyService.refresh()
   }
 
   /**

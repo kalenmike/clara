@@ -40,6 +40,7 @@ export type PanelControlService = {
   setStopped: (stopped: boolean) => Promise<PanelControls>
   setMonitoring: (enabled: boolean) => Promise<PanelControls>
   setSync: (update: PanelSyncUpdate) => Promise<PanelControls>
+  setHistory: (enabled: boolean) => Promise<PanelControls>
   setOrchestration: (enabled: boolean) => Promise<PanelControls>
   reloadPushStorage: () => PanelPushStorage
   resetPushStorage: () => PanelPushStorage

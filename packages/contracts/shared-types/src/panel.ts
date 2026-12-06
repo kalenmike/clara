@@ -662,9 +662,15 @@ export type PanelControls = {
   features: PanelFeatureControl[]
   monitoring: PanelMonitoringControl
   sync: PanelSyncControl
+  history: PanelHistoryControl
   orchestration: PanelOrchestrationControl
   /** Present when this hub implements hub-owned Case management. */
   cases?: PanelCasesControl
+}
+
+/** Whether the hub retains thread transcripts for analytics and export. */
+export type PanelHistoryControl = {
+  enabled: boolean
 }
 
 export type PanelMonitoringControl = {

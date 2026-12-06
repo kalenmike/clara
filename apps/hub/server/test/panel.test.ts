@@ -134,6 +134,7 @@ function snapshot(): PanelSnapshot {
       ],
       monitoring: { enabled: true },
       sync: { enabled: true, intervalMs: 30_000 },
+      history: { enabled: false },
       orchestration: {
         desired: false,
         effective: false,
@@ -219,6 +220,7 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
     ],
     monitoring: { enabled: true },
     sync: { enabled: true, intervalMs: 30_000 },
+    history: { enabled: false },
     orchestration: {
       desired: false,
       effective: false,
@@ -295,6 +297,10 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
     setSync: async (update) => {
       syncs.push(update)
       state.sync = { ...update }
+      return state
+    },
+    setHistory: async (enabled) => {
+      state.history = { enabled }
       return state
     },
     setOrchestration: async (enabled) => {

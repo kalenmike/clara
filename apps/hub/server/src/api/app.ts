@@ -12,6 +12,7 @@ import { registerEventRoutes } from './routes/events.ts'
 import { registerFileRoutes } from './routes/files.ts'
 import { registerGitRoutes } from './routes/git.ts'
 import { registerHarnessRoutes } from './routes/harness.ts'
+import { registerHistoryRoutes } from './routes/history.ts'
 import { registerLabBridge } from './routes/lab.ts'
 import { registerMetaRoutes } from './routes/meta.ts'
 import { registerPanelBridge } from './routes/panel.ts'
@@ -63,6 +64,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerSpaceRoutes(app, deps)
   registerThreadRoutes(app, deps, threadSignals)
   registerCaseRoutes(app, deps)
+  registerHistoryRoutes(app, deps)
   registerCatalogRoutes(app, deps)
   registerFileRoutes(app, deps)
   registerGitRoutes(app, deps)
@@ -95,6 +97,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
             },
             { name: 'threads', description: 'Thread lifecycle and prompts' },
             { name: 'cases', description: 'Case lifecycle, plans, notes, and summaries' },
+            { name: 'history', description: 'Retained thread transcripts and tombstones' },
             { name: 'messages', description: 'Thread messages' },
             { name: 'forms', description: 'Agent question forms' },
             { name: 'inbox', description: 'Thread inbox items' },
