@@ -17,6 +17,35 @@ export function fetchCase(client: CaseClient, caseID: string) {
   return client.cases.get({ caseID })
 }
 
+/** The body the hub accepts for a manually created draft Case. */
+export type CreateCaseInput = {
+  title?: string
+  notes?: string
+  spaceID: string
+  projectID: string
+}
+
+export function createCase(client: CaseClient, input: CreateCaseInput) {
+  return client.cases.create(input)
+}
+
+/** Build a create body, omitting blank title and notes so the hub supplies defaults. */
+export function caseCreateInput(
+  spaceID: string,
+  projectID: string,
+  title: string,
+  notes: string
+): CreateCaseInput {
+  const trimmedTitle = title.trim()
+  const trimmedNotes = notes.trim()
+  return {
+    spaceID,
+    projectID,
+    ...(trimmedTitle ? { title: trimmedTitle } : {}),
+    ...(trimmedNotes ? { notes: trimmedNotes } : {}),
+  }
+}
+
 export function updateCaseNotes(client: CaseClient, caseID: string, notes: string) {
   return client.cases.updateNotes({ caseID, notes })
 }

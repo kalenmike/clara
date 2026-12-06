@@ -22,7 +22,7 @@ import {
 } from '@/features/threads/empty-draft'
 import { latestThreadForHarness } from '@/features/projects/project-locations'
 import { useCreateThread, useThreads, type CreateThreadInput } from '@/features/threads/use-threads'
-import type { ClaraClient } from '@clara/sdk'
+import { queryKeys, type ClaraClient } from '@clara/sdk'
 import { readDraft, saveLastLocation, saveLastProject } from '@/lib/storage'
 import { spaceHomePath } from '@/lib/routes'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -43,6 +43,8 @@ type StartThreadOptions = {
   draftText?: string
   /** Unsent attachments carried into the new thread. */
   draftFiles?: PromptFile[]
+  /** Links the new thread to a draft Case. Always creates a fresh thread. */
+  caseID?: string
 }
 
 type ReusedDraft = {
@@ -177,7 +179,10 @@ export function useStartThread({
         // A composer handoff asks for a specific harness and carries its text,
         // so it keeps the create path instead of reusing a draft elsewhere.
         const reuseAllowed =
-          client != null && options?.draftText === undefined && options?.draftFiles === undefined
+          client != null &&
+          options?.caseID === undefined &&
+          options?.draftText === undefined &&
+          options?.draftFiles === undefined
 
         if (reuseAllowed) {
           // A cold start has not loaded the list yet. Read it before creating so
@@ -220,11 +225,16 @@ export function useStartThread({
           directory,
           harnessID: target.harnessID,
           spaceID: targetSpaceID,
+          ...(options?.caseID ? { caseID: options.caseID } : {}),
           ...modeRequest,
           model: options?.model ?? modelForHarness(target.harnessID),
         })
         saveLastProject(targetSpaceID, target.projectID)
         saveLastLocation(target.projectID, target.id)
+        if (options?.caseID) {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.case(options.caseID) })
+          void queryClient.invalidateQueries({ queryKey: queryKeys.casesRoot })
+        }
         const state: ChatComposeState = {
           compose: true,
           ...(options?.draftText !== undefined ? { draftText: options.draftText } : {}),

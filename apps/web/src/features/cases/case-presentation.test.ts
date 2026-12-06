@@ -6,6 +6,7 @@ import type {
   ClaraCaseThread,
 } from '@clara/api-contract'
 import {
+  caseActionVisibility,
   caseDeleteWarning,
   caseDetailPath,
   caseEmptyDescription,
@@ -183,16 +184,41 @@ describe('case links', () => {
     expect(caseThreadPath('space-1', 'thread/1')).toBe('/s/space-1/t/thread%2F1')
     expect(caseThreadPath(undefined, 'thread-1')).toBeNull()
   })
+
+  it('has no thread path for an unlinked draft', () => {
+    expect(caseThreadPath('space-1', undefined)).toBeNull()
+    expect(caseThreadPath('space-1', '   ')).toBeNull()
+  })
 })
 
 describe('case defaults and empty copy', () => {
-  it('opens Cases on the active filter', () => {
-    expect(DEFAULT_CASE_STATUS_FILTER).toBe('active')
+  it('opens Cases on every status', () => {
+    expect(DEFAULT_CASE_STATUS_FILTER).toBe('all')
   })
 
-  it('points an empty Activity at the hub panel', () => {
-    expect(caseEmptyDescription(true)).toContain('hub panel')
-    expect(caseEmptyDescription(false)).toContain('hub panel')
+  it('points an empty Activity at creating a Case or a Space', () => {
+    expect(caseEmptyDescription(true)).toContain('Create a new Case')
+    expect(caseEmptyDescription(false)).toContain('Create a Space')
+  })
+})
+
+describe('case action visibility', () => {
+  it('keeps plans and lifecycle controls for a linked Case', () => {
+    expect(caseActionVisibility(detail())).toEqual({
+      plans: true,
+      lifecycle: true,
+      delete: true,
+    })
+  })
+
+  it('keeps only delete for an unlinked draft', () => {
+    expect(
+      caseActionVisibility(detail({ case: summary({ threadID: undefined, harnessID: undefined }) }))
+    ).toEqual({
+      plans: false,
+      lifecycle: false,
+      delete: true,
+    })
   })
 })
 
@@ -203,9 +229,9 @@ describe('case delete warning', () => {
     expect(warning).toContain('All linked threads are deleted.')
   })
 
-  it('stays readable for one thread and for an unknown count', () => {
+  it('stays readable for one thread and for an unlinked draft', () => {
     expect(caseDeleteWarning('My Case', 1)).toContain('its linked thread')
-    expect(caseDeleteWarning('', 0)).toContain('every linked thread')
+    expect(caseDeleteWarning('', 0)).toContain('deletes the draft Case')
   })
 })
 

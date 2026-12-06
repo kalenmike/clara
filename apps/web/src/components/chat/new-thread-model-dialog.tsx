@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import type { ClaraHarnessConnection, ClaraProjectLocation } from '@clara/api-contract'
 import {
   HarnessModelDialog,
@@ -12,6 +12,8 @@ export function NewThreadModelDialog({
   directory,
   locations,
   harnesses,
+  title,
+  description,
   onStart,
 }: {
   open: boolean
@@ -19,6 +21,8 @@ export function NewThreadModelDialog({
   directory: string
   locations: readonly ClaraProjectLocation[]
   harnesses: readonly ClaraHarnessConnection[]
+  title?: string
+  description?: ReactNode
   onStart: (location: ClaraProjectLocation, selection: HarnessModelSelection) => void
 }) {
   const candidates = useMemo(
@@ -57,8 +61,8 @@ export function NewThreadModelDialog({
       harnesses={connections}
       modelHarnesses={modelHarnesses}
       allowedHarnessIDs={allowedHarnessIDs}
-      title="Start a new thread"
-      description={`Choose a harness and model for ${directory}.`}
+      title={title ?? 'Start a new thread'}
+      description={description ?? `Choose a harness and model for ${directory}.`}
       emptyMessage={
         modelHarnesses.length === 0
           ? 'No active harness can open this directory.'

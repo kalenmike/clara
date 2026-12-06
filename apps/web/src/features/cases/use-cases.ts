@@ -10,6 +10,7 @@ import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 import {
   closeCase,
+  createCase,
   fetchCase,
   fetchCaseList,
   forgetCase,
@@ -20,6 +21,7 @@ import {
   reopenCase,
   storeCaseDetail,
   updateCaseNotes,
+  type CreateCaseInput,
 } from './case-actions'
 import type { CaseStatusFilter } from './case-presentation'
 
@@ -29,17 +31,18 @@ export function caseListStatuses(filter: CaseStatusFilter): ClaraCaseStatus[] {
 }
 
 /**
- * Cases for one Space (or every Space when null). Each status keeps its own
- * cache entry so a status filter can refresh without refetching the others.
+ * Cases for one Space. Each status keeps its own cache entry so a status filter
+ * can refresh without refetching the others. Nothing runs without a Space.
  */
-export function useCases(spaceID: string | null, status: CaseStatusFilter) {
+export function useCases(spaceID: string | null, status: CaseStatusFilter, enabled = true) {
   const { client } = useClaraConnection()
   const statuses = caseListStatuses(status)
+  const ready = Boolean(client && spaceID && enabled)
   const queries = useQueries({
     queries: statuses.map((item) => ({
       queryKey: queryKeys.cases(spaceID, item),
       queryFn: () => fetchCaseList(client!, { space: spaceID ?? undefined, status: item }),
-      enabled: Boolean(client),
+      enabled: ready,
       placeholderData: keepPreviousData,
       refetchInterval: 15_000,
     })),
@@ -68,6 +71,18 @@ export function useCase(caseID: string | undefined) {
     queryFn: () => fetchCase(client!, caseID!),
     enabled: Boolean(client && caseID),
     refetchInterval: 20_000,
+  })
+}
+
+export function useCreateCase() {
+  const { client } = useClaraConnection()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: CreateCaseInput) => createCase(client!, input),
+    onSuccess: async (detail) => {
+      queryClient.setQueryData(queryKeys.case(detail.case.id), detail)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.casesRoot })
+    },
   })
 }
 

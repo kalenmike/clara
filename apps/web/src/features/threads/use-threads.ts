@@ -70,6 +70,8 @@ export type CreateThreadInput = {
   harnessID?: string
   /** The Space the thread belongs to; the hub uses it to scope the overlay. */
   spaceID?: string
+  /** Links a manually started thread to a draft Case. */
+  caseID?: string
 }
 
 export function useCreateThread() {
@@ -85,6 +87,7 @@ export function useCreateThread() {
         model: input.model,
         harnessID: input.harnessID,
         spaceID: input.spaceID,
+        ...(input.caseID ? { caseID: input.caseID } : {}),
         location: { directory: input.directory },
       }),
     onSuccess: (thread: ClaraThread) => {

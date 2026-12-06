@@ -8,7 +8,9 @@ import {
   COMPOSER_HEIGHT_MIN_COMPACT,
   nextComposerHeightOnToggle,
   normalizeActiveSpaceIDs,
+  readCasesStatusFilter,
   readProjectFilter,
+  saveCasesStatusFilter,
   saveProjectFilter,
 } from './storage'
 
@@ -96,6 +98,54 @@ describe('composer height double-click toggle', () => {
     expect(
       nextComposerHeightOnToggle(COMPOSER_HEIGHT_MIN, COMPOSER_HEIGHT_MIN, COMPOSER_HEIGHT_MIN)
     ).toBeNull()
+  })
+})
+
+describe('cases status filter storage', () => {
+  const store = new Map<string, string>()
+
+  beforeEach(() => {
+    store.clear()
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (name: string) => store.get(name) ?? null,
+        setItem: (name: string, value: string) => {
+          store.set(name, value)
+        },
+        removeItem: (name: string) => {
+          store.delete(name)
+        },
+      },
+    })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('defaults to all when the key is missing', () => {
+    expect(readCasesStatusFilter()).toBe('all')
+  })
+
+  it('round-trips every supported status', () => {
+    for (const value of ['all', 'active', 'draft', 'closed'] as const) {
+      saveCasesStatusFilter(value)
+      expect(readCasesStatusFilter()).toBe(value)
+    }
+  })
+
+  it('stores the filter under the device-local key', () => {
+    saveCasesStatusFilter('draft')
+
+    expect(store.get('clara.casesStatusFilter')).toBe('draft')
+  })
+
+  it('reads an invalid value as all', () => {
+    store.set('clara.casesStatusFilter', 'archived')
+    expect(readCasesStatusFilter()).toBe('all')
+
+    store.set('clara.casesStatusFilter', '')
+    expect(readCasesStatusFilter()).toBe('all')
   })
 })
 
