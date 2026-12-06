@@ -139,6 +139,10 @@ export class HistoryService {
     this.options.store.deleteThread(id)
   }
 
+  deleteTree(id: string): void {
+    this.options.store.deleteTree(id)
+  }
+
   historyEnabled(): boolean {
     return this.options.settings.getHistoryEnabled()
   }

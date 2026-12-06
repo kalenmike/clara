@@ -594,6 +594,7 @@ export function registerThreadRoutes(
             removal.error ?? 'The Case and its linked threads could not all be deleted.'
           )
         }
+        deps.history?.()?.deleteTree(threadID)
         return c.body(null, 204)
       }
       await forwardScopedResult(
@@ -605,6 +606,7 @@ export function registerThreadRoutes(
         },
         c.req.raw.signal
       )
+      deps.history?.()?.deleteTree(threadID)
       return c.body(null, 204)
     }
   )

@@ -141,6 +141,43 @@ describe('history store', () => {
     expect(edited.data[1]).toMatchObject({ id: 'm2', type: 'assistant' })
   })
 
+  it('deletes a retained thread and its descendant tree', () => {
+    const store = open()
+    store.upsertThread({
+      thread: thread('parent'),
+      harnessID: 'harness-a',
+      harnessThreadID: 'ses_parent',
+      capturedAt: 100,
+      source: 'settle',
+      status: 'complete',
+    })
+    store.upsertThread({
+      thread: thread('child'),
+      harnessID: 'harness-a',
+      harnessThreadID: 'ses_child',
+      parentID: 'parent',
+      rootID: 'parent',
+      capturedAt: 101,
+      source: 'settle',
+      status: 'complete',
+    })
+    store.upsertThread({
+      thread: thread('grandchild'),
+      harnessID: 'harness-a',
+      harnessThreadID: 'ses_grandchild',
+      parentID: 'child',
+      rootID: 'parent',
+      capturedAt: 102,
+      source: 'settle',
+      status: 'complete',
+    })
+
+    store.deleteTree('parent')
+    expect(store.thread('parent')).toBeUndefined()
+    expect(store.thread('child')).toBeUndefined()
+    expect(store.thread('grandchild')).toBeUndefined()
+  })
+
   it('cascades messages when a thread is deleted and keeps export metadata', () => {
     const store = open()
     store.upsertThread({

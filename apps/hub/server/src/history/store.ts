@@ -475,6 +475,22 @@ export class HistoryStore {
     this.db.prepare('DELETE FROM history_threads WHERE id = ?').run(threadID)
   }
 
+  /** Delete one retained thread and every retained descendant. */
+  deleteTree(threadID: string): void {
+    this.db.transaction(() => {
+      this.db
+        .prepare(
+          `WITH RECURSIVE tree(id) AS (
+             SELECT id FROM history_threads WHERE id = ?
+             UNION ALL
+             SELECT child.id FROM history_threads child JOIN tree ON child.parent_id = tree.id
+           )
+           DELETE FROM history_threads WHERE id IN (SELECT id FROM tree)`
+        )
+        .run(threadID)
+    })()
+  }
+
   deleteForSpace(spaceID: string): void {
     this.db.prepare('DELETE FROM history_threads WHERE space_id = ?').run(spaceID)
   }
@@ -511,6 +527,38 @@ export class HistoryStore {
   }
 
   /** Clear the messages after a verified export but keep the tombstone and watermark. */
+  /** Clear every exported transcript in one transaction after the files verify. */
+  clearExported(
+    exportID: string,
+    exportedAt: number,
+    threads: ReadonlyArray<{
+      threadID: string
+      lastMessageID?: string
+      lastMessageAt?: number
+    }>
+  ): void {
+    const clear = this.db.prepare('DELETE FROM history_messages WHERE thread_id = ?')
+    const update = this.db.prepare(
+      `UPDATE history_threads
+          SET message_count = 0, exported_at = ?, last_export_id = ?,
+              last_message_id = COALESCE(?, last_message_id),
+              last_message_at = COALESCE(?, last_message_at)
+        WHERE id = ?`
+    )
+    this.db.transaction(() => {
+      for (const item of threads) {
+        clear.run(item.threadID)
+        update.run(
+          exportedAt,
+          exportID,
+          item.lastMessageID ?? null,
+          item.lastMessageAt ?? null,
+          item.threadID
+        )
+      }
+    })()
+  }
+
   clearMessages(
     threadID: string,
     exportID: string,

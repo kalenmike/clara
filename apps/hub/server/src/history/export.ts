@@ -68,6 +68,7 @@ export class HistoryExporter {
   }
 
   start(input: HistoryExportInput = {}): HistoryExportRecord {
+    this.recoverInterrupted()
     if (this.exporting) throw new HistoryExportBusyError('A history export is already running.')
     const threads = this.store.listForExport(input.scope ?? {})
     if (threads.length === 0) {
@@ -148,6 +149,24 @@ export class HistoryExporter {
 
   async stop(): Promise<void> {
     await Promise.allSettled([...this.tasks])
+  }
+
+  /** A hub stop during an export leaves a writing record; fail and clean it. */
+  private recoverInterrupted(): void {
+    for (const record of this.store.listExports(200)) {
+      if (record.status !== 'writing') continue
+      this.store.deleteExportThreads(record.id)
+      this.store.updateExport(record.id, {
+        status: 'failed',
+        completedAt: Date.now(),
+        error: 'The hub stopped during the export.',
+      })
+      try {
+        rmSync(join(this.root, record.id), { recursive: true, force: true })
+      } catch {
+        // The partial directory can be removed later; the record is enough.
+      }
+    }
   }
 
   private async run(
@@ -231,12 +250,17 @@ export class HistoryExporter {
       })
 
       if (clear) {
-        for (const item of exported) {
-          const last = item.messages[item.messages.length - 1]
-          this.store.clearMessages(item.thread.id, exportID, exportedAt, {
-            ...(last ? { lastMessageID: last.id, lastMessageAt: last.time.created } : {}),
+        this.store.clearExported(
+          exportID,
+          exportedAt,
+          exported.map((item) => {
+            const last = item.messages[item.messages.length - 1]
+            return {
+              threadID: item.thread.id,
+              ...(last ? { lastMessageID: last.id, lastMessageAt: last.time.created } : {}),
+            }
           })
-        }
+        )
         this.store.updateExport(exportID, { status: 'cleared', completedAt: Date.now() })
         try {
           this.store.vacuum()
