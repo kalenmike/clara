@@ -1,4 +1,4 @@
-import type { Hono } from 'hono'
+import type { Context, Hono } from 'hono'
 import { describeRoute, resolver, validator } from 'hono-openapi'
 import { z } from 'zod'
 import {
@@ -124,13 +124,18 @@ export function registerCaseRoutes(
       tags: ['cases'],
       operationId: 'refreshCasePlans',
       summary: 'Refresh the stored plan of a Case or one linked thread',
+      requestBody: {
+        required: false,
+        content: {
+          'application/json': { schema: resolver(claraCasePlanRefreshBodySchema) },
+        },
+      },
       responses: responses(jsonResponse(resolver(claraCaseDetailSchema), 'Refreshed Case')),
     }),
     validator('param', caseParam),
-    validator('json', claraCasePlanRefreshBodySchema),
     async (c) => {
       const { caseID } = c.req.valid('param')
-      const { threadID } = c.req.valid('json')
+      const { threadID } = await readOptionalBody(c, claraCasePlanRefreshBodySchema)
       const detail = await mapCaseErrors(() => service().refreshPlans(caseID, threadID))
       return c.json(found(detail))
     }
@@ -203,6 +208,13 @@ export function registerCaseRoutes(
     async (c) => {
       const { caseID } = c.req.valid('param')
       const { step } = c.req.valid('json')
+      if (step === 'delete' || step.startsWith('delete:')) {
+        throw new ApiRequestError(
+          400,
+          'invalid_step',
+          `Delete steps cannot be retried; use DELETE /v1/cases/${caseID} instead.`
+        )
+      }
       const detail = await mapCaseErrors(() => service().retryStep(caseID, step))
       return c.json(found(detail))
     }
@@ -253,4 +265,29 @@ async function mapCaseErrors<T>(operation: () => T | Promise<T>): Promise<T> {
     }
     throw cause
   }
+}
+
+async function readOptionalBody<T>(
+  c: Context<{ Variables: ApiVariables }>,
+  schema: z.ZodType<T>
+): Promise<T> {
+  const text = await c.req.text()
+  let value: unknown = {}
+  if (text.trim()) {
+    try {
+      value = JSON.parse(text)
+    } catch {
+      throw new ApiRequestError(400, 'invalid_json', 'The request body is not valid JSON.')
+    }
+  }
+  const parsed = schema.safeParse(value)
+  if (!parsed.success) {
+    throw new ApiRequestError(
+      400,
+      'invalid_body',
+      'The request body is invalid.',
+      parsed.error.issues
+    )
+  }
+  return parsed.data
 }
