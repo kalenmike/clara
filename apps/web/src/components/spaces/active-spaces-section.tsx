@@ -1,14 +1,6 @@
 import { useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
-import {
-  ChevronRight,
-  CircleAlert,
-  ClipboardCheck,
-  Eye,
-  LayoutGrid,
-  Loader2,
-  MessageCircleQuestion,
-} from 'lucide-react'
+
 import type { ClaraSpace } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -24,12 +16,21 @@ import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
 import { resolveSpaceDropIndex } from '@/features/spaces/active-spaces'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { useSpaceAttention } from '@/features/spaces/use-space-attention'
+import {
+  CaretRightIcon,
+  GridFourIcon,
+  SpinnerIcon,
+  WarningCircleIcon,
+  ClipboardTextIcon,
+  EyeIcon,
+  ChatCircleDotsIcon,
+} from '@phosphor-icons/react'
 
-const KIND_ICONS: Record<AttentionKind, typeof Eye> = {
-  error: CircleAlert,
-  question: MessageCircleQuestion,
-  plan: ClipboardCheck,
-  review: Eye,
+const KIND_ICONS: Record<AttentionKind, typeof EyeIcon> = {
+  error: WarningCircleIcon,
+  question: ChatCircleDotsIcon,
+  plan: ClipboardTextIcon,
+  review: EyeIcon,
 }
 
 type DragState = {
@@ -142,7 +143,7 @@ export function ActiveSpacesSection({
       <Collapsible open={open} onOpenChange={onOpenChange}>
         <div className="flex items-center gap-0.5">
           <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
-            <ChevronRight
+            <CaretRightIcon
               className={cn(
                 'size-3.5 shrink-0 transition-transform md:size-3',
                 open && 'rotate-90'
@@ -157,7 +158,7 @@ export function ActiveSpacesSection({
             title="Choose spaces"
             className="size-11 shrink-0 text-muted-foreground hover:text-foreground md:size-8"
           >
-            <LayoutGrid className="size-5 md:size-4" />
+            <GridFourIcon className="size-5 md:size-4" />
             <span className="sr-only">Choose spaces</span>
           </Button>
         </div>
@@ -307,7 +308,7 @@ function ActiveSpaceRow({
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="flex shrink-0 items-center">
-                <Loader2
+                <SpinnerIcon
                   className="size-3.5 animate-spin text-muted-foreground"
                   aria-hidden="true"
                 />

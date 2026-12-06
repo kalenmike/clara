@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from 'react-router'
 import { Toaster } from '@/components/sonner'
+import { IconProvider } from '@clara/ui/patterns/icon-provider'
 import { TooltipProvider } from '@clara/ui/components/tooltip'
 import { ClaraProvider } from '@clara/sdk-react'
 import { AdapterLinkWatcher } from '@/features/harness/adapter-link-watcher'
@@ -28,31 +29,33 @@ const presence = {
 
 export function App() {
   return (
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="dark"
-      enableSystem
-      storageKey={THEME_KEY}
-      disableTransitionOnChange
-    >
-      <QueryClientProvider client={queryClient}>
-        <ClaraProvider
-          relayWsUrl={import.meta.env.VITE_CLARA_WS_URL}
-          resolveLocalWsUrl={desktopLocalWsUrl}
-          presence={presence}
-          onConnectionReplaced={() => queryClient.clear()}
-          onReconnected={() => void queryClient.invalidateQueries()}
-          onDisconnected={() => queryClient.clear()}
-        >
-          <LiveEvents>
-            <TooltipProvider delayDuration={300}>
-              <RouterProvider router={router} />
-              <AdapterLinkWatcher />
-              <Toaster position="top-right" />
-            </TooltipProvider>
-          </LiveEvents>
-        </ClaraProvider>
-      </QueryClientProvider>
-    </ThemeProvider>
+    <IconProvider>
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="dark"
+        enableSystem
+        storageKey={THEME_KEY}
+        disableTransitionOnChange
+      >
+        <QueryClientProvider client={queryClient}>
+          <ClaraProvider
+            relayWsUrl={import.meta.env.VITE_CLARA_WS_URL}
+            resolveLocalWsUrl={desktopLocalWsUrl}
+            presence={presence}
+            onConnectionReplaced={() => queryClient.clear()}
+            onReconnected={() => void queryClient.invalidateQueries()}
+            onDisconnected={() => queryClient.clear()}
+          >
+            <LiveEvents>
+              <TooltipProvider delayDuration={300}>
+                <RouterProvider router={router} />
+                <AdapterLinkWatcher />
+                <Toaster position="top-right" />
+              </TooltipProvider>
+            </LiveEvents>
+          </ClaraProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
+    </IconProvider>
   )
 }

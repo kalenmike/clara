@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { ArrowDown, ArrowUp, ChevronUp } from 'lucide-react'
 import type { ClaraModelRef, ClaraThreadMessage } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { Separator } from '@clara/ui/components/separator'
@@ -22,6 +21,7 @@ import { canForwardMessage } from '@/features/threads/forward'
 import type { TimelineItem } from '@/features/chat/timeline'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { cn } from '@clara/ui/lib/utils'
+import { ArrowDownIcon, ArrowUpIcon, CaretUpIcon } from '@phosphor-icons/react'
 
 /** A second press inside this window turns a step into an edge jump. */
 const STEP_TAP_WINDOW = 250
@@ -434,7 +434,7 @@ export function MessageList({
           disabled={loadingOlder}
           className="w-full shrink-0 justify-center gap-1.5 rounded-none border-b border-border/60 py-2 text-xs font-medium text-muted-foreground dark:border-white/15"
         >
-          <ChevronUp className="size-3.5" />
+          <CaretUpIcon className="size-3.5" />
           {loadingOlder ? 'Loading earlier messages…' : 'Load earlier messages'}
         </Button>
       )}
@@ -549,7 +549,7 @@ export function MessageList({
               title="Previous message (double-tap for the top)"
               className="max-md:size-11"
             >
-              <ArrowUp className="size-3.5 max-md:size-5" />
+              <ArrowUpIcon className="size-3.5 max-md:size-5" />
               <span className="sr-only">Scroll to previous message; double-tap for the top</span>
             </Button>
             <Button
@@ -561,7 +561,7 @@ export function MessageList({
               title="Next message (double-tap for the bottom)"
               className="max-md:size-11"
             >
-              <ArrowDown className="size-3.5 max-md:size-5" />
+              <ArrowDownIcon className="size-3.5 max-md:size-5" />
               <span className="sr-only">Scroll to next message; double-tap for the bottom</span>
             </Button>
             <Separator orientation="vertical" className="mx-1 h-4 max-md:h-5" />

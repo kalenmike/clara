@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Cloud, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
 import {
   Card,
@@ -17,6 +16,7 @@ import {
   type SyncStandalone,
 } from '@/features/sync/standalone'
 import { useSettingsSync } from '@/providers/settings-sync-provider'
+import { CloudIcon, SpinnerIcon, ArrowsClockwiseIcon } from '@phosphor-icons/react'
 
 type PendingChoice =
   { kind: 'category'; id: SyncCategory } | { kind: 'standalone'; id: SyncStandalone } | null
@@ -60,7 +60,7 @@ export function SyncCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
-          <Cloud className="size-4" /> Settings sync
+          <CloudIcon className="size-4" /> Settings sync
         </CardTitle>
         <CardDescription>
           Choose what this device shares with your other paired devices. The hub stores the values,
@@ -127,7 +127,7 @@ export function SyncCard() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5">
-              {status.syncing && <Loader2 className="size-3.5 animate-spin" />}
+              {status.syncing && <SpinnerIcon className="size-3.5 animate-spin" />}
               <span>{statusText(status.syncing, status.lastSyncedAt)}</span>
             </div>
             <p className="mt-0.5">
@@ -142,9 +142,9 @@ export function SyncCard() {
             disabled={!available || status.syncing || !hasEnabled}
           >
             {status.syncing ? (
-              <Loader2 className="size-4 animate-spin" />
+              <SpinnerIcon className="size-4 animate-spin" />
             ) : (
-              <RefreshCw className="size-4" />
+              <ArrowsClockwiseIcon className="size-4" />
             )}
             Sync now
           </Button>

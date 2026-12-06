@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Loader2, Save } from 'lucide-react'
+import { CircleNotchIcon, FloppyDiskIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
 import { Textarea } from '@clara/ui/components/textarea'
@@ -55,9 +55,9 @@ export function CaseNotesEditor({
             disabled={!dirty || pending}
           >
             {pending ? (
-              <Loader2 className="size-3.5 animate-spin" />
+              <CircleNotchIcon className="size-3.5 animate-spin" />
             ) : (
-              <Save className="size-3.5" />
+              <FloppyDiskIcon className="size-3.5" />
             )}
             Save notes
           </Button>

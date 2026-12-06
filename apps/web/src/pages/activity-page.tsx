@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router'
-import { Activity, FolderGit2, Loader2, RefreshCw } from 'lucide-react'
+
 import type { ClaraActivityHarness, ClaraProject } from '@clara/api-contract'
 import { ActivityHarnessSection } from '@/components/activity/activity-harness-section'
 import { ActivityHeader } from '@/components/activity/activity-header'
@@ -24,6 +24,12 @@ import { formatCost, formatCount, formatRelativeTime, formatTokens } from '@/lib
 import { SETTINGS_SPACES_PATH, settingsSpacePath } from '@/lib/routes'
 import { readLastSpace } from '@/lib/storage'
 import { ConnectedProviders } from '@/providers/connected-providers'
+import {
+  ActivityIcon,
+  SpinnerIcon,
+  ArrowsClockwiseIcon,
+  FolderSimpleIcon,
+} from '@phosphor-icons/react'
 
 export function ActivityPage() {
   return (
@@ -81,9 +87,9 @@ function ActivityScreen() {
           disabled={!space || activityQuery.isFetching || activityQuery.refresh.isPending}
         >
           {activityQuery.isFetching || activityQuery.refresh.isPending ? (
-            <Loader2 className="size-3.5 animate-spin" />
+            <SpinnerIcon className="size-3.5 animate-spin" />
           ) : (
-            <RefreshCw className="size-3.5" />
+            <ArrowsClockwiseIcon className="size-3.5" />
           )}
           Refresh
         </Button>
@@ -212,7 +218,7 @@ function ActivitySkeleton() {
 function ActivityError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
-      <Activity className="size-8 text-muted-foreground" />
+      <ActivityIcon className="size-8 text-muted-foreground" />
       <p className="mt-3 text-sm font-medium">Could not load activity</p>
       <p className="mt-1 max-w-sm break-words text-xs text-muted-foreground">{message}</p>
       <Button className="mt-4" size="sm" variant="outline" onClick={onRetry}>
@@ -225,7 +231,7 @@ function ActivityError({ message, onRetry }: { message: string; onRetry: () => v
 function ActivityNoSpace() {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
-      <FolderGit2 className="size-8 text-muted-foreground" />
+      <FolderSimpleIcon className="size-8 text-muted-foreground" />
       <p className="mt-3 text-sm font-medium">No space selected</p>
       <p className="mt-1 max-w-sm text-xs text-muted-foreground">
         Open a space from Chat before checking its activity.
@@ -259,7 +265,7 @@ function ActivityEmpty({
 
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
-      <Activity className="size-8 text-muted-foreground" />
+      <ActivityIcon className="size-8 text-muted-foreground" />
       <p className="mt-3 text-sm font-medium">{title}</p>
       <p className="mt-1 max-w-sm text-xs text-muted-foreground">{description}</p>
       <Button asChild className="mt-4" size="sm" variant="outline">

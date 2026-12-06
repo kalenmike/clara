@@ -1,15 +1,4 @@
 import { useDeferredValue, useEffect, useState } from 'react'
-import {
-  AlertCircle,
-  ChevronDown,
-  ChevronRight,
-  File as FileIcon,
-  Folder,
-  FolderOpen,
-  Loader2,
-  RefreshCw,
-  Search,
-} from 'lucide-react'
 import type { ClaraFileEntry } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
@@ -18,6 +7,17 @@ import { cn } from '@clara/ui/lib/utils'
 import { queryKeys } from '@clara/sdk'
 import { useQueryClient } from '@tanstack/react-query'
 import { relativeFilePath, useFileFind, useFileList } from '@/features/files/use-files'
+import {
+  WarningCircleIcon,
+  CaretDownIcon,
+  CaretRightIcon,
+  FileIcon,
+  FolderIcon,
+  FolderOpenIcon,
+  SpinnerIcon,
+  ArrowsClockwiseIcon,
+  MagnifyingGlassIcon,
+} from '@phosphor-icons/react'
 
 /**
  * Lazy project location tree. Every expanded directory is its own query, so a large
@@ -48,7 +48,7 @@ export function FileTree({
     <div className="space-y-2">
       <div className="flex items-center gap-1">
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -64,7 +64,7 @@ export function FileTree({
           onClick={refresh}
           title="Refresh files"
         >
-          <RefreshCw className="size-3.5 max-md:size-5" />
+          <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
           <span className="sr-only">Refresh files</span>
         </Button>
       </div>
@@ -124,7 +124,7 @@ function DirectoryChildren({
         className="flex items-start gap-1.5 py-1 text-[10px] text-muted-foreground"
         style={{ paddingLeft: 8 + depth * 12 }}
       >
-        <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+        <WarningCircleIcon className="mt-0.5 size-3.5 shrink-0" />
         <div className="min-w-0">
           <p>Could not read this directory.</p>
           <button className="underline" onClick={() => void query.refetch()}>
@@ -199,14 +199,14 @@ function TreeEntryRow({
           aria-expanded={expanded}
         >
           {expanded ? (
-            <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
+            <CaretDownIcon className="size-3 shrink-0 text-muted-foreground" />
           ) : (
-            <ChevronRight className="size-3 shrink-0 text-muted-foreground" />
+            <CaretRightIcon className="size-3 shrink-0 text-muted-foreground" />
           )}
           {expanded ? (
-            <FolderOpen className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <FolderOpenIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
           ) : (
-            <Folder className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <FolderIcon className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
           )}
           <span className="truncate">{entry.name}</span>
         </button>
@@ -266,7 +266,7 @@ function SearchResults({
   if (pending) {
     return (
       <div className="flex items-center gap-1.5 py-2 text-[10px] text-muted-foreground">
-        <Loader2 className="size-3.5 animate-spin" /> Searching…
+        <SpinnerIcon className="size-3.5 animate-spin" /> Searching…
       </div>
     )
   }

@@ -1,5 +1,4 @@
 import type { ClaraForm } from '@clara/api-contract'
-import { ChevronDown, CircleHelp } from 'lucide-react'
 import { FormFields } from '@/components/chat/form-fields'
 import {
   type ComposerRequestAnswers,
@@ -8,6 +7,7 @@ import {
 import type { FormAnswerValue } from '@/features/chat/use-forms'
 import { ATTENTION_TONE } from '@/features/notifications/attention-tone'
 import { cn } from '@clara/ui/lib/utils'
+import { CaretDownIcon, QuestionIcon } from '@phosphor-icons/react'
 
 /**
  * Pending question forms stacked above the composer's editor. One form is
@@ -64,7 +64,7 @@ export function ComposerRequestList({
                 }
                 className="flex w-full items-center gap-2 px-2.5 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11"
               >
-                <CircleHelp
+                <QuestionIcon
                   className={cn('size-4 shrink-0', ATTENTION_TONE.question.text)}
                   aria-hidden="true"
                 />
@@ -74,7 +74,7 @@ export function ComposerRequestList({
                     {touchedForms[form.id] ? 'Answered' : 'Needs input'}
                   </span>
                 )}
-                <ChevronDown
+                <CaretDownIcon
                   aria-hidden="true"
                   className={cn(
                     'size-4 shrink-0 text-muted-foreground transition-transform',

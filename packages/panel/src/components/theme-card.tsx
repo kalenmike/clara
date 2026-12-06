@@ -1,11 +1,11 @@
-import { Check, Monitor, Moon, Palette, Sun } from 'lucide-react'
+import { CheckIcon, MonitorIcon, MoonIcon, PaletteIcon, SunIcon } from '@phosphor-icons/react'
 import { usePanelTheme } from '../lib/theme-context.ts'
 import { CardBody, CollapsibleCard } from './primitives.tsx'
 
 const MODES = [
-  { value: 'light', label: 'Light', hint: 'Always light', icon: Sun },
-  { value: 'dark', label: 'Dark', hint: 'Always dark', icon: Moon },
-  { value: 'system', label: 'System', hint: 'Follow your device', icon: Monitor },
+  { value: 'light', label: 'Light', hint: 'Always light', icon: SunIcon },
+  { value: 'dark', label: 'Dark', hint: 'Always dark', icon: MoonIcon },
+  { value: 'system', label: 'System', hint: 'Follow your device', icon: MonitorIcon },
 ] as const
 
 export function ThemeCard() {
@@ -15,7 +15,7 @@ export function ThemeCard() {
     <CollapsibleCard
       title="Appearance"
       description="Choose how the panel follows light or dark mode"
-      icon={<Palette className="size-4" aria-hidden="true" />}
+      icon={<PaletteIcon className="size-4" aria-hidden="true" />}
       defaultExpanded
     >
       <CardBody>
@@ -40,7 +40,7 @@ export function ThemeCard() {
                   <span className="block text-[10px] text-muted-foreground/70">{option.hint}</span>
                 </span>
                 {selected ? (
-                  <Check className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  <CheckIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                 ) : null}
               </button>
             )

@@ -1,4 +1,4 @@
-import { Cpu } from 'lucide-react'
+import { CpuIcon } from '@phosphor-icons/react'
 import { isHarnessKind, type HarnessKind } from '@clara/shared-types'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -15,7 +15,7 @@ const ICON_CLASS = 'size-3.5 shrink-0 object-contain'
  */
 export function HarnessIcon({ kind, className }: { kind: string | undefined; className?: string }) {
   if (!isHarnessKind(kind)) {
-    return <Cpu aria-hidden="true" className={cn('size-3.5', className)} />
+    return <CpuIcon aria-hidden="true" className={cn('size-3.5', className)} />
   }
 
   if (kind === 'opencode') {

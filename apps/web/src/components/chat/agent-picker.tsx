@@ -1,4 +1,3 @@
-import { Settings } from 'lucide-react'
 import type { ClaraThread, ClaraThreadModeOption } from '@clara/api-contract'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -13,6 +12,7 @@ import { primaryAgents, subagents } from '@/features/agents/default-agent'
 import type { StagedMode } from '@/features/chat/composer-staging'
 import { useThreadModes } from '@/features/chat/use-chat'
 import { useThreadVariants } from '@/features/models/use-thread-variants'
+import { GearIcon } from '@phosphor-icons/react'
 
 export function AgentPicker({
   thread,
@@ -91,7 +91,7 @@ export function AgentPicker({
           title={title}
           className="relative size-10 shrink-0 text-muted-foreground md:size-7"
         >
-          <Settings className="size-5 sm:size-3.5" />
+          <GearIcon className="size-5 sm:size-3.5" />
           <span className="sr-only">Thread settings</span>
           {staged && (
             <span

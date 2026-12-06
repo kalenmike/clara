@@ -1,10 +1,10 @@
-import { SquarePen } from 'lucide-react'
+import { PencilSimpleIcon } from '@phosphor-icons/react'
 
 export function DraftThreadView({ hasDraft }: { hasDraft: boolean }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
       <div className="flex size-12 items-center justify-center rounded-2xl border bg-card">
-        <SquarePen className="size-5 text-muted-foreground" />
+        <PencilSimpleIcon className="size-5 text-muted-foreground" />
       </div>
       <div className="max-w-sm">
         <p className="text-sm font-medium">{hasDraft ? 'Draft in progress' : 'New message'}</p>

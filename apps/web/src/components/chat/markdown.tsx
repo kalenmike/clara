@@ -1,5 +1,4 @@
 import { isValidElement, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, Copy } from 'lucide-react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
@@ -7,6 +6,7 @@ import { useMarkdownSelection } from '@/components/chat/markdown-selection'
 import { Button } from '@clara/ui/components/button'
 import { headingLevel } from '@/features/chat/markdown-blocks'
 import { cn } from '@clara/ui/lib/utils'
+import { CheckIcon, CopyIcon } from '@phosphor-icons/react'
 
 type HastNode = {
   tagName?: string
@@ -81,9 +81,9 @@ function CodeBlock({
           onClick={copy}
         >
           {copied ? (
-            <Check className="size-3 max-md:size-5" />
+            <CheckIcon className="size-3 max-md:size-5" />
           ) : (
-            <Copy className="size-3 max-md:size-5" />
+            <CopyIcon className="size-3 max-md:size-5" />
           )}
           <span className="sr-only">Copy code</span>
         </Button>

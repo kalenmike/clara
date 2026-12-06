@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Download, RefreshCw } from 'lucide-react'
+import { DownloadIcon, ArrowsClockwiseIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import type { PanelControls, PanelInstallInfo } from '@clara/shared-types'
 import { formatTimestamp } from '../lib/format.ts'
@@ -63,7 +63,7 @@ export function AdapterRegistryCard({
     <CollapsibleCard
       title="Adapter setup"
       description="Resolved adapter releases and install commands"
-      icon={<Download className="size-4" aria-hidden="true" />}
+      icon={<DownloadIcon className="size-4" aria-hidden="true" />}
       action={
         <Badge tone={enabled ? 'success' : 'neutral'}>{enabled ? 'Setup on' : 'Setup off'}</Badge>
       }
@@ -92,7 +92,10 @@ export function AdapterRegistryCard({
             disabled={loading}
             aria-busy={loading}
           >
-            <RefreshCw className={`size-3 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <ArrowsClockwiseIcon
+              className={`size-3 ${loading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
             {loading ? 'Checking…' : 'Check registry'}
           </Button>
           <span role="status" aria-live="polite" className="text-muted-foreground text-[10px]">

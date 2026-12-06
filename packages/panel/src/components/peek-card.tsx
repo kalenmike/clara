@@ -1,4 +1,4 @@
-import { Eye } from 'lucide-react'
+import { EyeIcon } from '@phosphor-icons/react'
 import { usePeek } from '../lib/peek-context.tsx'
 import { CardBody, CollapsibleCard, Toggle } from './primitives.tsx'
 
@@ -9,7 +9,7 @@ export function PeekCard() {
     <CollapsibleCard
       title="Sensitive data"
       description="Control whether ids, paths, endpoints, and rooms are masked"
-      icon={<Eye className="size-4" aria-hidden="true" />}
+      icon={<EyeIcon className="size-4" aria-hidden="true" />}
       defaultExpanded
       control={
         <Toggle

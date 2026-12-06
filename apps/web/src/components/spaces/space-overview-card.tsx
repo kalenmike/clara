@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeft, FolderPlus, Loader2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ClaraProjectLocation, ClaraSpace } from '@clara/api-contract'
 import { AddProjectDialog } from '@/components/spaces/add-project-dialog'
@@ -26,6 +25,12 @@ import { describePartialHarnesses, type SpaceStats } from '@/features/spaces/spa
 import { useRemoveLocation, useSyncSpace } from '@/features/spaces/use-spaces'
 import { formatCount } from '@/lib/format'
 import { SETTINGS_SPACES_PATH } from '@/lib/routes'
+import {
+  ArrowLeftIcon,
+  FolderPlusIcon,
+  SpinnerIcon,
+  ArrowsClockwiseIcon,
+} from '@phosphor-icons/react'
 
 export function SpaceOverviewCard({
   space,
@@ -68,7 +73,7 @@ export function SpaceOverviewCard({
             to={SETTINGS_SPACES_PATH}
             className="inline-flex w-fit items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
           >
-            <ArrowLeft className="size-3.5" /> All Spaces
+            <ArrowLeftIcon className="size-3.5" /> All Spaces
           </Link>
           <div className="flex min-w-0 items-start gap-3">
             <SpaceAvatar space={space} size="md" />
@@ -136,9 +141,9 @@ export function SpaceOverviewCard({
                   disabled={sync.isPending}
                 >
                   {sync.isPending ? (
-                    <Loader2 className="size-3.5 animate-spin" />
+                    <SpinnerIcon className="size-3.5 animate-spin" />
                   ) : (
-                    <RefreshCw className="size-3.5" />
+                    <ArrowsClockwiseIcon className="size-3.5" />
                   )}
                   Sync
                 </Button>
@@ -148,7 +153,7 @@ export function SpaceOverviewCard({
                   className="max-md:h-11"
                   onClick={() => setProjectOpen(true)}
                 >
-                  <FolderPlus className="size-3.5" /> Add
+                  <FolderPlusIcon className="size-3.5" /> Add
                 </Button>
               </div>
             </div>
@@ -165,7 +170,7 @@ export function SpaceOverviewCard({
                   className="mt-3 max-md:h-11"
                   onClick={() => setProjectOpen(true)}
                 >
-                  <FolderPlus className="size-3.5" /> Add project
+                  <FolderPlusIcon className="size-3.5" /> Add project
                 </Button>
               </div>
             ) : (
@@ -216,7 +221,7 @@ export function SpaceOverviewCard({
               onClick={confirmRemove}
               disabled={removeLocation.isPending}
             >
-              {removeLocation.isPending && <Loader2 className="size-4 animate-spin" />}
+              {removeLocation.isPending && <SpinnerIcon className="size-4 animate-spin" />}
               Remove location
             </Button>
           </DialogFooter>

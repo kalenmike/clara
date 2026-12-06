@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Loader2, RotateCw } from 'lucide-react'
 import { PROTOCOL_VERSION } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import { reloadApp } from '@/features/updates/app-update'
 import { claraBuildTitle, claraVersionLabel } from '@/lib/build-info'
 import { isDesktop } from '@/lib/runtime'
+import { SpinnerIcon, ArrowClockwiseIcon } from '@phosphor-icons/react'
 
 /**
  * The build stamp and the one way out of a stale app before pairing.
@@ -50,9 +50,9 @@ export function AppFooter() {
         title={label}
       >
         {refreshing ? (
-          <Loader2 className="size-3.5 animate-spin" />
+          <SpinnerIcon className="size-3.5 animate-spin" />
         ) : (
-          <RotateCw className="size-3.5" />
+          <ArrowClockwiseIcon className="size-3.5" />
         )}
       </Button>
     </footer>

@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router'
-import { Loader2, LogOut, RefreshCw, Server } from 'lucide-react'
 import { toast } from 'sonner'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Button } from '@clara/ui/components/button'
@@ -17,6 +16,12 @@ import { connectionUrl } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 import { useClaraEvents } from '@clara/sdk-react'
 import { useClaraPush } from '@clara/sdk-react'
+import {
+  SpinnerIcon,
+  SignOutIcon,
+  ArrowsClockwiseIcon,
+  HardDrivesIcon,
+} from '@phosphor-icons/react'
 
 export function ServerCard({ simplified }: { simplified: boolean }) {
   const navigate = useNavigate()
@@ -43,7 +48,7 @@ export function ServerCard({ simplified }: { simplified: boolean }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
-          <Server className="size-4" /> Server
+          <HardDrivesIcon className="size-4" /> Server
         </CardTitle>
         {!simplified && (
           <CardDescription>The hub and harness this browser is connected to.</CardDescription>
@@ -91,14 +96,14 @@ export function ServerCard({ simplified }: { simplified: boolean }) {
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => void retry()} disabled={reconnecting}>
             {reconnecting ? (
-              <Loader2 className="size-4 animate-spin" />
+              <SpinnerIcon className="size-4 animate-spin" />
             ) : (
-              <RefreshCw className="size-4" />
+              <ArrowsClockwiseIcon className="size-4" />
             )}
             Reconnect
           </Button>
           <Button variant="outline" size="sm" onClick={() => void signOut()}>
-            <LogOut className="size-4" /> Disconnect
+            <SignOutIcon className="size-4" /> Disconnect
           </Button>
         </div>
         {reconnectError && (

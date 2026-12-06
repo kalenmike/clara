@@ -1,4 +1,4 @@
-import { Check, LoaderCircle, QrCode, X } from 'lucide-react'
+import { CheckIcon, CircleNotchIcon, QrCodeIcon, XIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { QRCodeSVG } from 'qrcode.react'
 import type { PanelDevicePairing } from '@clara/shared-types'
@@ -38,9 +38,9 @@ export function PairClientHeader({
         className="shrink-0"
       >
         {pending === 'close' ? (
-          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" />
         ) : (
-          <X className="size-4" aria-hidden="true" />
+          <XIcon className="size-4" aria-hidden="true" />
         )}
       </Button>
     </header>
@@ -145,13 +145,13 @@ export function PairClientPairingView({
       >
         {connection ? (
           <>
-            <Check className="size-3.5" aria-hidden="true" />
+            <CheckIcon className="size-3.5" aria-hidden="true" />
             Connected
             {connection.label ? ` · ${connection.label}` : null}
           </>
         ) : (
           <>
-            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+            <CircleNotchIcon className="size-3.5 animate-spin" aria-hidden="true" />
             Waiting to connect…
           </>
         )}
@@ -182,7 +182,7 @@ export function PairClientFooter({ flow }: { flow: ClientPairingFlow }) {
               disabled={flow.pending !== undefined}
             >
               {flow.pending === 'close' ? (
-                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                <CircleNotchIcon className="size-3.5 animate-spin" aria-hidden="true" />
               ) : null}
               {flow.expired ? 'Close' : 'Done'}
             </Button>
@@ -220,9 +220,9 @@ export function PairClientFooter({ flow }: { flow: ClientPairingFlow }) {
           disabled={!flow.canPair || flow.pending !== undefined}
         >
           {flow.pending === 'create' ? (
-            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+            <CircleNotchIcon className="size-3.5 animate-spin" aria-hidden="true" />
           ) : (
-            <QrCode className="size-3.5" aria-hidden="true" />
+            <QrCodeIcon className="size-3.5" aria-hidden="true" />
           )}
           {flow.pending === 'create' ? 'Preparing…' : 'Create pairing link'}
         </Button>

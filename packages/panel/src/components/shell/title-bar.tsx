@@ -1,4 +1,4 @@
-import { LogOut } from 'lucide-react'
+import { SignOutIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 
 export function TitleBar({ onLogout }: { onLogout: () => void }) {
@@ -14,7 +14,7 @@ export function TitleBar({ onLogout }: { onLogout: () => void }) {
 
       <div className="panel-titlebar-actions">
         <Button type="button" variant="outline" onClick={onLogout}>
-          <LogOut className="size-3.5" aria-hidden="true" />
+          <SignOutIcon className="size-3.5" aria-hidden="true" />
           <span className="panel-button-label">Sign out</span>
         </Button>
       </div>

@@ -1,4 +1,4 @@
-import { ExternalLink, QrCode } from 'lucide-react'
+import { ArrowSquareOutIcon, QrCodeIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import type { PanelSnapshot } from '@clara/shared-types'
 import type { PairingTransport } from '../../lib/client-pairing.ts'
@@ -66,7 +66,7 @@ function PairedClients({ devices, webUrl }: { devices: PanelSnapshot['devices'];
   if (devices.length === 0) {
     return (
       <div className="flex items-start gap-2 rounded-lg border border-border bg-muted p-3 text-[11px] text-foreground">
-        <QrCode className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <QrCodeIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>
           No client is paired yet. Create a code below, or dismiss this setup and use Clients → Pair
           Client later.
@@ -94,7 +94,7 @@ function PairedClients({ devices, webUrl }: { devices: PanelSnapshot['devices'];
       </ul>
       <Button asChild variant="outline" className="mt-2">
         <a href={webUrl} target="_blank" rel="noreferrer">
-          <ExternalLink className="size-3.5" aria-hidden="true" />
+          <ArrowSquareOutIcon className="size-3.5" aria-hidden="true" />
           Open Clara
         </a>
       </Button>

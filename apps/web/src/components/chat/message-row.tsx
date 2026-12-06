@@ -1,4 +1,3 @@
-import { Bot, ChevronRight, Info, Zap } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@clara/ui/components/avatar'
 import {
   Collapsible,
@@ -12,6 +11,7 @@ import { useHarnessKind } from '@/features/harness/harness-scope'
 import { useUserProfile } from '@/features/profile/use-user-profile'
 import { formatDateTime, formatRelativeTime } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
+import { RobotIcon, CaretRightIcon, InfoIcon, LightningIcon } from '@phosphor-icons/react'
 
 export type MessageItemActions = {
   onFork: () => void
@@ -84,7 +84,7 @@ export function MessageRow({
           </time>
         </div>
         {collapsible ? (
-          <ChevronRight
+          <CaretRightIcon
             aria-hidden="true"
             className={cn(
               'mt-1 size-4 shrink-0 text-muted-foreground transition-transform',
@@ -177,13 +177,13 @@ export function MessageAvatar({ role }: { role: 'user' | 'agent' | 'automation' 
         )}
       >
         {role === 'automation' ? (
-          <Zap className="size-4" aria-hidden="true" />
+          <LightningIcon className="size-4" aria-hidden="true" />
         ) : role === 'system' ? (
-          <Info className="size-4" aria-hidden="true" />
+          <InfoIcon className="size-4" aria-hidden="true" />
         ) : harnessKind ? (
           <HarnessIcon kind={harnessKind} className="size-5" />
         ) : (
-          <Bot className="size-4" aria-hidden="true" />
+          <RobotIcon className="size-4" aria-hidden="true" />
         )}
       </AvatarFallback>
     </Avatar>

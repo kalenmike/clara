@@ -1,4 +1,4 @@
-import { Circle, CircleCheck, CircleDot, CircleSlash } from 'lucide-react'
+import { CircleIcon, CheckCircleIcon, RecordIcon, ProhibitIcon } from '@phosphor-icons/react'
 import type { PlanTodo, PlanTodoStatus } from '@/features/chat/thread-plan'
 import { cn } from '@clara/ui/lib/utils'
 
@@ -43,13 +43,13 @@ function PlanTodoRow({ todo }: { todo: PlanTodo }) {
 function iconFor(status: PlanTodoStatus) {
   switch (status) {
     case 'completed':
-      return CircleCheck
+      return CheckCircleIcon
     case 'in_progress':
-      return CircleDot
+      return RecordIcon
     case 'cancelled':
-      return CircleSlash
+      return ProhibitIcon
     default:
-      return Circle
+      return CircleIcon
   }
 }
 

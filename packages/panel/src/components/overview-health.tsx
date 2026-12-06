@@ -1,24 +1,24 @@
 import {
-  Bell,
-  Cable,
-  ChevronRight,
-  Cpu,
-  Radio,
-  Server,
-  Workflow,
-  type LucideIcon,
-} from 'lucide-react'
+  BellIcon,
+  PlugsConnectedIcon,
+  CaretRightIcon,
+  CpuIcon,
+  RadioIcon,
+  HardDrivesIcon,
+  FlowArrowIcon,
+} from '@phosphor-icons/react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import type { HealthItem } from '../lib/health.ts'
 import type { PanelTab } from '../lib/tabs.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 
-const ICONS: Record<HealthItem['key'], LucideIcon> = {
-  hub: Server,
-  harness: Cable,
-  local: Cpu,
-  relay: Radio,
-  push: Bell,
-  orchestration: Workflow,
+const ICONS: Record<HealthItem['key'], PhosphorIcon> = {
+  hub: HardDrivesIcon,
+  harness: PlugsConnectedIcon,
+  local: CpuIcon,
+  relay: RadioIcon,
+  push: BellIcon,
+  orchestration: FlowArrowIcon,
 }
 
 export function HealthTiles({
@@ -51,7 +51,7 @@ export function HealthTiles({
               <span className="panel-health-status">{item.status}</span>
               <span className="panel-health-detail">{detail}</span>
             </span>
-            <ChevronRight className="panel-health-chevron size-3.5" aria-hidden="true" />
+            <CaretRightIcon className="panel-health-chevron size-3.5" aria-hidden="true" />
           </button>
         )
       })}

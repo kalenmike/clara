@@ -1,4 +1,4 @@
-import { Cable } from 'lucide-react'
+import { PlugsConnectedIcon } from '@phosphor-icons/react'
 import { harnessHostSummary, type PanelSnapshot } from '@clara/shared-types'
 import { findFeature } from '../../lib/feature-control.ts'
 import { useHarnessPairing } from '../../lib/use-harness-pairing.ts'
@@ -36,7 +36,7 @@ export function HarnessStep({
 
       <div className="rounded-lg border border-border bg-muted p-3 text-[11px] text-foreground">
         <p className="flex items-center gap-1.5 font-semibold">
-          <Cable className="size-3.5" aria-hidden="true" />
+          <PlugsConnectedIcon className="size-3.5" aria-hidden="true" />
           What is a harness?
         </p>
         <p className="mt-1">

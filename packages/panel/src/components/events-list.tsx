@@ -1,4 +1,4 @@
-import { ScrollText } from 'lucide-react'
+import { ScrollIcon } from '@phosphor-icons/react'
 import type { PanelEvent } from '@clara/shared-types'
 import { formatRelative, formatTimestamp } from '../lib/format.ts'
 import { usePeek } from '../lib/peek-context.tsx'
@@ -11,7 +11,7 @@ export function EventsCard({ events, now }: { events: PanelEvent[]; now: number 
     <CollapsibleCard
       title="Recent activity"
       description="In-memory events since this hub service started"
-      icon={<ScrollText className="size-4" aria-hidden="true" />}
+      icon={<ScrollIcon className="size-4" aria-hidden="true" />}
       action={<Badge tone="neutral">{events.length}</Badge>}
       defaultExpanded
     >

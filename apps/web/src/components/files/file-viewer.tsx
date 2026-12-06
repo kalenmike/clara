@@ -1,15 +1,15 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react'
-import {
-  AlertCircle,
-  ArrowLeft,
-  File as FileIcon,
-  Loader2,
-  RefreshCw,
-  WrapText,
-} from 'lucide-react'
 import { Button } from '@clara/ui/components/button'
 import { useFileRead } from '@/features/files/use-files'
 import { errorMessage } from '@/lib/errors'
+import {
+  WarningCircleIcon,
+  ArrowLeftIcon,
+  FileIcon,
+  SpinnerIcon,
+  ArrowsClockwiseIcon,
+  ArrowUDownLeftIcon,
+} from '@phosphor-icons/react'
 
 const CodeViewer = lazy(() => import('./code-viewer'))
 
@@ -41,7 +41,7 @@ export function FileViewer({
           title="Back to conversation"
           className="max-md:size-11"
         >
-          <ArrowLeft className="size-4 max-md:size-5" />
+          <ArrowLeftIcon className="size-4 max-md:size-5" />
           <span className="sr-only">Back to conversation</span>
         </Button>
         <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -61,7 +61,7 @@ export function FileViewer({
             title={wrap ? 'Disable line wrap' : 'Wrap long lines'}
             className="max-md:size-11"
           >
-            <WrapText className="size-3.5 max-md:size-5" />
+            <ArrowUDownLeftIcon className="size-3.5 max-md:size-5" />
             <span className="sr-only">{wrap ? 'Disable line wrap' : 'Wrap long lines'}</span>
           </Button>
         )}
@@ -74,9 +74,9 @@ export function FileViewer({
           className="max-md:size-11"
         >
           {file.isFetching ? (
-            <Loader2 className="size-3.5 animate-spin max-md:size-5" />
+            <SpinnerIcon className="size-3.5 animate-spin max-md:size-5" />
           ) : (
-            <RefreshCw className="size-3.5 max-md:size-5" />
+            <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
           )}
           <span className="sr-only">Reload file</span>
         </Button>
@@ -86,11 +86,11 @@ export function FileViewer({
         <Centered>This thread is not attached to a project directory.</Centered>
       ) : file.isPending ? (
         <Centered>
-          <Loader2 className="mr-2 size-4 animate-spin" /> Loading file…
+          <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading file…
         </Centered>
       ) : file.isError ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-          <AlertCircle className="size-5 text-muted-foreground" />
+          <WarningCircleIcon className="size-5 text-muted-foreground" />
           <div>
             <p className="text-sm font-medium">Could not open this file</p>
             <p className="mt-1 max-w-sm text-xs text-muted-foreground">
@@ -120,7 +120,7 @@ export function FileViewer({
           <Suspense
             fallback={
               <Centered>
-                <Loader2 className="mr-2 size-4 animate-spin" /> Loading editor…
+                <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading editor…
               </Centered>
             }
           >

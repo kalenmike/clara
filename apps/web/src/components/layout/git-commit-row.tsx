@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { ChevronRight } from 'lucide-react'
 import {
   Collapsible,
   CollapsibleContent,
@@ -8,6 +7,7 @@ import {
 import { parseConventionalHeader, splitCommitBody, type GitCommit } from '@/features/git/use-git'
 import { formatCommitDate } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
+import { CaretRightIcon } from '@phosphor-icons/react'
 
 const TYPE_COLOR: Record<string, string> = {
   feat: 'text-emerald-600 dark:text-emerald-400',
@@ -38,7 +38,7 @@ export function GitCommitRow({ commit }: { commit: GitCommit }) {
             type="button"
             className="flex w-full items-start gap-1.5 px-2 py-1.5 text-left transition-colors hover:bg-accent/50 max-md:py-2.5"
           >
-            <ChevronRight
+            <CaretRightIcon
               className={cn(
                 'mt-0.5 size-3 shrink-0 text-muted-foreground transition-transform',
                 open && 'rotate-90'

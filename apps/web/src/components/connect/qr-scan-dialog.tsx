@@ -1,4 +1,3 @@
-import { Loader2, QrCode, RefreshCw } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@clara/ui/components/alert'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -11,6 +10,7 @@ import {
 } from '@clara/ui/components/dialog'
 import { useQrScanner } from '@/features/connect/use-qr-scanner'
 import type { QrScanStage } from '@/lib/qr-scan'
+import { SpinnerIcon, ArrowsClockwiseIcon, QrCodeIcon } from '@phosphor-icons/react'
 
 const STARTING_LABEL: Record<QrScanStage, string> = {
   camera: 'Requesting camera access…',
@@ -46,7 +46,7 @@ export function QrScanDialog({
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-0 sm:max-w-md">
         <DialogHeader className="p-4 pb-2">
           <DialogTitle className="flex items-center gap-2">
-            <QrCode className="size-4" />
+            <QrCodeIcon className="size-4" />
             Scan pairing QR
           </DialogTitle>
           <DialogDescription>
@@ -73,7 +73,7 @@ export function QrScanDialog({
           {status === 'starting' && (
             <div className="absolute inset-0 grid place-items-center bg-black/40">
               <span className="flex items-center gap-2 text-xs text-white">
-                <Loader2 className="size-4 animate-spin" />
+                <SpinnerIcon className="size-4 animate-spin" />
                 {STARTING_LABEL[stage ?? 'camera']}
               </span>
             </div>
@@ -108,7 +108,7 @@ export function QrScanDialog({
         <DialogFooter className="p-4 pt-0">
           {status === 'error' && (
             <Button type="button" variant="outline" className="max-md:h-11" onClick={retryScan}>
-              <RefreshCw className="size-4" />
+              <ArrowsClockwiseIcon className="size-4" />
               Try again
             </Button>
           )}

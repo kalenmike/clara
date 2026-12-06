@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { ChevronRight, Inbox, Loader2, Search, X } from 'lucide-react'
 import type { ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
@@ -105,6 +104,13 @@ import {
   type SidebarSection,
 } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
+import {
+  CaretRightIcon,
+  TrayIcon,
+  SpinnerIcon,
+  MagnifyingGlassIcon,
+  XIcon,
+} from '@phosphor-icons/react'
 
 type SidebarSectionView = {
   id: SidebarSection
@@ -878,7 +884,7 @@ export function SidebarContent({
       return (
         <div key={section.id} className="pb-2">
           <div className="flex items-center gap-1.5 px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground md:px-2 md:py-1.5 md:text-[10px]">
-            <Inbox className="size-3.5 shrink-0 md:size-3" aria-hidden="true" />
+            <TrayIcon className="size-3.5 shrink-0 md:size-3" aria-hidden="true" />
             <span>{section.label}</span>
             {count !== null && (
               <span className="ml-auto min-w-4 pr-1 text-right tabular-nums">{count}</span>
@@ -899,7 +905,7 @@ export function SidebarContent({
           }}
         >
           <CollapsibleTrigger className="flex w-full items-center gap-1.5 rounded-md px-2.5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground md:px-2 md:py-1.5 md:text-[10px]">
-            <ChevronRight
+            <CaretRightIcon
               className={cn(
                 'size-3.5 shrink-0 transition-transform md:size-3',
                 open && 'rotate-90'
@@ -923,7 +929,7 @@ export function SidebarContent({
                 >
                   {archivedQuery.isFetchingNextPage ? (
                     <>
-                      <Loader2 className="size-3.5 animate-spin" />
+                      <SpinnerIcon className="size-3.5 animate-spin" />
                       Loading…
                     </>
                   ) : (
@@ -953,7 +959,7 @@ export function SidebarContent({
               title="Close navigation"
               className="ml-auto size-11"
             >
-              <X className="size-5" />
+              <XIcon className="size-5" />
               <span className="sr-only">Close navigation</span>
             </Button>
           )}
@@ -986,7 +992,7 @@ export function SidebarContent({
 
       <div className="flex items-center gap-1.5 px-3 pb-2 pt-2 md:pt-3">
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground md:left-2.5 md:size-3.5" />
+          <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground md:left-2.5 md:size-3.5" />
           <Input
             ref={searchInputRef}
             value={search}
@@ -1001,7 +1007,7 @@ export function SidebarContent({
               aria-label="Clear search"
               className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground md:size-5 max-md:size-11"
             >
-              <X className="size-4 md:size-3.5 max-md:size-5" />
+              <XIcon className="size-4 md:size-3.5 max-md:size-5" />
             </button>
           )}
         </div>
@@ -1048,7 +1054,7 @@ export function SidebarContent({
               role="status"
               className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground md:text-[11px]"
             >
-              <Loader2 className="size-3.5 shrink-0 animate-spin" />
+              <SpinnerIcon className="size-3.5 shrink-0 animate-spin" />
               Checking threads…
             </div>
           )}

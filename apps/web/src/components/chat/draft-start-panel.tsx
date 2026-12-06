@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Loader2, Play } from 'lucide-react'
+
 import { toast } from 'sonner'
 import { RequestCard } from '@/components/chat/request-card'
 import { Button } from '@clara/ui/components/button'
 import { isLocationRecoveryError } from '@/features/chat/location-recovery'
 import { claraEventMetadata } from '@/features/chat/system-events'
 import { useSendSynthetic } from '@/features/chat/use-chat'
+import { SpinnerIcon, PlayIcon } from '@phosphor-icons/react'
 
 export function DraftStartPanel({ threadID, count }: { threadID: string; count: number }) {
   const sendSynthetic = useSendSynthetic(threadID)
@@ -43,7 +44,7 @@ export function DraftStartPanel({ threadID, count }: { threadID: string; count: 
     <div className="shrink-0 border-b bg-primary/5 p-2 md:p-3">
       <RequestCard
         title={count === 1 ? 'Draft saved' : `${count} drafts saved`}
-        icon={Play}
+        icon={PlayIcon}
         tone="primary"
       >
         <p className="text-[11px] text-muted-foreground">
@@ -57,9 +58,9 @@ export function DraftStartPanel({ threadID, count }: { threadID: string; count: 
             disabled={pending}
           >
             {pending ? (
-              <Loader2 className="size-3.5 animate-spin max-md:size-5" />
+              <SpinnerIcon className="size-3.5 animate-spin max-md:size-5" />
             ) : (
-              <Play className="size-3.5 max-md:size-5" />
+              <PlayIcon className="size-3.5 max-md:size-5" />
             )}
             Start
           </Button>

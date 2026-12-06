@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FolderPlus, Loader2, Server } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ClaraSpace } from '@clara/api-contract'
 import { harnessHostSummary } from '@clara/shared-types'
@@ -23,6 +22,7 @@ import {
 } from '@clara/ui/components/select'
 import { projectLabel } from '@/features/projects/project-locations'
 import { useAddProject, useAvailableProjects, useHarnesses } from '@/features/spaces/use-spaces'
+import { FolderPlusIcon, SpinnerIcon, HardDrivesIcon } from '@phosphor-icons/react'
 
 export function AddProjectDialog({
   space,
@@ -95,7 +95,7 @@ export function AddProjectDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FolderPlus className="size-4" /> Add project
+            <FolderPlusIcon className="size-4" /> Add project
           </DialogTitle>
           <DialogDescription>
             Add a directory on a paired harness. Matching canonical paths join the same project;
@@ -108,7 +108,7 @@ export function AddProjectDialog({
             <Label>Harness</Label>
             {harnesses.isLoading ? (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="size-3.5 animate-spin" /> Loading harnesses…
+                <SpinnerIcon className="size-3.5 animate-spin" /> Loading harnesses…
               </div>
             ) : (
               <Select value={harnessID} onValueChange={setHarnessID}>
@@ -191,7 +191,7 @@ export function AddProjectDialog({
                       if (!label.trim() && candidate.name) setLabel(candidate.name)
                     }}
                   >
-                    <Server className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                    <HardDrivesIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                     <span className="min-w-0">
                       <span className="block truncate text-xs">
                         {candidate.name ?? candidate.canonical}
@@ -212,7 +212,7 @@ export function AddProjectDialog({
             Cancel
           </Button>
           <Button onClick={submit} disabled={!harnessID || !directory.trim() || add.isPending}>
-            {add.isPending && <Loader2 className="size-4 animate-spin" />}
+            {add.isPending && <SpinnerIcon className="size-4 animate-spin" />}
             Add project
           </Button>
         </DialogFooter>

@@ -1,4 +1,4 @@
-import { HardDrive } from 'lucide-react'
+import { HardDriveIcon } from '@phosphor-icons/react'
 import type { PanelStorageEntry } from '@clara/shared-types'
 import { formatBytes, formatRelative, formatTimestamp, healthLabel } from '../lib/format.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
@@ -28,7 +28,7 @@ export function StorageCard({
     <CollapsibleCard
       title="Storage"
       description="Files the hub service reads and writes, never their contents"
-      icon={<HardDrive className="size-4" aria-hidden="true" />}
+      icon={<HardDriveIcon className="size-4" aria-hidden="true" />}
       defaultExpanded={defaultExpanded}
       action={
         <span title={summary.title}>

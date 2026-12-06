@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
-  Box,
-  ChevronDown,
-  ChevronRight,
-  FolderTree,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Route,
-  Workflow,
-  Wrench,
-} from 'lucide-react'
+  CubeIcon,
+  CaretDownIcon,
+  CaretRightIcon,
+  TreeStructureIcon,
+  SidebarSimpleIcon,
+  PathIcon,
+  FlowArrowIcon,
+  WrenchIcon,
+} from '@phosphor-icons/react'
 import { ScrollArea } from '@clara/ui/components/scroll-area'
 import { cn } from '@clara/ui/lib/utils'
 import { buildPipelineTree, type PipelineLeaf } from '../lib/pipelines'
@@ -86,7 +85,11 @@ export function PipelineTree({
           aria-label={collapsed ? 'Expand pipeline tree' : 'Collapse pipeline tree'}
           title={collapsed ? 'Expand pipelines' : 'Collapse pipelines'}
         >
-          {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+          {collapsed ? (
+            <SidebarSimpleIcon className="size-4" />
+          ) : (
+            <SidebarSimpleIcon className="size-4" />
+          )}
         </button>
         {!collapsed ? (
           <div className="min-w-0">
@@ -99,7 +102,7 @@ export function PipelineTree({
 
       {collapsed ? (
         <div className="flex flex-1 items-start justify-center pt-3">
-          <FolderTree className="size-4 text-muted-foreground" aria-hidden="true" />
+          <TreeStructureIcon className="size-4 text-muted-foreground" aria-hidden="true" />
         </div>
       ) : (
         <ScrollArea className="min-h-0 flex-1">
@@ -112,7 +115,7 @@ export function PipelineTree({
                   <TreeRow
                     depth={0}
                     open={namespaceOpen}
-                    icon={<FolderTree className="size-3.5" />}
+                    icon={<TreeStructureIcon className="size-3.5" />}
                     label={namespace.label}
                     onClick={() => toggle(namespaceKey)}
                   />
@@ -125,7 +128,7 @@ export function PipelineTree({
                             <TreeRow
                               depth={1}
                               open={packageOpen}
-                              icon={<Box className="size-3.5" />}
+                              icon={<CubeIcon className="size-3.5" />}
                               label={pkg.alias ?? pkg.id}
                               hint={pkg.disabled ? 'no pipelines' : undefined}
                               muted={pkg.disabled}
@@ -204,9 +207,9 @@ function TreeRow({
       aria-expanded={open}
     >
       {open ? (
-        <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
+        <CaretDownIcon className="size-3 shrink-0 text-muted-foreground" />
       ) : (
-        <ChevronRight className="size-3 shrink-0 text-muted-foreground" />
+        <CaretRightIcon className="size-3 shrink-0 text-muted-foreground" />
       )}
       <span className="text-muted-foreground">{icon}</span>
       <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
@@ -240,11 +243,11 @@ function LeafRow({
       title={leaf.description ?? leaf.name}
     >
       {leaf.kind === 'entry' ? (
-        <Route className="size-3.5 shrink-0" />
+        <PathIcon className="size-3.5 shrink-0" />
       ) : leaf.kind === 'wrapper' ? (
-        <Wrench className="size-3.5 shrink-0 text-amber-500" />
+        <WrenchIcon className="size-3.5 shrink-0 text-amber-500" />
       ) : (
-        <Workflow className="size-3.5 shrink-0" />
+        <FlowArrowIcon className="size-3.5 shrink-0" />
       )}
       <span className="shrink-0 font-medium text-foreground/90">{leaf.id}</span>
       {leaf.kind === 'entry' ? null : (

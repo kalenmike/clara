@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Brain, ChevronRight, ShieldAlert, ShieldCheck, ShieldX } from 'lucide-react'
+
 import type { ClaraPermissionRequest, ClaraThreadMessage } from '@clara/api-contract'
 import { RequestCard } from '@/components/chat/request-card'
 import { Badge } from '@clara/ui/components/badge'
@@ -14,6 +14,13 @@ import { findPermissionThinking } from '@/features/chat/permission-thinking'
 import type { Verbosity } from '@/features/chat/verbosity'
 import { usePendingPermissions, useReplyPermission } from '@/features/chat/use-permissions'
 import { cn } from '@clara/ui/lib/utils'
+import {
+  BrainIcon,
+  CaretRightIcon,
+  ShieldWarningIcon,
+  ShieldCheckIcon,
+  ShieldSlashIcon,
+} from '@phosphor-icons/react'
 
 export function PermissionPanel({
   threadID,
@@ -41,7 +48,7 @@ export function PermissionPanel({
         <RequestCard
           key={`${threadID}:${request.id}`}
           title="Permission required"
-          icon={ShieldAlert}
+          icon={ShieldWarningIcon}
           tone="violet"
           badge={
             <Badge variant="outline" className="text-[10px]">
@@ -70,7 +77,7 @@ export function PermissionPanel({
               onClick={() => reply.mutate({ threadID, requestID: request.id, decision: 'once' })}
               disabled={reply.isPending}
             >
-              <ShieldCheck className="size-3.5 max-md:size-5" /> Allow once
+              <ShieldCheckIcon className="size-3.5 max-md:size-5" /> Allow once
             </Button>
             <Button
               size="sm"
@@ -88,7 +95,7 @@ export function PermissionPanel({
               onClick={() => reply.mutate({ threadID, requestID: request.id, decision: 'reject' })}
               disabled={reply.isPending}
             >
-              <ShieldX className="size-3.5 max-md:size-5" /> Reject
+              <ShieldSlashIcon className="size-3.5 max-md:size-5" /> Reject
             </Button>
           </div>
         </RequestCard>
@@ -115,11 +122,11 @@ function PermissionThinking({
           type="button"
           className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground max-md:min-h-11 max-md:text-xs"
         >
-          <ChevronRight
+          <CaretRightIcon
             aria-hidden="true"
             className={cn('size-3 transition-transform max-md:size-4', open && 'rotate-90')}
           />
-          <Brain aria-hidden="true" className="size-3 max-md:size-4" />
+          <BrainIcon aria-hidden="true" className="size-3 max-md:size-4" />
           Agent&apos;s thinking
         </button>
       </CollapsibleTrigger>

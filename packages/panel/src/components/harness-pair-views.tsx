@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react'
-import { Check, ExternalLink, Globe2, LoaderCircle, Wifi, X } from 'lucide-react'
+import {
+  CheckIcon,
+  ArrowSquareOutIcon,
+  GlobeIcon,
+  CircleNotchIcon,
+  WifiHighIcon,
+  XIcon,
+} from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Input } from '@clara/ui/components/input'
 import { Select, SelectItem, SelectTrigger, SelectValue } from '@clara/ui/components/select'
@@ -47,9 +54,9 @@ export function HarnessPairHeader({
         className="shrink-0"
       >
         {pending === 'close' ? (
-          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" />
         ) : (
-          <X className="size-4" aria-hidden="true" />
+          <XIcon className="size-4" aria-hidden="true" />
         )}
       </Button>
     </header>
@@ -127,7 +134,7 @@ function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
               }`}
             >
               <span className="text-[11px] font-semibold text-foreground">{item.label}</span>
-              {active ? <Check className="size-3.5 text-primary" aria-hidden="true" /> : null}
+              {active ? <CheckIcon className="size-3.5 text-primary" aria-hidden="true" /> : null}
             </button>
           )
         })}
@@ -160,14 +167,14 @@ function HarnessLocationFields({ flow }: { flow: HarnessPairingFlow }) {
         <Choice
           active={flow.machine === 'local'}
           onSelect={() => flow.setMachine('local')}
-          icon={<Wifi className="size-4" aria-hidden="true" />}
+          icon={<WifiHighIcon className="size-4" aria-hidden="true" />}
           title="Local machine"
           description="This machine, either directly or inside one of its Docker containers."
         />
         <Choice
           active={flow.machine === 'remote'}
           onSelect={() => flow.setMachine('remote')}
-          icon={<Globe2 className="size-4" aria-hidden="true" />}
+          icon={<GlobeIcon className="size-4" aria-hidden="true" />}
           title="Remote host"
           description="Another machine, installed over SSH or with a command you copy."
         />
@@ -198,14 +205,14 @@ function ConnectionModeFields({ flow }: { flow: HarnessPairingFlow }) {
         <Choice
           active={flow.connectionMode === 'relay'}
           onSelect={() => flow.setConnectionMode('relay')}
-          icon={<Globe2 className="size-4" aria-hidden="true" />}
+          icon={<GlobeIcon className="size-4" aria-hidden="true" />}
           title="Relay"
           description="Works from any network. Needs a configured relay."
         />
         <Choice
           active={flow.connectionMode === 'direct'}
           onSelect={() => flow.setConnectionMode('direct')}
-          icon={<Wifi className="size-4" aria-hidden="true" />}
+          icon={<WifiHighIcon className="size-4" aria-hidden="true" />}
           title="Direct"
           description="A WebSocket address the harness machine can reach."
         />
@@ -444,7 +451,7 @@ function OfferStep({ flow, now }: { flow: HarnessPairingFlow; now: number }) {
         >
           {flow.connection ? (
             <>
-              <Check className="size-3.5" aria-hidden="true" />
+              <CheckIcon className="size-3.5" aria-hidden="true" />
               Connected · {flow.connection.label}
               {harnessHostSummary(flow.connection.host)
                 ? ` on ${harnessHostSummary(flow.connection.host)}`
@@ -452,7 +459,7 @@ function OfferStep({ flow, now }: { flow: HarnessPairingFlow; now: number }) {
             </>
           ) : (
             <>
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              <CircleNotchIcon className="size-3.5 animate-spin" aria-hidden="true" />
               Waiting for the adapter to connect…
             </>
           )}
@@ -464,7 +471,7 @@ function OfferStep({ flow, now }: { flow: HarnessPairingFlow; now: number }) {
           href={offer.deepLink}
           className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary hover:underline"
         >
-          <ExternalLink className="size-3.5" aria-hidden="true" />
+          <ArrowSquareOutIcon className="size-3.5" aria-hidden="true" />
           Open in Clara Desktop
         </a>
       ) : null}
@@ -552,9 +559,9 @@ function InstallButton({ flow }: { flow: HarnessPairingFlow }) {
       className="w-full justify-center"
     >
       {installing ? (
-        <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+        <CircleNotchIcon className="size-3.5 animate-spin" aria-hidden="true" />
       ) : installed ? (
-        <Check className="size-3.5" aria-hidden="true" />
+        <CheckIcon className="size-3.5" aria-hidden="true" />
       ) : null}
       {installing
         ? `Installing ${phrase}`
@@ -634,7 +641,7 @@ export function HarnessPairFooter({ flow }: { flow: HarnessPairingFlow }) {
             disabled={!flow.canContinue || flow.pending !== undefined}
           >
             {flow.pending === 'create' ? (
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              <CircleNotchIcon className="size-3.5 animate-spin" aria-hidden="true" />
             ) : null}
             {flow.pending === 'create'
               ? 'Preparing…'
@@ -667,7 +674,7 @@ export function HarnessPairFooter({ flow }: { flow: HarnessPairingFlow }) {
             disabled={flow.pending !== undefined}
           >
             {flow.pending === 'close' ? (
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              <CircleNotchIcon className="size-3.5 animate-spin" aria-hidden="true" />
             ) : null}
             {flow.expired ? 'Close' : 'Done'}
           </Button>

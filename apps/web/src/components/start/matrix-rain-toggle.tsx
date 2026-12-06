@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { CloudRain } from 'lucide-react'
+import { CloudRainIcon } from '@phosphor-icons/react'
 import { Label } from '@clara/ui/components/label'
 import { Switch } from '@clara/ui/components/switch'
 import { cn } from '@clara/ui/lib/utils'
@@ -22,7 +22,7 @@ export function MatrixRainToggle({
         className
       )}
     >
-      <CloudRain className="size-3.5 text-muted-foreground" aria-hidden="true" />
+      <CloudRainIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
       <Label htmlFor={id} className="cursor-pointer text-xs font-normal text-muted-foreground">
         Matrix rain
       </Label>

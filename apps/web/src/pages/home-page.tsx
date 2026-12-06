@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { Link, useParams } from 'react-router'
-import { Loader2, Plus, Settings } from 'lucide-react'
 import { harnessHostSummary } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import { EmptyThreadView } from '@/components/chat/empty-thread-view'
@@ -16,6 +15,7 @@ import { useStartThread } from '@/features/threads/use-start-thread'
 import { settingsSpacePath } from '@/lib/routes'
 import { readLastLocation, readLastProject, readLastSpace } from '@/lib/storage'
 import { useClaraConnection } from '@clara/sdk-react'
+import { SpinnerIcon, PlusIcon, GearIcon } from '@phosphor-icons/react'
 
 export function HomePage() {
   const { status } = useClaraConnection()
@@ -48,7 +48,7 @@ export function HomePage() {
   if (status !== 'connected' || spacesQuery.isLoading || archivedSpacesQuery.isLoading) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-        <Loader2 className="mr-2 size-4 animate-spin" />
+        <SpinnerIcon className="mr-2 size-4 animate-spin" />
         Loading spaces…
       </div>
     )
@@ -97,7 +97,7 @@ export function HomePage() {
       title="What's next on the list?"
       description="Give Clara something to work on!"
       actionLabel={`New thread`}
-      actionIcon={<Plus className="size-4" />}
+      actionIcon={<PlusIcon className="size-4" />}
       onAction={() => startThread()}
       actionPending={pending}
       secondaryAction={
@@ -109,7 +109,7 @@ export function HomePage() {
           title={`Settings for ${spaceLabel(space)}`}
         >
           <Link to={settingsSpacePath(space.id)} aria-label={`Settings for ${spaceLabel(space)}`}>
-            <Settings className="size-4 max-md:size-5" />
+            <GearIcon className="size-4 max-md:size-5" />
           </Link>
         </Button>
       }

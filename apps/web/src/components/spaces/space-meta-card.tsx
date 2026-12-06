@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { Info } from 'lucide-react'
 import type { ClaraSpace } from '@clara/api-contract'
 import {
   Card,
@@ -11,6 +10,7 @@ import {
 import type { SpaceStats } from '@/features/spaces/space-stats'
 import { formatCount, formatDateTime } from '@/lib/format'
 import { cn } from '@clara/ui/lib/utils'
+import { InfoIcon } from '@phosphor-icons/react'
 
 export function SpaceMetaCard({
   space,
@@ -31,7 +31,7 @@ export function SpaceMetaCard({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
-          <Info className="size-4" /> Space details
+          <InfoIcon className="size-4" /> Space details
         </CardTitle>
         <CardDescription>Stored in Clara for this space.</CardDescription>
       </CardHeader>

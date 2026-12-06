@@ -1,10 +1,11 @@
 import { Link } from 'react-router'
-import { ArrowUpRight, ListTodo } from 'lucide-react'
+
 import type { ClaraActivityHarness, ClaraActivityThread } from '@clara/api-contract'
 import { PlanTodoList } from '@/components/chat/plan-todo-list'
 import { Badge } from '@clara/ui/components/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
 import { formatCost, formatRelativeTime, formatTokens } from '@/lib/format'
+import { ArrowUpRightIcon, ListChecksIcon } from '@phosphor-icons/react'
 
 export function ActivityCard({
   item,
@@ -42,7 +43,7 @@ export function ActivityCard({
           {href ? (
             <Link to={href} className="inline-flex items-start gap-1 hover:underline">
               <span className="line-clamp-2">{title}</span>
-              <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+              <ArrowUpRightIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
             </Link>
           ) : (
             <span className="line-clamp-2">{title}</span>
@@ -82,7 +83,7 @@ export function ActivityCard({
         <div className="border-t pt-3">
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-[11px] font-medium">
-              <ListTodo className="size-3.5 text-muted-foreground" /> Plan
+              <ListChecksIcon className="size-3.5 text-muted-foreground" /> Plan
             </span>
             {total > 0 && (
               <span className="font-mono text-[10px] text-muted-foreground">
