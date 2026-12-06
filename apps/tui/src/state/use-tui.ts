@@ -68,6 +68,7 @@ import {
   resolveLocation,
   resolveProject,
   resolveThreadID,
+  resolveThreadLocation,
   startable,
 } from './selection.ts'
 import { resolveThreadStatus } from './thread-status.ts'
@@ -375,12 +376,7 @@ export class TuiStore {
       space?.projects.find((candidate) =>
         candidate.locations.some((location) => location.harnessID === thread.harnessID)
       )
-    const location =
-      project?.locations.find(
-        (candidate) =>
-          candidate.harnessID === thread.harnessID &&
-          samePath(candidate.canonical ?? candidate.directory, thread.location.directory)
-      ) ?? (project ? resolveLocation(project) : undefined)
+    const location = resolveThreadLocation(project, thread)
 
     const config = { ...this.#state.config }
     if (space) {
@@ -789,7 +785,7 @@ export class TuiStore {
     if (!value) return
     const plan = planSend(value, {
       harnessCommands: this.#state.catalog.commands.map((command) => command.name),
-      harnessKind: this.#state.activeLocation?.harnessKind,
+      harnessKind: this.#state.activeHarness?.kind ?? this.#state.activeLocation?.harnessKind,
     })
     if (!plan) return
 
@@ -1281,18 +1277,11 @@ function derive(state: StoreState): StoreState {
   if (!activeProject && activeSpace) {
     activeProject = resolveProject(activeSpace, config.lastProjectBySpace[activeSpace.id])
   }
-  let activeLocation = activeProject?.locations.find(
-    (location) =>
-      activeThread !== undefined &&
-      location.harnessID === activeThread.harnessID &&
-      samePath(location.canonical ?? location.directory, activeThread.location.directory)
-  )
-  if (!activeLocation && activeProject) {
-    activeLocation = resolveLocation(
-      activeProject,
-      config.lastLocationBySpace[activeSpace?.id ?? '']
-    )
-  }
+  const activeLocation = activeThread
+    ? resolveThreadLocation(activeProject, activeThread)
+    : activeProject
+      ? resolveLocation(activeProject, config.lastLocationBySpace[activeSpace?.id ?? ''])
+      : undefined
 
   const awaitingInput = new Set(state.pendingPermissions.map((request) => request.threadID))
   const spaceThreads = activeSpaceID ? (state.threadsBySpace.get(activeSpaceID) ?? []) : []
@@ -1304,6 +1293,9 @@ function derive(state: StoreState): StoreState {
       : 'idle'
     : undefined
   const harnessID = activeThread?.harnessID ?? activeLocation?.harnessID
+  const activeHarness = harnessID
+    ? state.harnesses.find((harness) => harness.harnessID === harnessID)
+    : undefined
   const activeModel =
     activeThread?.model ?? (harnessID ? config.lastModelByHarness[harnessID] : undefined)
   const activeAgent =
@@ -1334,6 +1326,7 @@ function derive(state: StoreState): StoreState {
     config: { ...config, spaceIDs },
     activeSpace,
     activeThread,
+    activeHarness,
     activeModel,
     activeAgent,
     threadStatus,
@@ -1572,10 +1565,6 @@ function uniqueThreads(threads: readonly ClaraThread[]): ClaraThread[] {
   const byID = new Map<string, ClaraThread>()
   for (const thread of threads) byID.set(thread.id, thread)
   return [...byID.values()]
-}
-
-function samePath(left: string, right: string): boolean {
-  return left.replace(/[\\/]+$/, '') === right.replace(/[\\/]+$/, '')
 }
 
 function errorMessage(cause: unknown): string {
