@@ -1,10 +1,8 @@
 import {
-  findPlanTodos,
   type ClaraActivityHarness,
   type ClaraActivityThread,
   type ClaraActivityThreadsResponse,
   type ClaraPermissionRequest,
-  type ClaraPlanTodo,
   type ClaraThread,
   type ClaraThreadActiveOutput,
 } from '@clara/api-contract'
@@ -15,27 +13,17 @@ import {
   parseClaraPermissionRequests,
   parseClaraThreads,
   parseClaraThreadActive,
-  parseClaraThreadMessagesResponse,
 } from '../api/dto.ts'
 import { query } from '../api/harness.ts'
 import type { HarnessConnection } from '../harness/types.ts'
+import { ThreadPlanService } from './thread-plan.ts'
 import type { ThreadSignalsService } from './thread-signals.ts'
 
 const HARNESS_TIMEOUT_MS = 30_000
 const THREAD_PAGE_LIMIT = 100
 const MAX_THREADS_PER_HARNESS = 1_000
 const THREAD_WORKERS = 4
-const TODO_CACHE_MS = 5_000
-const IDLE_TODO_CACHE_MS = 5 * 60_000
-const PLAN_PAGE_SIZE = 50
 const PLAN_BUDGET_PER_HARNESS = 50
-
-type TodoCacheEntry = {
-  at: number
-  updated: number
-  todos?: ClaraPlanTodo[]
-  unavailable?: boolean
-}
 
 type HarnessResult = {
   status: ClaraActivityHarness
@@ -58,11 +46,16 @@ type ActivityOptions = {
 export class ActivityThreadsService {
   private readonly deps: ApiDependencies
   private readonly signals: ThreadSignalsService
-  private readonly todoCache = new Map<string, TodoCacheEntry>()
+  private readonly plans: ThreadPlanService
 
-  constructor(deps: ApiDependencies, signals: ThreadSignalsService) {
+  constructor(
+    deps: ApiDependencies,
+    signals: ThreadSignalsService,
+    plans = new ThreadPlanService(deps)
+  ) {
     this.deps = deps
     this.signals = signals
+    this.plans = plans
   }
 
   async load(
@@ -222,13 +215,9 @@ export class ActivityThreadsService {
       if (!planIDs.has(item.thread.id)) return { ...item, todosSkipped: true }
       return {
         ...item,
-        ...(await this.loadTodos(
-          connection,
-          item.thread,
-          running.has(item.thread.id),
-          signal,
-          options
-        )),
+        ...(await this.plans.load(connection, item.thread, running.has(item.thread.id), signal, {
+          refresh: options.refresh === true,
+        })),
       }
     })
     data.sort(compareActivityThreads)
@@ -254,15 +243,14 @@ export class ActivityThreadsService {
   }
 
   private pruneCaches(harnessID: string, threads: readonly ClaraThread[]): void {
-    const prefix = `${harnessID}:`
-    const seen = new Set(threads.map((thread) => `${prefix}${thread.id}`))
     this.signals.prune(
       harnessID,
       threads.map((thread) => thread.id)
     )
-    for (const key of this.todoCache.keys()) {
-      if (key.startsWith(prefix) && !seen.has(key)) this.todoCache.delete(key)
-    }
+    this.plans.prune(
+      harnessID,
+      threads.map((thread) => thread.id)
+    )
   }
 
   private async listThreads(
@@ -312,55 +300,6 @@ export class ActivityThreadsService {
     options: { refresh?: boolean }
   ): Promise<ThreadMailboxSignals> {
     return this.signals.forThread(connection.harnessId, thread.id, thread.time.updated, options)
-  }
-
-  private async loadTodos(
-    connection: HarnessConnection,
-    thread: ClaraThread,
-    running: boolean,
-    signal: AbortSignal,
-    options: { refresh?: boolean }
-  ): Promise<Pick<ClaraActivityThread, 'todos' | 'todosUnavailable'>> {
-    const key = `${connection.harnessId}:${thread.id}`
-    const cached = options.refresh ? undefined : this.todoCache.get(key)
-    const ttl = running ? TODO_CACHE_MS : IDLE_TODO_CACHE_MS
-    if (cached && cached.updated === thread.time.updated && Date.now() - cached.at < ttl) {
-      return {
-        ...(cached.todos ? { todos: cached.todos } : {}),
-        ...(cached.unavailable ? { todosUnavailable: true } : {}),
-      }
-    }
-
-    try {
-      const page = await forwardDtoTo(
-        this.deps,
-        connection.harnessId,
-        {
-          method: 'GET',
-          path: `/threads/${encodeURIComponent(thread.id)}/messages`,
-          search: query({ order: 'desc', limit: PLAN_PAGE_SIZE, type: 'assistant' }),
-        },
-        signal,
-        parseClaraThreadMessagesResponse
-      )
-      // The page is newest first; findPlanTodos scans from the end.
-      const todos = findPlanTodos([...page.data].reverse(), {
-        ...(thread.fork ? { forkedAt: thread.time.created } : {}),
-      })
-      this.todoCache.set(key, {
-        at: Date.now(),
-        updated: thread.time.updated,
-        ...(todos ? { todos } : {}),
-      })
-      return todos ? { todos } : {}
-    } catch {
-      this.todoCache.set(key, {
-        at: Date.now(),
-        updated: thread.time.updated,
-        unavailable: true,
-      })
-      return { todosUnavailable: true }
-    }
   }
 }
 

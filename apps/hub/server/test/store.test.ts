@@ -38,6 +38,16 @@ describe('SQLite settings store', () => {
         sync: { enabled: true, intervalMs: 30_000 },
         orchestration: false,
         install: false,
+        cases: {
+          enabled: false,
+          target: 'thread',
+          adapterId: '',
+          provider: '',
+          model: '',
+          userTurnThreshold: 3,
+          assistantMessageInterval: 10,
+          minSummaryIntervalMs: 120_000,
+        },
       })
       const rows = db.prepare('SELECT key FROM settings ORDER BY key').all() as Array<{
         key: string
@@ -73,6 +83,16 @@ describe('SQLite settings store', () => {
         sync: { enabled: true, intervalMs: 30_000 },
         orchestration: false,
         install: false,
+        cases: {
+          enabled: false,
+          target: 'thread',
+          adapterId: '',
+          provider: '',
+          model: '',
+          userTurnThreshold: 3,
+          assistantMessageInterval: 10,
+          minSummaryIntervalMs: 120_000,
+        },
       })
     } finally {
       closeDatabase(second)
@@ -105,6 +125,16 @@ describe('SQLite settings store', () => {
         sync: { enabled: true, intervalMs: 30_000 },
         orchestration: false,
         install: false,
+        cases: {
+          enabled: false,
+          target: 'thread',
+          adapterId: '',
+          provider: '',
+          model: '',
+          userTurnThreshold: 3,
+          assistantMessageInterval: 10,
+          minSummaryIntervalMs: 120_000,
+        },
       })
     } finally {
       closeDatabase(db)
