@@ -1,6 +1,16 @@
+import {
+  claraModelListOutputSchema,
+  claraProviderListOutputSchema,
+  type ClaraModel,
+  type ClaraProvider,
+} from '@clara/api-contract'
+import type { ZodType } from 'zod'
 import type {
   AdapterInstallOffer,
   AdapterInstallOfferInput,
+  PanelCasesCatalog,
+  PanelCasesControl,
+  PanelCasesUpdate,
   PanelConfigInfo,
   PanelConfigUpdate,
   PanelControls,
@@ -15,6 +25,9 @@ import type {
   PanelRelayUpdate,
   PanelSyncUpdate,
 } from '@clara/shared-types'
+import type { HarnessManager } from '../harness/manager.ts'
+import { HarnessOfflineError, type HarnessConnection } from '../harness/types.ts'
+import type { CasesSettings } from '../store/settings.ts'
 
 /**
  * The mutation surface of the panel API. The read snapshot stays on
@@ -53,6 +66,35 @@ export type PanelControlService = {
   purgeDevice: (id: string) => { id: string } | undefined
 }
 
+/**
+ * The Case settings surface. The hub owns the settings store and the adapter
+ * catalog, so the panel server only sees this small interface. A hub built
+ * without Case management leaves it out and the routes answer 503.
+ */
+export type PanelCaseControl = {
+  /** Read the settings the panel snapshot should show. */
+  read: () => PanelCasesControl
+  /** Persist a validated partial edit and return the new settings. */
+  update: (update: PanelCasesUpdate) => Promise<PanelCasesControl>
+  /** Load the provider/model catalog for one adapter, on demand. */
+  catalog: (adapterId: string) => Promise<PanelCasesCatalog>
+}
+
+type PanelCaseSettingsReader = {
+  getCases: () => CasesSettings
+  updateCases: (patch: Partial<CasesSettings>) => unknown
+}
+
+export type PanelCaseHarness = Pick<HarnessManager, 'listAll' | 'requestFor'>
+
+type CreatePanelCaseControlOptions = {
+  settings: PanelCaseSettingsReader
+  /** The paired harness manager used to load provider/model catalogs. */
+  harness?: PanelCaseHarness
+  /** A warning raised by the Case service when its configured target failed. */
+  warning?: () => string | undefined
+}
+
 export type PanelControlFailure = {
   status: number
   code: string
@@ -86,4 +128,163 @@ export function readControlFailure(cause: unknown): PanelControlFailure | undefi
     return undefined
   }
   return { status: record.status, code: record.code, message: record.message }
+}
+
+const CATALOG_TIMEOUT_MS = 8_000
+
+/** Map the hub's Case settings into the panel's read shape. */
+function panelCasesFromSettings(settings: CasesSettings, warning?: string): PanelCasesControl {
+  return {
+    enabled: settings.enabled,
+    target: settings.target,
+    adapterId: settings.adapterId,
+    provider: settings.provider,
+    model: settings.model,
+    userTurnThreshold: settings.userTurnThreshold,
+    assistantMessageInterval: settings.assistantMessageInterval,
+    minSummaryIntervalMs: settings.minSummaryIntervalMs,
+    ...(warning ? { warning } : {}),
+  }
+}
+
+/**
+ * Build the optional Case control the hub hands to the panel server. Catalog
+ * loads stay on demand so the five-second status snapshot never carries them.
+ */
+export function createPanelCaseControl(options: CreatePanelCaseControlOptions): PanelCaseControl {
+  const read = (): PanelCasesControl =>
+    panelCasesFromSettings(options.settings.getCases(), options.warning?.())
+
+  return {
+    read,
+    update: async (update) => {
+      options.settings.updateCases(update)
+      return read()
+    },
+    catalog: async (adapterId) => {
+      const harness = options.harness
+      if (!harness) {
+        throw new PanelControlError(
+          503,
+          'cases_unavailable',
+          'Case management is unavailable on this hub'
+        )
+      }
+
+      const connection = findCaseAdapter(harness.listAll(), adapterId)
+      if (!connection) {
+        throw new PanelControlError(
+          404,
+          'adapter_not_found',
+          'That adapter is not paired with this hub'
+        )
+      }
+      if (!connection.online) {
+        throw new PanelControlError(
+          503,
+          'adapter_offline',
+          'That adapter is offline; reconnect it to load models'
+        )
+      }
+
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), CATALOG_TIMEOUT_MS)
+      try {
+        const [providerResponse, modelResponse] = await Promise.all([
+          harness.requestFor(
+            connection.harnessId,
+            { method: 'GET', path: '/providers' },
+            controller.signal
+          ),
+          harness.requestFor(
+            connection.harnessId,
+            { method: 'GET', path: '/models' },
+            controller.signal
+          ),
+        ])
+        if (!providerResponse.ok || !modelResponse.ok) {
+          const status = !providerResponse.ok ? providerResponse.status : modelResponse.status
+          throw new PanelControlError(
+            502,
+            'catalog_failed',
+            `The adapter could not list models (${status}).`
+          )
+        }
+        const providers = parseCatalog(
+          claraProviderListOutputSchema,
+          await providerResponse.json(),
+          'provider list'
+        )
+        const models = parseCatalog(
+          claraModelListOutputSchema,
+          await modelResponse.json(),
+          'model list'
+        )
+        return buildCasesCatalog(adapterId, providers.data, models.data)
+      } catch (cause) {
+        if (cause instanceof PanelControlError) throw cause
+        if (cause instanceof HarnessOfflineError) {
+          throw new PanelControlError(
+            503,
+            'adapter_offline',
+            'That adapter went offline while loading models'
+          )
+        }
+        throw new PanelControlError(
+          502,
+          'catalog_failed',
+          'Could not load the adapter model catalog'
+        )
+      } finally {
+        clearTimeout(timer)
+      }
+    },
+  }
+}
+
+function findCaseAdapter(
+  connections: HarnessConnection[],
+  adapterId: string
+): HarnessConnection | undefined {
+  const value = adapterId.trim()
+  if (!value) return undefined
+  return connections.find(
+    (connection) =>
+      connection.adapterId === value || connection.harnessId === value || connection.id === value
+  )
+}
+
+function parseCatalog<T>(schema: ZodType<T>, value: unknown, label: string): T {
+  const result = schema.safeParse(value)
+  if (!result.success) {
+    throw new PanelControlError(502, 'catalog_invalid', `The adapter returned an invalid ${label}`)
+  }
+  return result.data
+}
+
+function buildCasesCatalog(
+  adapterId: string,
+  providers: ClaraProvider[],
+  models: ClaraModel[]
+): PanelCasesCatalog {
+  const names = new Map(providers.map((provider) => [provider.id, provider.name]))
+  const ids = new Set<string>()
+  for (const provider of providers) ids.add(provider.id)
+  for (const model of models) ids.add(model.providerID)
+
+  return {
+    adapterId,
+    providers: [...ids].map((id) => ({
+      id,
+      name: names.get(id) ?? id,
+      models: models
+        .filter((model) => model.providerID === id)
+        .map((model) => ({
+          id: model.modelID || model.id,
+          name: model.name,
+          providerID: model.providerID,
+          enabled: model.enabled !== false,
+        })),
+    })),
+  }
 }
