@@ -18,6 +18,7 @@
     },
     "@clara/web#build": {
       "dependsOn": ["clean", "^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/cli/package.json"],
       "outputs": ["dist/**"],
       "env": [
         "ENABLE_CLOUDFLARE_DEPLOYMENT",
@@ -29,11 +30,13 @@
     },
     "@clara/web#build:desktop": {
       "dependsOn": ["clean", "^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/desktop/package.json"],
       "outputs": ["dist-desktop/**"],
-      "env": ["ENABLE_CLOUDFLARE_DEPLOYMENT", "CLARA_COMMIT", "CLARA_DIRTY"]
+      "env": ["ENABLE_CLOUDFLARE_DEPLOYMENT", "CLARA_VERSION", "CLARA_COMMIT", "CLARA_DIRTY"]
     },
     "@clara/hub-panel#build": {
       "dependsOn": ["clean", "^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/cli/package.json"],
       "outputs": ["dist/**"],
       "env": ["ENABLE_CLOUDFLARE_DEPLOYMENT", "CLARA_VERSION", "CLARA_COMMIT", "CLARA_DIRTY"]
     },

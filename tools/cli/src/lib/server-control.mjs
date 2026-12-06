@@ -1,15 +1,15 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { isRuntimeLive, readRuntimeState, runtimeFile } from '@clara/runtime-state'
-import { buildVersion } from '../../../build/version.mjs'
+import { buildVersion, channelVersion } from '../../../build/version.mjs'
 import { root, run } from './router.mjs'
 
 /** Build metadata for a checkout build. */
 export function buildInfoEnv(repoRoot = root) {
   const version = buildVersion({
-    packageVersion: packageVersion(repoRoot),
+    packageVersion: channelVersion(repoRoot, 'core'),
     commit: gitValue(['rev-parse', '--short=7', 'HEAD'], repoRoot) || undefined,
   })
   const commit = gitValue(['rev-parse', '--short=8', 'HEAD'], repoRoot)
@@ -21,15 +21,6 @@ export function buildInfoEnv(repoRoot = root) {
         }
       : {}),
     CLARA_VERSION: version,
-  }
-}
-
-function packageVersion(repoRoot) {
-  try {
-    const manifest = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'))
-    return typeof manifest.version === 'string' ? manifest.version : '0.0.0'
-  } catch {
-    return '0.0.0'
   }
 }
 

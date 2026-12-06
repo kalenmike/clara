@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildIdentity, parseDirty } from '../../../../tools/build/identity.mjs'
+import { channelVersion } from '../../../../tools/build/version.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const packageRoot = resolve(here, '..')
@@ -20,7 +21,7 @@ const repoRoot = resolve(packageRoot, '../../..')
 const panelDist = join(repoRoot, 'apps', 'hub', 'panel', 'dist')
 const gitCommit = git(['rev-parse', '--short=8', 'HEAD'])
 const identity = buildIdentity({
-  packageVersion: readPackageVersion(),
+  packageVersion: channelVersion(repoRoot, 'core'),
   // The panel baked into this binary must come from the same checkout.
   commit: gitCommit || process.env.CLARA_COMMIT?.trim() || 'dev',
   dirty: gitCommit
@@ -97,15 +98,6 @@ run(
   repoRoot
 )
 console.log(`Hub binary: ${outfile}`)
-
-function readPackageVersion() {
-  try {
-    const manifest = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'))
-    return typeof manifest.version === 'string' ? manifest.version : '0.0.0'
-  } catch {
-    return '0.0.0'
-  }
-}
 
 function git(args) {
   const result = spawnSync('git', args, { cwd: repoRoot, encoding: 'utf8' })

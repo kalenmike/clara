@@ -197,7 +197,8 @@ async function serve(options: Options): Promise<void> {
   const server = await startLabServer({
     runtime,
     port,
-    version: process.env.CLARA_VERSION?.trim() || checkoutVersion(),
+    version:
+      process.env.CLARA_VERSION?.trim() || checkoutVersion(process.cwd(), 'apps/cli/package.json'),
     ...(process.env.CLARA_LAB_HOST?.trim() ? { host: process.env.CLARA_LAB_HOST.trim() } : {}),
     ...(process.env.CLARA_LAB_TOKEN?.trim() ? { token: process.env.CLARA_LAB_TOKEN.trim() } : {}),
     ...(['1', 'true', 'yes', 'on'].includes(
