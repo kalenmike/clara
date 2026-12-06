@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 26
+export const SCHEMA_VERSION = 27
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1196,6 +1196,112 @@ const MIGRATIONS: Migration[] = [
       ) WITHOUT ROWID;
     `)
   },
+  /**
+   * Optional hub-owned Cases. A primary thread has at most one Case, keyed
+   * deterministically by (harness_id, thread_id). Linked threads, summary
+   * revisions, and retryable steps cascade from the Case.
+   */
+  (db) => {
+    db.exec(`
+      CREATE TABLE clara_cases (
+        id TEXT PRIMARY KEY,
+        harness_id TEXT NOT NULL REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
+        thread_id TEXT NOT NULL,
+        space_id TEXT REFERENCES clara_spaces(id) ON DELETE CASCADE,
+        project_id TEXT REFERENCES clara_projects(id) ON DELETE CASCADE,
+        title TEXT,
+        status TEXT NOT NULL DEFAULT 'draft',
+        stage TEXT NOT NULL DEFAULT 'created',
+        request TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        summary TEXT,
+        summary_error TEXT,
+        intent_summary TEXT,
+        outcome_summary TEXT,
+        completion_json TEXT NOT NULL DEFAULT '{"completed":0,"total":0}',
+        plan_json TEXT,
+        plan_updated_at INTEGER,
+        subthread_count INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        closed_at INTEGER,
+        UNIQUE(harness_id, thread_id)
+      );
+
+      CREATE INDEX clara_cases_space_status_updated
+        ON clara_cases(space_id, status, updated_at);
+      CREATE INDEX clara_cases_status_updated
+        ON clara_cases(status, updated_at);
+      CREATE INDEX clara_cases_updated
+        ON clara_cases(updated_at);
+
+      CREATE TABLE clara_case_threads (
+        case_id TEXT NOT NULL REFERENCES clara_cases(id) ON DELETE CASCADE,
+        harness_id TEXT NOT NULL,
+        thread_id TEXT NOT NULL,
+        role TEXT NOT NULL,
+        title TEXT,
+        agent TEXT,
+        status TEXT,
+        completion_json TEXT NOT NULL DEFAULT '{"completed":0,"total":0}',
+        todos_json TEXT,
+        todos_unavailable INTEGER NOT NULL DEFAULT 0,
+        archived INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (case_id, harness_id, thread_id)
+      ) WITHOUT ROWID;
+
+      CREATE INDEX clara_case_threads_thread
+        ON clara_case_threads(harness_id, thread_id);
+
+      CREATE TABLE clara_case_revisions (
+        id TEXT PRIMARY KEY,
+        case_id TEXT NOT NULL REFERENCES clara_cases(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        schema_version INTEGER NOT NULL,
+        summary TEXT NOT NULL,
+        intent TEXT,
+        outcome TEXT,
+        comparison TEXT,
+        scope_json TEXT,
+        non_goals_json TEXT,
+        completed_json TEXT,
+        incomplete_json TEXT,
+        model TEXT,
+        provider TEXT,
+        run_id TEXT,
+        state TEXT NOT NULL,
+        error TEXT,
+        created_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX clara_case_revisions_case
+        ON clara_case_revisions(case_id, created_at);
+
+      CREATE TABLE clara_case_steps (
+        case_id TEXT NOT NULL REFERENCES clara_cases(id) ON DELETE CASCADE,
+        step TEXT NOT NULL,
+        status TEXT NOT NULL,
+        error TEXT,
+        started_at INTEGER,
+        finished_at INTEGER,
+        PRIMARY KEY (case_id, step)
+      ) WITHOUT ROWID;
+    `)
+
+    const hasSettings = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'settings'")
+      .get()
+    if (!hasSettings) return
+    const insert = db.prepare(
+      'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO NOTHING'
+    )
+    const now = Date.now()
+    for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
+      if (key.startsWith('cases.')) insert.run(key, JSON.stringify(value), now)
+    }
+  },
 ]
 
 /** The settings seeded into every new database. */
@@ -1212,6 +1318,14 @@ export const DEFAULT_SETTINGS = {
   'sync.intervalMs': DEFAULT_SYNC_INTERVAL_MS,
   'orchestration.enabled': false,
   'install.enabled': false,
+  'cases.enabled': false,
+  'cases.target': 'thread',
+  'cases.adapterId': '',
+  'cases.provider': '',
+  'cases.model': '',
+  'cases.userTurnThreshold': 3,
+  'cases.assistantMessageInterval': 10,
+  'cases.minSummaryIntervalMs': 120_000,
 } as const
 
 export function openDatabase(path: string): ClaraDatabase {

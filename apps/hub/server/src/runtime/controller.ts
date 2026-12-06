@@ -70,6 +70,7 @@ import {
   type ServerConfig,
 } from '../config.ts'
 import type { HarnessManager } from '../harness/manager.ts'
+import { HarnessEventHub } from '../harness/events.ts'
 import { HarnessOfflineError, HarnessValidationError } from '../harness/types.ts'
 import { broadcast, LocalTransport } from '../local-server.ts'
 import { PanelControlError } from '../panel/controls.ts'
@@ -192,6 +193,7 @@ export class RuntimeController {
   private relayClient?: RelayClient
   private readonly localTransport: LocalTransport
   private readonly localCandidates: { docker: string[]; lan: string[] }
+  private readonly harnessEvents: HarnessEventHub
   private readonly pushMonitor?: PushMonitor
   private pushMonitorRunning = false
   private readonly errors = new Map<FeatureName, string>()
@@ -289,10 +291,15 @@ export class RuntimeController {
       log: options.log,
     })
 
+    this.harnessEvents = new HarnessEventHub({
+      harness: options.harness,
+      log: options.log,
+    })
     if (options.push) {
       this.pushMonitor = new PushMonitor({
         harness: options.harness,
         push: options.push,
+        events: this.harnessEvents,
         isDeskActive: () =>
           this.localAgent.deskHoldActive() || (this.relayAgent?.deskHoldActive() ?? false),
         suppressForOrchestratorClients: (thread) =>
@@ -1511,6 +1518,7 @@ export class RuntimeController {
 
   private stopPushMonitor(): void {
     this.pushMonitor?.close()
+    this.harnessEvents.stop()
     this.pushMonitorRunning = false
   }
 
