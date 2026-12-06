@@ -81,6 +81,22 @@ pnpm task checkout rebuild recover --json
 the right command after a failed restart, because re-capturing would record dead
 services as stopped. A new `rebuild` is the only thing that takes a new snapshot.
 
+## Update the packaged command
+
+On the hub host, run:
+
+```bash
+clara update
+```
+
+It verifies the newest signed command, installs it, and restarts the running
+stack from that new binary. `clara status` should then show the same version for
+the command and for the engine, Lab, hub, and web services. A `*` beside a
+service version means that service is still running a different build; run
+`clara restart` to switch the stack after an update that could not restart it.
+The per-user login service follows the active install, so signing out and back
+in starts the same version.
+
 ## Update the installed app
 
 The web app checks for a new service worker on launch and when it returns to the

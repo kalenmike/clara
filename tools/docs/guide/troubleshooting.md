@@ -128,6 +128,24 @@ tight loop, but remote clients still drop until you fix it.
 Rotating the hub token does not require devices to pair again. Pair again only
 when the relay URL or the room changes.
 
+## Services still show an old version after an update
+
+`clara status` marks a service version with `*` when it differs from the command
+you ran. The stack is usually still running the previous build.
+
+1. Run `clara restart`. If the services still show an old version, run
+   `clara stop`, then `clara start`.
+2. If a login service was installed before the update, reinstall it once so it
+   points at the active install:
+
+   ```bash
+   clara service uninstall
+   clara service install
+   ```
+
+3. Run `clara status` again. The command and every service should report the
+   same version with no `*`.
+
 ## An update will not install
 
 The update banner offers **Update** and **Later**. If the app seems stuck:
