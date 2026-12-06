@@ -11,21 +11,21 @@ own. These are the ones you will see most often.
 
 ## The moving parts
 
-| Term            | What it means                                                                                                                                |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hub**         | The Clara installation on the machine that runs the hub service. It can be one process, one database, one panel, and at most one relay room. |
-| **Hub service** | The process itself. It carries traffic between your devices and the harnesses they use over the encrypted WebSocket.                         |
-| **Hub panel**   | The authenticated dashboard on the hub machine. The host uses it to add a harness and manage devices. You normally never open it.            |
-| **Harness**     | The agent runtime Clara connects to. Several can be paired; the active one is the default when a screen does not name a harness.             |
-| **Adapter**     | The small process on the harness machine that connects it to the hub. It holds the harness credentials.                                      |
-| **Space**       | A container for your work. It holds Projects, so one Space can span harnesses and machines.                                                  |
-| **Project**     | One directory or repository. A Project groups the Locations that reach it, so the same directory can run on several harnesses.               |
-| **Location**    | One harness binding under a Project: a harness plus the directory it runs in. A Project can have several Locations.                          |
-| **Thread**      | One conversation with an agent. The harness calls its underlying native record a session.                                                    |
-| **Agent**       | The LLM worker or agent definition that produces a reply. This never means the hub.                                                          |
-| **Model**       | The LLM a thread uses, with an optional variant.                                                                                             |
-| **Relay**       | The Cloudflare service that lets a browser or adapter reach a hub that is not publicly reachable. It only forwards encrypted frames.         |
-| **Device**      | A browser or installed app that has paired with the hub. Each device has its own revocable key.                                              |
+| Term            | What it means                                                                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hub**         | The Clara installation on the machine that runs the hub service. It can be one process, one database, one panel, and at most one relay room.                         |
+| **Hub service** | The process itself. It carries traffic between your devices and the harnesses they use over the encrypted WebSocket.                                                 |
+| **Hub panel**   | The authenticated dashboard on the hub machine. The host uses it to add a harness and manage devices. You normally never open it.                                    |
+| **Harness**     | The agent runtime Clara connects to. Several can be paired; the active one is the default when a screen does not name a harness.                                     |
+| **Adapter**     | The small process on the harness machine that connects it to the hub. It holds the harness credentials.                                                              |
+| **Space**       | A container for your work. It holds Projects, so one Space can span harnesses and machines.                                                                          |
+| **Project**     | One directory or repository. A Project groups the Locations that reach it, so the same directory can run on several harnesses and can appear in more than one Space. |
+| **Location**    | One harness binding under a Project: a harness plus the directory it runs in. A Project can have several Locations.                                                  |
+| **Thread**      | One conversation with an agent. The harness calls its underlying native record a session.                                                                            |
+| **Agent**       | The LLM worker or agent definition that produces a reply. This never means the hub.                                                                                  |
+| **Model**       | The LLM a thread uses, with an optional variant.                                                                                                                     |
+| **Relay**       | The Cloudflare service that lets a browser or adapter reach a hub that is not publicly reachable. It only forwards encrypted frames.                                 |
+| **Device**      | A browser or installed app that has paired with the hub. Each device has its own revocable key.                                                                      |
 
 A **Space** is yours. Add a **Project** for each directory Clara should reach,
 and Clara keeps the work together even when the folders live on different
