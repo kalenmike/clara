@@ -6,6 +6,7 @@ import {
   PROTOCOL_VERSION,
   type HostResourceMetrics,
   type PanelAuthInfo,
+  type PanelCasesControl,
   type PanelClientInfo,
   type PanelConfigInfo,
   type PanelControls,
@@ -72,6 +73,8 @@ export type PanelRuntimeOptions = {
   pairedDevices: () => number
   startedAt: number
   controls?: () => PanelControls
+  /** Hub-owned Case settings, when this build implements Case management. */
+  cases?: () => PanelCasesControl
   probeEnabled?: () => boolean
   threads?: ThreadMonitor
   secretKey?: { path?: string; source: string }
@@ -205,9 +208,19 @@ export class PanelRuntime implements PanelDataSource {
   }
 
   private harnessList(resources: Map<string, HostResourceMetrics>): PanelHarness[] {
+    const adapterIds = new Map(
+      this.options.harness
+        .listAll()
+        .map((connection) => [connection.id, connection.adapterId] as const)
+    )
     return harnessList(this.options.harness).map((harness) => {
       const metrics = resources.get(harness.harnessId)
-      return metrics ? { ...harness, resources: metrics } : harness
+      const adapterId = adapterIds.get(harness.id)
+      return {
+        ...harness,
+        ...(adapterId ? { adapterId } : {}),
+        ...(metrics ? { resources: metrics } : {}),
+      }
     })
   }
 
@@ -360,10 +373,10 @@ export class PanelRuntime implements PanelDataSource {
 
   private controlsSnapshot(): PanelControls {
     const provided = this.options.controls?.()
-    if (provided) return provided
+    if (provided) return this.withCases(provided)
 
     const relayConfigured = Boolean(this.options.config.relay)
-    return {
+    const controls: PanelControls = {
       stopped: false,
       features: [
         {
@@ -390,6 +403,17 @@ export class PanelRuntime implements PanelDataSource {
         url: '',
       },
       install: { enabled: false },
+    }
+    return this.withCases(controls)
+  }
+
+  /** Attach hub-owned Case settings without making them part of the controller. */
+  private withCases(controls: PanelControls): PanelControls {
+    const cases = this.options.cases?.()
+    if (!cases) return controls
+    return {
+      ...controls,
+      cases: cases.warning ? { ...cases, warning: this.redact(cases.warning) } : cases,
     }
   }
 

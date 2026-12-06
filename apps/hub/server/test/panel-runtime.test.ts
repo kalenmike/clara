@@ -2,7 +2,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { PanelAuthInfo, PanelThreadsResponse, PanelSnapshot } from '@clara/shared-types'
+import type {
+  PanelAuthInfo,
+  PanelCasesControl,
+  PanelThreadsResponse,
+  PanelSnapshot,
+} from '@clara/shared-types'
 import type { Agent, AgentSessionInfo } from '../src/agent.ts'
 import type { ServerConfig } from '../src/config.ts'
 import type { HarnessHostResources, HarnessManager } from '../src/harness/manager.ts'
@@ -110,6 +115,7 @@ function harnessConnection(): HarnessConnection {
   return {
     id: 'harness-1',
     harnessId: 'harness-a',
+    adapterId: 'adapter-1',
     kind: 'opencode',
     label: 'Test OpenCode',
     transport: 'local',
@@ -172,6 +178,7 @@ function createRuntime(
     threads?: {
       load: () => Promise<PanelThreadsResponse>
     }
+    cases?: () => PanelCasesControl
   } = {}
 ): PanelRuntime {
   const runtimeOptions: PanelRuntimeOptions = {
@@ -234,6 +241,7 @@ function createRuntime(
     startedAt: Date.now() - 60_000,
     secretKey: { path: join(dir, 'secrets.key'), source: 'generated' },
     ...(options.threads ? { threads: options.threads as unknown as ThreadMonitor } : {}),
+    ...(options.cases ? { cases: options.cases } : {}),
     log: new PanelLog(),
   }
   return new PanelRuntime(runtimeOptions)
@@ -293,6 +301,39 @@ describe('PanelRuntime', () => {
     expect(snapshot.storage[0]?.status).toBe('ok')
     expect(snapshot.storage[0]?.readable).toBe(true)
     expect(snapshot.storage.find((entry) => entry.key === 'subscriptions')?.readable).toBe(true)
+  })
+
+  it('serves hub-owned Case settings and adapter ids in the snapshot', async () => {
+    const dir = tempDir()
+    writeFileSync(join(dir, 'server.json'), '{}', { mode: 0o600 })
+    const runtime = createRuntime(dir, {
+      cases: () => ({
+        enabled: true,
+        target: 'fixed',
+        adapterId: 'adapter-1',
+        provider: 'opencode',
+        model: 'gpt-5',
+        userTurnThreshold: 4,
+        assistantMessageInterval: 12,
+        minSummaryIntervalMs: 60_000,
+        warning: 'The configured adapter is offline',
+      }),
+    })
+
+    const snapshot = await runtime.snapshot(AUTH)
+
+    expect(snapshot.controls.cases).toMatchObject({
+      enabled: true,
+      target: 'fixed',
+      adapterId: 'adapter-1',
+      provider: 'opencode',
+      model: 'gpt-5',
+      userTurnThreshold: 4,
+      assistantMessageInterval: 12,
+      minSummaryIntervalMs: 60_000,
+      warning: 'The configured adapter is offline',
+    })
+    expect(snapshot.harnesses[0]?.adapterId).toBe('adapter-1')
   })
 
   it('redacts secrets from relay errors', async () => {
