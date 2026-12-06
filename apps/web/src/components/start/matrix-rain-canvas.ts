@@ -1,10 +1,7 @@
 import {
   advanceRain,
   createRainState,
-  displaceGlyph,
   RAIN_FONT_SIZE,
-  RAIN_PUSH,
-  RAIN_RADIUS,
   type RainPointer,
   type RainState,
 } from '@/components/start/matrix-rain-model'
@@ -71,26 +68,44 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     context.font = `${RAIN_FONT_SIZE}px ${FONT_STACK}`
     context.textBaseline = 'top'
 
-    for (const drop of state.drops) {
-      const color = drop.accent ? colors.accent : colors.primary
+    const paintGlyph = (
+      x: number,
+      y: number,
+      glyph: string,
+      alpha: number,
+      color: string,
+      head: boolean
+    ) => {
+      if (y < -RAIN_FONT_SIZE || y > height) return
+      context.globalAlpha = alpha
+      context.fillStyle = color
+      if (head) {
+        context.shadowBlur = 7
+        context.shadowColor = color
+      }
+      context.fillText(glyph, x, y)
+      if (head) context.shadowBlur = 0
+    }
 
-      for (let index = drop.trail - 1; index >= 0; index -= 1) {
-        const baseY = drop.y - index * RAIN_FONT_SIZE
-        if (baseY < -RAIN_FONT_SIZE || baseY > height) continue
+    for (const stream of state.streams) {
+      const color = stream.accent ? colors.accent : colors.primary
 
-        const remaining = 1 - index / drop.trail
-        const alpha = (index === 0 ? 0.62 : 0.4 * remaining * remaining) * drop.brightness
+      paintGlyph(
+        stream.headX,
+        stream.headY,
+        stream.headGlyph,
+        0.62 * stream.brightness,
+        color,
+        true
+      )
+
+      for (let index = 0; index < stream.trail.length; index += 1) {
+        const point = stream.trail[index]
+        if (!point) continue
+        const remaining = 1 - index / stream.trailLength
+        const alpha = 0.4 * remaining * remaining * stream.brightness
         if (alpha <= 0.01) continue
-
-        const point = displaceGlyph(drop.x, baseY, pointer, RAIN_RADIUS, RAIN_PUSH)
-        context.globalAlpha = alpha
-        context.fillStyle = color
-        if (index === 0) {
-          context.shadowBlur = 7
-          context.shadowColor = color
-        }
-        context.fillText(drop.glyphs[index] ?? '', point.x, point.y)
-        if (index === 0) context.shadowBlur = 0
+        paintGlyph(point.x, point.y, point.glyph, alpha, color, false)
       }
     }
 
@@ -115,7 +130,7 @@ export function mountMatrixRain(canvas: HTMLCanvasElement): () => void {
     }
     pointer.strength += ((pointer.active ? 1 : 0) - pointer.strength) * Math.min(1, dt * 7)
 
-    if (state) advanceRain(state, dt)
+    if (state) advanceRain(state, dt, pointer)
     draw()
 
     frame = requestAnimationFrame(tick)
