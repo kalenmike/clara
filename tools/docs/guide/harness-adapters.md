@@ -64,8 +64,8 @@ clara install clara/adapters/opencode --registry dev
    success. Return to Clara: the pairing card changes to **Connected** when the
    adapter registers. If the adapter cannot start or connect, the install card
    shows the adapter state and log and the install fails instead of claiming
-   success. When it connects it becomes **Online** and appears under
-   **Connected adapters**. If harness access is disabled, the page shows
+   success. When it connects it becomes **Online** and appears in
+   **Harness Adapters**. If harness access is disabled, the page shows
    **Off** instead of a live state.
 
 The installer keeps its output short. It prints the download, then a short
@@ -78,6 +78,24 @@ Adapter codes are only for the installer. To pair a browser, use
 **Clients → Pair Client** in the panel, or the separate code or link printed
 by `clara pair`. An adapter code starts with `clara-harness1_`; a browser
 code starts with `clara1_`.
+
+### The Harness Adapters table
+
+The **Harness Adapters** card lists every paired adapter. Each adapter takes two
+rows, with the harness logo spanning both. The first shows the harness name and
+version, whether it connects **local** or through the **relay**, when it was last
+seen, its request count, separate **IN** and **OUT** data-transfer rows in MB,
+and a settings icon. The second shows the adapter version, an **Update** button
+only when a newer release is published, and a refresh icon under **Last seen**.
+
+The refresh icon runs a health check against that adapter's harness. The
+settings icon opens the adapter details: identity, device and connection type,
+connected and added times, last seen, fingerprint, protocol, registry source, and a
+**Warn when offline** checkbox with **Save** and **Forget**. Turn the warning off
+for an adapter you start only when you need it. **Forget** revokes the credential
+and keeps the identity and Clara metadata, so the adapter moves to the bottom of
+the table with the warning disabled and only **Delete** available. **Delete**
+removes the forgotten record permanently.
 
 ### Registry sources and provenance
 
@@ -100,12 +118,13 @@ version when a harness needs an older release. See
 
 ### Which machine is this harness on?
 
-Each adapter reports the machine it runs on. The panel and the new-thread
-directory picker show that hostname beside the harness name, and add **SSH** or **Docker** when
-the adapter was installed that way. An adapter inside a container reports the
-container hostname and is marked as a container. This tells two adapters of the
-same kind on different machines apart. An offline adapter keeps the last
-hostname it reported.
+Each adapter reports the machine it runs on. The **Devices** cards group
+adapters by host and mark each as **local**, **SSH**, or **Docker**; the adapter
+settings show the same device and connection type, and the new-thread directory
+picker shows the hostname beside the harness name. An adapter inside a container
+reports the container hostname and is marked as a container. This tells two
+adapters of the same kind on different machines apart. An offline adapter keeps
+the last hostname it reported.
 
 ### Direct access
 
@@ -297,7 +316,7 @@ always runs on the harness that owns its Location.
 - **Labels follow the harness type.** Two adapters of the same kind both read
   OpenCode, so Clara appends a short id to tell their Locations apart. Give each
   Location its own label when you add it and menus stay easy to read.
-- **No harness is the default.** Paired harnesses are peers, and every thread
+- **No harness is the default.** Harnesses are peers, and every thread
   runs on the harness that owns its Location. Settings shows all of them, so you
   do not switch back and forth.
 - **One offline harness does not stop the others.** Lists keep the rows from
@@ -307,17 +326,17 @@ always runs on the harness that owns its Location.
   request says the path matches more than one harness. Pick the Location you
   mean, and label the Locations clearly.
 
-## Host resources
+## Devices
 
-The **Harness** view shows a **Host resources** card for each online adapter. It
-reports CPU and memory usage, free space on the adapter's data and config
-directories, and when the sample was taken. A **container** badge means the
-adapter runs in a container and the CPU and memory figures use that container's
-limits.
+The **Harness** view shows a **Devices** card for each device. A card names the
+host and its connection type — **local**, **SSH**, or **Docker** — shows CPU,
+memory, and disk bars, and lists the adapter logos on that device. A forgotten
+adapter keeps its row in **Harness Adapters** but adds no **Devices** card.
 
-Samples describe the machine or container that runs the adapter. They do not
-measure the disk where your Project directories live. An adapter that is offline, has
-harness access turned off, or predates the feature shows an empty state.
+A device with no online adapter reads **Offline**. If an adapter on the device is
+online but no resource sample is available, the stats read **Error**. Samples
+describe the machine or container that runs the adapter, and they do not measure
+the disk where your Project directories live.
 
 ## Verify native access
 
@@ -348,12 +367,13 @@ registrations.
 
 ## Update an adapter
 
-When a newer version of that adapter is published, **Harness → Paired harnesses**
-shows the installed and published versions and an **Update** action. Other
-adapters are unaffected; each kind releases independently. The adapter
-downloads the release from the registry source it was installed from, verifies
-it, restarts its service or background process, and reconnects with the same
-pairing. Your threads and Spaces stay attached.
+When a newer version of that adapter is published, **Harness → Harness
+Adapters** shows an **Update** button on the adapter's second row beside the
+installed and published versions. Other adapters are unaffected; each kind
+releases independently. The adapter downloads the release from the registry
+source it was installed from, verifies it, restarts its service or background
+process, and reconnects with the same pairing. Your threads and Spaces stay
+attached.
 
 An adapter installed before Clara recorded its registry or a failed update
 cannot use the action. The panel then shows a one-line repair command that
@@ -369,8 +389,8 @@ the release publish time, not the hash, to decide which build is newer.
 The adapter keeps a stable identity. If you uninstall and install it again, or
 pair it again, it reconnects the same threads and Clara metadata. **Forget**
 disconnects it and keeps that state, so you can pair it again. A forgotten
-harness moves to the bottom of **Paired harnesses**; **Delete** removes it and
-its metadata permanently.
+adapter moves to the bottom of **Harness Adapters**, keeps its warning disabled,
+and offers only **Delete**, which removes it and its metadata permanently.
 
 ## Troubleshooting
 
@@ -391,7 +411,7 @@ its metadata permanently.
 - **The adapter release is unavailable** — the pinned registry source could not
   be read or does not publish that adapter. Check **Store**, then choose
   **Check** on the source; Store shows when the last check finished.
-- **The adapter is behind the registry** — **Paired harnesses** shows the
+- **The adapter is behind the registry** — **Harness Adapters** shows the
   installed and published versions when they differ. Use **Update**; the
   adapter pulls and verifies the release itself. If the source it recorded was
   removed, add it again or reinstall the adapter from another source. If an
@@ -405,18 +425,18 @@ its metadata permanently.
 - **The browser rejects a panel code** — adapter codes install the adapter, not
   the browser. Use a browser code from **Clients → Pair Client** or
   `clara pair hub`, then paste that link or code in Clara.
-- **The adapter is offline** — **Paired harnesses** says **Paired · Offline**.
+- **The adapter is offline** — **Harness Adapters** says **Paired · Offline**.
   A hub restart clears Online for that moment only; a running adapter retries
   and registers again by itself. If it stays offline, start the adapter service
-  and use **Test** in the panel. Clara shows a short harness banner with **Fix**,
-  which opens the panel; the **Panel** icon also carries a warning dot for the
-  current Space. Threads
-  on your other harnesses keep working. An adapter you start only when needed
-  can turn off **Warn when offline or unreachable** and then reads **Expected
-  offline** without raising those warnings.
+  and use the refresh icon under **Last seen** to run a health check. Clara shows
+  a short harness banner with **Fix**, which opens the panel; the **Panel** icon
+  also carries a warning dot for the current Space. Threads on your other
+  harnesses keep working. An adapter you start only when needed can turn off
+  **Warn when offline** and then reads **Expected offline** without raising those
+  warnings.
 - **The adapter is online but the harness is unreachable** — the adapter link to
-  the hub is healthy, but the harness itself is not answering. **Paired
-  harnesses** says **Online · Harness unreachable**, **Notifications** explains
+  the hub is healthy, but the harness itself is not answering. **Harness Adapters**
+  says **Online · Harness unreachable**, **Notifications** explains
   which harness and host failed, and the panel keeps a **Retry** action. Start
   the harness (for example the OpenCode server) on the adapter machine, then
   retry. Clara pauses that harness's event stream while it is unreachable, so

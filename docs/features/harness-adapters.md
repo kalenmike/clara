@@ -32,7 +32,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    failed start prints the adapter state and log in the install card.
 7. Open the web client; threads and harness projects arrive through the
    adapter, and Clara groups them into its Spaces and Projects.
-8. A newer release shows **Update** on the paired harness row; the adapter pulls, verifies, restarts, and reconnects, and older installs get a repair command. An adapter behind the current harness protocol shows **Outdated** in the panel and raises a short banner in the web client only when the open Space has a linked project location on it. The web banner's **Fix** opens **Notifications** in the hub panel; each outdated adapter is listed there and links to **Harness**, where the row carries `protocol <reported or unknown> · needs <required>` and the repair command. The Notifications rail badge counts every current issue.
+8. A newer release shows **Update** on the adapter's second row in **Harness Adapters**; the adapter pulls, verifies, restarts, and reconnects, and older installs get a repair command. An adapter behind the current harness protocol shows **Outdated** in the panel and raises a short banner in the web client only when the open Space has a linked project location on it. The web banner's **Fix** opens **Notifications** in the hub panel; each outdated adapter is listed there and links to **Harness**, where the row carries `protocol <reported or unknown> · needs <required>` and the repair command. The Notifications rail badge counts every current issue.
 
 ## Core business rules
 
@@ -50,9 +50,9 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    binding stamps that machine on the run origin and registers the policy plugin, so a running server reloads its Clara tools without a restart. The adapter
    resolves the engine from the hub after authentication and writes `engine.json`; the pairing code carries no endpoint or token.
 4. On the target the adapter authenticates the harness, keeps its password in `config.json`, translates traffic into Clara frames, and samples its machine. It paces sealed frames below the hub and relay adapter budgets, treats a `rate_limited` or `frame_too_large` refusal as throttling (five-second backoff, halved rate, recovered after a stable connection), and caps a loopback engine request body at 1 MB.
-5. A stable harness identity means reinstall and re-pair reconnect the same
-   threads and Clara metadata. **Forget** revokes the credential and ends its
-   live connection; **Delete** removes it all. The hub rechecks before every action.
+5. A stable harness identity means reinstall and re-pair reconnect the same threads and Clara
+   metadata. **Forget** revokes the credential, ends its live connection, and keeps its identity and
+   Clara metadata; **Delete** removes the record. The hub rechecks before every action.
 6. The hub owns Clara metadata: adapters return harness-native data and never
    store snooze, archive, view, or Space and Project settings. Archive, unarchive, and
    delete are capability-gated per harness; OpenCode maps them to bulk harness session
@@ -72,9 +72,10 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    install reads its version and pairing inside the container and writes an
    `adapters.json` record with no host path or pid, so lifecycle commands address
    the container. The panel can ask it to self-update; an image rebuild is the fallback.
-10. The adapter reports its hostname, platform, architecture, container state,
-    and install time; the hub keeps the latest report and install path so
-    identical harness kinds stay distinguishable, refreshing it from `/info`.
+10. The adapter reports its hostname, platform, architecture, container state, and install time; the
+    hub keeps the latest report and install path so identical harness kinds stay distinguishable,
+    refreshing it from `/info`. The panel groups those reports into **Devices** cards with CPU, memory,
+    and disk bars and the **Offline** and **Error** states described in panel/access.md.
 11. An adapter updates only itself: it pins its registry source in `install.json`,
     verifies a newer artifact, and hands restart to a detached supervisor that
     restores the old version if the new one fails. For `-dev+<hash>` builds the
@@ -97,9 +98,9 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 - **A registry source is unreachable** — the panel cannot read the
   manifest or issue a code and names the error. Check the source in **Store**, or
   use the checkout path.
-- **Adapter behind the registry** — the paired-harness row offers **Update**;
-  missing provenance or a failed update names a no-CLI repair command. The hub
-  never runs the artifact; a container can try the in-container self-update.
+- **Adapter behind the registry** — the **Harness Adapters** row offers **Update**; missing provenance
+  or a failed update names a no-CLI repair command. The hub never runs the artifact; a container can
+  try the in-container self-update.
 - **Adapter behind the hub contract** — the adapter reports an older harness protocol (or none) and the panel shows **Outdated** with `protocol 1 · needs 2`. The web shows **Adapter outdated** with a **Fix** link only while the open Space has a linked location on that harness; the panel banner stays visible on every tab. Run `clara adapter upgrade <kind>` on that harness machine, or use **Update** in the panel when a newer release is published; the adapter reconnects with no new pairing. If the adapter cannot connect at all because it is too old, the CLI command still works from that machine. The hub serves protocol 1 through a shim until the next release, so upgrade the hub and CLI before the adapters.
 - **Container-backed adapter** — `--pair` refuses a stopped container; the panel
   update restarts the adapter inside it; `verify --directory` reads inside it.

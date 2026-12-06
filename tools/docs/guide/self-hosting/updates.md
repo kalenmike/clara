@@ -165,9 +165,9 @@ them. The web client shows a short banner with **Fix** only while the open Space
 has a linked location on that adapter; it clears after the adapter reconnects
 with the current protocol.
 
-- Use **Update** on the paired-harness row when its recorded source publishes a
-  newer release, or run the CLI command on the harness machine when it cannot
-  update itself.
+- Use **Update** on the adapter's row in **Harness Adapters** when its recorded
+  source publishes a newer release, or run the CLI command on the harness
+  machine when it cannot update itself.
 - A web-only deploy against old adapters is not a supported mix. It works through
   a one-release hub shim, and the next release refuses protocol 1.
 - Re-pairing is not required; the adapter keeps its credential and Clara
