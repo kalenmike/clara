@@ -19,6 +19,7 @@ export type MessageItemActions = {
   onEdit?: () => void
   onSelect?: () => void
   onForwardSelection?: (text: string) => void
+  onAddSelection?: (text: string) => void
   canFork: boolean
   canForward: boolean
   canEdit?: boolean

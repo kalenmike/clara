@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  appendDraftText,
   canCloseComposerTab,
   ensureComposerTab,
   hasComposerInput,
@@ -50,6 +51,14 @@ describe('composer tabs', () => {
     expect(
       hasComposerInput({ text: '', files: [{ uri: 'data:text/plain,hi', name: 'hi.txt' }] })
     ).toBe(true)
+  })
+
+  it('appends a selection after the existing draft text', () => {
+    expect(appendDraftText('', '  selected  ')).toBe('selected')
+    expect(appendDraftText('   ', 'selected')).toBe('selected')
+    expect(appendDraftText('draft', 'selected')).toBe('draft\n\nselected')
+    expect(appendDraftText('draft\n\n', 'selected')).toBe('draft\n\nselected')
+    expect(appendDraftText('draft', '   ')).toBe('draft')
   })
 })
 
