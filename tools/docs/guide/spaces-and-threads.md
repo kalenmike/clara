@@ -202,6 +202,8 @@ the run.
   The menu uses plural labels and asks for confirmation before applying the
   action. Right-clicking a row outside the selection selects only that row.
 - **Done** in the composer's send menu archives the thread without renaming it.
+  Archiving a thread also archives the sub-agent runs below it, and reopening
+  the thread restores them.
 - **Reopen** appears in the send menu on an archived or snoozed thread and
   clears that state without sending a new message.
 - Replying, starting work, saving a draft, or answering a question clears a
