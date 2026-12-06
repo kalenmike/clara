@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://clara.kalenmichael.com">
-  <img src="apps/web/public/clara-mark.png" alt="Clara" width="96" height="96" />
+  <img src="assets/clara-mark.png" alt="Clara" width="96" height="96" />
 </a>
 
 <h1>Clara</h1>
