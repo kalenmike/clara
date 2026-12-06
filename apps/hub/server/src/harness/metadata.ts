@@ -173,6 +173,28 @@ export class HarnessMetadataStore {
       .run(harnessId, threadId, archived ? Date.now() : null, Date.now(), Date.now())
   }
 
+  /**
+   * A hub-local hidden-thread marker. Adapters are not required to preserve
+   * create-time metadata, so the hub records its own automation threads here;
+   * `overlayThread` merges this over whatever the adapter reports.
+   */
+  setAutomation(harnessId: string, threadId: string, automation: boolean): void {
+    const state = this.thread(harnessId, threadId)
+    const metadata: Record<string, unknown> = { ...state.metadata }
+    if (automation) metadata.automation = true
+    else delete metadata.automation
+
+    const now = Date.now()
+    this.db
+      .prepare(
+        `INSERT INTO clara_threads
+           (harness_id, thread_id, metadata_json, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(harness_id, thread_id) DO UPDATE SET metadata_json = excluded.metadata_json`
+      )
+      .run(harnessId, threadId, JSON.stringify(metadata), now, now)
+  }
+
   /** Every thread the hub currently records as archived on one harness. */
   archivedThreadIds(harnessId: string): string[] {
     const rows = this.db

@@ -187,6 +187,8 @@ export async function patchThreadArchived(
     },
     signal
   )
+  // A thread that already disappeared is effectively archived/reopened.
+  if (response.status === 404) return
   if (!response.ok) throw await upstreamError(response)
 }
 

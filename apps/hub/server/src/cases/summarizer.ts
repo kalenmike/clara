@@ -1,5 +1,6 @@
 import type { ClaraThread, ClaraThreadMessageAssistant } from '@clara/api-contract'
 import type { HarnessManager } from '../harness/manager.ts'
+import type { HarnessConnection } from '../harness/types.ts'
 import type { CasesSettings, SettingsStore } from '../store/settings.ts'
 import {
   assistantText,
@@ -65,6 +66,10 @@ export type CaseSummarizerOptions = {
   settings: SettingsStore
   log: (message: string, detail?: unknown) => void
   timeoutMs?: number
+  /** Register the hidden thread before the adapter can announce it. */
+  onHiddenCreateStart?: () => void
+  onHiddenCreateEnd?: () => void
+  onHiddenThread?: (harnessID: string, threadID: string) => void
   /** Wait for the hidden thread's answer through the shared harness event hub. */
   waitForOutput: (
     harnessID: string,
@@ -86,6 +91,9 @@ export class CaseSummarizer {
   private readonly log: (message: string, detail?: unknown) => void
   private readonly timeoutMs: number
   private readonly waitForOutput: CaseSummarizerOptions['waitForOutput']
+  private readonly onHiddenCreateStart?: () => void
+  private readonly onHiddenCreateEnd?: () => void
+  private readonly onHiddenThread?: (harnessID: string, threadID: string) => void
 
   constructor(options: CaseSummarizerOptions) {
     this.harness = options.harness
@@ -93,18 +101,29 @@ export class CaseSummarizer {
     this.log = options.log
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
     this.waitForOutput = options.waitForOutput
+    this.onHiddenCreateStart = options.onHiddenCreateStart
+    this.onHiddenCreateEnd = options.onHiddenCreateEnd
+    this.onHiddenThread = options.onHiddenThread
+  }
+
+  /**
+   * Resolve the target without needing a transcript. A target failure is the
+   * only error that pauses every summary, so the service asks before spending
+   * a harness read on a configured adapter it cannot use.
+   */
+  assertTarget(record: CaseRecord): void {
+    const settings = this.settings.getCases()
+    if (settings.target === 'thread') {
+      this.threadConnection(record)
+      return
+    }
+    this.resolveFixedTarget(record, settings)
   }
 
   resolveTarget(record: CaseRecord, primary: ClaraThread): SummaryTarget {
     const settings = this.settings.getCases()
     if (settings.target === 'thread') {
-      const connection = this.harness.connection(record.harnessID)
-      if (!connection) {
-        throw new SummaryTargetError('The case thread adapter is no longer paired.')
-      }
-      if (!connection.online) {
-        throw new SummaryTargetError(`The case thread adapter (${connection.label}) is offline.`)
-      }
+      const connection = this.threadConnection(record)
       const model = primary.model
       if (!model?.id || !model.providerID) {
         throw new SummaryTargetError(
@@ -125,24 +144,48 @@ export class CaseSummarizer {
     return this.resolveFixedTarget(record, settings)
   }
 
+  private threadConnection(record: CaseRecord): HarnessConnection {
+    const connection = this.harness.connection(record.harnessID)
+    if (!connection) {
+      throw new SummaryTargetError('The case thread adapter is no longer paired.')
+    }
+    if (!connection.online) {
+      throw new SummaryTargetError(`The case thread adapter (${connection.label}) is offline.`)
+    }
+    return connection
+  }
+
   async run(request: SummaryRequest, signal: AbortSignal): Promise<SummaryResult> {
     const target = this.resolveTarget(request.record, request.primary)
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(this.timeoutMs)])
     let thread: ClaraThread | undefined
 
     try {
-      thread = await createThread(
-        this.harness,
-        target.harnessID,
-        {
-          title: `Clara case summary: ${request.record.title ?? request.record.id}`,
-          mode: 'act',
-          model: { id: target.model, providerID: target.provider },
-          location: { directory: target.directory },
-          metadata: caseSummaryMetadata(request.record.id, request.kind),
-        },
-        deadline
-      )
+      this.onHiddenCreateStart?.()
+      try {
+        thread = await createThread(
+          this.harness,
+          target.harnessID,
+          {
+            title: `Clara case summary: ${request.record.title ?? request.record.id}`,
+            mode: 'act',
+            model: { id: target.model, providerID: target.provider },
+            location: { directory: target.directory },
+            permissions: [{ action: '*', resource: '*', effect: 'deny' }],
+            metadata: caseSummaryMetadata(request.record.id, request.kind),
+          },
+          deadline
+        )
+      } catch (cause) {
+        this.onHiddenCreateEnd?.()
+        throw cause
+      }
+      if (!thread) {
+        this.onHiddenCreateEnd?.()
+        throw new Error('The summarizer did not create a hidden thread.')
+      }
+      this.onHiddenThread?.(target.harnessID, thread.id)
+      this.onHiddenCreateEnd?.()
       this.harness.metadata.ensureThread(
         target.harnessID,
         thread.id,
@@ -150,6 +193,7 @@ export class CaseSummarizer {
         request.record.projectID,
         target.locationID
       )
+      this.harness.metadata.setAutomation(target.harnessID, thread.id, true)
       this.harness.metadata.setTitle(
         target.harnessID,
         thread.id,
