@@ -45,7 +45,7 @@
     "tui:binary": "pnpm --filter @clara/tui build:binary",
     "tui:test": "pnpm --filter @clara/tui test",
     "cli": "pnpm --filter @clara/cli dev",
-    "cli:build": "turbo run build:binary:cached --filter @clara/cli",
+    "cli:build": "node tools/build/cli-binary.mjs",
     "cli:test": "pnpm --filter @clara/cli test",
     "task": "node tools/cli/src/task.mjs",
     "docs": "pnpm --filter @clara/docs dev",

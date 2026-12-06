@@ -57,7 +57,7 @@ async function main() {
 
   let started = false
   try {
-    expectVersion(env)
+    const expectedVersion = expectVersion(env)
     expectStopped(env)
 
     started = true
@@ -65,17 +65,28 @@ async function main() {
     if (start.status !== 0) throw failure(`clara start exited ${start.status}`, env, start)
     console.log('Stack started.')
 
+    const engine = await getJson(`http://127.0.0.1:${enginePort}/health`)
+    expect(engine.ok === true, 'the engine health endpoint did not report ok')
+    expect(
+      engine.service === 'clara-engine',
+      `the engine health endpoint reported ${engine.service}`
+    )
+    expectVersionMatch(engine, 'engine', expectedVersion)
+
     const hub = await getJson(`http://127.0.0.1:${panelPort}/health`)
     expect(hub.ok === true, 'the hub health endpoint did not report ok')
     expect(hub.service === 'clara-server', `the hub health endpoint reported ${hub.service}`)
+    expectVersionMatch(hub, 'hub', expectedVersion)
 
     const web = await getJson(`http://127.0.0.1:${webPort}/healthz`)
     expect(web.ok === true, 'the web health endpoint did not report ok')
     expect(web.service === 'clara-web', `the web health endpoint reported ${web.service}`)
+    expectVersionMatch(web, 'web', expectedVersion)
 
     const lab = await getJson(`http://127.0.0.1:${labPort}/api/health`)
     expect(lab.ok === true, 'the lab health endpoint did not report ok')
     expect(lab.service === 'clara-lab', `the lab health endpoint reported ${lab.service}`)
+    expectVersionMatch(lab, 'lab', expectedVersion)
 
     const bridgedLab = await getJsonWithToken(
       `http://127.0.0.1:${localPort}/v1/lab/health`,
@@ -141,11 +152,18 @@ function buildBinary() {
 function expectVersion(env) {
   const result = cli(env, ['--version'])
   if (result.status !== 0) throw failure(`clara --version exited ${result.status}`, env, result)
+  const output = result.stdout.trim()
+  const parsed = output.match(/(\d+\.\d+\.\d+\S*)/)
+  expect(parsed, `clara --version printed no version: ${output}`)
+  console.log(`Version: ${output}`)
+  return parsed[1]
+}
+
+function expectVersionMatch(health, label, expected) {
   expect(
-    /\d+\.\d+\.\d+/.test(result.stdout),
-    `clara --version printed no version: ${result.stdout.trim()}`
+    health.version === expected,
+    `the ${label} health endpoint reported ${health.version ?? 'no version'}, but the command is ${expected}`
   )
-  console.log(`Version: ${result.stdout.trim()}`)
 }
 
 function expectStopped(env) {

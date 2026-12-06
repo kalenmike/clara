@@ -9,16 +9,22 @@
 // the matching Bun target: bun-linux-x64, bun-linux-arm64, bun-darwin-x64,
 // bun-darwin-arm64, or bun-windows-x64. `--check` runs the dependency check
 // without compiling. `--skip-assets` embeds the existing panel and web builds
-// instead of rebuilding them; the Turborepo task restores those first. A
-// checkout build reports `<apps/cli package version>-dev+<7-character commit>`;
-// set CLARA_VERSION for a release.
+// instead of rebuilding them; the Turborepo task restores those first. Both
+// paths reject assets stamped by another build. A checkout build reports
+// `<apps/cli package version>-dev+<7-character commit>`; set CLARA_VERSION for
+// a release.
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildVersion } from '../../../tools/build/version.mjs'
+import {
+  buildIdentity,
+  bundleContainsVersion,
+  parseDirty,
+  readHealthVersion,
+} from '../../../tools/build/identity.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const packageRoot = resolve(here, '..')
@@ -53,17 +59,28 @@ const outfile = resolve(
 )
 
 const packageVersion = readPackageVersion()
-const version = buildVersion({
+const gitCommit = git(['rev-parse', '--short=8', 'HEAD'])
+const identity = buildIdentity({
   packageVersion,
-  commit: git(['rev-parse', '--short=7', 'HEAD']) || 'local',
+  // The binary embeds the panel and the web client, so they must be built
+  // from the same commit. Read git directly instead of trusting an exported
+  // CLARA_COMMIT; fall back to the environment only when there is no checkout.
+  commit: gitCommit || process.env.CLARA_COMMIT?.trim() || 'dev',
+  dirty: gitCommit
+    ? Boolean(git(['status', '--porcelain']))
+    : (parseDirty(process.env.CLARA_DIRTY) ?? false),
 })
+const version = identity.version
+const assetEnv = { ...process.env, ...identity.env }
 
 if (skipAssets) {
   requireIndex(panelDist, 'hub panel', 'pnpm --filter @clara/hub-panel build')
   requireIndex(webDist, 'web client', 'pnpm --filter @clara/web build')
+  verifyAssets()
 } else {
-  buildPanel()
-  buildWeb(version)
+  buildPanel(assetEnv)
+  buildWeb(assetEnv)
+  verifyAssets()
 }
 
 const sources = [
@@ -111,17 +128,37 @@ run(
 )
 console.log(`Clara binary: ${outfile}`)
 
-function buildPanel() {
-  runPnpm(['--filter', '@clara/hub-panel', 'build'], repoRoot)
+function buildPanel(env) {
+  runPnpm(['--filter', '@clara/hub-panel', 'build'], repoRoot, env)
   requireIndex(panelDist, 'hub panel', 'pnpm --filter @clara/hub-panel build')
 }
 
-function buildWeb(version) {
-  runPnpm(['--filter', '@clara/web', 'build'], repoRoot, {
-    ...process.env,
-    CLARA_VERSION: version,
-  })
+function buildWeb(env) {
+  runPnpm(['--filter', '@clara/web', 'build'], repoRoot, env)
   requireIndex(webDist, 'web client', 'pnpm --filter @clara/web build')
+}
+
+/**
+ * The binary must never embed assets stamped by another build. `/healthz` is
+ * the web canary: it is published by the same Vite build that emits the app,
+ * so a mismatch means a cached or stale dist. The panel carries the same
+ * version literal in its bundle but has no health endpoint, so scan for it.
+ */
+function verifyAssets() {
+  const published = readHealthVersion(webDist)
+  if (published !== version) {
+    fail(
+      `The embedded web client is ${published ?? 'missing a version'}, but this build is ${version}. ` +
+        'Run `pnpm build:force` (or rebuild the web client) before packaging.'
+    )
+  }
+
+  if (!bundleContainsVersion(panelDist, version)) {
+    fail(
+      `The embedded hub panel does not carry this build's version (${version}). ` +
+        'Run `pnpm build:force` (or rebuild the hub panel) before packaging.'
+    )
+  }
 }
 
 function requireIndex(directory, label, command) {
@@ -203,11 +240,9 @@ function writeGenerated(entries) {
 }
 
 function buildMetadata(buildId) {
-  const commit = git(['rev-parse', '--short=8', 'HEAD']) || 'dev'
-  const dirty = Boolean(git(['status', '--porcelain']))
   return {
     version,
-    commit: dirty ? `${commit}-dirty` : commit,
+    commit: identity.dirty ? `${identity.commit}-dirty` : identity.commit,
     buildId,
     publicKey: process.env.CLARA_RELEASE_PUBLIC_KEY?.trim() || '',
   }

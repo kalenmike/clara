@@ -12,16 +12,22 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildVersion } from '../../../../tools/build/version.mjs'
+import { buildIdentity, parseDirty } from '../../../../tools/build/identity.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const packageRoot = resolve(here, '..')
 const repoRoot = resolve(packageRoot, '../../..')
 const panelDist = join(repoRoot, 'apps', 'hub', 'panel', 'dist')
-const version = buildVersion({
+const gitCommit = git(['rev-parse', '--short=8', 'HEAD'])
+const identity = buildIdentity({
   packageVersion: readPackageVersion(),
-  commit: git(['rev-parse', '--short=7', 'HEAD']) || 'local',
+  // The panel baked into this binary must come from the same checkout.
+  commit: gitCommit || process.env.CLARA_COMMIT?.trim() || 'dev',
+  dirty: gitCommit
+    ? Boolean(git(['status', '--porcelain']))
+    : (parseDirty(process.env.CLARA_DIRTY) ?? false),
 })
+const version = identity.version
 const relayDist = join(packageRoot, 'dist', 'relay')
 const generated = join(packageRoot, 'src', 'embedded-assets.generated.mjs')
 const entry = join(packageRoot, 'src', 'bun.ts')
@@ -36,7 +42,10 @@ const outfile = resolve(
   arg('--outfile') ?? join('dist', 'bun', `clara-server${executable}`)
 )
 
-runPnpm(['--filter', '@clara/hub-panel', 'build'], repoRoot)
+runPnpm(['--filter', '@clara/hub-panel', 'build'], repoRoot, {
+  ...process.env,
+  ...identity.env,
+})
 if (!existsSync(join(panelDist, 'index.html'))) {
   fail('The panel build did not produce index.html.')
 }
@@ -172,8 +181,8 @@ function run(command, args, cwd, options = {}) {
 }
 
 /** Windows cannot spawn the pnpm .cmd shim without a shell. */
-function runPnpm(args, cwd) {
-  run('pnpm', args, cwd, { shell: process.platform === 'win32' })
+function runPnpm(args, cwd, env = process.env) {
+  run('pnpm', args, cwd, { shell: process.platform === 'win32', env })
 }
 
 function fail(message) {
