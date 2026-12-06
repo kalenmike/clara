@@ -85,6 +85,13 @@ card in the hub panel and confirm that the hub service is running and connected
 to its room. A hub restart closes clients temporarily; Clara reconnects on its
 own.
 
+## Pairing over the relay times out
+
+If pairing fails with **The home server did not finish the E2EE handshake**
+while local pairing still works, the relay Worker is older than the hub's
+protocol. Ask the host to redeploy the relay; see
+[Remote access with the relay](self-hosting/relay.md).
+
 ## The connection drops repeatedly
 
 - Check the hub and relay status on the host.

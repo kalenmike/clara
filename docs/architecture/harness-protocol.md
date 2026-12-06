@@ -182,7 +182,7 @@ new routes without a new pairing.
 
 ## Sealed-frame limits
 
-- Every frame is JSON: `{ t: "sealed", v: 4, sid, seq, iv, ct }`, sealed with
+- Every frame is JSON: `{ t: "sealed", v: 5, sid, seq, iv, ct }`, sealed with
   AES-256-GCM. AAD binds `sid`, direction, and `seq`; `iv` and `ct` are
   base64url.
 - The adapter splits a response body into chunks of at most 64 KiB before

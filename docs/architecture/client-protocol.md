@@ -38,7 +38,7 @@ clara1_<base64url(UTF-8 JSON payload)>
 
 | Field         | Type   | Required | Meaning                                                                  |
 | ------------- | ------ | -------- | ------------------------------------------------------------------------ |
-| `v`           | number | yes      | Protocol version. Must equal `PROTOCOL_VERSION` (currently `4`).         |
+| `v`           | number | yes      | Protocol version. Must equal `PROTOCOL_VERSION` (currently `5`).         |
 | `wsUrl`       | string | yes      | `ws://` or `wss://` endpoint, including `/room/<room>` for a relay.      |
 | `room`        | string | yes      | Relay room, or the literal `local` for a hub without a relay.            |
 | `enrollId`    | string | yes      | Public enrollment id; also the id inside the one-time grant.             |
@@ -145,15 +145,17 @@ The relay wraps each client frame in route envelope v3 before forwarding it to
 the hub:
 
 ```json
-{ "t": "route", "v": 4, "p": "<peer>", "i": "<grant id>", "b": true, "m": "…" }
+{ "t": "route", "v": 5, "p": "<peer>", "i": "<grant id>", "b": true, "m": "…" }
 ```
 
 A client never sends this frame. It is internal to the Worker and Durable
-Object. The `v` inside the route envelope is the E2EE protocol version; the
+Object. The `v` inside the route envelope is the E2EE `PROTOCOL_VERSION`; the
 envelope version itself is `3` and is advertised as
-`x-clara-relay-version: 3` on the upgrade response. Clients send hello and sealed
-frames; the hub may also send plaintext error frames. All are described below
-and behave the same on both transports.
+`x-clara-relay-version: 3` on the upgrade response. Because the Worker stamps
+its own build's protocol version, a Worker deployed before a `PROTOCOL_VERSION`
+bump is incompatible with the hub even when the envelope version still matches.
+Clients send hello and sealed frames; the hub may also send plaintext error
+frames. All are described below and behave the same on both transports.
 
 ## Frames
 
@@ -162,12 +164,13 @@ does not match its own connection before replay checking or decryption.
 
 ### Client hello (v4)
 
-Sent once, immediately after the socket opens.
+Sent once, immediately after the socket opens. The frame keeps the v4 name from
+the key schedule; `v` is `PROTOCOL_VERSION` (currently `5`).
 
 | Field       | Type   | Required     | Notes                                                    |
 | ----------- | ------ | ------------ | -------------------------------------------------------- |
 | `t`         | string | yes          | `"hello"`.                                               |
-| `v`         | number | yes          | `4`.                                                     |
+| `v`         | number | yes          | `PROTOCOL_VERSION` (currently `5`).                      |
 | `sid`       | string | yes          | Fresh random 128-bit connection id, base64url.           |
 | `nonce`     | string | yes          | Fresh random client nonce.                               |
 | `role`      | string | yes          | `"client"`.                                              |
@@ -191,11 +194,13 @@ Sent once, immediately after the socket opens.
 ### Hub hello (v4)
 
 The hub answers with the same `sid` and its own fresh nonce and ephemeral point.
+The frame keeps the v4 name from the key schedule; `v` is `PROTOCOL_VERSION`
+(currently `5`).
 
 | Field   | Type   | Required | Notes                                                  |
 | ------- | ------ | -------- | ------------------------------------------------------ |
 | `t`     | string | yes      | `"hello"`.                                             |
-| `v`     | number | yes      | `4`.                                                   |
+| `v`     | number | yes      | `PROTOCOL_VERSION` (currently `5`).                    |
 | `sid`   | string | yes      | Must equal the client's `sid`.                         |
 | `nonce` | string | yes      | Fresh hub nonce.                                       |
 | `role`  | string | yes      | `"agent"`. The hub keeps the historical `agent` name.  |
@@ -286,8 +291,9 @@ ct  = AES-256-GCM(key = c2s or s2c, iv, additionalData = aad, plaintext)
 
 - `direction` is literally `c2s` or `s2c`.
 - `seq` is the decimal sequence number in the frame (no zero padding).
-- The AAD string always starts with `clara/v1`, even though the handshake and
-  frame version are `v4`. Do not derive it from `PROTOCOL_VERSION`.
+- The AAD string always starts with `clara/v1`, even though the handshake key
+  schedule is v4 and the frame `v` is `PROTOCOL_VERSION`. Do not derive it from
+  `PROTOCOL_VERSION`.
 - `iv` and `ct` are base64url on the wire.
 - The reference client targets about **32 KiB** of plaintext per sealed frame,
   which stays comfortably under the relay's 128 KiB text-frame limit after
@@ -543,11 +549,19 @@ or a stale broadcast cannot strand a healthy device.
 
 ## Versioning
 
-- `PROTOCOL_VERSION` is **4**. It covers the hello shape, the v4 key schedule,
-  and the sealed envelope.
+- `PROTOCOL_VERSION` is **5**. It covers the hello shape, the v4 key schedule,
+  and the sealed envelope. The frame type names and key schedule keep the `v4`
+  label even though the wire value is now `5`.
 - `RELAY_WIRE_VERSION` is **3**. It describes the route envelope between the
   Worker/Durable Object and the hub. It is independent of `PROTOCOL_VERSION`,
   and a client neither sends nor parses it.
+- The E2EE `PROTOCOL_VERSION` is also embedded in pairing payloads and in the
+  `v` field of every relay route frame. The Worker uses its own build's value,
+  so raising `PROTOCOL_VERSION` makes a previously deployed relay incompatible
+  even when `RELAY_WIRE_VERSION` is unchanged. Redeploy the Worker with the hub.
+  The user-visible symptom is pairing or reconnect over the relay failing after
+  about ten seconds with **The home server did not finish the E2EE handshake**,
+  while local pairing still works.
 - Probe `GET /v1/info` for `server.protocol`. It must equal `PROTOCOL_VERSION`
   before the client treats the hub as compatible:
   `{ server: { version, protocol, startedAt, pid }, ... }`.
