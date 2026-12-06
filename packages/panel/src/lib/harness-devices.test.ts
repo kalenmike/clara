@@ -167,4 +167,40 @@ describe('groupHarnessDevices state and fallback', () => {
 
     expect(devices).toEqual([])
   })
+
+  it('orders online hosts first, then error, then offline, stable within a status', () => {
+    const devices = groupHarnessDevices([
+      harness({
+        harnessId: 'offline-a',
+        online: false,
+        host: { hostname: 'offline-a', installMethod: 'local' },
+      }),
+      harness({ harnessId: 'error-a', host: { hostname: 'error-a', installMethod: 'local' } }),
+      harness({
+        harnessId: 'offline-b',
+        online: false,
+        host: { hostname: 'offline-b', installMethod: 'local' },
+      }),
+      harness({
+        harnessId: 'online-a',
+        host: { hostname: 'online-a', installMethod: 'local' },
+        resources: sample('2026-12-06T10:00:00.000Z'),
+      }),
+      harness({ harnessId: 'error-b', host: { hostname: 'error-b', installMethod: 'local' } }),
+      harness({
+        harnessId: 'online-b',
+        host: { hostname: 'online-b', installMethod: 'docker' },
+        resources: sample('2026-12-06T10:00:00.000Z'),
+      }),
+    ])
+
+    expect(devices.map((device) => device.key)).toEqual([
+      'host:online-a:local',
+      'host:online-b:docker',
+      'host:error-a:local',
+      'host:error-b:local',
+      'host:offline-a:local',
+      'host:offline-b:local',
+    ])
+  })
 })

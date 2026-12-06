@@ -96,9 +96,7 @@ function AdapterDialogContent({
   const device =
     harness.host?.hostname?.trim() || (harness.host?.container ? 'container' : 'unknown device')
   const connectionType = harness.host?.installMethod ?? 'local'
-  const adapterVersion = harness.adapterVersion
-    ? `adapter v${harness.adapterVersion}`
-    : 'adapter version unknown'
+  const adapterVersion = harness.adapterVersion ? `v${harness.adapterVersion}` : 'version unknown'
   const fingerprint = harness.fingerprint ? (masked ? PEEK_MASK : harness.fingerprint) : '—'
   const protocol = `protocol ${harness.protocolVersion ?? 'unknown'} · needs ${harness.requiredProtocolVersion}`
   const registry =

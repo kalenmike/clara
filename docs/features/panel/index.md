@@ -47,8 +47,8 @@ connection and `/v1/hub-panel` bridge; the served page stays first-run and emerg
    **Go offline** sits at the far right of the served panel, **Sign out** inside Clara.
 7. The activity rail holds **Home**, **Notifications**, **Harness**, **Clients**,
    **Store**, **Network**, **Traffic**, **Activity**, **Threads**, and
-   **Settings**. Views are hash links and keep scroll; cards open from their
-   header, and a feature that is off cannot expand. **Reveal sensitive data** in
+   **Settings**. Views are hash links and keep scroll; cards open from their header except the
+   permanently open **Harness** cards; a feature that is off cannot expand. **Reveal sensitive data** in
    Settings unmasks ids, fingerprints, paths, endpoints, and connection ids for
    the tab; **Sign out** sits on the title bar and **Refresh** first in the
    status bar. In Clara, **Hub** shows the same views at `/hub`, with the app

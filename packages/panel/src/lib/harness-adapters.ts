@@ -24,14 +24,36 @@ export type HarnessAdapterRow = {
   bytesOut?: number
 }
 
+/** The traffic state one adapter row can show in its status column. */
+export type HarnessAdapterConnectionState = 'online' | 'error' | 'offline'
+
+/**
+ * Reduce the stored connection flags to the three states the table draws.
+ * A forgotten adapter is offline whatever it last reported, and an adapter
+ * that is connected but cannot reach its harness is an error rather than a
+ * successful connection.
+ */
+export function adapterConnectionState(harness: PanelHarness): HarnessAdapterConnectionState {
+  if (!harness.online || harness.forgottenAt) return 'offline'
+  if (harness.harnessReachable === false) return 'error'
+  return 'online'
+}
+
+const CONNECTION_RANK: Record<HarnessAdapterConnectionState, number> = {
+  online: 0,
+  error: 1,
+  offline: 2,
+}
+
 /**
  * Join every paired harness to its live adapter session by `harnessId`, one row
  * per harness. The live session wins for transport, timing, and traffic so the
  * table describes the connection that exists now; the stored harness record
  * fills in what it still knows while the adapter is offline.
  *
- * Active harnesses come first and forgotten ones last. The sort is stable, so
- * the hub's own order is kept within each group.
+ * Online adapters come first, then connected adapters whose harness is
+ * unreachable, then offline and forgotten ones. The sort is stable, so the
+ * hub's own order is kept within each group.
  */
 export function harnessAdapterRows(
   harnesses: readonly PanelHarness[],
@@ -55,7 +77,11 @@ export function harnessAdapterRows(
         ...(client?.bytesOut !== undefined ? { bytesOut: client.bytesOut } : {}),
       }
     })
-    .sort((left, right) => Number(left.forgotten) - Number(right.forgotten))
+    .sort(
+      (left, right) =>
+        CONNECTION_RANK[adapterConnectionState(left.harness)] -
+        CONNECTION_RANK[adapterConnectionState(right.harness)]
+    )
 }
 
 /**

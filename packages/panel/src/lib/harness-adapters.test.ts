@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PanelClientInfo, PanelHarness } from '@clara/shared-types'
-import { harnessAdapterRows } from './harness-adapters.ts'
+import { adapterConnectionState, harnessAdapterRows } from './harness-adapters.ts'
 
 function harness(overrides: Partial<PanelHarness> & { harnessId: string }): PanelHarness {
   return {
@@ -127,6 +127,50 @@ describe('harnessAdapterRows', () => {
       'forgotten-two',
     ])
     expect(rows.map((row) => row.forgotten)).toEqual([false, false, true, true])
+  })
+
+  it('classifies an adapter as online, error, or offline', () => {
+    expect(adapterConnectionState(harness({ harnessId: 'h-one' }))).toBe('online')
+    expect(adapterConnectionState(harness({ harnessId: 'h-one', harnessReachable: false }))).toBe(
+      'error'
+    )
+    expect(adapterConnectionState(harness({ harnessId: 'h-one', online: false }))).toBe('offline')
+    expect(
+      adapterConnectionState(
+        harness({ harnessId: 'h-one', forgottenAt: '2026-12-05T00:00:00.000Z' })
+      )
+    ).toBe('offline')
+  })
+
+  it('sorts online first, then error, then offline, keeping order within each state', () => {
+    const rows = harnessAdapterRows(
+      [
+        harness({ harnessId: 'offline-one', online: false }),
+        harness({ harnessId: 'error-one', harnessReachable: false }),
+        harness({ harnessId: 'online-one' }),
+        harness({ harnessId: 'offline-two', forgottenAt: '2026-12-05T00:00:00.000Z' }),
+        harness({ harnessId: 'error-two', harnessReachable: false }),
+        harness({ harnessId: 'online-two' }),
+      ],
+      []
+    )
+
+    expect(rows.map((row) => row.harness.harnessId)).toEqual([
+      'online-one',
+      'online-two',
+      'error-one',
+      'error-two',
+      'offline-one',
+      'offline-two',
+    ])
+    expect(rows.map((row) => adapterConnectionState(row.harness))).toEqual([
+      'online',
+      'online',
+      'error',
+      'error',
+      'offline',
+      'offline',
+    ])
   })
 
   it('uses the newest session when a reconnect leaves two behind', () => {

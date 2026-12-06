@@ -19,6 +19,7 @@ export function CollapsibleCard({
   control,
   icon,
   expandable = true,
+  permanentlyOpen = false,
   defaultExpanded = false,
   notice,
   children,
@@ -30,11 +31,14 @@ export function CollapsibleCard({
   icon?: ReactNode
   /** When false the header cannot be opened and the body is hidden. */
   expandable?: boolean
+  /** Render the body with no collapse toggle or hidden state. */
+  permanentlyOpen?: boolean
   /** Whether the body starts open. Only applies on first render. */
   defaultExpanded?: boolean
   notice?: ReactNode
   children: ReactNode
 }) {
+  const showBody = permanentlyOpen || expandable
   return (
     <SectionCard
       as="section"
@@ -48,10 +52,10 @@ export function CollapsibleCard({
       icon={icon}
       control={control}
       notice={notice}
-      collapsible={expandable}
+      collapsible={permanentlyOpen ? false : expandable}
       defaultOpen={defaultExpanded}
     >
-      {expandable ? children : null}
+      {showBody ? children : null}
     </SectionCard>
   )
 }

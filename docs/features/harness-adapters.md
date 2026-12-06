@@ -73,9 +73,10 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    `adapters.json` record with no host path or pid, so lifecycle commands address
    the container. The panel can ask it to self-update; an image rebuild is the fallback.
 10. The adapter reports its hostname, platform, architecture, container state, and install time; the
-    hub keeps the latest report and install path so identical harness kinds stay distinguishable,
-    refreshing it from `/info`. The panel groups those reports into **Devices** cards with CPU, memory,
-    and disk bars and the **Offline** and **Error** states described in panel/access.md.
+    hub keeps the latest report so identical kinds stay distinguishable, refreshing it from `/info`.
+    The panel groups reports into **Hosts** cards with CPU, memory, and disk bars and the **Offline**
+    and **Error** states described in panel/access.md. **Harness Adapters** has no status dot: traffic,
+    or **Offline**/**Error**; both cards stay open and sort online, error, offline.
 11. An adapter updates only itself: it pins its registry source in `install.json`,
     verifies a newer artifact, and hands restart to a detached supervisor that
     restores the old version if the new one fails. For `-dev+<hash>` builds the
@@ -86,14 +87,13 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 ## Edge cases
 
 - **Harness not reachable** — OpenCode prompts for URL and credentials, then
-  retests; a connected adapter whose harness fails `/health` shows **Online ·
-  Harness unreachable**, pauses its stream, and clears on recovery.
+  retests; a connected adapter whose harness fails `/health` shows **Error** in
+  the traffic columns, pauses its stream, and clears on recovery.
 - **Wrong or stale code** — an expired, used, or wrong-kind code is rejected and
   the web points to the harness machine or **Clients → Pair Client**.
-- **Adapter offline** — the panel shows **Paired · Offline**, `/v1` returns
-  `harness_offline`, and the adapter retries with backoff. Turn off **Warn when
-  offline** for intentional downtime; it reads **Expected offline** and raises
-  no reachability warning. Protocol warnings stay active.
+- **Adapter offline** — the panel replaces traffic columns with **Offline**, `/v1` returns
+  `harness_offline`, and the adapter retries with backoff. Turning **Warn when offline** off reads
+  **Expected offline**; protocol warnings stay active.
 - **Harness access off** — cards show **Off**; the hub stops proxying until enabled.
 - **A registry source is unreachable** — the panel cannot read the
   manifest or issue a code and names the error. Check the source in **Store**, or
