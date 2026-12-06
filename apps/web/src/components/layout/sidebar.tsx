@@ -41,6 +41,7 @@ import { filterThreadsByProject, visibleProjects } from '@/features/spaces/proje
 import { sortSpacesByRecency } from '@/features/spaces/space-list'
 import { useActiveSpaces } from '@/features/spaces/use-active-spaces'
 import { useProjectFilter } from '@/features/spaces/use-project-filter'
+import { useSpaceShortcuts } from '@/features/spaces/use-space-shortcuts'
 import {
   isLocationStartable,
   locationHarnessLabels,
@@ -788,6 +789,14 @@ export function SidebarContent({
     navigate(spaceHomePath(spaceID))
     onNavigate?.()
   }
+
+  // The pinned sidebar is always mounted, so one listener covers the app shell
+  // even when the Spaces section is collapsed or the mobile drawer is closed.
+  useSpaceShortcuts({
+    spaces: activeSpaces,
+    onActivate: selectSpace,
+    enabled: scope === 'sidebar',
+  })
 
   const setSectionOpen = (section: SidebarSection, open: boolean) => {
     setOpenSections((current) => {
