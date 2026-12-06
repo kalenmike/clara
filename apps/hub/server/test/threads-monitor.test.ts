@@ -32,6 +32,7 @@ type ThreadOptions = {
   updated?: number
   archived?: number
   snoozed?: boolean
+  automation?: boolean
   agent?: string
   title?: string
 }
@@ -47,7 +48,14 @@ function thread(id: string, options: ThreadOptions = {}): ClaraThread {
       updated: options.updated ?? options.created ?? 1,
       ...(options.archived !== undefined ? { archived: options.archived } : {}),
     },
-    ...(options.snoozed ? { metadata: { snoozed: true } } : {}),
+    ...(options.snoozed || options.automation
+      ? {
+          metadata: {
+            ...(options.snoozed ? { snoozed: true } : {}),
+            ...(options.automation ? { automation: true } : {}),
+          },
+        }
+      : {}),
     ...(options.agent ? { agent: options.agent } : {}),
     ...(options.title ? { title: options.title } : {}),
     location: { directory: `/workspace/${id}` },
@@ -78,6 +86,7 @@ function fakeHarness(
       thread('a2', { created: 20, updated: 20 }),
       thread('a3', { created: 30, updated: 10, archived: 5 }),
       thread('a4', { created: 40, updated: 15, snoozed: true }),
+      thread('a7', { created: 50, updated: 50, automation: true }),
     ]
   const bThreads = options.bThreads ?? [
     thread('b1', { created: 5, updated: 25, title: 'Review docs', agent: 'plan' }),
@@ -151,6 +160,7 @@ describe('ThreadMonitor', () => {
     const result = await monitor(harness).load()
 
     expect(result.threads.map((row) => row.id).sort()).toEqual(['a1', 'a2', 'a4', 'a5', 'b1', 'b2'])
+    expect(result.threads.some((row) => row.id === 'a7')).toBe(false)
     expect(result.threads.find((row) => row.id === 'a1')?.state).toBe('running')
     expect(result.threads.find((row) => row.id === 'b1')?.state).toBe('awaiting-input')
     expect(result.threads.find((row) => row.id === 'a2')?.state).toBe('idle')

@@ -41,6 +41,7 @@ function json(value: unknown, status = 200): Response {
 function fakeHarness(
   options: {
     online?: () => Set<string>
+    listed?: () => Set<string>
     session?: ClaraThread
   } = {}
 ) {
@@ -49,6 +50,7 @@ function fakeHarness(
   const cancelled = new Set<string>()
   const encoder = new TextEncoder()
   const online = options.online ?? (() => new Set(['harness-a', 'harness-b']))
+  const listed = options.listed ?? online
   const activeSession = options.session ?? remoteSession
 
   const requestFor = async (
@@ -100,7 +102,9 @@ function fakeHarness(
 
   const harness = {
     list: () =>
-      [...online()].map((harnessID) => connection(harnessID, true, harnessID === 'harness-a')),
+      [...listed()].map((harnessID) =>
+        connection(harnessID, online().has(harnessID), harnessID === 'harness-a')
+      ),
     requestFor,
     overlayThread: (_harnessID: string, session: ClaraThread) => session,
     spaces: {
@@ -189,6 +193,36 @@ describe('PushMonitor across harnesses', () => {
     }
   })
 
+  it('skips a hidden automation thread', async () => {
+    const automation: ClaraThread = {
+      ...remoteSession,
+      metadata: { automation: true },
+      title: 'Hidden case summary',
+    }
+    const fake = fakeHarness({ session: automation })
+    const { push, notifications } = fakePush()
+    const monitor = new PushMonitor({ harness: fake.harness, push })
+
+    try {
+      monitor.start()
+      await vi.waitFor(() => expect(fake.streams.size).toBe(2))
+
+      fake.streams
+        .get('harness-b')
+        ?.enqueue(
+          fake.encoder.encode(
+            `data: ${JSON.stringify({ type: 'thread.idle', data: { threadID: 's-b' } })}\n\n`
+          )
+        )
+
+      await vi.waitFor(() => expect(fake.calls).toContain('harness-b:/threads/s-b/messages'))
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(notifications).toHaveLength(0)
+    } finally {
+      monitor.close()
+    }
+  })
+
   it('passes worker suppression to push instead of dropping the alert', async () => {
     const fake = fakeHarness()
     const { push, notifications, options } = fakePush()
@@ -212,6 +246,50 @@ describe('PushMonitor across harnesses', () => {
 
       await vi.waitFor(() => expect(notifications).toHaveLength(1))
       expect(options[0]?.skipOrchestratorClients).toBe(true)
+    } finally {
+      monitor.close()
+    }
+  })
+
+  it('drops per-harness state when a harness goes offline', async () => {
+    let online = new Set(['harness-a', 'harness-b'])
+    const listed = new Set(['harness-a', 'harness-b'])
+    const fake = fakeHarness({ online: () => online, listed: () => listed })
+    const { push, notifications } = fakePush()
+    const monitor = new PushMonitor({ harness: fake.harness, push })
+
+    try {
+      monitor.start()
+      await vi.waitFor(() => expect(fake.streams.size).toBe(2))
+
+      fake.streams.get('harness-b')?.enqueue(
+        fake.encoder.encode(
+          `data: ${JSON.stringify({
+            type: 'thread.execution.interrupted',
+            data: { threadID: 's-b', reason: 'user' },
+          })}\n\n`
+        )
+      )
+      await new Promise((resolve) => setTimeout(resolve, 20))
+
+      online = new Set(['harness-a'])
+      monitor.sync()
+      await vi.waitFor(() => expect(fake.cancelled.has('harness-b')).toBe(true))
+
+      online = new Set(['harness-a', 'harness-b'])
+      monitor.sync()
+      await vi.waitFor(() =>
+        expect(fake.calls.filter((call) => call === 'harness-b:/events').length).toBe(2)
+      )
+
+      fake.streams
+        .get('harness-b')
+        ?.enqueue(
+          fake.encoder.encode(
+            `data: ${JSON.stringify({ type: 'thread.idle', data: { threadID: 's-b' } })}\n\n`
+          )
+        )
+      await vi.waitFor(() => expect(notifications).toHaveLength(1))
     } finally {
       monitor.close()
     }

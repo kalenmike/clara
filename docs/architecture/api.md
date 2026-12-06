@@ -25,6 +25,7 @@ thread's owner, the Location that holds the directory, an explicit
 | Meta        | `GET /v1/info`, `GET /v1/harness/info`                                                                                                                                                                                                                                                                                                                                                                                               |
 | Harness     | `GET /v1/harnesses`, `POST /v1/harness/pairings`, `GET /v1/harness/adapters/:kind`                                                                                                                                                                                                                                                                                                                                                   |
 | Activity    | `GET /v1/activity/threads?space=`, `GET /v1/activity/running?space=` (deprecated alias)                                                                                                                                                                                                                                                                                                                                              |
+| Cases       | `GET /v1/cases?space=&status=&limit=`, `GET /v1/cases/:caseID`, `PATCH .../notes`, `POST .../plans/refresh`, `.../plans/request`, `.../close`, `.../reopen`, `.../retry`, `DELETE /v1/cases/:caseID`                                                                                                                                                                                                                                 |
 | Spaces      | `GET /v1/spaces`, `GET /v1/spaces/:spaceID`, `POST /v1/spaces`, `PATCH/DELETE /v1/spaces/:spaceID`, `POST .../archive`, `.../unarchive`, `.../sync`, `GET .../projects/available`, `GET /v1/harnesses`, `GET /v1/locations`                                                                                                                                                                                                          |
 | Projects    | `POST /v1/spaces/:spaceID/projects`, `PATCH /v1/spaces/:spaceID/projects/:projectID`, `PATCH/DELETE /v1/spaces/:spaceID/projects/:projectID/locations/:locationID`                                                                                                                                                                                                                                                                   |
 | Threads     | `GET /v1/threads?space=`, `GET /v1/threads?project=`, `POST /v1/threads`, `GET /v1/threads/active`, `GET /v1/threads/signals`, `GET/PATCH/DELETE /v1/threads/:threadID`, `POST .../fork`, `.../move`, `.../view`, `.../prompt`, `.../synthetic`, `.../command`, `.../interrupt`, `.../retract`, `DELETE .../retract`, `POST .../retract/commit`, `.../compact`, `.../agent`, `.../modes`, `.../mode`, `.../model`, `GET .../context` |
@@ -243,6 +244,45 @@ endpoint rather than expecting a cross-harness event stream.
 threads the harness reports as running and accepts the same optional space or
 project scope, so an older cached client still works.
 
+### Cases
+
+`GET /v1/cases` lists hub-owned Cases, newest first. Filters are `space` (a
+Clara Space ID), `status` (`draft`, `active`, or `closed`), and `limit`. Without
+`status`, the hub returns active Cases; the web Cases view opens on Active and
+fetches a status when the filter changes.
+
+`GET /v1/cases/:caseID` returns `ClaraCaseDetail`: a `ClaraCaseSummary`, the
+primary request, owner notes, `ClaraCaseRevision` entries, `ClaraCaseThread`
+cards for the primary thread and its linked subthreads, and `ClaraCaseStep`
+rows. A thread card carries its `role`, plan `todos`, and completion. A revision
+kind is `intent`, `current`, or `outcome`; its state is `applied` or `invalid`.
+
+`PATCH .../notes` replaces owner notes. `POST .../plans/refresh` accepts no body
+(or `{ "threadID": "..." }`) and rereads the Case plan or one linked thread's
+plan. `.../plans/request` sends a synthetic plan-update prompt to `threadID`,
+with an optional `instruction`. `.../close` archives every linked thread and asks
+for an outcome revision when the Case was active; `.../reopen` restores them,
+returns an archived draft to draft, and asks for a current revision when it
+restores an active Case. `.../retry` handles close, reopen, and
+summary steps; a delete step returns 400 `invalid_step`, so a failed delete is
+retried with `DELETE /v1/cases/:caseID`. Delete removes every linked thread
+before the Case and returns `204`; a partial delete returns
+`case_partial_failure` with the Case detail. A Case delete or primary-thread
+delete while another Case action runs returns 409 `case_busy`.
+
+Only a configured summarizer target failure pauses summaries and raises the
+panel warning; changing the target or retrying resumes. Invalid summary JSON
+stores an invalid revision plus `summaryError` on that Case, keeps other
+summaries running, and appears only in the revision timeline. Disabling Case
+management stops new Cases, draft activation, summaries, and lifecycle
+transitions; Case reads remain available. Hidden summary threads are marked in
+the hub on every adapter and created in Plan mode with deny-all permissions.
+OpenCode and Claude enforce that restriction; Pi ignores permission payloads, so
+the prompt guard is its fallback. The threads stay out of `/v1/activity/threads`,
+panel threads, push, and Case tracking, and are archived or deleted after use.
+Case reads work while the owning harness is offline; lifecycle actions and
+summaries need it online. See [cases.md](../features/cases.md).
+
 ## Authentication
 
 | Transport        | Authentication                          |
@@ -313,7 +353,9 @@ Common codes are `unauthorized`, `read_only`, `disabled`,
 `harness_unconfigured`, `harness_offline`, `harness_auth`, `harness_missing`,
 `harness_ambiguous`, `upstream_error`, `upstream_invalid`, `project_unmapped`,
 `space_exists`, `project_exists`, `project_conflict`, `invalid_project`,
-`lab_unavailable`, `invalid_path`, and `not_found`.
+`lab_unavailable`, `invalid_path`, `case_not_found`, `case_busy`,
+`case_partial_failure`, `cases_unavailable`, `invalid_step`, `thread_not_linked`,
+and `not_found`.
 `harness_ambiguous` includes the candidate
 `harnessIDs` in `details` so a caller can retry with an explicit scope.
 

@@ -13,6 +13,9 @@ import {
   type PanelConfigUpdate,
   type AdapterInstallOffer,
   type AdapterInstallOfferInput,
+  type PanelCasesCatalog,
+  type PanelCasesControl,
+  type PanelCasesUpdate,
   type PanelControls,
   type PanelInstallInfo,
   type PanelMutationResponse,
@@ -21,7 +24,11 @@ import {
   type PanelThreadsResponse,
   type PanelSnapshot,
 } from '@clara/shared-types'
-import { PanelControlError, type PanelControlService } from '../src/panel/controls.ts'
+import {
+  PanelControlError,
+  type PanelCaseControl,
+  type PanelControlService,
+} from '../src/panel/controls.ts'
 import type { InstallService } from '../src/panel/install-service.ts'
 import { PanelAuth } from '../src/panel/auth.ts'
 import { hashPassword } from '../src/panel/password.ts'
@@ -431,6 +438,53 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
   }
 }
 
+type FakeCases = PanelCaseControl & {
+  state: PanelCasesControl
+  updates: PanelCasesUpdate[]
+  catalogs: string[]
+}
+
+function fakeCases(initial: Partial<PanelCasesControl> = {}): FakeCases {
+  const state: PanelCasesControl = {
+    enabled: false,
+    target: 'thread',
+    adapterId: '',
+    provider: '',
+    model: '',
+    userTurnThreshold: 3,
+    assistantMessageInterval: 10,
+    minSummaryIntervalMs: 120_000,
+    ...initial,
+  }
+  const updates: PanelCasesUpdate[] = []
+  const catalogs: string[] = []
+  const catalog: PanelCasesCatalog = {
+    adapterId: 'adapter-1',
+    providers: [
+      {
+        id: 'opencode',
+        name: 'OpenCode',
+        models: [{ id: 'gpt-5', name: 'GPT-5', providerID: 'opencode', enabled: true }],
+      },
+    ],
+  }
+  return {
+    state,
+    updates,
+    catalogs,
+    read: () => state,
+    update: async (update) => {
+      updates.push(update)
+      Object.assign(state, update)
+      return state
+    },
+    catalog: async (adapterId) => {
+      catalogs.push(adapterId)
+      return { ...catalog, adapterId }
+    },
+  }
+}
+
 function fakeInstall(refreshes: boolean[] = []): InstallService {
   return {
     info: async (force = false): Promise<PanelInstallInfo> => {
@@ -454,7 +508,8 @@ async function start(
   controls?: PanelControlService,
   sourceOverride?: PanelDataSource,
   install?: InstallService,
-  registry?: RegistryService
+  registry?: RegistryService,
+  cases?: PanelCaseControl
 ): Promise<PanelServer> {
   const dir = tempDir()
   const db = openDatabase(join(dir, 'clara.db'))
@@ -467,6 +522,7 @@ async function start(
     controls,
     install,
     ...(registry ? { registry } : {}),
+    ...(cases ? { cases } : {}),
     auth,
     port: 0,
     assetsDir,
@@ -1516,6 +1572,118 @@ describe('panel server', () => {
     const response = await post(server, 'relay', { url: 'wss://panel.example' })
     expect(response.status).toBe(409)
     expect(((await response.json()) as { error: { code: string } }).error.code).toBe('env_override')
+  })
+})
+
+describe('panel case settings', () => {
+  it('reads and updates Case settings through the optional control', async () => {
+    const cases = fakeCases({ enabled: true })
+    const server = await start(undefined, undefined, undefined, undefined, undefined, cases)
+
+    const read = await get(server, 'panel/api/v1/cases')
+    expect(read.status).toBe(200)
+    expect(await read.json()).toEqual({ cases: cases.state })
+
+    const updated = await post(server, 'cases', {
+      enabled: true,
+      target: 'fixed',
+      adapterId: 'adapter-1',
+      provider: 'opencode',
+      model: 'gpt-5',
+      userTurnThreshold: 4,
+      assistantMessageInterval: 12,
+      minSummaryIntervalMs: 60_000,
+    })
+    expect(updated.status).toBe(200)
+    expect(await updated.json()).toMatchObject({
+      cases: {
+        target: 'fixed',
+        adapterId: 'adapter-1',
+        provider: 'opencode',
+        model: 'gpt-5',
+        userTurnThreshold: 4,
+        assistantMessageInterval: 12,
+        minSummaryIntervalMs: 60_000,
+      },
+    })
+    expect(cases.updates.at(-1)).toMatchObject({
+      target: 'fixed',
+      adapterId: 'adapter-1',
+      provider: 'opencode',
+      model: 'gpt-5',
+    })
+  })
+
+  it('clears the fixed fields when the target follows the thread', async () => {
+    const cases = fakeCases({
+      enabled: true,
+      target: 'fixed',
+      adapterId: 'adapter-1',
+      provider: 'opencode',
+      model: 'gpt-5',
+    })
+    const server = await start(undefined, undefined, undefined, undefined, undefined, cases)
+
+    const response = await post(server, 'cases', { target: 'thread' })
+    expect(response.status).toBe(200)
+    expect(cases.updates.at(-1)).toMatchObject({
+      target: 'thread',
+      adapterId: '',
+      provider: '',
+      model: '',
+    })
+  })
+
+  it('rejects a fixed target without an adapter, provider, and model', async () => {
+    const cases = fakeCases()
+    const server = await start(undefined, undefined, undefined, undefined, undefined, cases)
+
+    for (const body of [
+      { target: 'fixed' },
+      { target: 'fixed', adapterId: 'adapter-1' },
+      { target: 'fixed', adapterId: 'adapter-1', provider: 'opencode' },
+    ]) {
+      expect((await post(server, 'cases', body)).status).toBe(400)
+    }
+    expect(cases.updates).toEqual([])
+  })
+
+  it('rejects non-positive thresholds, unknown fields, and an empty edit', async () => {
+    const cases = fakeCases()
+    const server = await start(undefined, undefined, undefined, undefined, undefined, cases)
+
+    expect((await post(server, 'cases', { userTurnThreshold: 0 })).status).toBe(400)
+    expect((await post(server, 'cases', { userTurnThreshold: -1 })).status).toBe(400)
+    expect((await post(server, 'cases', { assistantMessageInterval: 0 })).status).toBe(400)
+    expect((await post(server, 'cases', { minSummaryIntervalMs: 1.5 })).status).toBe(400)
+    expect((await post(server, 'cases', { target: 'thread', extra: true })).status).toBe(400)
+    expect((await post(server, 'cases', { target: 'neither' })).status).toBe(400)
+    expect((await post(server, 'cases', {})).status).toBe(400)
+    expect(cases.updates).toEqual([])
+  })
+
+  it('serves the adapter catalog on demand', async () => {
+    const cases = fakeCases()
+    const server = await start(undefined, undefined, undefined, undefined, undefined, cases)
+
+    const response = await get(server, 'panel/api/v1/cases/catalog?adapterId=adapter-1')
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      adapterId: 'adapter-1',
+      providers: [{ id: 'opencode', models: [{ id: 'gpt-5' }] }],
+    })
+    expect(cases.catalogs).toEqual(['adapter-1'])
+
+    expect((await get(server, 'panel/api/v1/cases/catalog')).status).toBe(400)
+    expect((await post(server, 'cases/catalog', {})).status).toBe(405)
+  })
+
+  it('reports Case management as unavailable without the optional control', async () => {
+    const server = await start()
+
+    expect((await get(server, 'panel/api/v1/cases')).status).toBe(503)
+    expect((await post(server, 'cases', { enabled: true })).status).toBe(503)
+    expect((await get(server, 'panel/api/v1/cases/catalog?adapterId=adapter-1')).status).toBe(503)
   })
 })
 

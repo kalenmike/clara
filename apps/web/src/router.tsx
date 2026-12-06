@@ -42,9 +42,27 @@ export const router = createBrowserRouter([
     HydrateFallback: () => <ConnectionSplash label="Loading the hub panel…" />,
   },
   {
+    // Cases are the primary Activity view. The raw Inbox/Outbox view stays at
+    // /activity/threads, and old /activity bookmarks land on Cases.
+    path: '/activity',
+    element: <Navigate to="/activity/cases" replace />,
+  },
+  {
     // Activity and Settings are full-window surfaces too: they keep the header
     // and its section tabs but drop the project sidebar and its banners.
-    path: '/activity',
+    path: '/activity/cases',
+    lazy: () => import('@/pages/cases-page').then((m) => ({ Component: m.CasesPage })),
+    errorElement: <RouteError />,
+    HydrateFallback: () => <ConnectionSplash label="Loading cases…" />,
+  },
+  {
+    path: '/activity/cases/:caseID',
+    lazy: () => import('@/pages/case-detail-page').then((m) => ({ Component: m.CaseDetailPage })),
+    errorElement: <RouteError />,
+    HydrateFallback: () => <ConnectionSplash label="Loading case…" />,
+  },
+  {
+    path: '/activity/threads',
     lazy: () => import('@/pages/activity-page').then((m) => ({ Component: m.ActivityPage })),
     errorElement: <RouteError />,
     HydrateFallback: () => <ConnectionSplash label="Loading activity…" />,

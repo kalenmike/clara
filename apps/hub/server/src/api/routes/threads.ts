@@ -23,6 +23,7 @@ import {
   claraThreadsResponseSchema,
 } from '@clara/api-contract'
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
+import { getCaseService } from '../../cases/registry.ts'
 import { ThreadSignalsService, type ThreadSignalRequest } from '../../activity/thread-signals.ts'
 import {
   applyArchiveState,
@@ -493,6 +494,15 @@ export function registerThreadRoutes(
           c.req.raw.signal
         )
       }
+      // A Case follows its primary thread's archive state. The service only
+      // acts when this thread owns a Case; subthreads just update their card.
+      if (typeof body.archived === 'boolean') {
+        try {
+          await getCaseService()?.notifyThreadArchived(harnessID, threadID, body.archived)
+        } catch (cause) {
+          deps.log(`case archive hook failed for ${threadID}`, cause)
+        }
+      }
       return c.body(null, 204)
     }
   )
@@ -508,9 +518,25 @@ export function registerThreadRoutes(
     validator('param', threadParam),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const harnessID = resolveHarnessForThread(deps, threadID)
+      // A primary thread with a Case owns its whole tree. The service deletes
+      // every linked thread once and reports partial failures instead of the
+      // route issuing a second recursive delete.
+      const removal = await getCaseService()?.deleteForPrimaryThread(harnessID, threadID)
+      if (removal?.handled) {
+        if (!removal.removed) {
+          const busy = removal.code === 'case_busy'
+          throw new ApiRequestError(
+            busy ? 409 : 502,
+            removal.code ?? 'case_delete_partial',
+            removal.error ?? 'The Case and its linked threads could not all be deleted.'
+          )
+        }
+        return c.body(null, 204)
+      }
       await forwardScopedResult(
         deps,
-        resolveHarnessForThread(deps, threadID),
+        harnessID,
         {
           method: 'DELETE',
           path: `/threads/${encodeURIComponent(threadID)}`,

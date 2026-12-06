@@ -1,29 +1,22 @@
 import type { ClaraEvent, ClaraThread } from '@clara/api-contract'
 import type { AttentionKind } from '@clara/shared-types'
 import { isSubagentThread } from '@clara/shared-types'
+import { HarnessEventHub } from '../harness/events.ts'
+import { isAutomationThread } from '../cases/hygiene.ts'
 import type { HarnessManager } from '../harness/manager.ts'
-import type { HarnessRequest } from '../harness/types.ts'
 import { isArchivedThread, isSnoozedThread, loadThreadAttention } from './attention.ts'
-import { getThread, openEventStream } from './harness.ts'
+import { getThread } from './harness.ts'
 import { buildPushPayload } from './payload.ts'
 import type { PushService } from './service.ts'
-import { parseSse } from './sse.ts'
 
 const EVALUATE_DELAY_MS = 750
 const ALERT_COOLDOWN_MS = 5_000
-const STALL_MS = 45_000
-const WATCHDOG_MS = 5_000
-const MAX_BACKOFF_MS = 30_000
-
-type HarnessStream = {
-  harnessID: string
-  client: HarnessRequest
-  controller: AbortController | null
-}
 
 export type PushMonitorOptions = {
   harness: HarnessManager
   push: PushService
+  /** Share the hub-wide harness event stream; a private hub is created otherwise. */
+  events?: HarnessEventHub
   /** True while a desktop client is visible and recently used. */
   isDeskActive?: () => boolean
   /** True when worker alerts should skip devices that use orchestrator mode. */
@@ -39,18 +32,27 @@ export type PushMonitorOptions = {
 export class PushMonitor {
   private readonly harness: HarnessManager
   private readonly push: PushService
+  private readonly events: HarnessEventHub
+  private readonly ownsEvents: boolean
   private readonly isDeskActive?: () => boolean
   private readonly suppressForOrchestratorClients?: (thread: ClaraThread) => boolean
   private readonly log?: (message: string, detail?: unknown) => void
   private readonly timers = new Map<string, NodeJS.Timeout>()
   private readonly interrupted = new Set<string>()
   private readonly lastAlert = new Map<string, { kind: AttentionKind; at: number }>()
-  private readonly streams = new Map<string, HarnessStream>()
+  private eventUnsubscribe?: () => void
   private stopped = true
 
   constructor(options: PushMonitorOptions) {
     this.harness = options.harness
     this.push = options.push
+    this.events =
+      options.events ??
+      new HarnessEventHub({
+        harness: options.harness,
+        log: options.log,
+      })
+    this.ownsEvents = options.events === undefined
     this.isDeskActive = options.isDeskActive
     this.suppressForOrchestratorClients = options.suppressForOrchestratorClients
     this.log = options.log
@@ -58,89 +60,48 @@ export class PushMonitor {
 
   start(): void {
     this.stopped = false
-    this.sync()
+    // A shared hub belongs to the runtime controller, which starts it even
+    // when push is off. Only a private hub is started and stopped here.
+    if (this.ownsEvents) this.events.start()
+    if (!this.eventUnsubscribe) {
+      this.eventUnsubscribe = this.events.subscribe(({ harnessID, event }) =>
+        this.handleEvent(harnessID, event)
+      )
+    }
   }
 
   close(): void {
     this.stopped = true
-    for (const stream of this.streams.values()) stream.controller?.abort()
-    this.streams.clear()
+    this.eventUnsubscribe?.()
+    this.eventUnsubscribe = undefined
+    if (this.ownsEvents) this.events.stop()
     for (const timer of this.timers.values()) clearTimeout(timer)
     this.timers.clear()
     this.interrupted.clear()
     this.lastAlert.clear()
   }
 
-  /**
-   * Reconcile the supervised streams with the harnesses that are online right
-   * now. Pairing, forgetting, or an adapter reconnect only touches the stream
-   * for the harness that changed.
-   */
+  /** Reconcile the shared streams when a harness pairs, reconnects, or leaves. */
   sync(): void {
     if (this.stopped) return
-
-    const online = new Set(
+    const current = new Set(
       this.harness
         .list()
         .filter((connection) => connection.online)
         .map((connection) => connection.harnessId)
     )
-
-    for (const [harnessID, stream] of this.streams) {
-      if (online.has(harnessID)) continue
-      this.streams.delete(harnessID)
-      stream.controller?.abort()
-      this.clearHarnessState(harnessID)
+    for (const [key, timer] of this.timers) {
+      if (current.has(harnessOf(key))) continue
+      clearTimeout(timer)
+      this.timers.delete(key)
     }
-
-    for (const harnessID of online) {
-      if (this.streams.has(harnessID)) continue
-      const client: HarnessRequest = {
-        request: (input, signal) => this.harness.requestFor(harnessID, input, signal),
-      }
-      const stream: HarnessStream = { harnessID, client, controller: null }
-      this.streams.set(harnessID, stream)
-      void this.run(stream)
+    for (const key of this.interrupted) {
+      if (!current.has(harnessOf(key))) this.interrupted.delete(key)
     }
-  }
-
-  private async run(stream: HarnessStream): Promise<void> {
-    let retry = 0
-    const current = () => this.streams.get(stream.harnessID) === stream
-
-    while (!this.stopped && current()) {
-      const controller = new AbortController()
-      stream.controller = controller
-      let lastActivity = Date.now()
-      const watchdog = setInterval(() => {
-        if (Date.now() - lastActivity > STALL_MS) controller.abort()
-      }, WATCHDOG_MS)
-      watchdog.unref()
-
-      try {
-        const body = await openEventStream(stream.client, controller.signal)
-        retry = 0
-        this.log?.(`push event monitor connected (${stream.harnessID})`)
-
-        for await (const event of parseSse(body, () => {
-          lastActivity = Date.now()
-        })) {
-          lastActivity = Date.now()
-          this.handleEvent(stream.harnessID, event as ClaraEvent)
-        }
-      } catch (cause) {
-        if (!this.stopped && current()) {
-          this.log?.(`push event monitor disconnected (${stream.harnessID})`, cause)
-        }
-      } finally {
-        clearInterval(watchdog)
-        if (stream.controller === controller) stream.controller = null
-      }
-
-      if (this.stopped || !current()) break
-      retry += 1
-      await sleep(backoff(retry))
+    for (const key of this.lastAlert.keys()) {
+      if (!current.has(harnessOf(key))) this.lastAlert.delete(key)
     }
+    this.events.sync()
   }
 
   private handleEvent(harnessID: string, event: ClaraEvent): void {
@@ -199,11 +160,11 @@ export class PushMonitor {
     if (this.stopped || this.push.count === 0) return
     if (this.interrupted.delete(alertKey(harnessID, threadID))) return
 
-    const stream = this.streams.get(harnessID)
-    if (!stream) return
+    const client = this.events.client(harnessID)
+    if (!client) return
 
     try {
-      const attention = await loadThreadAttention(stream.client, threadID)
+      const attention = await loadThreadAttention(client, threadID)
       if (!attention || this.stopped) return
       await this.notify(harnessID, attention.kind, threadID, undefined, attention.thread)
     } catch (cause) {
@@ -221,14 +182,15 @@ export class PushMonitor {
     if (this.stopped || this.push.count === 0) return
     if (!this.claimAlert(harnessID, threadID, kind)) return
 
-    const stream = this.streams.get(harnessID)
-    if (!stream) return
+    const client = this.events.client(harnessID)
+    if (!client) return
 
     try {
-      const loaded = knownThread ?? (await getThread(stream.client, threadID))
+      const loaded = knownThread ?? (await getThread(client, threadID))
       const thread = loaded ? this.overlayThread(harnessID, loaded) : null
       if (!thread || isArchivedThread(thread) || isSnoozedThread(thread)) return
       if (isSubagentThread(thread)) return
+      if (isAutomationThread(thread)) return
 
       const url = this.resolveThreadUrl(harnessID, thread)
       await this.push.notify(
@@ -288,35 +250,13 @@ export class PushMonitor {
   private overlayThread(harnessID: string, thread: ClaraThread): ClaraThread {
     return this.harness.overlayThread(harnessID, thread)
   }
-
-  private clearHarnessState(harnessID: string): void {
-    const prefix = `${harnessID}:`
-    for (const [key, timer] of this.timers) {
-      if (!key.startsWith(prefix)) continue
-      clearTimeout(timer)
-      this.timers.delete(key)
-    }
-    for (const key of this.interrupted) {
-      if (key.startsWith(prefix)) this.interrupted.delete(key)
-    }
-    for (const key of this.lastAlert.keys()) {
-      if (key.startsWith(prefix)) this.lastAlert.delete(key)
-    }
-  }
 }
 
 function alertKey(harnessID: string, threadID: string): string {
   return `${harnessID}:${threadID}`
 }
 
-function backoff(attempt: number): number {
-  const base = Math.min(1_000 * 2 ** Math.min(attempt, 5), MAX_BACKOFF_MS)
-  return Math.round(base * (0.8 + Math.random() * 0.4))
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(resolve, ms)
-    timer.unref()
-  })
+function harnessOf(key: string): string {
+  const separator = key.indexOf(':')
+  return separator < 0 ? key : key.slice(0, separator)
 }

@@ -9,7 +9,7 @@
 import type { HarnessHost, HarnessInstallMethod, HostResourceMetrics } from './host.ts'
 import type { PanelInstallManifest, PanelInstallRegistry } from './registry.ts'
 
-export const PANEL_API_VERSION = 18
+export const PANEL_API_VERSION = 19
 
 export type PanelValueSource =
   'env' | 'file' | 'database' | 'default' | 'generated' | 'runtime' | 'none'
@@ -129,6 +129,11 @@ export type PanelHarnessSetupMode = 'local' | 'docker' | 'relay'
 export type PanelHarness = {
   id: string
   harnessId: string
+  /**
+   * The long-lived adapter credential id. Case settings store this value when a
+   * fixed summarizer target names the adapter; an older hub may omit it.
+   */
+  adapterId?: string
   kind: PanelHarnessKind
   label: string
   transport: PanelHarnessTransport
@@ -574,6 +579,73 @@ export type PanelFeatureControl = {
   error?: string
 }
 
+/** How Case summarization chooses its adapter and model. */
+export type PanelCasesTarget = 'thread' | 'fixed'
+
+/**
+ * Hub-owned Case settings as the panel reads them. The panel writes the same
+ * shape back without `warning`, which the hub derives from the last summary
+ * attempt.
+ */
+export type PanelCasesControl = {
+  enabled: boolean
+  /** Follow the primary thread's adapter/model, or use a fixed target. */
+  target: PanelCasesTarget
+  /** Adapter credential id when `target` is `fixed`. */
+  adapterId: string
+  provider: string
+  model: string
+  /** Primary thread user turns before a draft Case becomes active. */
+  userTurnThreshold: number
+  /** Assistant messages between debounced summaries. */
+  assistantMessageInterval: number
+  /** Optional minimum gap between summary runs, in milliseconds. */
+  minSummaryIntervalMs?: number
+  /**
+   * Set when the configured target failed. Summaries pause until the target is
+   * fixed; the hub never falls back because tokens would be spent.
+   */
+  warning?: string
+}
+
+/** A partial Case settings edit. Fixed fields are ignored for `thread`. */
+export type PanelCasesUpdate = {
+  enabled?: boolean
+  target?: PanelCasesTarget
+  adapterId?: string
+  provider?: string
+  model?: string
+  userTurnThreshold?: number
+  assistantMessageInterval?: number
+  minSummaryIntervalMs?: number
+}
+
+export type PanelCasesMutationResponse = {
+  cases: PanelCasesControl
+}
+
+/** One model the configured adapter can summarize with, including local ones. */
+export type PanelCasesCatalogModel = {
+  /** The value stored in `cases.model`. */
+  id: string
+  name: string
+  providerID: string
+  /** False when the harness lists the model but it cannot be selected. */
+  enabled: boolean
+}
+
+export type PanelCasesCatalogProvider = {
+  id: string
+  name: string
+  models: PanelCasesCatalogModel[]
+}
+
+/** The on-demand provider/model catalog for one adapter. */
+export type PanelCasesCatalog = {
+  adapterId: string
+  providers: PanelCasesCatalogProvider[]
+}
+
 export type PanelControls = {
   stopped: boolean
   features: PanelFeatureControl[]
@@ -581,6 +653,8 @@ export type PanelControls = {
   sync: PanelSyncControl
   orchestration: PanelOrchestrationControl
   install: PanelInstallControl
+  /** Present when this hub implements hub-owned Case management. */
+  cases?: PanelCasesControl
 }
 
 export type PanelInstallControl = {

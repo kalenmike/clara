@@ -238,3 +238,69 @@ describe('Clara API client', () => {
     expect(seen?.aborted).toBe(true)
   })
 })
+
+describe('Clara Cases API client', () => {
+  const detail = {
+    case: { id: 'c1' },
+    request: '',
+    notes: '',
+    revisions: [],
+    threads: [],
+    steps: [],
+  }
+
+  it('lists cases with space, status, and limit filters', async () => {
+    const fake = fakeFetch(() => json({ data: [] }))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await expect(client.cases.list({ space: 's1', status: 'active', limit: 10 })).resolves.toEqual({
+      data: [],
+    })
+    expect(fake.requests[0]?.method).toBe('GET')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/cases?space=s1&status=active&limit=10')
+  })
+
+  it('reads one case and mutates notes, plans, lifecycle, and retry', async () => {
+    const fake = fakeFetch(() => json(detail))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await client.cases.get({ caseID: 'c/1' })
+    await client.cases.updateNotes({ caseID: 'c/1', notes: 'note' })
+    await client.cases.refreshPlans({ caseID: 'c/1', threadID: 't1' })
+    await client.cases.requestPlanUpdate({
+      caseID: 'c/1',
+      threadID: 't1',
+      instruction: 'Tighten it',
+    })
+    await client.cases.close({ caseID: 'c/1' })
+    await client.cases.reopen({ caseID: 'c/1' })
+    await client.cases.retry({ caseID: 'c/1', step: 'summary' })
+
+    expect(fake.requests.map((request) => `${request.method} ${request.url}`)).toEqual([
+      'GET http://clara.api/v1/cases/c%2F1',
+      'PATCH http://clara.api/v1/cases/c%2F1/notes',
+      'POST http://clara.api/v1/cases/c%2F1/plans/refresh',
+      'POST http://clara.api/v1/cases/c%2F1/plans/request',
+      'POST http://clara.api/v1/cases/c%2F1/close',
+      'POST http://clara.api/v1/cases/c%2F1/reopen',
+      'POST http://clara.api/v1/cases/c%2F1/retry',
+    ])
+    expect(JSON.parse(fake.requests[1]?.body ?? '{}')).toEqual({ notes: 'note' })
+    expect(JSON.parse(fake.requests[2]?.body ?? '{}')).toEqual({ threadID: 't1' })
+    expect(JSON.parse(fake.requests[3]?.body ?? '{}')).toEqual({
+      threadID: 't1',
+      instruction: 'Tighten it',
+    })
+    expect(fake.requests[4]?.body).toBeUndefined()
+    expect(JSON.parse(fake.requests[6]?.body ?? '{}')).toEqual({ step: 'summary' })
+  })
+
+  it('deletes a case', async () => {
+    const fake = fakeFetch(() => new Response(null, { status: 204 }))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await expect(client.cases.remove({ caseID: 'c1' })).resolves.toBeUndefined()
+    expect(fake.requests[0]?.method).toBe('DELETE')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/cases/c1')
+  })
+})

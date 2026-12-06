@@ -8,6 +8,10 @@ import {
   MAX_DEVICE_ALIAS_LENGTH,
   PROTOCOL_VERSION,
   type PanelAuthInfo,
+  type PanelCasesControl,
+  type PanelCasesMutationResponse,
+  type PanelCasesTarget,
+  type PanelCasesUpdate,
   type PanelConfigUpdate,
   type PanelFeatureName,
   type PanelHarnessSetupMode,
@@ -18,7 +22,7 @@ import {
 } from '@clara/shared-types'
 import { SERVER_VERSION } from '../version.ts'
 import { PanelAuth, PanelAuthError, type PanelAuthUser, type PanelLoginResult } from './auth.ts'
-import { readControlFailure, type PanelControlService } from './controls.ts'
+import { readControlFailure, type PanelCaseControl, type PanelControlService } from './controls.ts'
 import { checkPanelRequest } from './security.ts'
 import type { PanelDataSource } from './runtime.ts'
 import type { PanelFeature } from './feature.ts'
@@ -32,6 +36,8 @@ const PASSWORD_PATH = '/panel/api/v1/account/password'
 const FEATURES_PATH = '/panel/api/v1/features'
 const AGENT_PATH = '/panel/api/v1/agent'
 const THREADS_PATH = '/panel/api/v1/threads'
+const CASES_PATH = '/panel/api/v1/cases'
+const CASES_CATALOG_PATH = '/panel/api/v1/cases/catalog'
 const MONITORING_PATH = '/panel/api/v1/monitoring'
 const SYNC_PATH = '/panel/api/v1/sync'
 const ORCHESTRATION_PATH = '/panel/api/v1/orchestration'
@@ -77,6 +83,8 @@ const SECURITY_HEADERS: Record<string, string> = {
 export type PanelServerOptions = {
   source: PanelDataSource
   controls?: PanelControlService
+  /** Optional hub-owned Case settings and catalog, supplied when available. */
+  cases?: PanelCaseControl
   install?: InstallService
   registry?: RegistryService
   feature?: PanelFeature
@@ -108,6 +116,7 @@ export async function startPanelServer(options: PanelServerOptions): Promise<Pan
     void handleRequest(request, response, {
       source: options.source,
       controls: options.controls,
+      cases: options.cases,
       install: options.install,
       registry: options.registry,
       feature: options.feature,
@@ -164,6 +173,7 @@ export async function startPanelServer(options: PanelServerOptions): Promise<Pan
 type RequestContext = {
   source: PanelDataSource
   controls?: PanelControlService
+  cases?: PanelCaseControl
   install?: InstallService
   registry?: RegistryService
   feature?: PanelFeature
@@ -264,6 +274,11 @@ async function handleRequest(
         log: (message, detail) => context.log?.(message, detail),
       })
       if (handled) return
+    }
+
+    if (pathname === CASES_PATH || pathname === CASES_CATALOG_PATH) {
+      await handleCases(request, response, context, method, pathname)
+      return
     }
 
     if (pathname === THREADS_PATH) {
@@ -485,6 +500,221 @@ function booleanParam(params: URLSearchParams, name: string): boolean | undefine
   if (value === 'true') return true
   if (value === 'false') return false
   return 'invalid'
+}
+
+const MAX_CASES_NAME_LENGTH = 200
+const MAX_CASES_THRESHOLD = 1_000
+const MAX_CASES_MIN_SUMMARY_INTERVAL_MS = 7 * 24 * 60 * 60 * 1_000
+
+const CASES_UPDATE_FIELDS = [
+  'enabled',
+  'target',
+  'adapterId',
+  'provider',
+  'model',
+  'userTurnThreshold',
+  'assistantMessageInterval',
+  'minSummaryIntervalMs',
+] as const
+
+async function handleCases(
+  request: IncomingMessage,
+  response: ServerResponse,
+  context: RequestContext,
+  method: string,
+  pathname: string
+): Promise<void> {
+  const cases = context.cases
+  if (!cases) {
+    sendJson(response, method, 503, {
+      error: { code: 'cases_unavailable', message: 'Case management is unavailable on this hub' },
+    })
+    return
+  }
+
+  if (pathname === CASES_CATALOG_PATH) {
+    if (method !== 'GET' && method !== 'HEAD') {
+      response.setHeader('allow', 'GET, HEAD')
+      sendJson(response, method, 405, {
+        error: { code: 'method_not_allowed', message: 'The Case catalog endpoint is read-only' },
+      })
+      return
+    }
+
+    const adapterId = new URL(request.url ?? '/', 'http://localhost').searchParams
+      .get('adapterId')
+      ?.trim()
+    if (!adapterId || adapterId.length > MAX_CASES_NAME_LENGTH) {
+      sendJson(response, method, 400, {
+        error: { code: 'invalid_query', message: 'A valid adapterId is required' },
+      })
+      return
+    }
+
+    try {
+      sendJson(response, method, 200, await cases.catalog(adapterId))
+    } catch (cause) {
+      const failure = readControlFailure(cause)
+      if (failure) {
+        sendJson(response, method, failure.status, {
+          error: { code: failure.code, message: failure.message },
+        })
+        return
+      }
+      context.log?.('panel case catalog failed', cause)
+      sendJson(response, method, 502, {
+        error: { code: 'catalog_failed', message: 'Could not load the adapter model catalog' },
+      })
+    }
+    return
+  }
+
+  if (method === 'GET' || method === 'HEAD') {
+    try {
+      sendJson(response, method, 200, { cases: cases.read() })
+    } catch (cause) {
+      context.log?.('panel case settings read failed', cause)
+      sendJson(response, method, 500, {
+        error: { code: 'cases_failed', message: 'Could not read the Case settings' },
+      })
+    }
+    return
+  }
+
+  if (method !== 'POST') {
+    response.setHeader('allow', 'GET, HEAD, POST')
+    sendJson(response, method, 405, {
+      error: { code: 'method_not_allowed', message: 'Use POST to change the Case settings' },
+    })
+    return
+  }
+  if (!requireMutationHeader(request, response, method, true)) return
+
+  const body = await readJsonBody(request)
+  if (!body.ok) return sendBodyFailure(response, method, body)
+  if (!isRecord(body.value)) {
+    sendJson(response, method, 400, {
+      error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
+    })
+    return
+  }
+
+  const parsed = panelCasesUpdate(body.value)
+  if (typeof parsed === 'string') return invalidField(response, method, parsed)
+
+  let current: PanelCasesControl
+  try {
+    current = cases.read()
+  } catch (cause) {
+    context.log?.('panel case settings read failed', cause)
+    sendJson(response, method, 500, {
+      error: { code: 'cases_failed', message: 'Could not read the Case settings' },
+    })
+    return
+  }
+
+  const merged = mergeCasesUpdate(current, parsed)
+  if (typeof merged === 'string') return invalidField(response, method, merged)
+
+  try {
+    const payload: PanelCasesMutationResponse = { cases: await cases.update(merged) }
+    sendJson(response, method, 200, payload)
+  } catch (cause) {
+    const failure = readControlFailure(cause)
+    if (failure) {
+      sendJson(response, method, failure.status, {
+        error: { code: failure.code, message: failure.message },
+      })
+      return
+    }
+    context.log?.('panel case settings update failed', cause)
+    sendJson(response, method, 500, {
+      error: { code: 'cases_failed', message: 'Could not update the Case settings' },
+    })
+  }
+}
+
+/** Validate the shape of a Case settings edit without reading current values. */
+function panelCasesUpdate(value: Record<string, unknown>): PanelCasesUpdate | string {
+  const unknown = unknownFields(value, [...CASES_UPDATE_FIELDS])
+  if (unknown) return unknown
+
+  const update: PanelCasesUpdate = {}
+  if ('enabled' in value) {
+    if (typeof value.enabled !== 'boolean') return 'enabled'
+    update.enabled = value.enabled
+  }
+  if ('target' in value) {
+    if (!isPanelCasesTarget(value.target)) return 'target'
+    update.target = value.target
+  }
+  for (const field of ['adapterId', 'provider', 'model'] as const) {
+    if (!(field in value)) continue
+    const string = value[field]
+    if (typeof string !== 'string' || string.length > MAX_CASES_NAME_LENGTH) return field
+    update[field] = string.trim()
+  }
+  for (const field of ['userTurnThreshold', 'assistantMessageInterval'] as const) {
+    if (!(field in value)) continue
+    const raw = value[field]
+    if (!isCasesInteger(raw, 1, MAX_CASES_THRESHOLD)) return field
+    update[field] = raw
+  }
+  if ('minSummaryIntervalMs' in value) {
+    const raw = value.minSummaryIntervalMs
+    if (!isCasesInteger(raw, 0, MAX_CASES_MIN_SUMMARY_INTERVAL_MS)) {
+      return 'minSummaryIntervalMs'
+    }
+    update.minSummaryIntervalMs = raw
+  }
+  if (Object.keys(update).length === 0) return 'a Case setting'
+  return update
+}
+
+/**
+ * Merge an edit over the current settings. A thread target clears the fixed
+ * fields; a fixed target requires all three. Disabling Case management is
+ * always allowed so a broken fixed target can be turned off.
+ */
+function mergeCasesUpdate(
+  current: PanelCasesControl,
+  patch: PanelCasesUpdate
+): PanelCasesUpdate | string {
+  const target = patch.target ?? current.target
+  const next: PanelCasesUpdate = { ...patch, target }
+
+  if (target === 'thread') {
+    next.adapterId = ''
+    next.provider = ''
+    next.model = ''
+    return next
+  }
+
+  const touchesTarget =
+    patch.target !== undefined ||
+    patch.adapterId !== undefined ||
+    patch.provider !== undefined ||
+    patch.model !== undefined
+  if (!touchesTarget && patch.enabled === false) return next
+
+  const adapterId = (patch.adapterId ?? current.adapterId).trim()
+  const provider = (patch.provider ?? current.provider).trim()
+  const model = (patch.model ?? current.model).trim()
+  if (!adapterId) return 'adapterId'
+  if (!provider) return 'provider'
+  if (!model) return 'model'
+  next.adapterId = adapterId
+  next.provider = provider
+  next.model = model
+  return next
+}
+
+function isPanelCasesTarget(value: unknown): value is PanelCasesTarget {
+  return value === 'thread' || value === 'fixed'
+}
+
+function isCasesInteger(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
 }
 
 async function handleLogin(

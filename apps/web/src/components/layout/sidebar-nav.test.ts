@@ -10,11 +10,16 @@ const activeLabels = (pathname: string) =>
 describe('sidebar navigation', () => {
   it('marks Activity, Panel, and Settings for their sections', () => {
     expect(activeLabels('/activity')).toEqual(['Activity'])
-    expect(activeLabels('/activity/thread-1')).toEqual(['Activity'])
+    expect(activeLabels('/activity/cases')).toEqual(['Activity'])
+    expect(activeLabels('/activity/threads')).toEqual(['Activity'])
     expect(activeLabels('/hub')).toEqual(['Panel'])
     expect(activeLabels('/hub/harness')).toEqual(['Panel'])
     expect(activeLabels('/settings')).toEqual(['Settings'])
     expect(activeLabels('/settings/appearance')).toEqual(['Settings'])
+  })
+
+  it('sends the Activity link to the primary Cases view', () => {
+    expect(SIDEBAR_NAV_ITEMS.find((item) => item.key === 'activity')?.to).toBe('/activity/cases')
   })
 
   it('keeps nested settings project routes in Settings', () => {

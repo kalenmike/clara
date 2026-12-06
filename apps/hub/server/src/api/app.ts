@@ -6,6 +6,7 @@ import { SERVER_VERSION } from '../version.ts'
 import { ThreadSignalsService } from '../activity/thread-signals.ts'
 import { ApiRequestError, type ApiApp, type ApiDependencies, type ApiVariables } from './context.ts'
 import { registerActivityRoutes } from './routes/activity.ts'
+import { registerCaseRoutes } from './routes/cases.ts'
 import { registerCatalogRoutes } from './routes/catalog.ts'
 import { registerEventRoutes } from './routes/events.ts'
 import { registerFileRoutes } from './routes/files.ts'
@@ -61,6 +62,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerActivityRoutes(app, deps, threadSignals)
   registerSpaceRoutes(app, deps)
   registerThreadRoutes(app, deps, threadSignals)
+  registerCaseRoutes(app, deps)
   registerCatalogRoutes(app, deps)
   registerFileRoutes(app, deps)
   registerGitRoutes(app, deps)
@@ -92,6 +94,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
               description: 'Spaces, projects, locations, files, VCS, and worktrees',
             },
             { name: 'threads', description: 'Thread lifecycle and prompts' },
+            { name: 'cases', description: 'Case lifecycle, plans, notes, and summaries' },
             { name: 'messages', description: 'Thread messages' },
             { name: 'forms', description: 'Agent question forms' },
             { name: 'inbox', description: 'Thread inbox items' },
