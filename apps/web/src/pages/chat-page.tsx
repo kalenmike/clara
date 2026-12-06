@@ -324,6 +324,17 @@ function ChatPageContent() {
     (message: ClaraThreadMessage, text?: string) => forwardMessage({ message, text }),
     [forwardMessage]
   )
+  const handleAddSelection = useCallback(
+    (text: string) => {
+      if (!threadId) return
+      openComposer({
+        target: { threadID: threadId, spaceID: spaceId },
+        text,
+        append: true,
+      })
+    },
+    [openComposer, spaceId, threadId]
+  )
 
   const beginEditFor = useCallback(
     (message: ClaraThreadMessageUser) => {
@@ -781,6 +792,7 @@ function ChatPageContent() {
                         onToggleMessage={toggleMessage}
                         onForkMessage={handleForkMessage}
                         onForwardMessage={handleForwardMessage}
+                        onAddSelection={handleAddSelection}
                         onEditMessage={requestEdit}
                         onUndoMessage={undoMessage}
                         undoMessageID={undoMessageID}

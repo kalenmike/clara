@@ -51,6 +51,7 @@ export function MessageList({
   onToggleMessage,
   onForkMessage,
   onForwardMessage,
+  onAddSelection,
   onEditMessage,
   onUndoMessage,
   undoMessageID,
@@ -77,6 +78,8 @@ export function MessageList({
   onToggleMessage: (id: string) => void
   onForkMessage: (message: ClaraThreadMessage) => void
   onForwardMessage: (message: ClaraThreadMessage, text?: string) => void
+  /** Add a selected slice of a reply to the current composer. */
+  onAddSelection: (text: string) => void
   onEditMessage: (message: ClaraThreadMessage) => void
   onUndoMessage: (message: ClaraThreadMessage) => void
   /** The newest prompt, when the harness can take a send back. */
@@ -501,6 +504,7 @@ export function MessageList({
                             onForward: () => onForwardMessage(entry.message),
                             onEdit: () => onEditMessage(entry.message),
                             onForwardSelection: (text) => onForwardMessage(entry.message, text),
+                            onAddSelection,
                             onSelect: () =>
                               setSelectingID((current) =>
                                 current === entry.message.id ? null : entry.message.id
