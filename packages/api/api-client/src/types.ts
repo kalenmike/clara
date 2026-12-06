@@ -17,6 +17,13 @@ import type {
   ClaraPermissionRequestListOutput,
   ClaraPermissionRule,
   ClaraAvailableProject,
+  ClaraCaseDetail,
+  ClaraCaseListQuery,
+  ClaraCaseNotesBody,
+  ClaraCasePlanRefreshBody,
+  ClaraCasePlanRequestBody,
+  ClaraCaseRetryBody,
+  ClaraCasesResponse,
   ClaraProject,
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
@@ -147,6 +154,24 @@ export type ClaraActivityThreadsInput = {
   readonly space?: string
   /** Bypass the hub's activity caches for a manual refresh. */
   readonly refresh?: boolean
+}
+
+export type ClaraCaseListInput = ClaraCaseListQuery
+
+export type ClaraCaseUpdateNotesInput = ClaraCaseNotesBody & {
+  readonly caseID: string
+}
+
+export type ClaraCaseRefreshPlansInput = ClaraCasePlanRefreshBody & {
+  readonly caseID: string
+}
+
+export type ClaraCaseRequestPlanUpdateInput = ClaraCasePlanRequestBody & {
+  readonly caseID: string
+}
+
+export type ClaraCaseRetryInput = ClaraCaseRetryBody & {
+  readonly caseID: string
 }
 
 /** The verified registry coordinates of one theme file. */
@@ -423,6 +448,32 @@ export type ClaraClient = {
       input?: ClaraActivityThreadsInput,
       options?: RequestOptions
     ) => Promise<ClaraActivityThreadsResponse>
+  }
+  cases: {
+    list: (input?: ClaraCaseListInput, options?: RequestOptions) => Promise<ClaraCasesResponse>
+    get: (input: { readonly caseID: string }, options?: RequestOptions) => Promise<ClaraCaseDetail>
+    updateNotes: (
+      input: ClaraCaseUpdateNotesInput,
+      options?: RequestOptions
+    ) => Promise<ClaraCaseDetail>
+    refreshPlans: (
+      input: ClaraCaseRefreshPlansInput,
+      options?: RequestOptions
+    ) => Promise<ClaraCaseDetail>
+    requestPlanUpdate: (
+      input: ClaraCaseRequestPlanUpdateInput,
+      options?: RequestOptions
+    ) => Promise<ClaraCaseDetail>
+    close: (
+      input: { readonly caseID: string },
+      options?: RequestOptions
+    ) => Promise<ClaraCaseDetail>
+    reopen: (
+      input: { readonly caseID: string },
+      options?: RequestOptions
+    ) => Promise<ClaraCaseDetail>
+    retry: (input: ClaraCaseRetryInput, options?: RequestOptions) => Promise<ClaraCaseDetail>
+    remove: (input: { readonly caseID: string }, options?: RequestOptions) => Promise<void>
   }
   theme: {
     catalog: (options?: RequestOptions) => Promise<ClaraThemeCatalog>

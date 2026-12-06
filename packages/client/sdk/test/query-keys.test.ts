@@ -17,6 +17,20 @@ describe('queryKeys thread lists', () => {
   })
 })
 
+describe('queryKeys cases', () => {
+  it('scopes case lists by space and status under one root', () => {
+    expect(queryKeys.casesRoot).toEqual(['cases'])
+    expect(queryKeys.cases('space', 'active')).toEqual(['cases', 'space', 'active'])
+    expect(queryKeys.cases(null)).toEqual(['cases', 'all', 'all'])
+    expect(queryKeys.cases('space', 'active')[0]).toBe(queryKeys.casesRoot[0])
+  })
+
+  it('keys one case outside the list prefix', () => {
+    expect(queryKeys.case('c1')).toEqual(['case', 'c1'])
+    expect(queryKeys.case('c1')[0]).not.toBe('cases')
+  })
+})
+
 describe('queryKeys harness scope', () => {
   it('marks an omitted harness as unknown', () => {
     expect(harnessKey(undefined)).toBe('none')
