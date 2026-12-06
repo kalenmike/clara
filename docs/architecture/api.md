@@ -252,7 +252,7 @@ and returns its `ClaraCaseDetail` with `201`. A manual draft has no harness or
 thread until `POST /v1/threads` attaches one. `GET /v1/cases` lists hub-owned
 Cases, newest first. Filters are `space` (a Clara Space ID), `status` (`draft`,
 `active`, or `closed`), and `limit`. Without `status`, the hub returns active
-Cases; the web Cases view defaults to All and remembers that choice per device.
+Cases; the web Cases view starts with every status and remembers the selected statuses per device.
 
 `GET /v1/cases/:caseID` returns `ClaraCaseDetail`: a `ClaraCaseSummary`, the
 primary request, owner notes, `ClaraCaseRevision` entries, `ClaraCaseThread`
