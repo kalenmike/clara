@@ -102,6 +102,8 @@ export type FakeHarnessApi = {
   failDelete: Set<string>
   summaryResponses: string[]
   setOnline: (online: boolean) => void
+  /** Mimic OpenCode: reject order with a cursor and always emit a next cursor. */
+  setStrictMessagePagination: (value: boolean) => void
   addThread: (
     id: string,
     options?: {
@@ -230,6 +232,7 @@ function createFakeHarness(db: ClaraDatabase): FakeHarnessApi {
   let online = true
   let dropCreateMetadata = false
   let failCreate = false
+  let strictMessagePagination = false
 
   const connection: HarnessConnection = {
     id: `connection-${harnessID}`,
@@ -364,15 +367,35 @@ function createFakeHarness(db: ClaraDatabase): FakeHarnessApi {
     if (input.method === 'GET' && messagesMatch) {
       const threadID = decodeURIComponent(messagesMatch[1]!)
       const type = search.get('type')
-      const order = search.get('order') ?? 'asc'
+      const cursor = search.get('cursor') ?? undefined
+      if (strictMessagePagination && cursor && search.has('order')) {
+        return json(
+          {
+            error: { code: 'InvalidCursorError', message: 'Cursor cannot be combined with order' },
+          },
+          400
+        )
+      }
+      const order = search.get('order') ?? (strictMessagePagination ? 'desc' : 'asc')
       const limit = Number(search.get('limit') ?? '100')
       let data = [...(messages.get(threadID) ?? [])]
       if (type) data = data.filter((message) => message.type === type)
       data.sort((left, right) =>
         order === 'desc' ? timeOf(right) - timeOf(left) : timeOf(left) - timeOf(right)
       )
-      data = data.slice(0, Number.isFinite(limit) ? limit : 100)
-      return json({ data, cursor: { previous: null, next: null } })
+      if (!strictMessagePagination) {
+        data = data.slice(0, Number.isFinite(limit) ? limit : 100)
+        return json({ data, cursor: { previous: null, next: null } })
+      }
+      const offset = cursor ? Number(cursor.replace(/^offset:/, '')) || 0 : 0
+      const page = data.slice(offset, offset + limit)
+      return json({
+        data: page,
+        cursor: {
+          previous: null,
+          next: page.length > 0 ? `offset:${offset + limit}` : null,
+        },
+      })
     }
 
     const threadMatch = /^\/threads\/([^/]+)$/.exec(input.path)
@@ -485,6 +508,9 @@ function createFakeHarness(db: ClaraDatabase): FakeHarnessApi {
     summaryResponses,
     setOnline: (value) => {
       online = value
+    },
+    setStrictMessagePagination: (value) => {
+      strictMessagePagination = value
     },
     addThread,
     addUser,

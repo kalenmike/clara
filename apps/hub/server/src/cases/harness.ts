@@ -51,10 +51,11 @@ export async function loadThreadMessages(
       {
         method: 'GET',
         path: `/threads/${encodeURIComponent(threadID)}/messages`,
+        // A cursor already carries its ordering; sending `order` with it is
+        // rejected. Page one asks for newest-first, then follows its cursor.
         search: query({
-          order: 'desc',
           limit: PAGE_SIZE,
-          ...(cursor ? { cursor } : {}),
+          ...(cursor ? { cursor } : { order: 'desc' }),
         }),
       },
       signal
