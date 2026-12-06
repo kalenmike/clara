@@ -15,7 +15,7 @@ import {
   type PanelInstallInfo,
 } from '@clara/shared-types'
 import { formatRelative, formatTimestamp, shortId } from '../lib/format.ts'
-import { harnessState } from '../lib/harness-state.ts'
+import { harnessState, harnessProbeCopy } from '../lib/harness-state.ts'
 import { adapterRepairCommand, adapterUpdate, fetchInstallInfo } from '../lib/install.ts'
 import { deletePanel, postPanel } from '../lib/panel-api.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
@@ -181,6 +181,7 @@ export function HarnessConnectionsCard({
   }
 
   const repair = updateFailure ? adapterRepairCommand(installInfo, updateFailure.kind) : undefined
+  const testCopy = test && !test.ok ? harnessProbeCopy(test) : undefined
   const active = harnesses.filter((connection) => !connection.forgottenAt)
   const forgotten = harnesses.filter((connection) => connection.forgottenAt)
   const ordered = [...active, ...forgotten]
@@ -217,9 +218,20 @@ export function HarnessConnectionsCard({
         ) : null}
         {test ? (
           <Notice tone={test.ok ? 'warning' : 'danger'}>
-            {test.ok
-              ? `Connection ok${test.version ? ` · ${test.version}` : ''} · ${test.latencyMs} ms`
-              : redact(`${test.message ?? test.code}${test.status ? ` (${test.status})` : ''}`)}
+            {test.ok ? (
+              `Connection ok${test.version ? ` · ${test.version}` : ''} · ${test.latencyMs} ms`
+            ) : testCopy ? (
+              <>
+                <div>{redact(testCopy.title)}</div>
+                {testCopy.detail ? (
+                  <div className="mt-0.5 font-mono text-[10px] text-foreground">
+                    {redact(testCopy.detail)}
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              redact(`${test.message ?? test.code}`)
+            )}
           </Notice>
         ) : null}
 
@@ -329,6 +341,29 @@ export function HarnessConnectionsCard({
                             <Badge tone="warning">Outdated</Badge>
                           ) : null}
                         </div>
+                        {status.key === 'unreachable' ? (
+                          <div className="mt-1 max-w-[24rem] space-y-0.5 text-[10px]">
+                            <div className="text-amber-700 dark:text-amber-300">
+                              Adapter connected; its harness did not answer.
+                            </div>
+                            {connection.harnessError ? (
+                              <div
+                                className="break-words font-mono text-muted-foreground"
+                                title={connection.harnessError}
+                              >
+                                {redact(connection.harnessError)}
+                              </div>
+                            ) : null}
+                            {connection.harnessCheckedAt ? (
+                              <div
+                                className="text-muted-foreground"
+                                title={formatTimestamp(connection.harnessCheckedAt)}
+                              >
+                                Last checked {formatRelative(connection.harnessCheckedAt, now)}
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : null}
                         {!connection.forgottenAt ? (
                           <div className="mt-1.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
                             <Switch
@@ -337,9 +372,9 @@ export function HarnessConnectionsCard({
                                 void setOfflineAlerts(connection, checked === true)
                               }
                               disabled={pending !== undefined || updating}
-                              aria-label={`Warn when ${connection.label} is offline`}
+                              aria-label={`Warn when ${connection.label} is offline or unreachable`}
                             />
-                            <span>Warn when offline</span>
+                            <span>Warn when offline or unreachable</span>
                           </div>
                         ) : null}
                       </td>
@@ -398,7 +433,13 @@ export function HarnessConnectionsCard({
                               disabled={pending !== undefined || updating}
                             >
                               <FlaskIcon className="size-3" aria-hidden="true" />
-                              {pending === `test:${connection.id}` ? 'Testing…' : 'Test'}
+                              {pending === `test:${connection.id}`
+                                ? status.key === 'unreachable'
+                                  ? 'Retrying…'
+                                  : 'Testing…'
+                                : status.key === 'unreachable'
+                                  ? 'Retry'
+                                  : 'Test'}
                             </Button>
                             <Button
                               type="button"
@@ -423,12 +464,12 @@ export function HarnessConnectionsCard({
           Every paired harness is independent; a workspace chooses the one it belongs to. Forget
           revokes the adapter credential and disconnects it but keeps its identity and Clara
           metadata; Delete a forgotten harness to remove it permanently. Test probes that adapter's
-          harness endpoint. Update asks the connected adapter to pull the published release and
-          restart; it must be online. An adapter that reports an older harness protocol shows
-          Outdated; update it or run{' '}
+          harness endpoint and reads Retry while the harness is unreachable. Update asks the
+          connected adapter to pull the published release and restart; it must be online. An adapter
+          that reports an older harness protocol shows Outdated; update it or run{' '}
           <code className="font-mono">clara adapter upgrade &lt;kind&gt;</code> on its machine. Turn
-          off Warn when offline for an adapter you start only when you need it; protocol warnings
-          still apply. Fingerprints identify the credential without revealing it.
+          off Warn when offline or unreachable for an adapter you start only when you need it;
+          protocol warnings still apply. Fingerprints identify the credential without revealing it.
         </p>
         <ConfirmDialog
           open={forgetTarget != null}

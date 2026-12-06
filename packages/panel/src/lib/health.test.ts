@@ -171,6 +171,40 @@ describe('harnessHealth', () => {
       detail: '1 expected offline',
     })
   })
+
+  it('warns when a connected adapter cannot reach its harness', () => {
+    const item = harnessHealth(harnessState({ paired: 2, online: 2, unreachable: 1 }), [
+      { online: true, harnessReachable: true },
+      {
+        online: true,
+        harnessReachable: false,
+        label: 'OpenCode',
+        harnessError: 'The harness did not answer its health check',
+      },
+    ])
+    expect(item).toMatchObject({
+      tone: 'warn',
+      status: '2 of 2 online · 1 unreachable',
+    })
+    expect(item.detail).toContain('OpenCode')
+    expect(item.detail).toContain('did not answer')
+  })
+
+  it('uses the snapshot unreachable count when connection rows are not supplied', () => {
+    const item = harnessHealth(harnessState({ paired: 2, online: 2, unreachable: 1 }))
+    expect(item).toMatchObject({
+      tone: 'warn',
+      status: '2 of 2 online · 1 unreachable',
+    })
+    expect(item.detail).toContain('cannot reach its harness')
+  })
+
+  it('keeps a muted unreachable harness out of the warning', () => {
+    const item = harnessHealth(harnessState({ paired: 1, online: 1, unreachable: 1 }), [
+      { online: true, harnessReachable: false, notifyWhenOffline: false },
+    ])
+    expect(item).toMatchObject({ tone: 'ok', status: '1 of 1 online' })
+  })
 })
 
 describe('localHealth', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { harnessState } from './harness-state.ts'
+import { harnessProbeCopy, harnessState } from './harness-state.ts'
 
 describe('harnessState', () => {
   it('reports a disabled harness before its live connection state', () => {
@@ -21,6 +21,19 @@ describe('harnessState', () => {
       label: 'Paired · Offline',
       tone: 'warning',
     })
+  })
+
+  it('warns when the adapter is online but its harness is unreachable', () => {
+    expect(
+      harnessState({ online: true, credentialConfigured: true, harnessReachable: false }, true)
+    ).toEqual({
+      key: 'unreachable',
+      label: 'Online · Harness unreachable',
+      tone: 'warning',
+    })
+    expect(
+      harnessState({ online: true, credentialConfigured: true, harnessReachable: true }, true)
+    ).toMatchObject({ key: 'online', tone: 'success' })
   })
 
   it('marks an intentionally offline adapter as expected', () => {
@@ -48,5 +61,33 @@ describe('harnessState', () => {
         true
       )
     ).toEqual({ key: 'forgotten', label: 'Forgotten', tone: 'neutral' })
+  })
+})
+
+describe('harnessProbeCopy', () => {
+  it('leads with plain language and keeps the raw message as detail', () => {
+    expect(
+      harnessProbeCopy({
+        code: 'unreachable',
+        message: 'Transport: Unable to connect to the harness (upstream_error)',
+      })
+    ).toEqual({
+      title: 'The adapter could not reach the harness.',
+      detail: 'Transport: Unable to connect to the harness (upstream_error)',
+    })
+  })
+
+  it('explains the probe codes a person can act on', () => {
+    expect(harnessProbeCopy({ code: 'timeout' }).title).toContain('did not answer in time')
+    expect(harnessProbeCopy({ code: 'auth' }).title).toContain('credentials')
+    expect(harnessProbeCopy({ code: 'http', status: 502 }).title).toContain('(502)')
+    expect(harnessProbeCopy({ code: 'offline' }).title).toContain('not connected to the hub')
+  })
+
+  it('falls back to a generic summary for an unknown code', () => {
+    expect(harnessProbeCopy({ code: 'mystery' })).toEqual({
+      title: 'The harness health check failed.',
+      detail: undefined,
+    })
   })
 })

@@ -74,9 +74,9 @@ closes, and orchestration delivers run results into the origin thread.
   for push messaging** before it can subscribe.
 - **Expired subscription** — a `404` or `410` removes the stored subscription,
   and a browser that rotates its subscription is reconciled the next open.
-- **Hub or harness offline** — events during the gap are not replayed, so a run
-  that finishes then does not push later; the hub reopens the stream when the
-  adapter reconnects.
+- **Hub, adapter, or harness offline** — events during a gap are not replayed, so
+  a run that finishes then does not push later. A connected adapter with a dead
+  harness pauses its stream and shows an unreachable warning until it recovers.
 - **Two windows** — each visible tab can alert, and the service worker skips push
   while a Clara window is visible, so the person is alerted once.
 - **Native click limits** — Windows reports a click only while the toast is on
