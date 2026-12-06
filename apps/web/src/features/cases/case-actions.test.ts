@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ClaraCaseDetail } from '@clara/api-contract'
-import { queryKeys } from '@clara/sdk'
+import { ClaraApiError, queryKeys } from '@clara/sdk'
 import {
   closeCase,
   fetchCaseList,
   forgetCase,
+  recoverCaseFromError,
   requestCasePlanUpdate,
   storeCaseDetail,
   updateCaseNotes,
@@ -143,6 +144,36 @@ describe('case cache updates', () => {
     await forgetCase(cache, 'case-1')
 
     expect(removeQueries).toHaveBeenCalledWith({ queryKey: queryKeys.case('case-1') })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.casesRoot })
+  })
+})
+
+describe('case error recovery', () => {
+  it('seeds the partial delete detail from the hub error before refreshing lists', async () => {
+    const { cache, setQueryData, invalidateQueries } = makeCache()
+    const detail = makeDetail()
+    const error = new ClaraApiError(
+      502,
+      'case_partial_failure',
+      '1 of 2 linked threads could not be deleted',
+      detail
+    )
+
+    const recovered = await recoverCaseFromError(cache, 'case-1', error)
+
+    expect(recovered).toEqual(detail)
+    expect(setQueryData).toHaveBeenCalledWith(queryKeys.case('case-1'), detail)
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.case('case-1') })
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.casesRoot })
+  })
+
+  it('still refreshes the lists when the error has no Case detail', async () => {
+    const { cache, setQueryData, invalidateQueries } = makeCache()
+
+    const recovered = await recoverCaseFromError(cache, 'case-1', new Error('network'))
+
+    expect(recovered).toBeUndefined()
+    expect(setQueryData).not.toHaveBeenCalled()
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.casesRoot })
   })
 })

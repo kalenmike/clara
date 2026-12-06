@@ -8,11 +8,13 @@ import type {
 import {
   caseDeleteWarning,
   caseDetailPath,
+  caseEmptyDescription,
   caseStepErrors,
   caseSummarySections,
   caseThreadPath,
   completionCount,
   completionLabel,
+  DEFAULT_CASE_STATUS_FILTER,
   sortCases,
 } from './case-presentation'
 
@@ -38,7 +40,7 @@ function revision(overrides: Partial<ClaraCaseRevision> = {}): ClaraCaseRevision
     kind: 'current',
     schemaVersion: 1,
     summary: 'Current summary',
-    state: 'stored',
+    state: 'applied',
     createdAt: 1,
     ...overrides,
   }
@@ -122,6 +124,57 @@ describe('case summary sections', () => {
       outcome: 'Outcome revision',
     })
   })
+
+  it('does not promote an invalid revision into a summary', () => {
+    const value = caseSummarySections(
+      detail({
+        case: summary({
+          summary: undefined,
+          intentSummary: undefined,
+          outcomeSummary: undefined,
+        }),
+        revisions: [
+          revision({
+            id: 'applied',
+            kind: 'current',
+            summary: 'Applied summary',
+            state: 'applied',
+            createdAt: 1,
+          }),
+          revision({
+            id: 'invalid',
+            kind: 'current',
+            summary: '{"broken":',
+            state: 'invalid',
+            error: 'Invalid JSON',
+            createdAt: 2,
+          }),
+        ],
+      })
+    )
+
+    expect(value.current).toBe('Applied summary')
+  })
+
+  it('leaves a summary empty when the only revision is invalid', () => {
+    const value = caseSummarySections(
+      detail({
+        case: summary({ summary: undefined }),
+        revisions: [
+          revision({
+            id: 'invalid',
+            kind: 'current',
+            summary: '{"broken":',
+            state: 'invalid',
+            error: 'Invalid JSON',
+            createdAt: 2,
+          }),
+        ],
+      })
+    )
+
+    expect(value.current).toBeUndefined()
+  })
 })
 
 describe('case links', () => {
@@ -129,6 +182,17 @@ describe('case links', () => {
     expect(caseDetailPath('case/1')).toBe('/activity/cases/case%2F1')
     expect(caseThreadPath('space-1', 'thread/1')).toBe('/s/space-1/t/thread%2F1')
     expect(caseThreadPath(undefined, 'thread-1')).toBeNull()
+  })
+})
+
+describe('case defaults and empty copy', () => {
+  it('opens Cases on the active filter', () => {
+    expect(DEFAULT_CASE_STATUS_FILTER).toBe('active')
+  })
+
+  it('points an empty Activity at the hub panel', () => {
+    expect(caseEmptyDescription(true)).toContain('hub panel')
+    expect(caseEmptyDescription(false)).toContain('hub panel')
   })
 })
 

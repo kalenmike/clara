@@ -13,6 +13,7 @@ import {
   fetchCase,
   fetchCaseList,
   forgetCase,
+  recoverCaseFromError,
   refreshCasePlans,
   removeCase,
   requestCasePlanUpdate,
@@ -122,5 +123,6 @@ export function useDeleteCase(caseID: string) {
   return useMutation({
     mutationFn: () => removeCase(client!, caseID),
     onSuccess: () => forgetCase(queryClient, caseID),
+    onError: (error) => recoverCaseFromError(queryClient, caseID, error),
   })
 }
