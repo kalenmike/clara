@@ -170,8 +170,9 @@ export class ActivityThreadsService {
         .map(([threadID]) => threadID)
     )
     const awaitingInput = new Set(permissions.map((request) => request.threadID))
+    const scope = options.spaceID ? { spaceID: options.spaceID } : undefined
     const visible = threads
-      .map((thread) => this.deps.harness.overlayThread(connection.harnessId, thread))
+      .map((thread) => this.deps.harness.overlayThread(connection.harnessId, thread, scope))
       .filter((thread) => thread.time.archived == null && thread.metadata?.snoozed !== true)
     if (!options.runningOnly) this.pruneCaches(connection.harnessId, visible)
     const scoped = options.spaceID

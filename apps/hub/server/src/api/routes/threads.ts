@@ -80,6 +80,8 @@ const createBody = z
   .object({
     id: z.string().optional(),
     harnessID: z.string().min(1).optional(),
+    /** Hub-owned routing hint; stripped before the request reaches the adapter. */
+    spaceID: z.string().min(1).optional(),
     parentID: z.string().optional(),
     title: z.string().optional(),
     agent: z.string().optional(),
@@ -281,7 +283,7 @@ export function registerThreadRoutes(
     validator('json', createBody),
     async (c) => {
       const body = c.req.valid('json')
-      const { harnessID: requestedHarnessID, ...forward } = body
+      const { harnessID: requestedHarnessID, spaceID, ...forward } = body
       const harnessID = requestedHarnessID
         ? requireHarness(deps, requestedHarnessID)
         : body.location?.directory
@@ -302,7 +304,7 @@ export function registerThreadRoutes(
         parseClaraThread,
         true
       )
-      return c.json(overlayThread(deps, harnessID, thread))
+      return c.json(overlayThread(deps, harnessID, thread, spaceID ? { spaceID } : undefined))
     }
   )
 
@@ -1210,7 +1212,7 @@ async function listScopedThreads(
   // passed through when the project has exactly one harness record.
   const passThrough = merged || totalRecords !== 1 ? undefined : params.cursor
   const loads = await Promise.all(
-    groups.map((group) => loadGroup(deps, group, params, signal, merged, passThrough))
+    groups.map((group) => loadGroup(deps, group, params, signal, merged, passThrough, scope))
   )
   const pages = loads.flatMap((load) => load.pages)
   if (pages.length === 0) {
@@ -1241,11 +1243,21 @@ async function loadGroup(
   params: ThreadListParams,
   signal: AbortSignal,
   merged: ReturnType<typeof decodeMergedThreadCursor>,
-  passThrough: string | undefined
+  passThrough: string | undefined,
+  scope: SpaceProjectScope
 ): Promise<GroupLoad> {
   const settled = await Promise.allSettled(
     group.projectIDs.map((harnessProjectID) =>
-      loadRecord(deps, group.harnessID, harnessProjectID, params, signal, merged, passThrough)
+      loadRecord(
+        deps,
+        group.harnessID,
+        harnessProjectID,
+        params,
+        signal,
+        merged,
+        passThrough,
+        scope
+      )
     )
   )
   const pages: ThreadPage[] = []
@@ -1281,7 +1293,8 @@ async function loadRecord(
   params: ThreadListParams,
   signal: AbortSignal,
   merged: ReturnType<typeof decodeMergedThreadCursor>,
-  passThrough: string | undefined
+  passThrough: string | undefined,
+  scope: SpaceProjectScope
 ): Promise<ThreadPage> {
   const resolved = cursorForRecord(merged, harnessID, harnessProjectID)
   let cursor = resolved === undefined ? passThrough : resolved
@@ -1317,7 +1330,7 @@ async function loadRecord(
     if (previous === undefined) previous = result.cursor?.previous
     next = result.cursor?.next ?? null
     for (const thread of result.data) {
-      const overlaid = deps.harness.overlayThread(harnessID, thread)
+      const overlaid = deps.harness.overlayThread(harnessID, thread, scope)
       if (!rows.has(overlaid.id)) rows.set(overlaid.id, overlaid)
     }
     scanned += result.data.length
@@ -1412,8 +1425,13 @@ function forwardScopedResult<T>(
   return forwardResultTo<T>(deps, harnessID, request, signal, unwrapData)
 }
 
-function overlayThread(deps: ApiDependencies, harnessID: string, thread: ClaraThread): ClaraThread {
-  return deps.harness.overlayThread(harnessID, thread)
+function overlayThread(
+  deps: ApiDependencies,
+  harnessID: string,
+  thread: ClaraThread,
+  scope?: { spaceID?: string; projectID?: string }
+): ClaraThread {
+  return deps.harness.overlayThread(harnessID, thread, scope)
 }
 
 /** Overlay a thread page with the harness that served it. */

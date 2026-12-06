@@ -68,6 +68,8 @@ export type CreateThreadInput = {
   model?: { id: string; providerID: string; variant?: string }
   /** Routes creation to a paired harness; the hub strips it before forwarding. */
   harnessID?: string
+  /** The Space the thread belongs to; the hub uses it to scope the overlay. */
+  spaceID?: string
 }
 
 export function useCreateThread() {
@@ -82,6 +84,7 @@ export function useCreateThread() {
         modeID: input.modeID,
         model: input.model,
         harnessID: input.harnessID,
+        spaceID: input.spaceID,
         location: { directory: input.directory },
       }),
     onSuccess: (thread: ClaraThread) => {
