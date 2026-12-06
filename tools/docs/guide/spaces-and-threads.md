@@ -261,6 +261,20 @@ and thread state immediately.
 
 You can open a thread from any card, whichever harness in the Space runs it.
 
+## Review retained history
+
+The hub can keep thread transcripts for you. The owner turns this on in the hub
+panel's **Network** view under **Retained history**; it is off by default. While
+it is on, Clara stores completed and running transcripts, including sub-agent
+threads, on the hub machine.
+
+Choose **History** in the sidebar to see the threads the hub has kept. Open one
+to read a saved copy. It is read-only: the composer and thread actions are not
+part of this view, and a partial badge means the adapter dropped before the last
+turn was captured. Use **Download JSONL** to save a compressed transcript that
+was already exported. Turning retained history off stops new captures but keeps
+what is already stored until it is deleted.
+
 ## Related
 
 - [Chat and approvals](chat.md)

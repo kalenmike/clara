@@ -22,8 +22,9 @@ small tombstone for later reads.
    marked partial until the next successful capture.
 4. Request an export from the hub API. The hub writes one gzip NDJSON file per
    thread plus a manifest, then clears the message rows and keeps the tombstone.
-5. Read a tombstone through the history API or download its gzip file. The
-   transcript is read-only; it never becomes a live harness thread.
+5. Open **History** in the sidebar or use the history API. The web view lists
+   retained threads and renders a read-only transcript; an exported copy also
+   offers the gzip download. It never becomes a live harness thread.
 6. Turn **Retained history** off to stop new captures. Existing transcripts stay
    until they are deleted.
 
@@ -71,7 +72,6 @@ small tombstone for later reads.
 - Automatic export or automatic clearing
 - Importing an exported transcript back into the live database
 - Encryption at rest beyond the hub data-directory permissions
-- A browser transcript browser; the read and download API ships first
 - Per-user history scoping or per-device opt-in
 
 ## Technical appendix

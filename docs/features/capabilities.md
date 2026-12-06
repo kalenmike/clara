@@ -95,8 +95,9 @@ claim.
 - **Chat history** loads the newest 100 messages, then older pages on scroll.
 - **Retained history** is opt-in and hub-wide. It stores full transcripts,
   including sub-agents, and exports compressed NDJSON before clearing messages
-  and keeping a tombstone. Read and download through the hub API; no browser
-  view ships yet. Turning it off keeps existing transcripts.
+  and keeping a tombstone. The web History view reads retained threads and
+  downloads exported copies, and the hub API exposes the same calls. Turning it
+  off keeps existing transcripts.
 - **Command preview** shows the name and description; templates are not exposed.
 - **Plan** reads the newest completed `todowrite` call. The OpenCode adapter needs
   `experimental.todo` or the section stays empty and Request Plan cannot create a
