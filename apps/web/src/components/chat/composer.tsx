@@ -68,7 +68,7 @@ import { isArchivedThread } from '@/features/threads/thread-archive'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import { useDoneThread } from '@/features/threads/use-thread-archive'
 import { useReopenThread } from '@/features/threads/use-threads'
-import type { ComposerDraft } from '@/features/chat/composer-tabs'
+import { appendDraftText, type ComposerDraft } from '@/features/chat/composer-tabs'
 import {
   selectedVariant,
   stageAgent,
@@ -143,6 +143,7 @@ export function Composer({
   initialDraft,
   startText,
   startFiles,
+  appendText,
   handoffID,
   edit,
   revert,
@@ -181,6 +182,8 @@ export function Composer({
   startText?: string
   /** Attachments handed over by a forward action. */
   startFiles?: PromptFile[]
+  /** Add the handoff text after the current draft instead of replacing it. */
+  appendText?: boolean
   /** Identifies one handoff so a second handoff replaces the editor content. */
   handoffID?: number
   /** The sent message the next send replaces. */
@@ -263,12 +266,16 @@ export function Composer({
   const activeFormTouched = activeForm ? Boolean(touchedForms[activeForm.id]) : false
   const hasText = text.trim().length > 0
 
-  // A forward or edit handoff can land while this thread's composer is already
-  // mounted, so the initial state alone is not enough.
+  // A forward, selection insert, or edit handoff can land while this thread's
+  // composer is already mounted, so the initial state alone is not enough.
   useEffect(() => {
     if (handoffID === undefined) return
-    setText(startText ?? '')
-    setFiles(startFiles ?? [])
+    if (appendText) {
+      setText((current) => appendDraftText(current, startText ?? ''))
+    } else {
+      setText(startText ?? '')
+      setFiles(startFiles ?? [])
+    }
     setDismissed(false)
     requestAnimationFrame(() => textareaRef.current?.focus())
     // eslint-disable-next-line react-hooks/exhaustive-deps

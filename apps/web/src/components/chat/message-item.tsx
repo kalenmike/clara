@@ -339,6 +339,7 @@ function AssistantMessage({
         active={Boolean(selecting) && !actions?.disabled}
         onExit={() => actions?.onSelect?.()}
         onForward={(text) => actions?.onForwardSelection?.(text)}
+        onInsert={(text) => actions?.onAddSelection?.(text)}
       >
         <div className={cn('space-y-2', streaming && 'min-h-4')}>
           {message.content.map((part, index) => {

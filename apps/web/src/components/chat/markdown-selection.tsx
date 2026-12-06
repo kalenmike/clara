@@ -13,8 +13,10 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronUp, Forward, TextSelect, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, Copy, Forward, Plus, TextSelect, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import {
   buildOutline,
   describeSelection,
@@ -119,17 +121,21 @@ export function MarkdownSelectionProvider({
   active,
   onExit,
   onForward,
+  onInsert,
   children,
 }: {
   active: boolean
   onExit: () => void
   onForward: (text: string) => void
+  /** Add the selected text to the current composer. */
+  onInsert: (text: string) => void
   children: ReactNode
 }) {
   const parts = useRef(new Map<number, RegisteredPart>())
   const previewRef = useRef<{ part: number; range: MarkdownRange } | null>(null)
   const selectionRef = useRef<ReplySelection | null>(null)
   const [selection, setSelection] = useState<ReplySelection | null>(null)
+  const [expandHistory, setExpandHistory] = useState<ReplySelection[]>([])
   const [hover, setHover] = useState<{ label: string; top: number; left: number } | null>(null)
 
   const updateSelection = useCallback((next: ReplySelection | null) => {
@@ -217,6 +223,10 @@ export function MarkdownSelectionProvider({
     [clearPreview]
   )
 
+  const resetExpandHistory = useCallback(() => {
+    setExpandHistory((current) => (current.length === 0 ? current : []))
+  }, [])
+
   const applyBlock = useCallback(
     (index: number, block: PartBlock, extend: boolean) => {
       const part = parts.current.get(index)
@@ -226,9 +236,10 @@ export function MarkdownSelectionProvider({
       const current = selectionRef.current
       const next = extend && current?.part === index ? unionRange(current, clicked) : clicked
       updateSelection({ part: index, ...next })
+      resetExpandHistory()
       clearPreview()
     },
-    [clearPreview, updateSelection]
+    [clearPreview, resetExpandHistory, updateSelection]
   )
 
   const select = useCallback(
@@ -261,9 +272,10 @@ export function MarkdownSelectionProvider({
 
   const exit = useCallback(() => {
     updateSelection(null)
+    resetExpandHistory()
     clearPreview()
     onExit()
-  }, [clearPreview, onExit, updateSelection])
+  }, [clearPreview, onExit, resetExpandHistory, updateSelection])
 
   useEffect(() => {
     if (!active) return
@@ -286,6 +298,7 @@ export function MarkdownSelectionProvider({
     previewRef.current = null
     selectionRef.current = null
     setSelection((value) => (value === null ? value : null))
+    setExpandHistory((value) => (value.length === 0 ? value : []))
     setHover((value) => (value === null ? value : null))
   }, [active])
 
@@ -311,7 +324,26 @@ export function MarkdownSelectionProvider({
   const expand = () => {
     if (!part || !selection) return
     const next = expandRange(part.outline, selection)
-    if (next) updateSelection({ part: selection.part, ...next })
+    if (!next) return
+    setExpandHistory((stack) => [...stack, selection])
+    updateSelection({ part: selection.part, ...next })
+  }
+
+  const reduce = () => {
+    const previous = expandHistory[expandHistory.length - 1]
+    if (!previous) return
+    setExpandHistory((stack) => stack.slice(0, -1))
+    updateSelection(previous)
+  }
+
+  const copy = async () => {
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+      toast.success('Copied selection')
+    } catch {
+      toast.error('Could not copy the selection')
+    }
   }
 
   const forward = () => {
@@ -319,6 +351,12 @@ export function MarkdownSelectionProvider({
     updateSelection(null)
     clearPreview()
     onForward(text)
+  }
+
+  const insert = () => {
+    if (!text) return
+    exit()
+    onInsert(text)
   }
 
   return (
@@ -352,69 +390,140 @@ export function MarkdownSelectionProvider({
 
             {active && selection && part ? (
               <div className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-3 md:bottom-6">
-                <div className="pointer-events-auto flex max-w-[min(100%,44rem)] flex-col gap-1.5 rounded-xl border bg-popover/95 p-2 shadow-lg backdrop-blur">
-                  {path.length > 0 ? (
-                    <div className="flex min-w-0 items-center gap-1 overflow-x-auto px-1 text-[11px]">
-                      {path.map((node, index) => (
-                        <span key={node.start} className="flex shrink-0 items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateSelection({
-                                part: selection.part,
-                                start: node.start,
-                                end: node.end,
-                              })
-                            }
-                            className={cn(
-                              'max-w-40 truncate rounded px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
-                              sameRange(node, selection) && 'bg-accent text-foreground'
-                            )}
-                            title={`Select ${node.label}`}
-                          >
-                            {node.label}
-                          </button>
-                          {index < path.length - 1 ? (
-                            <span className="text-muted-foreground/50">›</span>
-                          ) : null}
+                <div className="pointer-events-auto flex w-full max-w-[min(100%,44rem)] flex-col gap-1.5 rounded-xl border bg-popover/95 p-2 shadow-lg backdrop-blur">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1 text-[11px]">
+                      {path.length > 0 ? (
+                        path.map((node, index) => (
+                          <span key={node.start} className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                updateSelection({
+                                  part: selection.part,
+                                  start: node.start,
+                                  end: node.end,
+                                })
+                                resetExpandHistory()
+                              }}
+                              className={cn(
+                                'max-w-40 truncate rounded px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
+                                sameRange(node, selection) && 'bg-accent text-foreground'
+                              )}
+                              title={`Select ${node.label}`}
+                            >
+                              {node.label}
+                            </button>
+                            {index < path.length - 1 ? (
+                              <span className="text-muted-foreground/50">›</span>
+                            ) : null}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="truncate px-1.5 font-medium">
+                          {description || 'Selection'}
                         </span>
-                      ))}
+                      )}
                     </div>
-                  ) : null}
 
-                  <div className="flex items-center gap-2">
-                    <div className="min-w-0 flex-1 px-1 text-xs">
-                      {summary ? (
-                        <span
-                          className={path.length === 0 ? 'font-medium' : 'text-muted-foreground'}
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={exit}
+                          aria-label="Close selection"
                         >
-                          {summary}
-                        </span>
-                      ) : null}
-                      <span className="text-muted-foreground">
-                        {summary ? ' · ' : ''}
-                        {text.length.toLocaleString()} chars
-                      </span>
+                          <X className="size-3.5" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>Close selection (Esc)</TooltipContent>
+                    </Tooltip>
+                  </div>
+
+                  <div className="min-w-0 px-1 text-xs">
+                    {path.length > 0 && summary ? (
+                      <span className="text-muted-foreground">{summary}</span>
+                    ) : null}
+                    <span className="text-muted-foreground">
+                      {path.length > 0 && summary ? ' · ' : ''}
+                      {text.length.toLocaleString()} chars
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onClick={reduce}
+                        disabled={expandHistory.length === 0}
+                      >
+                        <ChevronDown className="size-3" />
+                        Reduce
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onClick={expand}
+                        disabled={atWholePart}
+                      >
+                        <ChevronUp className="size-3" />
+                        Expand
+                      </Button>
                     </div>
 
-                    <Button type="button" variant="ghost" size="sm" onClick={exit}>
-                      <X className="size-3.5" />
-                      Cancel
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={expand}
-                      disabled={atWholePart}
-                    >
-                      <ChevronUp className="size-3.5" />
-                      Expand
-                    </Button>
-                    <Button type="button" size="sm" onClick={forward} disabled={!text}>
-                      <Forward className="size-3.5" />
-                      Forward selection
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={copy}
+                            disabled={!text}
+                            aria-label="Copy selection"
+                          >
+                            <Copy className="size-3.5" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Copy selection</TooltipContent>
+                      </Tooltip>
+
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={forward}
+                            disabled={!text}
+                            aria-label="Forward to a new thread"
+                          >
+                            <Forward className="size-3.5" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Forward to a new thread</TooltipContent>
+                      </Tooltip>
+
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            type="button"
+                            size="icon-sm"
+                            onClick={insert}
+                            disabled={!text}
+                            aria-label="Add to current composer"
+                          >
+                            <Plus className="size-3.5" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Add to current composer</TooltipContent>
+                      </Tooltip>
+                    </div>
                   </div>
                 </div>
               </div>

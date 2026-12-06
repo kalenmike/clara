@@ -14,6 +14,14 @@ export function hasComposerInput(draft: ComposerDraft | undefined): boolean {
   return Boolean(draft && (draft.text.trim().length > 0 || draft.files.length > 0))
 }
 
+/** Add a selected slice after the draft's own text, on its own paragraph. */
+export function appendDraftText(current: string, addition: string): string {
+  const next = addition.trim()
+  if (!next) return current
+  if (current.trim().length === 0) return next
+  return `${current.trimEnd()}\n\n${next}`
+}
+
 export function ensureComposerTab(
   tabs: readonly ComposerTab[],
   target: ComposerTarget
