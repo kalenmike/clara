@@ -1,4 +1,4 @@
-import type { ClaraThread } from '@clara/api-contract'
+import type { ClaraThread, ClaraThreadModeKind } from '@clara/api-contract'
 import type { ClaraDatabase } from '../store/database.ts'
 import type { SpaceStore } from '../spaces/store.ts'
 
@@ -171,6 +171,63 @@ export class HarnessMetadataStore {
          ON CONFLICT(harness_id, thread_id) DO UPDATE SET archived_at = excluded.archived_at`
       )
       .run(harnessId, threadId, archived ? Date.now() : null, Date.now(), Date.now())
+  }
+
+  /**
+   * A hub-local hidden-thread marker. Adapters are not required to preserve
+   * create-time metadata, so the hub records its own automation threads here;
+   * `overlayThread` merges this over whatever the adapter reports.
+   */
+  setAutomation(
+    harnessId: string,
+    threadId: string,
+    automation: boolean,
+    summary?: { caseID: string; revisionKind: 'intent' | 'current' | 'outcome' }
+  ): void {
+    this.updateMetadata(harnessId, threadId, (metadata) => {
+      if (automation) {
+        metadata.automation = true
+        if (summary) metadata.clara = summary
+      } else {
+        delete metadata.automation
+        delete metadata.clara
+      }
+    })
+  }
+
+  /**
+   * The last mode the hub observed for a thread. The case tracker reads it
+   * after a restart so a Plan→Act selection still promotes a draft.
+   */
+  setMode(harnessId: string, threadId: string, mode: ClaraThreadModeKind | undefined): void {
+    this.updateMetadata(harnessId, threadId, (metadata) => {
+      if (mode) metadata.claraMode = mode
+      else delete metadata.claraMode
+    })
+  }
+
+  mode(harnessId: string, threadId: string): ClaraThreadModeKind | undefined {
+    const value = this.thread(harnessId, threadId).metadata.claraMode
+    return value === 'plan' || value === 'act' || value === 'custom' ? value : undefined
+  }
+
+  private updateMetadata(
+    harnessId: string,
+    threadId: string,
+    update: (metadata: Record<string, unknown>) => void
+  ): void {
+    const metadata: Record<string, unknown> = { ...this.thread(harnessId, threadId).metadata }
+    update(metadata)
+
+    const now = Date.now()
+    this.db
+      .prepare(
+        `INSERT INTO clara_threads
+           (harness_id, thread_id, metadata_json, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(harness_id, thread_id) DO UPDATE SET metadata_json = excluded.metadata_json`
+      )
+      .run(harnessId, threadId, JSON.stringify(metadata), now, now)
   }
 
   /** Every thread the hub currently records as archived on one harness. */

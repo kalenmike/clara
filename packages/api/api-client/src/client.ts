@@ -13,6 +13,8 @@ import type {
   ClaraModelListOutput,
   ClaraPermissionRequestListOutput,
   ClaraAvailableProject,
+  ClaraCaseDetail,
+  ClaraCasesResponse,
   ClaraProject,
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
@@ -104,6 +106,59 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
       threads: (input, requestOptions) =>
         request<ClaraActivityThreadsResponse>('GET', '/v1/activity/threads', {
           query: { space: input?.space, refresh: input?.refresh },
+          options: requestOptions,
+        }),
+    },
+    cases: {
+      list: (input, requestOptions) =>
+        request<ClaraCasesResponse>('GET', '/v1/cases', {
+          query: { space: input?.space, status: input?.status, limit: input?.limit },
+          options: requestOptions,
+        }),
+      get: (input, requestOptions) =>
+        request<ClaraCaseDetail>('GET', `/v1/cases/${encodeURIComponent(input.caseID)}`, {
+          options: requestOptions,
+        }),
+      updateNotes: (input, requestOptions) => {
+        const { caseID, ...body } = input
+        return request<ClaraCaseDetail>('PATCH', `/v1/cases/${encodeURIComponent(caseID)}/notes`, {
+          body,
+          options: requestOptions,
+        })
+      },
+      refreshPlans: (input, requestOptions) => {
+        const { caseID, ...body } = input
+        return request<ClaraCaseDetail>(
+          'POST',
+          `/v1/cases/${encodeURIComponent(caseID)}/plans/refresh`,
+          { body, options: requestOptions }
+        )
+      },
+      requestPlanUpdate: (input, requestOptions) => {
+        const { caseID, ...body } = input
+        return request<ClaraCaseDetail>(
+          'POST',
+          `/v1/cases/${encodeURIComponent(caseID)}/plans/request`,
+          { body, options: requestOptions }
+        )
+      },
+      close: (input, requestOptions) =>
+        request<ClaraCaseDetail>('POST', `/v1/cases/${encodeURIComponent(input.caseID)}/close`, {
+          options: requestOptions,
+        }),
+      reopen: (input, requestOptions) =>
+        request<ClaraCaseDetail>('POST', `/v1/cases/${encodeURIComponent(input.caseID)}/reopen`, {
+          options: requestOptions,
+        }),
+      retry: (input, requestOptions) => {
+        const { caseID, ...body } = input
+        return request<ClaraCaseDetail>('POST', `/v1/cases/${encodeURIComponent(caseID)}/retry`, {
+          body,
+          options: requestOptions,
+        })
+      },
+      remove: (input, requestOptions) =>
+        request<void>('DELETE', `/v1/cases/${encodeURIComponent(input.caseID)}`, {
           options: requestOptions,
         }),
     },

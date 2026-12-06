@@ -19,7 +19,7 @@ const pathWithin = (pathname: string, root: string) =>
 export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
   {
     key: 'activity',
-    to: '/activity',
+    to: '/activity/cases',
     label: 'Activity',
     icon: Activity,
     active: (pathname) => pathWithin(pathname, '/activity'),

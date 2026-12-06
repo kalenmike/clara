@@ -1,6 +1,6 @@
 ---
 title: Activity
-description: Read the cross-Project Inbox and Outbox view for the active Space.
+description: Read the Cases and Threads views for the active Space.
 sidebar_position: 4
 ---
 
@@ -8,30 +8,34 @@ sidebar_position: 4
 
 ## Summary
 
-The Activity page shows the active Space's Inbox and Outbox threads across
-every Project, its Locations, and paired harness. It is a read-only overview for
-people who run agents in more than one Project or on more than one machine and
-want to see waiting work and work in progress in one place.
+The Activity page carries two views for the active Space. **Cases** is always
+the default view and lists the hub-owned Case summaries; when Case management is
+disabled it shows an empty state pointing to the hub panel. **Threads** is the
+raw read-only Inbox and Outbox overview across every Project, Location, and
+paired harness. Both views read across Projects; only a Case page changes Case
+state.
 
 ## User flow
 
 1. Choose **Activity** from the icon links at the bottom of the sidebar. The page
    follows the Space opened last, or the first Space when none has been used, and
    opens full-window without the Space sidebar; the header's close button
-   returns to chat.
-2. Read the summary for active threads, Inbox and Outbox counts, harnesses,
-   tokens, and reported spend.
-3. Read each harness section. Only harnesses with a Location in the active
+   returns to chat. Activity opens on **Cases**; **Threads** is beside it.
+2. In **Cases**, read the status-filtered list, which starts on Active; switch
+   Space or show All spaces, and open a Case or its primary thread.
+3. Choose **Threads** and read the summary for active threads, Inbox and Outbox
+   counts, harnesses, tokens, and reported spend.
+4. Read each harness section. Only harnesses with a Location in the active
    Space's Projects appear, in pairing order, with threads oldest first.
-4. Read a thread card for its Inbox or Outbox badge, Space, Project, harness,
+5. Read a thread card for its Inbox or Outbox badge, Space, Project, harness,
    agent, model, last update, token total, and reported spend.
-5. Read the plan checklist in the card; the header shows completed items against
+6. Read the plan checklist in the card; the header shows completed items against
    the total.
-6. Choose a thread title to open it, on any harness in the Space.
-7. Leave the page open for a refresh every ten seconds, or press **Refresh** to
-   reload immediately and bypass the activity caches.
-8. Read the Other harnesses row for Space harnesses with no Inbox or Outbox
-   threads, or ones that are offline or could not be checked.
+7. Choose a thread title to open it, on any harness in the Space.
+8. Leave the page open for a refresh every ten seconds, or press **Refresh** to
+   reload immediately and bypass the activity caches. Read the Other harnesses
+   row for Space harnesses with no Inbox or Outbox threads, or ones that are
+   offline or could not be checked.
 
 ## Core business rules
 
@@ -50,20 +54,29 @@ want to see waiting work and work in progress in one place.
    messages. When that page has no plan and older messages exist, the hub reads
    the thread context the same way the thread panel does. An empty list means
    the agent cleared the plan.
-6. The page is read-only. It cannot start, steer, interrupt, or delete a
-   thread, and it cannot switch the active Space.
+6. **Cases is always the default Activity view.** It lists the hub-owned Cases
+   for the selected Space, defaults to Active, and filters by All, Draft, or
+   Closed. When Case management is disabled it shows an empty state pointing to
+   the hub panel. The **Threads** tab is read-only: it cannot start, steer,
+   interrupt, or delete a thread, and it cannot switch the active Space. Closing,
+   reopening, and deleting belong to a Case page.
 7. A Space harness that is offline or fails its lookup is reported on the page
    without hiding results from other Space harnesses. A thread whose mailbox
    signals fail is still shown and marked as a partial harness failure.
+8. **Headless threads never appear.** The hub marks its hidden summary threads
+   locally on every adapter and creates them in Plan mode with deny-all
+   permissions; Plan and deny-all are enforced where supported, and the prompt
+   guard is the fallback. They stay out of both tabs, panel threads, push, and
+   Case tracking.
 
 ## Edge cases
 
-- **No Space selected** — the page explains that a Space must be opened from Chat
-  first.
-- **Space without Projects** — the page explains that the Space needs a Project
-  with a Location on a paired harness.
-- **No harnesses available** — the page explains that a harness must be paired
-  and added to the Space.
+- **Nothing to show yet** — the page explains the missing step: open a Space from
+  Chat, add a Project with a Location on a paired harness, or pair a harness.
+- **No Cases** — the Cases view explains that Cases appear when Case management
+  is enabled and a primary thread is created, and points to the hub panel when
+  it is disabled. Existing Cases stay readable when it is off; new ones wait
+  until it is on.
 - **No Inbox or Outbox threads** — the page explains when threads appear and
   that snoozed and archived threads stay hidden.
 - **Space harness offline** — its threads cannot be read, so it appears as
@@ -80,7 +93,8 @@ want to see waiting work and work in progress in one place.
 
 ## Out of scope
 
-- Starting, steering, interrupting, or deleting threads from this page
+- Starting, steering, interrupting, or deleting threads from the Threads view;
+  Case actions live on a Case page
 - Switching the active Space or choosing a default harness here
 - Showing drafts, snoozed threads, or archived threads
 - Estimated or historical spend, usage charts, file activity, or a waterfall
@@ -101,9 +115,14 @@ want to see waiting work and work in progress in one place.
 <details>
 <summary>Routes, data, and references</summary>
 
+- Routes: `/activity` redirects to `/activity/cases`; the raw thread view is
+  `/activity/threads`.
 - Endpoint: `GET /v1/activity/threads?space=<claraspace>`; omitting `space`
   keeps the legacy unscoped fan-out for older clients. The deprecated alias
   `GET /v1/activity/running?space=` returns only running threads.
+- Cases: `GET /v1/cases?space=&status=&limit=` lists Cases and
+  `GET /v1/cases/:caseID` reads one; the Cases tab and its detail page render
+  those DTOs. See [cases.md](../cases.md).
 - Response: `ClaraActivityThreadsResponse` in `@clara/api-contract`.
 - Mailbox rules: `resolveThreadMailbox` in `@clara/shared-types`.
 - Page: `apps/web/src/pages/activity-page.tsx`; cards under

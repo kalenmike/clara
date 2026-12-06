@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Activity, FolderGit2, Loader2, RefreshCw } from 'lucide-react'
 import type { ClaraActivityHarness, ClaraProject } from '@clara/api-contract'
 import { ActivityHarnessSection } from '@/components/activity/activity-harness-section'
-import { PageShell } from '@/components/layout/page-shell'
+import { ActivityHeader } from '@/components/activity/activity-header'
 import { FullWindowShell } from '@/components/layout/full-window-shell'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
@@ -66,14 +66,8 @@ function ActivityScreen() {
   const initialError = activityQuery.isError && data.length === 0
 
   return (
-    <PageShell
-      title="Activity"
-      eyebrow={
-        <>
-          <Activity className="size-3.5" />
-          <span>Space</span>
-        </>
-      }
+    <ActivityHeader
+      active="threads"
       description={
         space
           ? `Inbox and Outbox threads across every project, location, and harness in ${spaceLabel(space)}. Snoozed and archived threads stay hidden.`
@@ -145,7 +139,7 @@ function ActivityScreen() {
           )}
         </>
       )}
-    </PageShell>
+    </ActivityHeader>
   )
 }
 

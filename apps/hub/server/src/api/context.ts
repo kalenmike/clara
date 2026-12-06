@@ -6,6 +6,7 @@ import type {
   PanelThemeCatalog,
 } from '@clara/shared-types'
 import type { HarnessManager } from '../harness/manager.ts'
+import type { CaseRouteService } from './routes/cases.ts'
 
 /** The live loopback panel listener the tunnel bridge forwards to. */
 export type PanelEndpoint = {
@@ -59,6 +60,8 @@ export type ApiDependencies = {
   panel?: () => PanelEndpoint | undefined
   /** Resolved lazily; the lab service may be started after the hub. */
   lab?: () => LabEndpoint | undefined
+  /** Resolved lazily; the runtime controller builds the Case service after the API. */
+  cases?: () => CaseRouteService | undefined
   log: (message: string, detail?: unknown) => void
 }
 

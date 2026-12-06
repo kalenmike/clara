@@ -1,3 +1,5 @@
+import type { ClaraCaseStatus } from '@clara/api-contract'
+
 /** A stable key segment for a harness. Nothing is fetched without one. */
 export function harnessKey(harnessID?: string): string {
   return harnessID ?? 'none'
@@ -27,6 +29,11 @@ export const queryKeys = {
   activityThreads: ['activity', 'threads'] as const,
   activitySpaceThreads: (spaceID: string | null) =>
     ['activity', 'threads', spaceID ?? 'all'] as const,
+  /** Prefix for invalidating every loaded Case list. */
+  casesRoot: ['cases'] as const,
+  cases: (spaceID: string | null, status?: ClaraCaseStatus) =>
+    ['cases', spaceID ?? 'all', status ?? 'all'] as const,
+  case: (caseID: string) => ['case', caseID] as const,
   thread: (threadID: string) => ['thread', threadID] as const,
   messages: (threadID: string) => ['messages', threadID] as const,
   threadInbox: (threadID: string) => ['thread-inbox', threadID] as const,
