@@ -50,7 +50,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
 4. **Done** sets the archived flag without changing the title and is hidden while
    the agent runs and on snoozed threads. **Delete empty draft** removes a
    non-archived draft immediately. Archive state comes only from the server's
-   `archived` timestamp, and snooze state only from `metadata.snoozed`.
+   `archived` timestamp and `metadata.snoozed` and covers the sub-agent tree.
 5. Snoozed threads leave Inbox, Outbox, and Drafts. Sending a reply, starting
    work, requesting a plan, running a command, saving a draft, or answering a
    permission or question clears the snooze marker. The same actions clear an
@@ -58,8 +58,8 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
    Inbox or Outbox. Snoozed threads do not trigger desktop notifications, inbox
    sounds, or Monitor Inbox.
 6. **Reopen** clears the archived flag and any snooze metadata without changing
-   the title. It works while idle; the header's more menu offers it on an
-   archived thread regardless of run state, without starting a new turn.
+   the title, and restores its sub-agent tree. It works while idle and adds no
+   new turn; the more menu offers it on an archived thread regardless of state.
 7. A normal click opens a thread and makes its row the anchor. Shift-click or
    Shift+Enter selects the inclusive rendered range from the anchor in section
    order (Inbox, Drafts, Outbox, Snoozed, Archived); collapsed sections contribute

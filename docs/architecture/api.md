@@ -140,6 +140,13 @@ or Project list ignores it because that list always fans out; see below.
 parent thread or a unique directory Location. If none of those name a harness,
 it fails with `harness_required`.
 
+`PATCH /v1/threads/:threadID` with `archived` mirrors the state onto every
+non-fork sub-agent thread below it, for both archive and reopen. The hub reads
+that tree from the owning harness before forwarding the parent write, so a
+harness that hides an archived parent from its own list cannot break the walk.
+A one-time backfill applies the same cascade to parents archived before this
+behavior existed.
+
 ### Spaces, projects, and locations
 
 Space, Project, and Location IDs are hub-owned. A Space is the container, not a

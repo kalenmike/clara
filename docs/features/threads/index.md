@@ -51,6 +51,8 @@ through what needs them. A thread is a **Thread** by default.
    **Snoozed** holds `metadata.snoozed` threads, and **Archived** holds threads
    with a server `archived` timestamp. Archived wins when both apply; title text,
    including a legacy `[DONE]` suffix, never moves a thread between sections.
+   Archiving a thread also archives its non-fork sub-agent descendants, and
+   reopening it restores them.
 3. Search matches titles and opens every collapsible section without overwriting
    saved collapse state, while Inbox stays expanded. Counts stay visible, except
    an empty Inbox hides its count.
