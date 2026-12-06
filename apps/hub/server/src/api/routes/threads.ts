@@ -25,6 +25,11 @@ import {
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
 import { ThreadSignalsService, type ThreadSignalRequest } from '../../activity/thread-signals.ts'
 import {
+  applyArchiveState,
+  collectArchiveDescendants,
+  type ThreadArchiveDeps,
+} from '../../threads/archive.ts'
+import {
   forwardDtoTo,
   parseClaraForms,
   parseClaraPermissionRequests,
@@ -433,6 +438,23 @@ export function registerThreadRoutes(
       const { threadID } = c.req.valid('param')
       const { unread, ...body } = c.req.valid('json')
       const harnessID = resolveHarnessForThread(deps, threadID)
+      const archiveDeps: ThreadArchiveDeps = { harness: deps.harness, log: deps.log }
+      // Read the sub-agent tree before the harness archive write. Some
+      // harnesses filter an archived parent out of their own list, and the
+      // whole tree must mirror archive and reopen.
+      let descendants: ClaraThread[] = []
+      if (typeof body.archived === 'boolean') {
+        try {
+          descendants = await collectArchiveDescendants(
+            archiveDeps,
+            harnessID,
+            threadID,
+            c.req.raw.signal
+          )
+        } catch (cause) {
+          deps.log(`could not read sub-agent threads for ${threadID}`, cause)
+        }
+      }
       // The unread marker is hub-owned, so a lone mark never needs the harness
       // and still works while that harness is offline.
       if (Object.keys(body).length > 0) {
@@ -461,6 +483,15 @@ export function registerThreadRoutes(
         if (typeof unread === 'boolean') {
           deps.harness.metadata.setUnread(harnessID, threadID, unread)
         }
+      }
+      if (typeof body.archived === 'boolean' && descendants.length > 0) {
+        await applyArchiveState(
+          archiveDeps,
+          harnessID,
+          descendants,
+          body.archived,
+          c.req.raw.signal
+        )
       }
       return c.body(null, 204)
     }
