@@ -18,6 +18,7 @@ import {
   pushHealth,
   relayHealth,
   storageHealth,
+  storageHealthItem,
 } from './health.ts'
 
 function agent(patch: Partial<PanelAgentInfo> = {}): PanelAgentInfo {
@@ -361,6 +362,7 @@ describe('overviewHealth', () => {
         sync: { enabled: true, intervalMs: 30_000 },
         orchestration: orchestration(),
       },
+      storage: [storage('ok')],
     } as unknown as Parameters<typeof overviewHealth>[0]
 
     expect(overviewHealth(snapshot).map((item) => item.key)).toEqual([
@@ -370,6 +372,21 @@ describe('overviewHealth', () => {
       'harness',
       'push',
       'orchestration',
+      'storage',
     ])
+  })
+})
+
+describe('storageHealthItem', () => {
+  it('opens Network and carries the storage summary', () => {
+    const item = storageHealthItem([storage('ok'), storage('warn')])
+    expect(item).toMatchObject({
+      key: 'storage',
+      label: 'Storage',
+      tab: 'connections',
+      tone: 'warn',
+      status: '1 warning',
+    })
+    expect(item.detail).toContain('1 warning')
   })
 })

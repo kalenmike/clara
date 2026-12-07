@@ -20,14 +20,12 @@ export type PanelNotification = {
 
 const ACTION_BY_TAB: Record<PanelTab, string> = {
   overview: 'Open overview',
-  notifications: 'Open notifications',
-  harness: 'Open harness',
+  harness: 'Open hosts',
   threads: 'Open threads',
   store: 'Open store',
   connections: 'Open network',
   clients: 'Open clients',
-  traffic: 'Open traffic',
-  activity: 'Open activity',
+  logs: 'Open logs',
   settings: 'Open settings',
 }
 
@@ -133,8 +131,8 @@ export function buildNotifications(
       tone: entry.status === 'error' ? 'error' : 'warning',
       title: `${entry.label} storage needs attention`,
       detail: entry.detail ?? entry.path,
-      target: 'activity',
-      action: actionFor('activity'),
+      target: 'connections',
+      action: actionFor('connections'),
     })
   }
 

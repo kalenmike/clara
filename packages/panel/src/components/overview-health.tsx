@@ -5,6 +5,7 @@ import {
   CpuIcon,
   RadioIcon,
   HardDrivesIcon,
+  HardDriveIcon,
   FlowArrowIcon,
 } from '@phosphor-icons/react'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
@@ -19,6 +20,7 @@ const ICONS: Record<HealthItem['key'], PhosphorIcon> = {
   relay: RadioIcon,
   push: BellIcon,
   orchestration: FlowArrowIcon,
+  storage: HardDriveIcon,
 }
 
 export function HealthTiles({

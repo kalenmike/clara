@@ -9,10 +9,16 @@ import {
 
 describe('panelTabFromHash', () => {
   it('reads a known tab with or without the hash marker', () => {
-    expect(panelTabFromHash('#traffic')).toBe('traffic')
+    expect(panelTabFromHash('#logs')).toBe('logs')
     expect(panelTabFromHash('clients')).toBe('clients')
     expect(panelTabFromHash('#threads')).toBe('threads')
-    expect(panelTabFromHash('#notifications')).toBe('notifications')
+    expect(panelTabFromHash('#harness')).toBe('harness')
+  })
+
+  it('maps removed and renamed views onto their new home', () => {
+    expect(panelTabFromHash('#notifications')).toBe('logs')
+    expect(panelTabFromHash('#activity')).toBe('logs')
+    expect(panelTabFromHash('#traffic')).toBe('connections')
   })
 
   it('falls back to the overview for unknown or empty hashes', () => {
@@ -27,7 +33,7 @@ describe('panelTabFromHash', () => {
   })
 
   it('trims surrounding whitespace', () => {
-    expect(panelTabFromHash('# activity ')).toBe('activity')
+    expect(panelTabFromHash('# logs ')).toBe('logs')
   })
 })
 
@@ -43,18 +49,21 @@ describe('panel tab metadata', () => {
     expect(PANEL_TABS.filter((tab) => !tab.primary).map((tab) => tab.id)).toEqual(['settings'])
   })
 
-  it('keeps the primary rail order stable', () => {
+  it('keeps the grouped rail order stable', () => {
     expect(PANEL_TABS.filter((tab) => tab.primary).map((tab) => tab.id)).toEqual([
       'overview',
-      'notifications',
       'harness',
       'clients',
-      'store',
       'connections',
-      'traffic',
-      'activity',
+      'logs',
+      'store',
       'threads',
     ])
+  })
+
+  it('separates the rail after Clients and Logs', () => {
+    const groups = PANEL_TABS.filter((tab) => tab.primary).map((tab) => tab.group)
+    expect(groups).toEqual(['main', 'main', 'main', 'network', 'network', 'workspace', 'workspace'])
   })
 
   it('gives every tab a label, title, and description', () => {

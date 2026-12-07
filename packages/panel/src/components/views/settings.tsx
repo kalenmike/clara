@@ -1,7 +1,6 @@
 import type { PanelSnapshot } from '@clara/shared-types'
 import { usePanelCapabilities } from '../../lib/capabilities-context.ts'
 import type { SetupPreferences, SetupState } from '../../lib/onboarding.ts'
-import { CaseSettingsCard } from '../case-settings-card.tsx'
 import { AgentCard, ConfigCard } from '../overview-cards.tsx'
 import { PeekCard } from '../peek-card.tsx'
 import { SetupCard } from '../setup-card.tsx'
@@ -41,13 +40,6 @@ export function SettingsView({
       }
     >
       {allowThemeSwitch ? <ThemeCard /> : null}
-      {snapshot.controls.cases ? (
-        <CaseSettingsCard
-          cases={snapshot.controls.cases}
-          harnesses={snapshot.harnesses}
-          onChanged={onChanged}
-        />
-      ) : null}
       <PeekCard />
       <div className="grid items-start gap-3 md:grid-cols-2">
         <AgentCard

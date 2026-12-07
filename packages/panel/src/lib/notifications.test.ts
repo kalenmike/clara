@@ -262,12 +262,12 @@ describe('buildNotifications', () => {
       expect.objectContaining({
         id: 'storage:subscriptions',
         tone: 'error',
-        target: 'activity',
+        target: 'connections',
       }),
       expect.objectContaining({
         id: 'storage:secret-key',
         tone: 'warning',
-        target: 'activity',
+        target: 'connections',
       }),
     ])
   })
@@ -293,7 +293,7 @@ describe('buildNotifications', () => {
       id: 'harness-unreachable:harness-a',
       tone: 'warning',
       target: 'harness',
-      action: 'Open harness',
+      action: 'Open hosts',
       title: 'OpenCode is unreachable on Studio',
     })
     expect(item?.detail).toContain('connected to the hub')

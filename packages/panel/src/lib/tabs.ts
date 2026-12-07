@@ -1,7 +1,5 @@
 import {
-  BellIcon,
   PlugsConnectedIcon,
-  GaugeIcon,
   SquaresFourIcon,
   ListChecksIcon,
   RadioIcon,
@@ -14,19 +12,13 @@ import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 
 /**
  * The panel is a workbench, not a long report. Each tab owns one concern and
- * the rail mirrors the Clara Lab layout: primary views on top, settings below.
+ * the rail groups related views the way the Clara Lab layout does.
  */
 export type PanelTab =
-  | 'overview'
-  | 'notifications'
-  | 'harness'
-  | 'threads'
-  | 'connections'
-  | 'clients'
-  | 'store'
-  | 'traffic'
-  | 'activity'
-  | 'settings'
+  'overview' | 'harness' | 'threads' | 'connections' | 'clients' | 'store' | 'logs' | 'settings'
+
+/** Primary rail groups. A hairline separates one group from the next. */
+type PanelTabGroup = 'main' | 'network' | 'workspace'
 
 export type PanelTabMeta = {
   id: PanelTab
@@ -37,6 +29,7 @@ export type PanelTabMeta = {
   description: string
   /** Settings stays in the rail footer; every other tab sits in the main group. */
   primary: boolean
+  group?: PanelTabGroup
 }
 
 export const DEFAULT_PANEL_TAB: PanelTab = 'overview'
@@ -48,28 +41,20 @@ export const PANEL_TABS: PanelTabMeta[] = [
     icon: SquaresFourIcon,
     kicker: 'Hub',
     title: 'Overview',
-    description: 'Live state of the hub, its harness, and the connections paired clients use.',
+    description: 'Live state of the hub, its harnesses, and the connections paired clients use.',
     primary: true,
-  },
-  {
-    id: 'notifications',
-    label: 'Notifications',
-    icon: BellIcon,
-    kicker: 'Attention',
-    title: 'Notifications',
-    description:
-      'Current issues the hub needs you to resolve, each linked to the view that fixes it.',
-    primary: true,
+    group: 'main',
   },
   {
     id: 'harness',
-    label: 'Harness',
+    label: 'Hosts',
     icon: PlugsConnectedIcon,
-    kicker: 'Harness',
-    title: 'Harness',
+    kicker: 'Hosts',
+    title: 'Hosts',
     description:
-      'Live adapter sessions, paired harnesses, and the harness server this hub proxies.',
+      'Live adapter sessions, paired harnesses, and the harness servers this hub proxies.',
     primary: true,
+    group: 'main',
   },
   {
     id: 'clients',
@@ -79,6 +64,29 @@ export const PANEL_TABS: PanelTabMeta[] = [
     title: 'Clients',
     description: 'Live end-to-end encrypted browser sessions and the devices that own them.',
     primary: true,
+    group: 'main',
+  },
+  {
+    id: 'connections',
+    label: 'Network',
+    icon: RadioIcon,
+    kicker: 'Transports',
+    title: 'Connections',
+    description:
+      'Loopback, relay, push, orchestration, client sync, traffic, cases, and storage. Each switch saves immediately.',
+    primary: true,
+    group: 'network',
+  },
+  {
+    id: 'logs',
+    label: 'Logs',
+    icon: ScrollIcon,
+    kicker: 'Attention',
+    title: 'Logs',
+    description:
+      'Current issues the hub needs you to resolve and the in-memory events it has recorded.',
+    primary: true,
+    group: 'network',
   },
   {
     id: 'store',
@@ -88,34 +96,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     title: 'Store',
     description: 'Verified registry packages and the current versions this hub is running.',
     primary: true,
-  },
-  {
-    id: 'connections',
-    label: 'Network',
-    icon: RadioIcon,
-    kicker: 'Transports',
-    title: 'Connections',
-    description:
-      'Loopback, relay, push, orchestration, client sync, and adapters. Each switch saves immediately.',
-    primary: true,
-  },
-  {
-    id: 'traffic',
-    label: 'Traffic',
-    icon: GaugeIcon,
-    kicker: 'Meter',
-    title: 'Traffic',
-    description: 'Bytes, requests, and errors through the hub over the last hour.',
-    primary: true,
-  },
-  {
-    id: 'activity',
-    label: 'Activity',
-    icon: ScrollIcon,
-    kicker: 'Log',
-    title: 'Activity',
-    description: 'In-memory events and the files the hub service reads or writes.',
-    primary: true,
+    group: 'workspace',
   },
   {
     id: 'threads',
@@ -125,6 +106,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     title: 'Threads',
     description: 'Live and recently idle agent threads across every paired harness.',
     primary: true,
+    group: 'workspace',
   },
   {
     id: 'settings',
@@ -141,6 +123,16 @@ export const PANEL_TAB_IDS: PanelTab[] = PANEL_TABS.map((tab) => tab.id)
 
 const TAB_BY_ID = new Map(PANEL_TABS.map((tab) => [tab.id, tab]))
 
+/**
+ * Old hash links from removed or renamed views. Activity and Notifications now
+ * live in Logs, Traffic lives in Network, and Harness is presented as Hosts.
+ */
+const TAB_ALIASES: Record<string, PanelTab> = {
+  notifications: 'logs',
+  activity: 'logs',
+  traffic: 'connections',
+}
+
 export function panelTabMeta(tab: PanelTab): PanelTabMeta {
   return TAB_BY_ID.get(tab) ?? TAB_BY_ID.get(DEFAULT_PANEL_TAB)!
 }
@@ -153,7 +145,8 @@ export function panelTabFromHash(hash: string): PanelTab {
   const value = hash.startsWith('#') ? hash.slice(1) : hash
   const id = value.split(/[/?]/)[0]?.trim()
   if (!id) return DEFAULT_PANEL_TAB
-  return isPanelTab(id) ? id : DEFAULT_PANEL_TAB
+  if (isPanelTab(id)) return id
+  return TAB_ALIASES[id] ?? DEFAULT_PANEL_TAB
 }
 
 export function isPanelTab(value: string): value is PanelTab {
