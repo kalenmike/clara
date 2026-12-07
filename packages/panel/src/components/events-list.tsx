@@ -9,14 +9,14 @@ export function EventsCard({ events, now }: { events: PanelEvent[]; now: number 
   const { redact } = usePeek()
   return (
     <PanelCard
-      title="Recent activity"
+      title="Recent events"
       description="In-memory events since this hub service started"
       icon={<ScrollIcon className="size-4" aria-hidden="true" />}
       action={<Badge tone="neutral">{events.length}</Badge>}
     >
       <CardBody>
         {newestFirst.length === 0 ? (
-          <EmptyState>No activity has been recorded yet.</EmptyState>
+          <EmptyState>No events have been recorded yet.</EmptyState>
         ) : (
           <ol className="max-h-80 space-y-2 overflow-y-auto pr-1">
             {newestFirst.map((event, index) => (
