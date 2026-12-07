@@ -57,7 +57,7 @@ relay or its room can require adapters and devices to pair again.
 ## Connect a harness
 
 1. Start the hub and open the panel.
-2. Open **Harness** and choose **Pair Harness**. Pick the harness card, then an
+2. Open **Hosts** and choose **Pair Harness**. Pick the harness card, then an
    SSH host when Clara Desktop can install. **Harness location** and
    **Connection mode** live under **Advanced** and default to **Remote host**
    over **Relay**; choose **Direct** when the adapter reaches the hub at another
@@ -110,7 +110,7 @@ Ed25519 public key must carry valid signatures, and a source without one is
 reported as unsigned. See [Install the Clara command](../get-clara.md#registry-sources)
 for the commands.
 
-Adapter install actions are always offered from **Harness**. The hub reads each
+Adapter install actions are always offered from **Hosts**. The hub reads each
 resolved adapter manifest and never runs the adapter.
 
 Do not set `CLARA_ADAPTER_REGISTRY_URL`; add a `dev` source with

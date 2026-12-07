@@ -109,7 +109,7 @@ A second start for the same data directory prints the running endpoints and
 exits instead of starting another hub.
 
 If the panel already has a relay URL but the hub token is missing, the hub still
-starts and runs local-only. Save the hub token in **Connections → Relay** to
+starts and runs local-only. Save the hub token in **Network → Relay** to
 connect the relay; no restart is needed.
 
 ## Related

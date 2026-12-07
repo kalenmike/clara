@@ -23,7 +23,7 @@ Cloudflare forwards encrypted frames; it cannot read them.
 ### From the hub panel
 
 If your Clara build includes the optional Cloudflare deployment feature, open
-**Connections → Relay → Deploy relay to Cloudflare** in the hub panel.
+**Network → Relay → Deploy relay to Cloudflare** in the hub panel.
 
 1. Create a Cloudflare API token from the link in the panel. It needs
    **Workers Scripts: Edit**, **Zone: Read**, and **Zone: Workers Routes: Edit**.
@@ -147,7 +147,7 @@ the local web client with `clara restart web --build` after changing it.
 
 ## Configure the hub
 
-Open **Connections → Relay** in the hub panel and save the relay URL with the
+Open **Network → Relay** in the hub panel and save the relay URL with the
 same hub token you set on the Worker. The hub generates a random room
 automatically and connects without a restart. The token is encrypted on this
 machine and is never shown again. Changing the room or hub token later requires
@@ -176,7 +176,7 @@ Keep that value stable: every pairing code is scoped to it.
 
 Confirm the relay card is connected, and set **Web URL** to the public HTTPS URL.
 `CLARA_PAIRING_BASE_URL` overrides the panel value. When an adapter must reach the
-hub from another network, **Harness → Pair Harness** already defaults to
+hub from another network, **Hosts → Pair Harness** already defaults to
 **Remote host** over **Relay** under **Advanced**.
 
 ## If another hub takes the room
@@ -188,7 +188,7 @@ and room, or the token has leaked. Fix it before devices start dropping:
 1. Find and stop the other hub process. Look on other machines, in old
    containers, and in a copy started with a different config directory. Only one
    hub should serve this room.
-2. Rotate the Worker secret and save the same value in **Connections → Relay**:
+2. Rotate the Worker secret and save the same value in **Network → Relay**:
 
    ```bash
    cd infra/relay
@@ -231,7 +231,7 @@ address that only works on the same machine or network.
 | Failure               | Result                                                                                                                                                     |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Relay unreachable     | The hub retries with backoff and the panel shows the relay state.                                                                                          |
-| Hub token missing     | The hub starts local-only; save the hub token in **Connections → Relay**.                                                                                  |
+| Hub token missing     | The hub starts local-only; save the hub token in **Network → Relay**.                                                                                      |
 | Relay outdated        | The hub reports that the relay must be redeployed and stays offline until both sides run the same version.                                                 |
 | Relay behind protocol | Relay pairing or reconnect fails with **The home server did not finish the E2EE handshake** even though the relay card looks healthy. Redeploy the Worker. |
 | Hub offline           | Clients connect to the room, then close and report a connection failure.                                                                                   |

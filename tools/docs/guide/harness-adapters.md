@@ -30,7 +30,7 @@ clara install clara/adapters/opencode --registry dev
 
 ## Pair an adapter
 
-1. Open the hub panel's **Harness** view and choose **Pair Harness**.
+1. Open the hub panel's **Hosts** view and choose **Pair Harness**.
 2. Pick the harness card: OpenCode, Claude Code, or Pi. If Clara Desktop can run
    the install, choose an **SSH host** from your laptop's SSH configuration, or
    enter one manually.
@@ -81,11 +81,11 @@ code starts with `clara1_`.
 
 ### The Harness Adapters table
 
-The **Harness Adapters** card lists every paired adapter and stays permanently
-open. Each adapter takes two rows, with the harness logo spanning both. The first
-shows the harness name and version, whether it connects **local** or through the
-**relay**, when it was last seen, its request count, separate **IN** and **OUT**
-data-transfer rows in MB, and a settings icon. The second shows the adapter
+The **Harness Adapters** card lists every paired adapter and is always
+expanded. Each adapter takes two rows, with the harness logo spanning both. The
+first shows the harness name and version, whether it connects **local** or
+through the **relay**, when it was last seen, its request count, separate **IN**
+and **OUT** data-transfer rows in MB, and a settings icon. The second shows the adapter
 version as `v0.0.0`, an **Update** button only when a newer release is published,
 and a refresh icon under **Last seen**.
 
@@ -334,11 +334,11 @@ always runs on the harness that owns its Location.
 
 ## Hosts
 
-The **Harness** view shows a **Hosts** card for each adapter host. A card names
+The **Hosts** view has a **Hosts** card for each adapter host. A card names
 the host and its connection type — **local**, **SSH**, or **Docker** — shows CPU,
 memory, and disk bars, and lists the adapter logos on that host. A forgotten
-adapter keeps its row in **Harness Adapters** but adds no **Hosts** card. Both
-Harness cards stay permanently open.
+adapter keeps its row in **Harness Adapters** but adds no **Hosts** card. Every
+card stays expanded.
 
 A host with no online adapter reads **Offline**. If an adapter on the host is
 online but no resource sample is available, the stats read **Error**. Hosts are
@@ -375,7 +375,7 @@ registrations.
 
 ## Update an adapter
 
-When a newer version of that adapter is published, **Harness → Harness
+When a newer version of that adapter is published, **Hosts → Harness
 Adapters** shows an **Update** button on the adapter's second row beside the
 installed and published versions. Other adapters are unaffected; each kind
 releases independently. The adapter downloads the release from the registry
@@ -445,7 +445,7 @@ and offers only **Delete**, which removes it and its metadata permanently.
   warnings.
 - **The adapter is online but the harness is unreachable** — the adapter link to
   the hub is healthy, but the harness itself is not answering. **Harness Adapters**
-  replaces the traffic columns with **Error**, **Notifications** explains
+  replaces the traffic columns with **Error**, **Logs** explains
   which harness and host failed, and the panel keeps a **Retry** action. Start
   the harness (for example the OpenCode server) on the adapter machine, then
   retry. Clara pauses that harness's event stream while it is unreachable, so
@@ -453,7 +453,7 @@ and offers only **Delete**, which removes it and its metadata permanently.
   when the harness answers again. The web client shows **Harness unreachable**
   with **Fix** for the open Space.
 - **The adapter is outdated** — the panel shows **Outdated**, lists the adapter
-  in **Notifications**, and counts it on the rail badge. The web banner says
+  in **Logs**, and shows the count on the **Logs** rail badge. The web banner says
   **Adapter outdated** with **Fix** only while the open Space has a linked
   location on that harness. Follow the row's
   `clara adapter upgrade <kind>` command, or use **Update** when a newer release

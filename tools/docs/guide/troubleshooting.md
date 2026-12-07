@@ -119,7 +119,7 @@ tight loop, but remote clients still drop until you fix it.
 1. Find and stop the second hub. Check other machines, old containers, and a
    copy started with a different config directory.
 2. Rotate the Worker secret with `wrangler secret put CLARA_AGENT_TOKEN`, then
-   save the same value in **Connections → Relay**, or deploy the relay again
+   save the same value in **Network → Relay**, or deploy the relay again
    from the panel.
 3. Watch the Relay card until it stays online and the warning stops.
 4. If the Cloudflare API token may have leaked, rotate it in Cloudflare and
@@ -215,8 +215,8 @@ harnesses; a failed lookup for one harness does not empty the list.
 ## An adapter is outdated and threads do not load
 
 Clara updated the hub or web client but an adapter on another machine is still on
-an older contract. The hub panel's **Notifications** view lists every outdated
-adapter and its rail badge counts them; the **Harness** view shows the row with
+an older contract. The hub panel's **Logs** view lists every outdated
+adapter and its rail badge shows the count; the **Hosts** view shows the row with
 an **Outdated** badge and a line such as `protocol 1 · needs 2`. The web client
 shows a short **Adapter outdated** banner with **Fix** only when the current
 Space has a linked location on that harness. Threads, Projects, or harness

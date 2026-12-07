@@ -151,19 +151,19 @@ clara logs hub
 clara logs web
 ```
 
-Open the hub panel and confirm the harness, local transport, relay, push, and
-orchestration health. Pair a device again only if the device key or database was
-replaced.
+Open the hub panel and confirm the harness, local transport, relay, push,
+orchestration, and storage health. Pair a device again only if the device key or
+database was replaced.
 
 ## A harness shows Outdated after an update
 
 Update the hub and CLI first, then run `clara adapter upgrade <kind>` for every
 adapter on every machine and container. The panel row shows an **Outdated** badge
-with `protocol 1 · needs 2` (or `protocol unknown · needs 2`), the
-**Notifications** view lists every outdated adapter, and the rail badge counts
-them. The web client shows a short banner with **Fix** only while the open Space
-has a linked location on that adapter; it clears after the adapter reconnects
-with the current protocol.
+with `protocol 1 · needs 2` (or `protocol unknown · needs 2`), the **Logs** view
+lists every outdated adapter, and its rail badge shows the count. The web client
+shows a short banner with **Fix** only while the open Space has a linked location
+on that adapter; it clears after the adapter reconnects with the current
+protocol.
 
 - Use **Update** on the adapter's row in **Harness Adapters** when its recorded
   source publishes a newer release, or run the CLI command on the harness

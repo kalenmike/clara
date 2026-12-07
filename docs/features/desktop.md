@@ -142,7 +142,7 @@ paired hub's bridge; the app runs neither service.
   `CLARA_DESKTOP` is set.
 - The adapter host lives in `apps/desktop/host` (`@clara/desktop-host`) and
   reuses `@clara/adapter-install`. The bundled panel supplies it through
-  `PanelRuntimeProvider`, so the Harness view issues the pairing and runs the
+  `PanelRuntimeProvider`, so the Hosts view issues the pairing and runs the
   install; the hub never runs an install. The shell's `adapter_host_runtime` and
   `adapter_take_link` commands are the only bridge.
 - Related: [hub service](hub-service.md) · [harness adapters](harness-adapters.md) · [panel](panel/index.md) · [lab](orchestration/lab.md) · [install](install.md).
