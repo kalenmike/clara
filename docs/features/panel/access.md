@@ -8,7 +8,7 @@ sidebar_position: 3
 
 ## Summary
 
-The **Clients** and **Harness** views own identity and access in the panel. They show live
+The **Clients** and **Hosts** views own identity and access in the panel. They show live
 end-to-end encrypted browser connections and the devices that own them, the adapters enrolled with
 their own credentials, and the one-time codes that enroll either. Every paired harness is a peer,
 so the panel lists and probes them without picking a default. Revoking a device, deleting or
@@ -19,7 +19,7 @@ forgetting a harness, and editing a label all take effect from this surface.
 1. Open **Clients** to review live browser connections and paired devices. The table
    shows transport, thread, device, fingerprint, connected, last seen, idle
    time, and traffic counters. A one-time pairing thread carries **Pairing** and
-   is excluded from the active count; adapter connections stay under **Harness**.
+   is excluded from the active count; adapter connections stay under **Hosts**.
 2. Choose **Pair Client** in the page header. Pick **Relay** or **Local** before
    creating a code; the helper text explains where that code works. **Create
    pairing link** then shows a locally rendered 288 px QR, **Open Link**, the
@@ -33,7 +33,7 @@ forgetting a harness, and editing a label all take effect from this surface.
    an alias of up to 64 characters; the enrolled label stays as secondary text,
    and clearing the alias restores it. **Revoke** ends access; the revoked row
    stays listed and can then be deleted permanently.
-5. Open **Harness** and choose **Pair Harness**. Pick the harness card, then an
+5. Open **Hosts** and choose **Pair Harness**. Pick the harness card, then an
    **SSH host** when Clara Desktop can install. **Advanced** holds **Harness
    location** (default **Remote host**) and **Connection mode** (default
    **Relay**); choose **Local machine** with the Docker toggle, or **Direct**
@@ -60,8 +60,8 @@ forgetting a harness, and editing a label all take effect from this surface.
    and **Forget**. A forgotten adapter sits at the bottom with the warning disabled and only **Delete**.
 9. **Hosts** shows one card per adapter host with hostname, connection type, CPU, memory, and disk
    bars, and the adapter logos on it. A host with no online adapter reads **Offline**; an online
-   adapter without a sample reads **Error**. Forgotten adapters add no card. Both Harness cards stay
-   permanently open, and Hosts sort online, then error, then offline.
+   adapter without a sample reads **Error**. Forgotten adapters add no card. Every card stays
+   expanded, and Hosts sort online, then error, then offline.
 
 ## Core business rules
 

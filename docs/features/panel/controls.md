@@ -17,15 +17,14 @@ state, and survives a hub restart.
 ## User flow
 
 1. Open **Network**. Local transport, relay, and push each carry a switch at the
-   top right of their card; client sync and orchestration sit beside them.
-   Adapter install actions are always offered from **Harness**, with no setup
-   switch, so the **Harness** header shows only its status chip.
+   top right of their card; client sync and orchestration sit beside them, and
+   traffic, case management, and storage follow below. Adapter install actions
+   are always offered from **Hosts** with **Pair Harness** and no setup switch.
 2. Toggle a feature. The panel posts the change, waits for the hub to apply it,
-   then refreshes the snapshot. A feature that is off hides its details and its
-   card cannot expand; turning it on makes the header expandable again. Cards
-   are accordions: every card on **Network** starts collapsed, cards that form
-   another view's body start expanded, and Traffic expands only while monitoring
-   is on. Click a header to collapse or reopen it; the two **Harness** cards stay open.
+   then refreshes the snapshot. Every card is always expanded: headers are not
+   clickable and there is no caret. A feature that is off keeps its switch,
+   status chip, and card details visible; only its desired and effective states
+   change.
 3. Read **Desired** and **Effective** on the switch and its card. Desired is the
    saved choice; effective also requires connections to be on and the transport
    to have started. A failed start shows an error instead of claiming success.
@@ -46,9 +45,9 @@ state, and survives a hub restart.
 7. Use the **Orchestration** switch in **Network**. Turning it on starts a
    detached local instance and waits for `/health`; turning it off stops only a
    local instance started from this data directory. External instances are
-   detected and left under their own management. **Settings** also has a **Case
-   management** card for the toggle, summarizer target, and thresholds; see
-   [cases.md](../cases.md).
+   detected and left under their own management. **Network** also holds the
+   **Case management** card for the toggle, summarizer target, and thresholds;
+   see [cases.md](../cases.md).
 8. Restart the hub at any time. Saved choices and the stopped-connections
    setting load before any transport starts. Starting with connections off
    brings up only the panel and database.
@@ -70,9 +69,10 @@ state, and survives a hub restart.
 5. **Dependencies are visible.** Turning off the legacy harness gate stops the
    push event monitor but leaves the local and relay transports connected. Push
    actions are gated separately.
-6. **Cards follow their feature.** A disabled feature keeps its switch and status
-   chip but hides its details and cannot expand. The client-sync interval stays
-   editable while the global gate is off, so the cadence can be prepared first.
+6. **Cards are always expanded.** A disabled feature keeps its switch, status
+   chip, and details on screen; headers never collapse a card. The client-sync
+   interval stays editable while the global gate is off, so the cadence can be
+   prepared first.
 7. **Choices are durable.** Feature choices, the stopped flag, monitoring, sync,
    and orchestration live in the hub database and load before any transport
    starts.

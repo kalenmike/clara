@@ -3,14 +3,7 @@ import { FlowArrowIcon } from '@phosphor-icons/react'
 import type { PanelOrchestrationControl, PanelOrchestrationState } from '@clara/shared-types'
 import { postPanel } from '../lib/panel-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import {
-  Badge,
-  CardBody,
-  CollapsibleCard,
-  Notice,
-  Toggle,
-  type ToggleState,
-} from './primitives.tsx'
+import { Badge, CardBody, PanelCard, Notice, Toggle, type ToggleState } from './primitives.tsx'
 
 const STATE_LABELS: Record<PanelOrchestrationState, string> = {
   local: 'Running locally',
@@ -29,11 +22,9 @@ const STATE_LABELS: Record<PanelOrchestrationState, string> = {
 export function OrchestrationCard({
   orchestration,
   onChanged,
-  defaultExpanded = false,
 }: {
   orchestration: PanelOrchestrationControl
   onChanged: () => void
-  defaultExpanded?: boolean
 }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string>()
@@ -62,11 +53,10 @@ export function OrchestrationCard({
   const message = error ?? orchestration.error
 
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Orchestration"
       description="Package runs, worker sessions, and result delivery"
       icon={<FlowArrowIcon className="size-4" aria-hidden="true" />}
-      defaultExpanded={defaultExpanded}
       action={
         <Badge tone={tone}>
           {orchestration.effective ? 'On' : STATE_LABELS[orchestration.state]}
@@ -102,6 +92,6 @@ export function OrchestrationCard({
             : `State: ${STATE_LABELS[orchestration.state]}. Turning it off stops only a local instance started from this data directory.`}
         </p>
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }

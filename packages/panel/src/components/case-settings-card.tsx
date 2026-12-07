@@ -29,14 +29,7 @@ import {
 } from '../lib/case-settings.ts'
 import { getPanel, postPanel } from '../lib/panel-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import {
-  Badge,
-  CardBody,
-  CollapsibleCard,
-  Notice,
-  Toggle,
-  type ToggleState,
-} from './primitives.tsx'
+import { Badge, CardBody, PanelCard, Notice, Toggle, type ToggleState } from './primitives.tsx'
 
 /**
  * Hub-owned Case management. The card edits one shared setting; the hub pauses
@@ -47,12 +40,10 @@ export function CaseSettingsCard({
   cases,
   harnesses,
   onChanged,
-  defaultExpanded = false,
 }: {
   cases: PanelCasesControl
   harnesses: PanelHarness[]
   onChanged: () => void
-  defaultExpanded?: boolean
 }) {
   const [form, setForm] = useState<CasesFormState>(() => toCasesForm(cases))
   const [pending, setPending] = useState(false)
@@ -220,11 +211,10 @@ export function CaseSettingsCard({
     attempted && !validation.ok && validation.field === field ? validation.message : undefined
 
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Case management"
       description="Summarize and track each primary thread as a Case"
       icon={<KanbanIcon className="size-4" aria-hidden="true" />}
-      defaultExpanded={defaultExpanded}
       action={
         <Badge tone={form.enabled ? 'success' : 'neutral'}>{form.enabled ? 'On' : 'Off'}</Badge>
       }
@@ -445,7 +435,7 @@ export function CaseSettingsCard({
           </Button>
         </div>
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }
 

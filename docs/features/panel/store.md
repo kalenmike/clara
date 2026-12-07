@@ -9,14 +9,14 @@ sidebar_position: 4
 ## Summary
 
 The **Store** view is the panel's registry control surface and a read-only
-catalog of every verified package. It sits between **Clients** and **Network**, so
-an admin can add, edit, check, enable, disable, and remove registry sources and
-see which core, interface, adapter, theme, and plugin versions are available
-without installing anything from the panel.
+catalog of every verified package. It sits in the rail's workspace group after
+**Logs**, so an admin can add, edit, check, enable, disable, and remove registry
+sources and see which core, interface, adapter, theme, and plugin versions are
+available without installing anything from the panel.
 
 ## User flow
 
-1. Open **Store** from the activity rail, between **Clients** and **Network**.
+1. Open **Store** from the activity rail's workspace group, after **Logs**.
 2. The sources section lists every configured source with its status, trust,
    priority, signature, and package counts. **Add source**, **Edit**,
    **Check**, **Enable**, **Disable**, and **Remove** act on the shared source
@@ -35,7 +35,7 @@ without installing anything from the panel.
    row when a newer version is available than the current one.
 7. Use **Refresh** to re-check enabled sources and rebuild the catalog. A source
    that cannot be reached keeps its last verified catalog and is marked stale.
-8. Install from the surface that owns it: adapters from **Harness** pairing,
+8. Install from the surface that owns it: adapters from **Hosts** pairing,
    interfaces, themes, and core from the CLI or **Settings**. Store never runs an
    install.
 
@@ -55,8 +55,8 @@ without installing anything from the panel.
    running hub; adapters compare each kind with the newest paired adapter.
    Interfaces, themes, and plugins usually report no installed version, so they
    show **—** and never carry an update badge.
-5. **Store manages registry sources; Harness manages adapters.** Adapter install
-   actions are always offered from **Harness** pairing. Store is not an install
+5. **Store manages registry sources; Hosts manages adapters.** Adapter install
+   actions are always offered from **Hosts** pairing. Store is not an install
    view and never gates or starts an adapter.
 
 ## Edge cases

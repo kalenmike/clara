@@ -9,22 +9,20 @@ import { useAgentSnapshot } from './lib/use-agent-snapshot.ts'
 import { useLogin, type LoginController } from './lib/use-login.ts'
 import { usePanelTab } from './lib/use-panel-tab.ts'
 import { useOnboarding } from './lib/use-onboarding.ts'
-import { buildHealth, needsAttention, storageHealth, type HealthTone } from './lib/health.ts'
+import { buildHealth, needsAttention, type HealthTone } from './lib/health.ts'
 import { buildNotifications } from './lib/notifications.ts'
 import type { PanelTab } from './lib/tabs.ts'
 import { usePanelCapabilities } from './lib/capabilities-context.ts'
 import { AuthScreen } from './components/auth-screen.tsx'
 import { SetupModal } from './components/onboarding/setup-modal.tsx'
-import { ActivityView } from './components/views/activity.tsx'
 import { ClientsView } from './components/views/clients.tsx'
 import { ConnectionsView } from './components/views/connections.tsx'
 import { HarnessView } from './components/views/harness.tsx'
-import { NotificationsView } from './components/views/notifications.tsx'
+import { LogsView } from './components/views/logs.tsx'
 import { OverviewView } from './components/views/overview.tsx'
 import { ThreadsView } from './components/views/threads.tsx'
 import { SettingsView } from './components/views/settings.tsx'
 import { StoreView } from './components/views/store.tsx'
-import { TrafficView } from './components/views/traffic.tsx'
 import { Rail, type RailBadge } from './components/shell/rail.tsx'
 import { StatusBar } from './components/shell/status-bar.tsx'
 import { TitleBar } from './components/shell/title-bar.tsx'
@@ -86,8 +84,13 @@ function Panel({
           <LoadingState />
         ) : data ? (
           <>
-            <div className="panel-view-slot" hidden={tab !== 'notifications'}>
-              <NotificationsView notifications={notifications} onSelect={setTab} />
+            <div className="panel-view-slot" hidden={tab !== 'logs'}>
+              <LogsView
+                notifications={notifications}
+                events={data.events}
+                now={clock}
+                onSelect={setTab}
+              />
             </div>
             <div className="panel-view-slot" hidden={tab !== 'overview'}>
               <OverviewView
@@ -117,12 +120,6 @@ function Panel({
             </div>
             <div className="panel-view-slot" hidden={tab !== 'connections'}>
               <ConnectionsView snapshot={data} now={clock} onChanged={refresh} />
-            </div>
-            <div className="panel-view-slot" hidden={tab !== 'traffic'}>
-              <TrafficView snapshot={data} now={clock} onChanged={refresh} />
-            </div>
-            <div className="panel-view-slot" hidden={tab !== 'activity'}>
-              <ActivityView snapshot={data} now={clock} />
             </div>
             <div className="panel-view-slot" hidden={tab !== 'settings'}>
               <SettingsView
@@ -166,17 +163,13 @@ function buildBadges(
   notifications: ReturnType<typeof buildNotifications>
 ): Partial<Record<PanelTab, RailBadge>> {
   const health = buildHealth(snapshot)
-  const [harness, local, relay, push] = health
-  const traffic = snapshot.traffic.spike.length > 0
-  const storage = storageHealth(snapshot.storage)
-  const eventWarnings = snapshot.events.filter((event) => event.level !== 'info').length
-  const activeClients = snapshot.clients.filter((client) => client.kind === 'device').length
+  const [, local, relay, push] = health
   const attention = health.filter(needsAttention)
 
   const badges: Partial<Record<PanelTab, RailBadge>> = {}
 
   if (notifications.length > 0) {
-    badges.notifications = {
+    badges.logs = {
       count: notifications.length,
       tone: notifications.some((item) => item.tone === 'error') ? 'bad' : 'warn',
     }
@@ -186,30 +179,11 @@ function buildBadges(
       tone: attention.some((item) => item.tone === 'bad') ? 'bad' : 'warn',
     }
   }
-  if (snapshot.harnesses.length > 0 || harness.tone === 'warn' || harness.tone === 'bad') {
-    badges.harness = {
-      ...(snapshot.harnesses.length > 0 ? { count: snapshot.harnesses.length } : {}),
-      tone: railTone(harness.tone),
-    }
-  }
 
   const connectionTone = worstTone(local.tone, relay.tone, push.tone)
   if (connectionTone) badges.connections = { tone: connectionTone }
 
-  if (activeClients > 0) badges.clients = { count: activeClients }
-  if (traffic) badges.traffic = { tone: 'warn' }
-  if (snapshot.events.length > 0 || eventWarnings > 0) {
-    badges.activity = {
-      ...(snapshot.events.length > 0 ? { count: snapshot.events.length } : {}),
-      tone: eventWarnings > 0 || storage.tone === 'warn' ? 'warn' : undefined,
-    }
-  }
-
   return badges
-}
-
-function railTone(tone: HealthTone): RailBadge['tone'] {
-  return tone === 'bad' ? 'bad' : tone === 'warn' ? 'warn' : undefined
 }
 
 function worstTone(...tones: HealthTone[]): RailBadge['tone'] {
@@ -237,7 +211,7 @@ function LoadingState() {
       aria-busy="true"
       aria-label="Loading hub status"
     >
-      {Array.from({ length: 6 }, (_, index) => (
+      {Array.from({ length: 7 }, (_, index) => (
         <Card key={index} className="h-40 animate-pulse" />
       ))}
     </div>

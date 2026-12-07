@@ -5,7 +5,7 @@ import { groupHarnessDevices, type HarnessDevice } from '../lib/harness-devices.
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { HarnessLogo } from './harness-logo.tsx'
-import { Badge, CardBody, CollapsibleCard, EmptyState, type Tone } from './primitives.tsx'
+import { Badge, CardBody, PanelCard, EmptyState, type Tone } from './primitives.tsx'
 
 const BAR_TONES: Record<Tone, string> = {
   neutral: 'bg-muted-foreground',
@@ -34,7 +34,7 @@ export function HarnessDevicesCard({
   const noun = devices.length === 1 ? 'host' : 'hosts'
 
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Hosts"
       description="CPU, memory, and disk on the machine or container running each adapter"
       icon={<DevicesIcon className="size-4" aria-hidden="true" />}
@@ -44,7 +44,6 @@ export function HarnessDevicesCard({
           {devices.length > 0 ? ` · ${online} online` : ''}
         </Badge>
       }
-      permanentlyOpen
     >
       <CardBody>
         {devices.length === 0 ? (
@@ -67,7 +66,7 @@ export function HarnessDevicesCard({
           </ul>
         )}
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }
 

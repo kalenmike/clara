@@ -1,6 +1,6 @@
 ---
 title: Panel network
-description: Local access, relay, push, traffic, and storage health.
+description: Local access, relay, push, traffic, cases, and storage health.
 sidebar_position: 5
 ---
 
@@ -11,8 +11,8 @@ sidebar_position: 5
 The **Network** view configures how clients and adapters reach the hub and stay
 in step. It owns the local listener and direct-access mode, the relay target and
 generated room, the optional Cloudflare deployment, Web Push, client settings
-sync, local orchestration, traffic, and storage health. Registry sources and the
-verified package catalog live in [Store](store.md).
+sync, local orchestration, traffic, case management, and storage health.
+Registry sources and the verified package catalog live in [Store](store.md).
 
 ## User flow
 
@@ -54,13 +54,13 @@ verified package catalog live in [Store](store.md).
     local-versus-relay split, the peak minute, and errors. An amber **Spike**
     badge compares the last minute with the previous half hour.
 11. The **Traffic** switch stops recording, discards counters, and drops the
-    client table's traffic columns. Turning it on starts a fresh warm-up window
-    and works while offline.
-12. **Activity** lists storage files with health, readable and writable state,
-    mode, bytes, schema, and sync counts; it never shows file contents.
+    client table's traffic columns; turning it on starts a fresh warm-up window and works offline.
+12. **Case management** holds the enable choice, summarizer target, and
+    thresholds; see [cases.md](../cases.md).
+13. **Storage** lists files with health, readable and writable state, mode, bytes,
+    schema, and sync counts; it never shows contents.
 
-Registry source management and the read-only package catalog live in **Store**,
-next to this view; Network no longer carries a registry or adapter-setup card.
+Registry sources and the read-only package catalog live in **Store** in the rail's workspace group; Network carries no registry or adapter-setup card.
 
 ## Core business rules
 

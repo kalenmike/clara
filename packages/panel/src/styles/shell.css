@@ -24,7 +24,8 @@
 
 .panel-shell {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr);
+  /* Match the web client's default sidebar width. */
+  grid-template-columns: 288px minmax(0, 1fr);
   grid-template-rows: 42px minmax(0, 1fr) 24px;
   grid-template-areas:
     'title title'
@@ -122,9 +123,9 @@
   grid-area: rail;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   min-height: 0;
-  padding: 8px 0 6px;
+  padding: 8px;
   background: var(--panel-rail);
   border-right: 1px solid var(--panel-border);
 }
@@ -132,7 +133,7 @@
 .panel-rail-items {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   gap: 2px;
   width: 100%;
   min-height: 0;
@@ -144,11 +145,15 @@
   display: none;
 }
 
+.panel-rail-separator {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--panel-border);
+}
+
 .panel-rail-footer {
   margin-top: auto;
   width: 100%;
-  display: flex;
-  justify-content: center;
   padding-top: 8px;
   border-top: 1px solid var(--panel-border);
 }
@@ -156,18 +161,19 @@
 .panel-rail-item {
   position: relative;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
-  gap: 3px;
-  width: 56px;
-  min-height: 48px;
-  padding: 5px 2px;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
   color: var(--panel-muted);
   cursor: pointer;
+  text-align: left;
 }
 
 .panel-rail-item:hover {
@@ -183,9 +189,9 @@
 .panel-rail-item.active::before {
   content: '';
   position: absolute;
-  left: -2px;
-  top: 9px;
-  bottom: 9px;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
   width: 2px;
   border-radius: 1px;
   background: var(--panel-accent);
@@ -193,27 +199,33 @@
 
 .panel-rail-icon {
   display: grid;
+  flex: 0 0 auto;
   place-items: center;
+  width: 20px;
   height: 20px;
 }
 
 .panel-rail-label {
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
 }
 
 .panel-rail-count,
 .panel-rail-dot {
-  position: absolute;
-  top: 3px;
-  right: 5px;
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .panel-rail-count {
-  min-width: 15px;
-  padding: 0 3px;
+  min-width: 18px;
+  padding: 0 4px;
   border: 1px solid var(--panel-border-strong);
   border-radius: 8px;
   background: var(--panel-surface);
@@ -419,11 +431,11 @@
   white-space: nowrap;
 }
 
-/* Six tiles: keep column counts at 6, 3, 2, or 1 so every row stays full. */
+/* Seven tiles: Hub, Local, Relay, Harness, Push, Orchestration, Storage. */
 .panel-health-grid {
   display: grid;
   gap: 8px;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
 .panel-health-tile {
@@ -680,7 +692,7 @@
 
 @media (max-width: 1280px) {
   .panel-health-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -708,16 +720,33 @@
 
 @media (max-width: 900px) {
   .panel-shell {
-    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+
+  .panel-rail {
+    padding: 8px 6px;
   }
 
   .panel-rail-item {
-    width: 48px;
+    justify-content: center;
     min-height: 42px;
+    padding: 0;
   }
 
   .panel-rail-label {
     display: none;
+  }
+
+  .panel-rail-separator {
+    margin: 6px 2px;
+  }
+
+  .panel-rail-count,
+  .panel-rail-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    margin: 0;
   }
 
   .panel-titlebar-tag {

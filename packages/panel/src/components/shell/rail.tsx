@@ -1,3 +1,5 @@
+import { BellIcon } from '@phosphor-icons/react'
+import { Fragment } from 'react'
 import { PANEL_TABS, type PanelTab, type PanelTabMeta } from '../../lib/tabs.ts'
 
 export type RailBadge = {
@@ -20,15 +22,23 @@ export function Rail({
   return (
     <nav className="panel-rail" aria-label="Panel views">
       <div className="panel-rail-items">
-        {primary.map((item) => (
-          <RailItem
-            key={item.id}
-            item={item}
-            active={active === item.id}
-            badge={badges[item.id]}
-            onSelect={onSelect}
-          />
-        ))}
+        {primary.map((item, index) => {
+          const previous = primary[index - 1]
+          const startsGroup = previous !== undefined && previous.group !== item.group
+          return (
+            <Fragment key={item.id}>
+              {startsGroup ? (
+                <div className="panel-rail-separator" role="separator" aria-hidden="true" />
+              ) : null}
+              <RailItem
+                item={item}
+                active={active === item.id}
+                badge={badges[item.id]}
+                onSelect={onSelect}
+              />
+            </Fragment>
+          )
+        })}
       </div>
       {settings ? (
         <div className="panel-rail-footer">
@@ -55,7 +65,9 @@ function RailItem({
   badge?: RailBadge
   onSelect: (tab: PanelTab) => void
 }) {
-  const Icon = item.icon
+  // Logs keeps a bell while it holds a notification; every other item keeps its
+  // own icon so the rail reads as navigation, not an alert list.
+  const Icon = item.id === 'logs' && badge ? BellIcon : item.icon
   const className = [
     'panel-rail-item',
     active ? 'active' : '',

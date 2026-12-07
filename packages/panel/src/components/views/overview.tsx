@@ -2,12 +2,11 @@ import { useState } from 'react'
 import { SignOutIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import { Card, CardContent, CardHeader } from '@clara/ui/components/card'
-import type { PanelEvent, PanelSnapshot, PanelStorageEntry } from '@clara/shared-types'
+import type { PanelEvent, PanelSnapshot } from '@clara/shared-types'
 import { usePanelCapabilities } from '../../lib/capabilities-context.ts'
 import type { PanelTab } from '../../lib/tabs.ts'
 import { formatRelative } from '../../lib/format.ts'
-import { overviewHealth, storageHealth, type HealthTone } from '../../lib/health.ts'
-import { PEEK_MASK } from '../../lib/peek.ts'
+import { overviewHealth } from '../../lib/health.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
 import { HubPowerButton } from '../hub-power-button.tsx'
 import { HarnessPairDialog } from '../harness-pair-dialog.tsx'
@@ -21,20 +20,6 @@ const EVENT_TONE: Record<PanelEvent['level'], Tone> = {
   info: 'neutral',
   warn: 'warning',
   error: 'danger',
-}
-
-const STORAGE_TONE: Record<PanelStorageEntry['status'], Tone> = {
-  ok: 'success',
-  warn: 'warning',
-  error: 'danger',
-  missing: 'warning',
-}
-
-const STORAGE_SUMMARY_TONE: Record<HealthTone, Tone> = {
-  ok: 'success',
-  warn: 'warning',
-  bad: 'danger',
-  idle: 'neutral',
 }
 
 export function OverviewView({
@@ -64,7 +49,7 @@ export function OverviewView({
       id="overview"
       kicker="Hub"
       title="Overview"
-      description="Live state of the hub, its harness, and the connections paired clients use."
+      description="Live state of the hub, its hosts, and the connections paired clients use."
       actions={
         embedded ? (
           <Button type="button" variant="outline" onClick={onLogout}>
@@ -101,10 +86,7 @@ export function OverviewView({
         />
       </div>
 
-      <div className="grid items-stretch gap-3 md:grid-cols-2">
-        <RecentActivity events={snapshot.events} now={now} onOpen={() => onSelect('activity')} />
-        <StorageSummary storage={snapshot.storage} now={now} onOpen={() => onSelect('activity')} />
-      </div>
+      <RecentActivity events={snapshot.events} now={now} onOpen={() => onSelect('logs')} />
 
       <PairClientDialog
         open={pairClientOpen}
@@ -164,70 +146,6 @@ function RecentActivity({
                 </li>
               ))}
             </ol>
-          )}
-        </CardContent>
-        <CardLink onClick={onOpen}>View all</CardLink>
-      </section>
-    </Card>
-  )
-}
-
-function StorageSummary({
-  storage,
-  now,
-  onOpen,
-}: {
-  storage: PanelStorageEntry[]
-  now: number
-  onOpen: () => void
-}) {
-  const summary = storageHealth(storage)
-  const { masked, redact } = usePeek()
-  const issues = storage.filter((entry) => entry.status !== 'ok').slice(0, 4)
-
-  return (
-    <Card asChild>
-      <section aria-labelledby="overview-storage-title">
-        <CardHeader className="flex items-center justify-between gap-2">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 id="overview-storage-title" className="text-sm font-semibold">
-                Storage
-              </h2>
-              <Badge tone={STORAGE_SUMMARY_TONE[summary.tone]}>{summary.label}</Badge>
-            </div>
-            <p className="text-[11px] text-muted-foreground" title={summary.title}>
-              {summary.title}
-            </p>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {storage.length === 0 ? (
-            <EmptyState>No storage entries have been reported.</EmptyState>
-          ) : issues.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              Every file the hub service reads or writes looks healthy.
-            </p>
-          ) : (
-            <ul className="panel-mini-list">
-              {issues.map((entry) => (
-                <li key={entry.key} className="panel-mini-row">
-                  <span className="min-w-0 flex-1">
-                    <strong className="font-medium">{entry.label}</strong>
-                    <span className="text-muted-foreground/70 font-mono block break-all text-[10px]">
-                      {masked ? PEEK_MASK : entry.path}
-                    </span>
-                    {entry.detail ? (
-                      <span className="block text-[10px] text-muted-foreground">
-                        {redact(entry.detail)}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="panel-mini-time">{formatRelative(entry.modifiedAt, now)}</span>
-                  <Badge tone={STORAGE_TONE[entry.status]}>{entry.status}</Badge>
-                </li>
-              ))}
-            </ul>
           )}
         </CardContent>
         <CardLink onClick={onOpen}>View all</CardLink>

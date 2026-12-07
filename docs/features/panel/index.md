@@ -36,28 +36,27 @@ connection and `/v1/hub-panel` bridge; the served page stays first-run and emerg
 4. Sign in with the owner account. **Keep me signed in** is on by default. After
    a host reset, the sign-in screen accepts the one-time reset token and a new
    password.
-5. **Notifications** sits after **Home**. Its badge counts every current issue: a
-   failed refresh, connections off, outdated adapters, unreachable harnesses,
-   unhealthy transports, and storage entries marked warn, error, or missing. It
-   turns red on any error; each row opens the view that fixes it.
-6. **Overview** leads with six health tiles — Hub, Local, Relay, Harness, Push,
-   and Orchestration — then Active clients and Active adapters previews, five
-   recent events, and a storage summary. Preview cards put **View all** bottom
-   right and connection cards put **Pair** top right; tiles open their view.
-   **Go offline** sits at the far right of the served panel, **Sign out** inside Clara.
-7. The activity rail holds **Home**, **Notifications**, **Harness**, **Clients**,
-   **Store**, **Network**, **Traffic**, **Activity**, **Threads**, and
-   **Settings**. Views are hash links and keep scroll; cards open from their header except the
-   permanently open **Harness** cards; a feature that is off cannot expand. **Reveal sensitive data** in
-   Settings unmasks ids, fingerprints, paths, endpoints, and connection ids for
-   the tab; **Sign out** sits on the title bar and **Refresh** first in the
-   status bar. In Clara, **Hub** shows the same views at `/hub`, with the app
-   header replacing the title bar, disabling tunnel-cutting controls, and polling
-   every five seconds; its **Fix** action opens `/hub#notifications`.
-8. Open **Store** to manage registry sources and read the verified package
-   catalog: one winning row per coordinate across core, interfaces, adapters,
-   themes, and plugins, with filters, search, current and latest versions, and
-   update badges. Adapters still install from **Harness**.
+5. **Logs** sits after **Network**. Its rail badge shows a bell and count while
+   notifications exist, covering failed refreshes, connections off, outdated
+   adapters, unreachable harnesses, unhealthy transports, and bad storage. Red
+   means error; each row opens its fix; the recent events card sits beside it.
+6. **Overview** leads with seven health tiles — Hub, Local, Relay, Harness,
+   Push, Orchestration, and Storage — then Active clients and Active adapters
+   previews and five recent events. Preview cards put **View all** bottom right
+   and connection cards put **Pair** top right; tiles open their view. **Go
+   offline** sits at the far right of the served panel, **Sign out** inside Clara.
+7. The rail holds **Home**, **Hosts**, **Clients** | **Network**, **Logs** |
+   **Store**, **Threads**, with **Settings** in the footer; a separator follows
+   **Clients** and **Logs**. Views are hash links and keep scroll. Every card is
+   always expanded: headers are not clickable and there is no caret. **Reveal
+   sensitive data** in Settings unmasks ids, fingerprints, paths, endpoints, and
+   connection ids for the tab; **Sign out** sits on the title bar and **Refresh**
+   first in the status bar. In Clara, **Hub** shows the same views at `/hub` with
+   the app header replacing the title bar, disabling tunnel-cutting controls,
+   and polling every five seconds; **Fix** opens `/hub#notifications` (now **Logs**).
+8. Open **Store** to manage registry sources and read the verified catalog: one
+   winning row per coordinate across core, interfaces, adapters, themes, and
+   plugins, with filters, search, versions, and update badges. Adapters install from **Hosts**.
 
 ## Core business rules
 
@@ -91,14 +90,14 @@ connection and `/v1/hub-panel` bridge; the served page stays first-run and emerg
 
 ## Read when
 
-| Document                                      | Read when…                                                 |
-| --------------------------------------------- | ---------------------------------------------------------- |
-| [controls.md](controls.md)                    | You need feature switches, offline, sync, or orchestration |
-| [access.md](access.md)                        | You need clients, devices, pairing, or adapters            |
-| [store.md](store.md)                          | You need registry sources or the verified package catalog  |
-| [network.md](network.md)                      | You need the listener, relay, push, traffic, or storage    |
-| [connection.md](../connection.md)             | You are connecting a client to a hub                       |
-| [harness-adapters.md](../harness-adapters.md) | You are working on adapter pairing or transport            |
+| Document                                      | Read when…                                                  |
+| --------------------------------------------- | ----------------------------------------------------------- |
+| [controls.md](controls.md)                    | You need feature switches, offline, sync, or orchestration  |
+| [access.md](access.md)                        | You need clients, devices, pairing, or adapters             |
+| [store.md](store.md)                          | You need registry sources or the verified package catalog   |
+| [network.md](network.md)                      | You need the listener, relay, push, traffic, cases, storage |
+| [connection.md](../connection.md)             | You are connecting a client to a hub                        |
+| [harness-adapters.md](../harness-adapters.md) | You are working on adapter pairing or transport             |
 
 ## Edge cases
 
@@ -145,6 +144,7 @@ connection and `/v1/hub-panel` bridge; the served page stays first-run and emerg
   `x-clara-panel: 1`; bodies cap at 8 KB, reject unknown fields, and send no CORS.
 - Bundled panel `/hub` renders `packages/panel`; `/v1/hub-panel` forwards typed
   panel API requests without adding a listener. Assets live in `apps/hub/server/dist/panel`.
+- Old links still work: `#notifications` and `#activity` open **Logs**, `#traffic` opens **Network**, and `#harness` opens **Hosts**.
 - Related: [controls.md](controls.md), [access.md](access.md), [store.md](store.md), [network.md](network.md), [hub-service.md](../hub-service.md), [capabilities.md](../capabilities.md), [overview.md](../../architecture/overview.md), [relay.md](../../architecture/relay.md)
 
 </details>

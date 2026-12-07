@@ -13,7 +13,7 @@ import type { PanelTab } from './tabs.ts'
 
 export type HealthTone = 'ok' | 'warn' | 'bad' | 'idle'
 
-export type HealthKey = 'hub' | 'harness' | 'local' | 'relay' | 'push' | 'orchestration'
+export type HealthKey = 'hub' | 'harness' | 'local' | 'relay' | 'push' | 'orchestration' | 'storage'
 
 export type HealthItem = {
   key: HealthKey
@@ -287,6 +287,19 @@ export function storageHealth(storage: PanelStorageEntry[]): StorageHealth {
   }
 }
 
+/** The overview strip ends with storage health, next to the transports. */
+export function storageHealthItem(storage: PanelStorageEntry[]): HealthItem {
+  const summary = storageHealth(storage)
+  return {
+    key: 'storage',
+    label: 'Storage',
+    tab: 'connections',
+    tone: summary.tone,
+    status: summary.label,
+    detail: summary.title,
+  }
+}
+
 export function buildHealth(snapshot: PanelSnapshot): HealthItem[] {
   return [
     harnessHealth(snapshot.harness, snapshot.harnesses ?? []),
@@ -306,6 +319,7 @@ export function overviewHealth(snapshot: PanelSnapshot): HealthItem[] {
     harnessHealth(snapshot.harness, snapshot.harnesses ?? []),
     pushHealth(snapshot.push),
     orchestrationHealth(snapshot.controls.orchestration),
+    storageHealthItem(snapshot.storage),
   ]
 }
 

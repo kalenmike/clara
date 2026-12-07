@@ -1,7 +1,7 @@
 import { GearSixIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
 import type { SetupPreferences, SetupState } from '../lib/onboarding.ts'
-import { Badge, CardBody, CollapsibleCard, Notice } from './primitives.tsx'
+import { Badge, CardBody, PanelCard, Notice } from './primitives.tsx'
 
 export function SetupCard({
   setup,
@@ -24,7 +24,7 @@ export function SetupCard({
         : 'Not chosen'
 
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Setup"
       description="Connection path, guided setup, and the quick tour"
       icon={<GearSixIcon className="size-4" aria-hidden="true" />}
@@ -33,7 +33,6 @@ export function SetupCard({
           {setup.requiredDone ? 'Complete' : `${setup.progress.done}/${setup.progress.total}`}
         </Badge>
       }
-      defaultExpanded={false}
     >
       <CardBody>
         {setup.requiredDone ? (
@@ -76,6 +75,6 @@ export function SetupCard({
           </>
         )}
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }

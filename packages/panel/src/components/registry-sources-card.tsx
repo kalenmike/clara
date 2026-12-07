@@ -28,7 +28,7 @@ import {
   updateRegistrySource,
 } from '../lib/registry.ts'
 import { ConfirmDialog } from './confirm-dialog.tsx'
-import { Badge, CardBody, CollapsibleCard, EmptyState, Notice } from './primitives.tsx'
+import { Badge, CardBody, PanelCard, EmptyState, Notice } from './primitives.tsx'
 import { RegistrySourceDialog } from './registry-source-dialog.tsx'
 
 export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
@@ -120,12 +120,11 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
   const list = sources?.sources ?? []
 
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Registry sources"
       description="Verified adapter and theme sources, ordered by priority"
       icon={<StackIcon className="size-4" aria-hidden="true" />}
       action={<Badge tone={list.length > 0 ? 'info' : 'neutral'}>{list.length} sources</Badge>}
-      defaultExpanded
     >
       <CardBody>
         {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
@@ -320,7 +319,7 @@ export function RegistrySourcesCard({ onChanged }: { onChanged: () => void }) {
           if (removing) void remove(removing)
         }}
       />
-    </CollapsibleCard>
+    </PanelCard>
   )
 }
 

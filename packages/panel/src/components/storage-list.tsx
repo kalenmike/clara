@@ -3,7 +3,7 @@ import type { PanelStorageEntry } from '@clara/shared-types'
 import { formatBytes, formatRelative, formatTimestamp, healthLabel } from '../lib/format.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { Badge, CardBody, CollapsibleCard, type Tone } from './primitives.tsx'
+import { Badge, CardBody, PanelCard, type Tone } from './primitives.tsx'
 import { storageHealth, type HealthTone } from '../lib/health.ts'
 
 const SUMMARY_TONE: Record<HealthTone, Tone> = {
@@ -13,23 +13,14 @@ const SUMMARY_TONE: Record<HealthTone, Tone> = {
   idle: 'neutral',
 }
 
-export function StorageCard({
-  storage,
-  now,
-  defaultExpanded = false,
-}: {
-  storage: PanelStorageEntry[]
-  now: number
-  defaultExpanded?: boolean
-}) {
+export function StorageCard({ storage, now }: { storage: PanelStorageEntry[]; now: number }) {
   const summary = storageHealth(storage)
   const { masked, redact } = usePeek()
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Storage"
       description="Files the hub service reads and writes, never their contents"
       icon={<HardDriveIcon className="size-4" aria-hidden="true" />}
-      defaultExpanded={defaultExpanded}
       action={
         <span title={summary.title}>
           <Badge tone={SUMMARY_TONE[summary.tone]}>{summary.label}</Badge>
@@ -85,7 +76,7 @@ export function StorageCard({
           ))}
         </ul>
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }
 

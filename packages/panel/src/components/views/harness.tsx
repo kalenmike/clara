@@ -38,8 +38,8 @@ export function HarnessView({
     <View
       id="harness"
       kicker={`${snapshot.harness.online} of ${snapshot.harness.paired} online`}
-      title="Harness"
-      description="Every paired harness is a peer. Workspaces choose the harness they belong to."
+      title="Hosts"
+      description="Every paired harness is a peer. Spaces choose the harness they belong to."
       actions={
         <Button type="button" onClick={() => setPairingOpen(true)}>
           Pair Harness

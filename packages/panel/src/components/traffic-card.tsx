@@ -9,15 +9,7 @@ import type {
 import { formatBytes, formatRelative, formatTimestamp } from '../lib/format.ts'
 import { postPanel } from '../lib/panel-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import {
-  Badge,
-  CardBody,
-  CollapsibleCard,
-  EmptyState,
-  KeyValue,
-  Notice,
-  Toggle,
-} from './primitives.tsx'
+import { Badge, CardBody, PanelCard, EmptyState, KeyValue, Notice, Toggle } from './primitives.tsx'
 
 const SPIKE_LABELS: Record<PanelTrafficSpike, string> = {
   bytes: 'bandwidth',
@@ -49,13 +41,11 @@ export function TrafficCard({
   monitoring,
   onChanged,
   now,
-  defaultExpanded = false,
 }: {
   traffic: PanelTraffic
   monitoring: PanelMonitoringControl
   onChanged: () => void
   now: number
-  defaultExpanded?: boolean
 }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string>()
@@ -82,13 +72,11 @@ export function TrafficCard({
   const totalErrors = errors.reduce((sum, entry) => sum + entry.value, 0)
 
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Traffic"
       description="Bytes, requests, and errors through the hub"
       icon={<PulseIcon className="size-4" aria-hidden="true" />}
       action={<Badge tone={tone}>{status}</Badge>}
-      defaultExpanded={defaultExpanded}
-      expandable={enabled}
       control={
         <Toggle
           checked={enabled}
@@ -212,7 +200,7 @@ export function TrafficCard({
           </>
         )}
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }
 

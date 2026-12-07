@@ -16,7 +16,7 @@ Cases are off until the hub owner enables them.
 
 ## Turn on Case management
 
-1. Open the **hub panel** and go to **Settings**.
+1. Open the **hub panel** and go to **Network**.
 2. Find the **Case management** card and turn it on.
 3. Choose how summaries run:
    - **Same as thread** uses each primary thread's own adapter and model.
