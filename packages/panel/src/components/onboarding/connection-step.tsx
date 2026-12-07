@@ -131,7 +131,6 @@ export function ConnectionStep({
             controls={snapshot.controls}
             onChanged={onChanged}
             now={now}
-            defaultExpanded
           />
         </div>
       ) : null}

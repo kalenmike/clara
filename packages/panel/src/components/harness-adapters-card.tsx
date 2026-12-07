@@ -20,7 +20,7 @@ import { useHarnessAdapters, type HarnessAdapterUpdate } from '../lib/use-harnes
 import { ConfirmDialog } from './confirm-dialog.tsx'
 import { HarnessAdapterDialog } from './harness-adapter-dialog.tsx'
 import { HarnessLogo } from './harness-logo.tsx'
-import { Badge, CardBody, CollapsibleCard, EmptyState, Notice } from './primitives.tsx'
+import { Badge, CardBody, PanelCard, EmptyState, Notice } from './primitives.tsx'
 
 const TRANSFER_MISSING =
   'Traffic counters are unavailable while traffic monitoring is off or the adapter is offline.'
@@ -55,7 +55,7 @@ export function HarnessAdaptersCard({
   const deleteHarness = harnesses.find((harness) => harness.id === deleteId)
 
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Harness Adapters"
       description="Paired adapters and the live connection each one carries to the hub"
       icon={<PlugsConnectedIcon className="size-4" aria-hidden="true" />}
@@ -65,7 +65,6 @@ export function HarnessAdaptersCard({
           {forgotten > 0 ? <Badge tone="neutral">{forgotten} forgotten</Badge> : null}
         </span>
       }
-      permanentlyOpen
     >
       <CardBody>
         {adapters.error ? <Notice tone="danger">{adapters.redact(adapters.error)}</Notice> : null}
@@ -195,7 +194,7 @@ export function HarnessAdaptersCard({
           }}
         />
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }
 

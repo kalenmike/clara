@@ -1,6 +1,6 @@
 import { CheckIcon, MonitorIcon, MoonIcon, PaletteIcon, SunIcon } from '@phosphor-icons/react'
 import { usePanelTheme } from '../lib/theme-context.ts'
-import { CardBody, CollapsibleCard } from './primitives.tsx'
+import { CardBody, PanelCard } from './primitives.tsx'
 
 const MODES = [
   { value: 'light', label: 'Light', hint: 'Always light', icon: SunIcon },
@@ -12,11 +12,10 @@ export function ThemeCard() {
   const { mode, setMode } = usePanelTheme()
 
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Appearance"
       description="Choose how the panel follows light or dark mode"
       icon={<PaletteIcon className="size-4" aria-hidden="true" />}
-      defaultExpanded
     >
       <CardBody>
         <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="Panel theme">
@@ -50,6 +49,6 @@ export function ThemeCard() {
           System follows your operating system setting. The choice is stored in this browser.
         </p>
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }

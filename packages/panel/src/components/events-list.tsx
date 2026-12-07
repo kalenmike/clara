@@ -2,18 +2,17 @@ import { ScrollIcon } from '@phosphor-icons/react'
 import type { PanelEvent } from '@clara/shared-types'
 import { formatRelative, formatTimestamp } from '../lib/format.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { Badge, CardBody, CollapsibleCard, EmptyState, type Tone } from './primitives.tsx'
+import { Badge, CardBody, PanelCard, EmptyState, type Tone } from './primitives.tsx'
 
 export function EventsCard({ events, now }: { events: PanelEvent[]; now: number }) {
   const newestFirst = [...events].reverse()
   const { redact } = usePeek()
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Recent activity"
       description="In-memory events since this hub service started"
       icon={<ScrollIcon className="size-4" aria-hidden="true" />}
       action={<Badge tone="neutral">{events.length}</Badge>}
-      defaultExpanded
     >
       <CardBody>
         {newestFirst.length === 0 ? (
@@ -42,7 +41,7 @@ export function EventsCard({ events, now }: { events: PanelEvent[]; now: number 
           The systemd journal keeps the durable log.
         </p>
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }
 

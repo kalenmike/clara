@@ -8,7 +8,7 @@ import { deletePanel, patchPanel, postPanel } from '../lib/panel-api.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { ConfirmDialog } from './confirm-dialog.tsx'
-import { Badge, CardBody, CollapsibleCard, EmptyState } from './primitives.tsx'
+import { Badge, CardBody, PanelCard, EmptyState } from './primitives.tsx'
 
 export function DevicesCard({
   devices,
@@ -83,12 +83,11 @@ export function DevicesCard({
   }
 
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Paired devices"
       description="Devices enrolled with their own revocable key"
       icon={<DeviceMobileIcon className="size-4" aria-hidden="true" />}
       action={<Badge tone={active.length > 0 ? 'info' : 'neutral'}>{active.length} active</Badge>}
-      defaultExpanded
     >
       <CardBody>
         {devices.length === 0 ? (
@@ -281,6 +280,6 @@ export function DevicesCard({
           }}
         />
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }

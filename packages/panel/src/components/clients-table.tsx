@@ -9,7 +9,7 @@ import {
 } from '../lib/format.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import { Badge, CardBody, CollapsibleCard, EmptyState } from './primitives.tsx'
+import { Badge, CardBody, PanelCard, EmptyState } from './primitives.tsx'
 
 export function ClientsTable({
   clients,
@@ -34,7 +34,7 @@ export function ClientsTable({
   }
 
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Connected clients"
       description="Live end-to-end encrypted browser connections linked to paired devices"
       icon={<UsersIcon className="size-4" aria-hidden="true" />}
@@ -44,7 +44,6 @@ export function ClientsTable({
           {pairing > 0 ? <Badge tone="warning">{pairing} pairing</Badge> : null}
         </span>
       }
-      defaultExpanded
     >
       <CardBody>
         {clients.length === 0 ? (
@@ -192,6 +191,6 @@ export function ClientsTable({
           counters are omitted while monitoring is off.
         </p>
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }

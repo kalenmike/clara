@@ -10,14 +10,7 @@ import {
 import { SYNC_INTERVAL_PRESETS_MS, type PanelSyncControl } from '@clara/shared-types'
 import { postPanel } from '../lib/panel-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
-import {
-  Badge,
-  CardBody,
-  CollapsibleCard,
-  Notice,
-  Toggle,
-  type ToggleState,
-} from './primitives.tsx'
+import { Badge, CardBody, PanelCard, Notice, Toggle, type ToggleState } from './primitives.tsx'
 
 /**
  * Settings sync is global to the hub: one gate hides the web Sync tab on every
@@ -27,11 +20,9 @@ import {
 export function ClientSyncCard({
   sync,
   onChanged,
-  defaultExpanded = false,
 }: {
   sync: PanelSyncControl
   onChanged: () => void
-  defaultExpanded?: boolean
 }) {
   const [pending, setPending] = useState<'toggle' | 'interval'>()
   const [error, setError] = useState<string>()
@@ -58,11 +49,10 @@ export function ClientSyncCard({
   const toggleState: ToggleState = pending === 'toggle' ? 'pending' : sync.enabled ? 'on' : 'off'
 
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Client sync"
       description="Share non-secret settings between paired clients"
       icon={<ArrowsClockwiseIcon className="size-4" aria-hidden="true" />}
-      defaultExpanded={defaultExpanded}
       action={
         <Badge tone={sync.enabled ? 'success' : 'neutral'}>{sync.enabled ? 'On' : 'Off'}</Badge>
       }
@@ -124,7 +114,7 @@ export function ClientSyncCard({
           it stopped.
         </p>
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }
 

@@ -43,7 +43,7 @@ import { usePeek } from '../lib/peek-context.tsx'
 import {
   Badge,
   CardBody,
-  CollapsibleCard,
+  PanelCard,
   CopyButton,
   EmptyState,
   KeyValue,
@@ -70,11 +70,10 @@ export function AgentCard({
   const { masked, redact } = usePeek()
 
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Hub"
       description="The hub service and its pairing state"
       icon={<HardDrivesIcon className="size-4" aria-hidden="true" />}
-      defaultExpanded
       action={
         <Badge tone={agent.stopped ? 'warning' : 'success'}>
           {agent.stopped ? 'Connections off' : 'Connections on'}
@@ -112,7 +111,7 @@ export function AgentCard({
         </KeyValue>
         <KeyValue label="Paired devices">{agent.pairedDevices}</KeyValue>
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }
 
@@ -122,14 +121,12 @@ export function LocalCard({
   sessions,
   controls,
   onChanged,
-  defaultExpanded = false,
 }: {
   local: PanelLocalTransport
   config: PanelConfigInfo
   sessions: number
   controls: PanelControls
   onChanged: () => void
-  defaultExpanded?: boolean
 }) {
   const feature = findFeature(controls, 'local')
   const { allowLocalToggle } = usePanelCapabilities()
@@ -141,13 +138,11 @@ export function LocalCard({
   const tone: Tone = local.active ? 'success' : local.desired ? 'warning' : 'neutral'
   const status = local.active ? 'Listening' : local.desired ? 'Unavailable' : 'Off'
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Local transport"
       description="The WebSocket browsers and adapters pair with"
       icon={<RadioIcon className="size-4" aria-hidden="true" />}
       action={<Badge tone={tone}>{status}</Badge>}
-      defaultExpanded={defaultExpanded}
-      expandable={feature.desired}
       control={
         <Toggle
           checked={feature.desired}
@@ -192,7 +187,7 @@ export function LocalCard({
           key.
         </p>
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }
 
@@ -332,13 +327,11 @@ export function RelayCard({
   controls,
   onChanged,
   now,
-  defaultExpanded = false,
 }: {
   relay: PanelRelayTransport
   controls: PanelControls
   onChanged: () => void
   now: number
-  defaultExpanded?: boolean
 }) {
   const feature = findFeature(controls, 'relay')
   const { allowRelayToggle } = usePanelCapabilities()
@@ -365,13 +358,11 @@ export function RelayCard({
         : relay.status.charAt(0).toUpperCase() + relay.status.slice(1)
 
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Relay"
       description="Outbound remote access through a relay"
       icon={<RadioIcon className="size-4" aria-hidden="true" />}
       action={<Badge tone={tone}>{status}</Badge>}
-      defaultExpanded={defaultExpanded}
-      expandable={feature.desired}
       control={
         <Toggle
           checked={feature.desired}
@@ -442,7 +433,7 @@ export function RelayCard({
           </Suspense>
         ) : null}
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }
 
@@ -450,12 +441,10 @@ export function PushCard({
   push,
   controls,
   onChanged,
-  defaultExpanded = false,
 }: {
   push: PanelPushInfo
   controls: PanelControls
   onChanged: () => void
-  defaultExpanded?: boolean
 }) {
   const feature = findFeature(controls, 'push')
   const control = useFeatureControl(feature, controls.stopped, onChanged)
@@ -466,13 +455,11 @@ export function PushCard({
   const status = push.effective ? 'Enabled' : push.desired ? 'Not active' : 'Off'
   const canManageStorage = push.vapidConfigured && !push.storageAvailable
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Push"
       description="Web Push delivery while Clara is closed"
       icon={<BellIcon className="size-4" aria-hidden="true" />}
       action={<Badge tone={tone}>{status}</Badge>}
-      defaultExpanded={defaultExpanded}
-      expandable={feature.desired}
       control={
         <Toggle
           checked={feature.desired}
@@ -545,7 +532,7 @@ export function PushCard({
           setConfirmReset(false)
         }}
       />
-    </CollapsibleCard>
+    </PanelCard>
   )
 }
 
@@ -557,11 +544,10 @@ export function ConfigCard({
   onChanged: () => void
 }) {
   return (
-    <CollapsibleCard
+    <PanelCard
       title="Effective configuration"
       description="Where each value came from. The Web URL and VAPID contact can be edited here."
       icon={<GearSixIcon className="size-4" aria-hidden="true" />}
-      defaultExpanded
     >
       <CardBody>
         <ConfigRow
@@ -627,7 +613,7 @@ export function ConfigCard({
           onChanged={onChanged}
         />
       </CardBody>
-    </CollapsibleCard>
+    </PanelCard>
   )
 }
 
