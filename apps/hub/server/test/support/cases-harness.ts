@@ -25,7 +25,7 @@ import type { CaseEventSource } from '../../src/cases/events.ts'
 const harnessID = 'harness-a'
 const directory = '/repo/demo'
 
-export class FakeScheduler implements CaseScheduler {
+class FakeScheduler implements CaseScheduler {
   private current = 1_000
   private nextID = 1
   private readonly timers = new Map<number, { at: number; callback: () => void }>()
@@ -68,7 +68,7 @@ export class FakeScheduler implements CaseScheduler {
 
 type Listener = (frame: HarnessEvent) => void
 
-export class FakeEvents implements CaseEventSource {
+class FakeEvents implements CaseEventSource {
   private readonly listeners = new Set<Listener>()
 
   subscribe(listener: Listener): () => void {
@@ -85,7 +85,7 @@ export class FakeEvents implements CaseEventSource {
   }
 }
 
-export type FakeHarnessApi = {
+type FakeHarnessApi = {
   harness: HarnessManager
   online: boolean
   dropCreateMetadata: boolean
