@@ -29,13 +29,13 @@ export function checkLabRequest(
   return { ok: true }
 }
 
-export function isLoopbackAddress(address: string | undefined): boolean {
+function isLoopbackAddress(address: string | undefined): boolean {
   if (!address) return false
   const normalized = address.startsWith('::ffff:') ? address.slice('::ffff:'.length) : address
   return normalized === '127.0.0.1' || normalized === '::1'
 }
 
-export function isAllowedHost(host: string | undefined, port: number): boolean {
+function isAllowedHost(host: string | undefined, port: number): boolean {
   if (!host) return false
   if (host.includes('/') || host.includes('\\') || host.includes('@') || host.includes('?')) {
     return false
@@ -52,7 +52,7 @@ export function isAllowedHost(host: string | undefined, port: number): boolean {
   return url.port !== '' && Number(url.port) === port
 }
 
-export function isAllowedOrigin(origin: string | undefined, port: number): boolean {
+function isAllowedOrigin(origin: string | undefined, port: number): boolean {
   if (origin === undefined) return true
   if (!origin || origin === 'null') return false
 
@@ -67,7 +67,7 @@ export function isAllowedOrigin(origin: string | undefined, port: number): boole
   return isAllowedHost(url.host, port)
 }
 
-export function isAllowedFetchSite(value: string | undefined): boolean {
+function isAllowedFetchSite(value: string | undefined): boolean {
   if (value === undefined || value === 'none' || value === 'same-origin') return true
   return false
 }
