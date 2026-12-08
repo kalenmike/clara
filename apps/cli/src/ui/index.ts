@@ -1,4 +1,4 @@
-import { bold, cyan, dim, green, red, yellow } from './color.ts'
+import { bold, dim, green, red, yellow } from './color.ts'
 import { symbols } from './symbols.ts'
 
 export type State = 'running' | 'starting' | 'stopped' | 'degraded' | 'failed' | 'missing'
@@ -14,14 +14,6 @@ export function stateLabel(state: State): string {
 
 export function heading(text: string): string {
   return `${bold(text)}`
-}
-
-export function step(text: string): string {
-  return `${cyan(symbols.arrow)} ${text}`
-}
-
-export function bullet(text: string): string {
-  return `  ${dim('•')} ${text}`
 }
 
 export function success(text: string): string {
