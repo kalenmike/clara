@@ -104,8 +104,3 @@ export function friendlyError(message: string, context: ErrorContext = 'general'
     detail: text,
   }
 }
-
-export function friendlyText(message: string, context: ErrorContext = 'general'): string {
-  const friendly = friendlyError(message, context)
-  return friendly.hint ? `${friendly.title}. ${friendly.hint}` : friendly.title
-}
