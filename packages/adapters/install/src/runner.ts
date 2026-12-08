@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import type { InstallRunResult, InstallRunner } from './types.ts'
+import type { InstallRunner } from './types.ts'
 
 const KILL_GRACE_MS = 3_000
 
@@ -63,5 +63,3 @@ export const runProcess: InstallRunner = (command, args, onLine, signal) => {
     })
   })
 }
-
-export type RunProcessResult = InstallRunResult
