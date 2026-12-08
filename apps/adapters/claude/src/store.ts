@@ -93,12 +93,3 @@ export class ThreadStore {
     writeJsonFile(this.path, this.state)
   }
 }
-
-export function mergeTokens(a: ClaraTokenUsage, b: ClaraTokenUsage): ClaraTokenUsage {
-  return {
-    input: a.input + b.input,
-    output: a.output + b.output,
-    reasoning: a.reasoning + b.reasoning,
-    cache: { read: a.cache.read + b.cache.read, write: a.cache.write + b.cache.write },
-  }
-}
