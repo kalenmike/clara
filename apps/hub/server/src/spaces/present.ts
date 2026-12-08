@@ -9,7 +9,6 @@ import type { HarnessConnection } from '../harness/types.ts'
 import type {
   ProjectLocationState,
   ProjectRecord,
-  ProjectState,
   SpaceRecord,
   SpaceStore,
 } from './store.ts'
@@ -51,7 +50,7 @@ export function toClaraSpace(
   }
 }
 
-export function toClaraProject(
+function toClaraProject(
   record: ProjectRecord,
   links: ReturnType<SpaceStore['linksForSpace']>,
   connections: ProjectConnectionLookup
@@ -120,9 +119,4 @@ export function toAvailableProject(
     ...(project.name ? { name: project.name } : {}),
     ...(project.vcs ? { vcs: project.vcs } : {}),
   }
-}
-
-/** A project's own display name, falling back to the canonical directory. */
-export function projectLabel(project: ProjectState): string {
-  return project.name?.trim() || project.canonical
 }
