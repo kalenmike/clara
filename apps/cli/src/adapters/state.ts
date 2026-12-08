@@ -7,7 +7,6 @@ import {
   readAdapterState as readSharedAdapterState,
   saveAdapterRecord as saveSharedAdapterRecord,
   writeAdapterState as writeSharedAdapterState,
-  type AdapterContainerRecord as SharedAdapterContainerRecord,
   type AdapterInstallRecord as SharedAdapterInstallRecord,
   type AdapterStateFile as SharedAdapterStateFile,
 } from '@clara/adapter-state'
@@ -17,10 +16,8 @@ import { resolvePaths, type ClaraPaths } from '../paths.ts'
 
 export type AdapterRuntimeState = 'running' | 'stopped' | 'unknown'
 
-export type AdapterContainerRecord = SharedAdapterContainerRecord
-
 /** Registry provenance recorded by `clara adapter install`. */
-export type AdapterRegistryProvenance = {
+type AdapterRegistryProvenance = {
   registryId?: string
   registryUrl?: string
   provider?: string
