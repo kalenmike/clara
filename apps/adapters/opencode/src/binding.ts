@@ -37,7 +37,7 @@ export interface OpenCodeInstallInput {
   now?: number
 }
 
-export interface OpenCodeBindingManifest {
+interface OpenCodeBindingManifest {
   pluginPath: string
   agentPath: string
   configPath: string

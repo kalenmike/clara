@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
-export function agentHash(value: string): string {
+function agentHash(value: string): string {
   return createHash('sha256').update(value).digest('hex')
 }
 
@@ -10,7 +10,7 @@ interface AgentManifest {
   agents: Record<string, string>
 }
 
-export function readAgentManifest(path: string): AgentManifest {
+function readAgentManifest(path: string): AgentManifest {
   if (!existsSync(path)) return { agents: {} }
   try {
     const parsed = JSON.parse(readFileSync(path, 'utf8')) as { agents?: unknown }

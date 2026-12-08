@@ -1,9 +1,9 @@
 import type { ClaraThreadMode, ClaraThreadModeOption } from '@clara/api-contract'
 
 /** The primary agent OpenCode uses for its native plan mode. */
-export const PLAN_AGENT = 'plan'
+const PLAN_AGENT = 'plan'
 /** The primary agent OpenCode uses for ordinary write work. */
-export const ACT_AGENT = 'build'
+const ACT_AGENT = 'build'
 
 export type ModeAgent = {
   id: string
@@ -14,7 +14,7 @@ export type ModeAgent = {
 }
 
 /** Only primary, visible agents can be a thread mode. */
-export function modeAgents(agents: readonly ModeAgent[]): ModeAgent[] {
+function modeAgents(agents: readonly ModeAgent[]): ModeAgent[] {
   return agents.filter((agent) => agent.mode !== 'subagent' && !agent.hidden)
 }
 
