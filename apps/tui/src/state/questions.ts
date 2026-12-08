@@ -249,23 +249,6 @@ export function questionPromptHeight(
   return rows
 }
 
-/** The bottom hint for the active question field. */
-export function questionPromptHint(prompt: QuestionPrompt): string {
-  const field = currentQuestionField(prompt)
-  if (!field) return 'Esc skip'
-  const submit = prompt.index >= prompt.fields.length - 1 ? 'submit' : 'next'
-  if (isTextAnswerField(field)) {
-    return `type answer · Enter ${submit} · ←/→ question · Esc skip`
-  }
-  if (field.type === 'boolean') {
-    return `Space toggle · Enter ${submit} · ←/→ question · Esc skip`
-  }
-  if (field.type === 'external') {
-    return `Enter ${submit} · ←/→ question · Esc skip`
-  }
-  return `↑/↓ choose · Enter ${submit} · Space toggle · ←/→ question · Esc skip`
-}
-
 function focusQuestionField(prompt: QuestionPrompt, index: number): QuestionPrompt {
   if (prompt.fields.length === 0) {
     return { ...prompt, index: 0, option: 0, text: '' }

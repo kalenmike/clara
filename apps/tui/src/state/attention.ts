@@ -3,15 +3,6 @@ import { isSubagentThread, resolveAttentionKind } from '@clara/sdk'
 import type { AttentionKind, SpaceSlot } from '../types.ts'
 import { isThreadUnread } from './threads.ts'
 
-/** Rows read so delegated runs cannot crowd primary threads out of a badge. */
-export const SPACE_ATTENTION_FETCH_LIMIT = 50
-
-/**
- * Primary threads folded into one inactive space's attention badge. Running
- * delegated children are counted across the whole fetched window instead.
- */
-export const SPACE_ATTENTION_PROBE_LIMIT = 12
-
 /** The order a space's badge picks when several threads need something. */
 export const ATTENTION_PRIORITY: readonly AttentionKind[] = ['question', 'error', 'plan', 'review']
 
