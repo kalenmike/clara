@@ -349,10 +349,6 @@ export class SettingsStore {
   }
 }
 
-export function isFeatureName(value: unknown): value is FeatureName {
-  return typeof value === 'string' && value in FEATURE_SETTINGS
-}
-
 function assertBoolean(value: unknown, key: SettingKey): asserts value is boolean {
   if (typeof value !== 'boolean') {
     throw new Error(`The Clara setting "${key}" must be a boolean`)
