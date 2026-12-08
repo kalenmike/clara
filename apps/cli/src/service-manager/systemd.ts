@@ -1,7 +1,7 @@
 import type { ServiceOptions, ServicePlan } from './types.ts'
 import { environment, systemdPaths } from './types.ts'
 
-export function systemdUnit(options: ServiceOptions): string {
+function systemdUnit(options: ServiceOptions): string {
   const env = Object.entries(environment(options))
     .map(([key, value]) => `Environment=${JSON.stringify(`${key}=${value}`)}`)
     .join('\n')

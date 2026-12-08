@@ -18,7 +18,7 @@ export type SetupOptions = {
   start: boolean
 }
 
-export type SetupStep = {
+type SetupStep = {
   name: string
   status: 'done' | 'skipped' | 'failed'
   detail?: string

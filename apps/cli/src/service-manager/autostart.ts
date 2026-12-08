@@ -2,7 +2,7 @@ import type { ServiceOptions, ServicePlan } from './types.ts'
 import { autostartPaths, environment } from './types.ts'
 
 /** Desktop-login fallback for Linux hosts that do not run systemd --user. */
-export function autostartEntry(options: ServiceOptions): string {
+function autostartEntry(options: ServiceOptions): string {
   const variables = Object.entries(environment(options))
     .map(([key, value]) => `Environment=${JSON.stringify(`${key}=${value}`)}`)
     .join('\n')
