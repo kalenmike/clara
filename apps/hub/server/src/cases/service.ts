@@ -123,7 +123,7 @@ export class CaseOperationError extends Error {
 export type LinkedCaseRecord = CaseRecord & { harnessID: string; threadID: string }
 
 /** A manual draft Case has neither ID until a primary thread is attached. */
-export function isLinkedCase(record: CaseRecord): record is LinkedCaseRecord {
+function isLinkedCase(record: CaseRecord): record is LinkedCaseRecord {
   return typeof record.harnessID === 'string' && typeof record.threadID === 'string'
 }
 

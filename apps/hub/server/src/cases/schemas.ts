@@ -6,7 +6,7 @@ import type { CaseRevisionKind } from './store.ts'
  * shape and never accepts prose: a response that fails validation is retried
  * once with the validation error, then stored as an invalid revision.
  */
-export const caseIntentSchema = z.object({
+const caseIntentSchema = z.object({
   schemaVersion: z.literal(1),
   summary: z.string().min(1),
   intent: z.string().min(1),
@@ -15,7 +15,7 @@ export const caseIntentSchema = z.object({
   confidence: z.number().min(0).max(1),
 })
 
-export const caseOutcomeSchema = z.object({
+const caseOutcomeSchema = z.object({
   schemaVersion: z.literal(1),
   summary: z.string().min(1),
   outcome: z.string().min(1),
@@ -30,7 +30,7 @@ export const caseOutcomeSchema = z.object({
  * current-state revision only needs the executive summary and what is still
  * open, so it stays smaller than a close-out report.
  */
-export const caseCurrentSchema = z.object({
+const caseCurrentSchema = z.object({
   schemaVersion: z.literal(1),
   summary: z.string().min(1),
   completed: z.array(z.string()),

@@ -32,7 +32,7 @@ export function toCaseSummary(record: CaseRecord): ClaraCaseSummary {
   }
 }
 
-export function toCaseThread(record: CaseThreadRecord): ClaraCaseThread {
+function toCaseThread(record: CaseThreadRecord): ClaraCaseThread {
   return {
     harnessID: record.harnessID,
     threadID: record.threadID,
@@ -48,7 +48,7 @@ export function toCaseThread(record: CaseThreadRecord): ClaraCaseThread {
   }
 }
 
-export function toCaseRevision(record: CaseRevision): ClaraCaseRevision {
+function toCaseRevision(record: CaseRevision): ClaraCaseRevision {
   return {
     id: record.id,
     kind: record.kind,
@@ -70,7 +70,7 @@ export function toCaseRevision(record: CaseRevision): ClaraCaseRevision {
   }
 }
 
-export function toCaseStep(record: CaseStep): ClaraCaseStep {
+function toCaseStep(record: CaseStep): ClaraCaseStep {
   return {
     step: record.step,
     status: record.status,
