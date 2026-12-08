@@ -6,12 +6,7 @@ import type {
   ClaraSpace,
 } from '@clara/api-contract'
 import type { HarnessConnection } from '../harness/types.ts'
-import type {
-  ProjectLocationState,
-  ProjectRecord,
-  SpaceRecord,
-  SpaceStore,
-} from './store.ts'
+import type { ProjectLocationState, ProjectRecord, SpaceRecord, SpaceStore } from './store.ts'
 
 export type ProjectConnectionLookup = {
   get(harnessID: string): HarnessConnection | undefined

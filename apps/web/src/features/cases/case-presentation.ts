@@ -16,12 +16,7 @@ import {
 } from '@/lib/case-status-filter'
 
 export type { CaseStatusFilter }
-export {
-  caseStatusFilterLabel,
-  caseStatusLabel,
-  isAllCaseStatuses,
-  toggleCaseStatus,
-}
+export { caseStatusFilterLabel, caseStatusLabel, isAllCaseStatuses, toggleCaseStatus }
 
 /** Activity opens on every status so manually created drafts are visible. */
 export const DEFAULT_CASE_STATUS_FILTER: CaseStatusFilter = []

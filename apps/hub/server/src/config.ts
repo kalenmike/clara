@@ -328,10 +328,7 @@ export function isLocalAccessMode(value: unknown): value is LocalAccessMode {
   return value === 'loopback' || value === 'docker' || value === 'lan' || value === 'custom'
 }
 
-function parseLocalAccess(
-  value: string | undefined,
-  label: string
-): LocalAccessMode | undefined {
+function parseLocalAccess(value: string | undefined, label: string): LocalAccessMode | undefined {
   const text = value?.trim().toLowerCase()
   if (!text) return undefined
   if (isLocalAccessMode(text)) return text
