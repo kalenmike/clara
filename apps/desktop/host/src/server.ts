@@ -8,7 +8,6 @@ import {
   listDockerTargets,
   listSshTargets,
 } from '@clara/adapter-install'
-import type { AdapterInstallJob } from '@clara/shared-types'
 import { parseInstallRequest } from './validate.ts'
 
 const ORIGINS = new Set([
@@ -133,5 +132,3 @@ export async function startHostServer(options: HostServerOptions): Promise<HostS
     },
   }
 }
-
-export type { AdapterInstallJob }
