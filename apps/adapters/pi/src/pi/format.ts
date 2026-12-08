@@ -1,9 +1,9 @@
 import type { ClaraTokenUsage } from '@clara/api-contract'
 
-export type PiTextContent = { type: 'text'; text: string }
-export type PiImageContent = { type: 'image'; data: string; mimeType: string }
-export type PiThinkingContent = { type: 'thinking'; thinking: string; redacted?: boolean }
-export type PiToolCallContent = {
+type PiTextContent = { type: 'text'; text: string }
+type PiImageContent = { type: 'image'; data: string; mimeType: string }
+type PiThinkingContent = { type: 'thinking'; thinking: string; redacted?: boolean }
+type PiToolCallContent = {
   type: 'toolCall'
   id: string
   name: string
@@ -67,7 +67,7 @@ export type PiEntry = {
   [key: string]: unknown
 }
 
-export type PiSessionHeader = {
+type PiSessionHeader = {
   type: 'session'
   version?: number
   id: string
@@ -151,7 +151,7 @@ export function sessionSummary(path: string, session: ParsedSession): PiSessionS
   }
 }
 
-export function sessionName(entries: PiEntry[]): string | undefined {
+function sessionName(entries: PiEntry[]): string | undefined {
   for (let index = entries.length - 1; index >= 0; index -= 1) {
     const entry = entries[index]!
     if (entry.type === 'session_info') {
@@ -161,7 +161,7 @@ export function sessionName(entries: PiEntry[]): string | undefined {
   return undefined
 }
 
-export function firstUserText(entries: PiEntry[]): string {
+function firstUserText(entries: PiEntry[]): string {
   for (const entry of entries) {
     if (entry.type !== 'message' || entry.message?.role !== 'user') continue
     const text = messageText(entry.message.content).trim()
@@ -250,7 +250,7 @@ export function entryTime(entry: PiEntry): number {
   return typeof messageTime === 'number' ? messageTime : 0
 }
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
 

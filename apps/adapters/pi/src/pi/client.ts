@@ -355,7 +355,7 @@ export class PiRpcClient {
   }
 }
 
-export function rpcArgs(options: PiRpcOptions): string[] {
+function rpcArgs(options: PiRpcOptions): string[] {
   const args = ['--mode', 'rpc']
   if (options.noSession) args.push('--no-session')
   else if (options.sessionFile) args.push('--session', options.sessionFile)

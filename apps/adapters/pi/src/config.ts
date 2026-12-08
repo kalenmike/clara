@@ -93,7 +93,7 @@ export function resolveSessionDir(config: PiConfig, env: NodeJS.ProcessEnv = pro
 }
 
 /** A custom session directory stores every working directory side by side. */
-export function configuredSessionDir(
+function configuredSessionDir(
   config: PiConfig,
   env: NodeJS.ProcessEnv = process.env
 ): string | undefined {
@@ -115,7 +115,7 @@ export function sessionDirFor(
   return join(resolveAgentDir(config, env), 'sessions', encodeDirectory(cwd))
 }
 
-export function encodeDirectory(cwd: string): string {
+function encodeDirectory(cwd: string): string {
   return `--${cwd.replace(/^[/\\]/, '').replace(/[/\\:]/g, '-')}--`
 }
 
@@ -124,7 +124,7 @@ export function encodeDirectory(cwd: string): string {
  * before resolving project trust, so the adapter does the same when it lists
  * that directory.
  */
-export function projectSessionDir(directory: string): string | undefined {
+function projectSessionDir(directory: string): string | undefined {
   const settings = readSettings(join(directory, '.pi', 'settings.json'))
   if (!settings?.sessionDir) return undefined
   return expandHome(settings.sessionDir, directory)
