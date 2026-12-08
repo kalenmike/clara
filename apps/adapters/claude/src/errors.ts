@@ -45,7 +45,7 @@ export function toAdapterError(cause: unknown): AdapterError {
   return new AdapterError(status ?? 502, 'upstream_error', message)
 }
 
-export function errorMessage(cause: unknown): string {
+function errorMessage(cause: unknown): string {
   if (cause instanceof Error) return cause.message
   if (typeof cause === 'string') return cause
   if (isRecord(cause) && typeof cause.message === 'string') return cause.message

@@ -60,7 +60,7 @@ export function claudeProjectsDirectory(
   return join(configDirectory, 'projects')
 }
 
-export function encodeProjectDirectory(cwd: string): string {
+function encodeProjectDirectory(cwd: string): string {
   return cwd.replace(/[^a-zA-Z0-9]/g, '-')
 }
 
