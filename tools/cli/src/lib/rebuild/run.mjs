@@ -119,7 +119,7 @@ function gitOutput(args, cwd) {
   return result.stdout.trim()
 }
 
-export function gitSnapshot(root) {
+function gitSnapshot(root) {
   const head = gitOutput(['rev-parse', 'HEAD'], root)
   const branch = gitOutput(['rev-parse', '--abbrev-ref', 'HEAD'], root)
   const status = gitOutput(['status', '--porcelain'], root)
@@ -131,7 +131,7 @@ export function gitSnapshot(root) {
   }
 }
 
-export function resolveRepository({ root, cwd = process.cwd() } = {}) {
+function resolveRepository({ root, cwd = process.cwd() } = {}) {
   const requested = root ? resolve(cwd, root) : undefined
   const listOutput = gitOutput(['worktree', 'list', '--porcelain'], requested ?? cwd)
   const worktrees = parseWorktreeList(listOutput ?? '')

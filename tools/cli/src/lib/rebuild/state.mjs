@@ -8,8 +8,8 @@ import { appendFileSync, chmodSync, mkdirSync, readFileSync, writeFileSync } fro
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-export const STATE_SCHEMA = 1
-export const STATE_MAX_AGE_MS = 2 * 60 * 60 * 1000
+const STATE_SCHEMA = 1
+const STATE_MAX_AGE_MS = 2 * 60 * 60 * 1000
 
 export function dataDir(env = process.env) {
   const configured = env.CLARA_DATA_DIR?.trim()
@@ -18,7 +18,7 @@ export function dataDir(env = process.env) {
   return join(xdg, 'clara')
 }
 
-export function rebuildDir(env = process.env) {
+function rebuildDir(env = process.env) {
   return join(dataDir(env), 'rebuild')
 }
 
@@ -40,7 +40,7 @@ export function ensureRebuildDir(env = process.env) {
   return dir
 }
 
-export function readJson(path) {
+function readJson(path) {
   try {
     return JSON.parse(readFileSync(path, 'utf8'))
   } catch {
@@ -48,7 +48,7 @@ export function readJson(path) {
   }
 }
 
-export function writeJson(path, value) {
+function writeJson(path, value) {
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
   writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 })
   try {

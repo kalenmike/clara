@@ -14,7 +14,7 @@ export const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.
 
 const PNPM = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
 
-export class CliError extends Error {
+class CliError extends Error {
   constructor(message, code = 1) {
     super(message)
     this.name = 'CliError'
@@ -53,7 +53,7 @@ export function runNode(script, args, { nodeArgs = [], ...options } = {}) {
   return run(process.execPath, [...nodeArgs, script, ...args], options)
 }
 
-export function readVersion() {
+function readVersion() {
   const packageFile = join(root, 'package.json')
   const packageJson = JSON.parse(readFileSync(packageFile, 'utf8'))
   return typeof packageJson.version === 'string' ? packageJson.version : '0.0.0'
@@ -191,19 +191,6 @@ export function renderHelp(tree, path = []) {
   }
 
   return lines.join('\n')
-}
-
-/**
- * Render help for a standalone script that exposes several `clara` usages, such
- * as a per-service control script invoked by the lifecycle commands.
- */
-export function renderCommandHelp(node) {
-  return renderHelp({
-    name: 'clara',
-    bin: 'clara',
-    version: false,
-    ...node,
-  })
 }
 
 function commandAt(tree, path) {
