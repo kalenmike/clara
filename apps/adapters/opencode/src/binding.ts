@@ -9,11 +9,10 @@ import {
   unlinkSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { agentStatus, installAgentFile, removeAgentFile } from './agent-file.ts'
+import { installAgentFile, removeAgentFile } from './agent-file.ts'
 import { removeGeneratedCommand } from './command.ts'
 import {
   installOpenCodeMcp,
-  openCodeMcpConfigured,
   readJson,
   removeOpenCodeMcp,
   writeJson,
@@ -22,7 +21,6 @@ import {
 import { openCodeAgentSource, openCodePluginRoot } from './package-paths.ts'
 import {
   installOpenCodePluginEntry,
-  openCodePluginConfigured,
   readAdapterPluginPath,
   removeOpenCodePluginEntry,
 } from './plugin-config.ts'
@@ -215,31 +213,6 @@ export function uninstallOpenCode(input: { force: boolean; dryRun?: boolean }): 
     actions.push(`remove MCP bridge from ${paths.config}`)
   }
   return actions
-}
-
-export interface OpenCodeStatus {
-  plugin: 'linked' | 'copied' | 'missing'
-  /** The plugin directory is registered in the OpenCode config. */
-  registered: boolean
-  agent: string
-  config: boolean
-  mcp: boolean
-}
-
-export function openCodeStatus(): OpenCodeStatus {
-  const paths = opencodePaths()
-  const plugin = isSymlink(paths.plugin)
-    ? 'linked'
-    : existsSync(paths.plugin)
-      ? 'copied'
-      : 'missing'
-  return {
-    plugin,
-    registered: openCodePluginConfigured(paths.config, openCodePluginRoot()),
-    agent: agentStatus(paths.agent, paths.agentManifest),
-    config: existsSync(paths.adapterConfig),
-    mcp: openCodeMcpConfigured(paths.config),
-  }
 }
 
 function messageOf(cause: unknown): string {

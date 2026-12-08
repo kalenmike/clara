@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
@@ -27,8 +26,4 @@ export function opencodePaths(env: NodeJS.ProcessEnv = process.env) {
       'engine.token'
     ),
   }
-}
-
-export function exists(path: string): boolean {
-  return existsSync(path)
 }

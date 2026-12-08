@@ -85,10 +85,3 @@ export function removeAgentFile(input: { id: string; destination: string; manife
   writeAgentManifest(input.manifestPath, manifest)
   return { path: input.destination, removed: true, kept: false }
 }
-
-export function agentStatus(destination: string, manifestPath: string): string {
-  if (!existsSync(destination)) return 'missing'
-  const manifest = readAgentManifest(manifestPath)
-  const content = readFileSync(destination, 'utf8')
-  return manifest.agents.clara === agentHash(content) ? 'installed' : 'modified'
-}
