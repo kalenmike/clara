@@ -11,8 +11,8 @@ import {
 import { MAX_DEVICE_ALIAS_LENGTH, type DeviceClass, type PanelTransport } from '@clara/shared-types'
 import type { ClaraDatabase } from './database.ts'
 
-export const MAX_DEVICES = 32
-export const PAIRING_TOKEN_TTL_MS = 10 * 60_000
+const MAX_DEVICES = 32
+const PAIRING_TOKEN_TTL_MS = 10 * 60_000
 const MAX_LABEL = 64
 const DEVICE_ID_PATTERN = /^[A-Za-z0-9_-]{16,64}$/
 const TOUCH_INTERVAL_MS = 60_000

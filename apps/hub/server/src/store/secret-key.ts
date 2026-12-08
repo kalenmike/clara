@@ -2,7 +2,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'n
 import { dirname, join } from 'node:path'
 import { generateSecretKey, loadSecretKey } from '@clara/crypto'
 
-export type SecretKeySource = 'env' | 'file' | 'generated'
+type SecretKeySource = 'env' | 'file' | 'generated'
 
 export type SecretKeyInfo = {
   key: CryptoKey

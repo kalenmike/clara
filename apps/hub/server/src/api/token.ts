@@ -2,7 +2,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'n
 import { dirname, join } from 'node:path'
 import { bytesToBase64Url, randomBytes } from '@clara/crypto'
 
-export type ApiTokenSource = 'env' | 'file' | 'generated'
+type ApiTokenSource = 'env' | 'file' | 'generated'
 
 export type ApiTokenInfo = {
   token: string
