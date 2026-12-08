@@ -78,7 +78,7 @@ type AdapterSearchRow = {
 }
 
 /** `clara adapter search` lists the winning candidate for every known kind. */
-export async function runAdapterSearch(args: readonly string[]): Promise<number> {
+async function runAdapterSearch(args: readonly string[]): Promise<number> {
   const parsed = parseAdapterArgs(args)
   if (parsed.values.length > 0) throw new Error(`usage: clara adapter search [--all] [--json]`)
   const json = parsed.flags.has('--json')
@@ -192,7 +192,7 @@ export async function runAdapterSearch(args: readonly string[]): Promise<number>
 }
 
 /** `clara adapter list` shows downloaded adapters and their reported state. */
-export async function runAdapterList(args: readonly string[]): Promise<number> {
+async function runAdapterList(args: readonly string[]): Promise<number> {
   const parsed = parseAdapterArgs(args)
   if (parsed.values.length > 0) throw new Error(`usage: clara adapter list [--json]`)
   const paths = resolvePaths()

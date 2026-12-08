@@ -172,7 +172,7 @@ function launchTui(args: readonly string[]): number {
   return result.status ?? 1
 }
 
-export async function resolveTuiCandidate(parsed: Flags): Promise<{
+async function resolveTuiCandidate(parsed: Flags): Promise<{
   candidate: RegistryCandidate
   set: RegistrySet
 }> {
