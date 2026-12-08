@@ -13,7 +13,7 @@ import {
 import { PanelControlError } from '../panel/controls.ts'
 
 /** Resolve the built engine, or its source in a development checkout. */
-export function orchestrationCommand(): string[] | undefined {
+function orchestrationCommand(): string[] | undefined {
   const configured =
     process.env.CLARA_ENGINE_ENTRY?.trim() || process.env.CLARA_ORCHESTRATOR_ENTRY?.trim()
   if (configured) return commandFor(configured)

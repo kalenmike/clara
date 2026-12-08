@@ -31,19 +31,19 @@ const CUSTOM_HEALTH_DELAYS_MS = [2_000, 3_000, 5_000, 8_000, 10_000, 15_000]
 const MIN_RELAY_WIRE_VERSION = RELAY_WIRE_VERSION
 const OUTDATED_RELAY = 'The deployed relay is outdated; redeploy the Worker'
 
-export type DeployCustomDomain = {
+type DeployCustomDomain = {
   hostname: string
   zoneId?: string
 }
 
-export type DeployedCustomDomain = {
+type DeployedCustomDomain = {
   hostname: string
   zoneId: string
   domainId: string
   ready: boolean
 }
 
-export type PreviousCustomDomain = {
+type PreviousCustomDomain = {
   hostname: string
   zoneId: string
   domainId: string
@@ -322,7 +322,7 @@ export async function deployRelay(options: DeployRelayOptions): Promise<DeployRe
   }
 }
 
-export function generateToken(): string {
+function generateToken(): string {
   return bytesToBase64Url(randomBytes(32))
 }
 

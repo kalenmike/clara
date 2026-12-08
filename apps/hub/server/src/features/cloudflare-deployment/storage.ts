@@ -14,7 +14,7 @@ const DEPLOYMENT_FILE = 'relay-deployment.json'
 const API_TOKEN_FILE = 'cloudflare-api-token.json'
 const API_TOKEN_AAD = 'clara:cloudflare:api-token'
 
-export type RelayDeploymentCustomDomain = {
+type RelayDeploymentCustomDomain = {
   hostname: string
   zoneId: string
   domainId: string
