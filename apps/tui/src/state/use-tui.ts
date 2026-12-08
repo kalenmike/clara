@@ -139,7 +139,7 @@ const REFRESH_EVENTS = new Set([
  * A small external store so async Clara work and the Ink tree share one
  * source of truth. React only reads a snapshot; all Clara calls live here.
  */
-export class TuiStore {
+class TuiStore {
   readonly #options: TuiOptions
   readonly #listeners = new Set<() => void>()
   #state: StoreState

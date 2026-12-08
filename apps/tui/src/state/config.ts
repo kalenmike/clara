@@ -5,8 +5,8 @@ import type { ClaraModelRef } from '@clara/sdk'
 import type { TuiConfig } from '../types.ts'
 import { normalizeSpaceIDs } from './selection.ts'
 
-export const CONFIG_VERSION = 1 as const
-export const PROMPT_HISTORY_LIMIT = 50
+const CONFIG_VERSION = 1 as const
+const PROMPT_HISTORY_LIMIT = 50
 
 export function defaultConfig(): TuiConfig {
   return {

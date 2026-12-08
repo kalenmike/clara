@@ -14,7 +14,7 @@ export function tuiVersion(): string {
   return devVersion(packageVersion(), commit())
 }
 
-export function devVersion(base: string, hash: string | undefined): string {
+function devVersion(base: string, hash: string | undefined): string {
   return hash ? `${base}-dev+${hash}` : `${base}-dev`
 }
 

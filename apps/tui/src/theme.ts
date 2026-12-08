@@ -25,7 +25,7 @@ export const COLORS = {
   info: '#38bdf8',
 } as const
 
-export const ATTENTION_COLORS: Record<AttentionKind, string> = {
+const ATTENTION_COLORS: Record<AttentionKind, string> = {
   question: COLORS.question,
   error: COLORS.error,
   plan: COLORS.plan,
@@ -50,7 +50,7 @@ export function brandGradient(column: number, columns: number): string {
   return mixHex(COLORS.brandFrom, COLORS.brandTo, t)
 }
 
-export function mixHex(from: string, to: string, t: number): string {
+function mixHex(from: string, to: string, t: number): string {
   const a = parseHex(from)
   const b = parseHex(to)
   const channel = (left: number, right: number) =>

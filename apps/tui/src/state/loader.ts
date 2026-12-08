@@ -14,9 +14,9 @@ import type { Catalog } from '../types.ts'
 import { emptyCatalog } from './catalogs.ts'
 
 /** The threads per Space the TUI considers for its badges and thread picker. */
-export const THREAD_FETCH_LIMIT = 50
+const THREAD_FETCH_LIMIT = 50
 /** The hub rejects a larger signals batch. */
-export const SIGNAL_BATCH_SIZE = 100
+const SIGNAL_BATCH_SIZE = 100
 
 export async function loadWorkspace(
   client: ClaraClient
