@@ -33,9 +33,9 @@ export type ThreadGroup = 'inbox' | 'drafts' | 'outbox' | 'snoozed'
 export type Verbosity = 'focus' | 'activity' | 'debug'
 
 /** A terminal app can only be connecting, pairing, ready, or finished. */
-export type Screen = 'connecting' | 'pairing' | 'ready' | 'fatal'
+type Screen = 'connecting' | 'pairing' | 'ready' | 'fatal'
 
-export type NoticeTone = 'info' | 'error' | 'success'
+type NoticeTone = 'info' | 'error' | 'success'
 
 export type Notice = {
   tone: NoticeTone

@@ -8,12 +8,12 @@ export type PaletteItem = PickerItem & {
   value: string
 }
 
-export type PaletteCommand = {
+type PaletteCommand = {
   name: string
   description?: string
 }
 
-export type PaletteNamed = {
+type PaletteNamed = {
   name: string
   description?: string
 }

@@ -28,10 +28,10 @@ export const REDUCED_LOGO_PIXELS: readonly string[] = ['..###..', '.#.....', '.#
 const FILLED = '#'
 const SPACE = ' '
 
-export type HalfBlock = ' ' | '▀' | '▄' | '█'
+type HalfBlock = ' ' | '▀' | '▄' | '█'
 
 /** One terminal cell of the logo. Color is omitted for empty cells. */
-export type LogoCell = {
+type LogoCell = {
   readonly text: HalfBlock
   readonly color?: string
 }
