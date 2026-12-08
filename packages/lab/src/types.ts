@@ -1,6 +1,5 @@
 import type { CompiledNode, PreviewResult } from '@clara/pipeline-preview/types'
 
-export type { PreviewResult }
 export type { CompiledNode, CompiledRoute } from '@clara/pipeline-preview/types'
 
 export type LabPreviewResult = PreviewResult
@@ -30,7 +29,7 @@ export interface StepArtifact {
   exists?: boolean
 }
 
-export interface ScriptSpec {
+interface ScriptSpec {
   command: string
   interpreter?: string
   cwd?: string
@@ -42,7 +41,7 @@ export interface ScriptSpec {
   maxOutputBytes?: number
 }
 
-export interface WorkOrder {
+interface WorkOrder {
   run_id: number
   step_path: string
   name: string
@@ -102,7 +101,7 @@ export interface OrcEvent {
   created_at: string
 }
 
-export interface AdapterRow {
+interface AdapterRow {
   id: string
   harness: string
   thread_id: string | null
@@ -112,7 +111,7 @@ export interface AdapterRow {
   created_at: string
 }
 
-export interface ToolInfo {
+interface ToolInfo {
   name: string
   description?: string
   inputSchema?: unknown
@@ -164,7 +163,7 @@ export interface RunRow {
   error: string | null
 }
 
-export interface StepRow {
+interface StepRow {
   id: number
   run_id: number
   path: string
@@ -210,7 +209,7 @@ export interface StepDetail extends StepRow {
   request: boolean
 }
 
-export interface AlertRow {
+interface AlertRow {
   id: number
   run_id: number
   step_path: string | null
@@ -242,7 +241,7 @@ export interface ToolEnvelope<T = unknown> {
   value: T
 }
 
-export interface PreflightHostCheck {
+interface PreflightHostCheck {
   ok: boolean
   workspace?: string
   configPath?: string
@@ -255,13 +254,13 @@ export interface PreflightHostCheck {
   error?: string
 }
 
-export interface PreflightRuntimeCheck {
+interface PreflightRuntimeCheck {
   ok: boolean
   packages?: number
   error?: string
 }
 
-export interface PreflightAdapterCheck {
+interface PreflightAdapterCheck {
   required: boolean
   ok: boolean
   id?: string

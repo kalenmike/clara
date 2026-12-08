@@ -8,7 +8,7 @@ export interface PipelineLeaf {
   kind: 'entry' | 'pipeline' | 'wrapper'
 }
 
-export interface PipelinePackage {
+interface PipelinePackage {
   id: string
   name: string
   alias?: string

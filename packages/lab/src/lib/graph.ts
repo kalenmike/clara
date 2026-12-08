@@ -16,7 +16,7 @@ export interface ReviewNode {
   model: NodeModelInfo
 }
 
-export type ReviewEdgeKind = 'flow' | 'route' | 'failure' | 'input'
+type ReviewEdgeKind = 'flow' | 'route' | 'failure' | 'input'
 
 export interface ReviewEdge {
   id: string
@@ -45,7 +45,7 @@ export interface ReviewLayoutOptions {
   executedPaths?: ReadonlySet<string>
 }
 
-export type ModelMissing = 'none' | 'both' | 'model' | 'provider'
+type ModelMissing = 'none' | 'both' | 'model' | 'provider'
 
 export interface NodeModelInfo {
   model?: string

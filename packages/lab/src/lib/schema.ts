@@ -22,7 +22,7 @@ interface JsonSchema {
   default?: unknown
 }
 
-export type FieldKind =
+type FieldKind =
   'string' | 'integer' | 'number' | 'boolean' | 'enum' | 'object' | 'array' | 'json'
 
 export interface FieldSpec {
