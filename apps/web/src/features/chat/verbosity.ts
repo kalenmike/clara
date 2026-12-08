@@ -6,7 +6,7 @@ export const VERBOSITY_KEY = 'clara.verbosity'
 const LEGACY_INTERNAL_MESSAGES_KEY = 'clara.internalMessages'
 
 /** Prompt and reply content is never hideable, so only the extra levels toggle. */
-export const VERBOSITY_LEVELS = ['activity', 'debug'] as const
+const VERBOSITY_LEVELS = ['activity', 'debug'] as const
 
 export type VerbosityLevel = (typeof VERBOSITY_LEVELS)[number]
 

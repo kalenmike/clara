@@ -2,11 +2,11 @@ import type { ClaraSyncPreferences } from '@clara/sdk'
 import { SYNC_CATEGORIES, type SyncCategory } from './categories'
 import { SYNC_STANDALONE, type SyncStandalone } from './standalone'
 
-export const SYNC_PREFERENCES_KEY = 'clara.sync'
+const SYNC_PREFERENCES_KEY = 'clara.sync'
 
 export type SyncPreferences = ClaraSyncPreferences<SyncCategory, SyncStandalone>
 
-export const DEFAULT_SYNC_PREFERENCES: SyncPreferences = {
+const DEFAULT_SYNC_PREFERENCES: SyncPreferences = {
   categories: {
     theme: false,
     preferences: false,
@@ -97,14 +97,6 @@ export function saveSyncPreferences(next: SyncPreferences): void {
   }
 
   for (const listener of listeners) listener()
-}
-
-export function updateSyncPreferences(
-  update: (current: SyncPreferences) => SyncPreferences
-): SyncPreferences {
-  const next = normalize(update(readSyncPreferences()))
-  saveSyncPreferences(next)
-  return next
 }
 
 export function subscribeSyncPreferences(listener: () => void): () => void {

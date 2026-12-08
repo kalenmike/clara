@@ -15,7 +15,7 @@ type LastModeState = {
 
 export const DEFAULT_MODE_KEY = 'clara.defaultMode'
 export const LAST_MODE_KEY = 'clara.lastMode'
-export const DEFAULT_MODE_STATE: DefaultModeState = { version: 1, choice: 'last' }
+const DEFAULT_MODE_STATE: DefaultModeState = { version: 1, choice: 'last' }
 
 let cachedDefault: DefaultModeState | null = null
 let cachedLast: LastModeState | null = null
@@ -149,7 +149,7 @@ export function saveDefaultMode(choice: DefaultModeChoice): void {
   emit()
 }
 
-export function readLastMode(harnessID: string | undefined): ClaraThreadMode | undefined {
+function readLastMode(harnessID: string | undefined): ClaraThreadMode | undefined {
   if (!harnessID) return undefined
   return readLastModeState().harnesses[harnessID]
 }

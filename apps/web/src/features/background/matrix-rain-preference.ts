@@ -1,4 +1,4 @@
-export const MATRIX_RAIN_KEY = 'clara.matrixRain'
+const MATRIX_RAIN_KEY = 'clara.matrixRain'
 
 let cache: boolean | null = null
 const listeners = new Set<() => void>()

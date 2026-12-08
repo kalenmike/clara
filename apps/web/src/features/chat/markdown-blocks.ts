@@ -39,7 +39,7 @@ export function headingLevel(tag: string): number | undefined {
   return HEADING_LEVELS[tag]
 }
 
-export function isHeading(block: MarkdownBlock): boolean {
+function isHeading(block: MarkdownBlock): boolean {
   return Boolean(block.level ?? headingLevel(block.tag))
 }
 
@@ -128,7 +128,7 @@ export function rangeForBlock(outline: OutlineNode, block: MarkdownBlock): Markd
   return { start: block.start, end: block.end }
 }
 
-export function containsRange(outer: MarkdownRange, inner: MarkdownRange): boolean {
+function containsRange(outer: MarkdownRange, inner: MarkdownRange): boolean {
   return outer.start <= inner.start && outer.end >= inner.end
 }
 
@@ -138,10 +138,6 @@ export function sameRange(a: MarkdownRange, b: MarkdownRange): boolean {
 
 export function unionRange(a: MarkdownRange, b: MarkdownRange): MarkdownRange {
   return { start: Math.min(a.start, b.start), end: Math.max(a.end, b.end) }
-}
-
-export function rangeLength(range: MarkdownRange): number {
-  return Math.max(0, range.end - range.start)
 }
 
 function deepestContainer(node: OutlineNode, range: MarkdownRange): OutlineNode | undefined {

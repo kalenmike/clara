@@ -1,5 +1,5 @@
-export const COMPOSER_AUTO_HIDE_KEY = 'clara.composerAutoHide'
-export const COMPOSER_PINNED_KEY = 'clara.composerPinned'
+const COMPOSER_AUTO_HIDE_KEY = 'clara.composerAutoHide'
+const COMPOSER_PINNED_KEY = 'clara.composerPinned'
 
 let autoHideCache: boolean | null = null
 let pinnedCache: boolean | null = null

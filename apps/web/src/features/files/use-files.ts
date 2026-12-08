@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ClaraFileEntry } from '@clara/api-contract'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
 import {
@@ -92,5 +91,3 @@ export function relativeFilePath(directory: string, path: string): string {
 function normalize(path: string): string {
   return path.replace(/\\/g, '/').replace(/\/+$/, '')
 }
-
-export type FileTreeEntry = ClaraFileEntry

@@ -36,7 +36,7 @@ export function forwardTitleFromText(text: string): string {
   return draftTitleFromText(selectionTitle(text)) || 'Forwarded selection'
 }
 
-export function assistantText(message: ClaraThreadMessageAssistant): string {
+function assistantText(message: ClaraThreadMessageAssistant): string {
   return message.content
     .filter((part) => part.type === 'text')
     .map((part) => part.text)

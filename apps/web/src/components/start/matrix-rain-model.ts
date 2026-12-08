@@ -12,7 +12,7 @@ export type RainGlyph = {
   response: number
 }
 
-export type RainStream = {
+type RainStream = {
   /** The column this streak falls in. */
   baseX: number
   /** Head y in CSS pixels. */
@@ -52,11 +52,11 @@ export const RAIN_FONT_SIZE = 14
 /** Two streams per former column: the start view needs a little more rain. */
 export const RAIN_COLUMN_WIDTH = RAIN_FONT_SIZE / 2
 export const RAIN_RADIUS = 96
-export const RAIN_FLOW_SPEED = 230
-export const RAIN_RESPONSE_RATE = 9
-export const RAIN_MAX_LATERAL = 260
-export const RAIN_WAKE_FACTOR = 0.22
-export const RAIN_MAX_WAKE = 90
+const RAIN_FLOW_SPEED = 230
+const RAIN_RESPONSE_RATE = 9
+const RAIN_MAX_LATERAL = 260
+const RAIN_WAKE_FACTOR = 0.22
+const RAIN_MAX_WAKE = 90
 export const RAIN_SPEED_MIN = 26
 export const RAIN_SPEED_MAX = 74
 export const RAIN_TRAIL_MIN = 5

@@ -2,7 +2,7 @@ import type { ClaraThreadMessage } from '@clara/api-contract'
 import { readClaraEvent } from './system-events'
 
 /** Stop waiting after this many assistant messages and tool calls. */
-export const PLAN_REQUEST_MAX_UNITS = 5
+const PLAN_REQUEST_MAX_UNITS = 5
 
 export type PlanRequest = {
   id: string

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useHarnesses } from '@/features/spaces/use-spaces'
 
-export const CATALOG_HARNESS_KEY = 'clara.settingsHarnessFilter'
+const CATALOG_HARNESS_KEY = 'clara.settingsHarnessFilter'
 export const ALL_HARNESSES = 'all'
 
 export type CatalogHarnessFilter = typeof ALL_HARNESSES | string

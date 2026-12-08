@@ -42,7 +42,7 @@ export function countRunningSubagentThreads(
 }
 
 /** The order a space's badge picks when several threads need something. */
-export const ATTENTION_PRIORITY: readonly AttentionKind[] = ['question', 'error', 'plan', 'review']
+const ATTENTION_PRIORITY: readonly AttentionKind[] = ['question', 'error', 'plan', 'review']
 
 export type SpaceAttentionSummary = {
   kind: AttentionKind | null

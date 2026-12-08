@@ -16,7 +16,7 @@ export const NOTIFICATION_SETTINGS_KEY = 'clara.notifications'
 
 /** Offered by the settings card and used to clamp a stored value. */
 export const DESK_IDLE_OPTIONS_MS = [60_000, 5 * 60_000, 15 * 60_000, 30 * 60_000]
-export const DESK_IDLE_DEFAULT_MS = 5 * 60_000
+const DESK_IDLE_DEFAULT_MS = 5 * 60_000
 const DESK_IDLE_MIN_MS = 60_000
 const DESK_IDLE_MAX_MS = 60 * 60_000
 

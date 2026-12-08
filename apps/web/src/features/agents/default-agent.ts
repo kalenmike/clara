@@ -12,12 +12,12 @@ export const AGENT_DEFAULT_KEY = 'clara.defaultAgent'
 export type AgentOption = Pick<ClaraAgent, 'id' | 'hidden' | 'mode'>
 
 /** Hidden and subagent agents cannot be a thread's primary agent. */
-export function isPrimaryAgent(agent: AgentOption): boolean {
+function isPrimaryAgent(agent: AgentOption): boolean {
   return !agent.hidden && agent.mode !== 'subagent'
 }
 
 /** A visible subagent runs only through the harness's delegation tool. */
-export function isSubagentAgent(agent: AgentOption): boolean {
+function isSubagentAgent(agent: AgentOption): boolean {
   return !agent.hidden && agent.mode === 'subagent'
 }
 

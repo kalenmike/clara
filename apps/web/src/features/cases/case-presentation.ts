@@ -10,9 +10,7 @@ import type {
 import {
   caseStatusFilterLabel,
   caseStatusLabel,
-  hasCaseStatus,
   isAllCaseStatuses,
-  normalizeCaseStatusFilter,
   toggleCaseStatus,
   type CaseStatusFilter,
 } from '@/lib/case-status-filter'
@@ -21,9 +19,7 @@ export type { CaseStatusFilter }
 export {
   caseStatusFilterLabel,
   caseStatusLabel,
-  hasCaseStatus,
   isAllCaseStatuses,
-  normalizeCaseStatusFilter,
   toggleCaseStatus,
 }
 
@@ -97,7 +93,7 @@ export function caseActionVisibility(detail: ClaraCaseDetail): {
  * The newest validated revision for a summary kind. Rejected responses keep
  * their raw text for the revision timeline, but never become a Case summary.
  */
-export function latestRevision(
+function latestRevision(
   revisions: readonly ClaraCaseRevision[],
   kind: ClaraCaseRevisionKind
 ): ClaraCaseRevision | undefined {

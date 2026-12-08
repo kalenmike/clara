@@ -57,7 +57,7 @@ export function readDeviceClass(): DeviceClass {
 }
 
 /** Record pointer, keyboard, or arrival activity. */
-export function markActivity(at = Date.now()): void {
+function markActivity(at = Date.now()): void {
   lastActivityAt = at
 }
 

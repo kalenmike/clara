@@ -98,7 +98,7 @@ export function readHiddenModels(): HiddenModelsState {
   return cached
 }
 
-export function isEmptyHiddenModels(state: HiddenModelsState): boolean {
+function isEmptyHiddenModels(state: HiddenModelsState): boolean {
   return Object.keys(state.harnesses).length === 0
 }
 
