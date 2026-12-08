@@ -485,6 +485,25 @@ Suppress a reviewed false positive with `// nosemgrep: <rule-id>` on the line
 above, and explain why. See `tools/security/opengrep/README.md` for the rule
 catalog and the initial baseline finding.
 
+### Unused code and exports
+
+`pnpm knip` is part of `pnpm check` and fails on unused files, dependencies,
+exports, and exported types. Only symbols reachable from a declared entry are
+public: a package's `exports` and `bin` targets, `src/index.ts` when `exports`
+points at it, `index.html`, and the entry files a package script runs.
+
+- A helper used only inside its module should not be exported.
+- A symbol with no importers and no internal use is dead code; delete it.
+- A test-only helper belongs in the test or a test module, not in a production
+  export.
+- A file loaded by path needs a direct import or a narrow, explicit `entry`
+  pattern. Never mark a whole source tree (`src/**/*.ts`) as an entry, and do
+  not add `ignoreIssues` or `ignoreExportsUsedInFile` for hand-written code.
+
+When a workspace uses a compiled extension such as CSS or MDX, include it in
+that workspace's `project` patterns so knip follows its imports; see
+`knip.json`.
+
 ### Source development
 
 ```bash

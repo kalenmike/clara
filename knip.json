@@ -155,7 +155,7 @@
   "ignoreBinaries": ["ldd", "opengrep", "patchelf", "rustc", "ss", "systemd-run"],
   "ignoreDependencies": ["yaml", "cloudflare", "better-sqlite3"],
   "rules": {
-    "exports": "warn",
-    "types": "warn"
+    "exports": "error",
+    "types": "error"
   }
 }
