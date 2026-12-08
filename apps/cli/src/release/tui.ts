@@ -21,7 +21,7 @@ import {
   type ReleaseArtifact,
 } from '@clara/release'
 
-export const TUI_BINARY = 'clara-tui'
+const TUI_BINARY = 'clara-tui'
 
 export type TuiInstallInfo = {
   schemaVersion: 1
@@ -64,7 +64,7 @@ export function tuiPlatformKey(input: PlatformInput = {}): string | undefined {
   return platformKey(input)
 }
 
-export function tuiInstallInfoPath(configDir: string): string {
+function tuiInstallInfoPath(configDir: string): string {
   return join(configDir, 'tui.json')
 }
 
