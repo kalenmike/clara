@@ -13,7 +13,7 @@ import type { PanelTab } from './tabs.ts'
 
 export type HealthTone = 'ok' | 'warn' | 'bad' | 'idle'
 
-export type HealthKey = 'hub' | 'harness' | 'local' | 'relay' | 'push' | 'orchestration' | 'storage'
+type HealthKey = 'hub' | 'harness' | 'local' | 'relay' | 'push' | 'orchestration' | 'storage'
 
 export type HealthItem = {
   key: HealthKey

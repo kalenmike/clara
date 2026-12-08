@@ -47,7 +47,7 @@ export function PairClientHeader({
   )
 }
 
-export function PairClientSetupView({ flow }: { flow: ClientPairingFlow }) {
+function PairClientSetupView({ flow }: { flow: ClientPairingFlow }) {
   return (
     <div className="space-y-4">
       {flow.notice ? <Notice>{flow.notice}</Notice> : null}
@@ -98,7 +98,7 @@ export function PairClientContent({ flow, now }: { flow: ClientPairingFlow; now:
   )
 }
 
-export function PairClientPairingView({
+function PairClientPairingView({
   pairing,
   connection,
   expired,

@@ -1,6 +1,6 @@
 import type { PanelHarness } from '@clara/shared-types'
 
-export type HarnessStateTone = 'neutral' | 'success' | 'warning'
+type HarnessStateTone = 'neutral' | 'success' | 'warning'
 
 export type HarnessState = {
   key: 'disabled' | 'online' | 'unreachable' | 'paired' | 'unpaired' | 'forgotten' | 'expected'

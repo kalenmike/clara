@@ -2,7 +2,7 @@ import { harnessHostSummary, harnessKindLabel, type PanelSnapshot } from '@clara
 import { buildHealth, needsAttention, type HealthItem } from './health.ts'
 import type { PanelTab } from './tabs.ts'
 
-export type NotificationTone = 'error' | 'warning'
+type NotificationTone = 'error' | 'warning'
 
 /**
  * One current hub problem. Notifications are derived from each live snapshot
