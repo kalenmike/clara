@@ -10,7 +10,7 @@ import {
 import type { ArtifactMap, SitePackage } from './types.ts'
 import { relativeUrl, type RegistryWriter } from './write.ts'
 
-export type ThemeFileInput = {
+type ThemeFileInput = {
   rel: string
   id: string
   name: string

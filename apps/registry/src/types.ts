@@ -39,9 +39,9 @@ export type AdapterRelease = {
 }
 
 /** Every released version for one channel, newest first once sorted. */
-export type CoreReleaseHistory = CoreRelease[]
-export type DesktopReleaseHistory = DesktopRelease[]
-export type TuiReleaseHistory = TuiRelease[]
+type CoreReleaseHistory = CoreRelease[]
+type DesktopReleaseHistory = DesktopRelease[]
+type TuiReleaseHistory = TuiRelease[]
 
 /** Per-kind adapter history; legacy bundles are merged into each kind. */
 export type AdapterReleaseHistory = Partial<Record<AdapterKind, AdapterRelease[]>>

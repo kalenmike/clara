@@ -15,7 +15,7 @@ import {
 import { loadThemes } from '../src/themes.ts'
 import type { AdapterReleaseHistory, BuildRegistryResult } from '../src/types.ts'
 
-export const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
+const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
 export const TEMPLATES_DIR = join(APP_ROOT, 'templates')
 export const THEMES_DIR = join(APP_ROOT, 'themes/clara')
 export const TEST_BASE_URL = 'https://registry.test/v1'

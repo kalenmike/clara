@@ -158,7 +158,7 @@ export function assetMetadata(asset: ReleaseAsset): { sha256: string; size: numb
   return { sha256: match[1]!.toLowerCase(), size: asset.size! }
 }
 
-export async function githubJson(url: string, options: GitHubOptions): Promise<unknown> {
+async function githubJson(url: string, options: GitHubOptions): Promise<unknown> {
   const fetchImpl = options.fetchImpl ?? fetch
   const headers: Record<string, string> = {
     accept: 'application/vnd.github+json',

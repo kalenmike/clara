@@ -117,7 +117,7 @@ export function parseInstallerProjection(value: unknown): InstallerProjection {
   }
 }
 
-export function renderTemplate(path: string, values: Record<string, string>): string {
+function renderTemplate(path: string, values: Record<string, string>): string {
   let text: string
   try {
     text = readFileSync(path, 'utf8')

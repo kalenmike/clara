@@ -25,7 +25,7 @@ const DESKTOP_SPECS = [
   { target: 'win32-arm64', pattern: /^Clara_.*_arm64.*-setup\.exe$/i, required: false },
 ] as const
 
-export function releaseVersion(release: Release, label: string): string {
+function releaseVersion(release: Release, label: string): string {
   const version = versionFromTag(release.tag)
   if (!version || !REGISTRY_VERSION_PATTERN.test(version)) {
     throw new Error(`Cannot derive a ${label} version from ${release.tag}.`)
