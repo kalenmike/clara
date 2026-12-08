@@ -76,7 +76,7 @@ export function relativeUrl(parentRel: string, childRel: string): string {
   return posix.relative(parentDir === '.' ? '' : parentDir, childRel) || posix.basename(childRel)
 }
 
-export function assertRelative(rel: string): string {
+function assertRelative(rel: string): string {
   const value = rel.trim()
   if (!value || isAbsolute(value) || value.includes('\\')) {
     throw new Error(`Registry path must be relative: ${rel}`)

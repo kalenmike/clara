@@ -25,7 +25,7 @@ const DESKTOP_SPECS = [
   { target: 'win32-arm64', pattern: /^Clara_.*_arm64.*-setup\.exe$/i, required: false },
 ] as const
 
-export function releaseVersion(release: Release, label: string): string {
+function releaseVersion(release: Release, label: string): string {
   const version = versionFromTag(release.tag)
   if (!version || !REGISTRY_VERSION_PATTERN.test(version)) {
     throw new Error(`Cannot derive a ${label} version from ${release.tag}.`)
@@ -81,18 +81,6 @@ export function tuiReleaseFrom(release: Release): TuiRelease {
   return { version, tag: release.tag, ...publishedAt(release), artifacts }
 }
 
-export function adapterReleaseFrom(
-  release: Release,
-  kinds: readonly AdapterKind[]
-): AdapterRelease {
-  const version = releaseVersion(release, 'adapter')
-  const adapters: Partial<Record<AdapterKind, ArtifactMap>> = {}
-  for (const kind of kinds) {
-    adapters[kind] = adapterArtifacts(release, kind, version)
-  }
-  return { version, tag: release.tag, ...publishedAt(release), adapters }
-}
-
 /** Build one kind's release from a per-kind `adapter-<kind>-v*` tag. */
 export function adapterReleaseFromKind(release: Release, kind: AdapterKind): AdapterRelease {
   const version = adapterVersionFromKind(release, kind)
@@ -131,10 +119,6 @@ export function latestStableRelease<T extends { version: string }>(
 
 export function requiredDesktopTargets(): string[] {
   return DESKTOP_SPECS.filter((spec) => spec.required).map((spec) => spec.target)
-}
-
-export function optionalDesktopTargets(): string[] {
-  return DESKTOP_SPECS.filter((spec) => !spec.required).map((spec) => spec.target)
 }
 
 function adapterVersionFromKind(release: Release, kind: AdapterKind): string {

@@ -2,16 +2,16 @@ import type { PanelSnapshot } from '@clara/shared-types'
 
 export type SetupPath = 'local' | 'relay'
 
-export type SetupStepId = 'connection' | 'harness' | 'client' | 'ready'
+type SetupStepId = 'connection' | 'harness' | 'client' | 'ready'
 
-export type SetupStep = {
+type SetupStep = {
   id: SetupStepId
   label: string
   done: boolean
   optional?: boolean
 }
 
-export type SetupProgress = {
+type SetupProgress = {
   done: number
   total: number
 }

@@ -8,7 +8,7 @@ export interface LabSettings {
   tab: LabTab
 }
 
-export const DEFAULT_SETTINGS: LabSettings = {
+const DEFAULT_SETTINGS: LabSettings = {
   hostWorkspace: '',
   target: '',
   pauseAfterStep: false,

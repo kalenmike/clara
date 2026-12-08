@@ -7,14 +7,14 @@ function engineEnv(name: string, legacy: string): string | undefined {
   return process.env[name]?.trim() || process.env[legacy]?.trim()
 }
 
-export function dataDir(): string {
+function dataDir(): string {
   const configured = process.env.CLARA_DATA_DIR?.trim()
   if (configured) return configured
   const xdg = process.env.XDG_DATA_HOME?.trim() || join(homedir(), '.local', 'share')
   return join(xdg, 'clara')
 }
 
-export function tokenPath(): string {
+function tokenPath(): string {
   return (
     engineEnv('CLARA_ENGINE_TOKEN_FILE', 'CLARA_ORCHESTRATION_TOKEN_FILE') ||
     join(dataDir(), 'engine.token')
@@ -33,7 +33,7 @@ type EngineEndpointFile = {
   token?: string
 }
 
-export function readEngineEndpoint(): EngineEndpointFile | undefined {
+function readEngineEndpoint(): EngineEndpointFile | undefined {
   const path = join(dataDir(), 'engine.json')
   if (!existsSync(path)) return undefined
   try {

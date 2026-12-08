@@ -1,6 +1,6 @@
 import type { HarnessHost, HarnessInstallMethod, HttpMethod } from '@clara/shared-types'
 
-export type HarnessKind = string
+type HarnessKind = string
 export type HarnessTransport = 'local' | 'relay'
 
 export type HarnessConnection = {
@@ -87,12 +87,6 @@ export type HarnessRequestInput = {
 
 export type HarnessRequest = {
   request(input: HarnessRequestInput, signal: AbortSignal): Promise<Response>
-}
-
-export type HarnessClient = HarnessRequest & {
-  readonly kind: HarnessKind
-  probe(timeoutMs?: number): Promise<HarnessProbe>
-  reload?(timeoutMs?: number): Promise<void>
 }
 
 export class HarnessUnconfiguredError extends Error {

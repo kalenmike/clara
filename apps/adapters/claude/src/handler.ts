@@ -33,11 +33,6 @@ export type AdapterContext = {
   events: EventBus
 }
 
-export type AdapterApp = {
-  app: Hono
-  events: EventBus
-}
-
 export function createAdapterApp(context: AdapterContext): Hono {
   const app = new Hono()
 

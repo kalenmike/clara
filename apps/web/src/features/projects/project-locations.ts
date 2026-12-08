@@ -69,22 +69,8 @@ export function threadDirectoryLabel(
   return label || pathBasename(directory) || directory
 }
 
-/** The newest thread that ran under one project location. */
-export function latestThreadInLocation(
-  threads: readonly ClaraThread[],
-  location: ClaraProjectLocation | null | undefined
-): ClaraThread | undefined {
-  if (!location) return undefined
-  let latest: ClaraThread | undefined
-  for (const thread of threads) {
-    if (threadLocation(thread, [location]) === undefined) continue
-    if (!latest || thread.time.updated > latest.time.updated) latest = thread
-  }
-  return latest
-}
-
 /** The newest thread that ran in any of the locations sharing a directory. */
-export function latestThreadInDirectory(
+function latestThreadInDirectory(
   threads: readonly ClaraThread[],
   locations: readonly ClaraProjectLocation[]
 ): ClaraThread | undefined {

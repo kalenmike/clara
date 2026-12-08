@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { useQueries, useQuery } from '@tanstack/react-query'
-import type { ClaraAgent, ClaraModel, ClaraProvider } from '@clara/api-contract'
+import { useQuery, useQueries } from '@tanstack/react-query'
+import type { ClaraModel, ClaraProvider } from '@clara/api-contract'
 import { resolveHarnessID, useHarnessScope } from '@/features/harness/harness-scope'
 import { harnessKey, queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
@@ -32,40 +32,7 @@ export function useModels(harnessID?: string) {
   })
 }
 
-/**
- * Model catalogs for several harnesses at once. Threads page cost estimates
- * need each thread's own prices, and every harness prices its models itself.
- */
-export function useModelsForHarnesses(harnessIDs: readonly string[]) {
-  const { client } = useClaraConnection()
-  const targets = useMemo(() => {
-    const seen = new Set<string>()
-    const next: string[] = []
-    for (const harnessID of harnessIDs) {
-      const key = harnessKey(harnessID)
-      if (seen.has(key)) continue
-      seen.add(key)
-      next.push(harnessID)
-    }
-    return next
-  }, [harnessIDs])
-
-  const queries = useQueries({
-    queries: targets.map((harnessID) => ({
-      queryKey: queryKeys.models(harnessID),
-      queryFn: () => client!.model.list({ harnessID }),
-      enabled: Boolean(client),
-      staleTime: 60_000,
-    })),
-  })
-
-  const catalogs = new Map<string, readonly ClaraModel[] | undefined>()
-  targets.forEach((harnessID, index) => {
-    catalogs.set(harnessKey(harnessID), queries[index]?.data?.data)
-  })
-  return catalogs
-}
-
+/** One harness's catalog state, used by the settings detail hooks below. */
 export type HarnessCatalogResult<T> = {
   data: readonly T[] | undefined
   isPending: boolean
@@ -131,22 +98,7 @@ export function useProvidersForHarnessDetails(
   return catalogMap(targets, queries)
 }
 
-export function useAgentsForHarnessDetails(
-  harnessIDs: readonly string[]
-): Map<string, HarnessCatalogResult<ClaraAgent>> {
-  const { client } = useClaraConnection()
-  const targets = useMemo(() => uniqueHarnesses(harnessIDs), [harnessIDs])
-  const queries = useQueries({
-    queries: targets.map((harnessID) => ({
-      queryKey: queryKeys.agents(harnessID),
-      queryFn: () => client!.agent.list({ harnessID }),
-      enabled: Boolean(client),
-    })),
-  })
-  return catalogMap(targets, queries)
-}
-
-/** Look up one harness's catalog in the map returned by `useModelsForHarnesses`. */
+/** Look up one harness's catalog in a map keyed by `harnessKey`. */
 export function modelsForHarness<T>(
   catalogs: ReadonlyMap<string, T | undefined>,
   harnessID: string | undefined

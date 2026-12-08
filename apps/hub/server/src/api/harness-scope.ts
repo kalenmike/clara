@@ -142,8 +142,3 @@ function projectGroups(deps: ApiDependencies, scope: SpaceProjectScope): Harness
   }
   return [...groups].map(([harnessID, projectIDs]) => ({ harnessID, projectIDs }))
 }
-
-/** A stable key for the hub-owned multi-record thread cursor. */
-export function threadPageKey(harnessID: string, projectID: string): string {
-  return `${harnessID}:${projectID}`
-}

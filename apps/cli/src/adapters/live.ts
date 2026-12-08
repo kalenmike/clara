@@ -11,7 +11,7 @@ export type AdapterEndpoints = {
   engine?: string
 }
 
-export type AdapterHubInfo = {
+type AdapterHubInfo = {
   version: string
   protocol: number
   room?: string

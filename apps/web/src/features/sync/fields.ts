@@ -56,7 +56,7 @@ import type { ClaraSyncField } from '@clara/sdk'
 import type { SyncCategory } from './categories'
 import type { SyncStandalone } from './standalone'
 
-export type SyncField = ClaraSyncField
+type SyncField = ClaraSyncField
 
 export type SyncFieldOverrides = {
   /** Applies the light/dark/system mode through next-themes. */

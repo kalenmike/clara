@@ -10,7 +10,7 @@ import { join } from 'node:path'
 // only; each shipped surface reads the channel that ships it.
 
 /** Release channels that own the version a shipped surface reports. */
-export const VERSION_CHANNELS = Object.freeze({
+const VERSION_CHANNELS = Object.freeze({
   core: 'apps/cli/package.json',
   desktop: 'apps/desktop/package.json',
 })

@@ -7,7 +7,7 @@ import { quoteShellArgument } from '@clara/adapter-install'
 import type { ServerConfig } from '../config.ts'
 import type { RegistryService, ResolvedAdapterInstall } from '../registry/registry-service.ts'
 
-export type InstalledAdapterSource = {
+type InstalledAdapterSource = {
   version?: string
   registryId?: string
   provider?: string

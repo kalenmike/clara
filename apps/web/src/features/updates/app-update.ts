@@ -12,7 +12,7 @@ import { isDesktop } from '@/lib/runtime'
  * worker; the desktop build is updated by the native updater, which is not
  * wired yet, so it reports that updates come with the app.
  */
-export type AppUpdateChannel = 'web' | 'installer'
+type AppUpdateChannel = 'web' | 'installer'
 
 export type AppUpdate = {
   status: UpdateStatus

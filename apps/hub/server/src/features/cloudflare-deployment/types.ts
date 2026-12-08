@@ -9,7 +9,7 @@ export type CreateCloudflareDeploymentOptions = {
   log: (message: string, detail?: unknown) => void
 }
 
-export type RelayRuntime = {
+type RelayRuntime = {
   applyRelayConfig: (relay?: RelayConfig) => void
 }
 

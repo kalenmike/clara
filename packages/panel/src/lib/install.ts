@@ -45,7 +45,7 @@ export function registryCheckedAt(info: PanelInstallInfo | undefined): string | 
   return value
 }
 
-export function installEntry(
+function installEntry(
   info: PanelInstallInfo | undefined,
   kind: string
 ): PanelInstallRegistryEntry | undefined {

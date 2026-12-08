@@ -17,10 +17,8 @@ export {
   parseFuserPid,
   parseLsofPids,
   parseSsListeners,
-  processCommand,
   processMatches,
   readProcessEnv,
-  systemdUnitActive,
   waitForExit,
 } from '../local-runtime.mjs'
 
@@ -31,15 +29,15 @@ export function positiveInt(value, fallback) {
   return Number.isInteger(parsed) && parsed > 0 && parsed <= 65535 ? parsed : fallback
 }
 
-export function numberOrNull(value) {
+function numberOrNull(value) {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null
 }
 
-export function stringOrUndefined(value) {
+function stringOrUndefined(value) {
   return typeof value === 'string' && value.length > 0 ? value : undefined
 }
 
-export function ensureHttpURL(value) {
+function ensureHttpURL(value) {
   return String(value ?? '')
     .trim()
     .replace(/\/$/, '')
@@ -53,7 +51,7 @@ export function orchestratorURL(env = process.env) {
   return `http://${host}:${port}`
 }
 
-export function isLoopbackURL(value) {
+function isLoopbackURL(value) {
   try {
     return LOOPBACK_HOSTS.has(new URL(value).hostname)
   } catch {
@@ -84,7 +82,7 @@ export function readToken(env = process.env) {
   return ''
 }
 
-export async function fetchJson(url, { timeoutMs = 1500, headers } = {}) {
+async function fetchJson(url, { timeoutMs = 1500, headers } = {}) {
   try {
     const response = await fetch(url, {
       cache: 'no-store',

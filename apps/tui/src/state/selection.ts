@@ -3,7 +3,7 @@ import { isSubagentThread } from '@clara/sdk'
 import { isArchivedThread } from './threads.ts'
 
 /** The header always shows five slots. */
-export const SPACE_SLOT_LIMIT = 5
+const SPACE_SLOT_LIMIT = 5
 
 /** Drop empty and repeated IDs, preserving order and stopping at the limit. */
 export function normalizeSpaceIDs(value: unknown, limit = SPACE_SLOT_LIMIT): string[] {

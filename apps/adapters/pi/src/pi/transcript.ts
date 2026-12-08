@@ -257,7 +257,7 @@ function mapMessage(
   return undefined
 }
 
-export function tokensOf(usage: PiUsage): ClaraTokenUsage {
+function tokensOf(usage: PiUsage): ClaraTokenUsage {
   return {
     input: usage.input ?? 0,
     output: usage.output ?? 0,

@@ -2,9 +2,9 @@ import type { HarnessInstallMethod, HostResourceMetrics, PanelHarness } from '@c
 import { harnessHostSummary } from '@clara/shared-types'
 
 /** A device is online while it reports a live sample, not merely paired. */
-export type HarnessDeviceStatus = 'online' | 'offline' | 'error'
+type HarnessDeviceStatus = 'online' | 'offline' | 'error'
 
-export type HarnessDeviceConnection = HarnessInstallMethod
+type HarnessDeviceConnection = HarnessInstallMethod
 
 export type HarnessDevice = {
   /** Stable grouping key: the host and install method, or the harness id alone. */

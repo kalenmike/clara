@@ -15,7 +15,7 @@ export type DockerRunner = (args: readonly string[]) => DockerResult
 /** A status probe that gives up instead of hanging a `status` command. */
 const DOCKER_TIMEOUT_MS = 10_000
 
-export type AdapterComposeInfo = {
+type AdapterComposeInfo = {
   project?: string
   service?: string
   file?: string
@@ -156,20 +156,6 @@ export function containerLogs(
   return docker(['logs', '--tail', String(lines), name])
 }
 
-export function isContainerRecord(value: unknown): value is {
-  name: string
-  entry: string[]
-  compose?: AdapterComposeInfo
-} {
-  if (!isRecord(value)) return false
-  if (typeof value.name !== 'string' || value.name.trim() === '') return false
-  if (!stringList(value.entry).length) return false
-  if (value.configDir !== undefined && typeof value.configDir !== 'string') return false
-  if (value.dataDir !== undefined && typeof value.dataDir !== 'string') return false
-  if (value.compose !== undefined && !isComposeInfo(value.compose)) return false
-  return true
-}
-
 function inspectItem(text: string, name: string): Record<string, unknown> | undefined {
   let parsed: unknown
   try {
@@ -191,13 +177,6 @@ function composeInfo(labels: Record<string, unknown>): AdapterComposeInfo | unde
     ...(service ? { service } : {}),
     ...(file ? { file } : {}),
   }
-}
-
-function isComposeInfo(value: unknown): value is AdapterComposeInfo {
-  if (!isRecord(value)) return false
-  return ['project', 'service', 'file'].every(
-    (key) => value[key] === undefined || typeof value[key] === 'string'
-  )
 }
 
 function containerHasConfig(info: ContainerInfo, docker: DockerRunner): boolean {

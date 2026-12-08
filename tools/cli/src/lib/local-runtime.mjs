@@ -1,26 +1,13 @@
 // Detached local Clara processes.
 //
-// The service commands start the stack as host processes. Each process gets a
-// PID file and a log under the Clara data directory so status, stop, restart,
-// and logs can find it later. A service may also be started by another path
-// (for example `pnpm task checkout rebuild`), so stop falls back to the service's own
-// runtime state or health PID, then to the listening port, before giving up.
+// A service may also be started by another path (for example
+// `pnpm task checkout rebuild`), so stop falls back to the service's own runtime
+// state or health PID, then to the listening port, before giving up.
 
-import { spawn, spawnSync } from 'node:child_process'
-import {
-  closeSync,
-  existsSync,
-  mkdirSync,
-  openSync,
-  readFileSync,
-  readSync,
-  statSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { fail } from './router.mjs'
 
 export function stateDir(env = process.env) {
   const configured = env.CLARA_DATA_DIR?.trim()
@@ -31,10 +18,6 @@ export function stateDir(env = process.env) {
 
 export function pidPath(name, env = process.env) {
   return join(stateDir(env), `${name}.pid`)
-}
-
-export function logPath(name, env = process.env) {
-  return join(stateDir(env), `${name}.log`)
 }
 
 export function processAlive(pid) {
@@ -109,7 +92,7 @@ export function canSignal(pid) {
 }
 
 /** Read a process command line without adding a dependency. */
-export function processCommand(pid) {
+function processCommand(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return undefined
   try {
     const raw = readFileSync(`/proc/${pid}/cmdline`).toString('utf8')
@@ -211,60 +194,6 @@ export function findListenerPid(port) {
     if (pid !== undefined) return pid
   }
   return undefined
-}
-
-/**
- * Start a detached local process unless it is already healthy. `healthy` is an
- * async predicate that probes the service; callers own the health contract.
- */
-export async function startDetached({
-  name,
-  command,
-  args,
-  cwd,
-  env = process.env,
-  healthy,
-  timeoutMs = 60_000,
-}) {
-  if (healthy && (await healthy())) return { status: 'running' }
-
-  const previous = readPid(name, env)
-  if (previous.alive) return { status: 'unresponsive', pid: previous.pid }
-  if (previous.present) removePid(name, env)
-
-  ensureStateDir(env)
-  const out = openSync(logPath(name, env), 'a', 0o600)
-  let child
-  try {
-    child = spawn(command, args, {
-      cwd,
-      env,
-      detached: true,
-      stdio: ['ignore', out, out],
-    })
-    child.unref()
-  } finally {
-    closeSync(out)
-  }
-  if (!child.pid) return { status: 'failed', reason: 'the process did not start' }
-  writePid(name, child.pid, env)
-
-  const started = await waitFor(async () => {
-    if (child.exitCode !== null || child.signalCode !== null) return false
-    return healthy ? healthy() : processAlive(child.pid)
-  }, timeoutMs)
-
-  if (started) return { status: 'started', pid: child.pid }
-
-  const alive = processAlive(child.pid)
-  if (!alive) removePid(name, env)
-  return {
-    status: 'unhealthy',
-    pid: child.pid,
-    alive,
-    log: logPath(name, env),
-    reason: alive ? 'the process did not answer its health check' : 'the process exited',
-  }
 }
 
 function collectCandidates(recorded, discovered, ports) {
@@ -375,44 +304,4 @@ export async function stopDetached({
     return { status: 'stale', pid: recorded.pid }
   }
   return { status: 'not-running' }
-}
-
-/** Print the log from the start and keep following it until interrupted. */
-export async function followLog(name, env = process.env) {
-  const path = logPath(name, env)
-  if (!existsSync(path)) {
-    fail(`No ${name} log at ${path}. Start the service first.`)
-  }
-
-  let offset = 0
-  const pump = () => {
-    let stat
-    try {
-      stat = statSync(path)
-    } catch {
-      return
-    }
-    if (stat.size < offset) offset = 0
-    if (stat.size <= offset) return
-    const buffer = Buffer.alloc(stat.size - offset)
-    const fd = openSync(path, 'r')
-    try {
-      readSync(fd, buffer, 0, buffer.length, offset)
-    } finally {
-      closeSync(fd)
-    }
-    offset = stat.size
-    process.stdout.write(buffer)
-  }
-
-  pump()
-  const timer = setInterval(pump, 500)
-  await new Promise((resolve) => {
-    const stop = () => {
-      clearInterval(timer)
-      resolve()
-    }
-    process.once('SIGINT', stop)
-    process.once('SIGTERM', stop)
-  })
 }

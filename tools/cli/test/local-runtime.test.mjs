@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -13,7 +13,6 @@ import {
   stateDir,
   stopDetached,
 } from '../src/lib/local-runtime.mjs'
-import { distFile } from '../src/lib/local-web.mjs'
 
 function spawnFixture(args = []) {
   return spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', ...args], {
@@ -135,18 +134,4 @@ test('leaves a live pid alone when its command is another service', async (t) =>
   assert.equal(result.pid, child.pid)
   assert.equal(processAlive(child.pid), true)
   assert.equal(existsSync(pidPath('web')), false)
-})
-
-test('serves files from dist with an SPA fallback', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'clara-web-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
-  mkdirSync(join(dir, 'assets'))
-  writeFileSync(join(dir, 'index.html'), '<html></html>')
-  writeFileSync(join(dir, 'assets', 'app.js'), 'console.log(1)')
-
-  assert.equal(distFile('/', dir), join(dir, 'index.html'))
-  assert.equal(distFile('/assets/app.js', dir), join(dir, 'assets', 'app.js'))
-  assert.equal(distFile('/project/session', dir), join(dir, 'index.html'))
-  assert.equal(distFile('/missing.js', dir), undefined)
-  assert.equal(distFile('/../secret', dir), undefined)
 })

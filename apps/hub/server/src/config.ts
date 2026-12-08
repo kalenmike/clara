@@ -18,9 +18,9 @@ export type RelayConfig = {
   agentToken: string
 }
 
-export type ConfigSource = 'env' | 'file' | 'default' | 'generated' | 'runtime' | 'none'
+type ConfigSource = 'env' | 'file' | 'default' | 'generated' | 'runtime' | 'none'
 
-export type ServerConfigSources = {
+type ServerConfigSources = {
   localHost: ConfigSource
   localAccess?: ConfigSource
   localBindHost: ConfigSource
@@ -328,10 +328,7 @@ export function isLocalAccessMode(value: unknown): value is LocalAccessMode {
   return value === 'loopback' || value === 'docker' || value === 'lan' || value === 'custom'
 }
 
-export function parseLocalAccess(
-  value: string | undefined,
-  label: string
-): LocalAccessMode | undefined {
+function parseLocalAccess(value: string | undefined, label: string): LocalAccessMode | undefined {
   const text = value?.trim().toLowerCase()
   if (!text) return undefined
   if (isLocalAccessMode(text)) return text

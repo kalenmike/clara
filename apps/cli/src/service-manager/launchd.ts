@@ -1,7 +1,7 @@
 import type { ServiceOptions, ServicePlan } from './types.ts'
 import { environment, launchdPaths, LAUNCHD_LABEL } from './types.ts'
 
-export function launchdPlist(options: ServiceOptions): string {
+function launchdPlist(options: ServiceOptions): string {
   const env = Object.entries(environment(options))
     .map(([key, value]) => `    <key>${escape(key)}</key><string>${escape(value)}</string>`)
     .join('\n')

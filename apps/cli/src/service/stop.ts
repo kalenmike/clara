@@ -29,14 +29,14 @@ const SUPERVISOR_STOP_KILL_MS = 2_000
 const CHILD_STOP_GRACE_MS = 2_000
 const CHILD_STOP_KILL_MS = 1_000
 
-export type StopTimings = {
+type StopTimings = {
   supervisorGraceMs: number
   supervisorKillMs: number
   childGraceMs: number
   childKillMs: number
 }
 
-export const DEFAULT_STOP_TIMINGS: StopTimings = {
+const DEFAULT_STOP_TIMINGS: StopTimings = {
   supervisorGraceMs: SUPERVISOR_STOP_GRACE_MS,
   supervisorKillMs: SUPERVISOR_STOP_KILL_MS,
   childGraceMs: CHILD_STOP_GRACE_MS,

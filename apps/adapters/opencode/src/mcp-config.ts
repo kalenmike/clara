@@ -31,10 +31,6 @@ export interface McpEntry {
   url: string
 }
 
-export function mcpEntry(entry: string, url: string): McpEntry {
-  return { command: [process.execPath, entry], url }
-}
-
 export function installOpenCodeMcp(configPath: string, entry: McpEntry): void {
   const config = readJson(configPath)
   const mcp = isRecord(config.mcp) ? config.mcp : {}
@@ -55,30 +51,4 @@ export function removeOpenCodeMcp(configPath: string): boolean {
   delete config.mcp.clara
   writeJson(configPath, config)
   return true
-}
-
-export function openCodeMcpConfigured(configPath: string): boolean {
-  if (!existsSync(configPath)) return false
-  try {
-    const config = readJson(configPath)
-    return isRecord(config.mcp) && 'clara' in config.mcp
-  } catch {
-    return false
-  }
-}
-
-export function genericMcpConfig(entry: string, url: string): string {
-  return JSON.stringify(
-    {
-      mcpServers: {
-        clara: {
-          command: process.execPath,
-          args: [entry],
-          env: { CLARA_ENGINE_URL: url },
-        },
-      },
-    },
-    null,
-    2
-  )
 }

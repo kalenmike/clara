@@ -10,11 +10,6 @@ import {
 import type { AdapterKind, ArtifactMap, CoreRelease, InstallerProjection } from './types.ts'
 import { publicKeyBase64, type RegistryWriter } from './write.ts'
 
-export const INSTALLER_PLACEHOLDERS = [
-  '__CLARA_REGISTRY_URL__',
-  '__CLARA_RELEASE_PUBLIC_KEY__',
-] as const
-
 export type InstallerResult = {
   projectionRel: string
   installRel: string
@@ -117,7 +112,7 @@ export function parseInstallerProjection(value: unknown): InstallerProjection {
   }
 }
 
-export function renderTemplate(path: string, values: Record<string, string>): string {
+function renderTemplate(path: string, values: Record<string, string>): string {
   let text: string
   try {
     text = readFileSync(path, 'utf8')

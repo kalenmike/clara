@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { accessSync, constants, existsSync, readFileSync } from 'node:fs'
-import { basename, dirname, join, delimiter } from 'node:path'
+import { dirname, join, delimiter } from 'node:path'
 import { promisify } from 'node:util'
 
 const run = promisify(execFile)
@@ -27,7 +27,7 @@ type SdkManifest = {
   optionalDependencies?: Record<string, string>
 }
 
-export function sdkManifest(): SdkManifest | undefined {
+function sdkManifest(): SdkManifest | undefined {
   const root = sdkRoot()
   if (!root) return undefined
   try {
@@ -37,7 +37,7 @@ export function sdkManifest(): SdkManifest | undefined {
   }
 }
 
-export function sdkRoot(): string | undefined {
+function sdkRoot(): string | undefined {
   try {
     const main = createRequire(import.meta.url).resolve('@anthropic-ai/claude-agent-sdk')
     return dirname(main)
@@ -47,7 +47,7 @@ export function sdkRoot(): string | undefined {
 }
 
 /** Resolve the Agent SDK's bundled Claude Code binary for this platform. */
-export function resolveBundledBinary(): string | undefined {
+function resolveBundledBinary(): string | undefined {
   const root = sdkRoot()
   if (!root) return undefined
   let sdkRequire: NodeJS.Require
@@ -86,7 +86,7 @@ export function resolveBundledBinary(): string | undefined {
   return undefined
 }
 
-export function findOnPath(name: string): string | undefined {
+function findOnPath(name: string): string | undefined {
   const path = process.env.PATH
   if (!path) return undefined
   const extensions = process.platform === 'win32' ? ['', '.exe', '.cmd', '.bat'] : ['']
@@ -182,8 +182,4 @@ export async function readClaudeAuth(
   } catch {
     return undefined
   }
-}
-
-export function describeBinary(binary: string): string {
-  return basename(binary)
 }

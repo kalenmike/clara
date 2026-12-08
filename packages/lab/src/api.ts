@@ -1,5 +1,4 @@
 import type {
-  AlertRow,
   CancelAllResult,
   CompiledDiff,
   LabPreviewResult,
@@ -175,10 +174,6 @@ export function getRunSnapshot(id: number): Promise<RunSnapshot> {
 
 export function getStep(runID: number, stepPath: string): Promise<StepDetail> {
   return request<StepDetail>(`/api/runs/${runID}/steps/${encodeURIComponent(stepPath)}`)
-}
-
-export function getInbox(): Promise<ToolEnvelope<AlertRow[]>> {
-  return request<ToolEnvelope<AlertRow[]>>('/api/inbox')
 }
 
 export function cancelAllRuns(): Promise<CancelAllResult> {

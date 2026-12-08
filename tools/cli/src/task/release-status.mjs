@@ -22,7 +22,7 @@ import {
 import { fail, root } from '../lib/router.mjs'
 import { git, gitOutput } from '../lib/worktree.mjs'
 
-export async function runReleaseStatus(args) {
+async function runReleaseStatus(args) {
   const values = parseStatusArgs(args)
   const repo = values.repo ? normalizeRepo(values.repo) : detectRepo()
   const offline = values.offline

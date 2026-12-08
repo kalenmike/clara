@@ -3,7 +3,7 @@ import type { Ports } from '../ports.ts'
 import { failure, muted, success } from '../ui/index.ts'
 import { restartStack } from './lifecycle.ts'
 
-export type StackRestart = (
+type StackRestart = (
   paths: ClaraPaths,
   ports: Ports,
   options?: { binary?: string } | string

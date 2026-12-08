@@ -1,7 +1,7 @@
 /** The harness recommends 128×128 for space icons. */
-export const SPACE_ICON_SIZE = 128
-export const SPACE_ICON_MAX_INPUT_BYTES = 5 * 1024 * 1024
-export const SPACE_ICON_MAX_DATA_URL_LENGTH = 256 * 1024
+const SPACE_ICON_SIZE = 128
+const SPACE_ICON_MAX_INPUT_BYTES = 5 * 1024 * 1024
+const SPACE_ICON_MAX_DATA_URL_LENGTH = 256 * 1024
 
 const IMAGE_NAME = /\.(avif|gif|jpe?g|png|svg|webp)$/i
 

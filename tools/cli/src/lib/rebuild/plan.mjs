@@ -3,7 +3,7 @@
 // Keeping these functions independent of the filesystem and process table
 // makes the restart order and the health verdict easy to test.
 
-export const SERVICE_ORDER = ['web', 'lab', 'server', 'orchestrator']
+const SERVICE_ORDER = ['web', 'lab', 'server', 'orchestrator']
 
 export function parseWorktreeList(output) {
   const worktrees = []

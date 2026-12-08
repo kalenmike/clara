@@ -65,7 +65,7 @@ export async function discoverOpenCode(input: DiscoveryInput): Promise<OpenCodeC
   return undefined
 }
 
-export function readServiceFile(): ServiceFile | undefined {
+function readServiceFile(): ServiceFile | undefined {
   const stateHome = process.env.XDG_STATE_HOME?.trim() || join(homedir(), '.local', 'state')
   const path = join(stateHome, 'opencode', 'service.json')
   try {

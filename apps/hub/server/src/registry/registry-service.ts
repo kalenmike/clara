@@ -709,7 +709,7 @@ function resolvedAdapter(kind: string, candidate: RegistryCandidate): ResolvedAd
   }
 }
 
-export function toPanelManifest(kind: string, candidate: RegistryCandidate): PanelInstallManifest {
+function toPanelManifest(kind: string, candidate: RegistryCandidate): PanelInstallManifest {
   const install = candidate.manifest.install
   if (!install) {
     throw new Error(`${kind} ${candidate.version} has no install script.`)

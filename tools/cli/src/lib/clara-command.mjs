@@ -9,7 +9,7 @@ import { join } from 'node:path'
 
 export const MCP_COMMAND_MARKER = '<!-- clara:mcp-work-order -->'
 
-export function commandsDir() {
+function commandsDir() {
   const configHome = process.env.XDG_CONFIG_HOME?.trim() || join(homedir(), '.config')
   return join(configHome, 'opencode', 'commands')
 }
@@ -55,7 +55,7 @@ const GENERATED_DESCRIPTIONS = [
 
 const GENERATED_CALLS = ['Call the `clara_start` tool', 'Call the Clara start tool']
 
-export function isGeneratedCommand(body) {
+function isGeneratedCommand(body) {
   if (body.includes(MCP_COMMAND_MARKER)) return true
   return (
     GENERATED_DESCRIPTIONS.some((line) => body.includes(line)) &&
@@ -91,8 +91,4 @@ export function removeGeneratedCommand() {
   if (!isGeneratedCommand(body)) return { path, removed: false, kept: true }
   unlinkSync(path)
   return { path, removed: true, kept: false }
-}
-
-export function commandExists() {
-  return existsSync(commandPath())
 }

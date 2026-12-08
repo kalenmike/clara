@@ -9,14 +9,14 @@ import type { PanelAdapterHost } from '@clara/panel'
 import { parseAdapterInstallKind, parseAdapterInstallLink } from '@clara/shared-types'
 import { isDesktop } from './runtime'
 
-export type AdapterHostMethod = 'local' | 'ssh' | 'docker'
+type AdapterHostMethod = 'local' | 'ssh' | 'docker'
 
-export type AdapterHostTargets = {
+type AdapterHostTargets = {
   ssh: PanelInstallSshTargets
   docker: PanelInstallDockerTargets
 }
 
-export type AdapterHostStartInput = {
+type AdapterHostStartInput = {
   kind: string
   method: AdapterHostMethod
   pairingCode: string
@@ -71,25 +71,23 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (await response.json()) as T
 }
 
-export async function listAdapterHostTargets(): Promise<AdapterHostTargets | undefined> {
+async function listAdapterHostTargets(): Promise<AdapterHostTargets | undefined> {
   if (!adapterHostAvailable()) return undefined
   return request<AdapterHostTargets>('/targets')
 }
 
-export async function startAdapterHostInstall(
-  input: AdapterHostStartInput
-): Promise<AdapterInstallJob> {
+async function startAdapterHostInstall(input: AdapterHostStartInput): Promise<AdapterInstallJob> {
   return request<AdapterInstallJob>('/install', {
     method: 'POST',
     body: JSON.stringify(input),
   })
 }
 
-export async function adapterHostJob(id: string): Promise<AdapterInstallJob> {
+async function adapterHostJob(id: string): Promise<AdapterInstallJob> {
   return request<AdapterInstallJob>(`/install/${encodeURIComponent(id)}`)
 }
 
-export async function cancelAdapterHostInstall(id: string): Promise<void> {
+async function cancelAdapterHostInstall(id: string): Promise<void> {
   await request<{ ok: boolean }>(`/install/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 

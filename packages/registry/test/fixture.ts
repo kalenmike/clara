@@ -29,7 +29,7 @@ export type FixtureFile = {
   sign?: KeyObject
 }
 
-export type FixtureTheme = {
+type FixtureTheme = {
   file: string
   content: string
   id?: string
@@ -37,7 +37,7 @@ export type FixtureTheme = {
   variant?: 'light' | 'dark'
 }
 
-export type FixturePlugin = {
+type FixturePlugin = {
   id: string
   content: string
   target?: string

@@ -4,7 +4,7 @@ import webpush from 'web-push'
 
 export const DEFAULT_VAPID_SUBJECT = 'https://clara.local'
 
-export type VapidSubjectSource = 'env' | 'file' | 'default'
+type VapidSubjectSource = 'env' | 'file' | 'default'
 
 export type VapidSubjectInfo = {
   value: string

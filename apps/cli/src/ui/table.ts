@@ -6,7 +6,7 @@ export type Column<T> = {
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
 
-export function visibleLength(text: string): number {
+function visibleLength(text: string): number {
   return text.replace(ANSI, '').length
 }
 

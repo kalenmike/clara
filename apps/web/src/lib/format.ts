@@ -68,25 +68,9 @@ export function formatDuration(start: number, end?: number): string {
   return `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1000)}s`
 }
 
-export function modelLabel(model: { id?: string; providerID?: string } | undefined): string {
-  if (!model?.id) return 'model'
-  return model.id
-}
-
-export function providerLabel(providerID: string | undefined): string {
-  if (!providerID) return ''
-  return providerID
-}
-
 export function contextPercent(used: number | undefined, limit: number | undefined): number {
   if (!used || !limit) return 0
   return Math.min(100, Math.round((used / limit) * 100))
-}
-
-export function truncateMiddle(value: string, max = 60): string {
-  if (value.length <= max) return value
-  const half = Math.floor((max - 1) / 2)
-  return `${value.slice(0, half)}…${value.slice(-half)}`
 }
 
 /**

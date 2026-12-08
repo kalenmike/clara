@@ -46,7 +46,7 @@ export function wrapLines(lines: readonly string[], width: number): string[] {
 }
 
 /** One column of horizontal inset on each side of a filled user block. */
-export const USER_BLOCK_INSET = 1
+const USER_BLOCK_INSET = 1
 
 /** The horizontal inset a filled block gets at `columns`; zero when too narrow. */
 export function userBlockInset(columns: number): number {

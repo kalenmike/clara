@@ -113,11 +113,11 @@ export type UpgradeReport = {
   error?: string
 }
 
-export function adapterBinaryName(kind: string, target: string): string {
+function adapterBinaryName(kind: string, target: string): string {
   return `clara-adapter-${kind}${target.startsWith('win32') ? '.exe' : ''}`
 }
 
-export function adapterInstallDir(paths: ClaraPaths, kind: AdapterKind, version: string): string {
+function adapterInstallDir(paths: ClaraPaths, kind: AdapterKind, version: string): string {
   return join(paths.dataDir, 'adapters', kind, version)
 }
 
@@ -424,7 +424,7 @@ type LocalAdapterSource = {
   dist: string
 }
 
-export function resolveLocalAdapterSource(input: string, kind: AdapterKind): LocalAdapterSource {
+function resolveLocalAdapterSource(input: string, kind: AdapterKind): LocalAdapterSource {
   // `pnpm cli` runs the command from apps/cli; resolve relative paths from the
   // directory the caller invoked it in.
   const base = process.env.INIT_CWD?.trim() || process.cwd()
@@ -496,7 +496,7 @@ function stageLocalAdapter(
  * The packaged command is a Bun binary; a checkout adapter is a Node build.
  * Persist the Node path so a later `clara` run uses it instead of Bun.
  */
-export function nodeExecutable(env: NodeJS.ProcessEnv = process.env): string {
+function nodeExecutable(env: NodeJS.ProcessEnv = process.env): string {
   const configured = env.CLARA_NODE_BIN?.trim()
   if (configured) return configured
   if (!process.versions.bun) return process.execPath
@@ -594,7 +594,7 @@ export async function upgradeAdapter(
 }
 
 /** Explain how to repair an install whose recorded registry source disappeared. */
-export function assertRecordedSource(
+function assertRecordedSource(
   kind: AdapterKind,
   registryId: string | undefined,
   registry: RegistrySet
@@ -691,7 +691,7 @@ export type AdapterRunDeps = {
 }
 
 /** Run the installed adapter's own subcommands (`start`, `stop`, `status`, `logs`). */
-export async function runAdapterBinary(
+async function runAdapterBinary(
   deps: AdapterRunDeps,
   binary: string,
   args: readonly string[],
@@ -734,7 +734,7 @@ export type RunOptions = {
  * injected runner returned no stdout), so the caller proceeds and lets the
  * adapter report its own error.
  */
-export async function adapterSupportsReusePairing(
+async function adapterSupportsReusePairing(
   deps: AdapterRunDeps,
   command: AdapterCommand,
   kind: AdapterKind
@@ -747,7 +747,7 @@ export async function adapterSupportsReusePairing(
 }
 
 /** Stream a child's output to this terminal and keep the stderr tail. */
-export function runStreamed(
+function runStreamed(
   command: string,
   args: readonly string[],
   env: NodeJS.ProcessEnv = process.env,

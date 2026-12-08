@@ -20,7 +20,7 @@ export const STOP_ORDER: readonly ServiceName[] = ['web', 'hub', 'lab', 'engine'
  * workspace. A supervised service starts wherever the login service happens to
  * run it, so the supervisor pins the value instead.
  */
-export function engineWorkspace(env: NodeJS.ProcessEnv = process.env): string {
+function engineWorkspace(env: NodeJS.ProcessEnv = process.env): string {
   return runnerWorkspace(env)
 }
 

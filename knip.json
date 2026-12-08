@@ -11,7 +11,7 @@
     },
     "apps/web": {
       "entry": ["index.html"],
-      "project": ["src/**/*.{ts,tsx}"]
+      "project": ["src/**/*.{ts,tsx,css}"]
     },
     "apps/desktop": {
       "ignoreBinaries": ["vite", "dpkg-deb"]
@@ -35,7 +35,7 @@
       "project": ["src/**/*.{ts,tsx,css}"]
     },
     "packages/theme": {
-      "project": ["src/**/*.{ts,css,json}"]
+      "project": ["src/**/*.ts"]
     },
     "packages/ui": {
       "project": ["src/**/*.{ts,tsx}"]
@@ -53,7 +53,7 @@
     },
     "tools/docs": {
       "entry": ["src/clientModules/**/*.ts", "src/pages/**/*.tsx", "src/theme/**/*.tsx"],
-      "project": ["*.ts", "src/**/*.{ts,tsx}"],
+      "project": ["*.ts", "src/**/*.{ts,tsx,mdx}"],
       "ignoreDependencies": [
         "@easyops-cn/docusaurus-search-local",
         "@easyops-cn/docusaurus-theme-docusaurus-search-local",
@@ -62,11 +62,11 @@
     },
     "tools/lab": {
       "entry": ["index.html"],
-      "project": ["src/**/*.{ts,tsx}", "server/**/*.ts"],
+      "project": ["src/**/*.{ts,tsx,css}", "server/**/*.ts"],
       "ignoreDependencies": ["@modelcontextprotocol/sdk", "zod"]
     },
     "packages/lab": {
-      "project": ["src/**/*.{ts,tsx}", "test/**/*.ts"]
+      "project": ["src/**/*.{ts,tsx,css}", "test/**/*.ts"]
     },
     "packages/lab-server": {
       "project": ["src/**/*.ts", "test/**/*.ts"]
@@ -155,7 +155,7 @@
   "ignoreBinaries": ["ldd", "opengrep", "patchelf", "rustc", "ss", "systemd-run"],
   "ignoreDependencies": ["yaml", "cloudflare", "better-sqlite3"],
   "rules": {
-    "exports": "off",
-    "types": "off"
+    "exports": "error",
+    "types": "error"
   }
 }

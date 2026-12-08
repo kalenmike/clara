@@ -46,7 +46,7 @@ export type DesktopStatus = {
   path?: string
 }
 
-export type DesktopCommandResult = {
+type DesktopCommandResult = {
   status: number | null
   stdout: string
   stderr: string
@@ -118,7 +118,7 @@ export function desktopArtifact(artifact: ReleaseArtifact, platform?: string): D
   return { ...artifact, type }
 }
 
-export function desktopInstallInfoPath(configDir: string): string {
+function desktopInstallInfoPath(configDir: string): string {
   return join(configDir, 'desktop.json')
 }
 
@@ -423,7 +423,7 @@ function requireOk(result: DesktopCommandResult, label: string[]): void {
   }
 }
 
-export function defaultDesktopRunner(
+function defaultDesktopRunner(
   command: string,
   args: string[],
   options: { cwd?: string; env?: NodeJS.ProcessEnv } = {}
@@ -443,7 +443,7 @@ export function defaultDesktopRunner(
 }
 
 /** The directories the desktop webview uses for pairing data and caches. */
-export function desktopDataDirs(input: {
+function desktopDataDirs(input: {
   platform?: NodeJS.Platform
   homeDir?: string
   env?: NodeJS.ProcessEnv

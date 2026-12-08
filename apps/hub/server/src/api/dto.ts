@@ -2,7 +2,6 @@ import { z } from 'zod'
 import {
   claraAgentListOutputSchema,
   claraCommandListOutputSchema,
-  claraEventSchema,
   claraFileFindOutputSchema,
   claraFileListOutputSchema,
   claraFileReadOutputSchema,
@@ -11,7 +10,6 @@ import {
   claraLocationSchema,
   claraModelListOutputSchema,
   claraPermissionRequestListOutputSchema,
-  claraProjectSchema,
   claraProviderListOutputSchema,
   claraReferenceListOutputSchema,
   claraServerInfoSchema,
@@ -58,8 +56,6 @@ function parser<T>(schema: z.ZodType<T>, label: string, normalize?: (value: unkn
   }
 }
 
-export const parseClaraProject = parser(claraProjectSchema, 'project')
-export const parseClaraProjects = parser(z.array(claraProjectSchema), 'project list')
 export const parseHarnessProjects = parser(
   z.array(claraHarnessProjectSchema),
   'harness project list'
@@ -72,7 +68,6 @@ export const parseClaraThreads = parser(
 )
 export const parseClaraThreadMode = parser(claraThreadModeSchema, 'thread mode')
 export const parseClaraThreadModes = parser(claraThreadModesSchema, 'thread modes')
-export const parseClaraThreadMessage = parser(claraThreadMessageSchema, 'message')
 export const parseClaraThreadMessages = parser(z.array(claraThreadMessageSchema), 'message list')
 export const parseClaraThreadMessagesResponse = parser(
   claraThreadMessagesResponseSchema,
@@ -94,7 +89,6 @@ export const parseClaraThreadInterrupt = parser(
   'interrupt result'
 )
 export const parseClaraThreadRetract = parser(claraThreadRetractResultSchema, 'retract result')
-export const parseClaraForm = parser(claraFormSchema, 'form')
 export const parseClaraForms = parser(z.array(claraFormSchema), 'form list')
 export const parseClaraPermissionRequests = parser(
   claraPermissionRequestListOutputSchema,
@@ -116,7 +110,6 @@ export const parseClaraVcsBase = parser(claraVcsBaseOutputSchema, 'VCS base')
 export const parseClaraVcsStatus = parser(claraVcsStatusOutputSchema, 'VCS status')
 export const parseClaraVcsDiff = parser(claraVcsDiffOutputSchema, 'VCS diff')
 export const parseClaraWorktrees = parser(z.array(claraWorktreeSchema), 'worktree list')
-export const parseClaraEvent = parser(claraEventSchema, 'event')
 
 /**
  * Forward a request to one harness, then validate and return the Clara DTO.

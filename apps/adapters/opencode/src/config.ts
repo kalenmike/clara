@@ -24,20 +24,8 @@ export function adapterConfigPath(env: NodeJS.ProcessEnv = process.env): string 
   return openCodePaths(env).configPath
 }
 
-export function adapterIdentityPath(env: NodeJS.ProcessEnv = process.env): string {
-  return openCodePaths(env).identityPath
-}
-
-export function adapterStatePath(env: NodeJS.ProcessEnv = process.env): string {
-  return openCodePaths(env).statePath
-}
-
 export function adapterLogPath(env: NodeJS.ProcessEnv = process.env): string {
   return openCodePaths(env).logPath
-}
-
-export function adapterPidPath(env: NodeJS.ProcessEnv = process.env): string {
-  return openCodePaths(env).pidPath
 }
 
 export function loadIdentity(env: NodeJS.ProcessEnv = process.env): AdapterIdentity {

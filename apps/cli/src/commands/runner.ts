@@ -142,7 +142,7 @@ export async function runRunnerStart(args: readonly string[]): Promise<number> {
 }
 
 /** `clara runner stop [--workspace <path>]` */
-export async function runRunnerStop(args: readonly string[]): Promise<number> {
+async function runRunnerStop(args: readonly string[]): Promise<number> {
   const env = process.env
   const paths = resolvePaths(env)
   const workspace = parseWorkspace(args, 'usage: clara runner stop [--workspace <path>]')

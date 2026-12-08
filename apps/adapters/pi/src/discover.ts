@@ -169,11 +169,6 @@ function cachedProbe(
   }
 }
 
-/** Clear the cached version probe, used after an install or explicit refresh. */
-export function resetPiProbe(): void {
-  cached.clear()
-}
-
 export function parseInstallOptions(args: string[]): PiInstallOptions {
   const thinking = argValue(args, '--thinking')
   if (thinking && !THINKING_LEVELS.includes(thinking as PiThinkingLevel)) {

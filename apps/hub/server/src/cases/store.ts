@@ -3,9 +3,9 @@ import type { ClaraPlanTodo, ClaraPlanTodoStatus } from '@clara/api-contract'
 import type { ClaraDatabase } from '../store/database.ts'
 
 export type CaseStatus = 'draft' | 'active' | 'closed'
-export type CaseStage = 'created' | 'tracking' | 'summarizing' | 'closed'
+type CaseStage = 'created' | 'tracking' | 'summarizing' | 'closed'
 export type CaseRevisionKind = 'intent' | 'current' | 'outcome'
-export type CaseThreadRole = 'root' | 'subthread' | 'related'
+type CaseThreadRole = 'root' | 'subthread' | 'related'
 
 export type CaseCompletion = {
   completed: number

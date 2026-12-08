@@ -28,7 +28,7 @@ export type AdapterManifestResult = {
   manifestUrl?: string
 }
 
-export type ThemeFileRequest = {
+type ThemeFileRequest = {
   registryId: string
   provider: string
   product: string
@@ -36,7 +36,7 @@ export type ThemeFileRequest = {
   file: string
 }
 
-export type ThemeFileResult = {
+type ThemeFileResult = {
   bytes: Uint8Array
   contentType: string
   url: string

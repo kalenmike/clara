@@ -1,7 +1,7 @@
 import type { RunRow } from '../types'
 
 /** Runs started by the lab carry this harness marker. */
-export const DEBUG_HARNESS = 'clara-lab'
+const DEBUG_HARNESS = 'clara-lab'
 
 const ACTIVE_STATES = new Set(['running', 'waiting', 'queued'])
 
@@ -9,7 +9,7 @@ export function isDebugRun(run: Pick<RunRow, 'origin_harness'>): boolean {
   return run.origin_harness === DEBUG_HARNESS
 }
 
-export function isActiveRunState(state: string): boolean {
+function isActiveRunState(state: string): boolean {
   return ACTIVE_STATES.has(state)
 }
 

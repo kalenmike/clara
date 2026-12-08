@@ -2,13 +2,13 @@ import type { SqliteStatement } from '@clara/sqlite'
 import type { SyncEntry, SyncPushAction, SyncSnapshot } from '@clara/shared-types'
 import type { ClaraDatabase } from './database.ts'
 
-export const DEFAULT_SYNC_NAMESPACE = 'default'
+const DEFAULT_SYNC_NAMESPACE = 'default'
 export const MAX_SYNC_ENTRIES_PER_PUSH = 100
 export const MAX_SYNC_VALUE_BYTES = 64 * 1024
 export const MAX_SYNC_LIVE_ENTRIES = 500
 export const MAX_SYNC_NAMESPACE_BYTES = 1024 * 1024
-export const MAX_SYNC_NAMESPACE_LENGTH = 64
-export const MAX_SYNC_KEY_LENGTH = 128
+const MAX_SYNC_NAMESPACE_LENGTH = 64
+const MAX_SYNC_KEY_LENGTH = 128
 
 const NAMESPACE_PATTERN = /^[a-z0-9_-]+$/
 
@@ -28,7 +28,7 @@ const SECRET_KEY_TERMS = [
   'pairing',
 ] as const
 
-export type SyncErrorCode = 'invalid' | 'too_large' | 'conflict' | 'disabled' | 'storage'
+type SyncErrorCode = 'invalid' | 'too_large' | 'conflict' | 'disabled' | 'storage'
 
 export type SyncFailure = {
   ok: false
@@ -38,11 +38,11 @@ export type SyncFailure = {
   snapshot?: SyncSnapshot
 }
 
-export type SyncSuccess = { ok: true; snapshot: SyncSnapshot }
+type SyncSuccess = { ok: true; snapshot: SyncSnapshot }
 
 export type SyncResult = SyncSuccess | SyncFailure
 
-export type SyncCheckSuccess = { ok: true; namespace: string; revision: number }
+type SyncCheckSuccess = { ok: true; namespace: string; revision: number }
 
 export type SyncCheckResult = SyncCheckSuccess | SyncFailure
 
@@ -262,7 +262,7 @@ export function normalizeNamespace(
   return { ok: true, value: namespace }
 }
 
-export function isValidSyncKey(value: unknown): value is string {
+function isValidSyncKey(value: unknown): value is string {
   return (
     typeof value === 'string' &&
     value.length > 0 &&

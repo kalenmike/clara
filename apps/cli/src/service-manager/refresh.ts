@@ -8,10 +8,7 @@ import { launchdPaths, SYSTEMD_UNIT, systemdPaths } from './types.ts'
 import type { ServiceKind, ServiceOptions, ServicePaths, ServicePlan } from './types.ts'
 
 /** The paths a login service needs, derived from the packaged command's paths. */
-export function servicePathsFrom(
-  paths: ClaraPaths,
-  env: NodeJS.ProcessEnv = process.env
-): ServicePaths {
+function servicePathsFrom(paths: ClaraPaths, env: NodeJS.ProcessEnv = process.env): ServicePaths {
   const homeDir = env.HOME?.trim() || homedir()
   return {
     homeDir,
@@ -58,7 +55,7 @@ export function loginServiceExecPath(
 }
 
 /** True when a login service is installed, including an inactive unit. */
-export function loginServiceInstalled(
+function loginServiceInstalled(
   kind: ServiceKind,
   paths: ServicePaths,
   state = serviceState(kind, { ...paths, execPath: process.execPath }),

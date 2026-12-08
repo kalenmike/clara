@@ -253,7 +253,7 @@ export interface ClaudeTurn {
   close(): void
 }
 
-export type ClaudeModelRow = {
+type ClaudeModelRow = {
   value: string
   name: string
   description?: string

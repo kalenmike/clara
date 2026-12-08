@@ -6,7 +6,7 @@ export type InterfaceMap = NodeJS.Dict<NetworkInterfaceInfo[]>
 const WILDCARD_HOSTS = new Set(['0.0.0.0', '::', '[::]'])
 
 /** Docker bridge interfaces the host owns and containers can route to. */
-export function isDockerBridgeInterface(name: string): boolean {
+function isDockerBridgeInterface(name: string): boolean {
   return name === 'docker0' || name === 'docker_gwbridge' || name.startsWith('br-')
 }
 

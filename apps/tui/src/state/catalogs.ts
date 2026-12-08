@@ -30,11 +30,6 @@ export function modelName(catalog: Catalog, model: ClaraModelRef | undefined): s
   return found?.name ?? model.id
 }
 
-export function modelLabel(catalog: Catalog, model: ClaraModel): string {
-  const name = `${providerName(catalog, model.providerID)} · ${model.name || model.modelID}`
-  return model.status === 'active' ? name : `${name} (${model.status})`
-}
-
 export function primaryAgents(catalog: Catalog) {
   return catalog.agents.filter((agent) => !agent.hidden && agent.mode !== 'subagent')
 }

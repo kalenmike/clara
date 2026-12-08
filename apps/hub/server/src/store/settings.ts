@@ -2,27 +2,27 @@ import { MAX_SYNC_INTERVAL_MS, MIN_SYNC_INTERVAL_MS, isSyncIntervalMs } from '@c
 import type { SqliteStatement } from '@clara/sqlite'
 import type { ClaraDatabase } from './database.ts'
 
-export const FEATURE_SETTINGS = {
+const FEATURE_SETTINGS = {
   opencode: 'features.opencode',
   local: 'features.local',
   relay: 'features.relay',
   push: 'features.push',
 } as const
 
-export const AGENT_STOPPED_SETTING = 'agent.stopped'
-export const MONITORING_SETTING = 'monitoring.enabled'
-export const SYNC_ENABLED_SETTING = 'sync.enabled'
-export const SYNC_INTERVAL_SETTING = 'sync.intervalMs'
-export const ORCHESTRATION_SETTING = 'orchestration.enabled'
+const AGENT_STOPPED_SETTING = 'agent.stopped'
+const MONITORING_SETTING = 'monitoring.enabled'
+const SYNC_ENABLED_SETTING = 'sync.enabled'
+const SYNC_INTERVAL_SETTING = 'sync.intervalMs'
+const ORCHESTRATION_SETTING = 'orchestration.enabled'
 
-export const CASES_ENABLED_SETTING = 'cases.enabled'
-export const CASES_TARGET_SETTING = 'cases.target'
-export const CASES_ADAPTER_SETTING = 'cases.adapterId'
-export const CASES_PROVIDER_SETTING = 'cases.provider'
-export const CASES_MODEL_SETTING = 'cases.model'
-export const CASES_USER_TURN_THRESHOLD_SETTING = 'cases.userTurnThreshold'
-export const CASES_ASSISTANT_INTERVAL_SETTING = 'cases.assistantMessageInterval'
-export const CASES_MIN_SUMMARY_INTERVAL_SETTING = 'cases.minSummaryIntervalMs'
+const CASES_ENABLED_SETTING = 'cases.enabled'
+const CASES_TARGET_SETTING = 'cases.target'
+const CASES_ADAPTER_SETTING = 'cases.adapterId'
+const CASES_PROVIDER_SETTING = 'cases.provider'
+const CASES_MODEL_SETTING = 'cases.model'
+const CASES_USER_TURN_THRESHOLD_SETTING = 'cases.userTurnThreshold'
+const CASES_ASSISTANT_INTERVAL_SETTING = 'cases.assistantMessageInterval'
+const CASES_MIN_SUMMARY_INTERVAL_SETTING = 'cases.minSummaryIntervalMs'
 
 export type FeatureName = keyof typeof FEATURE_SETTINGS
 
@@ -42,7 +42,7 @@ export type SettingKey =
   | typeof CASES_ASSISTANT_INTERVAL_SETTING
   | typeof CASES_MIN_SUMMARY_INTERVAL_SETTING
 
-export type FeatureSettings = Record<FeatureName, boolean>
+type FeatureSettings = Record<FeatureName, boolean>
 
 /** How Case summarization chooses its model. */
 export type CasesTarget = 'thread' | 'fixed'
@@ -347,10 +347,6 @@ export class SettingsStore {
       throw new Error(`Unknown Clara feature "${feature}"`)
     }
   }
-}
-
-export function isFeatureName(value: unknown): value is FeatureName {
-  return typeof value === 'string' && value in FEATURE_SETTINGS
 }
 
 function assertBoolean(value: unknown, key: SettingKey): asserts value is boolean {

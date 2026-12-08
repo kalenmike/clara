@@ -51,10 +51,7 @@ export function normalizeActiveSpaceIDs(value: unknown): string[] {
   return next
 }
 
-export const CASES_STATUS_FILTER_KEY = 'clara.casesStatusFilter'
-
-/** Retained alias for callers that import the storage type directly. */
-export type CasesStatusFilter = CaseStatusFilter
+const CASES_STATUS_FILTER_KEY = 'clara.casesStatusFilter'
 
 /**
  * Device-local: the last Cases status filter. An empty array means every status,
@@ -141,14 +138,6 @@ export function saveProjectFilter(spaceID: string, filter: ProjectFilter): void 
     window.localStorage.setItem(key, JSON.stringify(normalized))
   }
   notifySettingChanged(key)
-}
-
-export function readSidebarCollapsed(): boolean {
-  return window.localStorage.getItem('clara.sidebar') === 'collapsed'
-}
-
-export function saveSidebarCollapsed(collapsed: boolean): void {
-  window.localStorage.setItem('clara.sidebar', collapsed ? 'collapsed' : 'expanded')
 }
 
 export const SIDEBAR_WIDTH_MIN = 208
@@ -320,17 +309,12 @@ export function nextComposerHeightOnToggle(
 }
 
 export const THEME_KEY = 'clara.theme'
-export const THEME_VALUES = ['light', 'dark', 'system'] as const
+const THEME_VALUES = ['light', 'dark', 'system'] as const
 
 export type ThemeMode = (typeof THEME_VALUES)[number]
 
 export function isThemeMode(value: unknown): value is ThemeMode {
   return typeof value === 'string' && (THEME_VALUES as readonly string[]).includes(value)
-}
-
-export function readTheme(): ThemeMode {
-  const value = window.localStorage.getItem(THEME_KEY)
-  return value === 'light' || value === 'dark' ? value : 'system'
 }
 
 export function saveTheme(theme: ThemeMode): void {

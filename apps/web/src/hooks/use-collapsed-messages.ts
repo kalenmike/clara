@@ -4,7 +4,7 @@ import { assistantHasReply } from '@/features/chat/message-visibility'
 
 type CollapsibleMessage = Extract<ClaraThreadMessage, { type: 'user' | 'assistant' | 'shell' }>
 
-export function isCollapsibleMessage(message: ClaraThreadMessage): message is CollapsibleMessage {
+function isCollapsibleMessage(message: ClaraThreadMessage): message is CollapsibleMessage {
   return message.type === 'user' || message.type === 'assistant' || message.type === 'shell'
 }
 

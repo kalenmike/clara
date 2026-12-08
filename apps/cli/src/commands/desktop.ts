@@ -134,7 +134,7 @@ export async function runDesktopCommand(args: readonly string[]): Promise<number
   return 2
 }
 
-export async function resolveDesktopCandidate(parsed: ReturnType<typeof parseFlags>): Promise<{
+async function resolveDesktopCandidate(parsed: ReturnType<typeof parseFlags>): Promise<{
   candidate: RegistryCandidate
   set: RegistrySet
 }> {

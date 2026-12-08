@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
-export function agentHash(value: string): string {
+function agentHash(value: string): string {
   return createHash('sha256').update(value).digest('hex')
 }
 
@@ -10,7 +10,7 @@ interface AgentManifest {
   agents: Record<string, string>
 }
 
-export function readAgentManifest(path: string): AgentManifest {
+function readAgentManifest(path: string): AgentManifest {
   if (!existsSync(path)) return { agents: {} }
   try {
     const parsed = JSON.parse(readFileSync(path, 'utf8')) as { agents?: unknown }
@@ -84,11 +84,4 @@ export function removeAgentFile(input: { id: string; destination: string; manife
   delete manifest.agents[input.id]
   writeAgentManifest(input.manifestPath, manifest)
   return { path: input.destination, removed: true, kept: false }
-}
-
-export function agentStatus(destination: string, manifestPath: string): string {
-  if (!existsSync(destination)) return 'missing'
-  const manifest = readAgentManifest(manifestPath)
-  const content = readFileSync(destination, 'utf8')
-  return manifest.agents.clara === agentHash(content) ? 'installed' : 'modified'
 }

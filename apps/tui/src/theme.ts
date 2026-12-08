@@ -25,7 +25,7 @@ export const COLORS = {
   info: '#38bdf8',
 } as const
 
-export const ATTENTION_COLORS: Record<AttentionKind, string> = {
+const ATTENTION_COLORS: Record<AttentionKind, string> = {
   question: COLORS.question,
   error: COLORS.error,
   plan: COLORS.plan,
@@ -33,8 +33,6 @@ export const ATTENTION_COLORS: Record<AttentionKind, string> = {
 }
 
 /** A row state wins in the same order the web client uses for its space badge. */
-export const ATTENTION_PRIORITY: readonly AttentionKind[] = ['question', 'error', 'plan', 'review']
-
 export function attentionColor(kind: AttentionKind | null | undefined): string | undefined {
   return kind ? ATTENTION_COLORS[kind] : undefined
 }
@@ -46,25 +44,13 @@ export function slotColor(kind: AttentionKind | null, running: number, active: b
   return active ? COLORS.assistant : COLORS.faint
 }
 
-export function threadColor(
-  kind: AttentionKind | null,
-  running: boolean,
-  group: 'inbox' | 'drafts' | 'outbox' | 'snoozed'
-): string {
-  if (group === 'snoozed') return COLORS.faint
-  if (kind) return ATTENTION_COLORS[kind]
-  if (running) return COLORS.running
-  if (group === 'drafts') return COLORS.faint
-  return COLORS.idle
-}
-
 /** Brand gradient for logo cells. */
 export function brandGradient(column: number, columns: number): string {
   const t = columns <= 1 ? 0 : Math.max(0, Math.min(1, column / (columns - 1)))
   return mixHex(COLORS.brandFrom, COLORS.brandTo, t)
 }
 
-export function mixHex(from: string, to: string, t: number): string {
+function mixHex(from: string, to: string, t: number): string {
   const a = parseHex(from)
   const b = parseHex(to)
   const channel = (left: number, right: number) =>

@@ -1,7 +1,6 @@
 import {
   adapterPaths,
   loadIdentity as loadAdapterIdentity,
-  readAdapterConfig,
   removeAdapterConfig,
   removeIdentity as removeAdapterIdentity,
   writeAdapterConfig,
@@ -56,28 +55,12 @@ export function adapterConfigPath(env: NodeJS.ProcessEnv = process.env): string 
   return claudePaths(env).configPath
 }
 
-export function adapterIdentityPath(env: NodeJS.ProcessEnv = process.env): string {
-  return claudePaths(env).identityPath
-}
-
-export function adapterStatePath(env: NodeJS.ProcessEnv = process.env): string {
-  return claudePaths(env).statePath
-}
-
 export function adapterLogPath(env: NodeJS.ProcessEnv = process.env): string {
   return claudePaths(env).logPath
 }
 
-export function adapterPidPath(env: NodeJS.ProcessEnv = process.env): string {
-  return claudePaths(env).pidPath
-}
-
 export function loadIdentity(env: NodeJS.ProcessEnv = process.env): AdapterIdentity {
   return loadAdapterIdentity(claudePaths(env).identityPath)
-}
-
-export function readConfig(env: NodeJS.ProcessEnv = process.env): AdapterConfig | undefined {
-  return readAdapterConfig<{ claude: ClaudeConfig }>(claudePaths(env))
 }
 
 export function writeConfig(config: AdapterConfig, env: NodeJS.ProcessEnv = process.env): void {
