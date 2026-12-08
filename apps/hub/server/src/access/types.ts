@@ -13,7 +13,7 @@ export type TransportKind = 'local' | 'relay'
  * identity comes from the authenticated hello and credential lookup. A hint
  * that conflicts with that identity rejects the connection fail-closed.
  */
-export type ConnectionHints = {
+type ConnectionHints = {
   role?: string
   grantId?: string
   peerId?: string

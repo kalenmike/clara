@@ -1,4 +1,4 @@
-export type PeerRateLimits = {
+type PeerRateLimits = {
   framesPerSecond: number
   frameBurst: number
   bytesPerSecond: number
