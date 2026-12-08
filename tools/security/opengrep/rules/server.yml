@@ -1,0 +1,156 @@
+# Server-side surfaces: the hub service, adapters, CLI, engine, and packages.
+rules:
+  - id: clara-server-command-interpolation
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      A child-process command is built by interpolation. Pass a fixed command
+      and an argument array to spawn/execFile instead of building a shell line.
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe:
+        - 'CWE-78: Improper Neutralization of Special Elements used in an OS Command'
+      owasp:
+        - 'A03:2021 - Injection'
+    pattern-either:
+      - pattern: exec(`...${...}...`)
+      - pattern: execSync(`...${...}...`)
+      - pattern: exec($A + $B)
+      - pattern: execSync($A + $B)
+      - pattern: spawn(`...${...}...`, ...)
+      - pattern: spawnSync(`...${...}...`, ...)
+      - pattern: spawn($A + $B, ...)
+      - pattern: spawnSync($A + $B, ...)
+
+  - id: clara-server-shell-true
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      shell: true makes the command string interpret metacharacters. Pass an
+      argv array to spawn instead.
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe:
+        - 'CWE-78: Improper Neutralization of Special Elements used in an OS Command'
+      owasp:
+        - 'A03:2021 - Injection'
+    pattern: '$FUNC(..., {..., shell: true, ...}, ...)'
+
+  - id: clara-server-sql-interpolation
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Request data is interpolated into SQL. Bind it as a parameter with ? or a
+      named placeholder instead.
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe:
+        - 'CWE-89: Improper Neutralization of Special Elements used in an SQL Command'
+      owasp:
+        - 'A03:2021 - Injection'
+    pattern-either:
+      - patterns:
+          - pattern: $DB.prepare(`...${$X}...`)
+          - metavariable-regex:
+              metavariable: $X
+              regex: (?i).*(request|req\.|params?\.|query\.|searchParams|body\.|payload|c\.req).*
+      - patterns:
+          - pattern: $DB.exec(`...${$X}...`)
+          - metavariable-regex:
+              metavariable: $X
+              regex: (?i).*(request|req\.|params?\.|query\.|searchParams|body\.|payload|c\.req).*
+      - patterns:
+          - pattern: $DB.prepare("..." + $X)
+          - metavariable-regex:
+              metavariable: $X
+              regex: (?i).*(request|req\.|params?\.|query\.|searchParams|body\.|payload|c\.req).*
+
+  - id: clara-server-timing-compare
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      A secret is compared with ===/!==. Use equalBytes from @clara/crypto or
+      timingSafeEqual from node:crypto so the comparison does not leak length or
+      content through timing.
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe:
+        - 'CWE-208: Observable Timing Discrepancy'
+      owasp:
+        - 'A02:2021 - Cryptographic Failures'
+    paths:
+      include:
+        - apps/hub/server/src/**
+        - packages/registry/src/**
+        - packages/crypto/src/**
+        - packages/client/sdk/src/**
+    patterns:
+      - pattern-either:
+          - pattern: $A === $B
+          - pattern: $A !== $B
+      - metavariable-regex:
+          metavariable: $A
+          regex: (?i)^(token|secret|password|signature|credential|digest|hmac|pairToken|deviceToken|accessToken|refreshToken|expectedToken|expectedSecret|expectedDigest)$
+      - pattern-not: typeof $X === $Y
+      - pattern-not: typeof $X !== $Y
+      - pattern-not: $A === undefined
+      - pattern-not: $A !== undefined
+      - pattern-not: $A === null
+      - pattern-not: $A !== null
+      - pattern-not: $A === ""
+      - pattern-not: $A !== ""
+      - pattern-not: $A === ''
+      - pattern-not: $A !== ''
+
+  - id: clara-server-tls-disabled
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Certificate verification is disabled. Configure a trusted CA for the
+      connection instead of skipping verification.
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe:
+        - 'CWE-295: Improper Certificate Validation'
+      owasp:
+        - 'A07:2021 - Identification and Authentication Failures'
+    pattern-either:
+      - pattern: 'rejectUnauthorized: false'
+      - pattern: 'strictSSL: false'
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED
+
+  - id: clara-server-secret-logging
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      A secret is written to the hub log. Log an identifier or a non-sensitive
+      summary instead.
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe:
+        - 'CWE-532: Insertion of Sensitive Information into Log File'
+      owasp:
+        - 'A09:2021 - Security Logging and Monitoring Failures'
+    paths:
+      include:
+        - apps/hub/server/src/api/**
+        - apps/hub/server/src/features/**
+        - apps/hub/server/src/harness/**
+        - apps/hub/server/src/registry/**
+        - packages/registry/src/**
+    patterns:
+      - pattern-either:
+          - pattern: console.log(..., $ARG, ...)
+          - pattern: console.error(..., $ARG, ...)
+          - pattern: console.warn(..., $ARG, ...)
+          - pattern: console.debug(..., $ARG, ...)
+          - pattern: console.info(..., $ARG, ...)
+      - metavariable-regex:
+          metavariable: $ARG
+          regex: (?i)^[A-Za-z0-9_$.]*(token|secret|password|credential|pairing)[A-Za-z0-9_$.]*$

@@ -464,6 +464,27 @@ new command, and starts it.
 Use `--help` on any group or command for options and the reminders shown after a
 successful run.
 
+### Security scan
+
+`pnpm check:security` runs the checkout's OpenGrep rules over the repository and
+exits non-zero on a finding. The rules live in `tools/security/opengrep/rules`
+and cover committed secrets, browser HTML and code-evaluation sinks, credential
+storage, child-process and SQL interpolation, constant-time secret comparison,
+TLS verification, cryptography, and the relay's E2EE boundary.
+
+OpenGrep is an external binary, not a workspace dependency. Install OpenGrep 2.x
+before running the check. The scan is intentionally outside `pnpm check`, so a
+checkout without OpenGrep can still run the normal verification suite.
+
+```bash
+pnpm check:security        # scan the checkout
+pnpm check:security:rules  # validate the rule files
+```
+
+Suppress a reviewed false positive with `// nosemgrep: <rule-id>` on the line
+above, and explain why. See `tools/security/opengrep/README.md` for the rule
+catalog and the initial baseline finding.
+
 ### Source development
 
 ```bash

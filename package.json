@@ -33,6 +33,8 @@
     "check:boundaries": "node tools/cli/src/commands/check-boundaries.mjs",
     "check:threads": "node tools/cli/src/commands/check-threads.mjs",
     "check:registry": "pnpm --filter @clara/registry-site run check",
+    "check:security": "opengrep scan --config tools/security/opengrep/rules --no-rewrite-rule-ids --error .",
+    "check:security:rules": "opengrep scan --validate --config tools/security/opengrep/rules",
     "check": "pnpm typecheck && pnpm check:boundaries && pnpm check:threads && pnpm lint && pnpm format:check && pnpm knip && pnpm docs:check && pnpm test",
     "commitlint": "commitlint --last",
     "prepare": "pnpm registry:defaults && husky",

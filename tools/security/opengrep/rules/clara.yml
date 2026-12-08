@@ -1,0 +1,26 @@
+# Clara-specific invariants that are not covered by the generic rules.
+rules:
+  - id: clara-relay-crypto-isolation
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      The relay forwards sealed envelopes and must not decrypt payloads. Keep
+      @clara/crypto and aes-gcm decryption in the browser, adapter, or hub, not
+      in the Worker or Durable Object.
+    metadata:
+      category: security
+      confidence: HIGH
+      technology:
+        - cloudflare-workers
+      cwe:
+        - 'CWE-311: Missing Encryption of Sensitive Data'
+      owasp:
+        - 'A02:2021 - Cryptographic Failures'
+    paths:
+      include:
+        - infra/relay/**
+    pattern-either:
+      - pattern-regex: >
+          (?:from\s+|require\(\s*|import\(\s*)['"]@clara/crypto['"]
+      - pattern: $X.subtle.decrypt(...)
+      - pattern: openSecret(...)
