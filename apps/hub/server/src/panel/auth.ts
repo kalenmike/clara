@@ -36,7 +36,7 @@ const MIN_PASSWORD = 12
 const MAX_PASSWORD = 1024
 const MAX_USERNAME = 64
 
-export type PanelRole = 'superadmin'
+type PanelRole = 'superadmin'
 
 export type PanelAuthUser = {
   id: string

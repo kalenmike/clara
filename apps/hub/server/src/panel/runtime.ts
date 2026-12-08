@@ -51,7 +51,7 @@ type HostMetricsCacheEntry = {
   unsupported?: boolean
 }
 
-export type PanelDatabaseSource = {
+type PanelDatabaseSource = {
   path: string
   schemaVersion: number
   sync: () => ClientStorageStats

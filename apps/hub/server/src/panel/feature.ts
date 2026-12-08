@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { PanelAuthInfo, PanelSnapshot } from '@clara/shared-types'
 import type { PanelAuthUser } from './auth.ts'
 
-export type PanelFeatureJsonBody =
+type PanelFeatureJsonBody =
   { ok: true; value: unknown } | { ok: false; status: number; code: string; message: string }
 
 export type PanelFeatureRequest = {
