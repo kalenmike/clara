@@ -149,15 +149,6 @@ export async function fetchRelease(options: GitHubOptions & { tag: string }): Pr
   }
 }
 
-/** GitHub reports the SHA-256 digest and size of every upload. */
-export function assetMetadata(asset: ReleaseAsset): { sha256: string; size: number } | undefined {
-  const digest = typeof asset.digest === 'string' ? asset.digest.trim() : ''
-  const match = /^sha256:([0-9a-fA-F]{64})$/.exec(digest)
-  if (!match) return undefined
-  if (!Number.isInteger(asset.size) || (asset.size ?? 0) <= 0) return undefined
-  return { sha256: match[1]!.toLowerCase(), size: asset.size! }
-}
-
 async function githubJson(url: string, options: GitHubOptions): Promise<unknown> {
   const fetchImpl = options.fetchImpl ?? fetch
   const headers: Record<string, string> = {
