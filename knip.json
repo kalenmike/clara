@@ -152,7 +152,7 @@
     "tools/build/identity.d.mts",
     "tools/build/version.d.mts"
   ],
-  "ignoreBinaries": ["ldd", "patchelf", "rustc", "ss", "systemd-run"],
+  "ignoreBinaries": ["ldd", "opengrep", "patchelf", "rustc", "ss", "systemd-run"],
   "ignoreDependencies": ["yaml", "cloudflare", "better-sqlite3"],
   "rules": {
     "exports": "off",

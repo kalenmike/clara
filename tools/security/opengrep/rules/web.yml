@@ -1,0 +1,114 @@
+# Browser surfaces: the web client, hub panel, shared UI, lab, and React SDK.
+rules:
+  - id: clara-web-unsafe-html
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Raw HTML reaches the DOM. Render untrusted text as a text node, or
+      sanitize it with a vetted sanitizer before using an HTML sink.
+    metadata:
+      category: security
+      confidence: HIGH
+      technology:
+        - react
+      cwe:
+        - 'CWE-79: Improper Neutralization of Input During Web Page Generation'
+      owasp:
+        - 'A03:2021 - Injection'
+    pattern-either:
+      - pattern: $X.innerHTML = ...
+      - pattern: $X.outerHTML = ...
+      - pattern: $X.insertAdjacentHTML(...)
+      - pattern: document.write(...)
+      - pattern: '<$EL dangerouslySetInnerHTML={...} ... />'
+      - pattern: '<$EL dangerouslySetInnerHTML={...} />'
+
+  - id: clara-web-eval
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Dynamic code execution turns data into code. Parse the value, or dispatch
+      on a fixed set of commands instead.
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe:
+        - 'CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code'
+      owasp:
+        - 'A03:2021 - Injection'
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: setTimeout("...", ...)
+      - pattern: setInterval("...", ...)
+
+  - id: clara-web-credentials-in-localstorage
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Credentials must not persist in localStorage. Keep device keys, pairing
+      codes, and tokens in sessionStorage or the device store.
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe:
+        - 'CWE-922: Insecure Storage of Sensitive Information'
+      owasp:
+        - 'A02:2021 - Cryptographic Failures'
+    patterns:
+      - pattern-either:
+          - pattern: localStorage.setItem($KEY, ...)
+          - pattern: localStorage[$KEY] = ...
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: (?i).*(token|secret|password|pairing|credential|device.?key|private.?key).*
+
+  - id: clara-web-secret-build-env
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      VITE_* values are inlined into the client bundle. Never put a secret,
+      token, password, or private key behind a VITE_ variable.
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe:
+        - 'CWE-200: Exposure of Sensitive Information to an Unauthorized Actor'
+      owasp:
+        - 'A01:2021 - Broken Access Control'
+    patterns:
+      - pattern: import.meta.env.$NAME
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^VITE_.*(secret|token|password|private|credential|api.?key).*
+
+  - id: clara-web-secret-logging
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      A secret is written to the browser console. Log an identifier or a
+      non-sensitive summary instead.
+    metadata:
+      category: security
+      confidence: HIGH
+      cwe:
+        - 'CWE-532: Insertion of Sensitive Information into Log File'
+      owasp:
+        - 'A09:2021 - Security Logging and Monitoring Failures'
+    paths:
+      include:
+        - apps/web/src/**
+        - packages/panel/src/**
+        - packages/ui/src/**
+        - packages/lab/src/**
+        - packages/client/sdk-react/src/**
+    patterns:
+      - pattern-either:
+          - pattern: console.log(..., $ARG, ...)
+          - pattern: console.error(..., $ARG, ...)
+          - pattern: console.warn(..., $ARG, ...)
+          - pattern: console.debug(..., $ARG, ...)
+          - pattern: console.info(..., $ARG, ...)
+      - metavariable-regex:
+          metavariable: $ARG
+          regex: (?i)^[A-Za-z0-9_$.]*(token|secret|password|credential|pairing)[A-Za-z0-9_$.]*$
