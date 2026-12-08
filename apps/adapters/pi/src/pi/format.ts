@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import type { ClaraTokenUsage } from '@clara/api-contract'
 
 export type PiTextContent = { type: 'text'; text: string }
@@ -97,11 +96,6 @@ export type PiSessionSummary = {
   tokens: ClaraTokenUsage
   lastEntryId?: string
   version: number
-}
-
-/** Read a session file, tolerating a partial trailing line from a live writer. */
-export function readSession(path: string): ParsedSession {
-  return parseSession(readFileSync(path, 'utf8'))
 }
 
 export function parseSession(text: string): ParsedSession {

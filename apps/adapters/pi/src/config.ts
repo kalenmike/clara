@@ -4,7 +4,6 @@ import { isAbsolute, join, resolve } from 'node:path'
 import {
   adapterPaths,
   loadIdentity as loadAdapterIdentity,
-  readAdapterConfig,
   removeAdapterConfig,
   removeIdentity as removeAdapterIdentity,
   writeAdapterConfig,
@@ -54,20 +53,8 @@ export function adapterConfigPath(env: NodeJS.ProcessEnv = process.env): string 
   return piPaths(env).configPath
 }
 
-export function adapterIdentityPath(env: NodeJS.ProcessEnv = process.env): string {
-  return piPaths(env).identityPath
-}
-
-export function adapterStatePath(env: NodeJS.ProcessEnv = process.env): string {
-  return piPaths(env).statePath
-}
-
 export function adapterLogPath(env: NodeJS.ProcessEnv = process.env): string {
   return piPaths(env).logPath
-}
-
-export function adapterPidPath(env: NodeJS.ProcessEnv = process.env): string {
-  return piPaths(env).pidPath
 }
 
 export function adapterDataDir(env: NodeJS.ProcessEnv = process.env): string {
@@ -76,10 +63,6 @@ export function adapterDataDir(env: NodeJS.ProcessEnv = process.env): string {
 
 export function loadIdentity(env: NodeJS.ProcessEnv = process.env): AdapterIdentity {
   return loadAdapterIdentity(piPaths(env).identityPath)
-}
-
-export function readConfig(env: NodeJS.ProcessEnv = process.env): AdapterConfig | undefined {
-  return readAdapterConfig<{ pi: PiConfig }>(piPaths(env))
 }
 
 export function writeConfig(config: AdapterConfig, env: NodeJS.ProcessEnv = process.env): void {
