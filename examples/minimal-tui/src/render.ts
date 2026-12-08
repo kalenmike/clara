@@ -39,7 +39,7 @@ export function isIdleEvent(event: ClaraEvent): boolean {
 }
 
 /** One compact transcript line per stored message part. */
-export function formatMessage(message: ClaraThreadMessage): string[] {
+function formatMessage(message: ClaraThreadMessage): string[] {
   switch (message.type) {
     case 'user':
       return prefixLines('you> ', message.text)
