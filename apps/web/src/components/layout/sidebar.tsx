@@ -17,7 +17,7 @@ import { ConnectionHealth } from '@/components/layout/connection-health'
 import { spaceHarnessBanners } from '@/components/layout/harness-banner-state'
 import { NewThreadMenu } from '@/components/layout/new-thread-menu'
 import { ProjectFilterPopover } from '@/components/layout/project-filter-popover'
-import { SidebarProjectGroupHeader } from '@/components/layout/sidebar-project-group'
+import { SidebarProjectGroup } from '@/components/layout/sidebar-project-group'
 import { AddSpaceDialog } from '@/components/spaces/add-space-dialog'
 import { ActiveSpacesSection } from '@/components/spaces/active-spaces-section'
 import { NewThreadModelDialog } from '@/components/chat/new-thread-model-dialog'
@@ -54,6 +54,11 @@ import {
   type LocationDirectory,
 } from '@/features/projects/project-locations'
 import { findSpace, useArchivedSpaces, useHarnesses, useSpaces } from '@/features/spaces/use-spaces'
+import {
+  projectGroupKey,
+  readCollapsedProjectGroups,
+  saveCollapsedProjectGroups,
+} from '@/features/threads/collapsed-project-groups'
 import { resolveDeleteFocusTarget } from '@/features/threads/delete-focus'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import {
@@ -209,6 +214,9 @@ export function SidebarContent({
   const [search, setSearch] = useState('')
   const [groupByProject, setGroupByProjectState] = useState(readGroupThreadsByProject)
   const [openSections, setOpenSections] = useState(readSidebarSections)
+  const [collapsedProjectGroups, setCollapsedProjectGroups] = useState(
+    () => new Set(readCollapsedProjectGroups())
+  )
   const [selection, setSelection] = useState<SelectionState>({
     anchorID: null,
     selectedIDs: new Set(),
@@ -235,6 +243,15 @@ export function SidebarContent({
   const setGroupByProject = useCallback((next: boolean) => {
     saveGroupThreadsByProject(next)
     setGroupByProjectState(next)
+  }, [])
+  const setProjectGroupOpen = useCallback((key: string, open: boolean) => {
+    setCollapsedProjectGroups((current) => {
+      const next = new Set(current)
+      if (open) next.delete(key)
+      else next.add(key)
+      saveCollapsedProjectGroups([...next])
+      return next
+    })
   }, [])
 
   const spaceOptions = spaces
@@ -429,9 +446,7 @@ export function SidebarContent({
     if (!groupByProject) return sections
     return sections.map((section) => ({
       ...section,
-      groups: groupThreadsByProject(section.threads, shownProjects, spaceLocationList, {
-        includeEmptyProjects: section.id === 'inbox',
-      }),
+      groups: groupThreadsByProject(section.threads, shownProjects, spaceLocationList),
     }))
   }, [groupByProject, sections, shownProjects, spaceLocationList])
 
@@ -441,12 +456,21 @@ export function SidebarContent({
   const renderedIDs = useMemo(() => {
     const ids: string[] = []
     for (const section of displaySections) {
-      if (searching || isSidebarSectionAlwaysExpanded(section.id) || openSections[section.id]) {
-        for (const thread of sectionThreads(section)) ids.push(thread.id)
+      if (!(searching || isSidebarSectionAlwaysExpanded(section.id) || openSections[section.id])) {
+        continue
+      }
+      if (!section.groups) {
+        for (const thread of section.threads) ids.push(thread.id)
+        continue
+      }
+      for (const group of section.groups) {
+        const key = projectGroupKey(selectedSpace?.id ?? null, section.id, group.key)
+        if (!searching && collapsedProjectGroups.has(key)) continue
+        for (const thread of group.threads) ids.push(thread.id)
       }
     }
     return ids
-  }, [displaySections, openSections, searching])
+  }, [collapsedProjectGroups, displaySections, openSections, searching, selectedSpace?.id])
 
   const projectOrderedIDs = useMemo(
     () => displaySections.flatMap((section) => sectionThreads(section).map((thread) => thread.id)),
@@ -528,8 +552,6 @@ export function SidebarContent({
   })
   const listPending = listState === 'loading'
   const listChecking = listState === 'checking'
-  // Grouped Inbox headings are the empty state while projects are visible.
-  const hideEmptyThreadsMessage = groupByProject && !searching && shownProjects.length > 0
 
   const projectOrderedIDsRef = useRef(projectOrderedIDs)
   projectOrderedIDsRef.current = projectOrderedIDs
@@ -920,21 +942,27 @@ export function SidebarContent({
     if (!section.groups) return renderFlatThreadRows(section)
     if (section.groups.length === 0) return renderEmptySection(section)
 
-    return section.groups.map((group) => (
-      <div key={group.key} className="pb-1 last:pb-0">
-        {(section.id === 'inbox' || group.threads.length > 0) && (
-          <SidebarProjectGroupHeader
+    return section.groups.map((group) => {
+      const key = projectGroupKey(selectedSpace?.id ?? null, section.id, group.key)
+      return (
+        <div key={group.key} className="pb-1 last:pb-0">
+          <SidebarProjectGroup
             group={group}
+            open={searching || !collapsedProjectGroups.has(key)}
+            onOpenChange={(next) => {
+              if (!searching) setProjectGroupOpen(key, next)
+            }}
             showAdd={section.id === 'inbox'}
             addDisabled={createPending || !group.project?.locations.some(isLocationStartable)}
             onAddThread={() => {
               if (group.project) startThreadInProject(group.project)
             }}
-          />
-        )}
-        {group.threads.map((thread) => renderThreadRow(thread, section))}
-      </div>
-    ))
+          >
+            {group.threads.map((thread) => renderThreadRow(thread, section))}
+          </SidebarProjectGroup>
+        </div>
+      )
+    })
   }
 
   const renderSection = (section: SidebarSectionView) => {
@@ -1161,26 +1189,22 @@ export function SidebarContent({
             </div>
           )}
 
-          {!listPending &&
-            !listChecking &&
-            !threadsError &&
-            renderableThreads.length === 0 &&
-            !hideEmptyThreadsMessage && (
-              <div className="p-3 text-sm text-muted-foreground md:text-xs">
-                {search ? (
-                  `No threads match your search.`
-                ) : projectFilter !== null ? (
-                  <>
-                    No threads in the selected projects.{' '}
-                    <button className="underline" onClick={() => setProjectFilter(null)}>
-                      Show all projects
-                    </button>
-                  </>
-                ) : (
-                  `No threads yet. Start a new one.`
-                )}
-              </div>
-            )}
+          {!listPending && !listChecking && !threadsError && renderableThreads.length === 0 && (
+            <div className="p-3 text-sm text-muted-foreground md:text-xs">
+              {search ? (
+                `No threads match your search.`
+              ) : projectFilter !== null ? (
+                <>
+                  No threads in the selected projects.{' '}
+                  <button className="underline" onClick={() => setProjectFilter(null)}>
+                    Show all projects
+                  </button>
+                </>
+              ) : (
+                `No threads yet. Start a new one.`
+              )}
+            </div>
+          )}
 
           {!listPending &&
             !listChecking &&

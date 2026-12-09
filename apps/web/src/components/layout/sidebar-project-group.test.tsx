@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { ClaraProject, ClaraThread } from '@clara/api-contract'
-import { SidebarProjectGroupHeader } from '@/components/layout/sidebar-project-group'
+import { SidebarProjectGroup } from '@/components/layout/sidebar-project-group'
 import type { ThreadProjectGroup } from '@/features/threads/thread-project-groups'
 
 const project: ClaraProject = {
@@ -22,49 +23,81 @@ const thread: ClaraThread = {
   location: { directory: '/work/doggyfood' },
 }
 
-function render(group: ThreadProjectGroup, options: { showAdd: boolean; addDisabled?: boolean }) {
+function render(
+  group: ThreadProjectGroup,
+  options: {
+    open?: boolean
+    showAdd: boolean
+    addDisabled?: boolean
+    children?: ReactNode
+  }
+) {
   return renderToStaticMarkup(
-    <SidebarProjectGroupHeader
+    <SidebarProjectGroup
       group={group}
+      open={options.open ?? true}
+      onOpenChange={() => undefined}
       showAdd={options.showAdd}
       addDisabled={options.addDisabled ?? false}
       onAddThread={() => undefined}
-    />
+    >
+      {options.children}
+    </SidebarProjectGroup>
   )
 }
 
-describe('SidebarProjectGroupHeader', () => {
-  it('shows the project label and row count', () => {
+describe('SidebarProjectGroup', () => {
+  it('shows the project label with its count immediately after it', () => {
     const html = render(
       { key: project.id, project, label: 'Doggyfood', threads: [thread] },
-      {
-        showAdd: false,
-      }
+      { showAdd: false }
     )
 
-    expect(html).toContain('Doggyfood')
-    expect(html).toContain('>1<')
+    const label = html.indexOf('Doggyfood')
+    const count = html.indexOf('>1<')
+
+    expect(label).toBeGreaterThan(-1)
+    expect(count).toBeGreaterThan(label)
   })
 
-  it('shows a New thread action when the section asks for one', () => {
+  it('hides the count when a group has no threads', () => {
     const html = render(
       { key: project.id, project, label: 'Doggyfood', threads: [] },
-      {
-        showAdd: true,
-      }
+      { showAdd: false }
+    )
+
+    expect(html).not.toContain('>0<')
+  })
+
+  it('renders the project heading as a collapsible trigger', () => {
+    const open = render(
+      { key: project.id, project, label: 'Doggyfood', threads: [thread] },
+      { open: true, showAdd: false }
+    )
+    const closed = render(
+      { key: project.id, project, label: 'Doggyfood', threads: [thread] },
+      { open: false, showAdd: false }
+    )
+
+    expect(open).toContain('aria-expanded="true"')
+    expect(closed).toContain('aria-expanded="false"')
+  })
+
+  it('shows a visible New thread button when the section asks for one', () => {
+    const html = render(
+      { key: project.id, project, label: 'Doggyfood', threads: [thread] },
+      { showAdd: true }
     )
 
     expect(html).toContain('aria-label="New thread in Doggyfood"')
+    expect(html).toContain('data-variant="outline"')
     expect(html).not.toContain('disabled=""')
   })
 
   it('disables the action when no location can start a thread', () => {
     const html = render(
-      { key: project.id, project, label: 'Doggyfood', threads: [] },
-      {
-        showAdd: true,
-        addDisabled: true,
-      }
+      { key: project.id, project, label: 'Doggyfood', threads: [thread] },
+      { showAdd: true, addDisabled: true }
     )
 
     expect(html).toContain('No online location for Doggyfood')
@@ -73,10 +106,8 @@ describe('SidebarProjectGroupHeader', () => {
 
   it('does not offer an action for an unresolved group', () => {
     const html = render(
-      { key: 'other', project: null, label: 'Other', threads: [] },
-      {
-        showAdd: true,
-      }
+      { key: 'other', project: null, label: 'Other', threads: [thread] },
+      { showAdd: true }
     )
 
     expect(html).not.toContain('New thread in')
