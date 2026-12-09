@@ -78,6 +78,10 @@ export class RuntimeBackend implements ClaraBackend {
     })
   }
 
+  async attach(runID: number, path: string, attempt?: number) {
+    return this.runtime.attachWork(runID, path, attempt)
+  }
+
   async workNext(input: {
     workspace?: string
     capabilities: string[]

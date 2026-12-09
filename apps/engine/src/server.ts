@@ -393,6 +393,23 @@ export function createEngineServer(options: EngineServerOptions): EngineServer {
         )
         return
       }
+      const attachMatch = url.pathname.match(/^\/v1\/runs\/(\d+)\/steps\/(.+)\/attach$/)
+      if (attachMatch && req.method === 'POST') {
+        const input = await body(req)
+        let attempt: number | undefined
+        if (input.attempt !== undefined) {
+          if (typeof input.attempt !== 'number' || !Number.isInteger(input.attempt)) {
+            throw new HttpError(400, 'bad_attempt', 'attempt must be an integer')
+          }
+          attempt = input.attempt
+        }
+        json(
+          res,
+          200,
+          await backend.attach(Number(attachMatch[1]), decode(attachMatch[2]), attempt)
+        )
+        return
+      }
       const stepDetailMatch = url.pathname.match(/^\/v1\/runs\/(\d+)\/steps\/(.+)$/)
       if (stepDetailMatch && req.method === 'GET') {
         json(res, 200, await backend.step(Number(stepDetailMatch[1]), decode(stepDetailMatch[2])))

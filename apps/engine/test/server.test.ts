@@ -268,6 +268,89 @@ describe('engine HTTP service', () => {
     expect(((await renewed.json()) as { status: string }).status).toBe('running')
   })
 
+  it('attaches to a running step to recover its work order', async () => {
+    const started = await fetch(`${base}/v1/runs`, {
+      method: 'POST',
+      headers: auth({ 'content-type': 'application/json' }),
+      body: JSON.stringify({ workspace, prompt: 'patch it', target: 'std:maintenance/rebuild' }),
+    })
+    const body = (await started.json()) as {
+      run: { id: number }
+      work: Array<{
+        step_path: string
+        work_token: string
+        attempt: number
+        kind: string
+        workspace: string
+      }>
+    }
+    const work = body.work[0]
+    const url = `${base}/v1/runs/${body.run.id}/steps/${encodeURIComponent(work.step_path)}/attach`
+
+    const attached = await fetch(url, {
+      method: 'POST',
+      headers: auth({ 'content-type': 'application/json' }),
+      body: JSON.stringify({ attempt: work.attempt }),
+    })
+    expect(attached.status).toBe(200)
+    expect(await attached.json()).toMatchObject({
+      run_id: body.run.id,
+      step_path: work.step_path,
+      kind: work.kind,
+      workspace: work.workspace,
+      work_token: work.work_token,
+    })
+
+    const stale = await fetch(url, {
+      method: 'POST',
+      headers: auth({ 'content-type': 'application/json' }),
+      body: JSON.stringify({ attempt: work.attempt + 1 }),
+    })
+    expect(stale.status).toBe(422)
+    expect(((await stale.json()) as { error: { code: string } }).error.code).toBe(
+      'step_attempt_mismatch'
+    )
+
+    const invalid = await fetch(url, {
+      method: 'POST',
+      headers: auth({ 'content-type': 'application/json' }),
+      body: JSON.stringify({ attempt: 'one' }),
+    })
+    expect(invalid.status).toBe(400)
+    expect(((await invalid.json()) as { error: { code: string } }).error.code).toBe('bad_attempt')
+
+    const missing = await fetch(
+      `${base}/v1/runs/${body.run.id}/steps/${encodeURIComponent('missing')}/attach`,
+      {
+        method: 'POST',
+        headers: auth({ 'content-type': 'application/json' }),
+        body: JSON.stringify({}),
+      }
+    )
+    expect(missing.status).toBe(422)
+    expect(((await missing.json()) as { error: { code: string } }).error.code).toBe('step_missing')
+
+    const completed = await fetch(
+      `${base}/v1/runs/${body.run.id}/steps/${encodeURIComponent(work.step_path)}/complete`,
+      {
+        method: 'POST',
+        headers: auth({ 'content-type': 'application/json' }),
+        body: JSON.stringify({ work_token: work.work_token, result: 'done' }),
+      }
+    )
+    expect(completed.status).toBe(200)
+
+    const finished = await fetch(url, {
+      method: 'POST',
+      headers: auth({ 'content-type': 'application/json' }),
+      body: JSON.stringify({}),
+    })
+    expect(finished.status).toBe(422)
+    expect(((await finished.json()) as { error: { code: string } }).error.code).toBe(
+      'step_not_running'
+    )
+  })
+
   it('lists run summaries without pinned snapshots', async () => {
     for (const path of ['/v1/runs', '/v1/runs?summary=1']) {
       const response = await fetch(`${base}${path}`, { headers: auth() })

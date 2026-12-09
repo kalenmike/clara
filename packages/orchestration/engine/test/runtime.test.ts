@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { reserveTokens } from '@clara/policy'
-import { Runtime, Store, defaultConfigPath } from '../src/index.ts'
+import { OrchestrationErrorWithCode, Runtime, Store, defaultConfigPath } from '../src/index.ts'
 
 const workspace = fileURLToPath(new URL('../../../../', import.meta.url))
 const stdRoot = fileURLToPath(new URL('../std', import.meta.url))
@@ -1736,5 +1736,59 @@ describe('runtime', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+})
+
+describe('attachWork', () => {
+  function claimed() {
+    adapter()
+    const started = runtime.start({
+      workspace,
+      prompt: 'attach the current work',
+      target: 'std:software/feature',
+    })
+    return { started, work: started.work[0] }
+  }
+
+  function code(run: () => unknown): string | undefined {
+    try {
+      run()
+    } catch (error) {
+      return error instanceof OrchestrationErrorWithCode ? error.code : undefined
+    }
+    return undefined
+  }
+
+  it('returns the claimed work order for a running step', () => {
+    const { started, work } = claimed()
+    const recovered = runtime.attachWork(started.run.id, work.step_path, work.attempt)
+    expect(recovered.work_token).toBe(work.work_token)
+    expect(recovered).toMatchObject({
+      run_id: started.run.id,
+      step_path: work.step_path,
+      kind: work.kind,
+      workspace: work.workspace,
+    })
+    // Omitted attempt is accepted and resolves to the current attempt.
+    expect(runtime.attachWork(started.run.id, work.step_path).work_token).toBe(work.work_token)
+  })
+
+  it('rejects a step that is no longer running', () => {
+    const { started, work } = claimed()
+    runtime.complete(started.run.id, work.step_path, work.work_token, { ok: true })
+    expect(code(() => runtime.attachWork(started.run.id, work.step_path))).toBe('step_not_running')
+  })
+
+  it('rejects a stale attempt', () => {
+    const { started, work } = claimed()
+    expect(code(() => runtime.attachWork(started.run.id, work.step_path, work.attempt + 1))).toBe(
+      'step_attempt_mismatch'
+    )
+  })
+
+  it('rejects a missing step or run', () => {
+    const { started } = claimed()
+    expect(code(() => runtime.attachWork(started.run.id, 'missing/path'))).toBe('step_missing')
+    expect(code(() => runtime.attachWork(999_999, 'missing/path'))).toBe('run_missing')
   })
 })
