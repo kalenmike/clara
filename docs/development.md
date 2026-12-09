@@ -108,7 +108,11 @@ web and sidecar stages.
 Cached tasks skip post-build validators such as `check-bundle.mjs`. A failing
 validator fails the task and is never cached.
 
-## Worker tests
+## Tests
+
+Every workspace package runs its tests with Vitest (`vitest run`). The OpenCode
+plugin tests live next to the plugin source but are owned by
+`@clara/adapter-opencode`, because the adapter bundles the plugin.
 
 `@clara/relay` runs its tests in `workerd` through the Cloudflare Vitest pool.
 `workerd` is a glibc binary, so the suite needs a glibc host such as Debian or

@@ -271,6 +271,7 @@ transport, Worker, Durable Object, or crypto.
   only when the user opts in). Never commit pairing codes, device keys, tokens, or
   `.env`/`.dev.vars`.
 - Keep files focused; split a component once it carries more than one concern.
+- Run workspace tests with Vitest; do not add `node:test` suites.
 - The desktop shell lives in `apps/desktop` and consumes the web client built in
   desktop mode. The hub is a CLI service built in `apps/hub/server`, including
   its Bun executable. Keep Tauri dependencies out of the web, hub server, and
