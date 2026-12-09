@@ -67,10 +67,10 @@ notes before a thread. The hub owns lifecycle, summary, and plan logic.
    automation thread in Plan mode with deny-all permissions where supported,
    sends the transcript and JSON schema, validates the answer, then deletes or
    archives it. OpenCode and Claude enforce read-only access; Pi relies on the
-   prompt guard. The thread stays out of Activity, panel threads, push, and Case
-   tracking. A target failure warns and pauses summaries until settings change or
-   a retry runs; it never falls back. Invalid responses stay on that Case without
-   pausing others. Summaries are debounced by content hash and one per Case.
+   prompt guard. It stays out of Activity, push, and Case tracking, while the
+   panel Threads view lists and tags it **automation**. A target failure warns
+   and pauses summaries until settings change or a retry runs; it never falls
+   back. Invalid responses stay on that Case. Summaries are debounced by hash.
 5. **Cases own their thread tree and scope.** Closing archives every linked
    thread and deleting deletes them all; both confirm first and report partial
    failures. Close, reopen, and delete can be retried. Cases are the default
