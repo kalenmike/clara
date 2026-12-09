@@ -1,59 +1,87 @@
-import { PlusIcon } from '@phosphor-icons/react'
+import type { ReactNode } from 'react'
+import { CaretRightIcon, PlusIcon } from '@phosphor-icons/react'
 import { Button } from '@clara/ui/components/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@clara/ui/components/collapsible'
 import { cn } from '@clara/ui/lib/utils'
 import type { ThreadProjectGroup } from '@/features/threads/thread-project-groups'
 
 /**
- * The heading above one project's rows inside a mailbox section. The Inbox
- * heading carries a New thread action so a person can start work in that
- * project even while its group is empty.
+ * One project's collapsible heading and rows inside a mailbox section. The
+ * heading is a full-width row so it reads as a group boundary, while the Inbox
+ * heading carries a New thread action.
  */
-export function SidebarProjectGroupHeader({
+export function SidebarProjectGroup({
   group,
+  open,
+  onOpenChange,
   showAdd,
   addDisabled,
   onAddThread,
+  children,
 }: {
   group: ThreadProjectGroup
+  open: boolean
+  onOpenChange: (open: boolean) => void
   showAdd: boolean
   addDisabled: boolean
   onAddThread: () => void
+  children: ReactNode
 }) {
   const count = group.threads.length
   const canAdd = showAdd && group.project !== null
 
   return (
-    <div
-      className="flex min-h-6 items-center gap-1.5 px-2 pb-0.5 pt-1.5"
-      data-slot="sidebar-project-group"
-    >
-      <span
-        className="min-w-0 truncate text-[11px] font-medium text-foreground/80"
-        title={group.project?.canonical}
+    <Collapsible open={open} onOpenChange={onOpenChange}>
+      <div
+        className="flex items-center rounded-md bg-sidebar-accent/80 pr-2.5 shadow-xs ring-1 ring-sidebar-border/70 ring-inset transition-colors hover:bg-sidebar-accent md:pr-2"
+        data-slot="sidebar-project-group"
       >
-        {group.label}
-      </span>
-      {count > 0 && (
-        <span className="ml-auto shrink-0 text-[10px] tabular-nums text-muted-foreground">
-          {count}
-        </span>
-      )}
-      {canAdd && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className={cn('size-8 shrink-0 md:size-5', count === 0 && 'ml-auto')}
-          disabled={addDisabled}
-          onClick={onAddThread}
-          aria-label={`New thread in ${group.label}`}
-          title={
-            addDisabled ? `No online location for ${group.label}` : `New thread in ${group.label}`
-          }
-        >
-          <PlusIcon className="size-3.5 md:size-3" />
-        </Button>
-      )}
-    </div>
+        <CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-2 pl-2.5 pr-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:py-1.5 md:pl-2">
+          <CaretRightIcon
+            aria-hidden="true"
+            className={cn(
+              'size-3.5 shrink-0 text-muted-foreground transition-transform md:size-3',
+              open && 'rotate-90'
+            )}
+          />
+          <span
+            className="min-w-0 truncate text-[11px] font-semibold text-foreground"
+            title={group.project?.canonical}
+          >
+            {group.label}
+          </span>
+          {count > 0 && (
+            <span className="shrink-0 rounded-full bg-background/70 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground md:text-[9px]">
+              {count}
+            </span>
+          )}
+        </CollapsibleTrigger>
+        {canAdd && (
+          <span className="flex w-2 shrink-0 items-center justify-center md:w-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-xs"
+              className="size-6 shrink-0 shadow-xs md:size-5"
+              disabled={addDisabled}
+              onClick={onAddThread}
+              aria-label={`New thread in ${group.label}`}
+              title={
+                addDisabled
+                  ? `No online location for ${group.label}`
+                  : `New thread in ${group.label}`
+              }
+            >
+              <PlusIcon className="size-3.5 md:size-3" />
+            </Button>
+          </span>
+        )}
+      </div>
+      <CollapsibleContent>{children}</CollapsibleContent>
+    </Collapsible>
   )
 }

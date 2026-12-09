@@ -134,7 +134,7 @@ describe('groupThreadsByProject ordering and empty projects', () => {
     expect(groups.map((group) => group.key)).toEqual(['project_alpha', 'project_beta'])
   })
 
-  it('skips empty projects by default and keeps them when asked', () => {
+  it('skips projects that hold no threads', () => {
     const alpha = makeProject({
       id: 'project_alpha',
       name: 'Alpha',
@@ -147,14 +147,9 @@ describe('groupThreadsByProject ordering and empty projects', () => {
     })
     const threads = [makeThread({ id: 'a1', projectID: 'project_alpha' })]
 
-    const skipped = groupThreadsByProject(threads, [alpha, empty], [])
-    expect(skipped.map((group) => group.key)).toEqual(['project_alpha'])
+    const groups = groupThreadsByProject(threads, [alpha, empty], [])
 
-    const included = groupThreadsByProject(threads, [alpha, empty], [], {
-      includeEmptyProjects: true,
-    })
-    expect(included.map((group) => group.key)).toEqual(['project_alpha', 'project_empty'])
-    expect(included[1].threads).toEqual([])
+    expect(groups.map((group) => group.key)).toEqual(['project_alpha'])
   })
 })
 

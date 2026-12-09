@@ -18,14 +18,14 @@ function resolveProjectID(
 
 /**
  * Group threads under the projects a space shows, keeping the caller's thread
- * order inside each group. Threads that do not resolve to a supplied project
- * collect in a trailing "Other" group.
+ * order inside each group. Only projects that hold threads appear, and threads
+ * that do not resolve to a supplied project collect in a trailing "Other"
+ * group.
  */
 export function groupThreadsByProject(
   threads: readonly ClaraThread[],
   projects: readonly ClaraProject[],
-  locations: readonly ClaraProjectLocation[],
-  options?: { includeEmptyProjects?: boolean }
+  locations: readonly ClaraProjectLocation[]
 ): ThreadProjectGroup[] {
   const buckets = new Map<string, ClaraThread[]>()
   for (const project of projects) {
@@ -43,8 +43,7 @@ export function groupThreadsByProject(
   const groups: ThreadProjectGroup[] = []
   for (const project of projects) {
     const bucket = buckets.get(project.id)
-    if (!bucket) continue
-    if (bucket.length === 0 && !options?.includeEmptyProjects) continue
+    if (!bucket || bucket.length === 0) continue
     groups.push({
       key: project.id,
       project,
