@@ -1,33 +1,30 @@
-import assert from 'node:assert/strict'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import { planMissingControl, settleBinding } from './index.ts'
 import type { SettleBinding } from './index.ts'
 
-test('asks once for a control call before inferring a result', () => {
-  assert.equal(planMissingControl({ kind: 'agent', corrected: false }), 'correct')
-  assert.equal(planMissingControl({ kind: 'agent', corrected: true }), 'fail')
-  assert.equal(
-    planMissingControl({ kind: 'agent', corrected: true, lastText: 'auth refactored' }),
+it('asks once for a control call before inferring a result', () => {
+  expect(planMissingControl({ kind: 'agent', corrected: false })).toBe('correct')
+  expect(planMissingControl({ kind: 'agent', corrected: true })).toBe('fail')
+  expect(planMissingControl({ kind: 'agent', corrected: true, lastText: 'auth refactored' })).toBe(
     'complete'
   )
-  assert.equal(planMissingControl({ kind: 'agent', corrected: true, lastText: '   ' }), 'fail')
+  expect(planMissingControl({ kind: 'agent', corrected: true, lastText: '   ' })).toBe('fail')
 })
 
-test('never infers a router decision from prose', () => {
-  assert.equal(planMissingControl({ kind: 'router', corrected: false }), 'fail')
-  assert.equal(planMissingControl({ kind: 'router', corrected: true, lastText: 'feature' }), 'fail')
+it('never infers a router decision from prose', () => {
+  expect(planMissingControl({ kind: 'router', corrected: false })).toBe('fail')
+  expect(planMissingControl({ kind: 'router', corrected: true, lastText: 'feature' })).toBe('fail')
 })
 
-test('a settled binding is never asked for another control call', () => {
-  assert.equal(planMissingControl({ kind: 'agent', closed: true }), 'ignore')
-  assert.equal(planMissingControl({ kind: 'router', closed: true }), 'ignore')
-  assert.equal(
-    planMissingControl({ kind: 'agent', closed: true, corrected: true, lastText: 'done' }),
-    'ignore'
-  )
+it('a settled binding is never asked for another control call', () => {
+  expect(planMissingControl({ kind: 'agent', closed: true })).toBe('ignore')
+  expect(planMissingControl({ kind: 'router', closed: true })).toBe('ignore')
+  expect(
+    planMissingControl({ kind: 'agent', closed: true, corrected: true, lastText: 'done' })
+  ).toBe('ignore')
 })
 
-test('a managed worker keeps its closed binding until it goes idle', () => {
+it('a managed worker keeps its closed binding until it goes idle', () => {
   const timer = setInterval(() => {}, 60_000)
   timer.unref?.()
   const active = new Map<string, SettleBinding>([
@@ -37,13 +34,13 @@ test('a managed worker keeps its closed binding until it goes idle', () => {
 
   const work = settleBinding(active, lastTurn, 'ses_worker')
 
-  assert.equal(work?.closed, true)
-  assert.equal(work?.beatTimer, undefined)
-  assert.equal(active.has('ses_worker'), true)
-  assert.equal(lastTurn.has('ses_worker'), true)
+  expect(work?.closed).toBe(true)
+  expect(work?.beatTimer).toBe(undefined)
+  expect(active.has('ses_worker')).toBe(true)
+  expect(lastTurn.has('ses_worker')).toBe(true)
 })
 
-test('a fallback binding detaches without touching the human session', () => {
+it('a fallback binding detaches without touching the human session', () => {
   const active = new Map<string, SettleBinding>([
     ['ses_human', { session: 'ses_human', managed: false, closed: false }],
   ])
@@ -51,11 +48,11 @@ test('a fallback binding detaches without touching the human session', () => {
 
   settleBinding(active, lastTurn, 'ses_human')
 
-  assert.equal(active.has('ses_human'), false)
-  assert.equal(lastTurn.has('ses_human'), false)
+  expect(active.has('ses_human')).toBe(false)
+  expect(lastTurn.has('ses_human')).toBe(false)
 })
 
-test('detaching a settled managed binding releases it', () => {
+it('detaching a settled managed binding releases it', () => {
   const active = new Map<string, SettleBinding>([
     ['ses_worker', { session: 'ses_worker', managed: true, closed: true }],
   ])
@@ -63,6 +60,6 @@ test('detaching a settled managed binding releases it', () => {
 
   settleBinding(active, lastTurn, 'ses_worker', true)
 
-  assert.equal(active.has('ses_worker'), false)
-  assert.equal(lastTurn.has('ses_worker'), false)
+  expect(active.has('ses_worker')).toBe(false)
+  expect(lastTurn.has('ses_worker')).toBe(false)
 })

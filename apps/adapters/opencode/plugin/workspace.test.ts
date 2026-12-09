@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import {
   catalogPath,
   localWorkspacePath,
@@ -11,83 +10,80 @@ import {
   resolveWorkspace,
 } from './workspace.ts'
 
-test('prefers the container workspace override', () => {
-  assert.equal(
+it('prefers the container workspace override', () => {
+  expect(
     resolveWorkspace(
       { worktree: '/session', directory: '/project' },
       { CLARA_ENGINE_WORKSPACE: '/mounted' },
       '/cwd'
-    ),
-    '/mounted'
-  )
+    )
+  ).toBe('/mounted')
 })
 
-test('reads the historical workspace variable', () => {
-  assert.equal(
+it('reads the historical workspace variable', () => {
+  expect(
     resolveWorkspace(
       { worktree: '/session', directory: '/project' },
       { CLARA_ORCHESTRATION_WORKSPACE: '/mounted' },
       '/cwd'
-    ),
-    '/mounted'
-  )
+    )
+  ).toBe('/mounted')
 })
 
-test('prefers the session worktree over its directory', () => {
-  assert.equal(
-    resolveWorkspace({ worktree: '/worktree', directory: '/worktree/src' }, {}, '/cwd'),
+it('prefers the session worktree over its directory', () => {
+  expect(resolveWorkspace({ worktree: '/worktree', directory: '/worktree/src' }, {}, '/cwd')).toBe(
     '/worktree'
   )
 })
 
-test('uses the tool directory when no worktree is provided', () => {
-  assert.equal(resolveWorkspace({ directory: '/project' }, {}, '/cwd'), '/project')
+it('uses the tool directory when no worktree is provided', () => {
+  expect(resolveWorkspace({ directory: '/project' }, {}, '/cwd')).toBe('/project')
 })
 
-test('maps a missing engine workspace to the adapter workspace', () => {
+it('maps a missing engine workspace to the adapter workspace', () => {
   const current = mkdtempSync(join(tmpdir(), 'clara-adapter-workspace-'))
   try {
-    assert.equal(localWorkspacePath('/engine/host/workspace', current), current)
-    assert.equal(localWorkspacePath(current, current), current)
+    expect(localWorkspacePath('/engine/host/workspace', current)).toBe(current)
+    expect(localWorkspacePath(current, current)).toBe(current)
   } finally {
     rmSync(current, { recursive: true, force: true })
   }
 })
 
-test('owns runs by origin workspace and tolerates a remote engine path', () => {
+it('owns runs by origin workspace and tolerates a remote engine path', () => {
   const current = mkdtempSync(join(tmpdir(), 'clara-adapter-owns-'))
   const other = mkdtempSync(join(tmpdir(), 'clara-adapter-other-'))
   try {
-    assert.equal(ownsWorkspace({ origin_workspace: current }, current), true)
-    assert.equal(ownsWorkspace({ origin_workspace: '/engine/host/workspace' }, current), true)
-    assert.equal(ownsWorkspace({ workspace: '/engine/host/workspace' }, current), true)
-    assert.equal(ownsWorkspace({ workspace: other }, current), false)
+    expect(ownsWorkspace({ origin_workspace: current }, current)).toBe(true)
+    expect(ownsWorkspace({ origin_workspace: '/engine/host/workspace' }, current)).toBe(true)
+    expect(ownsWorkspace({ workspace: '/engine/host/workspace' }, current)).toBe(true)
+    expect(ownsWorkspace({ workspace: other }, current)).toBe(false)
   } finally {
     rmSync(current, { recursive: true, force: true })
     rmSync(other, { recursive: true, force: true })
   }
 })
 
-test('falls back to the legacy workspace fields', () => {
-  assert.equal(resolveWorkspace({ workspace: '/legacy' }, {}, '/cwd'), '/legacy')
-  assert.equal(resolveWorkspace({ location: { directory: '/location' } }, {}, '/cwd'), '/location')
+it('falls back to the legacy workspace fields', () => {
+  expect(resolveWorkspace({ workspace: '/legacy' }, {}, '/cwd')).toBe('/legacy')
+  expect(resolveWorkspace({ location: { directory: '/location' } }, {}, '/cwd')).toBe('/location')
 })
 
-test('falls back to the current directory and ignores blanks', () => {
-  assert.equal(resolveWorkspace(undefined, {}, '/cwd'), '/cwd')
-  assert.equal(resolveWorkspace({ worktree: '  ' }, {}, '/cwd'), '/cwd')
+it('falls back to the current directory and ignores blanks', () => {
+  expect(resolveWorkspace(undefined, {}, '/cwd')).toBe('/cwd')
+  expect(resolveWorkspace({ worktree: '  ' }, {}, '/cwd')).toBe('/cwd')
 })
 
-test('detects an orchestrator that needs an explicit workspace', () => {
+it('detects an orchestrator that needs an explicit workspace', () => {
   const legacy = Object.assign(new Error('workspace query is required'), {
     code: 'workspace_required',
   })
-  assert.equal(needsExplicitWorkspace(legacy), true)
-  assert.equal(needsExplicitWorkspace(new Error('other')), false)
-  assert.equal(needsExplicitWorkspace('workspace_required'), false)
+  expect(needsExplicitWorkspace(legacy)).toBe(true)
+  expect(needsExplicitWorkspace(new Error('other'))).toBe(false)
+  expect(needsExplicitWorkspace('workspace_required')).toBe(false)
 })
 
-test('addresses the configured catalog only for a legacy orchestrator', () => {
-  assert.equal(catalogPath(), '/v1/catalog')
-  assert.equal(catalogPath('/workspace/clara'), '/v1/catalog?workspace=%2Fworkspace%2Fclara')
+it('addresses the configured catalog only for a legacy orchestrator', () => {
+  expect(catalogPath()).toBe('/v1/catalog')
+  expect(catalogPath('/workspace/clara')).toBe('/v1/catalog?workspace=%2Fworkspace%2Fclara')
 })

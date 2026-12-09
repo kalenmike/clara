@@ -1,14 +1,13 @@
-import assert from 'node:assert/strict'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import { CONTROL_TOOL_OPTIONS, START_TOOL_INPUT } from './index.ts'
 
-test('registers Clara control tools as native tools', () => {
-  assert.equal(CONTROL_TOOL_OPTIONS.namespace, 'clara')
-  assert.equal(CONTROL_TOOL_OPTIONS.codemode, false)
+it('registers Clara control tools as native tools', () => {
+  expect(CONTROL_TOOL_OPTIONS.namespace).toBe('clara')
+  expect(CONTROL_TOOL_OPTIONS.codemode).toBe(false)
 })
 
-test('the interface start tool accepts only the request', () => {
-  assert.deepEqual(Object.keys(START_TOOL_INPUT.properties), ['prompt'])
-  assert.deepEqual(START_TOOL_INPUT.required, ['prompt'])
-  assert.equal(START_TOOL_INPUT.additionalProperties, false)
+it('the interface start tool accepts only the request', () => {
+  expect(Object.keys(START_TOOL_INPUT.properties)).toEqual(['prompt'])
+  expect(START_TOOL_INPUT.required).toEqual(['prompt'])
+  expect(START_TOOL_INPUT.additionalProperties).toBe(false)
 })
