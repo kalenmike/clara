@@ -18,7 +18,7 @@ export class PanelApiError extends Error {
 
 /** A single panel API request, described so a host can carry it over another transport. */
 export type PanelApiRequest = {
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   path: string
   headers: Record<string, string>
   body?: string
@@ -74,6 +74,10 @@ export async function postPanel<T = void>(path: string, body: unknown): Promise<
   return request<T>('POST', path, body)
 }
 
+export async function putPanel<T = void>(path: string, body: unknown): Promise<T> {
+  return request<T>('PUT', path, body)
+}
+
 export async function patchPanel<T = void>(path: string, body: unknown): Promise<T> {
   return request<T>('PATCH', path, body)
 }
@@ -83,7 +87,7 @@ export async function deletePanel<T = void>(path: string, body?: unknown): Promi
 }
 
 async function request<T>(
-  method: 'POST' | 'PATCH' | 'DELETE',
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown
 ): Promise<T> {

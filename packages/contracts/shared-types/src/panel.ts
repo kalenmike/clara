@@ -657,6 +657,52 @@ export type PanelCasesCatalog = {
   providers: PanelCasesCatalogProvider[]
 }
 
+/** A routing layer type. Space and project scopes are reserved for per-container defaults. */
+export type PanelRoutingScopeType =
+  'workspace' | 'space' | 'project' | 'package' | 'pipeline' | 'step'
+
+/** One persisted engine routing scope as the panel reads it. */
+export type PanelRoutingScope = {
+  scopeType: PanelRoutingScopeType
+  scopeId: string
+  /** Empty when the scope inherits the value from a less specific layer. */
+  adapter: string
+  provider: string
+  model: string
+  updatedAt: string
+}
+
+/** Engine routing defaults for one workspace, as the panel reads them. */
+export type PanelRoutingControl = {
+  workspace: string
+  scopes: PanelRoutingScope[]
+  /** Present when the engine is unreachable or a scope could not be read. */
+  warning?: string
+}
+
+/**
+ * A routing edit. Empty selection values are sent as empty strings; sending
+ * every value empty clears the scope row so it inherits again.
+ */
+export type PanelRoutingUpdate = {
+  /** Defaults to the workspace the panel reads; only the engine needs this. */
+  workspace?: string
+  scopeType: PanelRoutingScopeType
+  scopeId?: string
+  adapter?: string
+  provider?: string
+  model?: string
+}
+
+/** The on-demand provider/model catalog for one harness kind. */
+export type PanelRoutingCatalog = {
+  /** The harness kind the catalog was loaded for, such as `opencode`. */
+  kind: string
+  providers: PanelCasesCatalogProvider[]
+  /** Present when no online adapter of that kind could provide models. */
+  warning?: string
+}
+
 export type PanelControls = {
   stopped: boolean
   features: PanelFeatureControl[]
@@ -665,6 +711,8 @@ export type PanelControls = {
   orchestration: PanelOrchestrationControl
   /** Present when this hub implements hub-owned Case management. */
   cases?: PanelCasesControl
+  /** Present when this hub can manage engine routing defaults. */
+  routing?: PanelRoutingControl
 }
 
 export type PanelMonitoringControl = {

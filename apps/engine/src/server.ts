@@ -281,6 +281,14 @@ export function createEngineServer(options: EngineServerOptions): EngineServer {
         })
         return
       }
+      if (url.pathname === '/v1/routing' && req.method === 'GET') {
+        json(res, 200, await backend.routing(url.searchParams.get('workspace') ?? undefined))
+        return
+      }
+      if (url.pathname === '/v1/routing' && (req.method === 'PUT' || req.method === 'POST')) {
+        json(res, 200, await backend.setRouting((await body(req)) as never))
+        return
+      }
       if (req.method === 'GET' && url.pathname === '/v1/packages/assets') {
         const bundle = assetBundle()
         if (!bundle) {

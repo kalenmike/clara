@@ -37,7 +37,7 @@ import { PanelAuth } from './panel/auth.ts'
 import { InstallService } from './panel/install-service.ts'
 import { RegistryService } from './registry/registry-service.ts'
 import { PanelLog } from './panel/log.ts'
-import { createPanelCaseControl } from './panel/controls.ts'
+import { createPanelCaseControl, createPanelRoutingControl } from './panel/controls.ts'
 import { PanelRuntime } from './panel/runtime.ts'
 import { startPanelServer, type PanelServer } from './panel/server.ts'
 import { readSetupToken, readSetupTokenFromEnv } from './panel/setup-token.ts'
@@ -421,6 +421,10 @@ async function runServe(
       warning: () => controller.casesWarning,
       onUpdate: () => controller.refreshCases(),
     })
+    const panelRouting = createPanelRoutingControl({
+      harness,
+      available: () => controller.controls().orchestration.effective,
+    })
     const runtime = new PanelRuntime({
       config,
       harness,
@@ -438,6 +442,7 @@ async function runServe(
       startedAt,
       controls: () => controller.controls(),
       cases: () => panelCases.read(),
+      routing: () => panelRouting.read(),
       probeEnabled: () => controller.canProxy(),
       secretKey: { ...(secretKey.path ? { path: secretKey.path } : {}), source: secretKey.source },
       database: {
@@ -456,6 +461,7 @@ async function runServe(
         source: runtime,
         controls: controller,
         cases: panelCases,
+        routing: panelRouting,
         install,
         registry,
         feature: cloudflare?.panel,

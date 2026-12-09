@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
-import type { ScriptSpec } from './types.ts'
+import type { RoutingScopeType, RoutingSelection, ScriptSpec } from './types.ts'
 
 export type Row = Record<string, unknown>
 
@@ -97,6 +97,17 @@ export interface StepAttemptRow extends Row {
   started_at: string | null
   finished_at: string | null
   created_at: string
+  updated_at: string
+}
+
+/** One persisted routing layer for a workspace. */
+export interface RoutingScopeRow extends Row {
+  workspace: string
+  scope_type: RoutingScopeType
+  scope_id: string
+  adapter: string | null
+  provider: string | null
+  model: string | null
   updated_at: string
 }
 
@@ -319,6 +330,17 @@ export class Store {
         created_at TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_adapters_workspace ON adapters (workspace, heartbeat_at);
+
+      CREATE TABLE IF NOT EXISTS routing_scopes (
+        workspace TEXT NOT NULL,
+        scope_type TEXT NOT NULL,
+        scope_id TEXT NOT NULL,
+        adapter TEXT,
+        provider TEXT,
+        model TEXT,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (workspace, scope_type, scope_id)
+      );
 
       CREATE TABLE IF NOT EXISTS delivery_claims (
         run_id INTEGER NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
@@ -796,6 +818,49 @@ export class Store {
 
   removeAdapter(id: string): void {
     this.db.prepare('DELETE FROM adapters WHERE id = ?').run(id)
+  }
+
+  routing(workspace: string): RoutingScopeRow[] {
+    return this.db
+      .prepare('SELECT * FROM routing_scopes WHERE workspace = ? ORDER BY scope_type, scope_id')
+      .all(workspace) as RoutingScopeRow[]
+  }
+
+  /**
+   * Upsert one routing layer. Clearing every selection value removes the row so
+   * the next specific layer is inherited again.
+   */
+  setRouting(
+    workspace: string,
+    scopeType: RoutingScopeType,
+    scopeId: string,
+    selection: RoutingSelection
+  ): RoutingScopeRow | undefined {
+    const adapter = selection.adapter ?? null
+    const provider = selection.provider ?? null
+    const model = selection.model ?? null
+    if (!adapter && !provider && !model) {
+      this.db
+        .prepare(
+          'DELETE FROM routing_scopes WHERE workspace = ? AND scope_type = ? AND scope_id = ?'
+        )
+        .run(workspace, scopeType, scopeId)
+      return undefined
+    }
+    this.db
+      .prepare(
+        `INSERT INTO routing_scopes (workspace, scope_type, scope_id, adapter, provider, model, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(workspace, scope_type, scope_id) DO UPDATE SET
+           adapter = excluded.adapter,
+           provider = excluded.provider,
+           model = excluded.model,
+           updated_at = excluded.updated_at`
+      )
+      .run(workspace, scopeType, scopeId, adapter, provider, model, now())
+    return this.routing(workspace).find(
+      (row) => row.scope_type === scopeType && row.scope_id === scopeId
+    )
   }
 
   /**

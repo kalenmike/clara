@@ -76,6 +76,7 @@ adapter probes direct URLs and otherwise uses the sealed hub proxy. See
 | Document                         | Read when…                                                      |
 | -------------------------------- | --------------------------------------------------------------- |
 | [packages.md](packages.md)       | You are writing or changing a package, pipeline, step, or model |
+| [routing.md](routing.md)         | You are choosing adapters, providers, models, or inheritance    |
 | [execution.md](execution.md)     | You are working on a run, lease, runner, or worker prompt       |
 | [maintenance.md](maintenance.md) | You are rebuilding, recovering, or diagnosing a Clara setup     |
 | [wrappers.md](wrappers.md)       | You are applying or writing a before/after guard                |
@@ -87,10 +88,8 @@ adapter probes direct URLs and otherwise uses the sealed hub proxy. See
 - A custom config path is missing: startup fails instead of guessing; otherwise
   a workspace `orchestration/index.yml` applies, then the bundled default.
 - The package tree changes mid-run: the pinned snapshot and hash still apply.
-- The service restarts with ready work: persisted step state restores the next
-  work order without waiting for a watchdog tick.
-- The adapter restarts with active runs: it adopts non-terminal runs for its
-  workspace, so dispatch and delivery resume without a new request.
+- A service or adapter restart recovers: persisted step state restores ready
+  work, and the adapter adopts non-terminal runs for its workspace.
 - The origin thread is archived, missing, or no longer runs the Clara agent:
   the result stays in the inbox and no prompt is queued.
 - Several adapters are registered for one workspace: each adopts the same runs,
@@ -103,19 +102,17 @@ adapter probes direct URLs and otherwise uses the sealed hub proxy. See
 
 ## Out of scope
 
-- The engine calling a model, creating a thread, or spawning a process;
-  MCP-only strict enforcement without an adapter or sandbox.
-- A visual pipeline editor; YAML and Markdown are the authoring surface.
-  Remote access stays loopback, and there is one token model.
+- The engine calling a model, creating a thread, or spawning a process; MCP-only
+  strict enforcement without an adapter or sandbox.
+- A visual pipeline editor; YAML and Markdown are the authoring surface. Remote
+  access stays loopback, and there is one token model.
 
 ## Known gaps
 
-- The OpenCode adapter is the first strict adapter. Other harnesses can use the
-  generic MCP surface in observed mode or implement the adapter protocol.
-- A worker cannot pause and ask the human a question mid-step; it can only
-  finish or fail.
-- Delivery targets `CLARA_INTERFACE_AGENT` (default `clara`). A run started from
-  another agent leaves its alerts in the inbox.
+- The OpenCode adapter is the first strict adapter; other harnesses use the
+  generic MCP surface or implement the adapter protocol.
+- A worker cannot pause mid-step; it finishes or fails. Delivery targets
+  `CLARA_INTERFACE_AGENT`, so another agent leaves alerts in the inbox.
 
 ## Technical appendix
 
@@ -132,9 +129,12 @@ adapter probes direct URLs and otherwise uses the sealed hub proxy. See
   `packages/adapters/binding` (adapter delivery and usage).
 - CLI: `clara start|stop|restart|status|logs engine`,
   `clara adapter install|upgrade|verify|remove <kind> [--mcp]`, `clara runner
-  start|stop|status|logs` for the hub device consumer, `clara-adapter-<kind> runner start|stop|status` elsewhere, and `clara start lab`.
+  start|stop|status|logs` for the hub device consumer, `clara-adapter-<kind> runner start|stop|status` elsewhere,
+  `clara routing show|set|clear` for scoped adapter, provider, and model defaults,
+  and `clara start lab`.
 - Workspace: `GET /v1/config` reports the workspace from `CLARA_ENGINE_WORKSPACE`
   (the supervisor pins it to the user's home), `configSource`, and `configPath`.
+  `GET/PUT /v1/routing` reads and writes the scoped routing defaults.
 - MCP tools: `clara_start`, `clara_next`, `clara_complete`, `clara_fail`,
   `clara_route`, `clara_spawn`, `clara_status`, `clara_attempts`, `clara_inbox`,
   `clara_ack`, `clara_cancel`, `clara_tick`, `clara_check`, `clara_usage`,

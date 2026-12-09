@@ -20,6 +20,7 @@ import type {
   PipelineDefinition,
   RouteDefinition,
   RouterDefinition,
+  RoutingOverrides,
   ScriptDefinition,
   ScriptResultMode,
   ScriptSpec,
@@ -134,8 +135,9 @@ function normalizeModelSelection(
   source: string,
   path: string
 ): ModelSelection {
-  assertKnownKeys(raw, ['model', 'provider'], source, path)
+  assertKnownKeys(raw, ['adapter', 'model', 'provider'], source, path)
   return {
+    ...(optionalString(raw, 'adapter', source, path) ? { adapter: String(raw.adapter) } : {}),
     ...(optionalString(raw, 'model', source, path) ? { model: String(raw.model) } : {}),
     ...(optionalString(raw, 'provider', source, path) ? { provider: String(raw.provider) } : {}),
   }
@@ -173,8 +175,16 @@ function normalizeOverrides(value: unknown, source: string): WorkspaceOverrides 
         if (!isRecord(patch)) {
           throw new OrchestrationError(source, `${pipelinePath} must be an object`)
         }
-        assertKnownKeys(patch, ['default_model', 'default_provider'], source, pipelinePath)
+        assertKnownKeys(
+          patch,
+          ['default_adapter', 'default_model', 'default_provider'],
+          source,
+          pipelinePath
+        )
         override.pipelines[id] = {
+          ...(optionalString(patch, 'default_adapter', source, pipelinePath)
+            ? { default_adapter: String(patch.default_adapter) }
+            : {}),
           ...(optionalString(patch, 'default_model', source, pipelinePath)
             ? { default_model: String(patch.default_model) }
             : {}),
@@ -214,6 +224,7 @@ function normalizeManifest(raw: Record<string, unknown>, source: string): Packag
     throw new OrchestrationError(source, 'version must be a positive integer')
   }
   const defaults = isRecord(raw.defaults) ? raw.defaults : {}
+  const defaultAdapter = str(defaults.adapter) ?? str(raw.default_adapter)
   const defaultModel = str(defaults.model) ?? str(raw.default_model)
   const defaultProvider = str(defaults.provider) ?? str(raw.default_provider)
   const router = isRecord(raw.router)
@@ -236,9 +247,10 @@ function normalizeManifest(raw: Record<string, unknown>, source: string): Packag
     ...(bool(raw.is_active) !== undefined ? { is_active: Boolean(raw.is_active) } : {}),
     ...(raw.entry !== undefined ? { entry: normalizeEntry(raw.entry, source) } : {}),
     imports: normalizeImports(raw.imports, source),
-    ...(defaultModel || defaultProvider || Object.keys(defaults).length
+    ...(defaultAdapter || defaultModel || defaultProvider || Object.keys(defaults).length
       ? {
           defaults: {
+            ...(defaultAdapter ? { adapter: defaultAdapter } : {}),
             ...(defaultModel ? { model: defaultModel } : {}),
             ...(defaultProvider ? { provider: defaultProvider } : {}),
             ...(str(defaults.agent_dir) ? { agent_dir: String(defaults.agent_dir) } : {}),
@@ -485,6 +497,7 @@ function normalizeStep(raw: unknown, source: string, index: number): StepDefinit
       ? { steps: raw.steps.map((step, child) => normalizeStep(step, source, child)) }
       : {}),
     ...(bool(raw.background) !== undefined ? { background: Boolean(raw.background) } : {}),
+    ...(str(raw.adapter) ? { adapter: String(raw.adapter) } : {}),
     ...(str(raw.model) ? { model: String(raw.model) } : {}),
     ...(str(raw.provider) ? { provider: String(raw.provider) } : {}),
     ...(Array.isArray(raw.permissions) ? { permissions: raw.permissions as PermissionRule[] } : {}),
@@ -525,6 +538,7 @@ function normalizePipeline(
     name: str(raw.name) ?? id,
     version: num(raw.version) ?? 1,
     ...(str(raw.description) ? { description: String(raw.description) } : {}),
+    ...(str(raw.default_adapter) ? { default_adapter: String(raw.default_adapter) } : {}),
     ...(str(raw.default_model) ? { default_model: String(raw.default_model) } : {}),
     ...(str(raw.default_provider) ? { default_provider: String(raw.default_provider) } : {}),
     ...(str(raw.enforcement)
@@ -621,6 +635,7 @@ function loadRouterFile(path: string): RouterDefinition {
   return {
     id,
     ...(str(data.description) ? { description: String(data.description) } : {}),
+    ...(str(data.adapter) ? { adapter: String(data.adapter) } : {}),
     ...(str(data.model) ? { model: String(data.model) } : {}),
     ...(str(data.provider) ? { provider: String(data.provider) } : {}),
     ...(str(data.strategy)
@@ -650,6 +665,7 @@ function loadAgentFile(path: string, agentRoot: string): AgentDefinition {
     name,
     ...(str(data.description) ? { description: String(data.description) } : {}),
     prompt: document.body,
+    ...(str(data.adapter) ? { adapter: String(data.adapter) } : {}),
     ...(str(data.model) ? { model: String(data.model) } : {}),
     ...(str(data.provider) ? { provider: String(data.provider) } : {}),
     ...(Array.isArray(data.permissions)
@@ -1055,6 +1071,19 @@ interface CompileContext {
   wrapped: boolean
   /** Package that owns the router selecting this target. */
   routeFrom?: LoadedPackage
+  /** Operator routing layers for this compile. */
+  routing?: RoutingOverrides
+  /** Nearest enclosing pipeline path, used by pipeline-scoped settings. */
+  pipelinePath?: string
+  /** Adapter inherited from the enclosing pipeline or router. */
+  inheritedAdapter?: string
+  /** Source of the inherited adapter value. */
+  inheritedAdapterSource?: string
+  /** Model/provider inherited from an enclosing pipeline, router, or wrapper. */
+  inheritedModelSource?: string
+  inheritedProviderSource?: string
+  /** Workspace/global adapter fallback for this compile. */
+  fallbackAdapter?: string
 }
 
 interface ResolvedRef {
@@ -1073,7 +1102,7 @@ function resolveRefTarget(pkg: LoadedPackage, ref: string, path: string): Resolv
     if (parsed.pipeline) return { pkg: target, kind: 'pipeline', id: parsed.pipeline }
     return { pkg: target, kind: 'entry' }
   }
-  if (parsed.pipeline) return { pkg, kind: 'pipeline', id: parsed.alias }
+  if (parsed.pipeline) return { pkg, kind: 'pipeline', id: parsed.pipeline }
   if (parsed.alias === pkg.manifest.id && !pkg.pipelines.has(parsed.alias)) {
     return { pkg, kind: 'entry' }
   }
@@ -1160,6 +1189,7 @@ function agentPrompt(
 }
 
 const STEP_FIELDS = [
+  'adapter',
   'model',
   'provider',
   'policy',
@@ -1191,6 +1221,7 @@ const STEP_FIELDS = [
 ] as const
 
 const PIPELINE_FIELDS = [
+  'default_adapter',
   'default_model',
   'default_provider',
   'policy',
@@ -1201,6 +1232,7 @@ const PIPELINE_FIELDS = [
 ] as const
 
 const ROUTER_FIELDS = [
+  'adapter',
   'model',
   'provider',
   'strategy',
@@ -1323,11 +1355,36 @@ function compileOnFailure(
       fallbackModel,
       fallbackProvider,
       true,
-      { wrapped: context.wrapped }
+      context
     )
     return { ...node, recoveryFor: path }
   })
   return { maxCycles, retry: definition.retry ?? true, children }
+}
+
+type RoutingField = 'adapter' | 'model' | 'provider'
+interface RoutingChoice {
+  value?: string
+  source?: string
+}
+
+/** The first non-empty routing value wins; the source names the layer that won. */
+function chooseRouting(...choices: Array<[string | undefined, string]>): RoutingChoice {
+  for (const [value, source] of choices) {
+    if (value) return { value, source }
+  }
+  return {}
+}
+
+function routingSources(
+  choices: Record<RoutingField, RoutingChoice>
+): CompiledNode['routingSource'] | undefined {
+  const source: Partial<Record<RoutingField, string>> = {}
+  for (const field of ['adapter', 'model', 'provider'] as const) {
+    const choice = choices[field]
+    if (choice.value && choice.source) source[field] = choice.source
+  }
+  return Object.keys(source).length ? source : undefined
 }
 
 function compileStep(
@@ -1357,28 +1414,57 @@ function compileStep(
   const resolvedAgent = step.type === 'agent' ? agentPrompt(pkg, step) : undefined
   const resolvedScript = step.type === 'script' ? scriptSpec(pkg, step, path) : undefined
   const resolvedRouter = step.type === 'router' ? routerForStep(pkg, step, path) : undefined
-  const model =
-    step.type === 'script'
-      ? undefined
-      : (step.model ??
-        inheritedModel ??
-        resolvedRouter?.model ??
-        resolvedAgent?.agent?.model ??
-        pkg.manifest.defaults?.model ??
-        fallbackModel)
-  const provider =
-    step.type === 'script'
-      ? undefined
-      : (step.provider ??
-        inheritedProvider ??
-        resolvedRouter?.provider ??
-        resolvedAgent?.agent?.provider ??
-        pkg.manifest.defaults?.provider ??
-        fallbackProvider)
+  const stepSetting = context.routing?.steps?.[path]
+  const packageSetting = context.routing?.packages?.[pkg.manifest.id]
+  const modelChoice = chooseRouting(
+    [step.model, 'step'],
+    [stepSetting?.model, 'step-default'],
+    [inheritedModel, context.inheritedModelSource ?? 'pipeline'],
+    [resolvedRouter?.model, 'router'],
+    [resolvedAgent?.agent?.model, 'agent'],
+    [pkg.manifest.defaults?.model, 'package'],
+    [packageSetting?.model, 'package-default'],
+    [fallbackModel, 'workspace']
+  )
+  const providerChoice = chooseRouting(
+    [step.provider, 'step'],
+    [stepSetting?.provider, 'step-default'],
+    [inheritedProvider, context.inheritedProviderSource ?? 'pipeline'],
+    [resolvedRouter?.provider, 'router'],
+    [resolvedAgent?.agent?.provider, 'agent'],
+    [pkg.manifest.defaults?.provider, 'package'],
+    [packageSetting?.provider, 'package-default'],
+    [fallbackProvider, 'workspace']
+  )
+  const adapterChoice = chooseRouting(
+    [step.adapter, 'step'],
+    [step.requires?.adapter, 'step'],
+    [stepSetting?.adapter, 'step-default'],
+    [context.inheritedAdapter, context.inheritedAdapterSource ?? 'pipeline'],
+    [resolvedRouter?.adapter, 'router'],
+    [resolvedRouter?.requires?.adapter, 'router'],
+    [resolvedAgent?.agent?.adapter, 'agent'],
+    [pkg.manifest.defaults?.adapter, 'package'],
+    [packageSetting?.adapter, 'package-default'],
+    [context.fallbackAdapter, 'workspace']
+  )
+  const effectiveModel = modelChoice.value
+  const effectiveProvider = providerChoice.value
+  const effectiveAdapter = adapterChoice.value
+  const model = step.type === 'script' ? undefined : effectiveModel
+  const provider = step.type === 'script' ? undefined : effectiveProvider
+  const adapter = step.type === 'script' ? undefined : effectiveAdapter
   const policy = policyFromStep(step, undefined, inheritedPolicy)
   const limits = step.limits ?? inheritedLimits
   const enforcement = step.enforcement ?? pkg.manifest.defaults?.enforcement
   const source = step.source ?? inheritedSource
+  const routingSource = routingSources({
+    adapter: adapterChoice,
+    model: modelChoice,
+    provider: providerChoice,
+  })
+  const requires =
+    step.type !== 'script' && adapter ? { ...(step.requires ?? {}), adapter } : step.requires
   const base = {
     path,
     name: step.name,
@@ -1388,10 +1474,12 @@ function compileStep(
     ...(step.description ? { description: step.description } : {}),
     ...(model ? { model } : {}),
     ...(provider ? { provider } : {}),
+    ...(adapter ? { adapter } : {}),
+    ...(routingSource ? { routingSource } : {}),
     ...(policy ? { policy } : {}),
     ...(limits ? { limits } : {}),
     ...(enforcement ? { enforcement } : {}),
-    ...(step.requires ? { requires: step.requires } : {}),
+    ...(requires ? { requires } : {}),
     ...(step.background !== undefined ? { background: step.background } : {}),
     ...(step.retries ? { retries: step.retries } : {}),
     ...(step.inputs ? { inputs: { ...step.inputs } } : {}),
@@ -1406,14 +1494,26 @@ function compileStep(
           step,
           path,
           stack,
-          model,
-          provider,
+          effectiveModel,
+          effectiveProvider,
           policy,
           limits,
           source,
           fallbackModel,
           fallbackProvider,
-          context
+          {
+            ...context,
+            inheritedAdapter: effectiveAdapter ?? context.inheritedAdapter,
+            ...(adapterChoice.value && adapterChoice.source
+              ? { inheritedAdapterSource: adapterChoice.source }
+              : {}),
+            ...(modelChoice.value && modelChoice.source
+              ? { inheritedModelSource: modelChoice.source }
+              : {}),
+            ...(providerChoice.value && providerChoice.source
+              ? { inheritedProviderSource: providerChoice.source }
+              : {}),
+          }
         )
       : undefined
 
@@ -1455,7 +1555,8 @@ function compileStep(
   if (step.type === 'pipeline') {
     if (step.ref) {
       const target = compileRef(pkg, step.ref, path, stack, model, provider, {
-        wrapped: context.wrapped,
+        ...context,
+        inheritedAdapter: effectiveAdapter ?? context.inheritedAdapter,
       })
       return {
         ...target,
@@ -1467,6 +1568,7 @@ function compileStep(
         ...(step.background !== undefined ? { background: step.background } : {}),
         ...(step.model ? { model: step.model } : {}),
         ...(step.provider ? { provider: step.provider } : {}),
+        ...(step.adapter ? { adapter: step.adapter } : {}),
         ...(step.policy ? { policy: policyFromStep(step, undefined, target.policy) } : {}),
         ...(step.limits ? { limits: step.limits } : {}),
         ...(step.enforcement ? { enforcement: step.enforcement } : {}),
@@ -1494,7 +1596,20 @@ function compileStep(
           fallbackModel,
           fallbackProvider,
           inRecovery,
-          { wrapped: context.wrapped }
+          {
+            ...context,
+            pipelinePath: path,
+            inheritedAdapter: effectiveAdapter ?? context.inheritedAdapter,
+            ...(adapterChoice.value && adapterChoice.source
+              ? { inheritedAdapterSource: adapterChoice.source }
+              : {}),
+            ...(modelChoice.value && modelChoice.source
+              ? { inheritedModelSource: modelChoice.source }
+              : {}),
+            ...(providerChoice.value && providerChoice.source
+              ? { inheritedProviderSource: providerChoice.source }
+              : {}),
+          }
         )
       ),
     }
@@ -1519,7 +1634,19 @@ function compileStep(
           fallbackModel,
           fallbackProvider,
           inRecovery,
-          { wrapped: context.wrapped }
+          {
+            ...context,
+            inheritedAdapter: effectiveAdapter ?? context.inheritedAdapter,
+            ...(adapterChoice.value && adapterChoice.source
+              ? { inheritedAdapterSource: adapterChoice.source }
+              : {}),
+            ...(modelChoice.value && modelChoice.source
+              ? { inheritedModelSource: modelChoice.source }
+              : {}),
+            ...(providerChoice.value && providerChoice.source
+              ? { inheritedProviderSource: providerChoice.source }
+              : {}),
+          }
         )
       ),
     }
@@ -1532,7 +1659,8 @@ function compileStep(
   const routes: CompiledRoute[] = router.routes.map((route) => ({
     ...route,
     target: compileRef(pkg, route.run, `${path}/route-${route.when}`, stack, model, provider, {
-      wrapped: context.wrapped,
+      ...context,
+      inheritedAdapter: effectiveAdapter ?? context.inheritedAdapter,
       routeFrom: pkg,
     }),
   }))
@@ -1567,6 +1695,69 @@ function compilePipeline(
   const key = `${pkg.dir}#pipeline:${id}`
   if (stack.has(key)) throw new OrchestrationError(path, `pipeline ref cycle at ${id}`)
   stack.add(key)
+  const pipelineSetting = context.routing?.pipelines?.[path]
+  const packageSetting = context.routing?.packages?.[pkg.manifest.id]
+  const modelChoice = chooseRouting(
+    [pipeline.default_model, 'pipeline'],
+    [pipelineSetting?.model, 'pipeline-default'],
+    [pkg.manifest.defaults?.model, 'package'],
+    [packageSetting?.model, 'package-default'],
+    [fallbackModel, 'workspace']
+  )
+  const providerChoice = chooseRouting(
+    [pipeline.default_provider, 'pipeline'],
+    [pipelineSetting?.provider, 'pipeline-default'],
+    [pkg.manifest.defaults?.provider, 'package'],
+    [packageSetting?.provider, 'package-default'],
+    [fallbackProvider, 'workspace']
+  )
+  const adapterChoice = chooseRouting(
+    [pipeline.default_adapter, 'pipeline'],
+    [pipelineSetting?.adapter, 'pipeline-default'],
+    [context.inheritedAdapter, context.inheritedAdapterSource ?? 'router'],
+    [pkg.manifest.defaults?.adapter, 'package'],
+    [packageSetting?.adapter, 'package-default'],
+    [context.fallbackAdapter, 'workspace']
+  )
+  const routingSource = routingSources({
+    adapter: adapterChoice,
+    model: modelChoice,
+    provider: providerChoice,
+  })
+  const requires =
+    adapterChoice.value || pipeline.requires
+      ? {
+          ...(pipeline.requires ?? {}),
+          ...(adapterChoice.value ? { adapter: adapterChoice.value } : {}),
+        }
+      : undefined
+  const inheritedModel = pipeline.default_model ?? pipelineSetting?.model
+  const inheritedProvider = pipeline.default_provider ?? pipelineSetting?.provider
+  const inheritedAdapter =
+    pipeline.default_adapter ?? pipelineSetting?.adapter ?? context.inheritedAdapter
+  const inheritedModelSource = pipeline.default_model
+    ? 'pipeline'
+    : pipelineSetting?.model
+      ? 'pipeline-default'
+      : context.inheritedModelSource
+  const inheritedProviderSource = pipeline.default_provider
+    ? 'pipeline'
+    : pipelineSetting?.provider
+      ? 'pipeline-default'
+      : context.inheritedProviderSource
+  const inheritedAdapterSource = pipeline.default_adapter
+    ? 'pipeline'
+    : pipelineSetting?.adapter
+      ? 'pipeline-default'
+      : adapterChoice.source
+  const childContext: CompileContext = {
+    ...context,
+    pipelinePath: path,
+    ...(inheritedAdapter ? { inheritedAdapter } : {}),
+    ...(inheritedAdapterSource ? { inheritedAdapterSource } : {}),
+    ...(inheritedModelSource ? { inheritedModelSource } : {}),
+    ...(inheritedProviderSource ? { inheritedProviderSource } : {}),
+  }
   const node: CompiledNode = {
     path,
     kind: 'pipeline',
@@ -1575,36 +1766,31 @@ function compilePipeline(
     packageId: pkg.manifest.id,
     declared: declaredFields(pipeline as unknown as Record<string, unknown>, PIPELINE_FIELDS),
     ...(pipeline.description ? { description: pipeline.description } : {}),
-    ...((pipeline.default_model ?? pkg.manifest.defaults?.model ?? fallbackModel)
-      ? { model: pipeline.default_model ?? pkg.manifest.defaults?.model ?? fallbackModel }
-      : {}),
-    ...((pipeline.default_provider ?? pkg.manifest.defaults?.provider ?? fallbackProvider)
-      ? {
-          provider:
-            pipeline.default_provider ?? pkg.manifest.defaults?.provider ?? fallbackProvider,
-        }
-      : {}),
+    ...(modelChoice.value ? { model: modelChoice.value } : {}),
+    ...(providerChoice.value ? { provider: providerChoice.value } : {}),
+    ...(adapterChoice.value ? { adapter: adapterChoice.value } : {}),
+    ...(routingSource ? { routingSource } : {}),
     ...(pipeline.policy ? { policy: pipeline.policy } : {}),
     ...(pipeline.limits ? { limits: pipeline.limits } : {}),
     ...((pipeline.enforcement ?? pkg.manifest.defaults?.enforcement)
       ? { enforcement: pipeline.enforcement ?? pkg.manifest.defaults?.enforcement }
       : {}),
-    ...(pipeline.requires ? { requires: pipeline.requires } : {}),
+    ...(requires ? { requires } : {}),
     children: pipeline.steps.map((step, index) =>
       compileStep(
         pkg,
         step,
         `${path}/${index + 1}-${step.name}`,
         stack,
-        pipeline.default_model,
-        pipeline.default_provider,
+        inheritedModel,
+        inheritedProvider,
         pipeline.policy,
         pipeline.limits,
         pipeline.source,
         fallbackModel,
         fallbackProvider,
         false,
-        { wrapped: context.wrapped }
+        childContext
       )
     ),
     ...(pipeline.source ? { source: pipeline.source } : {}),
@@ -1628,14 +1814,74 @@ function compileEntry(
     const routerKey = `${pkg.dir}#router:${router.id}`
     if (stack.has(routerKey)) throw new OrchestrationError(path, `router cycle at ${router.id}`)
     stack.add(routerKey)
-    const model = router.model ?? pkg.manifest.defaults?.model ?? fallbackModel
-    const provider = router.provider ?? pkg.manifest.defaults?.provider ?? fallbackProvider
+    const routerSetting = context.routing?.pipelines?.[path]
+    const packageSetting = context.routing?.packages?.[pkg.manifest.id]
+    const modelChoice = chooseRouting(
+      [router.model, 'router'],
+      [routerSetting?.model, 'pipeline-default'],
+      [pkg.manifest.defaults?.model, 'package'],
+      [packageSetting?.model, 'package-default'],
+      [fallbackModel, 'workspace']
+    )
+    const providerChoice = chooseRouting(
+      [router.provider, 'router'],
+      [routerSetting?.provider, 'pipeline-default'],
+      [pkg.manifest.defaults?.provider, 'package'],
+      [packageSetting?.provider, 'package-default'],
+      [fallbackProvider, 'workspace']
+    )
+    const adapterChoice = chooseRouting(
+      [router.adapter, 'router'],
+      [router.requires?.adapter, 'router'],
+      [routerSetting?.adapter, 'pipeline-default'],
+      [context.inheritedAdapter, context.inheritedAdapterSource ?? 'router'],
+      [pkg.manifest.defaults?.adapter, 'package'],
+      [packageSetting?.adapter, 'package-default'],
+      [context.fallbackAdapter, 'workspace']
+    )
+    const routingSource = routingSources({
+      adapter: adapterChoice,
+      model: modelChoice,
+      provider: providerChoice,
+    })
+    const requires =
+      adapterChoice.value || router.requires
+        ? {
+            ...(router.requires ?? {}),
+            ...(adapterChoice.value ? { adapter: adapterChoice.value } : {}),
+          }
+        : undefined
+    const childContext: CompileContext = {
+      ...context,
+      pipelinePath: path,
+      inheritedAdapter: adapterChoice.value ?? context.inheritedAdapter,
+      ...(adapterChoice.value && adapterChoice.source
+        ? { inheritedAdapterSource: adapterChoice.source }
+        : context.inheritedAdapterSource
+          ? { inheritedAdapterSource: context.inheritedAdapterSource }
+          : {}),
+      ...(modelChoice.value && modelChoice.source
+        ? { inheritedModelSource: modelChoice.source }
+        : context.inheritedModelSource
+          ? { inheritedModelSource: context.inheritedModelSource }
+          : {}),
+      ...(providerChoice.value && providerChoice.source
+        ? { inheritedProviderSource: providerChoice.source }
+        : context.inheritedProviderSource
+          ? { inheritedProviderSource: context.inheritedProviderSource }
+          : {}),
+    }
     const routes = router.routes.map((route) => ({
       ...route,
-      target: compileRef(pkg, route.run, `${path}/route-${route.when}`, stack, model, provider, {
-        wrapped: context.wrapped,
-        routeFrom: pkg,
-      }),
+      target: compileRef(
+        pkg,
+        route.run,
+        `${path}/route-${route.when}`,
+        stack,
+        modelChoice.value,
+        providerChoice.value,
+        { ...childContext, routeFrom: pkg }
+      ),
     }))
     stack.delete(routerKey)
     const node: CompiledNode = {
@@ -1648,8 +1894,10 @@ function compileEntry(
       prompt: renderRouterPrompt(router.instructions, router.routes),
       promptSource: 'router',
       routes,
-      ...(model ? { model } : {}),
-      ...(provider ? { provider } : {}),
+      ...(modelChoice.value ? { model: modelChoice.value } : {}),
+      ...(providerChoice.value ? { provider: providerChoice.value } : {}),
+      ...(adapterChoice.value ? { adapter: adapterChoice.value } : {}),
+      ...(routingSource ? { routingSource } : {}),
       ...(router.description ? { description: router.description } : {}),
       ...(router.strategy ? { strategy: router.strategy } : {}),
       ...(router.policy ? { policy: router.policy } : {}),
@@ -1657,7 +1905,7 @@ function compileEntry(
       ...((router.enforcement ?? pkg.manifest.defaults?.enforcement)
         ? { enforcement: router.enforcement ?? pkg.manifest.defaults?.enforcement }
         : {}),
-      ...(router.requires ? { requires: router.requires } : {}),
+      ...(requires ? { requires } : {}),
       ...(router.source ? { source: router.source } : {}),
     }
     return node
@@ -1692,11 +1940,37 @@ function compileWrapper(
   stack: Set<string>,
   fallbackModel: string | undefined,
   fallbackProvider: string | undefined,
-  compileBody: (bodyPath: string) => CompiledNode
+  fallbackAdapter: string | undefined,
+  compileBody: (bodyPath: string) => CompiledNode,
+  context: CompileContext
 ): CompiledNode {
   const { pkg, wrapper } = resolveWrapper(host, wrapRef, path)
-  const wrapperModel = pkg.manifest.defaults?.model ?? fallbackModel
-  const wrapperProvider = pkg.manifest.defaults?.provider ?? fallbackProvider
+  const workPath = `${path}/${wrapper.before.length + 1}-work`
+  // Compile the wrapped body first. Wrapper steps and their recovery agents
+  // inherit the body's effective routing, not just the root fallback.
+  const body = compileBody(`${workPath}/1-body`)
+  const wrapperModel = pkg.manifest.defaults?.model ?? body.model ?? fallbackModel
+  const wrapperProvider = pkg.manifest.defaults?.provider ?? body.provider ?? fallbackProvider
+  const wrapperAdapter = pkg.manifest.defaults?.adapter ?? body.adapter ?? fallbackAdapter
+  const wrapperModelSource = pkg.manifest.defaults?.model
+    ? 'package'
+    : (body.routingSource?.model ?? 'workspace')
+  const wrapperProviderSource = pkg.manifest.defaults?.provider
+    ? 'package'
+    : (body.routingSource?.provider ?? 'workspace')
+  const wrapperAdapterSource = pkg.manifest.defaults?.adapter
+    ? 'package'
+    : (body.routingSource?.adapter ?? 'workspace')
+  const subsequentContext: CompileContext = {
+    ...context,
+    wrapped: true,
+    pipelinePath: workPath,
+    inheritedAdapter: wrapperAdapter,
+    inheritedAdapterSource: wrapperAdapterSource,
+    inheritedModelSource: wrapperModelSource,
+    inheritedProviderSource: wrapperProviderSource,
+    fallbackAdapter,
+  }
   const compile = (step: StepDefinition, stepPath: string): CompiledNode =>
     compileStep(
       pkg,
@@ -1711,7 +1985,7 @@ function compileWrapper(
       fallbackModel,
       fallbackProvider,
       false,
-      { wrapped: true }
+      subsequentContext
     )
   const before = wrapper.before.map((step, index) =>
     compile(step, `${path}/${index + 1}-${step.name}`)
@@ -1735,8 +2009,6 @@ function compileWrapper(
     }
     binding = { path: producer.path, field: wrapper.workspace.field ?? 'path' }
   }
-  const workPath = `${path}/${before.length + 1}-work`
-  const body = compileBody(`${workPath}/1-body`)
   const after = wrapper.after.map((step, index) =>
     compile(step, `${workPath}/${index + 2}-${step.name}`)
   )
@@ -1747,12 +2019,13 @@ function compileWrapper(
     title: 'Work',
     packageId: pkg.manifest.id,
     ...(binding ? { workspace: binding } : {}),
+    ...(body.adapter ? { adapter: body.adapter } : {}),
     children: [body, ...after],
     ...(wrapper.source ? { source: wrapper.source } : {}),
   }
   applyScope(work, workPath)
   const cleanup = wrapper.cleanup.map((step, index) =>
-    compile(step, `${path}/${before.length + 2 + index}-${step.name}`)
+    compile(step, `${path}/${wrapper.before.length + 2 + index}-${step.name}`)
   )
   return {
     path,
@@ -1760,6 +2033,7 @@ function compileWrapper(
     name: `wrapper:${wrapper.id}`,
     title: wrapper.name ?? `Wrapper ${wrapper.id}`,
     packageId: pkg.manifest.id,
+    ...(wrapperAdapter ? { adapter: wrapperAdapter } : {}),
     children: [...before, work, ...cleanup],
     ...(body.enforcement ? { enforcement: body.enforcement } : {}),
     ...(body.requires ? { requires: body.requires } : {}),
@@ -1786,9 +2060,12 @@ export function compileRef(
           stack,
           fallbackModel,
           fallbackProvider,
-          { wrapped }
+          { ...context, wrapped }
         )
-      : compileEntry(resolved.pkg, targetPath, stack, fallbackModel, fallbackProvider, { wrapped })
+      : compileEntry(resolved.pkg, targetPath, stack, fallbackModel, fallbackProvider, {
+          ...context,
+          wrapped,
+        })
   if (
     context.routeFrom &&
     context.routeFrom !== resolved.pkg &&
@@ -1802,7 +2079,9 @@ export function compileRef(
       stack,
       fallbackModel,
       fallbackProvider,
-      (bodyPath) => compileAt(bodyPath, true)
+      context.fallbackAdapter,
+      (bodyPath) => compileAt(bodyPath, true),
+      context
     )
   }
   return compileAt(path, context.wrapped)
@@ -1898,20 +2177,78 @@ function finishCompiledRun(catalog: LoadedCatalog, root: CompiledNode): Compiled
   return { root, hash, snapshot, sources, catalog }
 }
 
-export function compileRun(catalog: LoadedCatalog, targetRef?: string): CompiledRun {
-  const fallbackModel = catalog.root.manifest.defaults?.model
-  const fallbackProvider = catalog.root.manifest.defaults?.provider
+function globalRouting(
+  defaults: PackageManifest['defaults'] | undefined,
+  routing: RoutingOverrides | undefined
+): ModelSelection {
+  return {
+    ...(defaults?.adapter ||
+    routing?.workspace?.adapter ||
+    routing?.space?.adapter ||
+    routing?.project?.adapter
+      ? {
+          adapter:
+            routing?.project?.adapter ??
+            routing?.space?.adapter ??
+            routing?.workspace?.adapter ??
+            defaults?.adapter,
+        }
+      : {}),
+    ...(defaults?.model ||
+    routing?.workspace?.model ||
+    routing?.space?.model ||
+    routing?.project?.model
+      ? {
+          model:
+            routing?.project?.model ??
+            routing?.space?.model ??
+            routing?.workspace?.model ??
+            defaults?.model,
+        }
+      : {}),
+    ...(defaults?.provider ||
+    routing?.workspace?.provider ||
+    routing?.space?.provider ||
+    routing?.project?.provider
+      ? {
+          provider:
+            routing?.project?.provider ??
+            routing?.space?.provider ??
+            routing?.workspace?.provider ??
+            defaults?.provider,
+        }
+      : {}),
+  }
+}
+
+export function compileRun(
+  catalog: LoadedCatalog,
+  targetRef?: string,
+  routing?: RoutingOverrides
+): CompiledRun {
+  const global = globalRouting(catalog.root.manifest.defaults, routing)
+  const context: CompileContext = {
+    wrapped: false,
+    ...(routing ? { routing } : {}),
+    ...(global.adapter ? { fallbackAdapter: global.adapter } : {}),
+  }
   const root = targetRef
-    ? compileRef(catalog.root, targetRef, targetRef, new Set(), fallbackModel, fallbackProvider, {
-        wrapped: false,
-      })
+    ? compileRef(
+        catalog.root,
+        targetRef,
+        targetRef,
+        new Set(),
+        global.model,
+        global.provider,
+        context
+      )
     : compileEntry(
         catalog.root,
         catalog.root.manifest.id,
         new Set(),
-        fallbackModel,
-        fallbackProvider,
-        { wrapped: false }
+        global.model,
+        global.provider,
+        context
       )
   resolveWiring(root)
   return finishCompiledRun(catalog, root)
@@ -1922,16 +2259,25 @@ export function compileRun(catalog: LoadedCatalog, targetRef?: string): Compiled
  * represented by a visible slot node because the runtime body comes from the
  * router that selects the wrapper.
  */
-export function compileWrapperRun(catalog: LoadedCatalog, wrapperRef: string): CompiledRun {
-  const fallbackModel = catalog.root.manifest.defaults?.model
-  const fallbackProvider = catalog.root.manifest.defaults?.provider
+export function compileWrapperRun(
+  catalog: LoadedCatalog,
+  wrapperRef: string,
+  routing?: RoutingOverrides
+): CompiledRun {
+  const global = globalRouting(catalog.root.manifest.defaults, routing)
+  const context: CompileContext = {
+    wrapped: false,
+    ...(routing ? { routing } : {}),
+    ...(global.adapter ? { fallbackAdapter: global.adapter } : {}),
+  }
   const root = compileWrapper(
     catalog.root,
     wrapperRef,
     wrapperRef,
     new Set(),
-    fallbackModel,
-    fallbackProvider,
+    global.model,
+    global.provider,
+    global.adapter,
     (bodyPath) => ({
       path: bodyPath,
       kind: 'pipeline',
@@ -1939,7 +2285,8 @@ export function compileWrapperRun(catalog: LoadedCatalog, wrapperRef: string): C
       title: 'Wrapped pipeline',
       description: 'The routed pipeline runs in this slot at runtime.',
       slot: true,
-    })
+    }),
+    context
   )
   resolveWiring(root)
   return finishCompiledRun(catalog, root)

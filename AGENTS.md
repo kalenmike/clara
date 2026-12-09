@@ -122,6 +122,7 @@ pnpm task checkout mcp install [--api] # Checkout-only MCP bridge
 clara runner start [--workspace <path>] # Enable the hub device runner
 clara runner stop # Disable the hub device runner
 clara runner status [--workspace <path>] [--json] # Inspect the device runner and consumers
+clara routing show|set|clear # Manage engine adapter, provider, and model defaults
 pnpm task checkout lab check [--target <ref>] # Validate a package target for CI
 pnpm docs           # Start the documentation site on :5176
 pnpm docs:check     # Check guide and internal doc indexes and links

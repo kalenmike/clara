@@ -48,6 +48,7 @@ export interface ReviewLayoutOptions {
 type ModelMissing = 'none' | 'both' | 'model' | 'provider'
 
 export interface NodeModelInfo {
+  adapter?: string
   model?: string
   provider?: string
   label: string
@@ -323,6 +324,7 @@ function describeNodeModel(
 ): NodeModelInfo {
   const kind = classifyNode(node)
   const required = kind === 'agent' || kind === 'router'
+  const adapterValue = node.adapter?.trim()
   const declared = new Set(node.declared ?? [])
   const modelDeclared =
     node.kind === 'pipeline' ? declared.has('default_model') : declared.has('model')
@@ -356,6 +358,7 @@ function describeNodeModel(
       : (modelOrigin ?? providerOrigin)
 
   return {
+    ...(adapterValue ? { adapter: adapterValue } : {}),
     ...(modelValue ? { model: modelValue } : {}),
     ...(providerValue ? { provider: providerValue } : {}),
     label:

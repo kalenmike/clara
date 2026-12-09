@@ -99,6 +99,60 @@ After installation, select the **Clara** agent in OpenCode. She is the
 human-facing entry point: a concrete request starts a run, a status question
 reads the service, and a greeting does not create work.
 
+## Choose adapters and models
+
+A pipeline step does not pick its own model. It inherits the most specific
+setting that applies:
+
+1. The step's own configuration.
+2. A step default saved in the engine.
+3. The pipeline default.
+4. The agent or router document.
+5. The package default.
+6. A Space or Project default.
+7. The workspace default.
+8. The harness default.
+
+Read the current defaults and the scopes saved on this engine:
+
+```bash
+clara routing show
+```
+
+Set the workspace default. This applies to every step that does not set a more
+specific value:
+
+```bash
+clara routing set --scope workspace \
+  --adapter opencode \
+  --provider ollama \
+  --model huihui_ai/gemma-4-abliterated:e4b
+```
+
+Override one compiled step by path. The path is the one shown in Clara Lab's
+Review graph and in a pinned run:
+
+```bash
+clara routing set \
+  --step orchestration/route-software-development/2-work/1-body/route-feature/4-build_feature \
+  --provider ollama --model qwen3-coder
+```
+
+Clear a scope so the next layer applies again:
+
+```bash
+clara routing clear --scope workspace
+```
+
+`--json` prints the same data for scripts. The panel's Connections view manages
+the workspace default with adapter, provider, and model pickers; the CLI handles
+per-step defaults.
+
+The engine records the model the harness reports as actually used on each step
+attempt, so a run shows both what you asked for and what ran. If a step has no
+resolved model, the harness default still applies, which is why setting at least
+a workspace default is the deterministic choice.
+
 ## Preview a package
 
 Clara Lab has two parts: a service that runs next to the engine, and the UI in

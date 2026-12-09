@@ -50,6 +50,7 @@ interface WorkOrder {
   work_token: string
   attempt: number
   max_attempts: number
+  adapter?: string
   model?: string
   provider?: string
   policy?: Record<string, unknown>

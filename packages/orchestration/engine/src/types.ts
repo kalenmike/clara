@@ -126,6 +126,8 @@ export interface StepDefinition {
   background?: boolean
   model?: string
   provider?: string
+  /** Harness adapter kind that owns this step, for example `opencode`. */
+  adapter?: string
   permissions?: PermissionRule[]
   policy?: StepPolicy
   limits?: Limits
@@ -143,6 +145,7 @@ export interface PipelineDefinition {
   description?: string
   default_model?: string
   default_provider?: string
+  default_adapter?: string
   enforcement?: EnforcementMode
   policy?: StepPolicy
   limits?: Limits
@@ -157,6 +160,7 @@ export interface RouterDefinition {
   description?: string
   model?: string
   provider?: string
+  adapter?: string
   strategy?: RouterStrategy
   instructions: string
   routes: RouteDefinition[]
@@ -174,6 +178,7 @@ export interface AgentDefinition {
   prompt: string
   model?: string
   provider?: string
+  adapter?: string
   permissions?: PermissionRule[]
   policy?: StepPolicy
   limits?: Limits
@@ -207,8 +212,9 @@ export interface ImportSpec {
   wrap?: string
 }
 
-/** Model and provider selected by the workspace, a package, or a step. */
+/** Adapter, provider, and model selected by the workspace, a package, or a step. */
 export interface ModelSelection {
+  adapter?: string
   model?: string
   provider?: string
 }
@@ -217,9 +223,43 @@ export interface PackageOverrides {
   /** Replaces the imported package's defaults. */
   defaults?: ModelSelection
   /** Replaces pipeline-level defaults by pipeline id. */
-  pipelines?: Record<string, { default_model?: string; default_provider?: string }>
+  pipelines?: Record<
+    string,
+    { default_adapter?: string; default_model?: string; default_provider?: string }
+  >
   /** Replaces agent frontmatter by agent name. */
   agents?: Record<string, ModelSelection>
+}
+
+/** A routing layer type. Space and project scopes are reserved for per-container defaults. */
+export type RoutingScopeType = 'workspace' | 'space' | 'project' | 'package' | 'pipeline' | 'step'
+
+/** Adapter, provider, and model defaults supplied to one compile. */
+export type RoutingSelection = ModelSelection
+
+/**
+ * Routing layers keyed by scope. Compilation resolves the most specific layer
+ * that applies to a node, so a future Space or Project layer is another entry
+ * here rather than a second resolution mechanism.
+ */
+export interface RoutingOverrides {
+  /** Container-level defaults; more specific scopes win over these. */
+  space?: RoutingSelection
+  project?: RoutingSelection
+  workspace?: RoutingSelection
+  packages?: Record<string, RoutingSelection>
+  pipelines?: Record<string, RoutingSelection>
+  steps?: Record<string, RoutingSelection>
+}
+
+/** One persisted routing scope as the engine API reads and writes it. */
+export interface RoutingScopeRecord {
+  scopeType: RoutingScopeType
+  scopeId: string
+  adapter?: string
+  provider?: string
+  model?: string
+  updatedAt: string
 }
 
 /** Workspace-level overrides keyed by an import ref such as `std:software`. */
@@ -242,6 +282,7 @@ export interface PackageManifest {
   defaults?: {
     model?: string
     provider?: string
+    adapter?: string
     agent_dir?: string
     script_dir?: string
     enforcement?: EnforcementMode
@@ -303,6 +344,10 @@ export interface CompiledNode {
   script?: ScriptSpec
   model?: string
   provider?: string
+  /** Effective harness adapter kind for this node, inherited like model and provider. */
+  adapter?: string
+  /** Where each effective routing value came from, for previews and diagnostics. */
+  routingSource?: Partial<Record<'adapter' | 'model' | 'provider', string>>
   policy?: StepPolicy
   limits?: Limits
   enforcement?: EnforcementMode
@@ -323,6 +368,8 @@ export interface CompiledNode {
    * work order can find the resolved directory without walking the tree.
    */
   scopePath?: string
+  /** Path of the nearest enclosing pipeline node, when this node is inside one. */
+  pipelinePath?: string
   children?: CompiledNode[]
   routes?: CompiledRoute[]
   /** Recovery branch for a leaf step. Absent on containers and recovery steps. */

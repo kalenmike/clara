@@ -11,6 +11,7 @@ import { runRegistryCommand } from './commands/registry.ts'
 import { runDesktopCommand } from './commands/desktop.ts'
 import { runTuiCommand } from './commands/tui.ts'
 import { runRunnerCommand } from './commands/runner.ts'
+import { runRoutingCommand } from './commands/routing.ts'
 import { runSetupCommand, runUpdateCommand } from './commands/release.ts'
 import { runDoctorCommand, runServiceCommand, runUninstallCommand } from './commands/maintenance.ts'
 import { runSupervisor } from './supervisor/run.ts'
@@ -166,6 +167,26 @@ export const commands: Command[] = [
       { flags: '--no-follow', description: 'print the log tail and exit' },
     ],
     run: runRunnerCommand,
+  },
+  {
+    name: 'routing',
+    summary: 'Manage engine routing defaults',
+    usage:
+      'show [--workspace <path>] [--json] | set --scope <type> [--scope-id <id>] [--adapter <kind>] [--provider <id>] [--model <id>] | clear --scope <type> [--scope-id <id>]',
+    options: [
+      { flags: '--workspace <path>', description: 'engine workspace to read or write' },
+      {
+        flags: '--scope <type>',
+        description: 'workspace, space, project, package, pipeline, or step',
+      },
+      { flags: '--scope-id <id>', description: 'id for the selected scope' },
+      { flags: '--step <path>', description: 'shorthand for --scope step --scope-id <path>' },
+      { flags: '--adapter <kind>', description: 'harness adapter kind, for example opencode' },
+      { flags: '--provider <id>', description: 'provider id' },
+      { flags: '--model <id>', description: 'model id' },
+      { flags: '--json', description: 'machine-readable output' },
+    ],
+    run: runRoutingCommand,
   },
   {
     name: 'setup',

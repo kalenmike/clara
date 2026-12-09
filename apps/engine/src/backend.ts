@@ -7,6 +7,8 @@ import {
   runSummary,
   Runtime,
   stepSummary,
+  type RoutingScopeType,
+  type RoutingSelection,
   type StepRow,
 } from '@clara/orchestration'
 
@@ -56,6 +58,9 @@ export class RuntimeBackend implements ClaraBackend {
       harness?: string | null
       agent?: string | null
       workspace?: string | null
+      machine?: string | null
+      space_id?: string | null
+      project_id?: string | null
       kind?: 'human' | 'agent' | 'api' | 'worker'
     }
   }) {
@@ -294,5 +299,49 @@ export class RuntimeBackend implements ClaraBackend {
   async removeAdapter(id: string) {
     this.runtime.removeAdapter(id)
     return { ok: true }
+  }
+
+  async routing(workspace?: string) {
+    const resolved = this.resolveWorkspace(workspace)
+    return { workspace: resolved, scopes: this.runtime.routing(resolved) }
+  }
+
+  async setRouting(input: {
+    workspace?: string
+    scope_type: RoutingScopeType
+    scope_id?: string | null
+    adapter?: string | null
+    provider?: string | null
+    model?: string | null
+  }) {
+    const workspace = this.resolveWorkspace(input.workspace)
+    const scopes: RoutingScopeType[] = [
+      'workspace',
+      'space',
+      'project',
+      'package',
+      'pipeline',
+      'step',
+    ]
+    if (!scopes.includes(input.scope_type)) {
+      throw new OrchestrationErrorWithCode(
+        'invalid_scope',
+        `scope_type must be one of ${scopes.join(', ')}.`
+      )
+    }
+    const scopeID = input.scope_type === 'workspace' ? workspace : (input.scope_id?.trim() ?? '')
+    if (!scopeID) {
+      throw new OrchestrationErrorWithCode(
+        'scope_id_required',
+        'A scope id is required for every routing scope except workspace.'
+      )
+    }
+    const selection: RoutingSelection = {
+      ...(input.adapter?.trim() ? { adapter: input.adapter.trim() } : {}),
+      ...(input.provider?.trim() ? { provider: input.provider.trim() } : {}),
+      ...(input.model?.trim() ? { model: input.model.trim() } : {}),
+    }
+    this.runtime.setRouting(workspace, input.scope_type, scopeID, selection)
+    return { workspace, scopes: this.runtime.routing(workspace) }
   }
 }
