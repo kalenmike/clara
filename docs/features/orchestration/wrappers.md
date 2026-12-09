@@ -66,10 +66,13 @@ and its claims stay registered to the primary workspace, so the same adapter and
 runner serve the run.
 
 The resolved path must be an existing linked git worktree under
-`CLARA_WORKTREES_DIR` (default: a `clara-worktrees` directory beside the
-workspace). The engine checks the path and its `gitdir:` marker without running
-git; an invalid, missing, or out-of-root path fails the scope step before any
-worker is dispatched.
+`CLARA_WORKTREES_DIR` (default: a `<repo>-worktrees` directory beside the run's
+execution workspace, which is the origin adapter's workspace when the run
+records one). The engine checks the path and its `gitdir:` marker without
+running git; an invalid, missing, or out-of-root path fails the scope step
+before any worker is dispatched. It finds the repo top level by walking up to
+`.git` and following a `gitdir:` file to the main checkout, so a subdirectory or
+linked-worktree run resolves the same root the start step uses.
 
 Wrappers are not re-entrant: one scope per run. A wrapper target that is a
 router keeps its own routes unwrapped. Scripts inside a scope can derive
@@ -81,6 +84,13 @@ value only, so send git and install output to stderr.
 A successful run removes the worktree in `cleanup`. A failed or cancelled run
 leaves it in place for inspection, because there is no `finally` phase yet. A
 scope that cannot resolve its workspace fails the scope and the run.
+
+The worktree starts beside the repo, named after it. The start step initializes
+an empty workspace that is not a git repository, and an empty repository with no
+commits gets an empty baseline commit so `git worktree add` has a `HEAD`. A
+workspace with files must already be a git repository with a commit; the step
+fails with guidance instead of committing unrelated files. It also refuses to
+initialize the home directory or `/`.
 
 `clara_spawn` is refused inside a scope because child runs would inherit the
 primary workspace; use harness subagents in the worker thread instead.
@@ -100,8 +110,8 @@ imports:
 
 That covers the software router's feature, bug, and documentation routes and any
 future route without per-pipeline wiring. The wrapper creates a worktree on
-`task/run-<id>`, reconciles the primary into the branch, runs the selected
-pipeline there, hands a conflict to a resolve agent for up to three cycles,
-merges the branch into the primary, and removes the worktree. Remove the `wrap`
-line to run software work directly, or apply it to another import to guard that
-package the same way.
+`task/run-<id>` beside the repo in `<repo>-worktrees`, reconciles the primary
+into the branch, runs the selected pipeline there, hands a conflict to a resolve
+agent for up to three cycles, merges the branch into the primary, and removes
+the worktree. Remove the `wrap` line to run software work directly, or apply it
+to another import to guard that package the same way.
