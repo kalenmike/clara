@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import type { ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
+import type { ClaraProject, ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
 import {
@@ -17,6 +17,7 @@ import { ConnectionHealth } from '@/components/layout/connection-health'
 import { spaceHarnessBanners } from '@/components/layout/harness-banner-state'
 import { NewThreadMenu } from '@/components/layout/new-thread-menu'
 import { ProjectFilterPopover } from '@/components/layout/project-filter-popover'
+import { SidebarProjectGroupHeader } from '@/components/layout/sidebar-project-group'
 import { AddSpaceDialog } from '@/components/spaces/add-space-dialog'
 import { ActiveSpacesSection } from '@/components/spaces/active-spaces-section'
 import { NewThreadModelDialog } from '@/components/chat/new-thread-model-dialog'
@@ -63,6 +64,10 @@ import {
   type ThreadActionOutcomeCopy,
 } from '@/features/threads/thread-action'
 import {
+  groupThreadsByProject,
+  type ThreadProjectGroup,
+} from '@/features/threads/thread-project-groups'
+import {
   groupThreadsByMailbox,
   mergeThreadLists,
   mergeThreadPages,
@@ -95,10 +100,12 @@ import { spaceHomeOrChatPath, spaceHomePath } from '@/lib/routes'
 import {
   SIDEBAR_WIDTH_MAX,
   SIDEBAR_WIDTH_MIN,
+  readGroupThreadsByProject,
   readLastLocation,
   readLastProject,
   readLastSpace,
   readSidebarSections,
+  saveGroupThreadsByProject,
   saveLastSpace,
   saveSidebarSections,
   type SidebarSection,
@@ -116,8 +123,15 @@ type SidebarSectionView = {
   id: SidebarSection
   label: string
   threads: ClaraThread[]
+  /** Project subgroups when the sidebar is grouped by project. */
+  groups?: ThreadProjectGroup[]
   /** Older rows are available from the next cursor page. */
   hasMore?: boolean
+}
+
+/** The rows in display order, whether a section is flat or grouped. */
+function sectionThreads(section: SidebarSectionView): ClaraThread[] {
+  return section.groups ? section.groups.flatMap((group) => group.threads) : section.threads
 }
 
 type FocusIntent =
@@ -193,6 +207,7 @@ export function SidebarContent({
     [archivedSpacesQuery.data, spaces]
   )
   const [search, setSearch] = useState('')
+  const [groupByProject, setGroupByProjectState] = useState(readGroupThreadsByProject)
   const [openSections, setOpenSections] = useState(readSidebarSections)
   const [selection, setSelection] = useState<SelectionState>({
     anchorID: null,
@@ -217,6 +232,10 @@ export function SidebarContent({
   const batch = useThreadAction()
   const deleteBatch = useDeleteThreads()
   const searching = search.trim().length > 0
+  const setGroupByProject = useCallback((next: boolean) => {
+    saveGroupThreadsByProject(next)
+    setGroupByProjectState(next)
+  }, [])
 
   const spaceOptions = spaces
   const visibleSpaceOptions = spaceOptions
@@ -268,7 +287,7 @@ export function SidebarContent({
     () => uniqueLocationDirectories(filteredLocationList, lastLocationID),
     [filteredLocationList, lastLocationID]
   )
-  const showProjectLabels = shownProjects.length > 1
+  const showProjectLabels = !groupByProject && shownProjects.length > 1
   const locationTarget = useMemo(
     () =>
       resolveSpaceLocationTarget(selectedSpace, lastProjectID, lastLocationID, {
@@ -406,22 +425,32 @@ export function SidebarContent({
     [archivedQuery.hasNextPage, grouped]
   )
 
-  const visibleSections = useMemo(() => visibleSidebarSections(sections), [sections])
+  const displaySections = useMemo<SidebarSectionView[]>(() => {
+    if (!groupByProject) return sections
+    return sections.map((section) => ({
+      ...section,
+      groups: groupThreadsByProject(section.threads, shownProjects, spaceLocationList, {
+        includeEmptyProjects: section.id === 'inbox',
+      }),
+    }))
+  }, [groupByProject, sections, shownProjects, spaceLocationList])
+
+  const visibleSections = useMemo(() => visibleSidebarSections(displaySections), [displaySections])
   const sectionGroups = useMemo(() => splitSidebarSections(visibleSections), [visibleSections])
 
   const renderedIDs = useMemo(() => {
     const ids: string[] = []
-    for (const section of sections) {
+    for (const section of displaySections) {
       if (searching || isSidebarSectionAlwaysExpanded(section.id) || openSections[section.id]) {
-        for (const thread of section.threads) ids.push(thread.id)
+        for (const thread of sectionThreads(section)) ids.push(thread.id)
       }
     }
     return ids
-  }, [openSections, searching, sections])
+  }, [displaySections, openSections, searching])
 
   const projectOrderedIDs = useMemo(
-    () => sections.flatMap((section) => section.threads.map((thread) => thread.id)),
-    [sections]
+    () => displaySections.flatMap((section) => sectionThreads(section).map((thread) => thread.id)),
+    [displaySections]
   )
 
   const threadByID = useMemo(
@@ -469,6 +498,13 @@ export function SidebarContent({
     setNewThreadOpen(true)
   }
 
+  const startThreadInProject = (project: ClaraProject) => {
+    const directories = uniqueLocationDirectories(project.locations, readLastLocation(project.id))
+    const directory =
+      directories.find((row) => row.locations.some(isLocationStartable)) ?? directories[0]
+    if (directory) chooseDirectory(directory)
+  }
+
   const startChosenThread = (
     location: ClaraProjectLocation,
     selection: { providerID: string; modelID: string }
@@ -492,6 +528,8 @@ export function SidebarContent({
   })
   const listPending = listState === 'loading'
   const listChecking = listState === 'checking'
+  // Grouped Inbox headings are the empty state while projects are visible.
+  const hideEmptyThreadsMessage = groupByProject && !searching && shownProjects.length > 0
 
   const projectOrderedIDsRef = useRef(projectOrderedIDs)
   projectOrderedIDsRef.current = projectOrderedIDs
@@ -812,69 +850,91 @@ export function SidebarContent({
     })
   }
 
-  const renderThreadRows = (section: SidebarSectionView) => {
-    if (section.threads.length === 0) {
-      return (
-        <div className="px-2 py-1 text-sm text-muted-foreground md:text-[11px]">
-          {section.id === 'inbox' ? 'Nothing to review' : `No threads`}
-        </div>
-      )
-    }
-
-    return section.threads.map((thread) => {
-      const signals = mailboxSignals.get(thread.id)
-      const attention = resolveAttentionKind(
-        signals,
-        threadModeOf(thread).kind,
-        awaitingInput.has(thread.id)
-      )
-      const status = resolveThreadStatus({
-        active: Boolean(activeQuery.data?.[thread.id]),
-        attention: section.id === 'inbox' || attention === 'question' ? attention : null,
-      })
-      const watchUnread = section.id === 'inbox' || section.id === 'outbox'
-      const unread = watchUnread && isThreadUnread(thread)
-      const location = findThreadLocation(thread, spaceLocationList)
-      const harnessLabel = location
-        ? locationLabels.get(location.id)
-        : harnesses.find((harness) => harness.harnessID === thread.harnessID)?.label
-      const projectLabel =
-        showProjectLabels && section.id !== 'drafts'
-          ? threadProjectLabel(thread, selectedSpace?.projects ?? [])
-          : undefined
-      return (
-        <SidebarThreadRow
-          key={thread.id}
-          thread={thread}
-          spaceID={selectedSpace?.id ?? thread.spaceID ?? ''}
-          selected={thread.id === params.threadId}
-          bulkSelected={selection.selectedIDs.has(thread.id)}
-          status={status}
-          subagentsRunning={section.id === 'inbox' && runningSubagentParents.has(thread.id)}
-          unread={unread}
-          canMarkUnread={watchUnread && !unread && thread.id !== params.threadId}
-          onSelect={() => select(thread.id)}
-          onExtend={() => extendTo(thread.id)}
-          onContextTarget={() => targetRow(thread.id)}
-          contextThreads={
-            selection.selectedIDs.has(thread.id) && selectedThreads.length > 1
-              ? selectedThreads
-              : [thread]
-          }
-          onNavigate={onNavigate}
-          onRequestAction={requestAction}
-          onRequestDelete={requestDelete}
-          harnessLabel={harnessLabel}
-          canonicalDirectory={location?.canonical ?? location?.directory}
-          projectLabel={projectLabel}
-          supportsHover={supportsHover}
-          linkRef={(element) => {
-            if (element) rowRefs.current.set(thread.id, element)
-            else rowRefs.current.delete(thread.id)
-          }}
-        />
-      )
+  const renderThreadRow = (thread: ClaraThread, section: SidebarSectionView) => {
+    const signals = mailboxSignals.get(thread.id)
+    const attention = resolveAttentionKind(
+      signals,
+      threadModeOf(thread).kind,
+      awaitingInput.has(thread.id)
+    )
+    const status = resolveThreadStatus({
+      active: Boolean(activeQuery.data?.[thread.id]),
+      attention: section.id === 'inbox' || attention === 'question' ? attention : null,
     })
+    const watchUnread = section.id === 'inbox' || section.id === 'outbox'
+    const unread = watchUnread && isThreadUnread(thread)
+    const location = findThreadLocation(thread, spaceLocationList)
+    const harnessLabel = location
+      ? locationLabels.get(location.id)
+      : harnesses.find((harness) => harness.harnessID === thread.harnessID)?.label
+    const projectLabel =
+      showProjectLabels && section.id !== 'drafts'
+        ? threadProjectLabel(thread, selectedSpace?.projects ?? [])
+        : undefined
+    return (
+      <SidebarThreadRow
+        key={thread.id}
+        thread={thread}
+        spaceID={selectedSpace?.id ?? thread.spaceID ?? ''}
+        selected={thread.id === params.threadId}
+        bulkSelected={selection.selectedIDs.has(thread.id)}
+        status={status}
+        subagentsRunning={section.id === 'inbox' && runningSubagentParents.has(thread.id)}
+        unread={unread}
+        canMarkUnread={watchUnread && !unread && thread.id !== params.threadId}
+        onSelect={() => select(thread.id)}
+        onExtend={() => extendTo(thread.id)}
+        onContextTarget={() => targetRow(thread.id)}
+        contextThreads={
+          selection.selectedIDs.has(thread.id) && selectedThreads.length > 1
+            ? selectedThreads
+            : [thread]
+        }
+        onNavigate={onNavigate}
+        onRequestAction={requestAction}
+        onRequestDelete={requestDelete}
+        harnessLabel={harnessLabel}
+        canonicalDirectory={location?.canonical ?? location?.directory}
+        projectLabel={projectLabel}
+        supportsHover={supportsHover}
+        linkRef={(element) => {
+          if (element) rowRefs.current.set(thread.id, element)
+          else rowRefs.current.delete(thread.id)
+        }}
+      />
+    )
+  }
+
+  const renderEmptySection = (section: SidebarSectionView) => (
+    <div className="px-2 py-1 text-sm text-muted-foreground md:text-[11px]">
+      {section.id === 'inbox' ? 'Nothing to review' : `No threads`}
+    </div>
+  )
+
+  const renderFlatThreadRows = (section: SidebarSectionView) => {
+    if (section.threads.length === 0) return renderEmptySection(section)
+    return section.threads.map((thread) => renderThreadRow(thread, section))
+  }
+
+  const renderSectionBody = (section: SidebarSectionView) => {
+    if (!section.groups) return renderFlatThreadRows(section)
+    if (section.groups.length === 0) return renderEmptySection(section)
+
+    return section.groups.map((group) => (
+      <div key={group.key} className="pb-1 last:pb-0">
+        {(section.id === 'inbox' || group.threads.length > 0) && (
+          <SidebarProjectGroupHeader
+            group={group}
+            showAdd={section.id === 'inbox'}
+            addDisabled={createPending || !group.project?.locations.some(isLocationStartable)}
+            onAddThread={() => {
+              if (group.project) startThreadInProject(group.project)
+            }}
+          />
+        )}
+        {group.threads.map((thread) => renderThreadRow(thread, section))}
+      </div>
+    ))
   }
 
   const renderSection = (section: SidebarSectionView) => {
@@ -890,7 +950,7 @@ export function SidebarContent({
               <span className="ml-auto min-w-4 pr-1 text-right tabular-nums">{count}</span>
             )}
           </div>
-          {renderThreadRows(section)}
+          {renderSectionBody(section)}
         </div>
       )
     }
@@ -917,7 +977,7 @@ export function SidebarContent({
             )}
           </CollapsibleTrigger>
           <CollapsibleContent>
-            {renderThreadRows(section)}
+            {renderSectionBody(section)}
             {section.id === 'archived' && archivedQuery.hasNextPage && (
               <div className="px-2 pb-1">
                 <Button
@@ -1014,6 +1074,8 @@ export function SidebarContent({
         <ProjectFilterPopover
           projects={selectedSpace?.projects ?? []}
           filter={projectFilter}
+          groupByProject={groupByProject}
+          onGroupByProjectChange={setGroupByProject}
           onChange={setProjectFilter}
           disabled={!selectedSpace}
         />
@@ -1099,22 +1161,26 @@ export function SidebarContent({
             </div>
           )}
 
-          {!listPending && !listChecking && !threadsError && renderableThreads.length === 0 && (
-            <div className="p-3 text-sm text-muted-foreground md:text-xs">
-              {search ? (
-                `No threads match your search.`
-              ) : projectFilter !== null ? (
-                <>
-                  No threads in the selected projects.{' '}
-                  <button className="underline" onClick={() => setProjectFilter(null)}>
-                    Show all projects
-                  </button>
-                </>
-              ) : (
-                `No threads yet. Start a new one.`
-              )}
-            </div>
-          )}
+          {!listPending &&
+            !listChecking &&
+            !threadsError &&
+            renderableThreads.length === 0 &&
+            !hideEmptyThreadsMessage && (
+              <div className="p-3 text-sm text-muted-foreground md:text-xs">
+                {search ? (
+                  `No threads match your search.`
+                ) : projectFilter !== null ? (
+                  <>
+                    No threads in the selected projects.{' '}
+                    <button className="underline" onClick={() => setProjectFilter(null)}>
+                      Show all projects
+                    </button>
+                  </>
+                ) : (
+                  `No threads yet. Start a new one.`
+                )}
+              </div>
+            )}
 
           {!listPending &&
             !listChecking &&
