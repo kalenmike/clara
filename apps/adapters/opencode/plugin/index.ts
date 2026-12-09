@@ -34,6 +34,7 @@ import {
   type ModelTokens,
 } from '@clara/binding-core'
 import { tokensFromEvent } from './usage-events.ts'
+import { recoverSessionWork, resolvesToWorkspace } from './session-binding.ts'
 import {
   catalogPath,
   localWorkspacePath,
@@ -181,14 +182,9 @@ function modelRef(work: Any): { providerID: string; id: string } | undefined {
 }
 
 // Control tools belong to the managed session, so the adapter supplies the
-// lease identifiers instead of asking the model for them.
-function boundWork(active: Map<string, ActiveWork>, context: Any): ActiveWork {
-  const id = sessionID(context)
-  const work = id ? active.get(id) : undefined
-  if (!work) throw new Error('Clara: this tool needs an active managed work order')
-  if (work.closed) throw new Error('Clara policy: the step is no longer running')
-  return work
-}
+// lease identifiers instead of asking the model for them. The binding is
+// recovered on demand in setup(), because a worker in another location is
+// served by a different plugin instance.
 
 export default {
   id: 'clara-policy',
@@ -205,6 +201,10 @@ export default {
       },
     }
     const active = new Map<string, ActiveWork>()
+    // Sessions that were read and found not to be a managed work target for
+    // this location. Caching the negative result keeps ordinary human tool
+    // calls from reading the session on every hook.
+    const unmanagedSessions = new Set<string>()
     const seenMessages = new Set<string>()
     const activeRuns = new Set<number>()
     const hadDeliveryState = existsSync(deliveryFile())
@@ -244,7 +244,9 @@ export default {
       // later, so detach it now. A managed worker otherwise keeps the closed
       // binding until watchControl sees the session go idle.
       const canWatch = typeof (ctx.session as Any)?.wait === 'function'
-      settleBinding(active, lastTurn, session, detach || !canWatch)
+      const settled = settleBinding(active, lastTurn, session, detach || !canWatch)
+      // A settled binding must not reattach on a later stray tool call.
+      if (session && settled && !active.has(session)) unmanagedSessions.add(session)
     }
 
     const usagePayload = (work: ActiveWork): Record<string, unknown> => ({
@@ -447,6 +449,7 @@ export default {
 
     const bind = (session: string | undefined, work: Any, managed: boolean): void => {
       if (!session) return
+      unmanagedSessions.delete(session)
       const runID = Number(work.run_id)
       const stepPath = String(work.step_path)
       // A retry gets a new managed session. Stop any worker that still owns
@@ -459,6 +462,7 @@ export default {
         void stop(id)
         active.delete(id)
         lastTurn.delete(id)
+        unmanagedSessions.add(id)
       }
       const previous = active.get(session)
       if (previous?.beatTimer) clearInterval(previous.beatTimer)
@@ -505,6 +509,7 @@ export default {
             if (active.get(session) !== entry) return
             active.delete(session)
             lastTurn.delete(session)
+            unmanagedSessions.add(session)
             console.warn(`[clara-policy] releasing ${entry.step_path}: ${error.message}`)
             // A fallback binding shares the human's session. Never interrupt it;
             // only a managed worker belongs to the attempt that lost the lease.
@@ -513,6 +518,66 @@ export default {
         }
       )
       activeRuns.add(runID)
+    }
+
+    const recovering = new Map<string, Promise<ActiveWork | undefined>>()
+
+    const recoverWork = async (session: string): Promise<ActiveWork | undefined> => {
+      const sessions = ctx.session as Any
+      if (typeof sessions?.get !== 'function') return undefined
+      const info = await sessions.get({ sessionID: session })
+      const work = await recoverSessionWork(info, currentWorkspace(), (order) =>
+        call<Any>(
+          config,
+          'POST',
+          `/v1/runs/${order.runID}/steps/${encodeURIComponent(order.stepPath)}/attach`,
+          { attempt: order.attempt }
+        )
+      )
+      if (work === undefined) {
+        // A human session never carries managed metadata. Remember that so
+        // ordinary tool calls do not read the session again.
+        unmanagedSessions.add(session)
+        return undefined
+      }
+      bind(session, work, true)
+      return active.get(session)
+    }
+
+    // OpenCode loads one plugin instance per location. A worker dispatched
+    // from another worktree runs in this instance's location but has no entry
+    // in `active` yet, so its first tool call reattaches to the running step.
+    const ensureWork = async (session: string | undefined): Promise<ActiveWork | undefined> => {
+      if (!session) return undefined
+      const bound = active.get(session)
+      if (bound) return bound
+      if (unmanagedSessions.has(session)) return undefined
+      const pending = recovering.get(session)
+      if (pending) return pending
+      const promise = recoverWork(session)
+        .catch((error: unknown) => {
+          console.warn(
+            `[clara-policy] could not recover work for ${session}: ${(error as Error).message}`
+          )
+          return undefined
+        })
+        .finally(() => recovering.delete(session))
+      recovering.set(session, promise)
+      return promise
+    }
+
+    const boundWork = async (context: Any): Promise<ActiveWork> => {
+      const id = sessionID(context)
+      const work = await ensureWork(id)
+      if (!work) {
+        throw new Error(
+          `Clara: this tool needs an active managed work order (session ${
+            id ?? 'unknown'
+          }; the step is no longer running or belongs to another location)`
+        )
+      }
+      if (work.closed) throw new Error('Clara policy: the step is no longer running')
+      return work
     }
 
     const DEFAULT_WORKER_AGENT = 'build'
@@ -567,6 +632,7 @@ export default {
     const dispatch = async (work: Any): Promise<DispatchOutcome> => {
       if (!ctx.session?.create || !ctx.session?.prompt) return { status: 'manual' }
       const directory = localWorkspace(work?.workspace)
+      const attempt = Number(work?.attempt)
       const agent = await resolveWorkerAgent()
       const model = modelRef(work)
       if (
@@ -590,10 +656,16 @@ export default {
               run_id: work.run_id,
               step_path: work.step_path,
               managed: true,
+              ...(Number.isFinite(attempt) ? { attempt } : {}),
             },
           },
         })
         createdID = created.id
+        // The location that owns the session enforces the step. A worker in
+        // another worktree is served by a different plugin instance, which
+        // rehydrates its binding on the first hook; binding it here would
+        // heartbeat a session this instance cannot see or enforce.
+        let sameLocation = true
         if (typeof ctx.session.get === 'function') {
           let info = await ctx.session.get({ sessionID: created.id })
           if (!info) throw new Error(`managed session ${created.id} was not persisted`)
@@ -625,8 +697,11 @@ export default {
               `managed session ${created.id} is at ${info.location.directory}, not ${directory}`
             )
           }
+          sameLocation =
+            !info.location?.directory ||
+            resolvesToWorkspace(info.location.directory, currentWorkspace())
         }
-        bind(created.id, work, true)
+        if (sameLocation) bind(created.id, work, true)
         await ctx.session.prompt({
           sessionID: created.id,
           text: renderWorkPrompt(work),
@@ -647,6 +722,7 @@ export default {
           if (entry?.beatTimer) clearInterval(entry.beatTimer)
           active.delete(createdID)
           lastTurn.delete(createdID)
+          unmanagedSessions.add(createdID)
           void stop(createdID)
         }
         await reportDispatchFailure(work, message)
@@ -865,8 +941,12 @@ export default {
       await ctx.session
         .hook('context', async (event: Any) => {
           const id = typeof event?.sessionID === 'string' ? event.sessionID : undefined
-          if (!id || !active.has(id)) return
-          const work = active.get(id) as ActiveWork
+          if (!id) return
+          // A worker dispatched from another worktree reaches this instance
+          // only through the session. Recover its binding before the model
+          // sees the request so tool scoping applies from the first turn.
+          const work = await ensureWork(id)
+          if (!work) return
           // Hide tools the step does not own before the model sees the request.
           // Only adapter-created sessions are scoped; a fallback binding of the
           // parent session must keep the human-facing agent's tool set.
@@ -940,8 +1020,11 @@ export default {
       await ctx.tool
         .hook('execute.before', async (event: Any) => {
           const id = typeof event?.sessionID === 'string' ? event.sessionID : sessionID(event)
-          if (!id || !active.has(id)) return
-          const work = active.get(id) as ActiveWork
+          if (!id) return
+          // Recover a managed worker before its first tool call is counted or
+          // checked. Otherwise a cross-location session runs unenforced.
+          const work = await ensureWork(id)
+          if (!work) return
           work.toolCalls += 1
           await checkTool(work, String(event?.tool ?? 'tool'), event?.input ?? event?.args ?? {})
           await persist(work)
@@ -968,9 +1051,11 @@ export default {
       await ctx.permission
         .hook('evaluate', async (event: Any) => {
           const id = typeof event?.sessionID === 'string' ? event.sessionID : undefined
-          if (!id || !active.has(id)) return
+          if (!id) return
           if (event.effect === 'deny') return
-          const work = active.get(id) as ActiveWork
+          // A cross-location worker has no local binding until it reattaches.
+          const work = await ensureWork(id)
+          if (!work) return
           if (work.closed) {
             event.effect = 'deny'
             event.message = 'Clara policy: the step is no longer running'
@@ -1145,7 +1230,7 @@ export default {
           },
           async (input: Any, context: Any) => {
             const id = sessionID(context)
-            const work = boundWork(active, context)
+            const work = await boundWork(context)
             await reconcileTokens(work)
             const path = `/v1/runs/${work.run_id}/steps/${encodeURIComponent(work.step_path)}/complete`
             const response = await call<Any>(config, 'POST', path, {
@@ -1174,7 +1259,7 @@ export default {
           },
           async (input: Any, context: Any) => {
             const id = sessionID(context)
-            const work = boundWork(active, context)
+            const work = await boundWork(context)
             await reconcileTokens(work)
             const path = `/v1/runs/${work.run_id}/steps/${encodeURIComponent(work.step_path)}/fail`
             const response = await call<Any>(config, 'POST', path, {
@@ -1203,7 +1288,7 @@ export default {
           },
           async (input: Any, context: Any) => {
             const id = sessionID(context)
-            const work = boundWork(active, context)
+            const work = await boundWork(context)
             // route() does not accept usage, so persist the final router usage
             // while the step still owns its lease.
             await reconcileTokens(work)
@@ -1237,7 +1322,7 @@ export default {
           },
           async (input: Any, context: Any) => {
             const id = sessionID(context)
-            const work = boundWork(active, context)
+            const work = await boundWork(context)
             const path = `/v1/runs/${work.run_id}/steps/${encodeURIComponent(work.step_path)}/spawn`
             const response = await call<Any>(config, 'POST', path, {
               run_id: work.run_id,
@@ -1341,6 +1426,7 @@ export default {
               void stop(id)
               active.delete(id)
               lastTurn.delete(id)
+              unmanagedSessions.add(id)
             }
             activeRuns.delete(Number(input.run_id))
             // The human already got the cancellation response. Do not queue a
