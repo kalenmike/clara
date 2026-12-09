@@ -1,8 +1,12 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { compileRun, compileWrapperRun, loadCatalog, Runtime, Store } from '../src/index.ts'
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 function write(dir: string, path: string, content: string): void {
   const target = join(dir, path)
@@ -164,9 +168,10 @@ describe('pipeline wrappers', () => {
   })
 
   it('runs the wrapped pipeline in the resolved worktree', () => {
+    vi.stubEnv('CLARA_WORKTREES_DIR', '')
     const { dir, config } = wrapperFixture()
     const workspace = join(dir, 'repo')
-    const scope = join(dir, 'clara-worktrees', 'run-1')
+    const scope = join(dir, 'repo-worktrees', 'run-1')
     mkdirSync(workspace, { recursive: true })
     mkdirSync(scope, { recursive: true })
     writeFileSync(join(scope, '.git'), 'gitdir: /tmp/fake-worktree\n')
@@ -214,7 +219,41 @@ describe('pipeline wrappers', () => {
     }
   })
 
+  it('anchors the scope beside the origin workspace, not the engine workspace', () => {
+    vi.stubEnv('CLARA_WORKTREES_DIR', '')
+    const { dir, config } = wrapperFixture()
+    const engine = join(dir, 'engine')
+    const repo = join(dir, 'repo')
+    const scope = join(dir, 'repo-worktrees', 'run-2')
+    mkdirSync(engine, { recursive: true })
+    mkdirSync(repo, { recursive: true })
+    mkdirSync(scope, { recursive: true })
+    writeFileSync(join(scope, '.git'), 'gitdir: /tmp/fake-worktree\n')
+    try {
+      const store = new Store(':memory:')
+      const runtime = new Runtime({ store, configPath: config })
+      const started = runtime.start({
+        workspace: engine,
+        prompt: 'do the work',
+        origin: { workspace: repo },
+      })
+      const route = started.work[0]
+      runtime.complete(started.run.id, route.step_path, route.work_token, { route: 'package' })
+
+      const start = runtime.next(started.run.id)[0]
+      expect(start.workspace).toBe(repo)
+
+      runtime.complete(started.run.id, start.step_path, start.work_token, { path: scope })
+      const body = runtime.next(started.run.id)[0]
+      expect(body.name).toBe('choose')
+      expect(body.workspace).toBe(realpathSync(scope))
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   it('fails the scope when the resolved workspace does not exist', () => {
+    vi.stubEnv('CLARA_WORKTREES_DIR', '')
     const { dir, config } = wrapperFixture()
     const workspace = join(dir, 'repo')
     mkdirSync(workspace, { recursive: true })

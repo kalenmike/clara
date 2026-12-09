@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import {
   budgetExceeded,
   computeBudget,
@@ -175,10 +175,55 @@ function resultField(result: string | null, field: string): unknown {
   return value
 }
 
-/** The directory a wrapper's worktree scopes may live under. */
+/** Where a run's scripts and workers execute on the origin adapter's machine. */
+function executionWorkspace(run: { origin_workspace?: string | null; workspace: string }): string {
+  return run.origin_workspace?.trim() || run.workspace
+}
+
+/** The repo top level for a workspace, found without running git. */
+function repoTopLevel(workspace: string): string {
+  let directory = resolve(workspace)
+  for (;;) {
+    const marker = join(directory, '.git')
+    if (existsSync(marker)) {
+      if (statSync(marker).isDirectory()) return directory
+      // A linked worktree stores `.git` as a file pointing at the main
+      // checkout's git directory. Follow it so the top level is the main
+      // worktree, matching `git worktree list`.
+      let gitdir = ''
+      try {
+        const match = /^gitdir:\s*(.+)$/m.exec(readFileSync(marker, 'utf8'))
+        if (match?.[1]) {
+          const value = match[1].trim()
+          gitdir = isAbsolute(value) ? value : resolve(directory, value)
+        }
+      } catch {
+        // Fall back to the worktree root when the marker is unreadable.
+      }
+      if (!gitdir) return directory
+      let cursor = gitdir
+      for (;;) {
+        if (basename(cursor) === '.git') return dirname(cursor)
+        const parent = dirname(cursor)
+        if (parent === cursor) return directory
+        cursor = parent
+      }
+    }
+    const parent = dirname(directory)
+    if (parent === directory) return resolve(workspace)
+    directory = parent
+  }
+}
+
+/**
+ * The directory a wrapper's worktree scopes live under. A session creates its
+ * worktree on the adapter's machine, so anchor on the run's execution
+ * workspace rather than the engine's own workspace.
+ */
 function workspaceRoot(workspace: string): string {
   const configured = process.env.CLARA_WORKTREES_DIR?.trim()
-  return resolve(configured || join(dirname(workspace), 'clara-worktrees'))
+  if (configured) return resolve(configured)
+  return `${repoTopLevel(workspace)}-worktrees`
 }
 
 /**
@@ -805,7 +850,7 @@ export class Runtime {
         try {
           scoped = scopedWorkspace(
             resultField(producer.result, node.workspace.field),
-            run.workspace
+            executionWorkspace(run)
           )
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error)
@@ -1215,7 +1260,7 @@ export class Runtime {
     // execute on the origin adapter's machine, which can mount the same
     // workspace at a different absolute path.
     const originWorkspace = run.origin_workspace?.trim()
-    const workspace = scope?.workspace ? resolve(scope.workspace) : originWorkspace || run.workspace
+    const workspace = scope?.workspace ? resolve(scope.workspace) : executionWorkspace(run)
     // The engine cannot stat a file on the adapter's filesystem.
     const remoteWorkspace =
       !scope?.workspace && Boolean(originWorkspace) && originWorkspace !== run.workspace
