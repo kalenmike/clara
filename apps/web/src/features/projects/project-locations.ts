@@ -48,25 +48,23 @@ export function threadLocation(
 }
 
 /**
- * The directory name a sidebar row can show for a thread. The location label
- * wins over the folder name, matching the New thread menu.
+ * The name a thread row can show for its project. It names the Clara Project,
+ * never the harness session directory: a worktree thread runs in a folder named
+ * after its branch, so showing that folder would hide which project it belongs
+ * to. The Project resolves from the thread record, and an unlinked thread keeps
+ * its own folder as the only available name.
  */
-export function threadDirectoryLabel(
+export function threadProjectLabel(
   thread: ClaraThread,
-  locations: readonly ClaraProjectLocation[]
+  projects: readonly ClaraProject[]
 ): string | undefined {
   const directory = thread.location.directory.trim()
   if (!directory) return undefined
-  const candidates = thread.projectID
-    ? locations.filter((location) => location.projectID === thread.projectID)
-    : locations
-  const match = candidates.find(
-    (location) =>
-      (!thread.harnessID || location.harnessID === thread.harnessID) &&
-      samePath(location.canonical ?? location.directory, directory)
-  )
-  const label = match?.label?.trim()
-  return label || pathBasename(directory) || directory
+  const project = thread.projectID
+    ? projects.find((item) => item.id === thread.projectID)
+    : undefined
+  if (project) return projectLabel(project)
+  return pathBasename(directory) || directory
 }
 
 /** The newest thread that ran in any of the locations sharing a directory. */
@@ -311,8 +309,15 @@ export function locationHarnessLabels(
   return labels
 }
 
-/** The name shown for a project, falling back to its first location folder. */
+/**
+ * The name shown for a project: a Location label when one was set at add time,
+ * then the Project name, then its first location folder.
+ */
 export function projectLabel(project: ClaraProject): string {
+  const label = project.locations
+    .map((location) => location.label?.trim())
+    .find((value): value is string => Boolean(value))
+  if (label) return label
   const name = project.name?.trim()
   if (name) return name
   const location = project.locations[0]

@@ -69,9 +69,11 @@ section by Project. Monitor Inbox walks a person through what needs them. A thre
    run, red marks a failed latest run, blue a finished Plan awaiting Steer or
    Build, amber an idle reply, green a live run, and grey quiet or snoozed work.
    Filled means unread and a hollow ring means seen, for every state; blocked,
-   running, and sub-agent marks pulse. The subtitle adds the last directory when
-   the Space has more than one Project. Hovering on a pointer device previews
-   its status label and mark, harness, provider, model, agent or variant, branch,
+   running, and sub-agent marks pulse. The subtitle adds the thread's Project
+   when the Space has more than one Project: the Location label when one is set,
+   otherwise the Project folder. A worktree thread keeps naming its Project, not
+   the branch-named folder. Hovering on a pointer device previews its status
+   label and mark, harness, provider, model, agent or variant, active branch,
    worktree folder, cost, and an archive or reopen shortcut.
 7. In Clara Desktop, right-clicking a row opens Clara's own menu: **Mark as
    unread** on a read Inbox or Outbox row that is not open, **Snooze** (or
@@ -114,8 +116,7 @@ section by Project. Monitor Inbox walks a person through what needs them. A thre
 
 ## Known gaps
 
-- The active and archived lists each cap at 50 threads; older threads are
-  reached through search.
+- The active and archived lists each cap at 50 threads; older threads use search.
 
 ## Technical appendix
 
@@ -140,8 +141,7 @@ section by Project. Monitor Inbox walks a person through what needs them. A thre
   `use-project-filter.ts` prunes stale IDs, and `ProjectFilterPopover` sits beside
   the search. New-thread draft reuse uses `selectDraftScopeThreads` in
   `src/features/threads/empty-draft.ts`. Project grouping stores `clara.groupThreadsByProject` (`on`/`off`) in `src/lib/storage.ts`; `src/features/threads/thread-project-groups.ts` buckets shown Projects and unresolved **Other** threads, and `SidebarProjectGroupHeader` draws each heading, count, and Inbox **+**.
-- Inbox monitor: `src/features/threads/inbox-monitor.tsx` and
-  `use-inbox-threads.ts`.
+- Inbox monitor: `src/features/threads/inbox-monitor.tsx`, `use-inbox-threads.ts`.
 - Unread: `isThreadUnread` honors `time.unread`, then compares `time.idle` with
   `time.viewed`; `useMarkThreadViewed` reports the newest idle watermark,
   clearing the marker. The row menu writes `client.thread.update({ unread: true })`.

@@ -47,7 +47,7 @@ import {
   locationHarnessLabels,
   preferredDirectoryLocation,
   resolveSpaceLocationTarget,
-  threadDirectoryLabel,
+  threadProjectLabel,
   threadLocation as findThreadLocation,
   spaceLocations,
   uniqueLocationDirectories,
@@ -287,7 +287,7 @@ export function SidebarContent({
     () => uniqueLocationDirectories(filteredLocationList, lastLocationID),
     [filteredLocationList, lastLocationID]
   )
-  const showDirectoryLabels = !groupByProject && directoryRows.length > 1
+  const showProjectLabels = !groupByProject && shownProjects.length > 1
   const locationTarget = useMemo(
     () =>
       resolveSpaceLocationTarget(selectedSpace, lastProjectID, lastLocationID, {
@@ -867,9 +867,9 @@ export function SidebarContent({
     const harnessLabel = location
       ? locationLabels.get(location.id)
       : harnesses.find((harness) => harness.harnessID === thread.harnessID)?.label
-    const directoryLabel =
-      showDirectoryLabels && section.id !== 'drafts'
-        ? threadDirectoryLabel(thread, spaceLocationList)
+    const projectLabel =
+      showProjectLabels && section.id !== 'drafts'
+        ? threadProjectLabel(thread, selectedSpace?.projects ?? [])
         : undefined
     return (
       <SidebarThreadRow
@@ -895,7 +895,7 @@ export function SidebarContent({
         onRequestDelete={requestDelete}
         harnessLabel={harnessLabel}
         canonicalDirectory={location?.canonical ?? location?.directory}
-        directoryLabel={directoryLabel}
+        projectLabel={projectLabel}
         supportsHover={supportsHover}
         linkRef={(element) => {
           if (element) rowRefs.current.set(thread.id, element)

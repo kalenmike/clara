@@ -13,10 +13,11 @@ import {
   isLocationStartable,
   locationHarnessLabels,
   preferredDirectoryLocation,
+  projectLabel,
   projectLocations,
   resolveSpaceLocationTarget,
-  threadDirectoryLabel,
   threadLocation,
+  threadProjectLabel,
   spaceSpansHarnesses,
   uniqueLocationDirectories,
 } from './project-locations'
@@ -161,51 +162,96 @@ describe('threadLocation', () => {
   })
 })
 
-describe('threadDirectoryLabel', () => {
-  const locations = () => [
+describe('projectLabel', () => {
+  it('uses a location label before the project name and folder', () => {
+    const project = {
+      ...makeProject([
+        makeLocation({
+          id: 'labeled',
+          harnessID: 'harness_a',
+          directory: '/work/doggyfood',
+          label: 'Dog food',
+        }),
+      ]),
+      name: 'Project name',
+    }
+
+    expect(projectLabel(project)).toBe('Dog food')
+  })
+
+  it('uses the project name when no location has a label', () => {
+    const project = {
+      ...makeProject([makeLocation({ id: 'plain', harnessID: 'harness_a' })]),
+      name: 'Project name',
+    }
+
+    expect(projectLabel(project)).toBe('Project name')
+  })
+
+  it('falls back to the canonical folder', () => {
+    const project = makeProject([
+      makeLocation({ id: 'plain', harnessID: 'harness_a', canonical: '/work/plain-app' }),
+    ])
+
+    expect(projectLabel(project)).toBe('plain-app')
+  })
+})
+
+describe('threadProjectLabel', () => {
+  const project = makeProject([
     makeLocation({
-      id: 'labeled',
+      id: 'main',
       harnessID: 'harness_a',
-      directory: '/work/doggyfood',
-      label: 'Dog food',
+      directory: '/work/clara',
+      projectID: 'project_1',
     }),
-    makeLocation({ id: 'plain', harnessID: 'harness_a', directory: '/work/plain-app' }),
-  ]
+  ])
 
-  it('uses the location label when the thread resolves to a location', () => {
+  it('names the project label instead of the session directory', () => {
+    const labeled = makeProject([
+      makeLocation({
+        id: 'main',
+        harnessID: 'harness_a',
+        directory: '/work/clara',
+        projectID: 'project_1',
+        label: 'Clara app',
+      }),
+    ])
     const thread = makeThread({
       id: 'one',
       updated: 10,
       harnessID: 'harness_a',
-      directory: '/work/doggyfood',
+      directory: '/home/me/.local/share/opencode/worktree/abc/relay-split',
+      projectID: 'project_1',
     })
 
-    expect(threadDirectoryLabel(thread, locations())).toBe('Dog food')
+    expect(threadProjectLabel(thread, [labeled])).toBe('Clara app')
   })
 
-  it('matches a location by canonical directory', () => {
+  it('keeps the project folder for a worktree thread', () => {
     const thread = makeThread({
       id: 'one',
       updated: 10,
       harnessID: 'harness_a',
-      directory: '/work/plain-app/',
+      directory: '/home/me/.local/share/opencode/worktree/abc/relay-split',
+      projectID: 'project_1',
     })
 
-    expect(threadDirectoryLabel(thread, locations())).toBe('plain-app')
+    expect(threadProjectLabel(thread, [project])).toBe('clara')
   })
 
-  it('falls back to the folder name without a matching location', () => {
+  it('falls back to the thread folder when the project is unknown', () => {
     const thread = makeThread({
       id: 'one',
       updated: 10,
-      harnessID: 'harness_b',
+      harnessID: 'harness_a',
       directory: '/work/other-app',
     })
 
-    expect(threadDirectoryLabel(thread, locations())).toBe('other-app')
+    expect(threadProjectLabel(thread, [project])).toBe('other-app')
   })
 
-  it('normalizes a Windows folder name', () => {
+  it('normalizes a Windows folder name for an unknown project', () => {
     const thread = makeThread({
       id: 'one',
       updated: 10,
@@ -213,7 +259,7 @@ describe('threadDirectoryLabel', () => {
       directory: 'C:\\work\\doggyfood',
     })
 
-    expect(threadDirectoryLabel(thread, locations())).toBe('doggyfood')
+    expect(threadProjectLabel(thread, [project])).toBe('doggyfood')
   })
 
   it('returns undefined while a draft has no directory yet', () => {
@@ -224,7 +270,7 @@ describe('threadDirectoryLabel', () => {
       directory: '   ',
     })
 
-    expect(threadDirectoryLabel(thread, locations())).toBeUndefined()
+    expect(threadProjectLabel(thread, [project])).toBeUndefined()
   })
 })
 
