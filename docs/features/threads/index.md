@@ -91,7 +91,7 @@ section by Project. Monitor Inbox walks a person through what needs them. A thre
    its checkbox is disabled. **Show all projects** clears the filter. It changes
    threads, counts, and New targets: one Project starts New immediately, while
    more open the directory dropdown. A filtered-out thread cannot be selected
-   or bulk-acted. It is per Space at `clara.projectFilter:<spaceID>`. **Group by project** is a device setting at `clara.groupThreadsByProject` that splits every section into Project-ordered, collapsible headings named by the Project or directory; only groups with threads appear, each count sits beside its label, unresolved threads collect in **Other**, rows drop their directory subtitle, and each Inbox heading has an outline **+** button whose center shares the status-mark column (disabled without an online location). The global **New thread** menu is unchanged.
+   or bulk-acted. It is per Space at `clara.projectFilter:<spaceID>`. **Group by project** is a device setting at `clara.groupThreadsByProject` that splits every section into Project-ordered, collapsible headings named by the Project or directory; only groups with threads appear, each count sits beside its label, unresolved threads collect in **Other**, rows drop their directory subtitle, and each Inbox heading has a ghost **+** button whose center shares the status-mark column (disabled without an online location). The global **New thread** menu is unchanged.
 10. New-thread empty-draft reuse is scoped to the target Project, so a filtered
     new thread never reuses a draft from a hidden Project.
 

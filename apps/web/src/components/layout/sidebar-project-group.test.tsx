@@ -90,7 +90,7 @@ describe('SidebarProjectGroup', () => {
     )
 
     expect(html).toContain('aria-label="New thread in Doggyfood"')
-    expect(html).toContain('data-variant="outline"')
+    expect(html).toContain('data-variant="ghost"')
     expect(html).not.toContain('disabled=""')
   })
 

@@ -64,9 +64,9 @@ export function SidebarProjectGroup({
           <span className="flex w-2 shrink-0 items-center justify-center md:w-1.5">
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="icon-xs"
-              className="size-6 shrink-0 shadow-xs md:size-5"
+              className="size-6 shrink-0 md:size-5"
               disabled={addDisabled}
               onClick={onAddThread}
               aria-label={`New thread in ${group.label}`}
