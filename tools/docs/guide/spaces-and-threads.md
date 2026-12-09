@@ -131,6 +131,15 @@ they hold threads. Expanding a section gives it its full height without
 squeezing the others; when the list is taller than the window, one scrollbar
 moves through all five. When Inbox is empty, it says **Nothing to review** and
 hides its count.
+
+The filter beside the sidebar search also has a **Group by project** switch.
+Turn it on and every section splits into project headings in your Space's
+order, named with the Project's label or, when it has none, its folder name;
+threads whose project is not known gather under **Other**. Inbox shows a heading
+for every Project you have checked, even an empty one, and each Inbox heading has
+a **+** that starts a new thread in that Project. The other sections show a
+heading only while it holds threads. Clara remembers the switch on this device.
+
 Each row ends its title line with one status mark that says why it needs you, or
 why it is quiet; [Concepts](concepts.md) explains the colors. An Inbox row keeps
 its hue and pulses while its delegated sub-agents are still running.
@@ -139,7 +148,8 @@ Below the title, a row shows when it last changed. When the Space has more than
 one Project, the row also shows which directory the thread last used, such as
 `doggyfood · this minute`. The directory name is the Location label when one is
 set, otherwise the folder name. Drafts and threads whose directory is not known
-yet keep just the time.
+yet keep just the time. With **Group by project** on, rows drop the directory
+line because the heading already names the Project.
 
 Delegated sub-agent runs do not appear as separate mailbox rows. Open the thread
 that started them to see its **Sub-agents** dock in the right panel.
@@ -164,6 +174,11 @@ the section fetches older ones.
 4. When the reply arrives, the thread moves to Inbox if it needs review.
 5. Continue in the composer, or choose **Done** from its send menu to archive
    the thread.
+
+While **Group by project** is on, an Inbox project heading's **+** starts a thread
+in that Project, even when its group is empty; it is dimmed while the Project has
+no online machine. The plus button beside the search and its directory menu work
+the same as before.
 
 Clara remembers the Location you chose for each Project. A directory that only
 one harness can open still starts immediately. A multi-harness directory uses
