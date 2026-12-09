@@ -136,10 +136,12 @@ why it is quiet; [Concepts](concepts.md) explains the colors. An Inbox row keeps
 its hue and pulses while its delegated sub-agents are still running.
 
 Below the title, a row shows when it last changed. When the Space has more than
-one Project, the row also shows which directory the thread last used, such as
-`doggyfood · this minute`. The directory name is the Location label when one is
-set, otherwise the folder name. Drafts and threads whose directory is not known
-yet keep just the time.
+one Project, the row also names its Project, such as `doggyfood · this minute`.
+The name is the Location label when one is set, otherwise the Project folder.
+A thread that runs in a harness worktree keeps naming its Project rather than
+the worktree folder, which is usually named after its branch; hover the row to
+see the active branch. Drafts and threads whose Project is not known yet keep
+just the time.
 
 Delegated sub-agent runs do not appear as separate mailbox rows. Open the thread
 that started them to see its **Sub-agents** dock in the right panel.
