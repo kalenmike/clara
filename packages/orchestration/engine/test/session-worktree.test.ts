@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -37,27 +45,51 @@ function git(cwd: string, ...args: string[]): string {
   return result.stdout
 }
 
-function startCommand(): string {
+function wrapperCommands(): {
+  start: string
+  reconcile: string
+  merge: string
+  cleanup: string
+} {
   const config = defaultConfigPath()
   if (!config) throw new Error('the bundled default config is missing')
   const run = compileWrapperRun(loadCatalog(config), 'std:session/worktree')
-  const start = run.root.children?.find((child) => child.name === 'start_session')
-  const command = start?.script?.command
-  if (!command) throw new Error('start_session has no command')
-  return command
+  const work = run.root.children?.find((child) => child.name === 'work')
+  const command = (name: string): string => {
+    const node =
+      run.root.children?.find((child) => child.name === name) ??
+      work?.children?.find((child) => child.name === name)
+    const value = node?.script?.command
+    if (!value) throw new Error(`${name} has no command`)
+    return value
+  }
+  return {
+    start: command('start_session'),
+    reconcile: command('reconcile'),
+    merge: command('merge'),
+    cleanup: command('remove_session'),
+  }
 }
 
-function start(workspace: string, extraEnv: NodeJS.ProcessEnv = {}) {
-  return spawnSync('/bin/sh', ['-c', startCommand()], {
-    cwd: workspace,
+function runCommand(
+  command: string,
+  cwd: string,
+  extraEnv: NodeJS.ProcessEnv = {}
+): ReturnType<typeof spawnSync> {
+  return spawnSync('/bin/sh', ['-c', command], {
+    cwd,
     env: gitEnv({
       CLARA_RUN_ID: RUN_ID,
-      CLARA_WORKSPACE: workspace,
+      CLARA_WORKSPACE: cwd,
       CLARA_WORKTREES_DIR: '',
       ...extraEnv,
     }),
     encoding: 'utf8',
   })
+}
+
+function start(workspace: string, extraEnv: NodeJS.ProcessEnv = {}) {
+  return runCommand(wrapperCommands().start, workspace, extraEnv)
 }
 
 function created(result: ReturnType<typeof start>): {
@@ -166,5 +198,34 @@ describe('session worktree baseline and guards', () => {
 
     expect(result.status, result.stderr).toBe(0)
     expect(created(result).path).toBe(join(base, `run-${RUN_ID}`))
+  })
+})
+
+describe('session worktree lifecycle', () => {
+  it('merges the session work into the primary and removes the worktree', () => {
+    const root = tempDir()
+    const workspace = join(root, 'demo')
+    mkdirSync(workspace)
+    const commands = wrapperCommands()
+
+    const started = runCommand(commands.start, workspace)
+    expect(started.status, started.stderr).toBe(0)
+    const worktree = created(started).path
+
+    writeFileSync(join(worktree, 'app.txt'), 'done\n')
+    git(worktree, 'add', 'app.txt')
+    git(worktree, 'commit', '-q', '-m', 'feat: add app')
+
+    const reconciled = runCommand(commands.reconcile, worktree)
+    expect(reconciled.status, reconciled.stderr).toBe(0)
+
+    const merged = runCommand(commands.merge, worktree)
+    expect(merged.status, merged.stderr).toBe(0)
+    expect(readFileSync(join(workspace, 'app.txt'), 'utf8')).toBe('done\n')
+
+    const cleaned = runCommand(commands.cleanup, workspace)
+    expect(cleaned.status, cleaned.stderr).toBe(0)
+    expect(existsSync(worktree)).toBe(false)
+    expect(git(workspace, 'branch', '--list', `task/run-${RUN_ID}`).trim()).toBe('')
   })
 })
