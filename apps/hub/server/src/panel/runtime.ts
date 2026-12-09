@@ -18,6 +18,7 @@ import {
   type PanelHarnessState,
   type PanelLocalAddress,
   type PanelRelayTransport,
+  type PanelRoutingControl,
   type PanelThreadHarness,
   type PanelThreadsQuery,
   type PanelThreadsResponse,
@@ -75,6 +76,8 @@ export type PanelRuntimeOptions = {
   controls?: () => PanelControls
   /** Hub-owned Case settings, when this build implements Case management. */
   cases?: () => PanelCasesControl
+  /** Engine routing defaults, when this build can reach the engine. */
+  routing?: () => Promise<PanelRoutingControl>
   probeEnabled?: () => boolean
   threads?: ThreadMonitor
   secretKey?: { path?: string; source: string }
@@ -107,7 +110,7 @@ export class PanelRuntime implements PanelDataSource {
     const now = Date.now()
     this.options.push?.refreshStorage()
     this.harnessSecrets = await this.options.harness.redactionValues()
-    const controls = this.controlsSnapshot()
+    const controls = await this.controlsSnapshot()
     const hostEnabled =
       controlFor(controls, 'opencode').effective && this.options.probeEnabled?.() !== false
     const hostMetrics = hostEnabled
@@ -371,9 +374,9 @@ export class PanelRuntime implements PanelDataSource {
     return this.options.log.list()
   }
 
-  private controlsSnapshot(): PanelControls {
+  private async controlsSnapshot(): Promise<PanelControls> {
     const provided = this.options.controls?.()
-    if (provided) return this.withCases(provided)
+    if (provided) return this.withRouting(this.withCases(provided))
 
     const relayConfigured = Boolean(this.options.config.relay)
     const controls: PanelControls = {
@@ -403,7 +406,7 @@ export class PanelRuntime implements PanelDataSource {
         url: '',
       },
     }
-    return this.withCases(controls)
+    return this.withRouting(this.withCases(controls))
   }
 
   /** Attach hub-owned Case settings without making them part of the controller. */
@@ -413,6 +416,31 @@ export class PanelRuntime implements PanelDataSource {
     return {
       ...controls,
       cases: cases.warning ? { ...cases, warning: this.redact(cases.warning) } : cases,
+    }
+  }
+
+  /**
+   * Attach engine routing defaults. A snapshot must still render when the
+   * engine is down, so a failed read becomes a warning instead of an error.
+   */
+  private async withRouting(controls: PanelControls): Promise<PanelControls> {
+    const routing = this.options.routing
+    if (!routing) return controls
+    try {
+      const value = await routing()
+      return {
+        ...controls,
+        routing: value.warning ? { ...value, warning: this.redact(value.warning) } : value,
+      }
+    } catch (cause) {
+      return {
+        ...controls,
+        routing: {
+          workspace: '',
+          scopes: [],
+          warning: this.redact(errorMessage(cause)),
+        },
+      }
     }
   }
 

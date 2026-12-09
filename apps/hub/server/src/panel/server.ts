@@ -18,11 +18,18 @@ import {
   type PanelMutationResponse,
   type PanelRegistrySourceInput,
   type PanelRelayUpdate,
+  type PanelRoutingScopeType,
+  type PanelRoutingUpdate,
   type PanelThreadsQuery,
 } from '@clara/shared-types'
 import { SERVER_VERSION } from '../version.ts'
 import { PanelAuth, PanelAuthError, type PanelAuthUser, type PanelLoginResult } from './auth.ts'
-import { readControlFailure, type PanelCaseControl, type PanelControlService } from './controls.ts'
+import {
+  readControlFailure,
+  type PanelCaseControl,
+  type PanelControlService,
+  type PanelRoutingControl,
+} from './controls.ts'
 import { checkPanelRequest } from './security.ts'
 import type { PanelDataSource } from './runtime.ts'
 import type { PanelFeature } from './feature.ts'
@@ -38,6 +45,8 @@ const AGENT_PATH = '/panel/api/v1/agent'
 const THREADS_PATH = '/panel/api/v1/threads'
 const CASES_PATH = '/panel/api/v1/cases'
 const CASES_CATALOG_PATH = '/panel/api/v1/cases/catalog'
+const ROUTING_PATH = '/panel/api/v1/routing'
+const ROUTING_CATALOG_PATH = '/panel/api/v1/routing/catalog'
 const MONITORING_PATH = '/panel/api/v1/monitoring'
 const SYNC_PATH = '/panel/api/v1/sync'
 const ORCHESTRATION_PATH = '/panel/api/v1/orchestration'
@@ -86,6 +95,8 @@ export type PanelServerOptions = {
   controls?: PanelControlService
   /** Optional hub-owned Case settings and catalog, supplied when available. */
   cases?: PanelCaseControl
+  /** Optional engine routing defaults, supplied when the hub can reach the engine. */
+  routing?: PanelRoutingControl
   install?: InstallService
   registry?: RegistryService
   feature?: PanelFeature
@@ -118,6 +129,7 @@ export async function startPanelServer(options: PanelServerOptions): Promise<Pan
       source: options.source,
       controls: options.controls,
       cases: options.cases,
+      routing: options.routing,
       install: options.install,
       registry: options.registry,
       feature: options.feature,
@@ -175,6 +187,7 @@ type RequestContext = {
   source: PanelDataSource
   controls?: PanelControlService
   cases?: PanelCaseControl
+  routing?: PanelRoutingControl
   install?: InstallService
   registry?: RegistryService
   feature?: PanelFeature
@@ -279,6 +292,11 @@ async function handleRequest(
 
     if (pathname === CASES_PATH || pathname === CASES_CATALOG_PATH) {
       await handleCases(request, response, context, method, pathname)
+      return
+    }
+
+    if (pathname === ROUTING_PATH || pathname === ROUTING_CATALOG_PATH) {
+      await handleRouting(request, response, context, method, pathname)
       return
     }
 
@@ -721,6 +739,180 @@ function isPanelCasesTarget(value: unknown): value is PanelCasesTarget {
 
 function isCasesInteger(value: unknown, min: number, max: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
+}
+
+const MAX_ROUTING_SCOPE_ID_LENGTH = 2_048
+const ROUTING_SCOPE_TYPES: PanelRoutingScopeType[] = [
+  'workspace',
+  'space',
+  'project',
+  'package',
+  'pipeline',
+  'step',
+]
+const ROUTING_UPDATE_FIELDS = [
+  'workspace',
+  'scopeType',
+  'scopeId',
+  'adapter',
+  'provider',
+  'model',
+] as const
+
+async function handleRouting(
+  request: IncomingMessage,
+  response: ServerResponse,
+  context: RequestContext,
+  method: string,
+  pathname: string
+): Promise<void> {
+  const routing = context.routing
+  if (!routing) {
+    sendJson(response, method, 503, {
+      error: {
+        code: 'routing_unavailable',
+        message: 'Engine routing is unavailable on this hub',
+      },
+    })
+    return
+  }
+
+  if (pathname === ROUTING_CATALOG_PATH) {
+    if (method !== 'GET' && method !== 'HEAD') {
+      response.setHeader('allow', 'GET, HEAD')
+      sendJson(response, method, 405, {
+        error: { code: 'method_not_allowed', message: 'The routing catalog is read-only' },
+      })
+      return
+    }
+
+    const adapterId = new URL(request.url ?? '/', 'http://localhost').searchParams
+      .get('adapterId')
+      ?.trim()
+    if (!adapterId || adapterId.length > MAX_CASES_NAME_LENGTH) {
+      sendJson(response, method, 400, {
+        error: { code: 'invalid_query', message: 'A valid adapterId is required' },
+      })
+      return
+    }
+
+    try {
+      sendJson(response, method, 200, await routing.catalog(adapterId))
+    } catch (cause) {
+      const failure = readControlFailure(cause)
+      if (failure) {
+        sendJson(response, method, failure.status, {
+          error: { code: failure.code, message: failure.message },
+        })
+        return
+      }
+      context.log?.('panel routing catalog failed', cause)
+      sendJson(response, method, 502, {
+        error: { code: 'catalog_failed', message: 'Could not load the adapter model catalog' },
+      })
+    }
+    return
+  }
+
+  if (method === 'GET' || method === 'HEAD') {
+    try {
+      sendJson(response, method, 200, await routing.read())
+    } catch (cause) {
+      const failure = readControlFailure(cause)
+      if (failure) {
+        sendJson(response, method, failure.status, {
+          error: { code: failure.code, message: failure.message },
+        })
+        return
+      }
+      context.log?.('panel routing read failed', cause)
+      sendJson(response, method, 500, {
+        error: { code: 'routing_failed', message: 'Could not read the engine routing defaults' },
+      })
+    }
+    return
+  }
+
+  if (method !== 'PUT') {
+    response.setHeader('allow', 'GET, HEAD, PUT')
+    sendJson(response, method, 405, {
+      error: { code: 'method_not_allowed', message: 'Use PUT to change the routing defaults' },
+    })
+    return
+  }
+  if (!requireMutationHeader(request, response, method, true)) return
+
+  const body = await readJsonBody(request)
+  if (!body.ok) return sendBodyFailure(response, method, body)
+  if (!isRecord(body.value)) {
+    sendJson(response, method, 400, {
+      error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
+    })
+    return
+  }
+
+  const parsed = panelRoutingUpdate(body.value)
+  if (typeof parsed === 'string') return invalidField(response, method, parsed)
+
+  try {
+    sendJson(response, method, 200, await routing.update(parsed))
+  } catch (cause) {
+    const failure = readControlFailure(cause)
+    if (failure) {
+      sendJson(response, method, failure.status, {
+        error: { code: failure.code, message: failure.message },
+      })
+      return
+    }
+    context.log?.('panel routing update failed', cause)
+    sendJson(response, method, 500, {
+      error: { code: 'routing_failed', message: 'Could not update the engine routing defaults' },
+    })
+  }
+}
+
+/** Validate the shape of a routing edit before the engine sees it. */
+function panelRoutingUpdate(value: Record<string, unknown>): PanelRoutingUpdate | string {
+  const unknown = unknownFields(value, [...ROUTING_UPDATE_FIELDS])
+  if (unknown) return unknown
+  if (!isPanelRoutingScopeType(value.scopeType)) return 'scopeType'
+
+  const update: PanelRoutingUpdate = { scopeType: value.scopeType }
+
+  if ('workspace' in value) {
+    if (
+      typeof value.workspace !== 'string' ||
+      value.workspace.length > MAX_ROUTING_SCOPE_ID_LENGTH
+    ) {
+      return 'workspace'
+    }
+    const workspace = value.workspace.trim()
+    if (workspace) update.workspace = workspace
+  }
+
+  if ('scopeId' in value) {
+    if (typeof value.scopeId !== 'string' || value.scopeId.length > MAX_ROUTING_SCOPE_ID_LENGTH) {
+      return 'scopeId'
+    }
+    const scopeId = value.scopeId.trim()
+    if (scopeId) update.scopeId = scopeId
+  }
+  if (update.scopeType !== 'workspace' && !update.scopeId) return 'scopeId'
+
+  for (const field of ['adapter', 'provider', 'model'] as const) {
+    if (!(field in value)) continue
+    const selection = value[field]
+    if (typeof selection !== 'string' || selection.length > MAX_ROUTING_SCOPE_ID_LENGTH) {
+      return field
+    }
+    update[field] = selection.trim()
+  }
+
+  return update
+}
+
+function isPanelRoutingScopeType(value: unknown): value is PanelRoutingScopeType {
+  return ROUTING_SCOPE_TYPES.includes(value as PanelRoutingScopeType)
 }
 
 async function handleLogin(

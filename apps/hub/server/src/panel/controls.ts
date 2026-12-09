@@ -5,6 +5,7 @@ import {
   type ClaraProvider,
 } from '@clara/api-contract'
 import type { ZodType } from 'zod'
+import { clientURL, ensureToken } from '@clara/service-control'
 import type {
   AdapterInstallOffer,
   AdapterInstallOfferInput,
@@ -23,6 +24,11 @@ import type {
   PanelPushStorage,
   PanelRelayMutationResponse,
   PanelRelayUpdate,
+  PanelRoutingCatalog,
+  PanelRoutingControl as PanelRoutingSettings,
+  PanelRoutingScope,
+  PanelRoutingScopeType,
+  PanelRoutingUpdate,
   PanelSyncUpdate,
 } from '@clara/shared-types'
 import type { HarnessManager } from '../harness/manager.ts'
@@ -77,6 +83,22 @@ export type PanelCaseControl = {
   update: (update: PanelCasesUpdate) => Promise<PanelCasesControl>
   /** Load the provider/model catalog for one adapter, on demand. */
   catalog: (adapterId: string) => Promise<PanelCasesCatalog>
+}
+
+/**
+ * The engine routing surface. The hub owns the engine token, so the panel
+ * server never talks to the engine directly. A hub whose engine is unavailable
+ * still exposes this surface; each call reports the failure as a control error.
+ */
+export type PanelRoutingControl = {
+  /** Read the workspace defaults and every scoped override. */
+  read: () => Promise<PanelRoutingSettings>
+  /** Persist one scope selection; an empty selection clears the row. */
+  update: (update: PanelRoutingUpdate) => Promise<PanelRoutingSettings>
+  /** Load the provider/model catalog for one online harness kind. */
+  catalog: (adapterId: string) => Promise<PanelRoutingCatalog>
+  /** Clear one scope, or the workspace row when no id is given. */
+  clear: (scopeType: PanelRoutingScopeType, scopeId?: string) => Promise<PanelRoutingSettings>
 }
 
 type PanelCaseSettingsReader = {
@@ -189,58 +211,270 @@ export function createPanelCaseControl(options: CreatePanelCaseControlOptions): 
         )
       }
 
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), CATALOG_TIMEOUT_MS)
-      try {
-        const [providerResponse, modelResponse] = await Promise.all([
-          harness.requestFor(
-            connection.harnessId,
-            { method: 'GET', path: '/providers' },
-            controller.signal
-          ),
-          harness.requestFor(
-            connection.harnessId,
-            { method: 'GET', path: '/models' },
-            controller.signal
-          ),
-        ])
-        if (!providerResponse.ok || !modelResponse.ok) {
-          const status = !providerResponse.ok ? providerResponse.status : modelResponse.status
-          throw new PanelControlError(
-            502,
-            'catalog_failed',
-            `The adapter could not list models (${status}).`
-          )
-        }
-        const providers = parseCatalog(
-          claraProviderListOutputSchema,
-          await providerResponse.json(),
-          'provider list'
-        )
-        const models = parseCatalog(
-          claraModelListOutputSchema,
-          await modelResponse.json(),
-          'model list'
-        )
-        return buildCasesCatalog(adapterId, providers.data, models.data)
-      } catch (cause) {
-        if (cause instanceof PanelControlError) throw cause
-        if (cause instanceof HarnessOfflineError) {
-          throw new PanelControlError(
-            503,
-            'adapter_offline',
-            'That adapter went offline while loading models'
-          )
-        }
-        throw new PanelControlError(
-          502,
-          'catalog_failed',
-          'Could not load the adapter model catalog'
-        )
-      } finally {
-        clearTimeout(timer)
-      }
+      const catalog = await loadHarnessCatalog(harness, connection)
+      return { adapterId, providers: buildCatalogProviders(catalog.providers, catalog.models) }
     },
+  }
+}
+
+type CreatePanelRoutingControlOptions = {
+  /** The paired harness manager used to load provider/model catalogs. */
+  harness?: PanelCaseHarness
+  /** True while the engine is reachable; a disabled engine answers 503. */
+  available?: () => boolean
+  /** Called after routing changes, so the hub can refresh compiled plans. */
+  onUpdate?: () => void
+}
+
+const ROUTING_TIMEOUT_MS = 5_000
+const ROUTING_SCOPE_TYPES: PanelRoutingScopeType[] = [
+  'workspace',
+  'space',
+  'project',
+  'package',
+  'pipeline',
+  'step',
+]
+
+/**
+ * Build the engine routing control the hub hands to the panel server. Every
+ * call contacts the loopback engine with the hub's token; the panel browser
+ * never sees that token. Selection mapping converts the engine's snake_case
+ * rows into the camelCase panel shape.
+ */
+export function createPanelRoutingControl(
+  options: CreatePanelRoutingControlOptions
+): PanelRoutingControl {
+  const unavailable = (): PanelControlError =>
+    new PanelControlError(
+      503,
+      'routing_unavailable',
+      'Engine routing is unavailable until orchestration is running'
+    )
+
+  const requireAvailable = (): void => {
+    if (options.available && !options.available()) throw unavailable()
+  }
+
+  const read = async (): Promise<PanelRoutingSettings> => {
+    requireAvailable()
+    const value = await engineJSON('/v1/routing')
+    return panelRoutingFromEngine(value)
+  }
+
+  const update = async (patch: PanelRoutingUpdate): Promise<PanelRoutingSettings> => {
+    requireAvailable()
+    if (!ROUTING_SCOPE_TYPES.includes(patch.scopeType)) {
+      throw new PanelControlError(
+        400,
+        'invalid_scope',
+        `scopeType must be one of ${ROUTING_SCOPE_TYPES.join(', ')}`
+      )
+    }
+    if (patch.scopeType !== 'workspace' && !patch.scopeId?.trim()) {
+      throw new PanelControlError(
+        400,
+        'scope_id_required',
+        'A scope id is required for every routing scope except workspace'
+      )
+    }
+    const body = {
+      ...(patch.workspace?.trim() ? { workspace: patch.workspace.trim() } : {}),
+      scope_type: patch.scopeType,
+      ...(patch.scopeId?.trim() ? { scope_id: patch.scopeId.trim() } : {}),
+      ...(patch.adapter?.trim() ? { adapter: patch.adapter.trim() } : {}),
+      ...(patch.provider?.trim() ? { provider: patch.provider.trim() } : {}),
+      ...(patch.model?.trim() ? { model: patch.model.trim() } : {}),
+    }
+    const value = await engineJSON('/v1/routing', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    })
+    options.onUpdate?.()
+    return panelRoutingFromEngine(value)
+  }
+
+  return {
+    read,
+    update,
+    clear: (scopeType, scopeId) =>
+      update({
+        scopeType,
+        ...(scopeType !== 'workspace' && scopeId ? { scopeId } : {}),
+      }),
+    catalog: async (adapterId) => {
+      requireAvailable()
+      const harness = options.harness
+      if (!harness) throw unavailable()
+
+      const kind = adapterId.trim()
+      if (!kind) {
+        throw new PanelControlError(400, 'invalid_adapter', 'A harness kind is required')
+      }
+      const connection = harness
+        .listAll()
+        .find((entry) => entry.kind === kind && entry.online && !entry.forgottenAt)
+      if (!connection) {
+        return {
+          kind,
+          providers: [],
+          warning: `No online ${kind} adapter is paired; connect one to load providers and models.`,
+        }
+      }
+
+      const catalog = await loadHarnessCatalog(harness, connection)
+      return { kind, providers: buildCatalogProviders(catalog.providers, catalog.models) }
+    },
+  }
+}
+
+type EngineRoutingResponse = {
+  workspace?: unknown
+  scopes?: unknown
+}
+
+async function engineJSON(path: string, init?: RequestInit): Promise<unknown> {
+  let token: string
+  try {
+    token = ensureToken()
+  } catch (cause) {
+    throw new PanelControlError(
+      503,
+      'routing_unavailable',
+      `The engine token could not be read: ${cause instanceof Error ? cause.message : String(cause)}`
+    )
+  }
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), ROUTING_TIMEOUT_MS)
+  try {
+    const response = await fetch(`${clientURL()}${path}`, {
+      ...init,
+      headers: {
+        accept: 'application/json',
+        authorization: `Bearer ${token}`,
+        ...(init?.body !== undefined ? { 'content-type': 'application/json' } : {}),
+        ...(init?.headers as Record<string, string> | undefined),
+      },
+      signal: controller.signal,
+    })
+    if (!response.ok) {
+      throw new PanelControlError(
+        502,
+        'routing_failed',
+        `The engine answered ${response.status} for ${path}`
+      )
+    }
+    return await response.json()
+  } catch (cause) {
+    if (cause instanceof PanelControlError) throw cause
+    throw new PanelControlError(
+      503,
+      'routing_unreachable',
+      'The engine is not reachable; start orchestration from the panel and try again'
+    )
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function panelRoutingFromEngine(value: unknown): PanelRoutingSettings {
+  if (!value || typeof value !== 'object') {
+    throw new PanelControlError(502, 'routing_invalid', 'The engine returned invalid routing data')
+  }
+  const response = value as EngineRoutingResponse
+  if (typeof response.workspace !== 'string') {
+    throw new PanelControlError(502, 'routing_invalid', 'The engine returned invalid routing data')
+  }
+  const scopes = Array.isArray(response.scopes)
+    ? response.scopes
+        .map(panelRoutingScope)
+        .filter((scope): scope is PanelRoutingScope => scope !== undefined)
+    : []
+  return { workspace: response.workspace, scopes }
+}
+
+function panelRoutingScope(value: unknown): PanelRoutingScope | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const row = value as Record<string, unknown>
+  if (!isPanelRoutingScopeType(row.scope_type)) return undefined
+  return {
+    scopeType: row.scope_type,
+    scopeId: typeof row.scope_id === 'string' ? row.scope_id : '',
+    adapter: typeof row.adapter === 'string' ? row.adapter : '',
+    provider: typeof row.provider === 'string' ? row.provider : '',
+    model: typeof row.model === 'string' ? row.model : '',
+    updatedAt: typeof row.updated_at === 'string' ? row.updated_at : new Date().toISOString(),
+  }
+}
+
+function isPanelRoutingScopeType(value: unknown): value is PanelRoutingScopeType {
+  return (
+    value === 'workspace' ||
+    value === 'space' ||
+    value === 'project' ||
+    value === 'package' ||
+    value === 'pipeline' ||
+    value === 'step'
+  )
+}
+
+type HarnessCatalog = {
+  providers: ClaraProvider[]
+  models: ClaraModel[]
+}
+
+/** Load and validate one online adapter's provider and model lists. */
+async function loadHarnessCatalog(
+  harness: PanelCaseHarness,
+  connection: HarnessConnection
+): Promise<HarnessCatalog> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), CATALOG_TIMEOUT_MS)
+  try {
+    const [providerResponse, modelResponse] = await Promise.all([
+      harness.requestFor(
+        connection.harnessId,
+        { method: 'GET', path: '/providers' },
+        controller.signal
+      ),
+      harness.requestFor(
+        connection.harnessId,
+        { method: 'GET', path: '/models' },
+        controller.signal
+      ),
+    ])
+    if (!providerResponse.ok || !modelResponse.ok) {
+      const status = !providerResponse.ok ? providerResponse.status : modelResponse.status
+      throw new PanelControlError(
+        502,
+        'catalog_failed',
+        `The adapter could not list models (${status}).`
+      )
+    }
+    const providers = parseCatalog(
+      claraProviderListOutputSchema,
+      await providerResponse.json(),
+      'provider list'
+    )
+    const models = parseCatalog(
+      claraModelListOutputSchema,
+      await modelResponse.json(),
+      'model list'
+    )
+    return { providers: providers.data, models: models.data }
+  } catch (cause) {
+    if (cause instanceof PanelControlError) throw cause
+    if (cause instanceof HarnessOfflineError) {
+      throw new PanelControlError(
+        503,
+        'adapter_offline',
+        'That adapter went offline while loading models'
+      )
+    }
+    throw new PanelControlError(502, 'catalog_failed', 'Could not load the adapter model catalog')
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -264,29 +498,25 @@ function parseCatalog<T>(schema: ZodType<T>, value: unknown, label: string): T {
   return result.data
 }
 
-function buildCasesCatalog(
-  adapterId: string,
+function buildCatalogProviders(
   providers: ClaraProvider[],
   models: ClaraModel[]
-): PanelCasesCatalog {
+): PanelCasesCatalog['providers'] {
   const names = new Map(providers.map((provider) => [provider.id, provider.name]))
   const ids = new Set<string>()
   for (const provider of providers) ids.add(provider.id)
   for (const model of models) ids.add(model.providerID)
 
-  return {
-    adapterId,
-    providers: [...ids].map((id) => ({
-      id,
-      name: names.get(id) ?? id,
-      models: models
-        .filter((model) => model.providerID === id)
-        .map((model) => ({
-          id: model.modelID || model.id,
-          name: model.name,
-          providerID: model.providerID,
-          enabled: model.enabled !== false,
-        })),
-    })),
-  }
+  return [...ids].map((id) => ({
+    id,
+    name: names.get(id) ?? id,
+    models: models
+      .filter((model) => model.providerID === id)
+      .map((model) => ({
+        id: model.modelID || model.id,
+        name: model.name,
+        providerID: model.providerID,
+        enabled: model.enabled !== false,
+      })),
+  }))
 }

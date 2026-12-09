@@ -20,6 +20,10 @@ import {
   type PanelInstallInfo,
   type PanelMutationResponse,
   type PanelRelayUpdate,
+  type PanelRoutingCatalog,
+  type PanelRoutingControl,
+  type PanelRoutingScope,
+  type PanelRoutingUpdate,
   type PanelThreadsQuery,
   type PanelThreadsResponse,
   type PanelSnapshot,
@@ -28,6 +32,7 @@ import {
   PanelControlError,
   type PanelCaseControl,
   type PanelControlService,
+  type PanelRoutingControl as PanelRoutingControlService,
 } from '../src/panel/controls.ts'
 import type { InstallService } from '../src/panel/install-service.ts'
 import { PanelAuth } from '../src/panel/auth.ts'
@@ -475,6 +480,91 @@ function fakeCases(initial: Partial<PanelCasesControl> = {}): FakeCases {
   }
 }
 
+type FakeRouting = PanelRoutingControlService & {
+  state: PanelRoutingControl
+  updates: PanelRoutingUpdate[]
+  catalogs: string[]
+}
+
+function fakeRouting(initial: Partial<PanelRoutingControl> = {}): FakeRouting {
+  const state: PanelRoutingControl = {
+    workspace: '/tmp/workspace',
+    scopes: [
+      {
+        scopeType: 'workspace',
+        scopeId: '/tmp/workspace',
+        adapter: '',
+        provider: '',
+        model: '',
+        updatedAt: new Date(0).toISOString(),
+      },
+      {
+        scopeType: 'step',
+        scopeId: 'plan',
+        adapter: 'opencode',
+        provider: 'openai',
+        model: 'gpt-5',
+        updatedAt: new Date(0).toISOString(),
+      },
+    ],
+    ...initial,
+  }
+  const updates: PanelRoutingUpdate[] = []
+  const catalogs: string[] = []
+  const catalog: PanelRoutingCatalog = {
+    kind: 'opencode',
+    providers: [
+      {
+        id: 'opencode',
+        name: 'OpenCode',
+        models: [{ id: 'gpt-5', name: 'GPT-5', providerID: 'opencode', enabled: true }],
+      },
+    ],
+  }
+
+  const write = (update: PanelRoutingUpdate) => {
+    updates.push(update)
+    state.scopes = applyRoutingUpdate(state.scopes, update)
+    return state
+  }
+
+  return {
+    state,
+    updates,
+    catalogs,
+    read: async () => state,
+    update: async (update) => write(update),
+    clear: async (scopeType, scopeId) => write({ scopeType, ...(scopeId ? { scopeId } : {}) }),
+    catalog: async (kind) => {
+      catalogs.push(kind)
+      return { ...catalog, kind }
+    },
+  }
+}
+
+function applyRoutingUpdate(
+  scopes: PanelRoutingScope[],
+  update: PanelRoutingUpdate
+): PanelRoutingScope[] {
+  const scopeId = update.scopeType === 'workspace' ? '/tmp/workspace' : (update.scopeId ?? '')
+  const withSelection = Boolean(update.adapter || update.provider || update.model)
+  const next = scopes.filter(
+    (scope) => !(scope.scopeType === update.scopeType && scope.scopeId === scopeId)
+  )
+  if (!withSelection) return next
+  return [
+    ...next,
+    {
+      scopeType: update.scopeType,
+      scopeId,
+      adapter: update.adapter ?? '',
+      provider: update.provider ?? '',
+      model: update.model ?? '',
+      updatedAt: new Date(0).toISOString(),
+    },
+  ]
+}
+
 function fakeInstall(refreshes: boolean[] = []): InstallService {
   return {
     info: async (force = false): Promise<PanelInstallInfo> => {
@@ -499,7 +589,8 @@ async function start(
   sourceOverride?: PanelDataSource,
   install?: InstallService,
   registry?: RegistryService,
-  cases?: PanelCaseControl
+  cases?: PanelCaseControl,
+  routing?: PanelRoutingControlService
 ): Promise<PanelServer> {
   const dir = tempDir()
   const db = openDatabase(join(dir, 'clara.db'))
@@ -513,6 +604,7 @@ async function start(
     install,
     ...(registry ? { registry } : {}),
     ...(cases ? { cases } : {}),
+    ...(routing ? { routing } : {}),
     auth,
     port: 0,
     assetsDir,
@@ -560,6 +652,24 @@ function post(
 ): Promise<Response> {
   return fetch(`${server.url}panel/api/v1/${path}`, {
     method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-clara-panel': '1',
+      ...headers,
+      ...(cookies.get(server) ? { cookie: cookies.get(server) as string } : {}),
+    },
+    body: JSON.stringify(body),
+  })
+}
+
+function put(
+  server: PanelServer,
+  path: string,
+  body: unknown,
+  headers: Record<string, string> = {}
+): Promise<Response> {
+  return fetch(`${server.url}panel/api/v1/${path}`, {
+    method: 'PUT',
     headers: {
       'content-type': 'application/json',
       'x-clara-panel': '1',
@@ -1737,6 +1847,175 @@ describe('panel case settings', () => {
     expect((await get(server, 'panel/api/v1/cases')).status).toBe(503)
     expect((await post(server, 'cases', { enabled: true })).status).toBe(503)
     expect((await get(server, 'panel/api/v1/cases/catalog?adapterId=adapter-1')).status).toBe(503)
+  })
+})
+
+describe('panel routing settings', () => {
+  it('reads the routing scopes and updates the workspace default', async () => {
+    const routing = fakeRouting()
+    const server = await start(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      routing
+    )
+
+    const read = await get(server, 'panel/api/v1/routing')
+    expect(read.status).toBe(200)
+    expect(await read.json()).toEqual(routing.state)
+
+    const updated = await put(server, 'routing', {
+      workspace: '/tmp/workspace',
+      scopeType: 'workspace',
+      adapter: 'opencode',
+      provider: 'opencode',
+      model: 'gpt-5',
+    })
+    expect(updated.status).toBe(200)
+    expect(await updated.json()).toMatchObject({
+      workspace: '/tmp/workspace',
+      scopes: expect.arrayContaining([
+        expect.objectContaining({
+          scopeType: 'workspace',
+          scopeId: '/tmp/workspace',
+          adapter: 'opencode',
+          provider: 'opencode',
+          model: 'gpt-5',
+        }),
+      ]),
+    })
+    expect(routing.updates.at(-1)).toMatchObject({
+      workspace: '/tmp/workspace',
+      scopeType: 'workspace',
+      adapter: 'opencode',
+      provider: 'opencode',
+      model: 'gpt-5',
+    })
+  })
+
+  it('clears a workspace default and a named scope with empty selections', async () => {
+    const routing = fakeRouting()
+    const server = await start(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      routing
+    )
+
+    const workspace = await put(server, 'routing', {
+      scopeType: 'workspace',
+      adapter: '',
+      provider: '',
+      model: '',
+    })
+    expect(workspace.status).toBe(200)
+    expect(
+      routing.state.scopes.some(
+        (scope) =>
+          scope.scopeType === 'workspace' && (scope.adapter || scope.provider || scope.model)
+      )
+    ).toBe(false)
+    expect(routing.updates.at(-1)).toMatchObject({
+      scopeType: 'workspace',
+      adapter: '',
+      provider: '',
+      model: '',
+    })
+
+    const step = await put(server, 'routing', { scopeType: 'step', scopeId: 'plan' })
+    expect(step.status).toBe(200)
+    expect(
+      routing.state.scopes.some((scope) => scope.scopeType === 'step' && scope.scopeId === 'plan')
+    ).toBe(false)
+    expect(routing.updates.at(-1)).toEqual({ scopeType: 'step', scopeId: 'plan' })
+  })
+
+  it('rejects an invalid scope type, a missing scope id, unknown fields, and an empty edit', async () => {
+    const routing = fakeRouting()
+    const server = await start(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      routing
+    )
+
+    for (const body of [
+      {},
+      { scopeType: 'neither' },
+      { scopeType: 'step' },
+      { scopeType: 'workspace', extra: true },
+      { scopeType: 'workspace', adapter: 1 },
+    ]) {
+      expect((await put(server, 'routing', body)).status).toBe(400)
+    }
+    expect(routing.updates).toEqual([])
+  })
+
+  it('serves the harness kind catalog on demand', async () => {
+    const routing = fakeRouting()
+    const server = await start(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      routing
+    )
+
+    const response = await get(server, 'panel/api/v1/routing/catalog?adapterId=opencode')
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      kind: 'opencode',
+      providers: [{ id: 'opencode', models: [{ id: 'gpt-5' }] }],
+    })
+    expect(routing.catalogs).toEqual(['opencode'])
+
+    expect((await get(server, 'panel/api/v1/routing/catalog')).status).toBe(400)
+    expect((await put(server, 'routing/catalog', {})).status).toBe(405)
+  })
+
+  it('reports routing as unavailable without the optional control', async () => {
+    const server = await start()
+
+    expect((await get(server, 'panel/api/v1/routing')).status).toBe(503)
+    expect((await put(server, 'routing', { scopeType: 'workspace' })).status).toBe(503)
+    expect((await get(server, 'panel/api/v1/routing/catalog?adapterId=opencode')).status).toBe(503)
+  })
+
+  it('maps an unreachable engine to 503', async () => {
+    const routing = fakeRouting()
+    routing.read = async () => {
+      throw new PanelControlError(503, 'routing_unavailable', 'orchestration is stopped')
+    }
+    routing.update = async () => {
+      throw new PanelControlError(503, 'routing_unavailable', 'orchestration is stopped')
+    }
+    const server = await start(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      routing
+    )
+
+    const read = await get(server, 'panel/api/v1/routing')
+    expect(read.status).toBe(503)
+    expect(((await read.json()) as { error: { code: string } }).error.code).toBe(
+      'routing_unavailable'
+    )
+    expect((await put(server, 'routing', { scopeType: 'workspace' })).status).toBe(503)
   })
 })
 

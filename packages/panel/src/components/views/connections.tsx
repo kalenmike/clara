@@ -1,6 +1,7 @@
 import type { PanelSnapshot } from '@clara/shared-types'
 import { CaseSettingsCard } from '../case-settings-card.tsx'
 import { ClientSyncCard } from '../client-sync-card.tsx'
+import { RoutingSettingsCard } from '../routing-settings-card.tsx'
 import { OrchestrationCard } from '../orchestration-card.tsx'
 import { LocalCard, PushCard, RelayCard } from '../overview-cards.tsx'
 import { StorageCard } from '../storage-list.tsx'
@@ -25,7 +26,7 @@ export function ConnectionsView({
       id="connections"
       kicker="Transports"
       title="Connections"
-      description="Loopback, relay, push, orchestration, client sync, traffic, cases, and storage. Each switch saves immediately."
+      description="Loopback, relay, push, orchestration, client sync, traffic, cases, routing, and storage. Each switch saves immediately."
     >
       <div className="grid items-start gap-3 md:grid-cols-2">
         <LocalCard
@@ -54,6 +55,13 @@ export function ConnectionsView({
       {snapshot.controls.cases ? (
         <CaseSettingsCard
           cases={snapshot.controls.cases}
+          harnesses={snapshot.harnesses}
+          onChanged={onChanged}
+        />
+      ) : null}
+      {snapshot.controls.routing ? (
+        <RoutingSettingsCard
+          routing={snapshot.controls.routing}
           harnesses={snapshot.harnesses}
           onChanged={onChanged}
         />
