@@ -12,3 +12,29 @@ allowBuilds:
   core-js: false
   esbuild: true
   workerd: true
+
+overrides:
+  # GHSA-37g9-w4hg-h9qr: ws 8 below 8.23.0 (miniflare exact pin, webpack-dev-server)
+  'ws@>=8.0.0 <8.23.0': 8.23.1
+  # GHSA-37g9-w4hg-h9qr: ws 7 below 7.5.14 (react-devtools-core, webpack-bundle-analyzer)
+  'ws@>=7.0.0 <7.5.14': 7.5.14
+  # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f
+  'cross-spawn@>=7.0.0 <7.1.1': 7.1.1
+  # GHSA-hvp5-3mrg-q5hg
+  'http-proxy-middleware@<2.0.12': 2.0.12
+  # GHSA-6jpm-p5cq-9q44
+  'terser@>=5.0.0 <5.51.3': 5.51.4
+  # GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j
+  'dompurify@<3.5.1': 3.5.1
+  # GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4: only the ^10 copies (eslint, ts-morph, glob 11)
+  'minimatch@>=7.0.0 <11.0.8': 11.0.12
+  # GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr: Docusaurus SSG thread pool
+  'tinypool@<2.1.2': 2.2.0
+  # GHSA-v36f-rjg3-3v46 + 7 DoS advisories: sockjs/faye-websocket
+  'websocket-driver@<0.8.0': 0.8.3
+  # GHSA-w5hq-g745-h8pq: sockjs uuid
+  'uuid@<11.1.1': 11.1.1
+  # GHSA-5c6j-r48x-rmvq, GHSA-qj8w-gfj5-8c6v, GHSA-m5mm-p8h7-m29v: webpack plugins
+  'serialize-javascript@<7.1.5': 7.1.5
+  # GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g: workbox-build precache
+  'glob@>=9.0.0 <14.0.7': 14.0.7

@@ -20,7 +20,7 @@
     "@clara/adapter-runtime": "workspace:*",
     "@clara/api-contract": "workspace:*",
     "hono": "^4.13.17",
-    "ws": "^8.22.1"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
