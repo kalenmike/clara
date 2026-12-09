@@ -12,8 +12,8 @@ The sidebar keeps up to five Spaces close and sorts every thread into five
 mailbox sections so waiting, running, draft, and closed work stay apart. Spaces
 sit above a separator and the search row; their header holds the picker, always
 collapses, and supports drag reordering. A project filter beside the search
-narrows threads, section counts, and New targets. Monitor Inbox walks a person
-through what needs them. A thread is a **Thread** by default.
+narrows threads, section counts, and New targets, and its popover groups every
+section by Project. Monitor Inbox walks a person through what needs them. A thread is a **Thread** by default.
 
 ## User flow
 
@@ -24,13 +24,13 @@ through what needs them. A thread is a **Thread** by default.
    without switching. `Alt+1` through `Alt+5` open a slot in that order.
 3. The filter icon beside the search lists every Project in the open Space. All
    start checked; the last cannot be unchecked, and **Show all projects** clears
-   the filter. It changes threads, counts, and New targets.
+   the filter. It changes threads, counts, and New targets, and holds **Group by project**.
 4. Choosing a Space loads five sections: Inbox always expands; Drafts, Outbox,
    Snoozed, and Archived collapse, with empty Drafts, Snoozed, and Archived
-   hidden. Inbox holds work that needs the person; Outbox work an agent owes.
+   hidden. Inbox holds work that needs the person; Outbox work an agent owes; grouping splits every section by Project and keeps empty Inbox groups.
 5. The search box filters by title and temporarily opens every collapsible
    section. The plus button creates a thread and opens its composer: one
-   filtered Project starts there, more offer the project/directory dropdown.
+   filtered Project starts there, more offer the project/directory dropdown; each Inbox project heading has its own **+**.
 6. Opening a thread loads the chat or the New message view. **Monitor Inbox**
    jumps to the newest Inbox thread and advances as each one is handled.
 
@@ -89,7 +89,7 @@ through what needs them. A thread is a **Thread** by default.
    its checkbox is disabled. **Show all projects** clears the filter. It changes
    threads, counts, and New targets: one Project starts New immediately, while
    more open the directory dropdown. A filtered-out thread cannot be selected
-   or bulk-acted. It is per Space at `clara.projectFilter:<spaceID>`.
+   or bulk-acted. It is per Space at `clara.projectFilter:<spaceID>`. **Group by project** is a device setting at `clara.groupThreadsByProject` that splits every section into Project-ordered subgroups named by the Project or directory, keeps empty Inbox groups with a **+** that starts a thread there (disabled without an online location), collects unresolved threads in **Other**, drops row directory subtitles, and leaves the global **New thread** menu unchanged.
 10. New-thread empty-draft reuse is scoped to the target Project, so a filtered
     new thread never reuses a draft from a hidden Project.
 
@@ -97,7 +97,7 @@ through what needs them. A thread is a **Thread** by default.
 
 - **No Spaces or one Space** — the header still renders and collapses.
 - **Filter edge** — the last Project cannot be unchecked; **Show all** clears it;
-  removed IDs are pruned, and no matches offers **Show all projects**.
+  removed IDs are pruned, and no matches offers **Show all projects**; grouping still shows every visible Inbox Project, keeps unresolved threads in **Other**, and disables a heading **+** without an online location.
 - **Open Space outside the selection** — added automatically; full drops the first.
 - **No threads or search misses** — the list says so and keeps the query.
 - **Monitoring or refresh trouble** — the switch, view, and last list stay put.
@@ -139,7 +139,7 @@ through what needs them. A thread is a **Thread** by default.
   `src/features/spaces/project-filter.ts` toggles and scopes threads,
   `use-project-filter.ts` prunes stale IDs, and `ProjectFilterPopover` sits beside
   the search. New-thread draft reuse uses `selectDraftScopeThreads` in
-  `src/features/threads/empty-draft.ts`.
+  `src/features/threads/empty-draft.ts`. Project grouping stores `clara.groupThreadsByProject` (`on`/`off`) in `src/lib/storage.ts`; `src/features/threads/thread-project-groups.ts` buckets shown Projects and unresolved **Other** threads, and `SidebarProjectGroupHeader` draws each heading, count, and Inbox **+**.
 - Inbox monitor: `src/features/threads/inbox-monitor.tsx` and
   `use-inbox-threads.ts`.
 - Unread: `isThreadUnread` honors `time.unread`, then compares `time.idle` with

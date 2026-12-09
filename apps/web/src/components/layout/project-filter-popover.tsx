@@ -11,6 +11,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@clara/ui/components/popover'
+import { Switch } from '@clara/ui/components/switch'
 import { cn } from '@clara/ui/lib/utils'
 import { projectLabel } from '@/features/projects/project-locations'
 import {
@@ -54,21 +55,92 @@ function ProjectFilterRow({
   )
 }
 
+function ProjectFilterOptions({
+  projects,
+  filter,
+  groupByProject,
+  onGroupByProjectChange,
+  onChange,
+}: {
+  projects: readonly ClaraProject[]
+  filter: ProjectFilter
+  groupByProject: boolean
+  onGroupByProjectChange: (next: boolean) => void
+  onChange: (next: ProjectFilter) => void
+}) {
+  const projectIDs = projects.map((project) => project.id)
+  const checkedCount = projects.filter((project) => isProjectChecked(filter, project.id)).length
+
+  if (projects.length === 0) {
+    return (
+      <p className="px-2 py-6 text-center text-sm text-muted-foreground">
+        No projects in this space.
+      </p>
+    )
+  }
+
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3 border-b pb-2">
+        <div className="min-w-0">
+          <Label htmlFor="group-threads-by-project" className="font-normal">
+            Group by project
+          </Label>
+          <p className="text-xs text-muted-foreground">Split each section into projects.</p>
+        </div>
+        <Switch
+          id="group-threads-by-project"
+          checked={groupByProject}
+          onCheckedChange={onGroupByProjectChange}
+          aria-label="Group threads by project"
+        />
+      </div>
+      <div className="-mx-1 max-h-72 overflow-y-auto px-1">
+        {projects.map((project) => {
+          const checked = isProjectChecked(filter, project.id)
+          // Keep the last checked project visible; the toggle guards it too.
+          const locked = checked && checkedCount <= 1
+          return (
+            <ProjectFilterRow
+              key={project.id}
+              project={project}
+              checked={checked}
+              locked={locked}
+              onToggle={() => onChange(toggleProjectFilter(filter, projectIDs, project.id))}
+            />
+          )
+        })}
+      </div>
+      {filter !== null && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="justify-start"
+          onClick={() => onChange(null)}
+        >
+          Show all projects
+        </Button>
+      )}
+    </>
+  )
+}
+
 export function ProjectFilterPopover({
   projects,
   filter,
+  groupByProject,
+  onGroupByProjectChange,
   onChange,
   disabled = false,
 }: {
   projects: readonly ClaraProject[]
   filter: ProjectFilter
+  groupByProject: boolean
+  onGroupByProjectChange: (next: boolean) => void
   onChange: (next: ProjectFilter) => void
   disabled?: boolean
 }) {
-  const projectIDs = projects.map((project) => project.id)
-  const checkedCount = projects.filter((project) => isProjectChecked(filter, project.id)).length
-  const noProjects = projects.length === 0
-
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -78,7 +150,7 @@ export function ProjectFilterPopover({
           className="relative size-8 shrink-0 max-md:size-11"
           aria-label="Filter projects"
           title="Filter projects"
-          disabled={disabled || noProjects}
+          disabled={disabled || projects.length === 0}
         >
           <FunnelIcon className="size-5 md:size-4" />
           {filter !== null && (
@@ -91,41 +163,13 @@ export function ProjectFilterPopover({
           <PopoverTitle>Filter projects</PopoverTitle>
           <PopoverDescription>Show threads from the projects you choose.</PopoverDescription>
         </PopoverHeader>
-        {noProjects ? (
-          <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-            No projects in this space.
-          </p>
-        ) : (
-          <>
-            <div className="-mx-1 max-h-72 overflow-y-auto px-1">
-              {projects.map((project) => {
-                const checked = isProjectChecked(filter, project.id)
-                // Keep the last checked project visible; the toggle guards it too.
-                const locked = checked && checkedCount <= 1
-                return (
-                  <ProjectFilterRow
-                    key={project.id}
-                    project={project}
-                    checked={checked}
-                    locked={locked}
-                    onToggle={() => onChange(toggleProjectFilter(filter, projectIDs, project.id))}
-                  />
-                )
-              })}
-            </div>
-            {filter !== null && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="justify-start"
-                onClick={() => onChange(null)}
-              >
-                Show all projects
-              </Button>
-            )}
-          </>
-        )}
+        <ProjectFilterOptions
+          projects={projects}
+          filter={filter}
+          groupByProject={groupByProject}
+          onGroupByProjectChange={onGroupByProjectChange}
+          onChange={onChange}
+        />
       </PopoverContent>
     </Popover>
   )
