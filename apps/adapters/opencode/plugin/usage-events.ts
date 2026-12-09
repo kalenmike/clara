@@ -11,6 +11,8 @@ export interface TokenEvent {
   messageID: string
   usage: ModelTokens
   final: boolean
+  /** The model the assistant message actually ran, when the event carries it. */
+  model?: { providerID?: string; id?: string }
 }
 
 type EventLike = {
@@ -31,7 +33,13 @@ export function tokensFromEvent(event: EventLike | undefined): TokenEvent | unde
   }
   if (type !== 'message.updated' && type !== 'message.part.updated') return undefined
   const info = (event?.properties as { info?: unknown } | undefined)?.info as
-    | { role?: unknown; id?: unknown; tokens?: ModelTokens; time?: { completed?: unknown } }
+    | {
+        role?: unknown
+        id?: unknown
+        tokens?: ModelTokens
+        model?: { providerID?: unknown; id?: unknown }
+        time?: { completed?: unknown }
+      }
     | undefined
   if (info?.role !== 'assistant' || typeof info.id !== 'string' || !info.tokens) return undefined
   const sessionID = String(
@@ -43,5 +51,8 @@ export function tokensFromEvent(event: EventLike | undefined): TokenEvent | unde
     messageID: info.id,
     usage: info.tokens,
     final: Boolean(info.time?.completed),
+    ...(typeof info.model?.providerID === 'string' && typeof info.model.id === 'string'
+      ? { model: { providerID: info.model.providerID, id: info.model.id } }
+      : {}),
   }
 }

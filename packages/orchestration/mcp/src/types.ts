@@ -6,6 +6,10 @@ export interface OriginInput {
   workspace?: string | null
   /** Machine name of the host running the calling adapter. */
   machine?: string | null
+  /** Clara Space that owns the request, when the caller knows it. */
+  space_id?: string | null
+  /** Clara Project that owns the request, when the caller knows it. */
+  project_id?: string | null
   kind?: 'human' | 'agent' | 'api' | 'worker'
 }
 
@@ -16,6 +20,10 @@ export interface UsageInput {
   budgetTokens?: number
   toolCalls?: number
   violations?: number
+  /** The harness model that actually ran, not the step's requested model. */
+  model?: string
+  /** The harness provider that actually ran. */
+  provider?: string
 }
 
 export interface ClaraBackend {

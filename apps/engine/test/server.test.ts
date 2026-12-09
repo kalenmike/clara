@@ -78,6 +78,66 @@ describe('engine HTTP service', () => {
     })
   })
 
+  it('stores, reports, and clears routing scopes', async () => {
+    const routingWorkspace = join(tmpdir(), 'clara-engine-routing-api')
+    const write = (payload: Record<string, unknown>) =>
+      fetch(`${base}/v1/routing`, {
+        method: 'PUT',
+        headers: auth({ 'content-type': 'application/json' }),
+        body: JSON.stringify({ workspace: routingWorkspace, ...payload }),
+      })
+
+    const denied = await fetch(`${base}/v1/routing`)
+    expect(denied.status).toBe(401)
+
+    const created = await write({
+      scope_type: 'workspace',
+      adapter: 'opencode',
+      provider: 'api-provider',
+      model: 'api-model',
+    })
+    expect(created.status).toBe(200)
+    expect(await created.json()).toMatchObject({
+      workspace: routingWorkspace,
+      scopes: [
+        {
+          scope_type: 'workspace',
+          scope_id: routingWorkspace,
+          adapter: 'opencode',
+          provider: 'api-provider',
+          model: 'api-model',
+        },
+      ],
+    })
+
+    const step = await write({
+      scope_type: 'step',
+      scope_id: 'pipeline/1-step',
+      model: 'step-model',
+    })
+    expect(step.status).toBe(200)
+    expect(((await step.json()) as { scopes: unknown[] }).scopes).toHaveLength(2)
+
+    const invalid = await write({ scope_type: 'galaxy', scope_id: 'x' })
+    expect(invalid.status).toBe(422)
+
+    const cleared = await write({ scope_type: 'workspace' })
+    expect(cleared.status).toBe(200)
+    expect(((await cleared.json()) as { scopes: unknown[] }).scopes).toMatchObject([
+      { scope_type: 'step', scope_id: 'pipeline/1-step', model: 'step-model' },
+    ])
+
+    const listed = await fetch(
+      `${base}/v1/routing?workspace=${encodeURIComponent(routingWorkspace)}`,
+      { headers: auth() }
+    )
+    expect(listed.status).toBe(200)
+    expect(await listed.json()).toMatchObject({
+      workspace: routingWorkspace,
+      scopes: [{ scope_type: 'step', model: 'step-model' }],
+    })
+  })
+
   it('reports a workspace config when no explicit config is set', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'clara-engine-workspace-config-'))
     const local = createEngineServer({

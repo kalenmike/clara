@@ -70,6 +70,9 @@ interface ActiveWork {
   managed: boolean
   model?: string
   provider?: string
+  /** Model and provider the harness actually used, when it differs from the order. */
+  actualModel?: string
+  actualProvider?: string
   turns: number
   toolCalls: number
   tokens: number
@@ -244,6 +247,14 @@ export default {
       settleBinding(active, lastTurn, session, detach || !canWatch)
     }
 
+    const usagePayload = (work: ActiveWork): Record<string, unknown> => ({
+      turns: work.turns,
+      toolCalls: work.toolCalls,
+      tokens: work.tokens,
+      ...(work.actualModel ? { model: work.actualModel } : {}),
+      ...(work.actualProvider ? { provider: work.actualProvider } : {}),
+    })
+
     const persist = async (work: ActiveWork): Promise<void> => {
       await call(
         config,
@@ -251,11 +262,7 @@ export default {
         `/v1/runs/${work.run_id}/steps/${encodeURIComponent(work.step_path)}/usage`,
         {
           work_token: work.work_token,
-          usage: {
-            turns: work.turns,
-            toolCalls: work.toolCalls,
-            tokens: work.tokens,
-          },
+          usage: usagePayload(work),
         }
       ).catch(() => {})
     }
@@ -291,6 +298,12 @@ export default {
       if (!work.managed || typeof ctx.session?.get !== 'function') return
       try {
         const info = await ctx.session.get({ sessionID: work.session })
+        if (typeof info?.model?.providerID === 'string' && info.model.providerID) {
+          work.actualProvider = info.model.providerID
+        }
+        if (typeof info?.model?.id === 'string' && info.model.id) {
+          work.actualModel = info.model.id
+        }
         const total = tokenTotal(info?.tokens)
         const budget = budgetTokenTotal(info?.tokens)
         if (total > work.tokens) {
@@ -315,11 +328,7 @@ export default {
           {
             work_token: work.work_token,
             error: 'The worker finished without calling a Clara control tool',
-            usage: {
-              turns: work.turns,
-              toolCalls: work.toolCalls,
-              tokens: work.tokens,
-            },
+            usage: usagePayload(work),
           }
         )
         pruneRun(response.run)
@@ -351,11 +360,7 @@ export default {
           {
             work_token: work.work_token,
             result: { summary: text, inferred: true },
-            usage: {
-              turns: work.turns,
-              toolCalls: work.toolCalls,
-              tokens: work.tokens,
-            },
+            usage: usagePayload(work),
           }
         )
         pruneRun(response.run)
@@ -892,6 +897,8 @@ export default {
           if (tokenEvent) {
             const bound = active.get(tokenEvent.sessionID)
             if (bound) {
+              if (tokenEvent.model?.providerID) bound.actualProvider = tokenEvent.model.providerID
+              if (tokenEvent.model?.id) bound.actualModel = tokenEvent.model.id
               applyTokens(bound, tokenEvent.messageID, tokenEvent.usage, tokenEvent.final)
             }
           }
@@ -1144,11 +1151,7 @@ export default {
             const response = await call<Any>(config, 'POST', path, {
               work_token: work.work_token,
               result: input.result,
-              usage: {
-                turns: work.turns,
-                toolCalls: work.toolCalls,
-                tokens: work.tokens,
-              },
+              usage: usagePayload(work),
             })
             pruneRun(response.run)
             finish(id)
@@ -1177,11 +1180,7 @@ export default {
             const response = await call<Any>(config, 'POST', path, {
               work_token: work.work_token,
               error: input.error,
-              usage: {
-                turns: work.turns,
-                toolCalls: work.toolCalls,
-                tokens: work.tokens,
-              },
+              usage: usagePayload(work),
             })
             pruneRun(response.run)
             finish(id)

@@ -19,6 +19,12 @@ const WITH_VALUE = new Set([
   'provider',
   'section',
   'priority',
+  'workspace',
+  'scope',
+  'scope-id',
+  'adapter',
+  'model',
+  'step',
 ])
 
 export function parseFlags(args: readonly string[]): Flags {

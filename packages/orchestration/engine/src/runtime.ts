@@ -17,11 +17,18 @@ import {
 } from '@clara/policy'
 import { analyzeDatabase, type DiagnosticsOptions, type DiagnosticsReport } from './diagnostics.ts'
 import { compileRun, defaultConfigPath, loadCatalog, workspaceConfigPath } from './loader.ts'
-import type { CompiledNode, LoadedCatalog, ScriptSpec } from './types.ts'
+import type {
+  CompiledNode,
+  LoadedCatalog,
+  RoutingOverrides,
+  RoutingSelection,
+  ScriptSpec,
+} from './types.ts'
 import {
   now,
   type AlertRow,
   type DeliveryClaimResult,
+  type RoutingScopeRow,
   type RunRow,
   type StepAttemptRow,
   type StepRow,
@@ -36,6 +43,10 @@ export interface Origin {
   workspace?: string | null
   /** Machine name of the host running the origin adapter. */
   machine?: string | null
+  /** Clara Space that owns the request, when the caller knows it. */
+  space_id?: string | null
+  /** Clara Project that owns the request, when the caller knows it. */
+  project_id?: string | null
   kind?: 'human' | 'agent' | 'api' | 'worker'
 }
 
@@ -55,6 +66,20 @@ export interface StartResult {
   work: WorkOrder[]
 }
 
+/** Usage reported by a worker, plus the model that actually ran when known. */
+export interface AttemptUsage extends Partial<Usage> {
+  model?: string
+  provider?: string
+}
+
+/** Actual model fields go on the attempt only; the step keeps the requested model. */
+function actualModelFields(usage?: AttemptUsage): { model?: string; provider?: string } {
+  return {
+    ...(usage?.model ? { model: usage.model } : {}),
+    ...(usage?.provider ? { provider: usage.provider } : {}),
+  }
+}
+
 export interface WorkOrder {
   run_id: number
   step_path: string
@@ -68,6 +93,8 @@ export interface WorkOrder {
   max_attempts: number
   model?: string
   provider?: string
+  /** Harness adapter kind the step resolves to, when one is configured. */
+  adapter?: string
   policy?: StepPolicy
   limits?: Limits
   budget?: EffectiveBudget
@@ -280,9 +307,9 @@ function canRun(node: CompiledNode, run: RunRow, filter?: ClaimFilter): boolean 
   if (filter.harness) {
     // A harness adapter never owns deterministic script work.
     if (node.kind === 'script') return false
-    // An explicit `requires.adapter` pins the executor even when the run was
-    // started from a different harness; otherwise the origin harness owns it.
-    const required = node.requires?.adapter
+    // An effective adapter pins the executor even when the run was started from
+    // a different harness; otherwise the origin harness owns it.
+    const required = node.adapter ?? node.requires?.adapter
     if (required) {
       if (required !== filter.harness) return false
     } else if (run.origin_harness && run.origin_harness !== filter.harness) {
@@ -373,13 +400,74 @@ export class Runtime {
     this.catalogCache.clear()
   }
 
+  /** Persisted routing layers for one workspace, in the shape the compiler reads. */
+  routing(workspace: string): RoutingScopeRow[] {
+    return this.store.routing(resolve(workspace))
+  }
+
+  routingFor(
+    workspace: string,
+    spaceID?: string | null,
+    projectID?: string | null
+  ): RoutingOverrides {
+    const overrides: RoutingOverrides = {}
+    const add = (
+      target: Record<string, RoutingSelection>,
+      key: string,
+      row: RoutingScopeRow
+    ): void => {
+      target[key] = {
+        ...(row.adapter ? { adapter: row.adapter } : {}),
+        ...(row.provider ? { provider: row.provider } : {}),
+        ...(row.model ? { model: row.model } : {}),
+      }
+    }
+    for (const row of this.routing(workspace)) {
+      const selection = {
+        ...(row.adapter ? { adapter: row.adapter } : {}),
+        ...(row.provider ? { provider: row.provider } : {}),
+        ...(row.model ? { model: row.model } : {}),
+      }
+      if (row.scope_type === 'workspace') {
+        overrides.workspace = { ...overrides.workspace, ...selection }
+      } else if (row.scope_type === 'space' && (row.scope_id === '*' || row.scope_id === spaceID)) {
+        overrides.space = { ...overrides.space, ...selection }
+      } else if (
+        row.scope_type === 'project' &&
+        (row.scope_id === '*' || row.scope_id === projectID)
+      ) {
+        overrides.project = { ...overrides.project, ...selection }
+      } else if (row.scope_type === 'package') {
+        overrides.packages ??= {}
+        add(overrides.packages, row.scope_id, row)
+      } else if (row.scope_type === 'pipeline') {
+        overrides.pipelines ??= {}
+        add(overrides.pipelines, row.scope_id, row)
+      } else if (row.scope_type === 'step') {
+        overrides.steps ??= {}
+        add(overrides.steps, row.scope_id, row)
+      }
+    }
+    return overrides
+  }
+
+  setRouting(
+    workspace: string,
+    scopeType: RoutingScopeRow['scope_type'],
+    scopeID: string,
+    selection: RoutingSelection
+  ): RoutingScopeRow | undefined {
+    return this.store.setRouting(resolve(workspace), scopeType, scopeID, selection)
+  }
+
   start(input: StartInput): StartResult {
     if (!input.prompt.trim())
       throw new OrchestrationErrorWithCode('prompt_empty', 'prompt is required')
     const workspace = resolve(input.workspace)
     const catalog = this.catalogFor(workspace)
     const target = input.target ?? input.parent_run_id ?? catalog.root.manifest.id
-    const compiled = compileRun(catalog, input.target)
+    const routing = this.routingFor(workspace, input.origin?.space_id, input.origin?.project_id)
+    const compiled = compileRun(catalog, input.target, routing)
     const enforcement = compiled.root.enforcement ?? 'observed'
     if (enforcement === 'strict') {
       this.assertAdapter(workspace, compiled.root, input.origin?.workspace ?? undefined)
@@ -439,7 +527,16 @@ export class Runtime {
     const needsAgent = leaves.some((leaf) => leaf.kind === 'agent' || leaf.kind === 'router')
     const needsScript = leaves.some((leaf) => leaf.kind === 'script')
     const extra = root.requires?.capabilities ?? []
-    const harness = root.requires?.adapter
+    const requiredHarnesses = new Set(
+      [
+        ...(root.requires?.adapter ? [root.requires.adapter] : []),
+        ...leaves.flatMap((leaf) =>
+          (leaf.adapter ?? leaf.requires?.adapter)
+            ? [String(leaf.adapter ?? leaf.requires?.adapter)]
+            : []
+        ),
+      ].filter((value) => value.trim())
+    )
     const registered = [...this.store.adapters(workspace)]
     if (execution && resolve(execution) !== resolve(workspace)) {
       const seen = new Set(registered.map((row) => row.id))
@@ -448,7 +545,7 @@ export class Runtime {
       }
     }
     const live = registered.filter((row) => ageMs(row.heartbeat_at) <= this.adapterStaleMs)
-    const has = (role: 'harness' | 'runner', capabilities: string[]): boolean =>
+    const has = (role: 'harness' | 'runner', capabilities: string[], harness?: string): boolean =>
       live.some((row) => {
         if (row.role !== role) return false
         if (harness && row.harness !== harness && role === 'harness') return false
@@ -463,11 +560,21 @@ export class Runtime {
         }
         return true
       })
-    if (needsAgent && !has('harness', ['tool_policy', 'turn_limit', 'token_limit'])) {
+    const missingHarness = needsAgent
+      ? [...requiredHarnesses].find(
+          (harness) => !has('harness', ['tool_policy', 'turn_limit', 'token_limit'], harness)
+        )
+      : undefined
+    if (
+      needsAgent &&
+      ((requiredHarnesses.size === 0 &&
+        !has('harness', ['tool_policy', 'turn_limit', 'token_limit'])) ||
+        missingHarness)
+    ) {
       throw new OrchestrationErrorWithCode(
         'enforcement_unavailable',
         `This pipeline requires strict enforcement; no live ${
-          harness ?? 'harness'
+          missingHarness ?? [...requiredHarnesses][0] ?? 'harness'
         } adapter with tool_policy, turn_limit, token_limit is registered for ${workspace}.`
       )
     }
@@ -1158,6 +1265,7 @@ export class Runtime {
       max_attempts: Number(row.max_attempts) + Number(row.recovery_cycles),
       ...(!script && node.model ? { model: node.model } : {}),
       ...(!script && node.provider ? { provider: node.provider } : {}),
+      ...(!script && node.adapter ? { adapter: node.adapter } : {}),
       ...(!script && policy ? { policy } : {}),
       ...(limits ? { limits } : {}),
       ...(!script ? { budget } : {}),
@@ -1233,7 +1341,7 @@ export class Runtime {
     path: string,
     token: string,
     result: unknown,
-    usage?: Partial<Usage>,
+    usage?: AttemptUsage,
     exitCode?: number
   ): AdvanceResult {
     const { row } = this.requireRunningStep(runID, path, token)
@@ -1285,6 +1393,7 @@ export class Runtime {
           tool_calls: toolCalls,
           violations,
           ...(exitCode !== undefined ? { exit_code: exitCode } : {}),
+          ...actualModelFields(usage),
           error: null,
           finished_at: now(),
         })
@@ -1322,7 +1431,7 @@ export class Runtime {
     path: string,
     token: string,
     error: string,
-    usage?: Partial<Usage>,
+    usage?: AttemptUsage,
     exitCode?: number,
     options?: { retry?: boolean }
   ): { run: RunRow; retry: boolean; ready: StepRow[] } {
@@ -1340,11 +1449,13 @@ export class Runtime {
       tool_calls: usage?.toolCalls ?? Number(row.tool_calls),
       violations: usage?.violations ?? Number(row.violations),
     }
+    const actual = actualModelFields(usage)
     if (options?.retry !== false && attempt < maxAttempts) {
       this.store.transaction(() => {
         if (attemptID !== null) {
           this.store.updateStepAttempt(Number(attemptID), {
             ...fields,
+            ...actual,
             status: 'retry',
             error,
             ...(exitCode !== undefined ? { exit_code: exitCode } : {}),
@@ -1370,6 +1481,7 @@ export class Runtime {
       if (attemptID !== null) {
         this.store.updateStepAttempt(Number(attemptID), {
           ...fields,
+          ...actual,
           status: 'failed',
           error,
           ...(exitCode !== undefined ? { exit_code: exitCode } : {}),
@@ -1732,7 +1844,7 @@ export class Runtime {
     this.completedUsage.set(attemptID, { token, expires: at + 5 * 60_000 })
   }
 
-  private lateUsage(runID: number, row: StepRow, token: string, usage: Partial<Usage>): StepRow {
+  private lateUsage(runID: number, row: StepRow, token: string, usage: AttemptUsage): StepRow {
     const attemptID = row.current_attempt_id
     const remembered = attemptID === null ? undefined : this.completedUsage.get(attemptID)
     if (!remembered || remembered.token !== token || remembered.expires < Date.now()) {
@@ -1751,17 +1863,18 @@ export class Runtime {
         ? { violations: Math.max(Number(row.violations), usage.violations) }
         : {}),
     }
-    if (!Object.keys(fields).length) return row
+    const actual = actualModelFields(usage)
+    if (!Object.keys(fields).length && !Object.keys(actual).length) return row
     this.store.transaction(() => {
       this.store.updateStep(Number(row.id), fields)
       if (attemptID !== null) {
-        this.store.updateStepAttempt(Number(attemptID), fields)
+        this.store.updateStepAttempt(Number(attemptID), { ...fields, ...actual })
       }
     })
     return this.store.step(runID, row.path) as StepRow
   }
 
-  usage(runID: number, path: string, token: string, usage: Partial<Usage>): StepRow {
+  usage(runID: number, path: string, token: string, usage: AttemptUsage): StepRow {
     const run = this.store.run(runID)
     if (!run) throw new OrchestrationErrorWithCode('run_missing', `run ${runID} does not exist`)
     const known = this.store.step(runID, path)
@@ -1780,6 +1893,7 @@ export class Runtime {
       ...(usage.toolCalls !== undefined ? { tool_calls: usage.toolCalls } : {}),
       ...(usage.violations !== undefined ? { violations: usage.violations } : {}),
     }
+    const actual = actualModelFields(usage)
     this.store.transaction(() => {
       this.store.updateStep(Number(row.id), {
         ...fields,
@@ -1787,7 +1901,7 @@ export class Runtime {
         lease_expires_at: new Date(Date.now() + this.leaseMs).toISOString(),
       })
       if (attemptID !== null) {
-        this.store.updateStepAttempt(Number(attemptID), fields)
+        this.store.updateStepAttempt(Number(attemptID), { ...fields, ...actual })
       }
     })
     return this.store.step(runID, path) as StepRow
