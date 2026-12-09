@@ -257,8 +257,8 @@ includes the complete package and step reference.
 
 The default software route runs in a **worktree session**. When the router picks
 feature, bug, or documentation work, the engine creates a git worktree beside
-your checkout and runs that work there. Your primary checkout stays untouched
-until the work is ready.
+your checkout, named after it, and runs that work there. Your primary checkout
+stays untouched until the work is ready.
 
 - The wrapper starts the worktree before the software router chooses a route, so
   every current and future software route is covered.
@@ -268,9 +268,14 @@ until the work is ready.
   reconcile up to three times.
 - After the merge it removes the worktree and deletes the session branch. A
   failed or cancelled run leaves both in place so you can inspect them.
-- The work continues on `task/run-<id>`. Worktrees live in a `clara-worktrees`
+- The work continues on `task/run-<id>`. Worktrees live in a `<repo>-worktrees`
   directory beside the checkout by default; set `CLARA_WORKTREES_DIR` for the
   engine and runner to use another root.
+- An empty directory that is not a git repository is initialized on `main` and
+  gets an empty baseline commit before the worktree is created. A directory with
+  files must already be a git repository with a commit; otherwise the session
+  stops and asks you to commit a baseline first. The home directory and `/` are
+  never initialized.
 - The primary checkout must be clean when a session starts and when it merges.
 
 This is ordinary pipeline data, not a hidden feature. The bundled `session`

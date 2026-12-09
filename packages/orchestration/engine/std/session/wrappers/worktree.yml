@@ -14,14 +14,44 @@ before:
     pass_env: [CLARA_WORKTREES_DIR]
     command: |
       set -eu
-      primary="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
+      root="${CLARA_WORKSPACE:-$(pwd)}"
+      root="$(cd "$root" && pwd -P)"
+      if ! git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
+        case "$root" in
+          / | "${HOME:-}" )
+            echo "refusing to initialize a git repository at $root" >&2
+            echo "run Clara from a project directory instead of the home or root directory" >&2
+            exit 2
+            ;;
+        esac
+        if [ -n "$(find "$root" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
+          echo "the workspace is not a git repository and is not empty: $root" >&2
+          echo "initialize it and commit a baseline, or target an empty directory" >&2
+          exit 2
+        fi
+        git -C "$root" init -b main >&2
+      fi
+      primary="$(git -C "$root" worktree list --porcelain | sed -n '1s/^worktree //p')"
       [ -n "$primary" ] || { echo "no primary checkout found" >&2; exit 2; }
+      if ! git -C "$primary" rev-parse --verify --quiet HEAD >/dev/null; then
+        if [ -n "$(find "$primary" -mindepth 1 -maxdepth 1 ! -name .git -print -quit)" ]; then
+          echo "the repository has no commits and the working tree is not empty: $primary" >&2
+          echo "commit a baseline before starting a session" >&2
+          exit 2
+        fi
+        if ! git -C "$primary" var GIT_AUTHOR_IDENT >/dev/null 2>&1; then
+          echo "git cannot resolve an author identity for the baseline commit" >&2
+          echo "set user.name and user.email, then retry" >&2
+          exit 2
+        fi
+        git -C "$primary" -c commit.gpgsign=false commit --allow-empty -q -m "chore: initial commit" >&2
+      fi
       [ -z "$(git -C "$primary" status --porcelain)" ] || {
         echo "the primary checkout is dirty; commit or stash before starting a session" >&2
         git -C "$primary" status --short >&2
         exit 2
       }
-      base="${CLARA_WORKTREES_DIR:-$(dirname "$primary")/clara-worktrees}"
+      base="${CLARA_WORKTREES_DIR:-${primary}-worktrees}"
       path="$base/run-$CLARA_RUN_ID"
       branch="task/run-$CLARA_RUN_ID"
       mkdir -p "$base"
@@ -104,7 +134,7 @@ cleanup:
       set -eu
       primary="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
       [ -n "$primary" ] || { echo "no primary checkout found" >&2; exit 2; }
-      base="${CLARA_WORKTREES_DIR:-$(dirname "$primary")/clara-worktrees}"
+      base="${CLARA_WORKTREES_DIR:-${primary}-worktrees}"
       path="$base/run-$CLARA_RUN_ID"
       branch="task/run-$CLARA_RUN_ID"
       if [ -d "$path" ]; then
