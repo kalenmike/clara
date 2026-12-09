@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import { createDeliveryCycle } from '../src/delivery-cycle.ts'
 import type { DeliveryAlert, DeliveryRun, DeliveryState } from '../src/delivery.ts'
 
@@ -34,7 +33,7 @@ function deferred(): { promise: Promise<void>; resolve: () => void } {
   return { promise, resolve }
 }
 
-test('delivers one terminal message when two cycles overlap', async () => {
+it('delivers one terminal message when two cycles overlap', async () => {
   const state = emptyState()
   const started = deferred()
   const release = deferred()
@@ -55,14 +54,14 @@ test('delivers one terminal message when two cycles overlap', async () => {
   const first = cycle()
   await started.promise
   await cycle()
-  assert.equal(delivered, 1)
+  expect(delivered).toBe(1)
 
   release.resolve()
   await first
-  assert.deepEqual([...state.runs], [21])
+  expect([...state.runs]).toEqual([21])
 })
 
-test('does not deliver the same completed run on a later cycle', async () => {
+it('does not deliver the same completed run on a later cycle', async () => {
   const state = emptyState()
   const delivered: string[] = []
   const cycle = createDeliveryCycle({
@@ -77,10 +76,10 @@ test('does not deliver the same completed run on a later cycle', async () => {
 
   await cycle()
   await cycle()
-  assert.equal(delivered.length, 1)
+  expect(delivered.length).toBe(1)
 })
 
-test('reserves the run before the prompt resolves', async () => {
+it('reserves the run before the prompt resolves', async () => {
   const state = emptyState()
   let reservedDuringPrompt = false
   const cycle = createDeliveryCycle({
@@ -94,10 +93,10 @@ test('reserves the run before the prompt resolves', async () => {
   })
 
   await cycle()
-  assert.equal(reservedDuringPrompt, true)
+  expect(reservedDuringPrompt).toBe(true)
 })
 
-test('persists the reservation before the prompt', async () => {
+it('persists the reservation before the prompt', async () => {
   const order: string[] = []
   const cycle = createDeliveryCycle({
     load: async () => ({ runs: [run()], alerts: [] }),
@@ -112,10 +111,10 @@ test('persists the reservation before the prompt', async () => {
   })
 
   await cycle()
-  assert.deepEqual(order, ['persist', 'deliver'])
+  expect(order).toEqual(['persist', 'deliver'])
 })
 
-test('rolls back a failed delivery so the next cycle retries it', async () => {
+it('rolls back a failed delivery so the next cycle retries it', async () => {
   const state = emptyState()
   let attempts = 0
   const cycle = createDeliveryCycle({
@@ -131,17 +130,17 @@ test('rolls back a failed delivery so the next cycle retries it', async () => {
   })
 
   await cycle()
-  assert.equal(attempts, 1)
-  assert.deepEqual([...state.runs], [])
-  assert.deepEqual([...state.alerts], [])
+  expect(attempts).toBe(1)
+  expect([...state.runs]).toEqual([])
+  expect([...state.alerts]).toEqual([])
 
   await cycle()
-  assert.equal(attempts, 2)
-  assert.deepEqual([...state.runs], [21])
-  assert.deepEqual([...state.alerts], [7])
+  expect(attempts).toBe(2)
+  expect([...state.runs]).toEqual([21])
+  expect([...state.alerts]).toEqual([7])
 })
 
-test('a failed poll does not wedge later cycles', async () => {
+it('a failed poll does not wedge later cycles', async () => {
   let polls = 0
   const delivered: number[] = []
   const cycle = createDeliveryCycle({
@@ -160,10 +159,10 @@ test('a failed poll does not wedge later cycles', async () => {
 
   await cycle()
   await cycle()
-  assert.deepEqual(delivered, [21])
+  expect(delivered).toEqual([21])
 })
 
-test('delivers a terminal run once across independent adapter instances', async () => {
+it('delivers a terminal run once across independent adapter instances', async () => {
   let claimed = false
   let delivered = 0
   const cycle = (state: DeliveryState) =>
@@ -186,12 +185,12 @@ test('delivers a terminal run once across independent adapter instances', async 
   const two = emptyState()
   await Promise.all([cycle(one)(), cycle(two)()])
 
-  assert.equal(delivered, 1)
-  assert.deepEqual([...one.runs], [21])
-  assert.deepEqual([...two.runs], [21])
+  expect(delivered).toBe(1)
+  expect([...one.runs]).toEqual([21])
+  expect([...two.runs]).toEqual([21])
 })
 
-test('stops re-claiming a message another instance owns', async () => {
+it('stops re-claiming a message another instance owns', async () => {
   let claims = 0
   let delivered = 0
   const state = emptyState()
@@ -210,16 +209,16 @@ test('stops re-claiming a message another instance owns', async () => {
   })
 
   await cycle()
-  assert.equal(claims, 1)
-  assert.equal(delivered, 0)
-  assert.deepEqual([...state.runs], [21])
+  expect(claims).toBe(1)
+  expect(delivered).toBe(0)
+  expect([...state.runs]).toEqual([21])
 
   await cycle()
-  assert.equal(claims, 1)
-  assert.equal(delivered, 0)
+  expect(claims).toBe(1)
+  expect(delivered).toBe(0)
 })
 
-test('releases the claim when the prompt rejects so another cycle retries', async () => {
+it('releases the claim when the prompt rejects so another cycle retries', async () => {
   const state = emptyState()
   let attempts = 0
   let released = 0
@@ -240,12 +239,12 @@ test('releases the claim when the prompt rejects so another cycle retries', asyn
   })
 
   await cycle()
-  assert.equal(attempts, 1)
-  assert.equal(released, 1)
-  assert.deepEqual([...state.runs], [])
+  expect(attempts).toBe(1)
+  expect(released).toBe(1)
+  expect([...state.runs]).toEqual([])
 
   await cycle()
-  assert.equal(attempts, 2)
-  assert.equal(released, 1)
-  assert.deepEqual([...state.runs], [21])
+  expect(attempts).toBe(2)
+  expect(released).toBe(1)
+  expect([...state.runs]).toEqual([21])
 })

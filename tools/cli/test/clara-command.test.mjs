@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import {
   MCP_COMMAND_MARKER,
   commandBody,
@@ -15,7 +14,7 @@ function configHome(t) {
   const dir = mkdtempSync(join(tmpdir(), 'clara-command-'))
   const previous = process.env.XDG_CONFIG_HOME
   process.env.XDG_CONFIG_HOME = dir
-  t.after(() => {
+  t.onTestFinished(() => {
     if (previous === undefined) delete process.env.XDG_CONFIG_HOME
     else process.env.XDG_CONFIG_HOME = previous
     rmSync(dir, { recursive: true, force: true })
@@ -38,64 +37,64 @@ Call the \`clara_start\` tool with:
 Then read the returned work order and follow it. Do not just describe the pipeline.
 `
 
-test('the installed command is the manual MCP work-order path', () => {
+it('the installed command is the manual MCP work-order path', () => {
   const body = commandBody()
-  assert.match(body, new RegExp(MCP_COMMAND_MARKER))
-  assert.match(body, /manual MCP mode/)
-  assert.match(body, /clara_complete/)
-  assert.doesNotMatch(body, /In conductor mode/)
-  assert.doesNotMatch(body, /`workspace`/)
-  assert.doesNotMatch(body, /`target`/)
+  expect(body).toMatch(new RegExp(MCP_COMMAND_MARKER))
+  expect(body).toMatch(/manual MCP mode/)
+  expect(body).toMatch(/clara_complete/)
+  expect(body).not.toMatch(/In conductor mode/)
+  expect(body).not.toMatch(/`workspace`/)
+  expect(body).not.toMatch(/`target`/)
 })
 
-test('installs the manual command and keeps a user-authored command', (t) => {
+it('installs the manual command and keeps a user-authored command', (t) => {
   const path = configHome(t)
   const installed = installCommand()
-  assert.equal(installed.written, true)
-  assert.match(readFileSync(path, 'utf8'), new RegExp(MCP_COMMAND_MARKER))
+  expect(installed.written).toBe(true)
+  expect(readFileSync(path, 'utf8')).toMatch(new RegExp(MCP_COMMAND_MARKER))
 
   writeFileSync(path, 'Review $ARGUMENTS for bugs.\n')
   const kept = installCommand()
-  assert.equal(kept.kept, true)
-  assert.equal(readFileSync(path, 'utf8'), 'Review $ARGUMENTS for bugs.\n')
+  expect(kept.kept).toBe(true)
+  expect(readFileSync(path, 'utf8')).toBe('Review $ARGUMENTS for bugs.\n')
 })
 
-test('updates an old generated command without force', (t) => {
+it('updates an old generated command without force', (t) => {
   const path = configHome(t)
   installCommand()
   writeFileSync(path, legacy)
 
   const installed = installCommand()
-  assert.equal(installed.written, true)
-  assert.match(readFileSync(path, 'utf8'), new RegExp(MCP_COMMAND_MARKER))
+  expect(installed.written).toBe(true)
+  expect(readFileSync(path, 'utf8')).toMatch(new RegExp(MCP_COMMAND_MARKER))
 })
 
-test('removes an old generated command', (t) => {
+it('removes an old generated command', (t) => {
   const path = configHome(t)
   installCommand()
   writeFileSync(path, legacy)
 
   const removed = removeGeneratedCommand()
-  assert.equal(removed.removed, true)
-  assert.equal(existsSync(path), false)
+  expect(removed.removed).toBe(true)
+  expect(existsSync(path)).toBe(false)
 })
 
-test('keeps the manual MCP command when removing the adapter command', (t) => {
+it('keeps the manual MCP command when removing the adapter command', (t) => {
   const path = configHome(t)
   installCommand()
   const before = readFileSync(path, 'utf8')
 
   const removed = removeGeneratedCommand()
-  assert.equal(removed.kept, true)
-  assert.equal(readFileSync(path, 'utf8'), before)
+  expect(removed.kept).toBe(true)
+  expect(readFileSync(path, 'utf8')).toBe(before)
 })
 
-test('keeps a user-authored command', (t) => {
+it('keeps a user-authored command', (t) => {
   const path = configHome(t)
   installCommand()
   writeFileSync(path, 'Review $ARGUMENTS for bugs.\n')
 
   const removed = removeGeneratedCommand()
-  assert.equal(removed.kept, true)
-  assert.equal(existsSync(commandPath()), true)
+  expect(removed.kept).toBe(true)
+  expect(existsSync(commandPath())).toBe(true)
 })

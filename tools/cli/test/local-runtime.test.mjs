@@ -1,10 +1,9 @@
-import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import {
   pidPath,
   processAlive,
@@ -20,38 +19,38 @@ function spawnFixture(args = []) {
   })
 }
 
-test('uses CLARA_DATA_DIR for local pid and log paths', () => {
+it('uses CLARA_DATA_DIR for local pid and log paths', () => {
   const previous = process.env.CLARA_DATA_DIR
   process.env.CLARA_DATA_DIR = '/tmp/clara-local-test'
   try {
-    assert.equal(stateDir(), '/tmp/clara-local-test')
-    assert.equal(pidPath('server'), '/tmp/clara-local-test/server.pid')
+    expect(stateDir()).toBe('/tmp/clara-local-test')
+    expect(pidPath('server')).toBe('/tmp/clara-local-test/server.pid')
   } finally {
     if (previous === undefined) delete process.env.CLARA_DATA_DIR
     else process.env.CLARA_DATA_DIR = previous
   }
 })
 
-test('reports a stale pid file without treating it as running', (t) => {
+it('reports a stale pid file without treating it as running', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'clara-local-'))
   const previous = process.env.CLARA_DATA_DIR
   process.env.CLARA_DATA_DIR = dir
-  t.after(() => {
+  t.onTestFinished(() => {
     if (previous === undefined) delete process.env.CLARA_DATA_DIR
     else process.env.CLARA_DATA_DIR = previous
     rmSync(dir, { recursive: true, force: true })
   })
   writeFileSync(pidPath('server'), '999999\n')
-  assert.deepEqual(readPid('server'), { present: true, pid: 999999, alive: false })
+  expect(readPid('server')).toEqual({ present: true, pid: 999999, alive: false })
 })
 
-test('stops a discovered process when the pid file is stale', async (t) => {
+it('stops a discovered process when the pid file is stale', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'clara-local-'))
   const previous = process.env.CLARA_DATA_DIR
   process.env.CLARA_DATA_DIR = dir
   writeFileSync(pidPath('web'), '999999\n')
   const child = spawnFixture(['local-web.mjs'])
-  t.after(() => {
+  t.onTestFinished(() => {
     if (child.exitCode === null) child.kill('SIGKILL')
     if (previous === undefined) delete process.env.CLARA_DATA_DIR
     else process.env.CLARA_DATA_DIR = previous
@@ -67,15 +66,12 @@ test('stops a discovered process when the pid file is stale', async (t) => {
     killTimeoutMs: 3_000,
   })
 
-  assert.deepEqual(
-    { status: result.status, pid: result.pid },
-    { status: 'stopped', pid: child.pid }
-  )
+  expect({ status: result.status, pid: result.pid }).toEqual({ status: 'stopped', pid: child.pid })
   await exited
-  assert.equal(existsSync(pidPath('web')), false)
+  expect(existsSync(pidPath('web'))).toBe(false)
 })
 
-test('escalates to SIGKILL when the process ignores SIGTERM', async (t) => {
+it('escalates to SIGKILL when the process ignores SIGTERM', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'clara-local-'))
   const previous = process.env.CLARA_DATA_DIR
   process.env.CLARA_DATA_DIR = dir
@@ -88,7 +84,7 @@ test('escalates to SIGKILL when the process ignores SIGTERM', async (t) => {
     ],
     { stdio: ['ignore', 'pipe', 'ignore'] }
   )
-  t.after(() => {
+  t.onTestFinished(() => {
     if (child.exitCode === null) child.kill('SIGKILL')
     if (previous === undefined) delete process.env.CLARA_DATA_DIR
     else process.env.CLARA_DATA_DIR = previous
@@ -106,17 +102,17 @@ test('escalates to SIGKILL when the process ignores SIGTERM', async (t) => {
     killTimeoutMs: 3_000,
   })
 
-  assert.equal(result.status, 'stopped')
-  assert.ok(result.escalated)
+  expect(result.status).toBe('stopped')
+  expect(result.escalated).toBeTruthy()
   await exited
 })
 
-test('leaves a live pid alone when its command is another service', async (t) => {
+it('leaves a live pid alone when its command is another service', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'clara-local-'))
   const previous = process.env.CLARA_DATA_DIR
   process.env.CLARA_DATA_DIR = dir
   const child = spawnFixture(['another-service.mjs'])
-  t.after(() => {
+  t.onTestFinished(() => {
     if (child.exitCode === null) child.kill('SIGKILL')
     if (previous === undefined) delete process.env.CLARA_DATA_DIR
     else process.env.CLARA_DATA_DIR = previous
@@ -130,8 +126,8 @@ test('leaves a live pid alone when its command is another service', async (t) =>
     timeoutMs: 200,
   })
 
-  assert.equal(result.status, 'foreign')
-  assert.equal(result.pid, child.pid)
-  assert.equal(processAlive(child.pid), true)
-  assert.equal(existsSync(pidPath('web')), false)
+  expect(result.status).toBe('foreign')
+  expect(result.pid).toBe(child.pid)
+  expect(processAlive(child.pid)).toBe(true)
+  expect(existsSync(pidPath('web'))).toBe(false)
 })

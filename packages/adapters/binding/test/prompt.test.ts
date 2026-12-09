@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import { renderWorkPrompt, scopeWorkerTools, toolName } from '../src/prompt.ts'
 
 const routerWork = {
@@ -18,21 +17,21 @@ const routerWork = {
   },
 }
 
-test('renders the root request and the compiled router prompt once', () => {
+it('renders the root request and the compiled router prompt once', () => {
   const prompt = renderWorkPrompt(routerWork)
-  assert.match(prompt, /Add a dark mode toggle/)
-  assert.match(prompt, /# Request/)
-  assert.doesNotMatch(prompt, /# Reference/)
-  assert.equal(prompt.match(/`content`/g)?.length, 1)
-  assert.match(prompt, /Call `clara_route`/)
-  assert.doesNotMatch(prompt, /work_token/)
-  assert.doesNotMatch(prompt, /model:/)
-  assert.doesNotMatch(prompt, /enforcement:/)
-  assert.doesNotMatch(prompt, /attempt:/)
-  assert.doesNotMatch(prompt, /Clara work order/)
+  expect(prompt).toMatch(/Add a dark mode toggle/)
+  expect(prompt).toMatch(/# Request/)
+  expect(prompt).not.toMatch(/# Reference/)
+  expect(prompt.match(/`content`/g)?.length).toBe(1)
+  expect(prompt).toMatch(/Call `clara_route`/)
+  expect(prompt).not.toMatch(/work_token/)
+  expect(prompt).not.toMatch(/model:/)
+  expect(prompt).not.toMatch(/enforcement:/)
+  expect(prompt).not.toMatch(/attempt:/)
+  expect(prompt).not.toMatch(/Clara work order/)
 })
 
-test('renders declared inputs with labels and full bodies', () => {
+it('renders declared inputs with labels and full bodies', () => {
   const prompt = renderWorkPrompt({
     step_path: '4-review',
     kind: 'agent',
@@ -50,15 +49,15 @@ test('renders declared inputs with labels and full bodies', () => {
       ],
     },
   })
-  assert.match(prompt, /# Inputs/)
-  assert.match(prompt, /### spec — create_spec/)
-  assert.match(prompt, /Spec body\./)
-  assert.match(prompt, /### tests — write_tests/)
-  assert.match(prompt, /"passed": 12/)
-  assert.match(prompt, /call `clara_complete`/)
+  expect(prompt).toMatch(/# Inputs/)
+  expect(prompt).toMatch(/### spec — create_spec/)
+  expect(prompt).toMatch(/Spec body\./)
+  expect(prompt).toMatch(/### tests — write_tests/)
+  expect(prompt).toMatch(/"passed": 12/)
+  expect(prompt).toMatch(/call `clara_complete`/)
 })
 
-test('renders a declared input in full', () => {
+it('renders a declared input in full', () => {
   const body = 'z'.repeat(20_000)
   const prompt = renderWorkPrompt({
     step_path: '2-next',
@@ -69,25 +68,25 @@ test('renders a declared input in full', () => {
       inputs: [{ label: 'evidence', path: '1-evidence', name: 'collect_evidence', result: body }],
     },
   })
-  assert.match(prompt, /z{20000}/)
-  assert.doesNotMatch(prompt, /truncated/)
+  expect(prompt).toMatch(/z{20000}/)
+  expect(prompt).not.toMatch(/truncated/)
 })
 
-test('demotes the root request to background scope', () => {
+it('demotes the root request to background scope', () => {
   const prompt = renderWorkPrompt({
     step_path: '2-draft',
     kind: 'agent',
     prompt: '# Task: Draft',
     context: { prompt: 'Write a launch post.' },
   })
-  assert.match(prompt, /# Reference: original request/)
-  assert.match(prompt, /Background scope only/)
-  assert.match(prompt, /Do not restate this request/)
-  assert.match(prompt, /Write a launch post\./)
-  assert.doesNotMatch(prompt, /# Request\n/)
+  expect(prompt).toMatch(/# Reference: original request/)
+  expect(prompt).toMatch(/Background scope only/)
+  expect(prompt).toMatch(/Do not restate this request/)
+  expect(prompt).toMatch(/Write a launch post\./)
+  expect(prompt).not.toMatch(/# Request\n/)
 })
 
-test('omits the root request when the step opts out', () => {
+it('omits the root request when the step opts out', () => {
   const prompt = renderWorkPrompt({
     step_path: '4-deliver',
     kind: 'agent',
@@ -95,11 +94,11 @@ test('omits the root request when the step opts out', () => {
     request: false,
     context: { prompt: 'Write a launch post.' },
   })
-  assert.doesNotMatch(prompt, /# Reference/)
-  assert.doesNotMatch(prompt, /Write a launch post\./)
+  expect(prompt).not.toMatch(/# Reference/)
+  expect(prompt).not.toMatch(/Write a launch post\./)
 })
 
-test('renders artifact paths and marks missing files', () => {
+it('renders artifact paths and marks missing files', () => {
   const prompt = renderWorkPrompt({
     step_path: '4-review',
     kind: 'agent',
@@ -112,12 +111,12 @@ test('renders artifact paths and marks missing files', () => {
       ],
     },
   })
-  assert.match(prompt, /# Artifacts/)
-  assert.match(prompt, /spec — `spec\.md`/)
-  assert.match(prompt, /docs — `docs\/README\.md` \(missing\)/)
+  expect(prompt).toMatch(/# Artifacts/)
+  expect(prompt).toMatch(/spec — `spec\.md`/)
+  expect(prompt).toMatch(/docs — `docs\/README\.md` \(missing\)/)
 })
 
-test('renders the previous attempt so a retry does not repeat the work', () => {
+it('renders the previous attempt so a retry does not repeat the work', () => {
   const prompt = renderWorkPrompt({
     step_path: '3-fix',
     kind: 'agent',
@@ -131,23 +130,23 @@ test('renders the previous attempt so a retry does not repeat the work', () => {
       prompt: 'Fix the repeat notification.',
     },
   })
-  assert.match(prompt, /# Previous attempt/)
-  assert.match(prompt, /Attempt 1 ended before the step finished/)
-  assert.match(prompt, /runtime\.ts reserves after the await/)
-  assert.match(prompt, /Do not repeat the same investigation/)
+  expect(prompt).toMatch(/# Previous attempt/)
+  expect(prompt).toMatch(/Attempt 1 ended before the step finished/)
+  expect(prompt).toMatch(/runtime\.ts reserves after the await/)
+  expect(prompt).toMatch(/Do not repeat the same investigation/)
 })
 
-test('omits the previous attempt on a first attempt', () => {
+it('omits the previous attempt on a first attempt', () => {
   const prompt = renderWorkPrompt({
     step_path: '1-fix',
     kind: 'agent',
     prompt: '# Task: Fix',
     context: { prompt: 'Fix it.' },
   })
-  assert.doesNotMatch(prompt, /# Previous attempt/)
+  expect(prompt).not.toMatch(/# Previous attempt/)
 })
 
-test('renders the failure a recovery step is handling', () => {
+it('renders the failure a recovery step is handling', () => {
   const prompt = renderWorkPrompt({
     step_path: 'verify/on_failure/1-recover',
     kind: 'agent',
@@ -162,23 +161,23 @@ test('renders the failure a recovery step is handling', () => {
       },
     },
   })
-  assert.match(prompt, /# Failure being recovered/)
-  assert.match(prompt, /verify failed on attempt 2/)
-  assert.match(prompt, /lab is not answering its health endpoint/)
-  assert.match(prompt, /Work only on recovery/)
+  expect(prompt).toMatch(/# Failure being recovered/)
+  expect(prompt).toMatch(/verify failed on attempt 2/)
+  expect(prompt).toMatch(/lab is not answering its health endpoint/)
+  expect(prompt).toMatch(/Work only on recovery/)
 })
 
-test('omits the failure section when there is no failure context', () => {
+it('omits the failure section when there is no failure context', () => {
   const prompt = renderWorkPrompt({
     step_path: '1-verify',
     kind: 'agent',
     prompt: '# Task: Verify',
     context: { prompt: 'Verify it.' },
   })
-  assert.doesNotMatch(prompt, /# Failure being recovered/)
+  expect(prompt).not.toMatch(/# Failure being recovered/)
 })
 
-test('scopes a router to route and fail and constrains the route enum', () => {
+it('scopes a router to route and fail and constrains the route enum', () => {
   const tools: Record<string, unknown> = {
     read: {},
     shell: {},
@@ -193,17 +192,16 @@ test('scopes a router to route and fail and constrains the route enum', () => {
     managed: true,
     routes: [{ when: 'content' }, { when: 'software-development' }],
   })
-  assert.deepEqual(
-    Object.keys(tools).sort(),
+  expect(Object.keys(tools).sort()).toEqual(
     ['execute', 'search', toolName('fail'), toolName('route')].sort()
   )
   const route = tools[toolName('route')] as {
     input: { properties: { route: { enum: string[] } } }
   }
-  assert.deepEqual(route.input.properties.route.enum, ['content', 'software-development'])
+  expect(route.input.properties.route.enum).toEqual(['content', 'software-development'])
 })
 
-test('scopes a task to its control tools but keeps repository tools', () => {
+it('scopes a task to its control tools but keeps repository tools', () => {
   const tools: Record<string, unknown> = {
     read: {},
     shell: {},
@@ -216,8 +214,7 @@ test('scopes a task to its control tools but keeps repository tools', () => {
     [toolName('spawn')]: {},
   }
   scopeWorkerTools(tools, { kind: 'agent', managed: true })
-  assert.deepEqual(
-    Object.keys(tools).sort(),
+  expect(Object.keys(tools).sort()).toEqual(
     [
       'read',
       'shell',
@@ -230,7 +227,7 @@ test('scopes a task to its control tools but keeps repository tools', () => {
   )
 })
 
-test('never deletes the Code Mode gateway when scoping a router', () => {
+it('never deletes the Code Mode gateway when scoping a router', () => {
   const tools: Record<string, unknown> = {
     execute: {},
     search: {},
@@ -239,15 +236,15 @@ test('never deletes the Code Mode gateway when scoping a router', () => {
     [toolName('fail')]: {},
   }
   scopeWorkerTools(tools, { kind: 'router', managed: true })
-  assert.ok('execute' in tools)
-  assert.ok('search' in tools)
-  assert.ok(toolName('route') in tools)
-  assert.ok(toolName('fail') in tools)
-  assert.ok(!('read' in tools))
+  expect('execute' in tools).toBeTruthy()
+  expect('search' in tools).toBeTruthy()
+  expect(toolName('route') in tools).toBeTruthy()
+  expect(toolName('fail') in tools).toBeTruthy()
+  expect(!('read' in tools)).toBeTruthy()
 })
 
-test('does not scope a fallback parent binding', () => {
+it('does not scope a fallback parent binding', () => {
   const tools: Record<string, unknown> = { read: {}, [toolName('status')]: {} }
   scopeWorkerTools(tools, { kind: 'agent', managed: false })
-  assert.deepEqual(Object.keys(tools).sort(), ['read', toolName('status')].sort())
+  expect(Object.keys(tools).sort()).toEqual(['read', toolName('status')].sort())
 })

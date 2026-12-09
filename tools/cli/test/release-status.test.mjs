@@ -1,7 +1,6 @@
-import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import { fileURLToPath } from 'node:url'
 import { artifactInputPaths, isShippedPath } from '../src/lib/release-paths.mjs'
 import { statusIsPending } from '../src/task/release-status.mjs'
@@ -42,43 +41,43 @@ function artifact(id, localVersion, latestVersion) {
   }
 }
 
-test('parses GitHub remotes and explicit repositories', () => {
-  assert.equal(parseGitHubRepo('git@github.com:kalenmike/clara.git'), 'kalenmike/clara')
-  assert.equal(parseGitHubRepo('https://github.com/kalenmike/clara.git'), 'kalenmike/clara')
-  assert.equal(parseGitHubRepo('ssh://git@github.com/kalenmike/clara'), 'kalenmike/clara')
-  assert.equal(parseGitHubRepo('https://gitlab.com/kalenmike/clara'), undefined)
-  assert.equal(normalizeRepo('kalenmike/clara.git'), 'kalenmike/clara')
-  assert.throws(() => normalizeRepo('clara'), /owner\/repo/)
+it('parses GitHub remotes and explicit repositories', () => {
+  expect(parseGitHubRepo('git@github.com:kalenmike/clara.git')).toBe('kalenmike/clara')
+  expect(parseGitHubRepo('https://github.com/kalenmike/clara.git')).toBe('kalenmike/clara')
+  expect(parseGitHubRepo('ssh://git@github.com/kalenmike/clara')).toBe('kalenmike/clara')
+  expect(parseGitHubRepo('https://gitlab.com/kalenmike/clara')).toBe(undefined)
+  expect(normalizeRepo('kalenmike/clara.git')).toBe('kalenmike/clara')
+  expect(() => normalizeRepo('clara')).toThrow(/owner\/repo/)
 })
 
-test('normalizes the registry default to v1', () => {
-  assert.equal(normalizeRegistryUrl('http://127.0.0.1:8799'), 'http://127.0.0.1:8799/v1')
-  assert.equal(normalizeRegistryUrl('https://registry.example/v1/'), 'https://registry.example/v1')
+it('normalizes the registry default to v1', () => {
+  expect(normalizeRegistryUrl('http://127.0.0.1:8799')).toBe('http://127.0.0.1:8799/v1')
+  expect(normalizeRegistryUrl('https://registry.example/v1/')).toBe('https://registry.example/v1')
 })
 
-test('maps channel tags and the legacy adapter tag to versions', () => {
-  assert.deepEqual(releaseTagInfo('cli', 'v0.2.0'), { version: '0.2.0', legacy: false })
-  assert.deepEqual(releaseTagInfo('desktop', 'desktop-v1.2.3'), {
+it('maps channel tags and the legacy adapter tag to versions', () => {
+  expect(releaseTagInfo('cli', 'v0.2.0')).toEqual({ version: '0.2.0', legacy: false })
+  expect(releaseTagInfo('desktop', 'desktop-v1.2.3')).toEqual({
     version: '1.2.3',
     legacy: false,
   })
-  assert.deepEqual(releaseTagInfo('tui', 'tui-v1.2.3'), {
+  expect(releaseTagInfo('tui', 'tui-v1.2.3')).toEqual({
     version: '1.2.3',
     legacy: false,
   })
-  assert.deepEqual(releaseTagInfo('opencode', 'adapter-opencode-v0.2.0'), {
+  expect(releaseTagInfo('opencode', 'adapter-opencode-v0.2.0')).toEqual({
     version: '0.2.0',
     legacy: false,
   })
-  assert.deepEqual(releaseTagInfo('claude', 'adapters-v0.1.0'), {
+  expect(releaseTagInfo('claude', 'adapters-v0.1.0')).toEqual({
     version: '0.1.0',
     legacy: true,
   })
-  assert.equal(releaseTagInfo('claude', 'adapter-opencode-v0.2.0'), undefined)
-  assert.equal(releaseTagInfo('cli', 'vnot-semver'), undefined)
+  expect(releaseTagInfo('claude', 'adapter-opencode-v0.2.0')).toBe(undefined)
+  expect(releaseTagInfo('cli', 'vnot-semver')).toBe(undefined)
 })
 
-test('selects the newest release by semver and publish time', () => {
+it('selects the newest release by semver and publish time', () => {
   const releases = [
     { tag: 'adapter-opencode-v0.2.0', publishedAt: '2026-01-01T00:00:00Z' },
     { tag: 'adapter-opencode-v0.1.0', publishedAt: '2026-02-01T00:00:00Z' },
@@ -86,27 +85,27 @@ test('selects the newest release by semver and publish time', () => {
     { tag: 'adapters-v0.3.0', publishedAt: '2026-04-01T00:00:00Z' },
   ]
   const latest = selectLatestRelease('opencode', releases)
-  assert.equal(latest.tag, 'adapters-v0.3.0')
-  assert.equal(latest.version, '0.3.0')
-  assert.equal(latest.legacy, true)
+  expect(latest.tag).toBe('adapters-v0.3.0')
+  expect(latest.version).toBe('0.3.0')
+  expect(latest.legacy).toBe(true)
 
   const stable = selectLatestRelease(
     'opencode',
     releases.filter((entry) => !entry.tag.startsWith('adapters-'))
   )
-  assert.equal(stable.tag, 'adapter-opencode-v0.2.0')
+  expect(stable.tag).toBe('adapter-opencode-v0.2.0')
 })
 
-test('prefers a per-kind adapter tag over a legacy tag at the same version', () => {
+it('prefers a per-kind adapter tag over a legacy tag at the same version', () => {
   const latest = selectLatestRelease('claude', [
     { tag: 'adapters-v0.1.0', publishedAt: '2026-02-01T00:00:00Z' },
     { tag: 'adapter-claude-v0.1.0', publishedAt: '2026-01-01T00:00:00Z' },
   ])
-  assert.equal(latest.tag, 'adapter-claude-v0.1.0')
-  assert.equal(latest.legacy, false)
+  expect(latest.tag).toBe('adapter-claude-v0.1.0')
+  expect(latest.legacy).toBe(false)
 })
 
-test('ignores drafts and malformed release entries', () => {
+it('ignores drafts and malformed release entries', () => {
   const releases = parsePublishedReleases([
     { tag_name: 'v0.1.0', published_at: '2026-01-01T00:00:00Z' },
     { tag_name: 'v0.2.0', draft: true },
@@ -114,13 +113,13 @@ test('ignores drafts and malformed release entries', () => {
     { tag_name: 'v0.3.0', prerelease: true },
     null,
   ])
-  assert.deepEqual(releases, [
+  expect(releases).toEqual([
     { tag: 'v0.1.0', publishedAt: '2026-01-01T00:00:00Z' },
     { tag: 'v0.3.0', prerelease: true },
   ])
 })
 
-test('fetches every release page with the configured token', async () => {
+it('fetches every release page with the configured token', async () => {
   const urls = []
   let authorization
   const firstPage = Array.from({ length: 100 }, (_, index) => ({
@@ -138,15 +137,15 @@ test('fetches every release page with the configured token', async () => {
     fetchImpl,
   })
 
-  assert.equal(urls.length, 2)
-  assert.match(urls[0], /per_page=100&page=1/)
-  assert.match(urls[1], /per_page=100&page=2/)
-  assert.equal(authorization, 'Bearer secret')
-  assert.equal(releases.length, 101)
-  assert.equal(releases.at(-1).tag, 'v9.9.9')
+  expect(urls.length).toBe(2)
+  expect(urls[0]).toMatch(/per_page=100&page=1/)
+  expect(urls[1]).toMatch(/per_page=100&page=2/)
+  expect(authorization).toBe('Bearer secret')
+  expect(releases.length).toBe(101)
+  expect(releases.at(-1).tag).toBe('v9.9.9')
 })
 
-test('filters docs and tests while parsing shipped commits', () => {
+it('filters docs and tests while parsing shipped commits', () => {
   const log = [
     '\x1eabc1234\x1fabc1234\x1ffeat(cli): keep the change',
     'apps/cli/src/main.ts',
@@ -161,20 +160,20 @@ test('filters docs and tests while parsing shipped commits', () => {
   ].join('\n')
 
   const commits = parseCommitLog(log)
-  assert.equal(commits.length, 2)
-  assert.deepEqual(commits[0].files, ['apps/cli/src/main.ts'])
-  assert.deepEqual(commits[1].files, ['packages/contracts/shared-types/src/frame.ts'])
+  expect(commits.length).toBe(2)
+  expect(commits[0].files).toEqual(['apps/cli/src/main.ts'])
+  expect(commits[1].files).toEqual(['packages/contracts/shared-types/src/frame.ts'])
 })
 
-test('marks only shipped paths as release inputs', () => {
-  assert.equal(isShippedPath('apps/cli/src/main.ts'), true)
-  assert.equal(isShippedPath('apps/cli/src/main.test.ts'), false)
-  assert.equal(isShippedPath('apps/cli/test/main.ts'), false)
-  assert.equal(isShippedPath('docs/development.md'), false)
-  assert.equal(isShippedPath('packages/adapters/runtime/src/update.ts'), true)
+it('marks only shipped paths as release inputs', () => {
+  expect(isShippedPath('apps/cli/src/main.ts')).toBe(true)
+  expect(isShippedPath('apps/cli/src/main.test.ts')).toBe(false)
+  expect(isShippedPath('apps/cli/test/main.ts')).toBe(false)
+  expect(isShippedPath('docs/development.md')).toBe(false)
+  expect(isShippedPath('packages/adapters/runtime/src/update.ts')).toBe(true)
 })
 
-test('scopes CLI inputs to the embedded web, panel, engine, and relay sources', () => {
+it('scopes CLI inputs to the embedded web, panel, engine, and relay sources', () => {
   const paths = artifactInputPaths(root, 'cli')
   for (const expected of [
     'apps/cli',
@@ -186,161 +185,150 @@ test('scopes CLI inputs to the embedded web, panel, engine, and relay sources', 
     'infra/relay/src',
     'tools/build',
   ]) {
-    assert.ok(paths.includes(expected), expected)
+    expect(paths.includes(expected), expected).toBeTruthy()
   }
-  assert.ok(!paths.includes('apps/adapters/opencode'))
-  assert.ok(!paths.includes('apps/desktop'))
+  expect(!paths.includes('apps/adapters/opencode')).toBeTruthy()
+  expect(!paths.includes('apps/desktop')).toBeTruthy()
 })
 
-test('scopes desktop inputs to the web client and host sidecar', () => {
+it('scopes desktop inputs to the web client and host sidecar', () => {
   const paths = artifactInputPaths(root, 'desktop')
-  assert.ok(paths.includes('apps/desktop'))
-  assert.ok(paths.includes('apps/desktop/host'))
-  assert.ok(paths.includes('apps/web'))
-  assert.ok(!paths.includes('apps/hub/server'))
-  assert.ok(!paths.includes('apps/tui'))
+  expect(paths.includes('apps/desktop')).toBeTruthy()
+  expect(paths.includes('apps/desktop/host')).toBeTruthy()
+  expect(paths.includes('apps/web')).toBeTruthy()
+  expect(!paths.includes('apps/hub/server')).toBeTruthy()
+  expect(!paths.includes('apps/tui')).toBeTruthy()
 })
 
-test('scopes terminal inputs to the SDK graph', () => {
+it('scopes terminal inputs to the SDK graph', () => {
   const paths = artifactInputPaths(root, 'tui')
-  assert.ok(paths.includes('apps/tui'))
-  assert.ok(paths.includes('packages/client/sdk'))
-  assert.ok(!paths.includes('apps/web'))
-  assert.ok(!paths.includes('apps/adapters/opencode'))
+  expect(paths.includes('apps/tui')).toBeTruthy()
+  expect(paths.includes('packages/client/sdk')).toBeTruthy()
+  expect(!paths.includes('apps/web')).toBeTruthy()
+  expect(!paths.includes('apps/adapters/opencode')).toBeTruthy()
 })
 
-test('scopes adapter inputs to their own workspace dependencies', () => {
+it('scopes adapter inputs to their own workspace dependencies', () => {
   const opencode = artifactInputPaths(root, 'opencode')
-  assert.ok(opencode.includes('apps/adapters/opencode'))
-  assert.ok(opencode.includes('packages/adapters/binding'))
-  assert.ok(opencode.includes('packages/adapters/runtime'))
-  assert.ok(opencode.includes('tools/adapters/build.mjs'))
+  expect(opencode.includes('apps/adapters/opencode')).toBeTruthy()
+  expect(opencode.includes('packages/adapters/binding')).toBeTruthy()
+  expect(opencode.includes('packages/adapters/runtime')).toBeTruthy()
+  expect(opencode.includes('tools/adapters/build.mjs')).toBeTruthy()
 
   const claude = artifactInputPaths(root, 'claude')
-  assert.ok(claude.includes('apps/adapters/claude'))
-  assert.ok(claude.includes('packages/adapters/runtime'))
-  assert.ok(!claude.includes('packages/adapters/binding'))
+  expect(claude.includes('apps/adapters/claude')).toBeTruthy()
+  expect(claude.includes('packages/adapters/runtime')).toBeTruthy()
+  expect(!claude.includes('packages/adapters/binding')).toBeTruthy()
 
   const pi = artifactInputPaths(root, 'pi')
-  assert.ok(pi.includes('apps/adapters/pi'))
-  assert.ok(!pi.includes('packages/adapters/binding'))
+  expect(pi.includes('apps/adapters/pi')).toBeTruthy()
+  expect(!pi.includes('packages/adapters/binding')).toBeTruthy()
 })
 
-test('classifies every artifact state', () => {
+it('classifies every artifact state', () => {
   const changes = { commits: 2, files: ['apps/cli/src/main.ts'] }
-  assert.equal(
+  expect(
     evaluateArtifact({
       id: 'cli',
       localVersion: '0.1.0',
       latest: null,
       tagCommit: undefined,
       changes,
-    }).state,
-    'not-released'
-  )
-  assert.equal(
+    }).state
+  ).toBe('not-released')
+  expect(
     evaluateArtifact({
       id: 'cli',
       localVersion: '0.1.0',
       latest: { tag: 'v0.2.0', version: '0.2.0' },
       tagCommit: undefined,
       changes,
-    }).state,
-    'unknown'
-  )
-  assert.equal(
+    }).state
+  ).toBe('unknown')
+  expect(
     evaluateArtifact({
       id: 'cli',
       localVersion: '0.1.0',
       latest: { tag: 'v0.2.0', version: '0.2.0' },
       tagCommit: 'abc',
       changes: { commits: 0, files: [] },
-    }).state,
-    'checkout-behind'
-  )
-  assert.equal(
+    }).state
+  ).toBe('checkout-behind')
+  expect(
     evaluateArtifact({
       id: 'cli',
       localVersion: '0.3.0',
       latest: { tag: 'v0.2.0', version: '0.2.0' },
       tagCommit: 'abc',
       changes: { commits: 0, files: [] },
-    }).state,
-    'release-required'
-  )
-  assert.equal(
+    }).state
+  ).toBe('release-required')
+  expect(
     evaluateArtifact({
       id: 'cli',
       localVersion: '0.2.0',
       latest: { tag: 'v0.2.0', version: '0.2.0' },
       tagCommit: 'abc',
       changes,
-    }).state,
-    'release-required'
-  )
-  assert.equal(
+    }).state
+  ).toBe('release-required')
+  expect(
     evaluateArtifact({
       id: 'cli',
       localVersion: '0.2.0',
       latest: { tag: 'v0.2.0', version: '0.2.0' },
       tagCommit: 'abc',
       changes: { commits: 0, files: [] },
-    }).state,
-    'up-to-date'
-  )
+    }).state
+  ).toBe('up-to-date')
 })
 
-test('summarizes artifact states', () => {
-  assert.deepEqual(
+it('summarizes artifact states', () => {
+  expect(
     summarize([
       { state: 'up-to-date' },
       { state: 'release-required' },
       { state: 'not-released' },
       { state: 'checkout-behind' },
       { state: 'unknown' },
-    ]),
-    {
-      upToDate: 1,
-      releaseRequired: 1,
-      notReleased: 1,
-      checkoutBehind: 1,
-      unknown: 1,
-    }
-  )
+    ])
+  ).toEqual({
+    upToDate: 1,
+    releaseRequired: 1,
+    notReleased: 1,
+    checkoutBehind: 1,
+    unknown: 1,
+  })
 })
 
-test('check mode fails only for pending releases or a pending registry deploy', () => {
-  assert.equal(
+it('check mode fails only for pending releases or a pending registry deploy', () => {
+  expect(
     statusIsPending({
       artifacts: [{ state: 'up-to-date' }],
       registry: { state: 'up-to-date' },
-    }),
-    false
-  )
-  assert.equal(
+    })
+  ).toBe(false)
+  expect(
     statusIsPending({
       artifacts: [{ state: 'release-required' }],
       registry: { state: 'up-to-date' },
-    }),
-    true
-  )
-  assert.equal(
+    })
+  ).toBe(true)
+  expect(
     statusIsPending({
       artifacts: [{ state: 'not-released' }],
       registry: { state: 'unknown' },
-    }),
-    true
-  )
-  assert.equal(
+    })
+  ).toBe(true)
+  expect(
     statusIsPending({
       artifacts: [{ state: 'checkout-behind' }],
       registry: { state: 'deploy-required' },
-    }),
-    true
-  )
+    })
+  ).toBe(true)
 })
 
-test('reports registry deploy status from package manifests', async () => {
+it('reports registry deploy status from package manifests', async () => {
   const artifacts = [
     artifact('cli', '0.2.0', '0.2.0'),
     artifact('desktop', '0.2.0', '0.2.0'),
@@ -367,11 +355,11 @@ test('reports registry deploy status from package manifests', async () => {
     fetchImpl,
   })
 
-  assert.equal(result.state, 'deploy-required')
-  assert.deepEqual(result.missing, ['desktop', 'tui'])
+  expect(result.state).toBe('deploy-required')
+  expect(result.missing).toEqual(['desktop', 'tui'])
 })
 
-test('renders pending releases and the registry deploy command', () => {
+it('renders pending releases and the registry deploy command', () => {
   const output = renderReleaseStatus({
     repository: 'kalenmike/clara',
     ref: 'origin/main',
@@ -406,32 +394,35 @@ test('renders pending releases and the registry deploy command', () => {
     },
   })
 
-  assert.match(output, /Clara release status/)
-  assert.match(output, /cli\s+v0\.1\.0\s+0\.1\.0\s+2\s+release required/)
-  assert.match(output, /next: pnpm task release cli patch/)
-  assert.match(output, /Registry: deploy required \(cli missing\)/)
-  assert.match(output, /next: pnpm task deploy registry/)
+  expect(output).toMatch(/Clara release status/)
+  expect(output).toMatch(/cli\s+v0\.1\.0\s+0\.1\.0\s+2\s+release required/)
+  expect(output).toMatch(/next: pnpm task release cli patch/)
+  expect(output).toMatch(/Registry: deploy required \(cli missing\)/)
+  expect(output).toMatch(/next: pnpm task deploy registry/)
 })
 
-test('offline status reports every artifact from local tags', () => {
+it('offline status reports every artifact from local tags', () => {
   const result = run(['release', 'status', '--offline', '--json'])
-  assert.equal(result.status, 0, result.stderr)
+  expect(result.status, result.stderr).toBe(0)
 
   const report = JSON.parse(result.stdout)
-  assert.equal(report.schemaVersion, 1)
-  assert.equal(report.repository, 'kalenmike/clara')
-  assert.equal(report.releasesSource, 'local-tags')
-  assert.deepEqual(
-    report.artifacts.map((entry) => entry.id),
-    ['cli', 'desktop', 'tui', 'opencode', 'claude', 'pi']
-  )
-  assert.equal(report.registry.state, 'skipped')
-  assert.equal(
+  expect(report.schemaVersion).toBe(1)
+  expect(report.repository).toBe('kalenmike/clara')
+  expect(report.releasesSource).toBe('local-tags')
+  expect(report.artifacts.map((entry) => entry.id)).toEqual([
+    'cli',
+    'desktop',
+    'tui',
+    'opencode',
+    'claude',
+    'pi',
+  ])
+  expect(report.registry.state).toBe('skipped')
+  expect(
     report.summary.upToDate +
       report.summary.releaseRequired +
       report.summary.notReleased +
       report.summary.checkoutBehind +
-      report.summary.unknown,
-    6
-  )
+      report.summary.unknown
+  ).toBe(6)
 })

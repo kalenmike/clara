@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import {
   bumpVersion,
   compareVersions,
@@ -8,30 +7,30 @@ import {
   releaseTag,
 } from '../src/lib/release-version.mjs'
 
-test('normalizes a leading v and surrounding whitespace', () => {
-  assert.equal(normalizeVersion('  v1.2.3  '), '1.2.3')
-  assert.equal(normalizeVersion('1.2.3-rc.1+build.5'), '1.2.3-rc.1+build.5')
-  assert.equal(normalizeVersion('v0.0.1'), '0.0.1')
+it('normalizes a leading v and surrounding whitespace', () => {
+  expect(normalizeVersion('  v1.2.3  ')).toBe('1.2.3')
+  expect(normalizeVersion('1.2.3-rc.1+build.5')).toBe('1.2.3-rc.1+build.5')
+  expect(normalizeVersion('v0.0.1')).toBe('0.0.1')
 })
 
-test('rejects invalid versions', () => {
+it('rejects invalid versions', () => {
   for (const value of ['1.2', '1.2.3.4', '01.2.3', '1.02.3', 'not-a-version', '', 'vv1.2.3']) {
-    assert.throws(() => normalizeVersion(value), /Invalid version/, value)
+    expect(() => normalizeVersion(value), value).toThrow(/Invalid version/)
   }
-  assert.throws(() => normalizeVersion(null), /must be a string/)
-  assert.throws(() => normalizeVersion(123), /must be a string/)
+  expect(() => normalizeVersion(null)).toThrow(/must be a string/)
+  expect(() => normalizeVersion(123)).toThrow(/must be a string/)
 })
 
-test('recognizes the three bump levels', () => {
-  assert.equal(isBumpLevel('major'), true)
-  assert.equal(isBumpLevel('minor'), true)
-  assert.equal(isBumpLevel('patch'), true)
-  assert.equal(isBumpLevel('prerelease'), false)
-  assert.equal(isBumpLevel('PATCH'), false)
-  assert.equal(isBumpLevel(undefined), false)
+it('recognizes the three bump levels', () => {
+  expect(isBumpLevel('major')).toBe(true)
+  expect(isBumpLevel('minor')).toBe(true)
+  expect(isBumpLevel('patch')).toBe(true)
+  expect(isBumpLevel('prerelease')).toBe(false)
+  expect(isBumpLevel('PATCH')).toBe(false)
+  expect(isBumpLevel(undefined)).toBe(false)
 })
 
-test('bumps stable versions and resets lower components', () => {
+it('bumps stable versions and resets lower components', () => {
   const cases = [
     ['1.2.3', 'major', '2.0.0'],
     ['1.2.3', 'minor', '1.3.0'],
@@ -42,23 +41,22 @@ test('bumps stable versions and resets lower components', () => {
   ]
 
   for (const [current, level, expected] of cases) {
-    assert.equal(bumpVersion(current, level), expected, `${current} ${level}`)
+    expect(bumpVersion(current, level), `${current} ${level}`).toBe(expected)
   }
 })
 
-test('refuses to bump a prerelease automatically', () => {
-  assert.throws(
-    () => bumpVersion('1.2.3-rc.1', 'patch'),
+it('refuses to bump a prerelease automatically', () => {
+  expect(() => bumpVersion('1.2.3-rc.1', 'patch')).toThrow(
     /Cannot bump prerelease version "1\.2\.3-rc\.1".*pass an exact --version/
   )
-  assert.throws(() => bumpVersion('v1.2.3-rc.1+build.5', 'major'), /pass an exact --version/)
+  expect(() => bumpVersion('v1.2.3-rc.1+build.5', 'major')).toThrow(/pass an exact --version/)
 })
 
-test('rejects an unknown bump level', () => {
-  assert.throws(() => bumpVersion('1.2.3', 'prerelease'), /Unknown bump level/)
+it('rejects an unknown bump level', () => {
+  expect(() => bumpVersion('1.2.3', 'prerelease')).toThrow(/Unknown bump level/)
 })
 
-test('compares stable versions by their numeric core', () => {
+it('compares stable versions by their numeric core', () => {
   const cases = [
     ['1.2.3', '1.2.3', 0],
     ['1.2.3', '1.2.4', -1],
@@ -69,31 +67,31 @@ test('compares stable versions by their numeric core', () => {
   ]
 
   for (const [left, right, expected] of cases) {
-    assert.equal(compareVersions(left, right), expected, `${left} vs ${right}`)
+    expect(compareVersions(left, right), `${left} vs ${right}`).toBe(expected)
   }
 })
 
-test('orders prereleases before the matching stable release', () => {
-  assert.equal(compareVersions('1.0.0-alpha', '1.0.0'), -1)
-  assert.equal(compareVersions('1.0.0', '1.0.0-alpha'), 1)
-  assert.equal(compareVersions('1.0.0-alpha', '1.0.0-alpha.1'), -1)
-  assert.equal(compareVersions('1.0.0-alpha.1', '1.0.0-alpha.beta'), -1)
-  assert.equal(compareVersions('1.0.0-alpha.2', '1.0.0-alpha.10'), -1)
-  assert.equal(compareVersions('1.0.0-beta', '1.0.0-alpha'), 1)
+it('orders prereleases before the matching stable release', () => {
+  expect(compareVersions('1.0.0-alpha', '1.0.0')).toBe(-1)
+  expect(compareVersions('1.0.0', '1.0.0-alpha')).toBe(1)
+  expect(compareVersions('1.0.0-alpha', '1.0.0-alpha.1')).toBe(-1)
+  expect(compareVersions('1.0.0-alpha.1', '1.0.0-alpha.beta')).toBe(-1)
+  expect(compareVersions('1.0.0-alpha.2', '1.0.0-alpha.10')).toBe(-1)
+  expect(compareVersions('1.0.0-beta', '1.0.0-alpha')).toBe(1)
 })
 
-test('ignores build metadata when comparing', () => {
-  assert.equal(compareVersions('1.0.0+build.1', '1.0.0+build.2'), 0)
-  assert.equal(compareVersions('1.0.0-rc.1+build.1', '1.0.0-rc.1+build.2'), 0)
+it('ignores build metadata when comparing', () => {
+  expect(compareVersions('1.0.0+build.1', '1.0.0+build.2')).toBe(0)
+  expect(compareVersions('1.0.0-rc.1+build.1', '1.0.0-rc.1+build.2')).toBe(0)
 })
 
-test('rejects invalid versions when comparing', () => {
-  assert.throws(() => compareVersions('1.2', '1.2.3'), /Invalid version/)
-  assert.throws(() => compareVersions('1.2.3', 'nope'), /Invalid version/)
+it('rejects invalid versions when comparing', () => {
+  expect(() => compareVersions('1.2', '1.2.3')).toThrow(/Invalid version/)
+  expect(() => compareVersions('1.2.3', 'nope')).toThrow(/Invalid version/)
 })
 
-test('builds channel tags from a prefix and version', () => {
-  assert.equal(releaseTag('v', '1.2.3'), 'v1.2.3')
-  assert.equal(releaseTag('desktop-v', '0.2.0'), 'desktop-v0.2.0')
-  assert.equal(releaseTag('adapter-opencode-v', '1.0.0'), 'adapter-opencode-v1.0.0')
+it('builds channel tags from a prefix and version', () => {
+  expect(releaseTag('v', '1.2.3')).toBe('v1.2.3')
+  expect(releaseTag('desktop-v', '0.2.0')).toBe('desktop-v0.2.0')
+  expect(releaseTag('adapter-opencode-v', '1.0.0')).toBe('adapter-opencode-v1.0.0')
 })

@@ -1,11 +1,10 @@
-import assert from 'node:assert/strict'
-import test, { mock } from 'node:test'
+import { expect, it, vi } from 'vitest'
 import { startStepHeartbeat } from '../src/index.ts'
 
 const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
 
-test('renews a step on an interval', async () => {
-  mock.timers.enable({ apis: ['setInterval'] })
+it('renews a step on an interval', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   try {
     let beats = 0
     const timer = startStepHeartbeat(
@@ -14,17 +13,17 @@ test('renews a step on an interval', async () => {
       },
       { intervalMs: 1_000 }
     )
-    mock.timers.tick(3_000)
+    vi.advanceTimersByTime(3_000)
     await flush()
-    assert.equal(beats, 3)
+    expect(beats).toBe(3)
     clearInterval(timer)
   } finally {
-    mock.timers.reset()
+    vi.useRealTimers()
   }
 })
 
-test('stops beating when the lease is lost', async () => {
-  mock.timers.enable({ apis: ['setInterval'] })
+it('stops beating when the lease is lost', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   try {
     let beats = 0
     let lost: Error | undefined
@@ -35,20 +34,20 @@ test('stops beating when the lease is lost', async () => {
       },
       { intervalMs: 1_000, onLost: (error) => (lost = error) }
     )
-    mock.timers.tick(1_000)
+    vi.advanceTimersByTime(1_000)
     await flush()
-    assert.equal(beats, 1)
-    assert.equal(lost?.message, 'lease gone')
-    mock.timers.tick(5_000)
+    expect(beats).toBe(1)
+    expect(lost?.message).toBe('lease gone')
+    vi.advanceTimersByTime(5_000)
     await flush()
-    assert.equal(beats, 1)
+    expect(beats).toBe(1)
   } finally {
-    mock.timers.reset()
+    vi.useRealTimers()
   }
 })
 
-test('keeps beating through a transient transport error', async () => {
-  mock.timers.enable({ apis: ['setInterval'] })
+it('keeps beating through a transient transport error', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   try {
     let beats = 0
     let lost: Error | undefined
@@ -59,11 +58,11 @@ test('keeps beating through a transient transport error', async () => {
       },
       { intervalMs: 1_000, onLost: (error) => (lost = error) }
     )
-    mock.timers.tick(3_000)
+    vi.advanceTimersByTime(3_000)
     await flush()
-    assert.equal(beats, 3)
-    assert.equal(lost, undefined)
+    expect(beats).toBe(3)
+    expect(lost).toBe(undefined)
   } finally {
-    mock.timers.reset()
+    vi.useRealTimers()
   }
 })

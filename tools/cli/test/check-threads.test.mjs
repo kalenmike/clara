@@ -1,9 +1,8 @@
-import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import { fileURLToPath } from 'node:url'
 import { findThreadNamingViolations } from '../src/commands/check-threads.mjs'
 
@@ -11,7 +10,7 @@ const checker = fileURLToPath(new URL('../src/commands/check-threads.mjs', impor
 
 function workspace(t) {
   const root = mkdtempSync(join(tmpdir(), 'clara-threads-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  t.onTestFinished(() => rmSync(root, { recursive: true, force: true }))
   return root
 }
 
@@ -58,17 +57,17 @@ const RULE_IDS = [
   'bareSession',
 ]
 
-test('detects every forbidden Clara session identifier', (t) => {
+it('detects every forbidden Clara session identifier', (t) => {
   const root = workspace(t)
   write(root, 'apps/web/src/example.tsx', TOKENS)
 
   const found = findThreadNamingViolations(root)
   const rules = new Set(found.map((violation) => violation.rule))
-  for (const id of RULE_IDS) assert.ok(rules.has(id), `missing ${id}`)
-  assert.ok(found.every((violation) => violation.file === 'apps/web/src/example.tsx'))
+  for (const id of RULE_IDS) expect(rules.has(id), `missing ${id}`).toBeTruthy()
+  expect(found.every((violation) => violation.file === 'apps/web/src/example.tsx')).toBeTruthy()
 })
 
-test('allows harness-native session code inside adapters', (t) => {
+it('allows harness-native session code inside adapters', (t) => {
   const root = workspace(t)
   write(root, 'apps/adapters/opencode/src/handler.ts', "const sessionID = 's1'\n")
   write(root, 'apps/adapters/claude/src/sdk.ts', 'const id = message.session_id\n')
@@ -77,10 +76,10 @@ test('allows harness-native session code inside adapters', (t) => {
   write(root, 'packages/adapters/binding/src/example.ts', "type ID = 'sessionID'\n")
   write(root, 'packages/adapters/runner/src/example.ts', 'const x = sessionID\n')
 
-  assert.deepEqual(findThreadNamingViolations(root), [])
+  expect(findThreadNamingViolations(root)).toEqual([])
 })
 
-test('allows browser storage, MCP transport, and the worktree command', (t) => {
+it('allows browser storage, MCP transport, and the worktree command', (t) => {
   const root = workspace(t)
   write(root, 'apps/web/src/store.ts', "sessionStorage.getItem('key')\n")
   write(
@@ -90,10 +89,10 @@ test('allows browser storage, MCP transport, and the worktree command', (t) => {
   )
   write(root, 'docs/development.md', 'pnpm task session start my-change\n')
 
-  assert.deepEqual(findThreadNamingViolations(root), [])
+  expect(findThreadNamingViolations(root)).toEqual([])
 })
 
-test('allows legacy migration SQL and fixtures', (t) => {
+it('allows legacy migration SQL and fixtures', (t) => {
   const root = workspace(t)
   write(
     root,
@@ -118,34 +117,32 @@ test('allows legacy migration SQL and fixtures', (t) => {
     "expect(columns).not.toContain('session_id')\n"
   )
 
-  assert.deepEqual(findThreadNamingViolations(root), [])
+  expect(findThreadNamingViolations(root)).toEqual([])
 })
 
-test('allows historical records but not active docs', (t) => {
+it('allows historical records but not active docs', (t) => {
   const root = workspace(t)
   write(root, 'docs/records/001-history.md', '# Sessions\n\nsessionID\nclara_sessions\n')
   write(root, 'docs/features/threads.md', '# Sessions\n')
 
   const found = findThreadNamingViolations(root)
-  assert.deepEqual(
-    found.map((violation) => [violation.file, violation.rule]),
-    [['docs/features/threads.md', 'bareSession']]
-  )
+  expect(found.map((violation) => [violation.file, violation.rule])).toEqual([
+    ['docs/features/threads.md', 'bareSession'],
+  ])
 })
 
-test('still flags the old panel session path after the login rename', (t) => {
+it('still flags the old panel session path after the login rename', (t) => {
   const root = workspace(t)
   write(root, 'apps/web/src/auth.ts', "fetch('/panel/api/v1/session')\n")
   write(root, 'apps/web/src/login.ts', "fetch('/panel/api/v1/login')\n")
 
   const found = findThreadNamingViolations(root)
-  assert.deepEqual(
-    found.map((violation) => [violation.file, violation.label]),
-    [['apps/web/src/auth.ts', '/panel/api/v1/session']]
-  )
+  expect(found.map((violation) => [violation.file, violation.label])).toEqual([
+    ['apps/web/src/auth.ts', '/panel/api/v1/session'],
+  ])
 })
 
-test('flags user-facing bare session labels, including connection tables', (t) => {
+it('flags user-facing bare session labels, including connection tables', (t) => {
   const root = workspace(t)
   write(root, 'apps/web/src/panel.tsx', '<h2>Sessions</h2>\n')
   write(root, 'apps/web/src/prose.ts', "const note = 'a browser session ends here'\n")
@@ -161,31 +158,28 @@ test('flags user-facing bare session labels, including connection tables', (t) =
   )
 
   const found = findThreadNamingViolations(root)
-  assert.deepEqual(
-    found.map((violation) => [violation.file, violation.rule]),
-    [
-      ['apps/web/src/panel.tsx', 'bareSession'],
-      ['packages/panel/src/components/clients-table.tsx', 'bareSession'],
-      ['packages/panel/src/components/traffic-card.tsx', 'bareSession'],
-    ]
-  )
+  expect(found.map((violation) => [violation.file, violation.rule])).toEqual([
+    ['apps/web/src/panel.tsx', 'bareSession'],
+    ['packages/panel/src/components/clients-table.tsx', 'bareSession'],
+    ['packages/panel/src/components/traffic-card.tsx', 'bareSession'],
+  ])
 })
 
-test('the command prints a clean result and a violation report', (t) => {
+it('the command prints a clean result and a violation report', (t) => {
   const clean = workspace(t)
   write(clean, 'apps/web/src/thread.ts', 'const threadID = id\n')
   const cleanResult = spawnSync(process.execPath, [checker, '--root', clean], { encoding: 'utf8' })
-  assert.equal(cleanResult.status, 0, cleanResult.stderr)
-  assert.match(cleanResult.stdout, /Thread naming is clean\./)
+  expect(cleanResult.status, cleanResult.stderr).toBe(0)
+  expect(cleanResult.stdout).toMatch(/Thread naming is clean\./)
 
   const dirty = workspace(t)
   write(dirty, 'apps/web/src/session.ts', 'const id = sessionID\n')
   const dirtyResult = spawnSync(process.execPath, [checker, '--root', dirty, '--json'], {
     encoding: 'utf8',
   })
-  assert.equal(dirtyResult.status, 1)
+  expect(dirtyResult.status).toBe(1)
   const report = JSON.parse(dirtyResult.stdout)
-  assert.equal(report.ok, false)
-  assert.equal(report.violations[0].file, 'apps/web/src/session.ts')
-  assert.equal(report.violations[0].rule, 'sessionID')
+  expect(report.ok).toBe(false)
+  expect(report.violations[0].file).toBe('apps/web/src/session.ts')
+  expect(report.violations[0].rule).toBe('sessionID')
 })

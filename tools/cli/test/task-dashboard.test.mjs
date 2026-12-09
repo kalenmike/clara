@@ -1,7 +1,6 @@
-import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import { fileURLToPath } from 'node:url'
 import { collectNotes, rememberLines } from '../src/lib/router.mjs'
 
@@ -12,51 +11,49 @@ function run(args) {
   return spawnSync(process.execPath, [entry, ...args], { encoding: 'utf8' })
 }
 
-test('pnpm task with no arguments prints the workflow dashboard', () => {
+it('pnpm task with no arguments prints the workflow dashboard', () => {
   const result = run([])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(
-    result.stdout,
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(
     /^Repository tasks: worktrees, deploy, release, and artifact workflows\./m
   )
-  assert.match(result.stdout, /Workflows:\n {2}session\s+Manage task worktrees/)
+  expect(result.stdout).toMatch(/Workflows:\n {2}session\s+Manage task worktrees/)
   for (const name of ['checkout', 'deploy', 'release', 'desktop', 'cli', 'hub', 'icons']) {
-    assert.match(result.stdout, new RegExp(`^ {2}${name}\\s+\\S`, 'm'), name)
+    expect(result.stdout, name).toMatch(new RegExp(`^ {2}${name}\\s+\\S`, 'm'))
   }
-  assert.match(result.stdout, /Reference:\n {2}scripts\s+Show grouped direct pnpm scripts$/m)
-  assert.doesNotMatch(result.stdout, /Dev servers:|^Build:|^Quality:|^Task:|^Options:/m)
-  assert.match(
-    result.stdout,
+  expect(result.stdout).toMatch(/Reference:\n {2}scripts\s+Show grouped direct pnpm scripts$/m)
+  expect(result.stdout).not.toMatch(/Dev servers:|^Build:|^Quality:|^Task:|^Options:/m)
+  expect(result.stdout).toMatch(
     /Remember:\n {2}- The packaged `clara` command owns the installed stack\./
   )
-  assert.match(result.stdout, /pnpm task deploy web/)
-  assert.match(result.stdout, /pnpm task desktop reinstall --dry-run/)
+  expect(result.stdout).toMatch(/pnpm task deploy web/)
+  expect(result.stdout).toMatch(/pnpm task desktop reinstall --dry-run/)
 })
 
-test('the root dashboard does not render the direct-script inventory', () => {
+it('the root dashboard does not render the direct-script inventory', () => {
   const result = run([])
-  assert.equal(result.status, 0, result.stderr)
+  expect(result.status, result.stderr).toBe(0)
   for (const name of ['dev:web', 'typecheck', 'build:adapters']) {
-    assert.doesNotMatch(result.stdout, new RegExp(`^ {2}${name}\\b`, 'm'), name)
+    expect(result.stdout, name).not.toMatch(new RegExp(`^ {2}${name}\\b`, 'm'))
   }
-  assert.match(result.stdout, /Reference:\n {2}scripts\s+Show grouped direct pnpm scripts$/m)
+  expect(result.stdout).toMatch(/Reference:\n {2}scripts\s+Show grouped direct pnpm scripts$/m)
 })
 
-test('the dashboard matches --help', () => {
+it('the dashboard matches --help', () => {
   const dashboard = run([])
   const help = run(['--help'])
-  assert.equal(dashboard.status, 0)
-  assert.equal(help.status, 0)
-  assert.equal(dashboard.stdout, help.stdout)
+  expect(dashboard.status).toBe(0)
+  expect(help.status).toBe(0)
+  expect(dashboard.stdout).toBe(help.stdout)
 })
 
-test('rememberLines renders grouped notes and stays empty otherwise', () => {
-  assert.deepEqual(rememberLines([]), [])
-  assert.deepEqual(rememberLines(undefined), [])
-  assert.deepEqual(rememberLines(['one', 'two']), ['Remember:', '  - one', '  - two'])
+it('rememberLines renders grouped notes and stays empty otherwise', () => {
+  expect(rememberLines([])).toEqual([])
+  expect(rememberLines(undefined)).toEqual([])
+  expect(rememberLines(['one', 'two'])).toEqual(['Remember:', '  - one', '  - two'])
 })
 
-test('collectNotes includes the command and its groups but not the root', () => {
+it('collectNotes includes the command and its groups but not the root', () => {
   const tree = {
     name: 'demo',
     notes: ['root'],
@@ -68,22 +65,22 @@ test('collectNotes includes the command and its groups but not the root', () => 
       },
     ],
   }
-  assert.deepEqual(collectNotes(tree, ['group', 'leaf']), ['group', 'leaf'])
-  assert.deepEqual(collectNotes(tree, ['group']), ['group'])
-  assert.deepEqual(collectNotes(tree, []), [])
+  expect(collectNotes(tree, ['group', 'leaf'])).toEqual(['group', 'leaf'])
+  expect(collectNotes(tree, ['group'])).toEqual(['group'])
+  expect(collectNotes(tree, [])).toEqual([])
 })
 
-test('group help renders its reminders', () => {
+it('group help renders its reminders', () => {
   const result = run(['deploy', '--help'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Remember:/)
-  assert.match(result.stdout, /Web and registry deploy separately/)
-  assert.match(result.stdout, /pnpm build:registry/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/Remember:/)
+  expect(result.stdout).toMatch(/Web and registry deploy separately/)
+  expect(result.stdout).toMatch(/pnpm build:registry/)
 })
 
-test('a successful dry-run prints the post-run reminders', () => {
+it('a successful dry-run prints the post-run reminders', () => {
   const result = run(['release', 'cli', 'patch', '--dry-run'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Remember:\n {2}- Releases publish artifacts only/)
-  assert.match(result.stdout, /pnpm build:registry/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/Remember:\n {2}- Releases publish artifacts only/)
+  expect(result.stdout).toMatch(/pnpm build:registry/)
 })

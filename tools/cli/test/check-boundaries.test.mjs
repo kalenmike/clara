@@ -1,13 +1,12 @@
-import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { test } from 'node:test'
+import { expect, it } from 'vitest'
 import { findBoundaryViolations } from '../src/commands/check-boundaries.mjs'
 
 function fixture(t, tree) {
   const base = mkdtempSync(join(tmpdir(), 'clara-boundaries-'))
-  t.after(() => rmSync(base, { recursive: true, force: true }))
+  t.onTestFinished(() => rmSync(base, { recursive: true, force: true }))
   for (const [path, content] of Object.entries(tree)) {
     const full = join(base, path)
     mkdirSync(dirname(full), { recursive: true })
@@ -16,7 +15,7 @@ function fixture(t, tree) {
   return base
 }
 
-test('the SDK may not import React', (t) => {
+it('the SDK may not import React', (t) => {
   const root = fixture(t, {
     'packages/client/sdk/package.json': JSON.stringify({ dependencies: { react: '^19.0.0' } }),
     'packages/client/sdk/src/index.ts': "import { useState } from 'react'\n",
@@ -24,21 +23,21 @@ test('the SDK may not import React', (t) => {
 
   const violations = findBoundaryViolations(root)
 
-  assert.ok(violations.some((value) => value.includes('imports react')))
-  assert.ok(violations.some((value) => value.includes('depends on react')))
+  expect(violations.some((value) => value.includes('imports react'))).toBeTruthy()
+  expect(violations.some((value) => value.includes('depends on react'))).toBeTruthy()
 })
 
-test('the SDK may not import app source', (t) => {
+it('the SDK may not import app source', (t) => {
   const root = fixture(t, {
     'packages/client/sdk/src/index.ts': "import '../../../../apps/web/src/client.ts'\n",
   })
 
   const violations = findBoundaryViolations(root)
 
-  assert.ok(violations.some((value) => value.includes('apps/web')))
+  expect(violations.some((value) => value.includes('apps/web'))).toBeTruthy()
 })
 
-test('the example may only import the SDK packages', (t) => {
+it('the example may only import the SDK packages', (t) => {
   const root = fixture(t, {
     'examples/minimal-client/src/main.ts':
       "import { createClaraClient } from '@clara/api-client'\n",
@@ -46,10 +45,10 @@ test('the example may only import the SDK packages', (t) => {
 
   const violations = findBoundaryViolations(root)
 
-  assert.ok(violations.some((value) => value.includes('@clara/api-client')))
+  expect(violations.some((value) => value.includes('@clara/api-client'))).toBeTruthy()
 })
 
-test('the TUI example may import the Node SDK entry and Node built-ins', (t) => {
+it('the TUI example may import the Node SDK entry and Node built-ins', (t) => {
   const root = fixture(t, {
     'examples/minimal-tui/src/main.ts': [
       "import { createInterface } from 'node:readline/promises'",
@@ -59,20 +58,20 @@ test('the TUI example may import the Node SDK entry and Node built-ins', (t) => 
     ].join('\n'),
   })
 
-  assert.deepEqual(findBoundaryViolations(root), [])
+  expect(findBoundaryViolations(root)).toEqual([])
 })
 
-test('the TUI example may not import a lower-level Clara package directly', (t) => {
+it('the TUI example may not import a lower-level Clara package directly', (t) => {
   const root = fixture(t, {
     'examples/minimal-tui/src/main.ts': "import { createClaraClient } from '@clara/api-client'\n",
   })
 
   const violations = findBoundaryViolations(root)
 
-  assert.ok(violations.some((value) => value.includes('@clara/api-client')))
+  expect(violations.some((value) => value.includes('@clara/api-client'))).toBeTruthy()
 })
 
-test('an SDK package with only allowed imports is clean', (t) => {
+it('an SDK package with only allowed imports is clean', (t) => {
   const root = fixture(t, {
     'packages/client/sdk/package.json': JSON.stringify({
       dependencies: { '@clara/api-client': 'workspace:*' },
@@ -80,5 +79,5 @@ test('an SDK package with only allowed imports is clean', (t) => {
     'packages/client/sdk/src/index.ts': "import { createClaraClient } from '@clara/api-client'\n",
   })
 
-  assert.deepEqual(findBoundaryViolations(root), [])
+  expect(findBoundaryViolations(root)).toEqual([])
 })

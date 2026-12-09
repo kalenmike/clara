@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { test } from 'node:test'
+import { expect, it } from 'vitest'
 import {
   checkFeatureBudgets,
   checkFeatureShape,
@@ -24,7 +23,7 @@ const SPEC_HEADINGS = [
 
 function fixture(t, tree) {
   const base = mkdtempSync(join(tmpdir(), 'clara-docs-check-'))
-  t.after(() => rmSync(base, { recursive: true, force: true }))
+  t.onTestFinished(() => rmSync(base, { recursive: true, force: true }))
   for (const [path, content] of Object.entries(tree)) {
     const full = join(base, path)
     mkdirSync(dirname(full), { recursive: true })
@@ -50,7 +49,7 @@ function nestedTree(chatIndexLinks) {
   }
 }
 
-test('parseLinks extracts markdown links and skips images', () => {
+it('parseLinks extracts markdown links and skips images', () => {
   const markdown = [
     '[Guide](getting-started.md)',
     '![Logo](/img/logo.png)',
@@ -58,66 +57,64 @@ test('parseLinks extracts markdown links and skips images', () => {
     '[Anchor](#section)',
   ].join('\n')
 
-  assert.deepEqual(parseLinks(markdown), ['getting-started.md', 'https://example.com', '#section'])
+  expect(parseLinks(markdown)).toEqual(['getting-started.md', 'https://example.com', '#section'])
 })
 
-test('splitTarget separates a path from its anchor and query', () => {
-  assert.deepEqual(splitTarget('page.md?mode=1#section'), {
+it('splitTarget separates a path from its anchor and query', () => {
+  expect(splitTarget('page.md?mode=1#section')).toEqual({
     path: 'page.md',
     anchor: 'section',
   })
-  assert.deepEqual(splitTarget('#section'), { path: '', anchor: 'section' })
+  expect(splitTarget('#section')).toEqual({ path: '', anchor: 'section' })
 })
 
-test('isCheckableLink skips external and in-page targets', () => {
-  assert.equal(isCheckableLink('page.md'), true)
-  assert.equal(isCheckableLink('https://example.com'), false)
-  assert.equal(isCheckableLink('mailto:hello@example.com'), false)
-  assert.equal(isCheckableLink('#section'), false)
+it('isCheckableLink skips external and in-page targets', () => {
+  expect(isCheckableLink('page.md')).toBe(true)
+  expect(isCheckableLink('https://example.com')).toBe(false)
+  expect(isCheckableLink('mailto:hello@example.com')).toBe(false)
+  expect(isCheckableLink('#section')).toBe(false)
 })
 
-test('normalizePath decodes escaped characters', () => {
-  assert.equal(normalizePath('self-hosting%2Findex.md'), 'self-hosting/index.md')
+it('normalizePath decodes escaped characters', () => {
+  expect(normalizePath('self-hosting%2Findex.md')).toBe('self-hosting/index.md')
 })
 
-test('a nested folder with a complete index chain has no index errors', (t) => {
+it('a nested folder with a complete index chain has no index errors', (t) => {
   const base = fixture(t, nestedTree('- [Fork](fork.md)'))
   const docs = join(base, 'docs')
 
-  assert.deepEqual(
-    checkNestedIndex({ name: 'internal', root: docs, indexFile: join(docs, 'README.md'), base }),
-    []
-  )
+  expect(
+    checkNestedIndex({ name: 'internal', root: docs, indexFile: join(docs, 'README.md'), base })
+  ).toEqual([])
 })
 
-test('a child missing from its folder index is reported', (t) => {
+it('a child missing from its folder index is reported', (t) => {
   const base = fixture(t, nestedTree('- Something else'))
   const docs = join(base, 'docs')
 
-  assert.deepEqual(
-    checkNestedIndex({ name: 'internal', root: docs, indexFile: join(docs, 'README.md'), base }),
-    ['internal: docs/features/chat/fork.md is not listed in docs/features/chat/index.md']
-  )
+  expect(
+    checkNestedIndex({ name: 'internal', root: docs, indexFile: join(docs, 'README.md'), base })
+  ).toEqual(['internal: docs/features/chat/fork.md is not listed in docs/features/chat/index.md'])
 })
 
-test('a section child missing from the root index is reported', (t) => {
+it('a section child missing from the root index is reported', (t) => {
   const tree = nestedTree('- [Fork](fork.md)')
   tree['docs/README.md'] =
     '# Docs\n\n- [Features](features/capabilities.md)\n- [Development](development.md)\n'
   const base = fixture(t, tree)
   const docs = join(base, 'docs')
 
-  assert.ok(
+  expect(
     checkNestedIndex({
       name: 'internal',
       root: docs,
       indexFile: join(docs, 'README.md'),
       base,
     }).includes('internal: docs/features/chat/index.md is not listed in docs/README.md')
-  )
+  ).toBeTruthy()
 })
 
-test('a folder with Markdown children but no index.md is reported', (t) => {
+it('a folder with Markdown children but no index.md is reported', (t) => {
   const tree = nestedTree('- [Fork](fork.md)')
   delete tree['docs/features/chat/index.md']
   const base = fixture(t, tree)
@@ -130,22 +127,24 @@ test('a folder with Markdown children but no index.md is reported', (t) => {
     base,
   })
 
-  assert.ok(errors.includes('internal: docs/features/chat has Markdown children but no index.md'))
+  expect(
+    errors.includes('internal: docs/features/chat has Markdown children but no index.md')
+  ).toBeTruthy()
 })
 
-test('a spec over 150 lines is reported with its line count', (t) => {
+it('a spec over 150 lines is reported with its line count', (t) => {
   const base = fixture(t, {
     'docs/features/chat/fork.md': Array.from({ length: 151 }, (_, index) => `Line ${index}`).join(
       '\n'
     ),
   })
 
-  assert.deepEqual(checkFeatureBudgets({ directory: join(base, 'docs/features'), base }), [
+  expect(checkFeatureBudgets({ directory: join(base, 'docs/features'), base })).toEqual([
     'internal: docs/features/chat/fork.md is 151 lines (max 150)',
   ])
 })
 
-test('a reference page may reach 300 lines and skips the spec shape', (t) => {
+it('a reference page may reach 300 lines and skips the spec shape', (t) => {
   const reference = ['---', 'title: Reference', 'kind: reference', '---', '']
   for (let index = 0; index < 295; index += 1) reference.push(`Line ${index}`)
   const markdown = reference.join('\n')
@@ -154,21 +153,21 @@ test('a reference page may reach 300 lines and skips the spec shape', (t) => {
   })
   const directory = join(base, 'docs/features')
 
-  assert.deepEqual(checkFeatureBudgets({ directory, base }), [])
-  assert.deepEqual(checkFeatureShape({ directory, base }), [])
+  expect(checkFeatureBudgets({ directory, base })).toEqual([])
+  expect(checkFeatureShape({ directory, base })).toEqual([])
 
   writeFileSync(join(directory, 'orchestration/packages.md'), `${markdown}\nOne more line`)
-  assert.deepEqual(checkFeatureBudgets({ directory, base }), [
+  expect(checkFeatureBudgets({ directory, base })).toEqual([
     'internal: docs/features/orchestration/packages.md is 301 lines (max 300)',
   ])
 })
 
-test('a spec missing a required heading is reported', (t) => {
+it('a spec missing a required heading is reported', (t) => {
   const base = fixture(t, {
     'docs/features/chat/fork.md': specText(['Edge cases']),
   })
 
-  assert.deepEqual(checkFeatureShape({ directory: join(base, 'docs/features'), base }), [
+  expect(checkFeatureShape({ directory: join(base, 'docs/features'), base })).toEqual([
     'internal: docs/features/chat/fork.md is missing required heading "## Edge cases"',
   ])
 })

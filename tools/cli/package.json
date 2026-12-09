@@ -8,9 +8,12 @@
     "clara-task": "./src/task.mjs"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "vitest run"
   },
   "dependencies": {
     "@clara/runtime-state": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "^5.0.5"
   }
 }
