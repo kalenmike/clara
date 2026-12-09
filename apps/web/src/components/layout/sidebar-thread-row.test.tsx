@@ -14,7 +14,7 @@ const THREAD = {
   location: { directory: '/work/doggyfood' },
 } as ClaraThread
 
-function render(directoryLabel?: string) {
+function render(projectLabel?: string) {
   return renderToStaticMarkup(
     <MemoryRouter>
       <SidebarThreadRow
@@ -31,14 +31,14 @@ function render(directoryLabel?: string) {
         contextThreads={[THREAD]}
         onRequestAction={vi.fn()}
         onRequestDelete={vi.fn()}
-        directoryLabel={directoryLabel}
+        projectLabel={projectLabel}
       />
     </MemoryRouter>
   )
 }
 
 describe('SidebarThreadRow', () => {
-  it('shows the directory label before the relative time', () => {
+  it('shows the project label before the relative time', () => {
     const html = render('doggyfood')
 
     expect(html).toContain('doggyfood')
@@ -46,7 +46,7 @@ describe('SidebarThreadRow', () => {
     expect(html).toContain('this minute')
   })
 
-  it('hides the label and separator when no directory is known', () => {
+  it('hides the label and separator when no project is known', () => {
     const html = render()
 
     expect(html).not.toContain('doggyfood')

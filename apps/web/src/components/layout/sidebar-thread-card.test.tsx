@@ -1,9 +1,14 @@
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraThread } from '@clara/api-contract'
 import { SidebarThreadCard } from '@/components/layout/sidebar-thread-card'
 import type { ThreadStatusKind } from '@/features/threads/thread-status'
+
+const git = vi.hoisted(() => ({
+  data: undefined as { branch: { current?: string } } | undefined,
+  isPending: false,
+}))
 
 vi.mock('@clara/ui/components/hover-card', () => ({
   HoverCardContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -15,7 +20,7 @@ vi.mock('@/features/catalog/use-catalog', () => ({
 }))
 
 vi.mock('@/features/git/use-git', () => ({
-  useGitInfo: () => ({ data: undefined, isPending: false }),
+  useGitInfo: () => git,
 }))
 
 vi.mock('@/features/threads/use-threads', () => ({
@@ -36,6 +41,35 @@ function render(status: ThreadStatusKind, unread = false) {
 }
 
 describe('SidebarThreadCard', () => {
+  beforeEach(() => {
+    git.data = undefined
+    git.isPending = false
+  })
+
+  it('shows the active branch in the hover preview', () => {
+    git.data = { branch: { current: 'relay-split' } }
+
+    const html = render('idle')
+
+    expect(html).toContain('Branch')
+    expect(html).toContain('relay-split')
+  })
+
+  it('hides the branch row when the directory has no branch', () => {
+    const html = render('idle')
+
+    expect(html).not.toContain('Branch')
+  })
+
+  it('marks the branch row while it loads', () => {
+    git.isPending = true
+
+    const html = render('idle')
+
+    expect(html).toContain('Branch')
+    expect(html).toContain('Loading…')
+  })
+
   it('names the thread state under the title', () => {
     const html = render('review')
 

@@ -30,7 +30,7 @@ export function SidebarThreadRow({
   linkRef,
   harnessLabel,
   canonicalDirectory,
-  directoryLabel,
+  projectLabel,
   supportsHover,
 }: {
   thread: ClaraThread
@@ -51,8 +51,8 @@ export function SidebarThreadRow({
   linkRef?: Ref<HTMLAnchorElement>
   harnessLabel?: string
   canonicalDirectory?: string
-  /** The thread's last directory, shown only when the project has several. */
-  directoryLabel?: string
+  /** The thread's project name, shown only when the space has several projects. */
+  projectLabel?: string
   supportsHover?: boolean
 }) {
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -106,9 +106,9 @@ export function SidebarThreadRow({
           />
         </span>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground md:text-[10px]">
-          {directoryLabel && (
+          {projectLabel && (
             <>
-              <span className="min-w-0 truncate">{directoryLabel}</span>
+              <span className="min-w-0 truncate">{projectLabel}</span>
               <span aria-hidden="true">·</span>
             </>
           )}

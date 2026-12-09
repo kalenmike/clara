@@ -115,7 +115,11 @@ export function SidebarThreadCard({
         <CardRow label="Model" value={modelLabel} />
         {thread.agent && <CardRow label="Agent" value={thread.agent} />}
         {thread.model?.variant && <CardRow label="Variant" value={thread.model.variant} />}
-        <CardRow label="Branch" value={git.isPending ? 'Loading…' : branch || '—'} />
+        {git.isPending ? (
+          <CardRow label="Branch" value="Loading…" />
+        ) : branch ? (
+          <CardRow label="Branch" value={branch} />
+        ) : null}
         <CardRow
           label={isWorktree ? 'Worktree' : 'Directory'}
           value={directoryName || '—'}
