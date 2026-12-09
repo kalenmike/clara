@@ -140,6 +140,20 @@ export function saveProjectFilter(spaceID: string, filter: ProjectFilter): void 
   notifySettingChanged(key)
 }
 
+export const GROUP_THREADS_BY_PROJECT_KEY = 'clara.groupThreadsByProject'
+
+/** Device-local: whether the sidebar groups threads under their projects. */
+export function readGroupThreadsByProject(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.localStorage.getItem(GROUP_THREADS_BY_PROJECT_KEY) === 'on'
+}
+
+export function saveGroupThreadsByProject(group: boolean): void {
+  if (typeof window === 'undefined') return
+  window.localStorage.setItem(GROUP_THREADS_BY_PROJECT_KEY, group ? 'on' : 'off')
+  notifySettingChanged(GROUP_THREADS_BY_PROJECT_KEY)
+}
+
 export const SIDEBAR_WIDTH_MIN = 208
 export const SIDEBAR_WIDTH_DEFAULT = 288
 export const SIDEBAR_WIDTH_MAX = 480

@@ -6,11 +6,14 @@ import {
   COMPOSER_HEIGHT_MAX,
   COMPOSER_HEIGHT_MIN,
   COMPOSER_HEIGHT_MIN_COMPACT,
+  GROUP_THREADS_BY_PROJECT_KEY,
   nextComposerHeightOnToggle,
   normalizeActiveSpaceIDs,
   readCasesStatusFilter,
+  readGroupThreadsByProject,
   readProjectFilter,
   saveCasesStatusFilter,
+  saveGroupThreadsByProject,
   saveProjectFilter,
 } from './storage'
 
@@ -175,6 +178,53 @@ describe('cases status filter storage', () => {
 
     store.set('clara.casesStatusFilter', 'not json')
     expect(readCasesStatusFilter()).toEqual([])
+  })
+})
+
+describe('group threads by project storage', () => {
+  const store = new Map<string, string>()
+
+  beforeEach(() => {
+    store.clear()
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (name: string) => store.get(name) ?? null,
+        setItem: (name: string, value: string) => {
+          store.set(name, value)
+        },
+        removeItem: (name: string) => {
+          store.delete(name)
+        },
+      },
+    })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('reads false when the key is missing or invalid', () => {
+    expect(readGroupThreadsByProject()).toBe(false)
+
+    store.set(GROUP_THREADS_BY_PROJECT_KEY, 'off')
+    expect(readGroupThreadsByProject()).toBe(false)
+
+    store.set(GROUP_THREADS_BY_PROJECT_KEY, 'true')
+    expect(readGroupThreadsByProject()).toBe(false)
+  })
+
+  it('reads true only when the stored value is on', () => {
+    store.set(GROUP_THREADS_BY_PROJECT_KEY, 'on')
+
+    expect(readGroupThreadsByProject()).toBe(true)
+  })
+
+  it('saves on for true and off for false', () => {
+    saveGroupThreadsByProject(true)
+    expect(store.get(GROUP_THREADS_BY_PROJECT_KEY)).toBe('on')
+
+    saveGroupThreadsByProject(false)
+    expect(store.get(GROUP_THREADS_BY_PROJECT_KEY)).toBe('off')
   })
 })
 
