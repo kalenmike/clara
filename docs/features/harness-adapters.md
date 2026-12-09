@@ -47,7 +47,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    those pieces or a checkout build. The daemon publishes an `adapter:<kind>:<pid>` consumer to the device runner instead of owning a
    child; the consumer lists its live harness workspaces while automatic discovery is on, plus explicit `runner start --workspace` entries, minus device-disabled paths,
    so the hub runner and several adapters share one child on that device. The
-   binding stamps that machine on the run origin and registers the policy plugin, so a running server reloads its Clara tools without a restart. The adapter
+   binding stamps that machine on the run origin and registers the policy plugin once in OpenCode's `plugins` config, so a running server reloads its Clara tools without a restart; an upgrade removes the older plugins-directory link that made OpenCode load the plugin twice, and that link is written only when the config cannot be read or written. The adapter
    resolves the engine from the hub after authentication and writes `engine.json`; the pairing code carries no endpoint or token.
 4. On the target the adapter authenticates the harness, keeps its password in `config.json`, translates traffic into Clara frames, and samples its machine. It paces sealed frames below the hub and relay adapter budgets, treats a `rate_limited` or `frame_too_large` refusal as throttling (five-second backoff, halved rate, recovered after a stable connection), and caps a loopback engine request body at 1 MB.
 5. A stable harness identity means reinstall and re-pair reconnect the same threads and Clara

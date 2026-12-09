@@ -82,6 +82,73 @@ function isSymlink(path: string): boolean {
   }
 }
 
+/**
+ * Older installs also linked the plugin into OpenCode's plugins directory. The
+ * config entry is the single registration now, so remove the generated link;
+ * otherwise OpenCode loads the same plugin ID twice. A real directory is left
+ * alone unless the caller explicitly forces it.
+ */
+function removeLegacyPluginLink(
+  link: string,
+  force: boolean,
+  actions: string[],
+  warnings: string[]
+): void {
+  if (isSymlink(link)) {
+    unlinkSync(link)
+    actions.push(`remove legacy plugin link ${link}`)
+    return
+  }
+  if (!existsSync(link)) return
+  if (force) {
+    rmSync(link, { recursive: true, force: true })
+    actions.push(`remove plugin copy ${link}`)
+    return
+  }
+  warnings.push(
+    `${link} is not a link created by this installer; remove it so OpenCode does not load the ` +
+      `Clara policy plugin twice, or re-run with --force`
+  )
+}
+
+/**
+ * Register the plugin in the OpenCode config, or fall back to the generated
+ * plugins-directory link when the config cannot be read or written.
+ */
+function registerPolicyPlugin(
+  target: string,
+  paths: ReturnType<typeof opencodePaths>,
+  force: boolean,
+  actions: string[],
+  warnings: string[]
+): void {
+  const previous = readAdapterPluginPath(paths.adapterConfig)
+  try {
+    const changed = installOpenCodePluginEntry({
+      configPath: paths.config,
+      pluginPath: target,
+      ...(previous ? { previousPath: previous } : {}),
+    })
+    actions.push(`${changed ? 'register' : 'keep'} plugin ${target} in ${paths.config}`)
+  } catch (error) {
+    linkPlugin(target, paths.plugin, force, actions)
+    warnings.push(
+      `Could not register the Clara policy plugin in ${paths.config}: ${messageOf(error)}. ` +
+        `Using the plugin link at ${paths.plugin} instead; add ${target} to its plugins ` +
+        `list or restart OpenCode after this install.`
+    )
+    return
+  }
+  try {
+    removeLegacyPluginLink(paths.plugin, force, actions, warnings)
+  } catch (error) {
+    warnings.push(
+      `Could not remove the legacy Clara plugin link ${paths.plugin}: ${messageOf(error)}. ` +
+        `Remove it so OpenCode does not load the Clara policy plugin twice.`
+    )
+  }
+}
+
 function writeAdapterConfig(path: string, pluginPath: string, actions: string[]): void {
   const current = existsSync(path) ? readJson(path) : {}
   const next = { ...current, plugin: pluginPath }
@@ -104,7 +171,6 @@ export function installOpenCode(input: OpenCodeInstallInput): OpenCodeInstallRes
   const now = input.now ?? Date.now()
 
   if (!input.dryRun) {
-    linkPlugin(target, paths.plugin, input.force, actions)
     const agent = installAgentFile({
       id: 'clara',
       source: agentSource,
@@ -114,22 +180,10 @@ export function installOpenCode(input: OpenCodeInstallInput): OpenCodeInstallRes
     })
     actions.push(`${agent.written ? 'write' : 'keep'} agent ${agent.path}`)
     // The plugin directory is versioned, so register the current path in the
-    // OpenCode config. The config save is also what makes a running server
-    // rescan plugins, which keeps upgrades from outliving the loaded plugin.
-    const previous = readAdapterPluginPath(paths.adapterConfig)
-    try {
-      const changed = installOpenCodePluginEntry({
-        configPath: paths.config,
-        pluginPath: target,
-        ...(previous ? { previousPath: previous } : {}),
-      })
-      actions.push(`${changed ? 'register' : 'keep'} plugin ${target} in ${paths.config}`)
-    } catch (error) {
-      warnings.push(
-        `Could not register the Clara policy plugin in ${paths.config}: ${messageOf(error)}. ` +
-          `Add ${target} to its plugins list or restart OpenCode after this install.`
-      )
-    }
+    // OpenCode config. The config `plugins` entry is the single registration;
+    // the config save is also what makes a running server rescan plugins, which
+    // keeps upgrades from outliving the loaded plugin.
+    registerPolicyPlugin(target, paths, input.force, actions, warnings)
     writeAdapterConfig(paths.adapterConfig, target, actions)
     if (input.mcp) {
       if (!input.mcpEntry) throw new Error('The MCP entry path is unavailable')
@@ -140,9 +194,9 @@ export function installOpenCode(input: OpenCodeInstallInput): OpenCodeInstallRes
       actions.push(`remove old /pipeline command ${paths.command}`)
     }
   } else {
-    actions.push(`link plugin ${paths.plugin} -> ${target}`)
     actions.push(`write agent ${paths.agent}`)
     actions.push(`register plugin ${target} in ${paths.config}`)
+    actions.push(`remove any legacy plugin link ${paths.plugin}`)
     actions.push(`write adapter config ${paths.adapterConfig}`)
     if (input.mcp) actions.push(`register MCP bridge in ${paths.config}`)
   }

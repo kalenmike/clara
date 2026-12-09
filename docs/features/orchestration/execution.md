@@ -64,6 +64,8 @@ The watchdog runs every ten seconds. A step whose heartbeat is older than
 while attempts remain, or failed with a `stalled` alert. A managed worker that
 loses its lease is stopped; a fallback binding of the parent thread detaches.
 
+A step can run in another harness location, such as a wrapper's worktree: that location's plugin instance reattaches from the managed session metadata at the recorded attempt with `POST /v1/runs/:id/steps/:path/attach`, which returns the work order and its work token, while a finished step (`step_not_running`), a missing lease (`lease_invalid`), and a stale attempt (`step_attempt_mismatch`) are rejected; the context, tool, and permission hooks recover before enforcing, and the dispatching instance never binds or heartbeats a session in another location.
+
 ## Invariants and attempts
 
 A container is `failed` when any child failed, `done` only when every child

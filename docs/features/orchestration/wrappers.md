@@ -61,9 +61,11 @@ and `description` are display only. A wrapper needs at least one step, and a
 
 `before` and `cleanup` run in the parent workspace. The wrapped target and
 `after` run in the resolved workspace, including every router branch, agent
-worker, script `cwd` and `CLARA_WORKSPACE`, and artifact existence check. The run
-and its claims stay registered to the primary workspace, so the same adapter and
-runner serve the run.
+worker, script `cwd` and `CLARA_WORKSPACE`, and artifact existence check. The
+worktree is a separate harness location, so the plugin instance that serves it
+reattaches each worker to the running step rather than relying on the
+dispatcher's in-memory binding. The run and its claims still stay registered to
+the primary workspace, so the same adapter and runner serve the run.
 
 The resolved path must be an existing linked git worktree under
 `CLARA_WORKTREES_DIR` (default: a `<repo>-worktrees` directory beside the run's
@@ -84,6 +86,11 @@ value only, so send git and install output to stderr.
 A successful run removes the worktree in `cleanup`. A failed or cancelled run
 leaves it in place for inspection, because there is no `finally` phase yet. A
 scope that cannot resolve its workspace fails the scope and the run.
+
+A worker in the worktree reattaches from its session metadata, at the recorded
+attempt, because the dispatching plugin instance cannot see or heartbeat a
+session in another location. That keeps tool scoping and lease renewal with the
+instance that owns the worktree.
 
 The worktree starts beside the repo, named after it. The start step initializes
 an empty workspace that is not a git repository, and an empty repository with no

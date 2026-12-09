@@ -1341,6 +1341,40 @@ export class Runtime {
   }
 
   /**
+   * Recover the work order for a step whose lease is already held. A harness
+   * plugin instance in a different workspace mounts the same run, so it can
+   * resume the step without receiving the original claim. The optional attempt
+   * rejects a lease that a retry has already replaced.
+   */
+  attachWork(runID: number, path: string, attempt?: number): WorkOrder {
+    const run = this.store.run(runID)
+    if (!run) throw new OrchestrationErrorWithCode('run_missing', `run ${runID} does not exist`)
+    const row = this.store.step(runID, path)
+    if (!row) throw new OrchestrationErrorWithCode('step_missing', `step ${path} does not exist`)
+    if (row.status !== 'running') {
+      throw new OrchestrationErrorWithCode('step_not_running', `step ${path} is ${row.status}`)
+    }
+    const token = row.lease_id
+    if (!token) {
+      throw new OrchestrationErrorWithCode('lease_invalid', `step ${path} holds no lease`)
+    }
+    if (attempt !== undefined && attempt !== Number(row.attempt)) {
+      throw new OrchestrationErrorWithCode(
+        'step_attempt_mismatch',
+        `step ${path} is on attempt ${row.attempt}, not ${attempt}`
+      )
+    }
+    const node = findNode(JSON.parse(run.snapshot) as CompiledNode, path)
+    if (!node) {
+      throw new OrchestrationErrorWithCode(
+        'step_missing',
+        `step ${path} is not in the run snapshot`
+      )
+    }
+    return this.workOrder(run, row, node, token)
+  }
+
+  /**
    * Claim work across the active runs of one workspace. A standalone runner
    * uses this instead of enumerating run ids; the filter keeps it from claiming
    * agent work it cannot execute.
