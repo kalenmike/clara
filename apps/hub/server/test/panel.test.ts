@@ -1081,6 +1081,7 @@ describe('panel server', () => {
           directory: '/repo/demo',
           archived: false,
           snoozed: false,
+          automation: false,
           createdAt: new Date(0).toISOString(),
           updatedAt: new Date(1_000).toISOString(),
         },

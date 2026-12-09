@@ -80,14 +80,14 @@ function fakeHarness(
     connection('harness-b', true, 1),
     connection('harness-c', false, 3),
   ]
-  const aThreads = options.rawAThreads ??
+  const aThreads = (options.rawAThreads ??
     options.aThreads ?? [
       thread('a1', { created: 10, updated: 30, title: 'Fix parser', agent: 'build' }),
       thread('a2', { created: 20, updated: 20 }),
       thread('a3', { created: 30, updated: 10, archived: 5 }),
       thread('a4', { created: 40, updated: 15, snoozed: true }),
       thread('a7', { created: 50, updated: 50, automation: true }),
-    ]
+    ]) as ClaraThread[]
   const bThreads = options.bThreads ?? [
     thread('b1', { created: 5, updated: 25, title: 'Review docs', agent: 'plan' }),
     thread('b2', { created: 15, updated: 12 }),
@@ -120,7 +120,14 @@ function fakeHarness(
           })
         }
         if (input.path === '/threads') {
-          return json({ data: aThreads, cursor: { previous: null, next: null } })
+          const archived = new URLSearchParams(input.search ?? '').get('archived')
+          const visible =
+            archived === 'false'
+              ? aThreads.filter((thread) => thread.time.archived == null)
+              : archived === 'true'
+                ? aThreads.filter((thread) => thread.time.archived != null)
+                : aThreads
+          return json({ data: visible, cursor: { previous: null, next: null } })
         }
         const match = /^\/threads\/([^/]+)$/.exec(input.path)
         if (match) {
@@ -159,12 +166,23 @@ describe('ThreadMonitor', () => {
     const { harness } = fakeHarness()
     const result = await monitor(harness).load()
 
-    expect(result.threads.map((row) => row.id).sort()).toEqual(['a1', 'a2', 'a4', 'a5', 'b1', 'b2'])
-    expect(result.threads.some((row) => row.id === 'a7')).toBe(false)
+    expect(result.threads.map((row) => row.id).sort()).toEqual([
+      'a1',
+      'a2',
+      'a4',
+      'a5',
+      'a7',
+      'b1',
+      'b2',
+    ])
     expect(result.threads.find((row) => row.id === 'a1')?.state).toBe('running')
     expect(result.threads.find((row) => row.id === 'b1')?.state).toBe('awaiting-input')
     expect(result.threads.find((row) => row.id === 'a2')?.state).toBe('idle')
     expect(result.threads.find((row) => row.id === 'a5')?.title).toBe('Old runaway')
+    expect(result.threads.find((row) => row.id === 'a7')).toMatchObject({
+      automation: true,
+      state: 'idle',
+    })
     expect(result.harnesses.map((harness) => harness.harnessID)).toEqual([
       'harness-b',
       'harness-a',

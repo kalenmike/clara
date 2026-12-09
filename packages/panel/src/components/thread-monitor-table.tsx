@@ -108,6 +108,7 @@ function ThreadRow({
             </code>
             {thread.archived ? <Badge tone="neutral">archived</Badge> : null}
             {thread.snoozed ? <Badge tone="warning">snoozed</Badge> : null}
+            {thread.automation ? <Badge tone="info">automation</Badge> : null}
           </div>
         </td>
         <td className="px-2 py-2">
