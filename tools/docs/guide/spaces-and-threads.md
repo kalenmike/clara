@@ -135,10 +135,11 @@ hides its count.
 The filter beside the sidebar search also has a **Group by project** switch.
 Turn it on and every section splits into project headings in your Space's
 order, named with the Project's label or, when it has none, its folder name;
-threads whose project is not known gather under **Other**. Inbox shows a heading
-for every Project you have checked, even an empty one, and each Inbox heading has
-a **+** that starts a new thread in that Project. The other sections show a
-heading only while it holds threads. Clara remembers the switch on this device.
+threads whose project is not known gather under **Other**. A project heading
+only appears while it holds threads, and its thread count sits beside the name.
+Click a heading to collapse or expand its threads; Clara remembers the switch
+and each collapsed heading on this device. Each Inbox heading has a **+** button
+that starts a new thread in that Project when its machine is online.
 
 Each row ends its title line with one status mark that says why it needs you, or
 why it is quiet; [Concepts](concepts.md) explains the colors. An Inbox row keeps
@@ -178,9 +179,8 @@ the section fetches older ones.
    the thread.
 
 While **Group by project** is on, an Inbox project heading's **+** starts a thread
-in that Project, even when its group is empty; it is dimmed while the Project has
-no online machine. The plus button beside the search and its directory menu work
-the same as before.
+in that Project; it is dimmed while the Project has no online machine. The plus
+button beside the search and its directory menu work the same as before.
 
 Clara remembers the Location you chose for each Project. A directory that only
 one harness can open still starts immediately. A multi-harness directory uses
