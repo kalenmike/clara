@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import {
   applyDeliveryClaim,
   planDeliveries,
@@ -31,23 +30,23 @@ const alert = (overrides: Partial<DeliveryAlert> = {}): DeliveryAlert => ({
 
 const empty = () => ({ deliveredAlerts: new Set<number>(), deliveredRuns: new Set<number>() })
 
-test('plans a new alert for a running run', () => {
+it('plans a new alert for a running run', () => {
   const messages = planDeliveries({
     runs: [run()],
     alerts: [alert()],
     ...empty(),
     interfaceAgent: 'clara',
   })
-  assert.equal(messages.length, 1)
-  assert.equal(messages[0].runID, 12)
-  assert.equal(messages[0].threadID, 'ses_origin')
-  assert.deepEqual(messages[0].alertIDs, [7])
-  assert.equal(messages[0].terminal, false)
-  assert.match(messages[0].text, /run 12/)
-  assert.match(messages[0].text, /Do not start a new run/)
+  expect(messages.length).toBe(1)
+  expect(messages[0].runID).toBe(12)
+  expect(messages[0].threadID).toBe('ses_origin')
+  expect(messages[0].alertIDs).toEqual([7])
+  expect(messages[0].terminal).toBe(false)
+  expect(messages[0].text).toMatch(/run 12/)
+  expect(messages[0].text).toMatch(/Do not start a new run/)
 })
 
-test('does not repeat a delivered alert', () => {
+it('does not repeat a delivered alert', () => {
   const messages = planDeliveries({
     runs: [run()],
     alerts: [alert()],
@@ -55,36 +54,36 @@ test('does not repeat a delivered alert', () => {
     deliveredRuns: new Set(),
     interfaceAgent: 'clara',
   })
-  assert.deepEqual(messages, [])
+  expect(messages).toEqual([])
 })
 
-test('plans one terminal message for a finished root run', () => {
+it('plans one terminal message for a finished root run', () => {
   const messages = planDeliveries({
     runs: [run({ state: 'completed' })],
     alerts: [],
     ...empty(),
     interfaceAgent: 'clara',
   })
-  assert.equal(messages.length, 1)
-  assert.equal(messages[0].terminal, true)
-  assert.match(messages[0].text, /completed/)
+  expect(messages.length).toBe(1)
+  expect(messages[0].terminal).toBe(true)
+  expect(messages[0].text).toMatch(/completed/)
 })
 
-test('includes new alerts in the terminal message and marks all of them', () => {
+it('includes new alerts in the terminal message and marks all of them', () => {
   const messages = planDeliveries({
     runs: [run({ state: 'failed', error: 'tests failed' })],
     alerts: [alert({ id: 9 }), alert({ id: 10, kind: 'budget' })],
     ...empty(),
     interfaceAgent: 'clara',
   })
-  assert.equal(messages.length, 1)
-  assert.deepEqual(messages[0].alertIDs, [9, 10])
-  assert.equal(messages[0].terminal, true)
-  assert.match(messages[0].text, /failed: tests failed/)
-  assert.match(messages[0].text, /budget/)
+  expect(messages.length).toBe(1)
+  expect(messages[0].alertIDs).toEqual([9, 10])
+  expect(messages[0].terminal).toBe(true)
+  expect(messages[0].text).toMatch(/failed: tests failed/)
+  expect(messages[0].text).toMatch(/budget/)
 })
 
-test('does not repeat a finished run', () => {
+it('does not repeat a finished run', () => {
   const messages = planDeliveries({
     runs: [run({ state: 'completed' })],
     alerts: [],
@@ -92,50 +91,50 @@ test('does not repeat a finished run', () => {
     deliveredRuns: new Set([12]),
     interfaceAgent: 'clara',
   })
-  assert.deepEqual(messages, [])
+  expect(messages).toEqual([])
 })
 
-test('skips terminal child runs', () => {
+it('skips terminal child runs', () => {
   const messages = planDeliveries({
     runs: [run({ state: 'completed', parent_run_id: 3 })],
     alerts: [],
     ...empty(),
     interfaceAgent: 'clara',
   })
-  assert.deepEqual(messages, [])
+  expect(messages).toEqual([])
 })
 
-test('skips a run with no origin thread', () => {
+it('skips a run with no origin thread', () => {
   const messages = planDeliveries({
     runs: [run({ origin_thread_id: null, state: 'completed' })],
     alerts: [alert()],
     ...empty(),
     interfaceAgent: 'clara',
   })
-  assert.deepEqual(messages, [])
+  expect(messages).toEqual([])
 })
 
-test('skips an origin owned by another agent', () => {
+it('skips an origin owned by another agent', () => {
   const messages = planDeliveries({
     runs: [run({ origin_agent: 'build' })],
     alerts: [alert()],
     ...empty(),
     interfaceAgent: 'clara',
   })
-  assert.deepEqual(messages, [])
+  expect(messages).toEqual([])
 })
 
-test('allows a run whose origin agent was not recorded', () => {
+it('allows a run whose origin agent was not recorded', () => {
   const messages = planDeliveries({
     runs: [run({ origin_agent: null })],
     alerts: [alert()],
     ...empty(),
     interfaceAgent: 'clara',
   })
-  assert.equal(messages.length, 1)
+  expect(messages.length).toBe(1)
 })
 
-test('limits the alert detail in a message', () => {
+it('limits the alert detail in a message', () => {
   const messages = planDeliveries({
     runs: [run()],
     alerts: [
@@ -148,12 +147,12 @@ test('limits the alert detail in a message', () => {
     ...empty(),
     interfaceAgent: 'clara',
   })
-  assert.equal(messages.length, 1)
-  assert.equal(messages[0].alertIDs.length, 5)
-  assert.match(messages[0].text, /2 more open alert/)
+  expect(messages.length).toBe(1)
+  expect(messages[0].alertIDs.length).toBe(5)
+  expect(messages[0].text).toMatch(/2 more open alert/)
 })
 
-test('reserveDelivery marks a terminal run and its alerts delivered', () => {
+it('reserveDelivery marks a terminal run and its alerts delivered', () => {
   const state = { alerts: new Set<number>(), runs: new Set<number>() }
   reserveDelivery(state, {
     runID: 12,
@@ -162,11 +161,11 @@ test('reserveDelivery marks a terminal run and its alerts delivered', () => {
     terminal: true,
     text: 'Clara run 12 completed.',
   })
-  assert.deepEqual([...state.runs], [12])
-  assert.deepEqual([...state.alerts], [7])
+  expect([...state.runs]).toEqual([12])
+  expect([...state.alerts]).toEqual([7])
 })
 
-test('reserveDelivery rollback removes only ids it added', () => {
+it('reserveDelivery rollback removes only ids it added', () => {
   const state = { alerts: new Set([7]), runs: new Set([12]) }
   const rollback = reserveDelivery(state, {
     runID: 12,
@@ -175,13 +174,13 @@ test('reserveDelivery rollback removes only ids it added', () => {
     terminal: true,
     text: 'Clara run 12 completed.',
   })
-  assert.deepEqual([...state.alerts], [7, 8])
+  expect([...state.alerts]).toEqual([7, 8])
   rollback()
-  assert.deepEqual([...state.alerts], [7])
-  assert.deepEqual([...state.runs], [12])
+  expect([...state.alerts]).toEqual([7])
+  expect([...state.runs]).toEqual([12])
 })
 
-test('a reserved terminal run is not planned again', () => {
+it('a reserved terminal run is not planned again', () => {
   const state = { alerts: new Set<number>(), runs: new Set<number>() }
   const messages = planDeliveries({
     runs: [run({ state: 'completed' })],
@@ -190,21 +189,20 @@ test('a reserved terminal run is not planned again', () => {
     deliveredRuns: state.runs,
     interfaceAgent: 'clara',
   })
-  assert.equal(messages.length, 1)
+  expect(messages.length).toBe(1)
   reserveDelivery(state, messages[0])
-  assert.deepEqual(
+  expect(
     planDeliveries({
       runs: [run({ state: 'completed' })],
       alerts: [],
       deliveredAlerts: state.alerts,
       deliveredRuns: state.runs,
       interfaceAgent: 'clara',
-    }),
-    []
-  )
+    })
+  ).toEqual([])
 })
 
-test('applies only the terminal run and alerts the orchestrator claimed', () => {
+it('applies only the terminal run and alerts the orchestrator claimed', () => {
   const [message] = planDeliveries({
     runs: [run({ state: 'failed' })],
     alerts: [alert({ id: 7, title: 'Alert seven' }), alert({ id: 8, title: 'Alert eight' })],
@@ -214,17 +212,14 @@ test('applies only the terminal run and alerts the orchestrator claimed', () => 
   })
 
   const claimed = applyDeliveryClaim(message, { terminal: true, alerts: [8] })
-  assert.ok(claimed)
-  assert.deepEqual(claimed.alertIDs, [8])
-  assert.deepEqual(
-    claimed.alerts?.map((item) => item.id),
-    [8]
-  )
-  assert.match(claimed.text, /Alert eight/)
-  assert.doesNotMatch(claimed.text, /Alert seven/)
+  expect(claimed).toBeTruthy()
+  expect(claimed.alertIDs).toEqual([8])
+  expect(claimed.alerts?.map((item) => item.id)).toEqual([8])
+  expect(claimed.text).toMatch(/Alert eight/)
+  expect(claimed.text).not.toMatch(/Alert seven/)
 })
 
-test('drops a message another instance already claimed', () => {
+it('drops a message another instance already claimed', () => {
   const [terminal] = planDeliveries({
     runs: [run({ state: 'completed' })],
     alerts: [],
@@ -232,7 +227,7 @@ test('drops a message another instance already claimed', () => {
     deliveredRuns: new Set(),
     interfaceAgent: 'clara',
   })
-  assert.equal(applyDeliveryClaim(terminal, { terminal: false, alerts: [] }), null)
+  expect(applyDeliveryClaim(terminal, { terminal: false, alerts: [] })).toBe(null)
 
   const [escalation] = planDeliveries({
     runs: [run()],
@@ -241,5 +236,5 @@ test('drops a message another instance already claimed', () => {
     deliveredRuns: new Set(),
     interfaceAgent: 'clara',
   })
-  assert.equal(applyDeliveryClaim(escalation, { terminal: false, alerts: [] }), null)
+  expect(applyDeliveryClaim(escalation, { terminal: false, alerts: [] })).toBe(null)
 })

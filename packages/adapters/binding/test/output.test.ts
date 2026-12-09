@@ -1,22 +1,21 @@
-import assert from 'node:assert/strict'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import { capToolResult, TOOL_OUTPUT_LIMIT, truncateToolOutput } from '../src/output.ts'
 
-test('leaves a short tool result unchanged', () => {
+it('leaves a short tool result unchanged', () => {
   const text = 'src/runtime.ts:42: budget check'
-  assert.equal(truncateToolOutput(text), text)
+  expect(truncateToolOutput(text)).toBe(text)
 })
 
-test('truncates a long tool result and marks the omission', () => {
+it('truncates a long tool result and marks the omission', () => {
   const text = 'a'.repeat(TOOL_OUTPUT_LIMIT * 2)
   const capped = truncateToolOutput(text)
-  assert.ok(capped.length < text.length)
-  assert.match(capped, /characters truncated by Clara/)
-  assert.ok(capped.startsWith('a'.repeat(1_000)))
-  assert.ok(capped.endsWith('a'.repeat(1_000)))
+  expect(capped.length < text.length).toBeTruthy()
+  expect(capped).toMatch(/characters truncated by Clara/)
+  expect(capped.startsWith('a'.repeat(1_000))).toBeTruthy()
+  expect(capped.endsWith('a'.repeat(1_000))).toBeTruthy()
 })
 
-test('caps the output string and text parts in a completed event', () => {
+it('caps the output string and text parts in a completed event', () => {
   const huge = { type: 'text', text: 't'.repeat(TOOL_OUTPUT_LIMIT + 10) }
   const small = { type: 'text', text: 'kept' }
   const file = { type: 'file', uri: 'file:///tmp/a.png', mime: 'image/png' }
@@ -28,14 +27,14 @@ test('caps the output string and text parts in a completed event', () => {
       metadata: { exit: 0 },
     },
   }
-  assert.equal(capToolResult(event), true)
-  assert.ok(event.result.output.length <= TOOL_OUTPUT_LIMIT + 200)
-  assert.equal(file.uri, 'file:///tmp/a.png')
-  assert.deepEqual(event.result.metadata, { exit: 0 })
-  assert.ok(huge.text.includes('truncated by Clara'))
+  expect(capToolResult(event)).toBe(true)
+  expect(event.result.output.length <= TOOL_OUTPUT_LIMIT + 200).toBeTruthy()
+  expect(file.uri).toBe('file:///tmp/a.png')
+  expect(event.result.metadata).toEqual({ exit: 0 })
+  expect(huge.text.includes('truncated by Clara')).toBeTruthy()
 })
 
-test('does nothing for an event without a result', () => {
-  assert.equal(capToolResult({ status: 'error', error: { error: new Error('no') } }), false)
-  assert.equal(capToolResult(undefined), false)
+it('does nothing for an event without a result', () => {
+  expect(capToolResult({ status: 'error', error: { error: new Error('no') } })).toBe(false)
+  expect(capToolResult(undefined)).toBe(false)
 })
