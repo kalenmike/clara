@@ -82,14 +82,14 @@ PUT /v1/routing
   { workspace?, scope_type, scope_id?, adapter?, provider?, model? }
 ```
 
-| Scope       | Id                       |
-| ----------- | ------------------------ |
-| `workspace` | engine workspace         |
-| `step`      | compiled step path       |
-| `pipeline`  | compiled pipeline path   |
-| `package`   | package id               |
-| `space`     | Space id, or `*`         |
-| `project`   | Project id, or `*`       |
+| Scope       | Id                     |
+| ----------- | ---------------------- |
+| `workspace` | engine workspace       |
+| `step`      | compiled step path     |
+| `pipeline`  | compiled pipeline path |
+| `package`   | package id             |
+| `space`     | Space id, or `*`       |
+| `project`   | Project id, or `*`     |
 
 ```bash
 clara routing show [--json]
