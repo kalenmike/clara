@@ -85,12 +85,16 @@ Route entries carry the `criteria` that tell the classifier when to pick them.
 The engine renders the list, substitutes `[ROUTES]`, appends it under
 `## Routes` when absent, and pins the prompt; a router returns one enum key.
 
-The engine does not call a model, but every dispatched step carries the model
-and provider that own it so the harness can pin the worker thread. Standard
-packages inherit workspace defaults; precedence is defined in
+The engine does not call a model, but every dispatched step carries the adapter,
+model, and provider that own it so the harness can pin the worker session. The
+adapter is inherited too: a leaf's effective adapter filters claims even when the
+run started from another harness. Standard packages inherit workspace defaults;
+precedence is defined in [routing.md](routing.md) and
 [packages.md](packages.md). The OpenCode adapter creates its managed worker with
 the order's `{ providerID, id }` and a primary agent, then verifies agent, model,
-and workspace before prompting; the worker agent defaults to `build`.
+and workspace before prompting; the worker agent defaults to `build`. The worker
+reports the model it actually used with usage, and the engine records it on the
+step attempt.
 
 The engine workspace owns config and run state; the origin adapter workspace owns workers
 and scripts. `clara_start` records it, work orders carry it, wrapper scopes override it,

@@ -245,7 +245,7 @@ export function WorkOrderCard({
           </div>
           <div className="muted">
             {order.step_path} · attempt {order.attempt}/{order.max_attempts} · {order.enforcement}
-            {order.model ? ` · ${modelLabel(order.model, order.provider)}` : ''}
+            {order.model ? ` · ${modelLabel(order.model, order.provider, order.adapter)}` : ''}
           </div>
         </div>
         <div className="chips">

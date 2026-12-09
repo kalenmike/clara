@@ -59,9 +59,13 @@ export function short(value: unknown, max = 140): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text
 }
 
-export function modelLabel(model?: string | null, provider?: string | null): string {
-  if (!model) return 'default'
-  return provider ? `${provider}/${model}` : model
+export function modelLabel(
+  model?: string | null,
+  provider?: string | null,
+  adapter?: string | null
+): string {
+  const base = !model ? 'default' : provider ? `${provider}/${model}` : model
+  return adapter ? `${adapter} · ${base}` : base
 }
 
 export function parseMaybeJson(value: string): unknown {

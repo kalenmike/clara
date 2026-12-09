@@ -45,7 +45,7 @@ entry: { pipeline: main } # or { router: classifier }
 imports:
   std: [{ path: software }]
   mine: [{ path: ./shared-package, select: [main, review] }]
-defaults: { model: a-model, provider: a-provider, enforcement: observed }
+defaults: { adapter: opencode, model: a-model, provider: a-provider, enforcement: observed }
 router: { id: classifier, path: ./routers/classifier.md }
 pipelines: { inline: { steps: [{ name: one, type: agent }] } }
 ```
@@ -72,39 +72,40 @@ Keys are `id` (defaults to the directory name), `name` and `version` (default
   `namespace:package/pipeline` for a named pipeline; a bare package id selects
   its entry, and a pipeline wins when both share a bare name.
 
-## Overrides and model precedence
+## Overrides and routing precedence
 
 `overrides` is root-only, keyed by `namespace:package` (no pipeline suffix), and
-changes model and provider selection only. It accepts `defaults`,
+changes adapter, model, and provider selection only. It accepts `defaults`,
 `pipelines.<id>`, and `agents.<name>`; unknown keys fail at load time, and it
 applies before compilation, so preview, snapshot, and hash include it.
 
-```yaml
-overrides:
-  std:software:
-    defaults: { provider: a-provider, model: a-model }
-    agents: { code_review: { model: a-model } }
-```
+Adapter, model, and provider resolve independently, most specific first:
 
-Model and provider resolve independently, most specific first:
-
-1. step `model` / `provider`
-2. pipeline `default_model` / `default_provider`
-3. agent or router frontmatter `model` / `provider`
-4. package `defaults.model` / `defaults.provider`
-5. workspace `defaults` (the root config, bundled or in the workspace)
+1. step `adapter` / `model` / `provider`
+2. step-scoped operator default
+3. pipeline `default_adapter` / `default_model` / `default_provider`
+4. pipeline-scoped operator default
+5. agent or router frontmatter
+6. package `defaults`
+7. package-scoped operator default
+8. Space default
+9. Project default
+10. workspace default
+11. root config `defaults` (bundled or in the workspace)
+12. harness default
 
 A step may set one half only; the other is inherited. Standard packages pin no
-model, so with no `defaults` the harness default applies (`model_unset`).
+model, so with no defaults the harness default applies (`model_unset`). See
+[routing.md](routing.md) for the scoped defaults, API, and CLI.
 
 ## Pipelines
 
 A pipeline declares `id` (its key, required in a standalone file), `name` and
-`version` (default `id` and `1`), `description`, `default_model`,
-`default_provider`, `enforcement`, `policy`, `limits`, `requires`, and
-`notification` (delivery is adapter-handled). `steps` must be non-empty, and a
-`pipelines/*.yml` file is either one pipeline with `id` or a map under
-`pipelines`.
+`version` (default `id` and `1`), `description`, `default_adapter`,
+`default_model`, `default_provider`, `enforcement`, `policy`, `limits`,
+`requires`, and `notification` (delivery is adapter-handled). `steps` must be
+non-empty, and a `pipelines/*.yml` file is either one pipeline with `id` or a map
+under `pipelines`.
 
 ## Steps
 
@@ -125,7 +126,7 @@ A pipeline declares `id` (its key, required in a standalone file), `name` and
 | `title`, `description`            | Display title (default `name`); summary and prompt fallback |
 | `prompt`                          | Inline prompt for an agent or router step                   |
 | `agent`                           | Agent document name; defaults to the step name              |
-| `model`, `provider`               | Model and provider overrides                                |
+| `adapter`, `model`, `provider`    | Harness, model, and provider overrides                      |
 | `policy`, `limits`, `enforcement` | Permission, resource, and enforcement overrides             |
 | `requires`                        | Adapter, runner, or capability requirement                  |
 | `retries`, `on_failure`           | `{ auto_attempts }`; bounded recovery branch                |

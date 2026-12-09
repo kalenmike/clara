@@ -598,6 +598,14 @@ function ModelLine({ model, script }: { model: NodeModelInfo; script: boolean })
 
   return (
     <div className="mt-1 flex min-w-0 items-center gap-1.5">
+      {model.adapter ? (
+        <span
+          className="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[9px] text-primary"
+          title={`Runs on the ${model.adapter} adapter`}
+        >
+          {model.adapter}
+        </span>
+      ) : null}
       <span className="truncate font-mono text-[10px] text-foreground/80">{model.label}</span>
       {model.inherited ? (
         <span
