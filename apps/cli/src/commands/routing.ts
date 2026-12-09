@@ -168,7 +168,8 @@ async function request<T>(
     })
   } catch (cause) {
     throw new Error(
-      `Could not reach the engine at ${url}: ${cause instanceof Error ? cause.message : String(cause)}`
+      `Could not reach the engine at ${url}: ${cause instanceof Error ? cause.message : String(cause)}`,
+      { cause }
     )
   }
   const text = await response.text()
