@@ -87,8 +87,8 @@ forgetting a harness, and editing a label all take effect from this surface.
    the code, manifest, command, and link; only the bundled desktop panel can run
    an install through the app's loopback adapter host.
 7. **Threads are read-only.** The view fans out to every paired harness for its
-   newest non-archived threads, filters by search, harness, running, and
-   archived, and adds no event stream or write.
+   newest threads, including automation rows it tags **automation**. It filters
+   by search, harness, running, and archived, and adds no event stream or write.
 
 ## Edge cases
 

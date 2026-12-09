@@ -862,6 +862,8 @@ export type PanelThread = {
   state: PanelThreadState
   archived: boolean
   snoozed: boolean
+  /** The hub created this thread for automation, such as a Case summary. */
+  automation: boolean
   createdAt: string
   updatedAt: string
 }

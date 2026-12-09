@@ -58,8 +58,9 @@ clara pair --no-relay
 
 Open the link, or open `http://127.0.0.1:8080` and paste the code.
 
-After pairing, open **Threads** in the panel to monitor running, waiting, and
-idle work across every paired harness.
+After pairing, open **Threads** in the panel to monitor every running, waiting,
+and idle thread across each paired harness. Rows the hub created for automation,
+such as Case summaries, are listed too and tagged **automation**.
 
 ## Services and ports
 

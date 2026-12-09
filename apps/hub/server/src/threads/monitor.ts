@@ -123,7 +123,7 @@ export class ThreadMonitor {
     }
 
     const [listed, active, permissions] = await Promise.allSettled([
-      this.listThreads(connection, signal, limit),
+      this.listThreads(connection, signal, limit, request.includeArchived === true),
       this.activeThreads(connection, signal),
       this.permissionThreads(connection, signal),
     ])
@@ -158,7 +158,6 @@ export class ThreadMonitor {
     const rows: PanelThread[] = []
     for (const thread of details.values()) {
       const overlaid = this.options.harness.overlayThread(connection.harnessId, thread)
-      if (isAutomationThread(overlaid)) continue
       if (!request.includeArchived && overlaid.time.archived != null) continue
       if (request.runningOnly && !activeIDs.has(overlaid.id)) continue
       if (request.search && !matches(overlaid, request.search)) continue
@@ -182,7 +181,8 @@ export class ThreadMonitor {
   private async listThreads(
     connection: HarnessConnection,
     signal: AbortSignal,
-    limit: number
+    limit: number,
+    includeArchived: boolean
   ): Promise<ActiveLookup> {
     const threads: ClaraThread[] = []
     const seen = new Set<string>()
@@ -196,7 +196,7 @@ export class ThreadMonitor {
           method: 'GET',
           path: '/threads',
           search: query({
-            archived: false,
+            ...(includeArchived ? {} : { archived: false }),
             order: 'desc',
             limit: Math.min(LIST_PAGE_SIZE, limit - threads.length),
             ...(cursor ? { cursor } : {}),
@@ -329,6 +329,7 @@ function toRow(
     state,
     archived: thread.time.archived != null,
     snoozed: thread.metadata?.snoozed === true,
+    automation: isAutomationThread(thread),
     createdAt: new Date(thread.time.created).toISOString(),
     updatedAt: new Date(thread.time.updated).toISOString(),
   }
