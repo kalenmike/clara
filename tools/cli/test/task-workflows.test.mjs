@@ -1,7 +1,6 @@
-import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import { fileURLToPath } from 'node:url'
 import { bumpVersion, compareVersions } from '../src/lib/release-version.mjs'
 import { readChannelVersion, releaseTarget } from '../src/lib/release-sources.mjs'
@@ -25,371 +24,366 @@ function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-test('deploy help lists the three targets and registry reminders', () => {
+it('deploy help lists the three targets and registry reminders', () => {
   const result = run(['deploy', '--help'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /web\s+Build and deploy the web client/)
-  assert.match(result.stdout, /relay\s+Build and deploy the relay Worker/)
-  assert.match(result.stdout, /registry\s+Rebuild, verify, and deploy the signed registry tree/)
-  assert.match(result.stdout, /Remember:/)
-  assert.match(result.stdout, /Every target builds first/)
-  assert.match(result.stdout, /--dry-run/)
-  assert.match(result.stdout, /CLARA_RELEASE_SIGNING_KEY/)
-  assert.match(result.stdout, /pnpm task deploy registry/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/web\s+Build and deploy the web client/)
+  expect(result.stdout).toMatch(/relay\s+Build and deploy the relay Worker/)
+  expect(result.stdout).toMatch(/registry\s+Rebuild, verify, and deploy the signed registry tree/)
+  expect(result.stdout).toMatch(/Remember:/)
+  expect(result.stdout).toMatch(/Every target builds first/)
+  expect(result.stdout).toMatch(/--dry-run/)
+  expect(result.stdout).toMatch(/CLARA_RELEASE_SIGNING_KEY/)
+  expect(result.stdout).toMatch(/pnpm task deploy registry/)
 })
 
 function deployDryRun(target, ...args) {
   const result = run(['deploy', target, '--dry-run', ...args])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Would run:/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/Would run:/)
   return result.stdout
 }
 
-test('web deploy dry-run builds only the web dependency graph before deploying', () => {
+it('web deploy dry-run builds only the web dependency graph before deploying', () => {
   const stdout = deployDryRun('web')
   const build = stdout.indexOf('pnpm build --filter @clara/web')
   const deploy = stdout.indexOf('pnpm --filter @clara/web run deploy')
-  assert.ok(build >= 0, stdout)
-  assert.ok(deploy > build, stdout)
-  assert.doesNotMatch(stdout, /pnpm build\n/)
+  expect(build >= 0, stdout).toBeTruthy()
+  expect(deploy > build, stdout).toBeTruthy()
+  expect(stdout).not.toMatch(/pnpm build\n/)
 })
 
-test('web deploy stamps the command channel version', () => {
+it('web deploy stamps the command channel version', () => {
   const stdout = deployDryRun('web')
   const version = readChannelVersion(root, 'cli')
-  assert.match(stdout, new RegExp(`Version: ${escapeRegex(version)}`))
+  expect(stdout).toMatch(new RegExp(`Version: ${escapeRegex(version)}`))
 })
 
-test('relay deploy dry-run builds the Worker before deploying', () => {
+it('relay deploy dry-run builds the Worker before deploying', () => {
   const stdout = deployDryRun('relay')
   const build = stdout.indexOf('pnpm --filter @clara/relay run build')
   const deploy = stdout.indexOf('pnpm --filter @clara/relay run deploy')
-  assert.ok(build >= 0, stdout)
-  assert.ok(deploy > build, stdout)
+  expect(build >= 0, stdout).toBeTruthy()
+  expect(deploy > build, stdout).toBeTruthy()
 })
 
-test('registry deploy dry-run rebuilds and verifies before deploying', () => {
+it('registry deploy dry-run rebuilds and verifies before deploying', () => {
   const stdout = deployDryRun('registry')
   const build = stdout.indexOf('pnpm build:registry')
   const check = stdout.indexOf('pnpm check:registry')
   const deploy = stdout.indexOf('pnpm --filter @clara/registry-site run deploy')
-  assert.ok(build >= 0, stdout)
-  assert.ok(check > build, stdout)
-  assert.ok(deploy > check, stdout)
+  expect(build >= 0, stdout).toBeTruthy()
+  expect(check > build, stdout).toBeTruthy()
+  expect(deploy > check, stdout).toBeTruthy()
 })
 
-test('deploy dry-run forwards unknown options to the deploy step only', () => {
+it('deploy dry-run forwards unknown options to the deploy step only', () => {
   const stdout = deployDryRun('web', '--branch', 'preview')
-  assert.match(stdout, /pnpm --filter @clara\/web run deploy --branch preview/)
-  assert.doesNotMatch(stdout, /pnpm build --branch/)
+  expect(stdout).toMatch(/pnpm --filter @clara\/web run deploy --branch preview/)
+  expect(stdout).not.toMatch(/pnpm build --branch/)
 })
 
-test('release help lists status, adapters, all, registry, desktop, tui, and cli channels', () => {
+it('release help lists status, adapters, all, registry, desktop, tui, and cli channels', () => {
   const result = run(['release', '--help'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /status\s+Compare published releases with main/)
-  assert.match(result.stdout, /adapters\s+Bump and dispatch adapter releases/)
-  assert.match(result.stdout, /all\s+Bump and release every channel/)
-  assert.match(result.stdout, /registry\s+Dispatch the registry workflow/)
-  assert.match(result.stdout, /desktop\s+Tag and push a desktop release/)
-  assert.match(result.stdout, /tui\s+Tag and push a terminal-client release/)
-  assert.match(result.stdout, /cli\s+Tag and push a packaged-command release/)
-  assert.match(result.stdout, /pnpm task release status/)
-  assert.match(result.stdout, /pnpm task release cli patch/)
-  assert.match(result.stdout, /pnpm task release all patch/)
-  assert.match(result.stdout, /pnpm task release registry --dry-run/)
-  assert.match(result.stdout, /pnpm build:registry/)
-  assert.match(result.stdout, /--registry/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/status\s+Compare published releases with main/)
+  expect(result.stdout).toMatch(/adapters\s+Bump and dispatch adapter releases/)
+  expect(result.stdout).toMatch(/all\s+Bump and release every channel/)
+  expect(result.stdout).toMatch(/registry\s+Dispatch the registry workflow/)
+  expect(result.stdout).toMatch(/desktop\s+Tag and push a desktop release/)
+  expect(result.stdout).toMatch(/tui\s+Tag and push a terminal-client release/)
+  expect(result.stdout).toMatch(/cli\s+Tag and push a packaged-command release/)
+  expect(result.stdout).toMatch(/pnpm task release status/)
+  expect(result.stdout).toMatch(/pnpm task release cli patch/)
+  expect(result.stdout).toMatch(/pnpm task release all patch/)
+  expect(result.stdout).toMatch(/pnpm task release registry --dry-run/)
+  expect(result.stdout).toMatch(/pnpm build:registry/)
+  expect(result.stdout).toMatch(/--registry/)
 })
 
-test('release status help documents offline, JSON, check, and registry options', () => {
+it('release status help documents offline, JSON, check, and registry options', () => {
   const result = run(['release', 'status', '--help'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /published releases with main/)
-  assert.match(result.stdout, /--json/)
-  assert.match(result.stdout, /--offline/)
-  assert.match(result.stdout, /--verbose/)
-  assert.match(result.stdout, /--check/)
-  assert.match(result.stdout, /--ref <ref>/)
-  assert.match(result.stdout, /--repo <owner\/repo>/)
-  assert.match(result.stdout, /--registry <url>/)
-  assert.match(result.stdout, /--no-registry/)
-  assert.match(result.stdout, /GITHUB_TOKEN/)
-  assert.match(result.stdout, /docs and tests do not force a release/)
-  assert.match(result.stdout, /pnpm task release status --offline/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/published releases with main/)
+  expect(result.stdout).toMatch(/--json/)
+  expect(result.stdout).toMatch(/--offline/)
+  expect(result.stdout).toMatch(/--verbose/)
+  expect(result.stdout).toMatch(/--check/)
+  expect(result.stdout).toMatch(/--ref <ref>/)
+  expect(result.stdout).toMatch(/--repo <owner\/repo>/)
+  expect(result.stdout).toMatch(/--registry <url>/)
+  expect(result.stdout).toMatch(/--no-registry/)
+  expect(result.stdout).toMatch(/GITHUB_TOKEN/)
+  expect(result.stdout).toMatch(/docs and tests do not force a release/)
+  expect(result.stdout).toMatch(/pnpm task release status --offline/)
 })
 
-test('release cli help documents the bump and release options', () => {
+it('release cli help documents the bump and release options', () => {
   const result = run(['release', 'cli', '--help'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /major\|minor\|patch/)
-  assert.match(result.stdout, /--version <semver>/)
-  assert.match(result.stdout, /--dry-run/)
-  assert.match(result.stdout, /--no-wait/)
-  assert.match(result.stdout, /--registry/)
-  assert.match(result.stdout, /pnpm task release cli patch/)
-  assert.match(result.stdout, /package-releases\.yml/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/major\|minor\|patch/)
+  expect(result.stdout).toMatch(/--version <semver>/)
+  expect(result.stdout).toMatch(/--dry-run/)
+  expect(result.stdout).toMatch(/--no-wait/)
+  expect(result.stdout).toMatch(/--registry/)
+  expect(result.stdout).toMatch(/pnpm task release cli patch/)
+  expect(result.stdout).toMatch(/package-releases\.yml/)
 })
 
-test('release desktop help documents the bump and desktop tag', () => {
+it('release desktop help documents the bump and desktop tag', () => {
   const result = run(['release', 'desktop', '--help'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /major\|minor\|patch/)
-  assert.match(result.stdout, /desktop-v<version>/)
-  assert.match(result.stdout, /desktop-releases\.yml/)
-  assert.match(result.stdout, /pnpm task desktop package/)
-  assert.match(result.stdout, /--no-wait/)
-  assert.match(result.stdout, /--registry/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/major\|minor\|patch/)
+  expect(result.stdout).toMatch(/desktop-v<version>/)
+  expect(result.stdout).toMatch(/desktop-releases\.yml/)
+  expect(result.stdout).toMatch(/pnpm task desktop package/)
+  expect(result.stdout).toMatch(/--no-wait/)
+  expect(result.stdout).toMatch(/--registry/)
 })
 
-test('release tui help documents the bump and terminal tag', () => {
+it('release tui help documents the bump and terminal tag', () => {
   const result = run(['release', 'tui', '--help'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /major\|minor\|patch/)
-  assert.match(result.stdout, /tui-v<version>/)
-  assert.match(result.stdout, /tui-releases\.yml/)
-  assert.match(result.stdout, /pnpm task release tui major/)
-  assert.match(result.stdout, /--no-wait/)
-  assert.match(result.stdout, /--registry/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/major\|minor\|patch/)
+  expect(result.stdout).toMatch(/tui-v<version>/)
+  expect(result.stdout).toMatch(/tui-releases\.yml/)
+  expect(result.stdout).toMatch(/pnpm task release tui major/)
+  expect(result.stdout).toMatch(/--no-wait/)
+  expect(result.stdout).toMatch(/--registry/)
 })
 
-test('release adapters help documents the bump, shared gate, and all kinds', () => {
+it('release adapters help documents the bump, shared gate, and all kinds', () => {
   const result = run(['release', 'adapters', '--help'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /major\|minor\|patch/)
-  assert.match(result.stdout, /--kinds <list>/)
-  assert.match(result.stdout, /--yes/)
-  assert.match(result.stdout, /--shared <all\|selected>/)
-  assert.match(result.stdout, /--registry/)
-  assert.match(result.stdout, /pnpm task release adapters patch/)
-  assert.match(result.stdout, /adapter-<kind>-v<version>/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/major\|minor\|patch/)
+  expect(result.stdout).toMatch(/--kinds <list>/)
+  expect(result.stdout).toMatch(/--yes/)
+  expect(result.stdout).toMatch(/--shared <all\|selected>/)
+  expect(result.stdout).toMatch(/--registry/)
+  expect(result.stdout).toMatch(/pnpm task release adapters patch/)
+  expect(result.stdout).toMatch(/adapter-<kind>-v<version>/)
 })
 
-test('release all help documents the single-commit flow', () => {
+it('release all help documents the single-commit flow', () => {
   const result = run(['release', 'all', '--help'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /major\|minor\|patch/)
-  assert.match(result.stdout, /--no-wait/)
-  assert.match(result.stdout, /--registry/)
-  assert.match(result.stdout, /pnpm task release all patch/)
-  assert.doesNotMatch(result.stdout, /--version/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/major\|minor\|patch/)
+  expect(result.stdout).toMatch(/--no-wait/)
+  expect(result.stdout).toMatch(/--registry/)
+  expect(result.stdout).toMatch(/pnpm task release all patch/)
+  expect(result.stdout).not.toMatch(/--version/)
 })
 
-test('release registry help documents the recovery dispatch', () => {
+it('release registry help documents the recovery dispatch', () => {
   const result = run(['release', 'registry', '--help'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /--dry-run/)
-  assert.match(result.stdout, /--no-wait/)
-  assert.match(result.stdout, /pnpm task release registry --dry-run/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/--dry-run/)
+  expect(result.stdout).toMatch(/--no-wait/)
+  expect(result.stdout).toMatch(/pnpm task release registry --dry-run/)
 })
 
-test('desktop help lists every desktop workflow', () => {
+it('desktop help lists every desktop workflow', () => {
   const result = run(['desktop', '--help'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /docker\s+Build Linux desktop bundles in Docker/)
-  assert.match(result.stdout, /package\s+Build this platform/)
-  assert.match(result.stdout, /reinstall\s+Build and install the desktop app/)
-  assert.match(result.stdout, /install\s+Install an existing desktop build/)
-  assert.match(result.stdout, /uninstall\s+Remove the installed desktop app/)
-  assert.match(result.stdout, /icons\s+Regenerate the desktop icon set/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/docker\s+Build Linux desktop bundles in Docker/)
+  expect(result.stdout).toMatch(/package\s+Build this platform/)
+  expect(result.stdout).toMatch(/reinstall\s+Build and install the desktop app/)
+  expect(result.stdout).toMatch(/install\s+Install an existing desktop build/)
+  expect(result.stdout).toMatch(/uninstall\s+Remove the installed desktop app/)
+  expect(result.stdout).toMatch(/icons\s+Regenerate the desktop icon set/)
 })
 
-test('cli help lists reinstall, install, uninstall, and smoke', () => {
+it('cli help lists reinstall, install, uninstall, and smoke', () => {
   const result = run(['cli', '--help'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /reinstall\s+Build, stop, install, and start/)
-  assert.match(result.stdout, /install\s+Install an existing packaged-command build/)
-  assert.match(result.stdout, /uninstall\s+Remove the installed packaged command/)
-  assert.match(result.stdout, /smoke\s+Build and smoke the packaged binary/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/reinstall\s+Build, stop, install, and start/)
+  expect(result.stdout).toMatch(/install\s+Install an existing packaged-command build/)
+  expect(result.stdout).toMatch(/uninstall\s+Remove the installed packaged command/)
+  expect(result.stdout).toMatch(/smoke\s+Build and smoke the packaged binary/)
 })
 
-test('tui help lists build, install, uninstall, smoke, and reinstall', () => {
+it('tui help lists build, install, uninstall, smoke, and reinstall', () => {
   const result = run(['tui', '--help'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /build\s+Build the Bun clara-tui binary/)
-  assert.match(result.stdout, /install\s+Install an existing terminal build/)
-  assert.match(result.stdout, /uninstall\s+Remove the installed terminal client/)
-  assert.match(result.stdout, /smoke\s+Build and smoke the terminal binary/)
-  assert.match(result.stdout, /reinstall\s+Build and install the terminal client/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/build\s+Build the Bun clara-tui binary/)
+  expect(result.stdout).toMatch(/install\s+Install an existing terminal build/)
+  expect(result.stdout).toMatch(/uninstall\s+Remove the installed terminal client/)
+  expect(result.stdout).toMatch(/smoke\s+Build and smoke the terminal binary/)
+  expect(result.stdout).toMatch(/reinstall\s+Build and install the terminal client/)
 })
 
-test('tui reinstall dry-run prints the build and install plan', () => {
+it('tui reinstall dry-run prints the build and install plan', () => {
   const result = run(['tui', 'reinstall', '--dry-run'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Would run:/)
-  assert.match(result.stdout, /pnpm tui:binary/)
-  assert.match(result.stdout, /pnpm task tui install --dry-run/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/Would run:/)
+  expect(result.stdout).toMatch(/pnpm tui:binary/)
+  expect(result.stdout).toMatch(/pnpm task tui install --dry-run/)
 })
 
-test('hub help lists headless', () => {
+it('hub help lists headless', () => {
   const result = run(['hub', '--help'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /headless\s+Build a headless hub archive/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/headless\s+Build a headless hub archive/)
 })
 
-test('desktop docker help documents the version stamp', () => {
+it('desktop docker help documents the version stamp', () => {
   const result = spawnSync(
     process.execPath,
     [join(root, 'apps', 'desktop', 'scripts', 'build-docker.mjs'), '--help'],
     { encoding: 'utf8' }
   )
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /--version <version>/)
-  assert.match(result.stdout, /apps\/desktop\/package\.json/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/--version <version>/)
+  expect(result.stdout).toMatch(/apps\/desktop\/package\.json/)
 })
 
-test('icons help lists the render and desktop follow-up', () => {
+it('icons help lists the render and desktop follow-up', () => {
   const result = run(['icons', '--help'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Regenerate the PWA, desktop, and docs icons/)
-  assert.match(result.stdout, /pnpm task icons/)
-  assert.match(result.stdout, /Remember:/)
-  assert.match(result.stdout, /pnpm task desktop icons/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/Regenerate the PWA, desktop, and docs icons/)
+  expect(result.stdout).toMatch(/pnpm task icons/)
+  expect(result.stdout).toMatch(/Remember:/)
+  expect(result.stdout).toMatch(/pnpm task desktop icons/)
 })
 
-test('release cli patch dry-run plans the bump without touching the branch', () => {
+it('release cli patch dry-run plans the bump without touching the branch', () => {
   const current = readChannelVersion(root, 'cli')
   const next = bumpVersion(current, 'patch')
   const tag = tagFor('cli', next)
   const result = run(['release', 'cli', 'patch', '--dry-run'])
 
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, new RegExp(`Current:\\s+${escapeRegex(current)}`))
-  assert.match(result.stdout, new RegExp(`Version:\\s+${escapeRegex(next)}`))
-  assert.match(result.stdout, new RegExp(`Tag:\\s+${escapeRegex(tag)}`))
-  assert.match(
-    result.stdout,
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(new RegExp(`Current:\\s+${escapeRegex(current)}`))
+  expect(result.stdout).toMatch(new RegExp(`Version:\\s+${escapeRegex(next)}`))
+  expect(result.stdout).toMatch(new RegExp(`Tag:\\s+${escapeRegex(tag)}`))
+  expect(result.stdout).toMatch(
     new RegExp(`apps/cli/package\\.json: ${escapeRegex(current)} -> ${escapeRegex(next)}`)
   )
-  assert.match(result.stdout, new RegExp(`chore\\(release\\): cli ${escapeRegex(next)}`))
-  assert.match(
-    result.stdout,
+  expect(result.stdout).toMatch(new RegExp(`chore\\(release\\): cli ${escapeRegex(next)}`))
+  expect(result.stdout).toMatch(
     new RegExp(`git tag -a ${escapeRegex(tag)} -m "Clara ${escapeRegex(next)}"`)
   )
-  assert.match(result.stdout, /git push origin main/)
-  assert.match(result.stdout, new RegExp(`git push origin ${escapeRegex(tag)}`))
-  assert.match(result.stdout, /package-releases\.yml/)
-  assert.match(result.stdout, /gh run watch <run-id> --exit-status/)
-  assert.match(result.stdout, /Dry run: skipped origin\/main fetch/)
-  assert.match(result.stdout, /Remember:/)
-  assert.match(result.stdout, /pnpm build:registry/)
+  expect(result.stdout).toMatch(/git push origin main/)
+  expect(result.stdout).toMatch(new RegExp(`git push origin ${escapeRegex(tag)}`))
+  expect(result.stdout).toMatch(/package-releases\.yml/)
+  expect(result.stdout).toMatch(/gh run watch <run-id> --exit-status/)
+  expect(result.stdout).toMatch(/Dry run: skipped origin\/main fetch/)
+  expect(result.stdout).toMatch(/Remember:/)
+  expect(result.stdout).toMatch(/pnpm build:registry/)
 })
 
-test('release desktop minor dry-run updates every desktop version file', () => {
+it('release desktop minor dry-run updates every desktop version file', () => {
   const current = readChannelVersion(root, 'desktop')
   const next = bumpVersion(current, 'minor')
   const tag = tagFor('desktop', next)
   const result = run(['release', 'desktop', 'minor', '--dry-run', '--no-wait'])
 
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, new RegExp(`Version:\\s+${escapeRegex(next)}`))
-  assert.match(result.stdout, new RegExp(`Tag:\\s+${escapeRegex(tag)}`))
-  assert.match(result.stdout, /apps\/desktop\/package\.json:/)
-  assert.match(result.stdout, /apps\/desktop\/src-tauri\/tauri\.conf\.json:/)
-  assert.match(result.stdout, /apps\/desktop\/src-tauri\/Cargo\.toml:/)
-  assert.match(result.stdout, /apps\/desktop\/src-tauri\/Cargo\.lock:/)
-  assert.match(result.stdout, /chore\(release\): desktop /)
-  assert.match(
-    result.stdout,
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(new RegExp(`Version:\\s+${escapeRegex(next)}`))
+  expect(result.stdout).toMatch(new RegExp(`Tag:\\s+${escapeRegex(tag)}`))
+  expect(result.stdout).toMatch(/apps\/desktop\/package\.json:/)
+  expect(result.stdout).toMatch(/apps\/desktop\/src-tauri\/tauri\.conf\.json:/)
+  expect(result.stdout).toMatch(/apps\/desktop\/src-tauri\/Cargo\.toml:/)
+  expect(result.stdout).toMatch(/apps\/desktop\/src-tauri\/Cargo\.lock:/)
+  expect(result.stdout).toMatch(/chore\(release\): desktop /)
+  expect(result.stdout).toMatch(
     new RegExp(`git tag -a ${escapeRegex(tag)} -m "Clara Desktop ${escapeRegex(next)}"`)
   )
-  assert.match(result.stdout, /desktop-releases\.yml/)
-  assert.match(result.stdout, /--no-wait: stop after pushing the tag/)
-  assert.doesNotMatch(result.stdout, /gh run watch <run-id>/)
+  expect(result.stdout).toMatch(/desktop-releases\.yml/)
+  expect(result.stdout).toMatch(/--no-wait: stop after pushing the tag/)
+  expect(result.stdout).not.toMatch(/gh run watch <run-id>/)
 })
 
-test('release tui major dry-run plans the registry follow-up', () => {
+it('release tui major dry-run plans the registry follow-up', () => {
   const current = readChannelVersion(root, 'tui')
   const next = bumpVersion(current, 'major')
   const tag = tagFor('tui', next)
   const result = run(['release', 'tui', 'major', '--dry-run', '--registry'])
 
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, new RegExp(`Version:\\s+${escapeRegex(next)}`))
-  assert.match(result.stdout, new RegExp(`Tag:\\s+${escapeRegex(tag)}`))
-  assert.match(result.stdout, /apps\/tui\/package\.json:/)
-  assert.match(
-    result.stdout,
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(new RegExp(`Version:\\s+${escapeRegex(next)}`))
+  expect(result.stdout).toMatch(new RegExp(`Tag:\\s+${escapeRegex(tag)}`))
+  expect(result.stdout).toMatch(/apps\/tui\/package\.json:/)
+  expect(result.stdout).toMatch(
     new RegExp(`git tag -a ${escapeRegex(tag)} -m "Clara Terminal ${escapeRegex(next)}"`)
   )
-  assert.match(result.stdout, /tui-releases\.yml/)
-  assert.match(result.stdout, /gh run watch <run-id> --exit-status/)
-  assert.match(result.stdout, /gh workflow run registry-releases\.yml/)
+  expect(result.stdout).toMatch(/tui-releases\.yml/)
+  expect(result.stdout).toMatch(/gh run watch <run-id> --exit-status/)
+  expect(result.stdout).toMatch(/gh workflow run registry-releases\.yml/)
 })
 
-test('release cli dry-run accepts an exact --version', () => {
+it('release cli dry-run accepts an exact --version', () => {
   const current = readChannelVersion(root, 'cli')
   const exact = compareVersions('1.0.0', current) > 0 ? '1.0.0' : bumpVersion(current, 'major')
   const tag = tagFor('cli', exact)
   const result = run(['release', 'cli', '--version', exact, '--dry-run'])
 
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, new RegExp(`Current:\\s+${escapeRegex(current)}`))
-  assert.match(result.stdout, new RegExp(`Version:\\s+${escapeRegex(exact)}`))
-  assert.match(result.stdout, new RegExp(`Tag:\\s+${escapeRegex(tag)}`))
-  assert.match(result.stdout, new RegExp(`chore\\(release\\): cli ${escapeRegex(exact)}`))
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(new RegExp(`Current:\\s+${escapeRegex(current)}`))
+  expect(result.stdout).toMatch(new RegExp(`Version:\\s+${escapeRegex(exact)}`))
+  expect(result.stdout).toMatch(new RegExp(`Tag:\\s+${escapeRegex(tag)}`))
+  expect(result.stdout).toMatch(new RegExp(`chore\\(release\\): cli ${escapeRegex(exact)}`))
 })
 
-test('release rejects both a bump level and --version', () => {
+it('release rejects both a bump level and --version', () => {
   const result = run(['release', 'cli', 'patch', '--version', '1.0.0', '--dry-run'])
-  assert.equal(result.status, 2)
-  assert.match(result.stderr, /pass either a bump level or --version, not both/)
+  expect(result.status).toBe(2)
+  expect(result.stderr).toMatch(/pass either a bump level or --version, not both/)
 })
 
-test('release rejects a missing version selection', () => {
+it('release rejects a missing version selection', () => {
   const result = run(['release', 'cli', '--dry-run'])
-  assert.equal(result.status, 2)
-  assert.match(result.stderr, /pass major, minor, or patch, or --version <semver>/)
+  expect(result.status).toBe(2)
+  expect(result.stderr).toMatch(/pass major, minor, or patch, or --version <semver>/)
 })
 
-test('release rejects an invalid bump level', () => {
+it('release rejects an invalid bump level', () => {
   const result = run(['release', 'cli', 'huge', '--dry-run'])
-  assert.equal(result.status, 2)
-  assert.match(result.stderr, /invalid bump level "huge"/)
+  expect(result.status).toBe(2)
+  expect(result.stderr).toMatch(/invalid bump level "huge"/)
 })
 
-test('release rejects a non-increasing exact version', () => {
+it('release rejects a non-increasing exact version', () => {
   const current = readChannelVersion(root, 'cli')
   const result = run(['release', 'cli', '--version', current, '--dry-run'])
-  assert.equal(result.status, 2)
-  assert.match(result.stderr, /must be greater than current/)
+  expect(result.status).toBe(2)
+  expect(result.stderr).toMatch(/must be greater than current/)
 })
 
-test('release rejects a non-semver version', () => {
+it('release rejects a non-semver version', () => {
   const result = run(['release', 'cli', '--version', 'not-a-version', '--dry-run'])
-  assert.equal(result.status, 2)
-  assert.match(result.stderr, /Invalid version/)
+  expect(result.status).toBe(2)
+  expect(result.stderr).toMatch(/Invalid version/)
 })
 
-test('release all patch dry-run lists every target and tag', () => {
+it('release all patch dry-run lists every target and tag', () => {
   const result = run(['release', 'all', 'patch', '--dry-run'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Channel:\s+all/)
-  assert.match(result.stdout, /Level:\s+patch/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/Channel:\s+all/)
+  expect(result.stdout).toMatch(/Level:\s+patch/)
 
   for (const id of ['cli', 'desktop', 'tui', 'opencode', 'claude', 'pi']) {
     const next = nextVersion(id, 'patch')
     const tag = tagFor(id, next)
-    assert.match(
-      result.stdout,
+    expect(result.stdout).toMatch(
       new RegExp(
         `^ {2}${id}\\s+\\d+\\.\\d+\\.\\d+ -> ${escapeRegex(next)}\\s+${escapeRegex(tag)}$`,
         'm'
       )
     )
-    assert.match(result.stdout, new RegExp(`git tag -a ${escapeRegex(tag)}`))
+    expect(result.stdout).toMatch(new RegExp(`git tag -a ${escapeRegex(tag)}`))
   }
-  assert.match(result.stdout, /chore\(release\): all/)
-  assert.match(result.stdout, /node tools\/adapters\/release\.mjs --kind opencode/)
+  expect(result.stdout).toMatch(/chore\(release\): all/)
+  expect(result.stdout).toMatch(/node tools\/adapters\/release\.mjs --kind opencode/)
 })
 
-test('release all rejects an exact version', () => {
+it('release all rejects an exact version', () => {
   const result = run(['release', 'all', '--version', '1.0.0', '--dry-run'])
-  assert.equal(result.status, 2)
-  assert.match(result.stderr, /--version is not supported/)
+  expect(result.status).toBe(2)
+  expect(result.stderr).toMatch(/--version is not supported/)
 })
 
-test('release adapters keeps a subset with --shared=selected', () => {
+it('release adapters keeps a subset with --shared=selected', () => {
   const next = nextVersion('claude', 'patch')
   const result = run([
     'release',
@@ -400,15 +394,15 @@ test('release adapters keeps a subset with --shared=selected', () => {
     '--shared=selected',
     '--dry-run',
   ])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Kinds:\s+claude/)
-  assert.match(result.stdout, /adapter-claude-v/)
-  assert.match(result.stdout, new RegExp(`adapter-claude-v${escapeRegex(next)}`))
-  assert.match(result.stdout, /--shared=selected/)
-  assert.doesNotMatch(result.stdout, /adapter-opencode-v/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/Kinds:\s+claude/)
+  expect(result.stdout).toMatch(/adapter-claude-v/)
+  expect(result.stdout).toMatch(new RegExp(`adapter-claude-v${escapeRegex(next)}`))
+  expect(result.stdout).toMatch(/--shared=selected/)
+  expect(result.stdout).not.toMatch(/adapter-opencode-v/)
 })
 
-test('release adapters exact version dry-run shows a single-kind plan', () => {
+it('release adapters exact version dry-run shows a single-kind plan', () => {
   const result = run([
     'release',
     'adapters',
@@ -419,39 +413,39 @@ test('release adapters exact version dry-run shows a single-kind plan', () => {
     '--shared=selected',
     '--dry-run',
   ])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Kinds:\s+claude/)
-  assert.match(result.stdout, /adapter-claude-v1\.0\.0/)
-  assert.match(result.stdout, /chore\(release\): claude adapter 1\.0\.0/)
-  assert.doesNotMatch(result.stdout, /adapter-pi-v/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/Kinds:\s+claude/)
+  expect(result.stdout).toMatch(/adapter-claude-v1\.0\.0/)
+  expect(result.stdout).toMatch(/chore\(release\): claude adapter 1\.0\.0/)
+  expect(result.stdout).not.toMatch(/adapter-pi-v/)
 })
 
-test('release adapters dry-run without a bump prints the passthrough invocation', () => {
+it('release adapters dry-run without a bump prints the passthrough invocation', () => {
   const result = run(['release', 'adapters', '--kinds', 'claude', '--dry-run'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /node tools\/adapters\/release\.mjs --kinds claude --dry-run/)
-  assert.match(result.stdout, /No workflow was dispatched/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/node tools\/adapters\/release\.mjs --kinds claude --dry-run/)
+  expect(result.stdout).toMatch(/No workflow was dispatched/)
 })
 
-test('release registry dry-run prints the workflow dispatch', () => {
+it('release registry dry-run prints the workflow dispatch', () => {
   const result = run(['release', 'registry', '--dry-run'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Workflow:\s+registry-releases\.yml/)
-  assert.match(result.stdout, /gh workflow run registry-releases\.yml --ref main/)
-  assert.match(result.stdout, /gh run watch <run-id> --exit-status/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/Workflow:\s+registry-releases\.yml/)
+  expect(result.stdout).toMatch(/gh workflow run registry-releases\.yml --ref main/)
+  expect(result.stdout).toMatch(/gh run watch <run-id> --exit-status/)
 })
 
-test('cli reinstall dry-run prints the full plan without stopping the stack', () => {
+it('cli reinstall dry-run prints the full plan without stopping the stack', () => {
   const result = run(['cli', 'reinstall', '--dry-run'])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Would run:/)
-  assert.match(result.stdout, /pnpm cli:build/)
-  assert.match(result.stdout, /clara stop/)
-  assert.match(result.stdout, /pnpm task cli install/)
-  assert.match(result.stdout, /clara start/)
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/Would run:/)
+  expect(result.stdout).toMatch(/pnpm cli:build/)
+  expect(result.stdout).toMatch(/clara stop/)
+  expect(result.stdout).toMatch(/pnpm task cli install/)
+  expect(result.stdout).toMatch(/clara start/)
 })
 
-test('cli reinstall dry-run respects --no-stop, --no-start, and --from', () => {
+it('cli reinstall dry-run respects --no-stop, --no-start, and --from', () => {
   const result = run([
     'cli',
     'reinstall',
@@ -461,34 +455,29 @@ test('cli reinstall dry-run respects --no-stop, --no-start, and --from', () => {
     '--from',
     'apps/cli/dist/package/bun-linux-x64',
   ])
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Using existing build: apps\/cli\/dist\/package\/bun-linux-x64/)
-  assert.doesNotMatch(result.stdout, /clara stop/)
-  assert.doesNotMatch(result.stdout, /clara start/)
-  assert.match(
-    result.stdout,
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/Using existing build: apps\/cli\/dist\/package\/bun-linux-x64/)
+  expect(result.stdout).not.toMatch(/clara stop/)
+  expect(result.stdout).not.toMatch(/clara start/)
+  expect(result.stdout).toMatch(
     /pnpm task cli install --from apps\/cli\/dist\/package\/bun-linux-x64/
   )
 })
 
-test(
-  'desktop reinstall dry-run never builds Docker',
-  { skip: process.platform !== 'linux' },
-  () => {
-    const result = run(['desktop', 'reinstall', '--dry-run'])
-    assert.equal(result.status, 0, result.stderr)
-    assert.match(result.stdout, /pnpm task desktop docker/)
-    assert.match(result.stdout, /pnpm task desktop install --from dist\/desktop/)
-  }
-)
+it('desktop reinstall dry-run never builds Docker', { skip: process.platform !== 'linux' }, () => {
+  const result = run(['desktop', 'reinstall', '--dry-run'])
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/pnpm task desktop docker/)
+  expect(result.stdout).toMatch(/pnpm task desktop install --from dist\/desktop/)
+})
 
-test(
+it(
   'desktop reinstall --host dry-run uses the host build',
   { skip: process.platform !== 'linux' },
   () => {
     const result = run(['desktop', 'reinstall', '--host', '--dry-run'])
-    assert.equal(result.status, 0, result.stderr)
-    assert.match(result.stdout, /pnpm desktop:build/)
-    assert.match(result.stdout, /apps\/desktop\/src-tauri\/target\/release/)
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.stdout).toMatch(/pnpm desktop:build/)
+    expect(result.stdout).toMatch(/apps\/desktop\/src-tauri\/target\/release/)
   }
 )

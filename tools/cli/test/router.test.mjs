@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import { renderHelp, resolveCommand } from '../src/lib/router.mjs'
 
 const tree = {
@@ -28,16 +27,16 @@ const tree = {
   ],
 }
 
-test('renders root help with commands, examples, and version', () => {
+it('renders root help with commands, examples, and version', () => {
   const help = renderHelp(tree)
-  assert.match(help, /Demo tools/)
-  assert.match(help, /demo <command> \[options\]/)
-  assert.match(help, /run\s+Run something/)
-  assert.match(help, /-v, --version/)
-  assert.match(help, /demo run/)
+  expect(help).toMatch(/Demo tools/)
+  expect(help).toMatch(/demo <command> \[options\]/)
+  expect(help).toMatch(/run\s+Run something/)
+  expect(help).toMatch(/-v, --version/)
+  expect(help).toMatch(/demo run/)
 })
 
-test('groups commands under their headings in first-appearance order', () => {
+it('groups commands under their headings in first-appearance order', () => {
   const grouped = {
     name: 'demo',
     summary: 'Demo tools',
@@ -49,14 +48,14 @@ test('groups commands under their headings in first-appearance order', () => {
     ],
   }
   const help = renderHelp(grouped)
-  assert.match(help, /Stack:\n {2}run\s+Run something\n {2}stop\s+Stop something/)
-  assert.match(help, /Services:\n {2}serve\s+Serve something/)
-  assert.match(help, /Commands:\n {2}misc\s+Unfiled command/)
-  assert.equal(help.match(/Stack:/g)?.length, 1)
-  assert.doesNotMatch(help, /Services:\n[\s\S]*Stop something/)
+  expect(help).toMatch(/Stack:\n {2}run\s+Run something\n {2}stop\s+Stop something/)
+  expect(help).toMatch(/Services:\n {2}serve\s+Serve something/)
+  expect(help).toMatch(/Commands:\n {2}misc\s+Unfiled command/)
+  expect(help.match(/Stack:/g)?.length).toBe(1)
+  expect(help).not.toMatch(/Services:\n[\s\S]*Stop something/)
 })
 
-test('aligns grouped command columns to the widest name', () => {
+it('aligns grouped command columns to the widest name', () => {
   const grouped = {
     name: 'demo',
     summary: 'Demo tools',
@@ -66,18 +65,18 @@ test('aligns grouped command columns to the widest name', () => {
     ],
   }
   const help = renderHelp(grouped)
-  assert.match(help, / {2}run {11}Run/)
-  assert.match(help, / {2}orchestrator {2}Orchestrate/)
+  expect(help).toMatch(/ {2}run {11}Run/)
+  expect(help).toMatch(/ {2}orchestrator {2}Orchestrate/)
 })
 
-test('renders leaf usage and options', () => {
+it('renders leaf usage and options', () => {
   const help = renderHelp(tree, ['run'])
-  assert.match(help, /demo run \[name\]/)
-  assert.match(help, /--now\s+Run immediately/)
-  assert.doesNotMatch(help, /--version/)
+  expect(help).toMatch(/demo run \[name\]/)
+  expect(help).toMatch(/--now\s+Run immediately/)
+  expect(help).not.toMatch(/--version/)
 })
 
-test('renders a custom executable name and several usage forms', () => {
+it('renders a custom executable name and several usage forms', () => {
   const custom = {
     name: 'demo',
     bin: 'demo-cli',
@@ -87,11 +86,11 @@ test('renders a custom executable name and several usage forms', () => {
     options: [{ flags: '--now', description: 'Run immediately' }],
   }
   const help = renderHelp(custom)
-  assert.match(help, /^Usage:\n {2}demo-cli one \[options\]\n {2}demo-cli two <archive>$/m)
-  assert.doesNotMatch(help, /--version/)
+  expect(help).toMatch(/^Usage:\n {2}demo-cli one \[options\]\n {2}demo-cli two <archive>$/m)
+  expect(help).not.toMatch(/--version/)
 })
 
-test('renders sections with aligned columns', () => {
+it('renders sections with aligned columns', () => {
   const sectioned = {
     name: 'demo',
     summary: 'Demo tools',
@@ -107,11 +106,11 @@ test('renders sections with aligned columns', () => {
     options: [{ flags: '--now', description: 'Run immediately' }],
   }
   const help = renderHelp(sectioned)
-  assert.match(help, /Targets:\n {2}run {11}Run it\n {2}orchestrator {2}Orchestrate/)
-  assert.match(help, /\nOptions:\n {2}--now {2,}Run immediately\n {2}-h, --help {2,}Show help/)
+  expect(help).toMatch(/Targets:\n {2}run {11}Run it\n {2}orchestrator {2}Orchestrate/)
+  expect(help).toMatch(/\nOptions:\n {2}--now {2,}Run immediately\n {2}-h, --help {2,}Show help/)
 })
 
-test('renders reminders before examples and can hide the options block', () => {
+it('renders reminders before examples and can hide the options block', () => {
   const compact = {
     name: 'demo',
     summary: 'Demo tools',
@@ -120,37 +119,37 @@ test('renders reminders before examples and can hide the options block', () => {
     hideOptions: true,
   }
   const help = renderHelp(compact)
-  assert.doesNotMatch(help, /^Options:/m)
-  assert.match(help, /Remember:\n {2}- remember this[\s\S]*Examples:\n {2}demo run/)
+  expect(help).not.toMatch(/^Options:/m)
+  expect(help).toMatch(/Remember:\n {2}- remember this[\s\S]*Examples:\n {2}demo run/)
 })
 
-test('resolves nested commands and leaves arguments alone', () => {
+it('resolves nested commands and leaves arguments alone', () => {
   const resolved = resolveCommand(tree, ['run', 'thing', '--now'])
-  assert.equal(resolved.path.join(' '), 'run')
-  assert.deepEqual(resolved.args, ['thing', '--now'])
-  assert.equal(resolved.help, false)
+  expect(resolved.path.join(' ')).toBe('run')
+  expect(resolved.args).toEqual(['thing', '--now'])
+  expect(resolved.help).toBe(false)
 })
 
-test('resolves nested groups', () => {
+it('resolves nested groups', () => {
   const resolved = resolveCommand(tree, ['sub', 'leaf', '--help'])
-  assert.equal(resolved.path.join(' '), 'sub leaf')
-  assert.equal(resolved.help, true)
+  expect(resolved.path.join(' ')).toBe('sub leaf')
+  expect(resolved.help).toBe(true)
 })
 
-test('resolves help as an explicit request', () => {
+it('resolves help as an explicit request', () => {
   const resolved = resolveCommand(tree, ['help', 'sub'])
-  assert.equal(resolved.path.join(' '), 'sub')
-  assert.equal(resolved.help, true)
-  assert.equal(resolved.explicitHelp, true)
+  expect(resolved.path.join(' ')).toBe('sub')
+  expect(resolved.help).toBe(true)
+  expect(resolved.explicitHelp).toBe(true)
 })
 
-test('reports an unknown command at its parent', () => {
+it('reports an unknown command at its parent', () => {
   const resolved = resolveCommand(tree, ['bogus'])
-  assert.equal(resolved.error.token, 'bogus')
-  assert.equal(resolved.error.path.length, 0)
+  expect(resolved.error.token).toBe('bogus')
+  expect(resolved.error.path.length).toBe(0)
 })
 
-test('stops resolving at a leaf so help can pass through', () => {
+it('stops resolving at a leaf so help can pass through', () => {
   const passthrough = {
     name: 'demo',
     summary: 'Demo',
@@ -164,7 +163,7 @@ test('stops resolving at a leaf so help can pass through', () => {
     ],
   }
   const resolved = resolveCommand(passthrough, ['ledger', '--help'])
-  assert.equal(resolved.path.join(' '), 'ledger')
-  assert.deepEqual(resolved.args, ['--help'])
-  assert.equal(resolved.help, true)
+  expect(resolved.path.join(' ')).toBe('ledger')
+  expect(resolved.args).toEqual(['--help'])
+  expect(resolved.help).toBe(true)
 })

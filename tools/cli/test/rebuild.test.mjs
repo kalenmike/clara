@@ -1,9 +1,8 @@
-import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 
 import { adapterSnapshot } from '../src/lib/rebuild/run.mjs'
 import {
@@ -123,7 +122,7 @@ function observed(overrides = {}) {
   }
 }
 
-test('parses worktree porcelain and picks the primary checkout', () => {
+it('parses worktree porcelain and picks the primary checkout', () => {
   const worktrees = parseWorktreeList(`worktree /work/clara
 HEAD 1111111111111111111111111111111111111111
 branch refs/heads/main
@@ -132,27 +131,24 @@ worktree /work/clara-worktrees/rebuild-pipeline
 HEAD 2222222222222222222222222222222222222222
 branch refs/heads/task/rebuild-pipeline
 `)
-  assert.deepEqual(worktrees, [
+  expect(worktrees).toEqual([
     { path: '/work/clara', branch: 'main' },
     { path: '/work/clara-worktrees/rebuild-pipeline', branch: 'task/rebuild-pipeline' },
   ])
-  assert.equal(primaryWorktree(worktrees), '/work/clara')
+  expect(primaryWorktree(worktrees)).toBe('/work/clara')
 })
 
-test('restart plan restores only captured services, in order', () => {
+it('restart plan restores only captured services, in order', () => {
   const plan = restartPlan(state(), { skip: [], manageExternal: false })
-  assert.deepEqual(
-    plan.services.map((service) => [service.name, service.action]),
-    [
-      ['web', 'restart'],
-      ['lab', 'restart'],
-      ['server', 'restart'],
-      ['orchestrator', 'restart'],
-    ]
-  )
+  expect(plan.services.map((service) => [service.name, service.action])).toEqual([
+    ['web', 'restart'],
+    ['lab', 'restart'],
+    ['server', 'restart'],
+    ['orchestrator', 'restart'],
+  ])
 })
 
-test('restart plan leaves stopped services alone', () => {
+it('restart plan leaves stopped services alone', () => {
   const plan = restartPlan(
     state({
       web: { expected: false, healthy: false, state: 'stopped' },
@@ -161,25 +157,22 @@ test('restart plan leaves stopped services alone', () => {
       orchestrator: { expected: false, healthy: false, state: 'unreachable' },
     })
   )
-  assert.deepEqual(
-    plan.services.map((service) => [service.name, service.action]),
-    [
-      ['web', 'skip'],
-      ['lab', 'skip'],
-      ['server', 'skip'],
-      ['orchestrator', 'skip'],
-    ]
-  )
+  expect(plan.services.map((service) => [service.name, service.action])).toEqual([
+    ['web', 'skip'],
+    ['lab', 'skip'],
+    ['server', 'skip'],
+    ['orchestrator', 'skip'],
+  ])
 })
 
-test('deployment modes save local, container, external, and stopped forms', () => {
+it('deployment modes save local, container, external, and stopped forms', () => {
   const local = deploymentModes({
     orchestrator: { expected: true, mode: 'local' },
     lab: { expected: true },
     server: { expected: true, mode: 'local' },
     web: { expected: true },
   })
-  assert.deepEqual(local, {
+  expect(local).toEqual({
     orchestrator: { mode: 'local', container: false, external: false },
     server: { mode: 'local', container: false },
     lab: { mode: 'host' },
@@ -192,24 +185,24 @@ test('deployment modes save local, container, external, and stopped forms', () =
     server: { expected: true, panel: { container: true } },
     web: { expected: true, mode: 'container' },
   })
-  assert.equal(container.orchestrator.mode, 'container')
-  assert.equal(container.server.mode, 'container')
-  assert.equal(container.server.container, true)
-  assert.equal(container.lab.mode, 'stopped')
-  assert.equal(container.web.mode, 'container')
+  expect(container.orchestrator.mode).toBe('container')
+  expect(container.server.mode).toBe('container')
+  expect(container.server.container).toBe(true)
+  expect(container.lab.mode).toBe('stopped')
+  expect(container.web.mode).toBe('container')
 
   const external = deploymentModes({
     orchestrator: { expected: true, mode: 'container', external: true },
     lab: { expected: false },
     server: { expected: false },
   })
-  assert.equal(external.orchestrator.mode, 'container')
-  assert.equal(external.orchestrator.external, true)
-  assert.equal(external.server.mode, 'stopped')
-  assert.equal(external.web.mode, 'stopped')
+  expect(external.orchestrator.mode).toBe('container')
+  expect(external.orchestrator.external).toBe(true)
+  expect(external.server.mode).toBe('stopped')
+  expect(external.web.mode).toBe('stopped')
 })
 
-test('probe server reads container mode from the panel health endpoint', async () => {
+it('probe server reads container mode from the panel health endpoint', async () => {
   const server = createServer((request, response) => {
     if (request.url === '/health') {
       response.setHeader('content-type', 'application/json')
@@ -226,17 +219,17 @@ test('probe server reads container mode from the panel health endpoint', async (
   const port = typeof address === 'object' && address ? address.port : 0
   try {
     const probe = await probeServer({ panelPort: port, localPort: port + 1, timeoutMs: 500 })
-    assert.equal(probe.expected, true)
-    assert.equal(probe.mode, 'container')
-    assert.equal(probe.panel?.container, true)
-    assert.equal(probe.pid, null)
-    assert.equal(probe.systemd, false)
+    expect(probe.expected).toBe(true)
+    expect(probe.mode).toBe('container')
+    expect(probe.panel?.container).toBe(true)
+    expect(probe.pid).toBe(null)
+    expect(probe.systemd).toBe(false)
   } finally {
     await new Promise((resolve) => server.close(resolve))
   }
 })
 
-test('restart plan skips a service managed outside this installation', () => {
+it('restart plan skips a service managed outside this installation', () => {
   const plan = restartPlan(
     state({
       web: {
@@ -250,12 +243,12 @@ test('restart plan skips a service managed outside this installation', () => {
     })
   )
   const web = plan.services.find((service) => service.name === 'web')
-  assert.equal(web?.action, 'skip')
-  assert.equal(web?.mode, 'container')
-  assert.ok(plan.warnings.some((warning) => warning.includes('captured as a container')))
+  expect(web?.action).toBe('skip')
+  expect(web?.mode).toBe('container')
+  expect(plan.warnings.some((warning) => warning.includes('captured as a container'))).toBeTruthy()
 })
 
-test('probe web reads the healthz contract', async () => {
+it('probe web reads the healthz contract', async () => {
   const server = createServer((request, response) => {
     if (request.url === '/healthz') {
       response.setHeader('content-type', 'application/json')
@@ -270,16 +263,16 @@ test('probe web reads the healthz contract', async () => {
   const port = typeof address === 'object' && address ? address.port : 0
   try {
     const probe = await probeWeb({ port, timeoutMs: 500 })
-    assert.equal(probe.expected, true)
-    assert.equal(probe.healthy, true)
-    assert.equal(probe.mode, 'local')
-    assert.equal(probe.url, `http://127.0.0.1:${port}`)
+    expect(probe.expected).toBe(true)
+    expect(probe.healthy).toBe(true)
+    expect(probe.mode).toBe('local')
+    expect(probe.url).toBe(`http://127.0.0.1:${port}`)
   } finally {
     await new Promise((resolve) => server.close(resolve))
   }
 })
 
-test('health warns when the web client changes deployment mode', () => {
+it('health warns when the web client changes deployment mode', () => {
   const report = evaluateHealth(
     state(),
     observed({
@@ -294,13 +287,13 @@ test('health warns when the web client changes deployment mode', () => {
     }),
     { adapter }
   )
-  assert.equal(report.ok, true)
-  assert.ok(
+  expect(report.ok).toBe(true)
+  expect(
     report.warnings.some((warning) => warning.includes('mode changed from local to container'))
-  )
+  ).toBeTruthy()
 })
 
-test('restart plan skips a captured container service', () => {
+it('restart plan skips a captured container service', () => {
   const plan = restartPlan(
     state({
       server: {
@@ -313,12 +306,12 @@ test('restart plan skips a captured container service', () => {
       },
     })
   )
-  assert.equal(plan.services.find((service) => service.name === 'server')?.action, 'skip')
-  assert.equal(plan.services.find((service) => service.name === 'server')?.mode, 'container')
-  assert.equal(plan.services.find((service) => service.name === 'lab')?.mode, 'host')
+  expect(plan.services.find((service) => service.name === 'server')?.action).toBe('skip')
+  expect(plan.services.find((service) => service.name === 'server')?.mode).toBe('container')
+  expect(plan.services.find((service) => service.name === 'lab')?.mode).toBe('host')
 })
 
-test('health warns when the hub changes deployment mode', () => {
+it('health warns when the hub changes deployment mode', () => {
   const report = evaluateHealth(
     state({
       server: {
@@ -342,13 +335,13 @@ test('health warns when the hub changes deployment mode', () => {
     }),
     { adapter }
   )
-  assert.equal(report.ok, true)
-  assert.ok(
+  expect(report.ok).toBe(true)
+  expect(
     report.warnings.some((warning) => warning.includes('mode changed from container to local'))
-  )
+  ).toBeTruthy()
 })
 
-test('recovery plan restarts only expected unhealthy services', () => {
+it('recovery plan restarts only expected unhealthy services', () => {
   const health = {
     services: [
       { name: 'web', expected: true, healthy: true },
@@ -358,19 +351,16 @@ test('recovery plan restarts only expected unhealthy services', () => {
     ],
   }
   const plan = recoveryPlan(state(), health)
-  assert.deepEqual(plan.only, ['lab'])
-  assert.deepEqual(
-    plan.services.map((service) => [service.name, service.action]),
-    [
-      ['web', 'skip'],
-      ['lab', 'restart'],
-      ['server', 'skip'],
-      ['orchestrator', 'skip'],
-    ]
-  )
+  expect(plan.only).toEqual(['lab'])
+  expect(plan.services.map((service) => [service.name, service.action])).toEqual([
+    ['web', 'skip'],
+    ['lab', 'restart'],
+    ['server', 'skip'],
+    ['orchestrator', 'skip'],
+  ])
 })
 
-test('recovery plan ignores services stopped when captured', () => {
+it('recovery plan ignores services stopped when captured', () => {
   const health = {
     services: [{ name: 'orchestrator', expected: false, healthy: false }],
   }
@@ -378,24 +368,21 @@ test('recovery plan ignores services stopped when captured', () => {
     state({ orchestrator: { expected: false, healthy: false, state: 'stopped' } }),
     health
   )
-  assert.deepEqual(plan.only, [])
-  assert.ok(plan.services.every((service) => service.action === 'skip'))
+  expect(plan.only).toEqual([])
+  expect(plan.services.every((service) => service.action === 'skip')).toBeTruthy()
 })
 
-test('restart plan honours an explicit only list', () => {
+it('restart plan honours an explicit only list', () => {
   const plan = restartPlan(state(), { only: ['server'] })
-  assert.deepEqual(
-    plan.services.map((service) => [service.name, service.action]),
-    [
-      ['web', 'skip'],
-      ['lab', 'skip'],
-      ['server', 'restart'],
-      ['orchestrator', 'skip'],
-    ]
-  )
+  expect(plan.services.map((service) => [service.name, service.action])).toEqual([
+    ['web', 'skip'],
+    ['lab', 'skip'],
+    ['server', 'restart'],
+    ['orchestrator', 'skip'],
+  ])
 })
 
-test('restart plan skips an external orchestrator unless forced', () => {
+it('restart plan skips an external orchestrator unless forced', () => {
   const external = {
     expected: true,
     healthy: true,
@@ -405,40 +392,40 @@ test('restart plan skips an external orchestrator unless forced', () => {
     external: true,
   }
   const skipped = restartPlan(state({ orchestrator: external }))
-  assert.equal(skipped.services[3].action, 'skip')
-  assert.ok(skipped.warnings[0].includes('external'))
+  expect(skipped.services[3].action).toBe('skip')
+  expect(skipped.warnings[0].includes('external')).toBeTruthy()
 
   const forced = restartPlan(state({ orchestrator: external }), { manageExternal: true })
-  assert.equal(forced.services[3].action, 'restart')
+  expect(forced.services[3].action).toBe('restart')
 })
 
-test('restart plan honors --skip', () => {
+it('restart plan honors --skip', () => {
   const plan = restartPlan(state(), { skip: ['lab'] })
-  assert.equal(plan.services[1].action, 'skip')
-  assert.equal(plan.services[2].action, 'restart')
+  expect(plan.services[1].action).toBe('skip')
+  expect(plan.services[2].action).toBe('restart')
 })
 
-test('health passes when every captured service and adapter is present', () => {
+it('health passes when every captured service and adapter is present', () => {
   const report = evaluateHealth(state(), observed(), {
     adapter,
     now: new Date('2026-11-09T01:00:00.000Z'),
   })
-  assert.equal(report.ok, true)
-  assert.equal(report.checkedAt, '2026-11-09T01:00:00.000Z')
-  assert.deepEqual(report.warnings, [])
+  expect(report.ok).toBe(true)
+  expect(report.checkedAt).toBe('2026-11-09T01:00:00.000Z')
+  expect(report.warnings).toEqual([])
 })
 
-test('health fails when a captured service is down', () => {
+it('health fails when a captured service is down', () => {
   const report = evaluateHealth(
     state(),
     observed({ lab: { expected: false, healthy: false, state: 'stopped' } }),
     { adapter }
   )
-  assert.equal(report.ok, false)
-  assert.equal(report.services.find((service) => service.name === 'lab')?.healthy, false)
+  expect(report.ok).toBe(false)
+  expect(report.services.find((service) => service.name === 'lab')?.healthy).toBe(false)
 })
 
-test('health ignores services that were stopped at capture', () => {
+it('health ignores services that were stopped at capture', () => {
   const report = evaluateHealth(
     state({
       lab: { expected: false, healthy: false, state: 'stopped' },
@@ -446,11 +433,11 @@ test('health ignores services that were stopped at capture', () => {
     observed({ lab: { expected: false, healthy: false, state: 'stopped' } }),
     { adapter }
   )
-  assert.equal(report.ok, true)
-  assert.equal(report.services.find((service) => service.name === 'lab')?.expected, false)
+  expect(report.ok).toBe(true)
+  expect(report.services.find((service) => service.name === 'lab')?.expected).toBe(false)
 })
 
-test('health reports a lost lab connection without failing the lab itself', () => {
+it('health reports a lost lab connection without failing the lab itself', () => {
   const report = evaluateHealth(
     state(),
     observed({
@@ -466,23 +453,23 @@ test('health reports a lost lab connection without failing the lab itself', () =
     }),
     { adapter }
   )
-  assert.equal(report.ok, true)
-  assert.ok(report.warnings.some((warning) => warning.includes('lost its engine')))
+  expect(report.ok).toBe(true)
+  expect(report.warnings.some((warning) => warning.includes('lost its engine'))).toBeTruthy()
 })
 
-test('health fails when the adapter is missing or the MCP entry was expected', () => {
+it('health fails when the adapter is missing or the MCP entry was expected', () => {
   const missingAdapter = evaluateHealth(state(), observed(), {
     adapter: { opencode: { linked: false, agentInstalled: false }, mcp: { configured: false } },
   })
-  assert.equal(missingAdapter.ok, false)
+  expect(missingAdapter.ok).toBe(false)
 
   const missingMcp = evaluateHealth(state(), observed(), {
     adapter: { ...adapter, mcp: { configured: false } },
   })
-  assert.equal(missingMcp.ok, false)
+  expect(missingMcp.ok).toBe(false)
 })
 
-test('health warns about an external orchestrator and a mode change', () => {
+it('health warns about an external orchestrator and a mode change', () => {
   const report = evaluateHealth(
     state({
       orchestrator: {
@@ -505,85 +492,83 @@ test('health warns about an external orchestrator and a mode change', () => {
     }),
     { adapter }
   )
-  assert.equal(report.ok, true)
-  assert.ok(report.warnings.some((warning) => warning.includes('managed outside')))
-  assert.ok(report.warnings.some((warning) => warning.includes('mode changed')))
+  expect(report.ok).toBe(true)
+  expect(report.warnings.some((warning) => warning.includes('managed outside'))).toBeTruthy()
+  expect(report.warnings.some((warning) => warning.includes('mode changed'))).toBeTruthy()
 })
 
-test('parses listener pids from ss and lsof output', () => {
+it('parses listener pids from ss and lsof output', () => {
   const ss = `State Recv-Q Send-Q Local Address:Port Peer Address:Port Process
 LISTEN 0 511 127.0.0.1:8793 0.0.0.0:* users:(("node",pid=341139,fd=24))
 LISTEN 0 511 127.0.0.1:8791 0.0.0.0:*
 `
-  assert.equal(parseSsListeners(ss, 8793), 341139)
-  assert.equal(parseSsListeners(ss, 8791), undefined)
-  assert.equal(parseLsofPids('123\n456\n'), 123)
-  assert.equal(parseFuserPid(' 8793/tcp: 341139'), 341139)
+  expect(parseSsListeners(ss, 8793)).toBe(341139)
+  expect(parseSsListeners(ss, 8791)).toBe(undefined)
+  expect(parseLsofPids('123\n456\n')).toBe(123)
+  expect(parseFuserPid(' 8793/tcp: 341139')).toBe(341139)
 })
 
-test('validates positive ports', () => {
-  assert.equal(positiveInt('8791', 8789), 8791)
-  assert.equal(positiveInt('0', 8789), 8789)
-  assert.equal(positiveInt('nope', 8789), 8789)
+it('validates positive ports', () => {
+  expect(positiveInt('8791', 8789)).toBe(8791)
+  expect(positiveInt('0', 8789)).toBe(8789)
+  expect(positiveInt('nope', 8789)).toBe(8789)
 })
 
-test('only signals a live process owned by this user', () => {
-  assert.equal(canSignal(process.pid), true)
-  assert.equal(canSignal(1), false)
-  assert.equal(canSignal(0), false)
+it('only signals a live process owned by this user', () => {
+  expect(canSignal(process.pid)).toBe(true)
+  expect(canSignal(1)).toBe(false)
+  expect(canSignal(0)).toBe(false)
 })
 
-test('round-trips the snapshot and rejects the wrong schema', () => {
+it('round-trips the snapshot and rejects the wrong schema', () => {
   const dir = mkdtempSync(join(tmpdir(), 'clara-rebuild-'))
   try {
     const path = join(dir, 'setup.json')
     writeState(state(), path)
-    assert.equal(readState(path)?.root, '/work/clara')
+    expect(readState(path)?.root).toBe('/work/clara')
 
     writeFileSync(path, JSON.stringify({ schema: 2 }))
-    assert.equal(readState(path), undefined)
+    expect(readState(path)).toBe(undefined)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
 })
 
-test('migrates the legacy control snapshot keys to server', () => {
+it('migrates the legacy control snapshot keys to server', () => {
   const state = migrateState({
     schema: 1,
     control: { expected: true, mode: 'local' },
     deployment: { control: { mode: 'local', container: false } },
   })
-  assert.deepEqual(state.server, { expected: true, mode: 'local' })
-  assert.deepEqual(state.deployment.server, { mode: 'local', container: false })
-  assert.equal('control' in state, false)
-  assert.equal('control' in state.deployment, false)
+  expect(state.server).toEqual({ expected: true, mode: 'local' })
+  expect(state.deployment.server).toEqual({ mode: 'local', container: false })
+  expect('control' in state).toBe(false)
+  expect('control' in state.deployment).toBe(false)
 })
 
-test('accepts the legacy control name in skip and only lists', () => {
+it('accepts the legacy control name in skip and only lists', () => {
   const plan = restartPlan(state(), { skip: ['control'] })
-  assert.equal(plan.services.find((service) => service.name === 'server')?.action, 'skip')
-  assert.equal(
+  expect(plan.services.find((service) => service.name === 'server')?.action).toBe('skip')
+  expect(
     restartPlan(state(), { only: ['control'] }).services.find(
       (service) => service.name === 'server'
-    )?.action,
-    'restart'
-  )
+    )?.action
+  ).toBe('restart')
 })
 
-test('detects stale snapshots and trims long output', () => {
-  assert.equal(isSnapshotStale({ createdAt: new Date().toISOString() }, Date.now()), false)
-  assert.equal(
+it('detects stale snapshots and trims long output', () => {
+  expect(isSnapshotStale({ createdAt: new Date().toISOString() }, Date.now())).toBe(false)
+  expect(
     isSnapshotStale(
       { createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString() },
       Date.now()
-    ),
-    true
-  )
-  assert.equal(tail('abcdef', 3), '…def')
-  assert.equal(tail('abc', 3), 'abc')
+    )
+  ).toBe(true)
+  expect(tail('abcdef', 3)).toBe('…def')
+  expect(tail('abc', 3)).toBe('abc')
 })
 
-test('expects the plugin beside a packaged adapter install', () => {
+it('expects the plugin beside a packaged adapter install', () => {
   const dir = mkdtempSync(join(tmpdir(), 'clara-adapter-'))
   try {
     const install = join(dir, 'data', 'adapters', 'opencode', '1.2.3')
@@ -605,13 +590,13 @@ test('expects the plugin beside a packaged adapter install', () => {
     )
 
     const snapshot = adapterSnapshot('/work/clara', { XDG_CONFIG_HOME: dir })
-    assert.equal(snapshot.opencode.expectedTarget, join(install, 'plugin'))
+    expect(snapshot.opencode.expectedTarget).toBe(join(install, 'plugin'))
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
 })
 
-test('reads the installed adapter and MCP entry', () => {
+it('reads the installed adapter and MCP entry', () => {
   const dir = mkdtempSync(join(tmpdir(), 'clara-adapter-'))
   try {
     const config = join(dir, 'opencode')
@@ -627,10 +612,10 @@ test('reads the installed adapter and MCP entry', () => {
     )
 
     const snapshot = adapterSnapshot('/work/clara', { XDG_CONFIG_HOME: dir })
-    assert.equal(snapshot.opencode.linked, true)
-    assert.equal(snapshot.opencode.agentInstalled, true)
-    assert.equal(snapshot.opencode.target, plugin)
-    assert.equal(snapshot.mcp.configured, true)
+    expect(snapshot.opencode.linked).toBe(true)
+    expect(snapshot.opencode.agentInstalled).toBe(true)
+    expect(snapshot.opencode.target).toBe(plugin)
+    expect(snapshot.mcp.configured).toBe(true)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

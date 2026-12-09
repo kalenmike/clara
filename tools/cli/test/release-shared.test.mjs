@@ -1,9 +1,8 @@
-import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import {
   SHARED_ADAPTER_PATHS,
   adapterBaseline,
@@ -21,7 +20,7 @@ const CHANGED = {
 }
 const UNCHANGED = { changed: false, files: [], baselines: {} }
 
-test('lists the transitive shared adapter packages', () => {
+it('lists the transitive shared adapter packages', () => {
   for (const path of [
     'packages/adapters/artifact',
     'packages/adapters/state',
@@ -34,77 +33,77 @@ test('lists the transitive shared adapter packages', () => {
     'packages/registry',
     'packages/release',
   ]) {
-    assert.ok(SHARED_ADAPTER_PATHS.includes(path), path)
+    expect(SHARED_ADAPTER_PATHS.includes(path), path).toBeTruthy()
   }
 })
 
-test('falls back to the legacy adapters tag when a kind has no tag', () => {
+it('falls back to the legacy adapters tag when a kind has no tag', () => {
   withRepo((dir) => {
-    assert.equal(adapterBaseline(dir, 'claude'), 'adapters-v0.1.0')
+    expect(adapterBaseline(dir, 'claude')).toBe('adapters-v0.1.0')
   })
 })
 
-test('prefers the newest per-kind adapter tag', () => {
+it('prefers the newest per-kind adapter tag', () => {
   withRepo((dir) => {
     git(dir, 'tag', 'adapter-claude-v0.1.5', 'adapters-v0.1.0')
-    assert.equal(adapterBaseline(dir, 'claude'), 'adapter-claude-v0.1.5')
+    expect(adapterBaseline(dir, 'claude')).toBe('adapter-claude-v0.1.5')
   })
 })
 
-test('reports shared source changes and ignores tests and docs', () => {
+it('reports shared source changes and ignores tests and docs', () => {
   withRepo((dir) => {
     const files = sharedChangesSince(dir, 'adapters-v0.1.0')
-    assert.ok(files.includes('packages/adapters/runtime/src/index.ts'))
-    assert.ok(!files.includes('packages/adapters/runtime/test/transport.test.ts'))
-    assert.ok(!files.some((file) => /(^|\/)(test|tests|__tests__|fixtures)\//.test(file)))
-    assert.ok(!files.some((file) => /\.(?:test|spec)\.[^/]+$/.test(file)))
-    assert.ok(!files.some((file) => /\.md$/i.test(file)))
+    expect(files.includes('packages/adapters/runtime/src/index.ts')).toBeTruthy()
+    expect(!files.includes('packages/adapters/runtime/test/transport.test.ts')).toBeTruthy()
+    expect(!files.some((file) => /(^|\/)(test|tests|__tests__|fixtures)\//.test(file))).toBeTruthy()
+    expect(!files.some((file) => /\.(?:test|spec)\.[^/]+$/.test(file))).toBeTruthy()
+    expect(!files.some((file) => /\.md$/i.test(file))).toBeTruthy()
   })
 })
 
-test('assesses the union of shared changes for selected kinds', () => {
+it('assesses the union of shared changes for selected kinds', () => {
   withRepo((dir) => {
     const assessment = assessSharedChanges(dir, ['claude'])
-    assert.equal(assessment.changed, true)
-    assert.deepEqual(assessment.baselines, { claude: 'adapters-v0.1.0' })
-    assert.ok(assessment.files.includes('packages/adapters/runtime/src/index.ts'))
-    assert.deepEqual(assessSharedChanges(dir, []), { changed: false, files: [], baselines: {} })
+    expect(assessment.changed).toBe(true)
+    expect(assessment.baselines).toEqual({ claude: 'adapters-v0.1.0' })
+    expect(assessment.files.includes('packages/adapters/runtime/src/index.ts')).toBeTruthy()
+    expect(assessSharedChanges(dir, [])).toEqual({ changed: false, files: [], baselines: {} })
   })
 })
 
-test('skips the decision when every kind is selected or nothing changed', () => {
-  assert.deepEqual(sharedDecision(CHANGED, ALL_KINDS, {}, ALL_KINDS), { action: 'continue' })
-  assert.deepEqual(sharedDecision(UNCHANGED, ['claude'], {}, ALL_KINDS), { action: 'continue' })
+it('skips the decision when every kind is selected or nothing changed', () => {
+  expect(sharedDecision(CHANGED, ALL_KINDS, {}, ALL_KINDS)).toEqual({ action: 'continue' })
+  expect(sharedDecision(UNCHANGED, ['claude'], {}, ALL_KINDS)).toEqual({ action: 'continue' })
 })
 
-test('expands the selection with --yes or --shared=all', () => {
-  assert.deepEqual(sharedDecision(CHANGED, ['claude'], { yes: true }, ALL_KINDS), {
+it('expands the selection with --yes or --shared=all', () => {
+  expect(sharedDecision(CHANGED, ['claude'], { yes: true }, ALL_KINDS)).toEqual({
     action: 'expand',
   })
-  assert.deepEqual(sharedDecision(CHANGED, ['claude'], { shared: 'all' }, ALL_KINDS), {
+  expect(sharedDecision(CHANGED, ['claude'], { shared: 'all' }, ALL_KINDS)).toEqual({
     action: 'expand',
   })
 })
 
-test('keeps a subset with --shared=selected', () => {
+it('keeps a subset with --shared=selected', () => {
   const decision = sharedDecision(CHANGED, ['claude'], { shared: 'selected' }, ALL_KINDS)
-  assert.equal(decision.action, 'selected')
-  assert.match(decision.warning, /claude/)
+  expect(decision.action).toBe('selected')
+  expect(decision.warning).toMatch(/claude/)
 })
 
-test('asks when shared code changed without a choice', () => {
-  assert.equal(sharedDecision(CHANGED, ['claude'], {}, ALL_KINDS).action, 'ask')
+it('asks when shared code changed without a choice', () => {
+  expect(sharedDecision(CHANGED, ['claude'], {}, ALL_KINDS).action).toBe('ask')
 })
 
-test('caps the printed shared file list while keeping the full assessment', () => {
+it('caps the printed shared file list while keeping the full assessment', () => {
   const files = Array.from(
     { length: 12 },
     (_, index) => `packages/adapters/runtime/src/file-${index}.ts`
   )
   const lines = sharedAssessmentLines({ changed: true, files, baselines: {} })
-  assert.equal(lines.filter((line) => line.startsWith('  packages/')).length, 10)
-  assert.ok(lines.includes('  ... and 2 more'))
-  assert.equal(files.length, 12)
+  expect(lines.filter((line) => line.startsWith('  packages/')).length).toBe(10)
+  expect(lines.includes('  ... and 2 more')).toBeTruthy()
+  expect(files.length).toBe(12)
 })
 
 function withRepo(run) {
@@ -139,6 +138,6 @@ function createRepo() {
 
 function git(cwd, ...args) {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8' })
-  assert.equal(result.status, 0, result.stderr)
+  expect(result.status, result.stderr).toBe(0)
   return result.stdout.trim()
 }

@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import {
   defaultTaskName,
   managedWorktrees,
@@ -26,48 +25,45 @@ HEAD 4444444444444444444444444444444444444444
 branch refs/heads/feature/other
 `
 
-test('parses porcelain worktree output', () => {
+it('parses porcelain worktree output', () => {
   const worktrees = parseWorktreeList(porcelain)
-  assert.equal(worktrees.length, 4)
-  assert.deepEqual(worktrees[0], { path: '/work/clara', branch: 'main' })
-  assert.deepEqual(worktrees[2], { path: '/work/elsewhere/bar', branch: 'task/bar' })
+  expect(worktrees.length).toBe(4)
+  expect(worktrees[0]).toEqual({ path: '/work/clara', branch: 'main' })
+  expect(worktrees[2]).toEqual({ path: '/work/elsewhere/bar', branch: 'task/bar' })
 })
 
-test('normalizes task names', () => {
-  assert.equal(slugify('My Feature!'), 'my-feature')
-  assert.equal(slugify('task/Foo_Bar'), 'foo-bar')
-  assert.equal(slugify('  '), '')
+it('normalizes task names', () => {
+  expect(slugify('My Feature!')).toBe('my-feature')
+  expect(slugify('task/Foo_Bar')).toBe('foo-bar')
+  expect(slugify('  ')).toBe('')
 })
 
-test('generates a timestamped default name', () => {
+it('generates a timestamped default name', () => {
   const date = new Date(2026, 10, 6, 1, 2, 3)
-  assert.equal(defaultTaskName(date), 'task-20261106-010203')
+  expect(defaultTaskName(date)).toBe('task-20261106-010203')
 })
 
-test('places worktrees next to the primary checkout by default', () => {
-  assert.equal(worktreesDirectory('/work/clara', {}), '/work/clara-worktrees')
-  assert.equal(worktreesDirectory('/work/clara', { CLARA_WORKTREES_DIR: '/tmp/wt' }), '/tmp/wt')
+it('places worktrees next to the primary checkout by default', () => {
+  expect(worktreesDirectory('/work/clara', {})).toBe('/work/clara-worktrees')
+  expect(worktreesDirectory('/work/clara', { CLARA_WORKTREES_DIR: '/tmp/wt' })).toBe('/tmp/wt')
 })
 
-test('keeps task branches and worktrees under the managed directory', () => {
+it('keeps task branches and worktrees under the managed directory', () => {
   const worktrees = managedWorktrees(
     parseWorktreeList(porcelain),
     '/work/clara-worktrees',
     '/work/clara'
   )
-  assert.deepEqual(
-    worktrees.map((worktree) => [worktree.name, worktree.branch]),
-    [
-      ['bar', 'task/bar'],
-      ['foo', 'task/foo'],
-      ['other', 'feature/other'],
-    ]
-  )
+  expect(worktrees.map((worktree) => [worktree.name, worktree.branch])).toEqual([
+    ['bar', 'task/bar'],
+    ['foo', 'task/foo'],
+    ['other', 'feature/other'],
+  ])
 })
 
-test('selects the only worktree or a named one', () => {
+it('selects the only worktree or a named one', () => {
   const worktrees = parseWorktreeList(porcelain)
-  assert.equal(selectWorktree(worktrees, '/work/clara-worktrees', '/work/clara', 'foo').name, 'foo')
+  expect(selectWorktree(worktrees, '/work/clara-worktrees', '/work/clara', 'foo').name).toBe('foo')
 
   const only = managedWorktrees(
     parseWorktreeList(
@@ -81,22 +77,14 @@ branch refs/heads/task/only
     '/work/clara-worktrees',
     '/work/clara'
   )
-  assert.equal(selectWorktree(only, '/work/clara-worktrees', '/work/clara').name, 'only')
+  expect(selectWorktree(only, '/work/clara-worktrees', '/work/clara').name).toBe('only')
 })
 
-test('requires a name when several worktrees exist', () => {
-  assert.throws(
-    () => selectWorktree(parseWorktreeList(porcelain), '/work/clara-worktrees', '/work/clara'),
-    /Several task worktrees exist/
-  )
-  assert.throws(
-    () =>
-      selectWorktree(
-        parseWorktreeList(porcelain),
-        '/work/clara-worktrees',
-        '/work/clara',
-        'missing'
-      ),
-    /No task worktree named "missing"/
-  )
+it('requires a name when several worktrees exist', () => {
+  expect(() =>
+    selectWorktree(parseWorktreeList(porcelain), '/work/clara-worktrees', '/work/clara')
+  ).toThrow(/Several task worktrees exist/)
+  expect(() =>
+    selectWorktree(parseWorktreeList(porcelain), '/work/clara-worktrees', '/work/clara', 'missing')
+  ).toThrow(/No task worktree named "missing"/)
 })

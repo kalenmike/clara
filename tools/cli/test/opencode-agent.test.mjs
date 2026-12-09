@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import test from 'node:test'
+import { expect, it } from 'vitest'
 import {
   agentHash,
   installAgentFile,
@@ -12,7 +11,7 @@ import {
 
 function workspace(t) {
   const dir = mkdtempSync(join(tmpdir(), 'clara-agent-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
   return dir
 }
 
@@ -22,7 +21,7 @@ function source(dir, content = 'first version\n') {
   return path
 }
 
-test('installs an agent and records its hash', (t) => {
+it('installs an agent and records its hash', (t) => {
   const dir = workspace(t)
   const destination = join(dir, 'agents', 'clara.md')
   const manifestPath = join(dir, 'agents', '.clara-policy-agents.json')
@@ -33,12 +32,12 @@ test('installs an agent and records its hash', (t) => {
     manifestPath,
   })
 
-  assert.equal(installed.written, true)
-  assert.equal(readFileSync(destination, 'utf8'), 'first version\n')
-  assert.equal(readAgentManifest(manifestPath).agents.clara, agentHash('first version\n'))
+  expect(installed.written).toBe(true)
+  expect(readFileSync(destination, 'utf8')).toBe('first version\n')
+  expect(readAgentManifest(manifestPath).agents.clara).toBe(agentHash('first version\n'))
 })
 
-test('updates an unmodified generated agent', (t) => {
+it('updates an unmodified generated agent', (t) => {
   const dir = workspace(t)
   const destination = join(dir, 'agents', 'clara.md')
   const manifestPath = join(dir, 'agents', '.clara-policy-agents.json')
@@ -48,11 +47,11 @@ test('updates an unmodified generated agent', (t) => {
   writeFileSync(sourcePath, 'second version\n')
   const installed = installAgentFile({ id: 'clara', source: sourcePath, destination, manifestPath })
 
-  assert.equal(installed.written, true)
-  assert.equal(readFileSync(destination, 'utf8'), 'second version\n')
+  expect(installed.written).toBe(true)
+  expect(readFileSync(destination, 'utf8')).toBe('second version\n')
 })
 
-test('refuses to overwrite a user-authored agent', (t) => {
+it('refuses to overwrite a user-authored agent', (t) => {
   const dir = workspace(t)
   const destination = join(dir, 'agents', 'clara.md')
   const manifestPath = join(dir, 'agents', '.clara-policy-agents.json')
@@ -60,14 +59,13 @@ test('refuses to overwrite a user-authored agent', (t) => {
   installAgentFile({ id: 'clara', source: sourcePath, destination, manifestPath })
   writeFileSync(destination, 'my own agent\n')
 
-  assert.throws(
-    () => installAgentFile({ id: 'clara', source: sourcePath, destination, manifestPath }),
-    /Refusing to overwrite/
-  )
-  assert.equal(readFileSync(destination, 'utf8'), 'my own agent\n')
+  expect(() =>
+    installAgentFile({ id: 'clara', source: sourcePath, destination, manifestPath })
+  ).toThrow(/Refusing to overwrite/)
+  expect(readFileSync(destination, 'utf8')).toBe('my own agent\n')
 })
 
-test('force replaces a user-authored agent', (t) => {
+it('force replaces a user-authored agent', (t) => {
   const dir = workspace(t)
   const destination = join(dir, 'agents', 'clara.md')
   const manifestPath = join(dir, 'agents', '.clara-policy-agents.json')
@@ -83,11 +81,11 @@ test('force replaces a user-authored agent', (t) => {
     force: true,
   })
 
-  assert.equal(installed.written, true)
-  assert.equal(readFileSync(destination, 'utf8'), 'first version\n')
+  expect(installed.written).toBe(true)
+  expect(readFileSync(destination, 'utf8')).toBe('first version\n')
 })
 
-test('removes only an unmodified generated agent', (t) => {
+it('removes only an unmodified generated agent', (t) => {
   const dir = workspace(t)
   const destination = join(dir, 'agents', 'clara.md')
   const manifestPath = join(dir, 'agents', '.clara-policy-agents.json')
@@ -95,12 +93,12 @@ test('removes only an unmodified generated agent', (t) => {
   installAgentFile({ id: 'clara', source: sourcePath, destination, manifestPath })
 
   const removed = removeAgentFile({ id: 'clara', destination, manifestPath })
-  assert.equal(removed.removed, true)
-  assert.equal(existsSync(destination), false)
-  assert.equal(readAgentManifest(manifestPath).agents.clara, undefined)
+  expect(removed.removed).toBe(true)
+  expect(existsSync(destination)).toBe(false)
+  expect(readAgentManifest(manifestPath).agents.clara).toBe(undefined)
 })
 
-test('keeps a modified agent on removal', (t) => {
+it('keeps a modified agent on removal', (t) => {
   const dir = workspace(t)
   const destination = join(dir, 'agents', 'clara.md')
   const manifestPath = join(dir, 'agents', '.clara-policy-agents.json')
@@ -108,6 +106,6 @@ test('keeps a modified agent on removal', (t) => {
   writeFileSync(destination, 'my own agent\n')
 
   const removed = removeAgentFile({ id: 'clara', destination, manifestPath })
-  assert.equal(removed.kept, true)
-  assert.equal(existsSync(destination), true)
+  expect(removed.kept).toBe(true)
+  expect(existsSync(destination)).toBe(true)
 })
