@@ -46,11 +46,15 @@ describe('service plans', () => {
     expect(plan.writes[0]?.content).toContain('ExecStart=')
     expect(plan.writes[0]?.content).toContain('__supervise')
     expect(plan.writes[0]?.content).toContain('CLARA_DATA_DIR')
+    expect(plan.writes[0]?.content).toContain('Restart=on-failure')
     expect(plan.actions.map((action) => action.command)).toContain('systemctl')
   })
 
   it('writes a launch agent and a desktop entry', () => {
-    expect(installPlan('launchd', options).writes[0]?.content).toContain('com.clara.stack')
+    const agent = installPlan('launchd', options).writes[0]?.content ?? ''
+    expect(agent).toContain('com.clara.stack')
+    expect(agent).toContain('SuccessfulExit')
+    expect(agent).not.toContain('<key>KeepAlive</key><true/>')
     expect(installPlan('xdg-autostart', options).writes[0]?.content).toContain('Exec=')
   })
 

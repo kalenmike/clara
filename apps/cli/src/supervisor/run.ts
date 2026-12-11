@@ -73,8 +73,11 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
 
   const previous = readServicesState(options.paths.stateFile)
   if (previous && processAlive(previous.supervisor.pid)) {
+    // The stack is already owned, so this invocation is done. A login service
+    // that starts while a manual stack runs must exit cleanly, not fail and
+    // let the init system restart it in a loop.
     console.error(`The Clara stack is already running (supervisor pid ${previous.supervisor.pid}).`)
-    return 1
+    return 0
   }
 
   mkdirSync(options.paths.logDir, { recursive: true, mode: 0o700 })
