@@ -67,7 +67,7 @@ type ChildRecord = {
 export async function runSupervisor(options: SupervisorOptions): Promise<number> {
   const names = new Set<ServiceName>(START_ORDER.filter((name) => options.services.includes(name)))
   if (names.size === 0) {
-    console.error('No services selected.')
+    console.error('No services selected. Expected engine, lab, hub, or web.')
     return 2
   }
 
