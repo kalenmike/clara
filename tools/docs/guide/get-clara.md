@@ -274,7 +274,9 @@ clara service print      # show the unit for a host without a supported manager
 
 The login service is always per-user and never needs administrator rights. On
 Linux it uses `systemd --user` when available and falls back to XDG autostart for
-desktop sessions. macOS uses a LaunchAgent and Windows uses a logon task.
+desktop sessions. macOS uses a LaunchAgent and Windows uses a logon task. It
+starts the default stack (engine, Lab, hub, and web) and follows the active
+command after an update.
 
 ## Remove Clara
 

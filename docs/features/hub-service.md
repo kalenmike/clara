@@ -57,9 +57,8 @@ Both use the same database, transports, pairing, and adapter routing.
    `manifest.json` with a public key compiled into the binary, then verifies the
    archive checksum. A failed check never replaces the installed version, and a
    build without a public key refuses to update.
-9. Autostart is per-user, never root: a systemd user unit, a launchd LaunchAgent,
-   a Windows logon task, or XDG autostart. `clara setup` installs it on request;
-   a login service runs the same supervisor and follows the active install.
+9. Autostart is per-user, never root: a systemd user unit, a launchd LaunchAgent, a Windows logon task, or XDG autostart. `clara setup` installs it on request; a login service runs the same supervisor and follows the active install.
+   With no service targets it starts the default stack (engine, Lab, hub, web); an explicit empty or unknown list still fails instead of starting everything.
 10. Adapters are pulled, not bundled. The command resolves the adapter package
     from the registry sources, verifies the artifact SHA-256, installs it, and
     runs the adapter's own installer with a code from the hub. The hub never
