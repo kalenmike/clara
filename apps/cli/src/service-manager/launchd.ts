@@ -21,7 +21,11 @@ ${env}
   </dict>
   <key>WorkingDirectory</key><string>${escape(options.homeDir)}</string>
   <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
   <key>StandardOutPath</key><string>${escape(`${options.logDir}/supervisor.log`)}</string>
   <key>StandardErrorPath</key><string>${escape(`${options.logDir}/supervisor.log`)}</string>
 </dict>

@@ -15,7 +15,7 @@ Type=simple
 WorkingDirectory=${options.homeDir}
 ${env}
 ExecStart=${quote(options.execPath)} __supervise
-Restart=always
+Restart=on-failure
 RestartSec=2
 
 [Install]

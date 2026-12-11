@@ -296,6 +296,20 @@ lines when one does not become healthy. If a service still keeps restarting:
   `CLARA_SERVER_CONFIG_DIR`, `CLARA_SERVER_DATA_DIR`) is an absolute path and is
   writable by the user running Clara.
 
+## The login service exits with "No services selected"
+
+An older command could start the login service with no service targets and then
+exit, so the supervisor kept restarting in a loop.
+
+1. Run `clara update`.
+2. Restart the login service, for example `systemctl --user restart clara.service`
+   on Linux.
+3. Run `clara status` to confirm every service is healthy.
+
+A current command starts the default stack when the login service names no
+services. If the host cannot update, reinstall the login service from a current
+command or add `--services=engine,lab,hub,web` to its command.
+
 ## A service stops with EACCES
 
 `[clara] fatal: EACCES: permission denied, mkdir '/data/runtime.json.lock'` means

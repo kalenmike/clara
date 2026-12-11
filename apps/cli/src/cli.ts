@@ -2,7 +2,7 @@ import { main as hubMain } from '@clara/hub-server/main'
 import { runMultiRunnerCommand } from '@clara/runner'
 import { resolvePaths } from './paths.ts'
 import { resolvePorts } from './ports.ts'
-import { isServiceName } from './service/specs.ts'
+import { superviseServices } from './supervisor/args.ts'
 import { runLogs, runRestart, runStart, runStatus, runStop } from './commands/service.ts'
 import { runPair } from './commands/pair.ts'
 import { runAdapters } from './commands/adapters.ts'
@@ -341,14 +341,11 @@ export async function runCli(argv: readonly string[]): Promise<void> {
 }
 
 async function supervise(args: readonly string[]): Promise<number> {
-  let services: string[] = []
-  for (const arg of args) {
-    if (arg.startsWith('--services=')) services = arg.slice('--services='.length).split(',')
-    else if (arg === '--services') continue
-    else if (!arg.startsWith('-')) services.push(arg)
-  }
-  const parsed = services.map((value) => value.trim()).filter((value) => isServiceName(value))
-  return runSupervisor({ services: parsed, paths: resolvePaths(), ports: resolvePorts() })
+  return runSupervisor({
+    services: superviseServices(args),
+    paths: resolvePaths(),
+    ports: resolvePorts(),
+  })
 }
 
 async function serve(name: string | undefined): Promise<number> {
