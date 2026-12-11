@@ -276,7 +276,8 @@ The login service is always per-user and never needs administrator rights. On
 Linux it uses `systemd --user` when available and falls back to XDG autostart for
 desktop sessions. macOS uses a LaunchAgent and Windows uses a logon task. It
 starts the default stack (engine, Lab, hub, and web) and follows the active
-command after an update.
+command after an update. The login service restarts the stack only after a crash,
+so `clara stop` stays stopped until your next sign-in or `clara start`.
 
 ## Remove Clara
 
