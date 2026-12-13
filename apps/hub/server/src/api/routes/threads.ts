@@ -60,6 +60,7 @@ import {
   type SpaceProjectScope,
 } from '../harness-scope.ts'
 import { unmappedProjectError } from '../project-links.ts'
+import { refreshScopeLocations } from '../space-service.ts'
 import {
   cursorForRecord,
   decodeMergedThreadCursor,
@@ -1278,20 +1279,44 @@ async function listScopedThreads(
   signal: AbortSignal,
   harnessID?: string
 ): Promise<ClaraThreadsResponse> {
-  const groups = (await resolveHarnessProjectGroups(deps, scope, signal)).filter(
-    (group) => !harnessID || group.harnessID === harnessID
-  )
+  const scopeGroups = async (refresh: 'probe' | 'none') =>
+    (await resolveHarnessProjectGroups(deps, scope, signal, refresh)).filter(
+      (group) => !harnessID || group.harnessID === harnessID
+    )
+
+  let groups = await scopeGroups('probe')
   if (groups.length === 0) throw unmappedProjectError(scope.projectID ?? scope.spaceID ?? '')
 
   const merged = decodeMergedThreadCursor(params.cursor)
-  const totalRecords = groups.reduce((count, group) => count + group.projectIDs.length, 0)
-  // A cursor that is not a hub envelope belongs to the harness. It can only be
-  // passed through when the project has exactly one harness record.
-  const passThrough = merged || totalRecords !== 1 ? undefined : params.cursor
-  const loads = await Promise.all(
-    groups.map((group) => loadGroup(deps, group, params, signal, merged, passThrough, scope))
-  )
-  const pages = loads.flatMap((load) => load.pages)
+  const load = async (records: HarnessProjectGroup[]) => {
+    const totalRecords = records.reduce((count, group) => count + group.projectIDs.length, 0)
+    // A cursor that is not a hub envelope belongs to the harness. It can only be
+    // passed through when the project has exactly one harness record.
+    const passThrough = merged || totalRecords !== 1 ? undefined : params.cursor
+    const loads = await Promise.all(
+      records.map((group) => loadGroup(deps, group, params, signal, merged, passThrough, scope))
+    )
+    return { totalRecords, loads, pages: loads.flatMap((item) => item.pages) }
+  }
+
+  let result = await load(groups)
+  // An empty fresh list is how a re-keyed harness project looks: the stored
+  // record still exists, but its sessions moved to a new record. Reconcile the
+  // scope once and retry when the refresh added a record.
+  if (
+    !params.cursor &&
+    result.pages.length > 0 &&
+    result.pages.every((page) => page.data.length === 0)
+  ) {
+    await refreshScopeLocations(deps, scope, signal, 'full')
+    const refreshed = await scopeGroups('none')
+    if (refreshed.length > 0 && addedHarnessProjects(groups, refreshed)) {
+      groups = refreshed
+      result = await load(groups)
+    }
+  }
+
+  const { totalRecords, loads, pages } = result
   if (pages.length === 0) {
     const failure = loads.find((load) => load.error)?.error
     throw failure ?? new ApiRequestError(502, 'upstream_error', 'No harness returned threads')
@@ -1310,8 +1335,21 @@ async function listScopedThreads(
     }
   }
 
-  const result = mergeThreadPages(pages, params.order)
-  return { ...result, ...(harnesses ? { harnesses } : {}) }
+  const mergedPages = mergeThreadPages(pages, params.order)
+  return { ...mergedPages, ...(harnesses ? { harnesses } : {}) }
+}
+
+/** Whether a reconciled scope links a harness project record the old groups did not. */
+function addedHarnessProjects(
+  before: HarnessProjectGroup[],
+  after: HarnessProjectGroup[]
+): boolean {
+  const known = new Set(
+    before.flatMap((group) => group.projectIDs.map((id) => `${group.harnessID}:${id}`))
+  )
+  return after.some((group) =>
+    group.projectIDs.some((id) => !known.has(`${group.harnessID}:${id}`))
+  )
 }
 
 async function loadGroup(

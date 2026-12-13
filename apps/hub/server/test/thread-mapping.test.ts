@@ -40,6 +40,8 @@ type FakeHarness = {
 
 type FakeHarnessOptions = {
   projects?: ClaraHarnessProject[]
+  /** The harness record the location currently resolves to. */
+  locationProjectID?: string
   /** Page `/threads` from its `limit` and cursor instead of returning one full list. */
   paged?: boolean
   /** Thread ids the hub overlay reports as archived. */
@@ -52,6 +54,7 @@ function fakeHarness(options: FakeHarnessOptions = {}): FakeHarness {
   const threads = new Map<string, ClaraThread[]>()
   const cursors = new Map<string, string>()
   const projects = options.projects ?? []
+  const locationProjectID = options.locationProjectID ?? 'project-a'
   const location = {
     id: 'l_demo',
     projectID: 'p_demo',
@@ -107,6 +110,17 @@ function fakeHarness(options: FakeHarnessOptions = {}): FakeHarness {
         location_id: 'l_demo',
         last_seen_at: 3,
       })),
+    linksForLocation: (locationID: string) =>
+      locationID === 'l_demo'
+        ? (links.get('p_demo') ?? []).map((harnessProjectID) => ({
+            harness_id: 'harness-a',
+            harness_project_id: harnessProjectID,
+            space_id: 's_demo',
+            project_id: 'p_demo',
+            location_id: 'l_demo',
+            last_seen_at: 3,
+          }))
+        : [],
     linkHarnessProject: (input: {
       harnessProjectID: string
       projectID: string
@@ -172,7 +186,7 @@ function fakeHarness(options: FakeHarnessOptions = {}): FakeHarness {
         const directory = search.get('directory') ?? ''
         return json({
           directory,
-          harnessProject: { id: 'project-a', directory, canonical: directory },
+          harnessProject: { id: locationProjectID, directory, canonical: directory },
         })
       }
       if (action.path === '/projects') return json(projects)
@@ -255,10 +269,11 @@ describe('project thread mapping', () => {
     }
 
     expect(body.data.map((item) => item.id)).toEqual(['s2', 's3', 's1'])
-    expect(fake.requests.map((item) => item.search.get('project'))).toEqual([
-      'project-a',
-      'project-b',
-    ])
+    expect(
+      fake.requests
+        .filter((item) => item.path === '/threads')
+        .map((item) => item.search.get('project'))
+    ).toEqual(['project-a', 'project-b'])
     expect(fake.requests.some((item) => item.search.get('project') === 'p_demo')).toBe(false)
 
     expect(decodeMergedThreadCursor(body.cursor.next ?? undefined)).toEqual({
@@ -292,9 +307,49 @@ describe('project thread mapping', () => {
 
     await api.fetch(request('/v1/threads?project=p_demo&cursor=opaque-open-curve'))
 
-    expect(fake.requests).toHaveLength(1)
-    expect(fake.requests[0]?.search.get('project')).toBe('project-a')
-    expect(fake.requests[0]?.search.get('cursor')).toBe('opaque-open-curve')
+    const reads = fake.requests.filter((item) => item.path === '/threads')
+    expect(reads).toHaveLength(1)
+    expect(reads[0]?.search.get('project')).toBe('project-a')
+    expect(reads[0]?.search.get('cursor')).toBe('opaque-open-curve')
+  })
+
+  it('reconciles a re-keyed harness project before listing threads', async () => {
+    const rekeyed: ClaraHarnessProject = { ...PROJECT, id: 'project-b' }
+    const fake = fakeHarness({
+      projects: [PROJECT, rekeyed],
+      locationProjectID: 'project-b',
+    })
+    fake.links.set('p_demo', ['project-a'])
+    fake.threads.set('project-b', [thread('s1', 'project-b', 10)])
+    const api = createTestApi(fake.harness)
+
+    const response = await api.fetch(request('/v1/threads?project=p_demo&archived=false&limit=50'))
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { data: ClaraThread[] }
+
+    expect(body.data.map((item) => item.id)).toEqual(['s1'])
+    expect(fake.links.get('p_demo')).toContain('project-b')
+    expect(fake.requests.some((item) => item.path === '/locations')).toBe(true)
+    expect(
+      fake.requests.some(
+        (item) => item.path === '/threads' && item.search.get('project') === 'project-b'
+      )
+    ).toBe(true)
+  })
+
+  it('reconciles sibling records when the current record lists no threads', async () => {
+    const rekeyed: ClaraHarnessProject = { ...PROJECT, id: 'project-b' }
+    const fake = fakeHarness({ projects: [PROJECT, rekeyed] })
+    fake.links.set('p_demo', ['project-a'])
+    fake.threads.set('project-b', [thread('s1', 'project-b', 10)])
+    const api = createTestApi(fake.harness)
+
+    const response = await api.fetch(request('/v1/threads?project=p_demo&archived=false&limit=50'))
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { data: ClaraThread[] }
+
+    expect(body.data.map((item) => item.id)).toEqual(['s1'])
+    expect(fake.links.get('p_demo')).toContain('project-b')
   })
 
   it('scans harness pages until the archived page fills', async () => {
@@ -389,10 +444,11 @@ describe('project thread mapping', () => {
 
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual([{ directory: '/repo/demo', strategy: 'project-a' }])
-    expect(fake.requests.map((item) => item.search.get('projectID'))).toEqual([
-      'project-a',
-      'project-b',
-    ])
+    expect(
+      fake.requests
+        .filter((item) => item.path === '/worktrees')
+        .map((item) => item.search.get('projectID'))
+    ).toEqual(['project-a', 'project-b'])
   })
 })
 

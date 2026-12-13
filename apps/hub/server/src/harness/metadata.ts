@@ -107,6 +107,12 @@ export class HarnessMetadataStore {
       harnessProjectID && harnessProjectID !== 'global' ? harnessProjectID : undefined
     const scopedProject = scope?.projectID ? this.spaces.projectState(scope.projectID) : undefined
     const spaceID = scopedProject?.spaceID ?? scope?.spaceID
+    const knownHarnessProject = linkedProjectID
+      ? this.spaces.linkForHarnessProject(harnessId, linkedProjectID, spaceID)
+      : undefined
+    const home = linkedProjectID ? this.spaces.threadLocation(harnessId, thread.id) : undefined
+    const homeProject = home?.projectID ? this.spaces.projectState(home.projectID) : undefined
+    const homeLocation = home?.locationID ? this.spaces.location(home.locationID) : undefined
     let project = linkedProjectID
       ? this.spaces.projectForHarnessProject(harnessId, linkedProjectID, spaceID)
       : undefined
@@ -116,14 +122,36 @@ export class HarnessMetadataStore {
     if (!spaceID && linkedProjectID) {
       // Without a requested space, keep a thread in the Clara home it already
       // has instead of moving it to whichever duplicate link sorts first.
-      const home = this.spaces.threadLocation(harnessId, thread.id)
-      const homeProject = home?.projectID ? this.spaces.projectState(home.projectID) : undefined
       if (homeProject) project = homeProject
-      if (home?.locationID) location = this.spaces.location(home.locationID)
+      if (homeLocation) location = homeLocation
     }
-    if (!project && canonical && linkedProjectID) {
-      location = this.spaces.linkMatchingLocation(harnessId, linkedProjectID, canonical, spaceID)
-      project = location ? this.spaces.projectState(location.projectID) : undefined
+    if (!knownHarnessProject && linkedProjectID) {
+      // A harness can re-key a project after a VCS change and move every session
+      // to the new record. Claim the observed record on the thread's existing
+      // Clara home so the next list includes it; fall back to the location with
+      // the same directory when the thread has no home yet.
+      if (
+        homeProject &&
+        homeLocation &&
+        homeLocation.harnessID === harnessId &&
+        (!spaceID || homeProject.spaceID === spaceID)
+      ) {
+        if (
+          this.spaces.claimHarnessProject({
+            harnessID: harnessId,
+            harnessProjectID: linkedProjectID,
+            spaceID: homeProject.spaceID,
+            projectID: homeProject.id,
+            locationID: homeLocation.id,
+          })
+        ) {
+          project = homeProject
+          location = homeLocation
+        }
+      } else if (canonical) {
+        location = this.spaces.linkMatchingLocation(harnessId, linkedProjectID, canonical, spaceID)
+        project = location ? this.spaces.projectState(location.projectID) : undefined
+      }
     }
     if (project) {
       this.spaces.touchSpaceActivity(project.spaceID, thread.time.updated)
