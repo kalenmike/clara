@@ -239,8 +239,12 @@ adapter keeps the last close for `adapter status`.
 
 ### OpenCode
 
-The harness project id is the canonical thread directory, and the harness
-session id is the OpenCode session, and an assistant step is one OpenCode assistant message. The model is
+The harness project id is OpenCode's own project record id. OpenCode derives it
+from the directory and VCS state (a directory hash without VCS, or a Git remote
+or root commit with Git) and re-keys the project, moving its sessions, when that
+identity changes. Clara therefore treats the id as volatile and reconciles a
+Location by its canonical directory. The harness session id is the OpenCode
+session, and an assistant step is one OpenCode assistant message. The model is
 `{ providerID, id }`; approvals are OpenCode permission requests and clarifying
 questions are form requests. Archive, unarchive, and delete map to bulk harness session
 actions. Catalogs, commands, skills, agents, and references come from OpenCode. A thread
