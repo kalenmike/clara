@@ -92,7 +92,7 @@ the rules.
 - **No Projects** — New thread is disabled and the detail invites a directory.
 - **No kept Spaces or one Space** — the header renders, collapses, and keeps the picker reachable.
 - **Filter edge** — the last Project cannot be unchecked; **Show all** clears it and prunes IDs.
-- **Offline or archived harness** — adding still works unresolved; only **Archive space** hides it.
+- **Offline or re-keyed harness** — adding works unresolved, scoped lists re-resolve the Location, and only **Archive space** hides it.
 - **Rename, icon, color, startup, or metadata failure** — the dialog reports it and keeps the old value.
 - **Every Space is empty** — the tab offers **New space** or **Show archived**.
 - **Space removed** — the detail links back to Spaces.

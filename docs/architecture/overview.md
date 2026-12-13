@@ -355,13 +355,17 @@ request is scoped explicitly:
   harness.
 
 A harness can keep more than one harness project record for the same canonical
-path, for example before and after `git init`. Clara links one Location to every matching
-harness project and merges their threads and worktrees, so duplicate records
-cannot hide work. When a Location has no links yet, the hub resolves it through
-the harness location once and retries; `project_unmapped` means the Clara Project
-has no linked harness record on any paired harness, not that one harness lacks
-it. Harness project lists never create Clara Spaces or Projects, and harness
-archive state never hides one.
+path, for example before and after `git init`, and a harness can re-key a project
+when its VCS identity changes. Clara links one Location to every matching harness
+project and merges their threads and worktrees, so duplicate records cannot hide
+work. A scoped list re-resolves each Location through its harness first, at most
+once a minute, and runs a full reconcile when a fresh list comes back empty, so a
+record that moved its sessions to a new id is linked before the next read. When a
+Location has no links yet, the hub resolves it through the harness location once
+and retries; `project_unmapped` means the Clara Project has no linked harness
+record on any paired harness, not that one harness lacks it. Harness project
+lists never create Clara Spaces or Projects, and harness archive state never
+hides one.
 
 A harness can report `harnessProjectID: "global"`; Clara then leaves the Clara
 Project unresolved. Thread rows build links from the route/selected Space ID;

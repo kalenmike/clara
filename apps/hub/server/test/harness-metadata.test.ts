@@ -149,4 +149,34 @@ describe('harness thread metadata', () => {
     // The stored home keeps the first space instead of following the overlay.
     expect(spaces.threadLocation('harness-a', 's1')?.projectID).toBe(firstLocation.projectID)
   })
+
+  it('claims a re-keyed harness project on the thread home', () => {
+    const spaces = new SpaceStore(db)
+    const space = spaces.create({ name: 'Demo' })
+    const location = spaces.addProject(space.id, {
+      harnessID: 'harness-a',
+      directory: '/repo/demo',
+    })
+    spaces.linkHarnessProject({
+      harnessID: 'harness-a',
+      harnessProjectID: 'harness-project',
+      spaceID: space.id,
+      projectID: location.projectID,
+      locationID: location.id,
+    })
+    // The first overlay records the Clara home for this thread.
+    metadata.overlayThread('harness-a', thread())
+
+    const rekeyed = metadata.overlayThread('harness-a', {
+      ...thread(),
+      harnessProjectID: 'harness-project-2',
+      location: { directory: '/repo/demo-worktree' },
+    })
+
+    expect(rekeyed).toMatchObject({ spaceID: space.id, projectID: location.projectID })
+    expect(spaces.linkForHarnessProject('harness-a', 'harness-project-2')).toMatchObject({
+      project_id: location.projectID,
+      location_id: location.id,
+    })
+  })
 })

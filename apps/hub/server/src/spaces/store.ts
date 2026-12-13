@@ -743,6 +743,17 @@ export class SpaceStore {
       .all(projectID) as LinkRow[]
   }
 
+  linksForLocation(locationID: string): LinkRow[] {
+    return this.db
+      .prepare(
+        `SELECT harness_id, harness_project_id, space_id, project_id, location_id, last_seen_at
+           FROM harness_project_links
+          WHERE location_id = ?
+          ORDER BY harness_id, harness_project_id`
+      )
+      .all(locationID) as LinkRow[]
+  }
+
   linksForHarnessProject(harnessID: string, harnessProjectID: string): LinkRow[] {
     return this.db
       .prepare(

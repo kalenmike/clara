@@ -1,4 +1,8 @@
-import type { ClaraHarnessProject, ClaraSpaceHarnessResult } from '@clara/api-contract'
+import type {
+  ClaraHarnessProject,
+  ClaraLocation,
+  ClaraSpaceHarnessResult,
+} from '@clara/api-contract'
 import type { HarnessConnection } from '../harness/types.ts'
 import type { ProjectLocationState } from '../spaces/store.ts'
 import { ApiRequestError, type ApiDependencies } from './context.ts'
@@ -39,6 +43,24 @@ async function listHarnessProjects(
   return [...byID.values()]
 }
 
+async function resolveHarnessLocation(
+  deps: ApiDependencies,
+  location: ProjectLocationState,
+  signal: AbortSignal
+): Promise<ClaraLocation> {
+  return forwardDtoTo(
+    deps,
+    location.harnessID,
+    {
+      method: 'GET',
+      path: '/locations',
+      search: locationQuery(location.directory),
+    },
+    signal,
+    parseClaraLocation
+  )
+}
+
 /**
  * Resolve one location through its harness. The harness is the authority for the
  * canonical path and for every harness project record that belongs to it; Clara
@@ -47,7 +69,8 @@ async function listHarnessProjects(
 export async function syncLocation(
   deps: ApiDependencies,
   location: ProjectLocationState,
-  signal: AbortSignal
+  signal: AbortSignal,
+  resolved?: ClaraLocation
 ): Promise<{ linked: number; code?: string; message?: string }> {
   const connection = deps.harness.connection(location.harnessID)
   if (!connection) {
@@ -57,19 +80,9 @@ export async function syncLocation(
     return { linked: 0, code: 'offline', message: 'The harness adapter is offline' }
   }
 
-  let resolved
+  let current: ClaraLocation
   try {
-    resolved = await forwardDtoTo(
-      deps,
-      location.harnessID,
-      {
-        method: 'GET',
-        path: '/locations',
-        search: locationQuery(location.directory),
-      },
-      signal,
-      parseClaraLocation
-    )
+    current = resolved ?? (await resolveHarnessLocation(deps, location, signal))
   } catch (cause) {
     if (cause instanceof ApiRequestError) {
       return { linked: 0, code: cause.code, message: cause.message }
@@ -77,24 +90,24 @@ export async function syncLocation(
     return { linked: 0, code: 'upstream_error', message: errorMessage(cause) }
   }
 
-  const canonical = resolved.harnessProject.canonical || resolved.directory
+  const canonical = current.harnessProject.canonical || current.directory
   const projects = await listHarnessProjects(deps, location.harnessID, signal)
   const matches = new Map<string, ClaraHarnessProject>()
   for (const project of projects) {
-    if (project.canonical === canonical || project.id === resolved.harnessProject.id) {
+    if (project.canonical === canonical || project.id === current.harnessProject.id) {
       matches.set(project.id, project)
     }
   }
   if (matches.size === 0) {
-    matches.set(resolved.harnessProject.id, {
-      id: resolved.harnessProject.id,
+    matches.set(current.harnessProject.id, {
+      id: current.harnessProject.id,
       canonical,
       time: { created: Date.now(), updated: Date.now(), active: Date.now() },
       sandboxes: [],
     })
   }
 
-  const snapshotProject = matches.get(resolved.harnessProject.id) ?? [...matches.values()][0]
+  const snapshotProject = matches.get(current.harnessProject.id) ?? [...matches.values()][0]
   const store = deps.harness.spaces
   const result = store.reconcileLocationLinks({
     locationID: location.id,
@@ -111,6 +124,101 @@ export async function syncLocation(
     }
   }
   return { linked: result.linked }
+}
+
+type LocationScope = {
+  spaceID?: string
+  projectID?: string
+}
+
+type RefreshState = {
+  probedAt: number
+  syncedAt: number
+}
+
+/** How long a location can go before Clara asks its harness for the current record. */
+const LOCATION_REFRESH_MS = 60_000
+const refreshStates = new WeakMap<ApiDependencies, Map<string, RefreshState>>()
+
+function refreshState(deps: ApiDependencies, locationID: string): RefreshState {
+  let states = refreshStates.get(deps)
+  if (!states) {
+    states = new Map()
+    refreshStates.set(deps, states)
+  }
+  let state = states.get(locationID)
+  if (!state) {
+    state = { probedAt: 0, syncedAt: 0 }
+    states.set(locationID, state)
+  }
+  return state
+}
+
+function scopeLocations(deps: ApiDependencies, scope: LocationScope): ProjectLocationState[] {
+  const store = deps.harness.spaces
+  if (scope.projectID) return store.locations(scope.projectID)
+  if (!scope.spaceID) return []
+  return store.get(scope.spaceID)?.projects.flatMap((project) => project.locations) ?? []
+}
+
+/**
+ * A harness can re-key a project when its VCS identity changes, moving every
+ * session to the new record. Probe the resolved location first; only rewrite the
+ * links when the harness reports a record the location does not link yet. A full
+ * sync also folds in sibling records that share the canonical path.
+ */
+async function refreshLocation(
+  deps: ApiDependencies,
+  location: ProjectLocationState,
+  signal: AbortSignal,
+  mode: 'probe' | 'full'
+): Promise<void> {
+  const state = refreshState(deps, location.id)
+  const now = Date.now()
+  if (
+    mode === 'full'
+      ? now - state.syncedAt < LOCATION_REFRESH_MS
+      : now - state.probedAt < LOCATION_REFRESH_MS
+  ) {
+    return
+  }
+  const connection = deps.harness.connection(location.harnessID)
+  if (!connection?.online) return
+
+  let resolved: ClaraLocation
+  try {
+    resolved = await resolveHarnessLocation(deps, location, signal)
+  } catch {
+    return
+  }
+  state.probedAt = Date.now()
+
+  if (mode === 'probe') {
+    const linked = deps.harness.spaces.linksForLocation(location.id)
+    if (linked.some((link) => link.harness_project_id === resolved.harnessProject.id)) return
+  }
+
+  const result = await syncLocation(deps, location, signal, resolved)
+  if (result.code === undefined) state.syncedAt = Date.now()
+}
+
+/**
+ * Reconcile the locations in a scope before reading from them. This is the read
+ * path backstop for harness project ids that changed after the location was
+ * linked; it never throws and skips a harness that is offline.
+ */
+export async function refreshScopeLocations(
+  deps: ApiDependencies,
+  scope: LocationScope,
+  signal: AbortSignal,
+  mode: 'probe' | 'full' = 'probe'
+): Promise<void> {
+  const locations = scopeLocations(deps, scope)
+  await Promise.all(
+    locations.map((location) =>
+      refreshLocation(deps, location, signal, mode).catch(() => undefined)
+    )
+  )
 }
 
 export async function syncSpace(

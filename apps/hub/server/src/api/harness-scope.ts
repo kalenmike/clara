@@ -1,6 +1,6 @@
 import type { ApiDependencies } from './context.ts'
 import { ApiRequestError } from './context.ts'
-import { syncSpace } from './space-service.ts'
+import { refreshScopeLocations, syncSpace } from './space-service.ts'
 
 export type HarnessProjectGroup = {
   harnessID: string
@@ -110,14 +110,17 @@ export type SpaceProjectScope = {
 /**
  * Every harness project record linked to a scope, grouped by harness. Passing a
  * space fans out across all of its projects; passing a project narrows to that
- * project. If nothing is linked yet, resolve the space once and retry so a newly
- * paired harness does not look empty.
+ * project. Links are refreshed before use because a harness can re-key a project
+ * after a VCS change. If nothing is linked yet, resolve the space once and retry
+ * so a newly paired harness does not look empty.
  */
 export async function resolveHarnessProjectGroups(
   deps: ApiDependencies,
   scope: SpaceProjectScope,
-  signal: AbortSignal
+  signal: AbortSignal,
+  refresh: 'probe' | 'none' = 'probe'
 ): Promise<HarnessProjectGroup[]> {
+  if (refresh === 'probe') await refreshScopeLocations(deps, scope, signal, 'probe')
   const direct = projectGroups(deps, scope)
   if (direct.length > 0) return direct
   const spaceID =
