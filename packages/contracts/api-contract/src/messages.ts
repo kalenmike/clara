@@ -296,12 +296,27 @@ export const claraThreadMessageSchema = z
 
 export const claraThreadMessageListSchema = z.array(claraThreadMessageSchema)
 
+/** Capture state for a message page served from the hub transcript log. */
+export const claraThreadMessagesHistoryStatusSchema = z
+  .enum(['pending', 'ready', 'incomplete'])
+  .meta({ id: 'ClaraThreadMessagesHistoryStatus' })
+
+export const claraThreadMessagesHistorySchema = passthroughObject({
+  source: z.literal('log'),
+  status: claraThreadMessagesHistoryStatusSchema,
+  lastCaptureAt: z.number().optional(),
+  lastError: z.string().optional(),
+  gap: z.string().optional(),
+}).meta({ id: 'ClaraThreadMessagesHistory' })
+
 export const claraThreadMessagesResponseSchema = passthroughObject({
   data: z.array(claraThreadMessageSchema),
   cursor: passthroughObject({
     previous: z.string().nullish(),
     next: z.string().nullish(),
   }),
+  /** Present when the hub served the page from its retained transcript log. */
+  history: claraThreadMessagesHistorySchema.optional(),
 }).meta({ id: 'ClaraThreadMessagesResponse' })
 
 export type ClaraToolTextContent = z.infer<typeof claraToolTextContentSchema>
@@ -335,4 +350,8 @@ export type ClaraThreadMessageCompaction = z.infer<typeof claraThreadMessageComp
 export type ClaraThreadMessageIdle = z.infer<typeof claraThreadMessageIdleSchema>
 export type ClaraThreadMessage = z.infer<typeof claraThreadMessageSchema>
 export type ClaraThreadMessageType = ClaraThreadMessage['type']
+export type ClaraThreadMessagesHistoryStatus = z.infer<
+  typeof claraThreadMessagesHistoryStatusSchema
+>
+export type ClaraThreadMessagesHistory = z.infer<typeof claraThreadMessagesHistorySchema>
 export type ClaraThreadMessagesResponse = z.infer<typeof claraThreadMessagesResponseSchema>

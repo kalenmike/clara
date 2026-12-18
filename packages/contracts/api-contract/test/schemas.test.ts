@@ -7,6 +7,7 @@ import {
   claraProjectSchema,
   claraThreadsResponseSchema,
   claraThreadMessageSchema,
+  claraThreadMessagesResponseSchema,
   claraThreadSchema,
   claraVcsGetOutputSchema,
   claraVcsSummaryOutputSchema,
@@ -96,6 +97,35 @@ describe('api contract', () => {
         content: [{ type: 'text', text: 'hello' }],
       }).success
     ).toBe(true)
+  })
+
+  it('accepts optional history metadata on message pages', () => {
+    const page = { data: [], cursor: { previous: null, next: null } }
+    expect(claraThreadMessagesResponseSchema.safeParse(page).success).toBe(true)
+    expect(
+      claraThreadMessagesResponseSchema.safeParse({
+        ...page,
+        history: { source: 'log', status: 'pending' },
+      }).success
+    ).toBe(true)
+    expect(
+      claraThreadMessagesResponseSchema.safeParse({
+        ...page,
+        history: {
+          source: 'log',
+          status: 'incomplete',
+          gap: 'snapshot_truncated',
+          lastError: 'still truncated',
+          lastCaptureAt: 10,
+        },
+      }).success
+    ).toBe(true)
+    expect(
+      claraThreadMessagesResponseSchema.safeParse({
+        ...page,
+        history: { source: 'adapter', status: 'pending' },
+      }).success
+    ).toBe(false)
   })
 
   it('validates Clara events', () => {

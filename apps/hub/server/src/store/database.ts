@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 31
+export const SCHEMA_VERSION = 32
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1426,6 +1426,42 @@ const MIGRATIONS: Migration[] = [
     for (const row of rows) update.run(randomUUID(), row.harness_id, row.thread_id)
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS clara_threads_id ON clara_threads(id)')
   },
+  /**
+   * Opt-in log-backed thread history. The log core owns message records on
+   * disk; this table stores only capture coordination metadata, never message
+   * bodies. Existing hubs start with capture off.
+   */
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS history_threads (
+        thread_id TEXT PRIMARY KEY,
+        harness_id TEXT,
+        harness_thread_id TEXT,
+        status TEXT NOT NULL DEFAULT 'pending'
+          CHECK (status IN ('pending', 'ready', 'incomplete')),
+        last_capture_at INTEGER,
+        last_error TEXT,
+        gap TEXT,
+        snapshot_digest TEXT,
+        revision INTEGER,
+        message_count INTEGER NOT NULL DEFAULT 0,
+        deleting INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS history_threads_status
+        ON history_threads(status);
+    `)
+
+    const hasSettings = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'settings'")
+      .get()
+    if (!hasSettings) return
+    db.prepare(
+      'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO NOTHING'
+    ).run('history.enabled', JSON.stringify(false), Date.now())
+  },
 ]
 
 /** The settings seeded into every new database. */
@@ -1441,6 +1477,7 @@ export const DEFAULT_SETTINGS = {
   'sync.enabled': true,
   'sync.intervalMs': DEFAULT_SYNC_INTERVAL_MS,
   'orchestration.enabled': false,
+  'history.enabled': false,
   'cases.enabled': false,
   'cases.target': 'thread',
   'cases.adapterId': '',

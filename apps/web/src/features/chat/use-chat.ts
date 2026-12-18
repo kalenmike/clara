@@ -4,6 +4,7 @@ import type {
   ClaraJsonValue,
   ClaraThread,
   ClaraThreadMessage,
+  ClaraThreadMessagesHistory,
   ClaraThreadModes,
 } from '@clara/api-contract'
 import { toast } from 'sonner'
@@ -24,6 +25,7 @@ import { useClaraConnection } from '@clara/sdk-react'
 type ThreadMessagesPage = {
   messages: ClaraThreadMessage[]
   nextCursor: string | null
+  history?: ClaraThreadMessagesHistory
 }
 
 export function useChatSnapshot(threadID: string): ChatSnapshot {
@@ -50,9 +52,13 @@ export function useThreadMessages(threadID: string) {
       return {
         messages: [...result.data].reverse(),
         nextCursor: result.data.length >= MESSAGE_PAGE_SIZE ? (result.cursor.next ?? null) : null,
+        ...(result.history ? { history: result.history } : {}),
       }
     },
     enabled: Boolean(client && threadID),
+    // A newly enabled hub may still be importing this thread. The read stays
+    // log-only; refresh the page state when the committed transcript arrives.
+    refetchInterval: (query) => (query.state.data?.history?.status === 'pending' ? 1_000 : false),
   })
 
   useEffect(() => {

@@ -145,6 +145,6 @@ section by Project. Monitor Inbox walks a person through what needs them. A thre
 - Unread: `isThreadUnread` honors `time.unread`, then compares `time.idle` with
   `time.viewed`; `useMarkThreadViewed` reports the newest idle watermark,
   clearing the marker. The row menu writes `client.thread.update({ unread: true })`.
-- Related: [lifecycle](lifecycle.md), [spaces](spaces.md), [activity](activity.md), [chat](../chat/index.md).
+- Related: [lifecycle](lifecycle.md), [spaces](spaces.md), [history](history.md), [activity](activity.md), [chat](../chat/index.md).
 
 </details>
