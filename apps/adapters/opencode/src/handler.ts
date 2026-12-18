@@ -1,9 +1,12 @@
 import type { ClaraThreadMode, ClaraVcsSummaryOutput } from '@clara/api-contract'
 import { Hono, type Context } from 'hono'
 import {
+  AdapterError as RuntimeAdapterError,
   booleanQuery,
+  createHostDirectory,
   jsonBody,
   listDirectory,
+  listHostDirectories,
   numberQuery,
   readTextFile,
   type AdapterInfo,
@@ -185,6 +188,16 @@ export function createAdapterApp(context: AdapterContext): Hono {
       location: { directory },
       data: readTextFile({ directory, path: c.req.query('path') ?? '' }),
     })
+  })
+
+  app.get('/harness/v1/directories', (c) => {
+    const path = c.req.query('path')
+    return c.json(listHostDirectories(path ? { path } : {}))
+  })
+
+  app.post('/harness/v1/directories', async (c) => {
+    const body = await jsonBody<{ parent?: string; path?: string }>(c)
+    return c.json(createHostDirectory({ parent: body.parent ?? '', path: body.path ?? '' }))
   })
 
   app.get('/harness/v1/vcs', async (c) =>
@@ -652,7 +665,7 @@ export function createAdapterApp(context: AdapterContext): Hono {
   )
 
   app.onError((error, c) => {
-    if (error instanceof AdapterError) {
+    if (error instanceof AdapterError || error instanceof RuntimeAdapterError) {
       return c.json(
         {
           error: {
