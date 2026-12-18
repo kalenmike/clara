@@ -247,6 +247,7 @@ export class RuntimeController {
           : {}),
         ...(options.panel ? { panel: options.panel } : {}),
         ...(options.lab ? { lab: options.lab } : {}),
+        events: () => this.harnessEvents,
         log: options.log,
       },
       { token: options.apiToken }

@@ -483,6 +483,15 @@ function createFakeHarness(db: ClaraDatabase): FakeHarnessApi {
       thread: ClaraThread,
       scope?: { spaceID?: string; projectID?: string }
     ) => new HarnessMetadataStore(db, new SpaceStore(db)).overlayThread(id, thread, scope),
+    publicThread: (id: string, thread: ClaraThread) => {
+      const store = new HarnessMetadataStore(db, new SpaceStore(db))
+      const harnessThreadID = thread.harnessThreadID ?? thread.id
+      const publicID =
+        (thread as { publicID?: string }).publicID ??
+        store.publicIdForThread(id, harnessThreadID) ??
+        store.ensureThread(id, harnessThreadID)
+      return { ...thread, id: publicID, harnessThreadID }
+    },
     spaces: new SpaceStore(db),
   } as unknown as HarnessManager
 

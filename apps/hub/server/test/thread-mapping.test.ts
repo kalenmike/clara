@@ -11,6 +11,16 @@ import type { HarnessManager } from '../src/harness/manager.ts'
 
 type HarnessRequest = { path: string; search: URLSearchParams }
 
+/** Deterministic stand-in for the hub's public thread ID. */
+function publicThreadID(harnessID: string, threadID: string): string {
+  return `public:${harnessID}:${threadID}`
+}
+
+function publicTarget(publicID: string): { harnessID: string; threadID: string } | undefined {
+  const match = /^public:([^:]+):(.+)$/.exec(publicID)
+  return match ? { harnessID: match[1]!, threadID: match[2]! } : undefined
+}
+
 function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), {
     status,
@@ -178,6 +188,17 @@ function fakeHarness(options: FakeHarnessOptions = {}): FakeHarness {
         ? { time: { ...item.time, archived: item.time.archived ?? 1 } }
         : {}),
     }),
+    publicThread: (harnessID: string, item: ClaraThread) => ({
+      ...item,
+      id: publicThreadID(harnessID, item.harnessThreadID ?? item.id),
+      harnessThreadID: item.harnessThreadID ?? item.id,
+    }),
+    metadata: {
+      ensureThread: (harnessID: string, threadID: string) => publicThreadID(harnessID, threadID),
+      publicIdForThread: (harnessID: string, threadID: string) =>
+        publicThreadID(harnessID, threadID),
+      threadForPublicId: (publicID: string) => publicTarget(publicID),
+    },
     connection: (harnessId: string) => (harnessId === 'harness-a' ? connection : undefined),
     request: async (action: { path: string; search?: string }) => {
       const search = new URLSearchParams(action.search ?? '')
@@ -268,7 +289,11 @@ describe('project thread mapping', () => {
       cursor: { next: string | null }
     }
 
-    expect(body.data.map((item) => item.id)).toEqual(['s2', 's3', 's1'])
+    expect(body.data.map((item) => item.id)).toEqual([
+      publicThreadID('harness-a', 's2'),
+      publicThreadID('harness-a', 's3'),
+      publicThreadID('harness-a', 's1'),
+    ])
     expect(
       fake.requests
         .filter((item) => item.path === '/threads')
@@ -327,7 +352,7 @@ describe('project thread mapping', () => {
     expect(response.status).toBe(200)
     const body = (await response.json()) as { data: ClaraThread[] }
 
-    expect(body.data.map((item) => item.id)).toEqual(['s1'])
+    expect(body.data.map((item) => item.id)).toEqual([publicThreadID('harness-a', 's1')])
     expect(fake.links.get('p_demo')).toContain('project-b')
     expect(fake.requests.some((item) => item.path === '/locations')).toBe(true)
     expect(
@@ -348,7 +373,7 @@ describe('project thread mapping', () => {
     expect(response.status).toBe(200)
     const body = (await response.json()) as { data: ClaraThread[] }
 
-    expect(body.data.map((item) => item.id)).toEqual(['s1'])
+    expect(body.data.map((item) => item.id)).toEqual([publicThreadID('harness-a', 's1')])
     expect(fake.links.get('p_demo')).toContain('project-b')
   })
 
@@ -417,7 +442,7 @@ describe('project thread mapping', () => {
 
     expect(response.status).toBe(200)
     const body = (await response.json()) as { data: ClaraThread[] }
-    expect(body.data.map((item) => item.id)).toEqual(['s1'])
+    expect(body.data.map((item) => item.id)).toEqual([publicThreadID('harness-a', 's1')])
     expect(fake.requests[0]?.path).toBe('/locations')
     expect(fake.requests[0]?.search.get('directory')).toBe('/repo/demo')
     expect(fake.requests.some((item) => item.search.get('project') === 'p_demo')).toBe(false)

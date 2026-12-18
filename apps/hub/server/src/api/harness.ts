@@ -15,7 +15,7 @@ export type ForwardRequest = {
 }
 
 /** Forward a request to one specific paired harness. */
-export async function forwardTo(
+async function forwardTo(
   deps: ApiDependencies,
   harnessID: string,
   request: ForwardRequest,

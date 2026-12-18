@@ -8,6 +8,7 @@ import type {
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
+import { createThreadIdentities } from './support/thread-identities.ts'
 
 function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), {
@@ -118,6 +119,7 @@ type FakeHarness = {
   setPlanInContext: (threadID: string, todos: ClaraJsonValue[]) => void
   failContext: (threadID: string) => void
   failSignals: (threadID: string, fail: boolean) => void
+  publicID: (harnessID: string, threadID: string) => string
 }
 
 function fakeHarness(
@@ -128,6 +130,7 @@ function fakeHarness(
   } = {}
 ): FakeHarness {
   const calls: string[] = []
+  const identities = createThreadIdentities()
   const todos = new Map<string, ClaraJsonValue[]>([
     [
       's1',
@@ -257,6 +260,12 @@ function fakeHarness(
         projectID: options.threadProjects?.[value.id] ?? defaultProjectID,
       }
     },
+    metadata: {
+      ensureThread: identities.ensureThread,
+      publicIdForThread: identities.publicIdForThread,
+      threadForPublicId: identities.threadForPublicId,
+    },
+    publicThread: identities.publicThread,
     requestFor: async (harnessID: string, input: { path: string; search?: string }) => {
       calls.push(`${harnessID}:${input.path}`)
       const search = new URLSearchParams(
@@ -368,6 +377,7 @@ function fakeHarness(
       if (fail) failedSignals.add(threadID)
       else failedSignals.delete(threadID)
     },
+    publicID: identities.publicID,
   }
 }
 
@@ -416,7 +426,7 @@ describe('activity threads', () => {
     expect(response.status).toBe(200)
     const body = (await response.json()) as ActivityBody
 
-    expect(body.data.map((item) => `${item.harnessID}:${item.thread.id}`)).toEqual([
+    expect(body.data.map((item) => `${item.harnessID}:${item.thread.harnessThreadID}`)).toEqual([
       'harness-b:s8',
       'harness-b:s11',
       'harness-b:s12',
@@ -425,7 +435,7 @@ describe('activity threads', () => {
       'harness-a:s3',
       'harness-a:s10',
     ])
-    expect(body.data.map((item) => `${item.thread.id}:${item.mailbox}`)).toEqual([
+    expect(body.data.map((item) => `${item.thread.harnessThreadID}:${item.mailbox}`)).toEqual([
       's8:inbox',
       's11:outbox',
       's12:inbox',
@@ -434,16 +444,20 @@ describe('activity threads', () => {
       's3:inbox',
       's10:outbox',
     ])
+    expect(body.data[0]?.thread.id).toBe(fake.publicID('harness-b', 's8'))
+    expect(body.data[0]?.thread.harnessThreadID).toBe('s8')
     expect(body.data[0]?.thread.harnessProjectID).toBe('hp1')
-    expect(body.data.find((item) => item.thread.id === 's1')?.thread.projectID).toBe('p_demo')
-    expect(body.data.find((item) => item.thread.id === 's1')?.todos).toEqual([
+    expect(body.data.find((item) => item.thread.harnessThreadID === 's1')?.thread.projectID).toBe(
+      'p_demo'
+    )
+    expect(body.data.find((item) => item.thread.harnessThreadID === 's1')?.todos).toEqual([
       { content: 'Ship it', status: 'in_progress' },
       { content: 'Write docs', status: 'pending' },
     ])
-    expect(body.data.some((item) => item.thread.id === 's7')).toBe(false)
-    expect(body.data.some((item) => item.thread.id === 's4')).toBe(false)
-    expect(body.data.some((item) => item.thread.id === 's5')).toBe(false)
-    expect(body.data.some((item) => item.thread.id === 's6')).toBe(false)
+    expect(body.data.some((item) => item.thread.harnessThreadID === 's7')).toBe(false)
+    expect(body.data.some((item) => item.thread.harnessThreadID === 's4')).toBe(false)
+    expect(body.data.some((item) => item.thread.harnessThreadID === 's5')).toBe(false)
+    expect(body.data.some((item) => item.thread.harnessThreadID === 's6')).toBe(false)
 
     expect(body.harnesses).toMatchObject([
       { harnessID: 'harness-b', ok: true, online: true, createdAt: 1 },
@@ -464,7 +478,7 @@ describe('activity threads', () => {
       await api.fetch(request('/v1/activity/threads?space=s_demo'))
     ).json()) as ActivityBody
 
-    expect(body.data.map((item) => `${item.harnessID}:${item.thread.id}`)).toEqual([
+    expect(body.data.map((item) => `${item.harnessID}:${item.thread.harnessThreadID}`)).toEqual([
       'harness-b:s8',
       'harness-a:s1',
       'harness-a:s2',
@@ -520,7 +534,7 @@ describe('activity threads', () => {
       await api.fetch(request('/v1/activity/running?space=s_demo'))
     ).json()) as ActivityBody
 
-    expect(body.data.map((item) => item.thread.id)).toEqual(['s1'])
+    expect(body.data.map((item) => item.thread.harnessThreadID)).toEqual(['s1'])
     expect(body.harnesses.map((item) => item.harnessID)).toEqual(['harness-a'])
   })
 
@@ -552,7 +566,7 @@ describe('activity threads', () => {
 
     const body = (await (await api.fetch(request('/v1/activity/threads'))).json()) as ActivityBody
 
-    expect(body.data.find((item) => item.thread.id === 's2')?.todos).toEqual([
+    expect(body.data.find((item) => item.thread.harnessThreadID === 's2')?.todos).toEqual([
       { content: 'Old plan', status: 'in_progress' },
     ])
     expect(fake.calls).toContain('harness-a:/threads/s2/context')
@@ -565,7 +579,7 @@ describe('activity threads', () => {
     const api = createTestApi(fake.harness)
 
     const body = (await (await api.fetch(request('/v1/activity/threads'))).json()) as ActivityBody
-    const item = body.data.find((entry) => entry.thread.id === 's2')
+    const item = body.data.find((entry) => entry.thread.harnessThreadID === 's2')
 
     expect(item?.todos).toBeUndefined()
     expect(item?.todosUnavailable).toBeUndefined()
@@ -589,7 +603,7 @@ describe('activity threads', () => {
 
     const body = (await (await api.fetch(request('/v1/activity/threads'))).json()) as ActivityBody
 
-    expect(body.data.find((item) => item.thread.id === 's1')?.todos).toEqual([])
+    expect(body.data.find((item) => item.thread.harnessThreadID === 's1')?.todos).toEqual([])
     expect(fake.calls).not.toContain('harness-a:/threads/s1/context')
   })
 
@@ -597,14 +611,14 @@ describe('activity threads', () => {
     const fake = fakeHarness()
     const api = createTestApi(fake.harness)
     const first = (await (await api.fetch(request('/v1/activity/threads'))).json()) as ActivityBody
-    expect(first.data.find((item) => item.thread.id === 's1')?.todos).toEqual([
+    expect(first.data.find((item) => item.thread.harnessThreadID === 's1')?.todos).toEqual([
       { content: 'Ship it', status: 'in_progress' },
       { content: 'Write docs', status: 'pending' },
     ])
 
     fake.setTodos('s1', [{ content: 'Finished', status: 'completed' }])
     const cached = (await (await api.fetch(request('/v1/activity/threads'))).json()) as ActivityBody
-    expect(cached.data.find((item) => item.thread.id === 's1')?.todos).toEqual([
+    expect(cached.data.find((item) => item.thread.harnessThreadID === 's1')?.todos).toEqual([
       { content: 'Ship it', status: 'in_progress' },
       { content: 'Write docs', status: 'pending' },
     ])
@@ -612,7 +626,7 @@ describe('activity threads', () => {
     const refreshed = (await (
       await api.fetch(request('/v1/activity/threads?refresh=true'))
     ).json()) as ActivityBody
-    expect(refreshed.data.find((item) => item.thread.id === 's1')?.todos).toEqual([
+    expect(refreshed.data.find((item) => item.thread.harnessThreadID === 's1')?.todos).toEqual([
       { content: 'Finished', status: 'completed' },
     ])
   })
@@ -629,7 +643,7 @@ describe('activity threads', () => {
       { harnessID: 'harness-a', ok: true, online: true },
       { harnessID: 'harness-c', ok: false, code: 'offline', online: false },
     ])
-    expect(body.data.find((item) => item.thread.id === 's8')?.mailbox).toBe('inbox')
+    expect(body.data.find((item) => item.thread.harnessThreadID === 's8')?.mailbox).toBe('inbox')
   })
 
   it('keeps only running threads on the deprecated running route', async () => {
@@ -638,7 +652,7 @@ describe('activity threads', () => {
 
     const body = (await (await api.fetch(request('/v1/activity/running'))).json()) as ActivityBody
 
-    expect(body.data.map((item) => item.thread.id)).toEqual(['s1'])
+    expect(body.data.map((item) => item.thread.harnessThreadID)).toEqual(['s1'])
     expect(body.data.every((item) => item.mailbox === 'outbox')).toBe(true)
   })
 

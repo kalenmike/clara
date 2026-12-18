@@ -54,6 +54,20 @@ type Fixture = {
   metadata: MetadataCalls
 }
 
+/** Deterministic stand-in for the hub's public thread ID. */
+function publicThreadID(harnessID: string, threadID: string): string {
+  return `public:${harnessID}:${threadID}`
+}
+
+function publicTarget(publicID: string): { harnessID: string; threadID: string } | undefined {
+  const match = /^public:([^:]+):(.+)$/.exec(publicID)
+  return match ? { harnessID: match[1]!, threadID: match[2]! } : undefined
+}
+
+function threadPath(harnessID: string, threadID: string): string {
+  return encodeURIComponent(publicThreadID(harnessID, threadID))
+}
+
 function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), {
     status,
@@ -173,6 +187,10 @@ function fixture(options: FixtureOptions = {}): Fixture {
     spaces: projectStore,
     metadata: {
       harnessIdForThread: (threadID: string) => threadHarness.get(threadID),
+      ensureThread: (harnessID: string, threadID: string) => publicThreadID(harnessID, threadID),
+      publicIdForThread: (harnessID: string, threadID: string) =>
+        publicThreadID(harnessID, threadID),
+      threadForPublicId: (publicID: string) => publicTarget(publicID),
       setArchived: (harnessID: string, threadID: string, archived: boolean) =>
         metadata.archived.push([harnessID, threadID, archived]),
       setSnoozed: (harnessID: string, threadID: string, snoozed: boolean) =>
@@ -187,6 +205,11 @@ function fixture(options: FixtureOptions = {}): Fixture {
     overlayThread: (harnessID: string, item: ClaraThread): ClaraThread => ({
       ...item,
       harnessID,
+    }),
+    publicThread: (harnessID: string, item: ClaraThread): ClaraThread => ({
+      ...item,
+      id: publicThreadID(harnessID, item.harnessThreadID ?? item.id),
+      harnessThreadID: item.harnessThreadID ?? item.id,
     }),
     overlayThreadList: (value: { data: ClaraThread[]; cursor: unknown }) => value,
     requestFor: async (harnessID: string, input: HarnessRequestInput): Promise<Response> => {
@@ -344,7 +367,12 @@ describe('multi-harness threads and projects', () => {
       cursor: { next: string | null }
     }
 
-    expect(body.data.map((item) => item.id)).toEqual(['s2', 's3', 's1'])
+    expect(body.data.map((item) => item.id)).toEqual([
+      publicThreadID('harness-a', 's2'),
+      publicThreadID('harness-b', 's2'),
+      publicThreadID('harness-b', 's3'),
+      publicThreadID('harness-a', 's1'),
+    ])
     expect(body.data.every((item) => item.harnessID !== undefined)).toBe(true)
     expect(body.harnesses.map((item) => item.harnessID).sort()).toEqual(['harness-a', 'harness-b'])
     expect(body.harnesses.every((item) => item.ok && item.online)).toBe(true)
@@ -369,7 +397,7 @@ describe('multi-harness threads and projects', () => {
     const response = await api.fetch(request('/v1/threads?space=s_demo'))
     expect(response.status).toBe(200)
     const body = (await response.json()) as { data: ClaraThread[] }
-    expect(body.data.map((item) => item.id)).toEqual(['s1'])
+    expect(body.data.map((item) => item.id)).toEqual([publicThreadID('harness-b', 's1')])
     expect(body.data[0]?.harnessID).toBe('harness-b')
     expect(fake.requests.map((item) => item.harnessID)).toEqual(['harness-b'])
   })
@@ -424,7 +452,7 @@ describe('multi-harness threads and projects', () => {
         message?: string
       }>
     }
-    expect(body.data.map((item) => item.id)).toEqual(['s1'])
+    expect(body.data.map((item) => item.id)).toEqual([publicThreadID('harness-a', 's1')])
     expect(body.harnesses).toEqual([
       {
         harnessID: 'harness-a',
@@ -447,7 +475,8 @@ describe('multi-harness threads and projects', () => {
     )
     expect(response.status).toBe(200)
     const body = (await response.json()) as ClaraThread
-    expect(body.id).toBe('created-harness-b')
+    expect(body.id).toBe(publicThreadID('harness-b', 'created-harness-b'))
+    expect(body.harnessThreadID).toBe('created-harness-b')
     expect(body.harnessID).toBe('harness-b')
     expect(fake.requests).toHaveLength(1)
     expect(fake.requests[0]?.harnessID).toBe('harness-b')
@@ -474,12 +503,14 @@ describe('multi-harness threads and projects', () => {
     })
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(request('/v1/threads/s-b'))
+    const response = await api.fetch(request(`/v1/threads/${threadPath('harness-b', 's-b')}`))
     expect(response.status).toBe(200)
     const body = (await response.json()) as ClaraThread
-    expect(body.id).toBe('s-b')
+    expect(body.id).toBe(publicThreadID('harness-b', 's-b'))
+    expect(body.harnessThreadID).toBe('s-b')
     expect(body.harnessID).toBe('harness-b')
     expect(fake.requests[0]?.harnessID).toBe('harness-b')
+    expect(fake.requests[0]?.path).toBe('/threads/s-b')
   })
 
   it('writes thread metadata against the resolved harness', async () => {
@@ -487,7 +518,7 @@ describe('multi-harness threads and projects', () => {
     const api = createTestApi(fake.harness)
 
     const response = await api.fetch(
-      request('/v1/threads/s-b', {
+      request(`/v1/threads/${threadPath('harness-b', 's-b')}`, {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ title: 'Renamed', archived: true }),
@@ -510,7 +541,7 @@ describe('multi-harness threads and projects', () => {
     const api = createTestApi(fake.harness)
 
     const response = await api.fetch(
-      request('/v1/threads/s-b', {
+      request(`/v1/threads/${threadPath('harness-b', 's-b')}`, {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ archived: true }),
@@ -543,7 +574,7 @@ describe('multi-harness threads and projects', () => {
     const api = createTestApi(fake.harness)
 
     const response = await api.fetch(
-      request('/v1/threads/s-b', {
+      request(`/v1/threads/${threadPath('harness-b', 's-b')}`, {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ archived: false }),
@@ -566,7 +597,7 @@ describe('multi-harness threads and projects', () => {
     const api = createTestApi(fake.harness)
 
     const response = await api.fetch(
-      request('/v1/threads/s-b', {
+      request(`/v1/threads/${threadPath('harness-b', 's-b')}`, {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ archived: true }),
@@ -582,7 +613,7 @@ describe('multi-harness threads and projects', () => {
     const api = createTestApi(fake.harness)
 
     const response = await api.fetch(
-      request('/v1/threads/s-b', {
+      request(`/v1/threads/${threadPath('harness-b', 's-b')}`, {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ unread: true }),
@@ -601,7 +632,7 @@ describe('multi-harness threads and projects', () => {
     const api = createTestApi(fake.harness)
 
     const response = await api.fetch(
-      request('/v1/threads/s-b', {
+      request(`/v1/threads/${threadPath('harness-b', 's-b')}`, {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ unread: true }),
@@ -616,7 +647,9 @@ describe('multi-harness threads and projects', () => {
     const fake = fixture({ threads: { 'harness-b:project-b': [thread('s-b', 'project-b', 10)] } })
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(post('/v1/threads/s-b/view', { idle: 42 }))
+    const response = await api.fetch(
+      post(`/v1/threads/${threadPath('harness-b', 's-b')}/view`, { idle: 42 })
+    )
     expect(response.status).toBe(204)
     expect(fake.requests[0]).toMatchObject({
       harnessID: 'harness-b',
@@ -631,7 +664,9 @@ describe('multi-harness threads and projects', () => {
     const fake = fixture({ threads: { 'harness-b:project-b': [thread('s-b', 'project-b', 10)] } })
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(post('/v1/threads/s-b/view', { idle: true }))
+    const response = await api.fetch(
+      post(`/v1/threads/${threadPath('harness-b', 's-b')}/view`, { idle: true })
+    )
     expect(response.status).toBe(400)
     expect(fake.requests).toEqual([])
     expect(fake.metadata.viewed).toEqual([])
@@ -661,7 +696,7 @@ describe('multi-harness threads and projects', () => {
         code?: string
       }>
     }
-    expect(body.data.map((item) => item.id)).toEqual(['s1'])
+    expect(body.data.map((item) => item.id)).toEqual([publicThreadID('harness-a', 's1')])
     const offline = body.harnesses.find((item) => item.harnessID === 'harness-b')
     expect(offline).toMatchObject({ online: false, ok: false, code: 'harness_offline' })
     expect(body.harnesses.find((item) => item.harnessID === 'harness-a')).toMatchObject({
@@ -695,8 +730,8 @@ describe('multi-harness threads and projects', () => {
     const response = await api.fetch(request('/v1/threads/active'))
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
-      'harness-a-running': { type: 'running' },
-      'harness-b-running': { type: 'running' },
+      [publicThreadID('harness-a', 'harness-a-running')]: { type: 'running' },
+      [publicThreadID('harness-b', 'harness-b-running')]: { type: 'running' },
     })
   })
 
@@ -773,7 +808,9 @@ describe('multi-harness threads and projects', () => {
     })
     const api = createTestApi(fake.harness)
 
-    const response = await api.fetch(request('/v1/threads?parentID=s-b'))
+    const response = await api.fetch(
+      request(`/v1/threads?parentID=${encodeURIComponent(publicThreadID('harness-b', 's-b'))}`)
+    )
     expect(response.status).toBe(200)
     expect(fake.requests[0]?.harnessID).toBe('harness-b')
     expect(fake.requests[0]?.search.get('parentID')).toBe('s-b')
@@ -798,7 +835,7 @@ describe('multi-harness threads and projects', () => {
     expect(response.status).toBe(200)
     expect(fake.requests.map((item) => item.harnessID)).toEqual(['harness-b'])
     const body = (await response.json()) as { data: ClaraThread[] }
-    expect(body.data.map((item) => item.id)).toEqual(['s-b'])
+    expect(body.data.map((item) => item.id)).toEqual([publicThreadID('harness-b', 's-b')])
   })
 
   it('merges active threads only for the requested harness', async () => {
@@ -807,7 +844,9 @@ describe('multi-harness threads and projects', () => {
 
     const response = await api.fetch(request('/v1/threads/active?harnessID=harness-b'))
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ 'harness-b-running': { type: 'running' } })
+    expect(await response.json()).toEqual({
+      [publicThreadID('harness-b', 'harness-b-running')]: { type: 'running' },
+    })
     expect(fake.requests.map((item) => item.harnessID)).toEqual(['harness-b'])
   })
 
@@ -818,7 +857,10 @@ describe('multi-harness threads and projects', () => {
     const api = createTestApi(fake.harness)
 
     const retracted = await api.fetch(
-      post('/v1/threads/s-b/retract', { messageID: 'm1', files: false })
+      post(`/v1/threads/${threadPath('harness-b', 's-b')}/retract`, {
+        messageID: 'm1',
+        files: false,
+      })
     )
     expect(retracted.status).toBe(200)
     expect(await retracted.json()).toEqual({
@@ -832,9 +874,13 @@ describe('multi-harness threads and projects', () => {
       body: { messageID: 'm1', files: false },
     })
 
-    const undone = await api.fetch(request('/v1/threads/s-b/retract', { method: 'DELETE' }))
+    const undone = await api.fetch(
+      request(`/v1/threads/${threadPath('harness-b', 's-b')}/retract`, { method: 'DELETE' })
+    )
     expect(undone.status).toBe(204)
-    const discarded = await api.fetch(request('/v1/threads/s-b/retract/commit', { method: 'POST' }))
+    const discarded = await api.fetch(
+      request(`/v1/threads/${threadPath('harness-b', 's-b')}/retract/commit`, { method: 'POST' })
+    )
     expect(discarded.status).toBe(204)
     expect(fake.requests.slice(1).map((item) => `${item.method} ${item.path}`)).toEqual([
       'DELETE /threads/s-b/retract',

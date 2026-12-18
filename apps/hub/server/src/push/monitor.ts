@@ -192,11 +192,12 @@ export class PushMonitor {
       if (isSubagentThread(thread)) return
       if (isAutomationThread(thread)) return
 
-      const url = this.resolveThreadUrl(harnessID, thread)
+      const publicThread = this.harness.publicThread(harnessID, thread)
+      const url = this.resolveThreadUrl(harnessID, publicThread)
       await this.push.notify(
         buildPushPayload({
           kind,
-          threadID,
+          threadID: publicThread.id,
           threadTitle: thread.title,
           detail,
           url,

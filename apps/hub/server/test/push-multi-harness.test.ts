@@ -4,6 +4,7 @@ import type { HarnessManager } from '../src/harness/manager.ts'
 import type { PushNotificationPayload } from '../src/push/payload.ts'
 import { PushMonitor } from '../src/push/monitor.ts'
 import type { PushNotifyOptions, PushService } from '../src/push/service.ts'
+import { createThreadIdentities } from './support/thread-identities.ts'
 
 const connection = (harnessID: string, online: boolean, active: boolean) => ({
   id: `connection-${harnessID}`,
@@ -52,6 +53,7 @@ function fakeHarness(
   const online = options.online ?? (() => new Set(['harness-a', 'harness-b']))
   const listed = options.listed ?? online
   const activeSession = options.session ?? remoteSession
+  const identities = createThreadIdentities()
 
   const requestFor = async (
     harnessID: string,
@@ -107,6 +109,12 @@ function fakeHarness(
       ),
     requestFor,
     overlayThread: (_harnessID: string, session: ClaraThread) => session,
+    metadata: {
+      ensureThread: identities.ensureThread,
+      publicIdForThread: identities.publicIdForThread,
+      threadForPublicId: identities.threadForPublicId,
+    },
+    publicThread: identities.publicThread,
     spaces: {
       spaceForHarnessProject: (harnessID: string, projectID: string) =>
         harnessID === 'harness-b' && projectID === 'hp-b' ? { id: 's_remote' } : undefined,
@@ -114,7 +122,7 @@ function fakeHarness(
     },
   } as unknown as HarnessManager
 
-  return { harness, calls, streams, cancelled, encoder }
+  return { harness, calls, streams, cancelled, encoder, publicID: identities.publicID }
 }
 
 function fakePush() {
@@ -151,8 +159,8 @@ describe('PushMonitor across harnesses', () => {
       await vi.waitFor(() => expect(notifications).toHaveLength(1))
       expect(notifications[0]).toMatchObject({
         kind: 'review',
-        threadID: 's-b',
-        url: '/s/s_remote/t/s-b',
+        threadID: fake.publicID('harness-b', 's-b'),
+        url: `/s/s_remote/t/${fake.publicID('harness-b', 's-b')}`,
       })
       expect(fake.calls).toContain('harness-b:/threads/s-b')
       expect(fake.calls).not.toContain('harness-a:/threads/s-b')
