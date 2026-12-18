@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { ConnectionSplash } from '@/components/connect/connection-splash'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@clara/ui/components/sheet'
 import { AppHeader } from '@/components/layout/app-header'
 import { AppHeaderSlotProvider } from '@/components/layout/app-header-slot'
 import { HarnessBanner } from '@/components/layout/harness-banner'
+import { shouldCloseDrawerOnPathChange } from '@/components/layout/mobile-drawer'
 import { RouteProgress } from '@/components/layout/route-progress'
 import { Sidebar, SidebarContent } from '@/components/layout/sidebar'
 import { SidebarWidthProvider } from '@/components/layout/sidebar-width'
@@ -19,9 +20,14 @@ export function AppShell() {
   const location = useLocation()
   const [mobileOpen, setMobileOpen] = useState(false)
   const composerOpen = isThreadPath(location.pathname)
+  const previousPathnameRef = useRef(location.pathname)
 
   useEffect(() => {
-    setMobileOpen(false)
+    const previousPathname = previousPathnameRef.current
+    previousPathnameRef.current = location.pathname
+    if (shouldCloseDrawerOnPathChange(previousPathname, location.pathname)) {
+      setMobileOpen(false)
+    }
   }, [location.pathname])
 
   if (status === 'connecting') {

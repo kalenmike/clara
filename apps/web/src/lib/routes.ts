@@ -24,6 +24,11 @@ export function isChatPath(pathname: string): boolean {
   return pathname === CHAT_PATH || /^\/s\/[^/]+(?:\/t\/[^/]+)?\/?$/.test(pathname)
 }
 
+/** Routes that open a Space without a thread. */
+export function isSpaceHomePath(pathname: string): boolean {
+  return /^\/s\/[^/]+\/?$/.test(pathname)
+}
+
 /** Routes that mount a thread transcript and its composer dock. */
 export function isThreadPath(pathname: string): boolean {
   return /^\/s\/[^/]+\/t\/[^/]+\/?$/.test(pathname)

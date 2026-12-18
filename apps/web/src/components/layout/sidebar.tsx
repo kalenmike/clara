@@ -853,7 +853,6 @@ export function SidebarContent({
   const selectSpace = (spaceID: string) => {
     saveLastSpace(spaceID)
     navigate(spaceHomePath(spaceID))
-    onNavigate?.()
   }
 
   // The pinned sidebar is always mounted, so one listener covers the app shell
