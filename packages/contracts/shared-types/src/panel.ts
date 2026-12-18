@@ -790,6 +790,8 @@ export type PanelControls = {
   monitoring: PanelMonitoringControl
   sync: PanelSyncControl
   orchestration: PanelOrchestrationControl
+  /** Opt-in log-backed thread history capture. */
+  history?: PanelHistoryControl
   /** Present when this hub implements hub-owned Case management. */
   cases?: PanelCasesControl
   /** Present when this hub can manage engine routing defaults. */
@@ -804,6 +806,11 @@ export type PanelSyncControl = {
   enabled: boolean
   /** How often paired clients check for settings changes. */
   intervalMs: number
+}
+
+/** Hub-wide retained history capture state. */
+export type PanelHistoryControl = {
+  enabled: boolean
 }
 
 export type PanelOrchestrationState =

@@ -70,6 +70,8 @@ import {
 } from '../thread-pages.ts'
 import { emptyResponse, jsonResponse, responses, statusResponses } from '../schemas.ts'
 import { optionalBooleanQuery, optionalPositiveIntQuery } from '../query.ts'
+import { readHistoryContext, readHistoryMessagePage } from '../thread-history.ts'
+import type { HistoryReadResult } from '../../history/service.ts'
 
 const threadParam = z.object({ threadID: z.string().min(1) })
 const threadFormParam = z.object({
@@ -595,6 +597,7 @@ export function registerThreadRoutes(
             removal.error ?? 'The Case and its linked threads could not all be deleted.'
           )
         }
+        await deleteThreadHistory(deps, target)
         return c.body(null, 204)
       }
       await forwardScopedResult(
@@ -606,6 +609,7 @@ export function registerThreadRoutes(
         },
         c.req.raw.signal
       )
+      await deleteThreadHistory(deps, target)
       return c.body(null, 204)
     }
   )
@@ -1059,6 +1063,8 @@ export function registerThreadRoutes(
     validator('param', threadParam),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const history = readHistoryThread(deps, threadID)
+      if (history) return c.json(readHistoryContext(history))
       const target = resolveThreadTarget(deps, threadID)
       const result = await forwardScopedDto(
         deps,
@@ -1096,6 +1102,8 @@ export function registerThreadRoutes(
     async (c) => {
       const { threadID } = c.req.valid('param')
       const params = c.req.valid('query')
+      const history = readHistoryThread(deps, threadID)
+      if (history) return c.json(readHistoryMessagePage(history, params))
       const target = resolveThreadTarget(deps, threadID)
       const result = await forwardScopedDto(
         deps,
@@ -1673,7 +1681,38 @@ function remapActiveThreads(
   return remapped
 }
 
+type LogHistoryRead = Extract<HistoryReadResult, { enabled: true }>
+
+/**
+ * Resolve an enabled history read without requiring its adapter or harness to
+ * still be online. The mapping row remains the authorization/routing lookup,
+ * so an unknown public ID still answers thread_unknown rather than empty.
+ */
+function readHistoryThread(deps: ApiDependencies, threadID: string): LogHistoryRead | undefined {
+  const history = deps.history?.()?.readThread(threadID)
+  if (!history?.enabled) return undefined
+  if (!deps.harness.metadata.threadForPublicId(threadID)) {
+    throw new ApiRequestError(404, 'thread_unknown', 'That thread is not known to this hub.', {
+      threadID,
+    })
+  }
+  return history
+}
+
 /** A parent filter and an explicit harness must agree, or the request is ambiguous. */
+async function deleteThreadHistory(deps: ApiDependencies, target: ThreadTarget): Promise<void> {
+  const history = deps.history?.()
+  if (!history) return
+  try {
+    await history.deleteThread(target.publicID, {
+      harnessID: target.harnessID,
+      harnessThreadID: target.harnessThreadID,
+    })
+  } catch (cause) {
+    deps.log(`history cleanup failed for thread ${target.publicID}`, cause)
+  }
+}
+
 function parentHarnessMismatch(harnessID: string, parent: ThreadTarget): ApiRequestError {
   return new ApiRequestError(
     409,

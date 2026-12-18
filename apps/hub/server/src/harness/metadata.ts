@@ -123,6 +123,23 @@ export class HarnessMetadataStore {
     return row?.id
   }
 
+  /** Every hub-known thread identity, for history backfill and reconciliation. */
+  listThreads(): Array<{ publicID: string; harnessID: string; threadID: string }> {
+    const rows = this.db
+      .prepare(
+        `SELECT id, harness_id, thread_id
+           FROM clara_threads
+          WHERE id IS NOT NULL
+          ORDER BY last_seen_at DESC, harness_id ASC, thread_id ASC`
+      )
+      .all() as Array<{ id: string; harness_id: string; thread_id: string }>
+    return rows.map((row) => ({
+      publicID: row.id,
+      harnessID: row.harness_id,
+      threadID: row.thread_id,
+    }))
+  }
+
   /** Resolve a public thread ID back to its harness and adapter thread ID. */
   threadForPublicId(publicId: string): { harnessID: string; threadID: string } | undefined {
     const row = this.db

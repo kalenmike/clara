@@ -203,6 +203,7 @@ type FakeControls = PanelControlService & {
   monitorings: boolean[]
   syncs: Array<{ enabled: boolean; intervalMs: number }>
   orchestration: boolean[]
+  histories: boolean[]
   configs: PanelConfigUpdate[]
   relayUpdates: PanelRelayUpdate[]
   pushStorage: Array<'reload' | 'reset'>
@@ -224,6 +225,7 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
     ],
     monitoring: { enabled: true },
     sync: { enabled: true, intervalMs: 30_000 },
+    history: { enabled: false },
     orchestration: {
       desired: false,
       effective: false,
@@ -245,6 +247,7 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
   const monitorings: boolean[] = []
   const syncs: Array<{ enabled: boolean; intervalMs: number }> = []
   const orchestration: boolean[] = []
+  const histories: boolean[] = []
   const configs: PanelConfigUpdate[] = []
   const relayUpdates: PanelRelayUpdate[] = []
   const pushStorage: Array<'reload' | 'reset'> = []
@@ -261,6 +264,7 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
     monitorings,
     syncs,
     orchestration,
+    histories,
     configs,
     relayUpdates,
     pushStorage,
@@ -305,6 +309,11 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
     setOrchestration: async (enabled) => {
       orchestration.push(enabled)
       state.orchestration = { ...state.orchestration, desired: enabled, effective: enabled }
+      return state
+    },
+    setHistory: async (enabled) => {
+      histories.push(enabled)
+      state.history = { enabled }
       return state
     },
     reloadPushStorage: () => {
@@ -1595,6 +1604,22 @@ describe('panel server', () => {
     const wrongType = await post(server, 'monitoring', { enabled: 'yes' })
     expect(wrongType.status).toBe(400)
     expect(controls.monitorings).toEqual([])
+  })
+
+  it('toggles retained history and rejects malformed requests', async () => {
+    const controls = fakeControls()
+    const server = await start(undefined, controls)
+
+    const response = await post(server, 'history', { enabled: true })
+    expect(response.status).toBe(200)
+    expect(((await response.json()) as PanelMutationResponse).controls.history).toEqual({
+      enabled: true,
+    })
+    expect(controls.histories).toEqual([true])
+
+    expect((await post(server, 'history', { enabled: 'yes' })).status).toBe(400)
+    expect((await post(server, 'history', { enabled: true, extra: true })).status).toBe(400)
+    expect(controls.histories).toEqual([true])
   })
 
   it('toggles orchestration and rejects malformed requests', async () => {

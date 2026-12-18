@@ -90,6 +90,8 @@ export type CaseServiceOptions = {
   summaryTimeoutMs?: number
   /** The same hub access gate the harness API uses. */
   canAccess?: () => boolean
+  /** Remove hub-owned side data after a linked thread is deleted. */
+  onThreadRemoved?: (harnessID: string, threadID: string) => Promise<void> | void
 }
 
 type ThreadBundle = {
@@ -147,6 +149,7 @@ export class CaseService {
   private readonly summarizer: CaseSummarizer
   private readonly summaryTimeoutMs: number
   private readonly canAccess: () => boolean
+  private readonly onThreadRemoved?: (harnessID: string, threadID: string) => Promise<void> | void
   private readonly tasks = new Set<Promise<unknown>>()
   private readonly refreshes = new Map<string, Promise<void>>()
   private readonly summaryRunning = new Set<string>()
@@ -172,6 +175,7 @@ export class CaseService {
     this.events = options.events
     this.log = options.log
     this.canAccess = options.canAccess ?? (() => true)
+    this.onThreadRemoved = options.onThreadRemoved
     this.scheduler = options.scheduler ?? systemScheduler
     this.summaryTimeoutMs = options.summaryTimeoutMs ?? 180_000
     this.store = new CaseStore(options.db)
@@ -734,6 +738,11 @@ export class CaseService {
         try {
           await deleteThread(this.harness, thread.harnessID, thread.threadID, signal)
           this.store.removeThread(caseID, thread.harnessID, thread.threadID)
+          try {
+            await this.onThreadRemoved?.(thread.harnessID, thread.threadID)
+          } catch (cause) {
+            this.log(`could not clean up history for thread ${thread.threadID}`, cause)
+          }
           this.store.upsertStep({
             caseID,
             step,
