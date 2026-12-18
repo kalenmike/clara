@@ -10,11 +10,9 @@ import type {
 } from '@clara/api-contract'
 import type { ClaudeSkillEntry } from './catalog-merge.ts'
 import type { ClaudeCatalog } from './sdk.ts'
+import { resolveModelLimit } from './model-limits.ts'
 import type { ClaudeProvider } from './provider.ts'
 import { discoverSkills } from './skills.ts'
-
-const DEFAULT_CONTEXT = 200_000
-const DEFAULT_OUTPUT = 64_000
 
 export function modelList(catalog: ClaudeCatalog, directory: string): ClaraModelListOutput {
   const providerID = catalog.provider.id
@@ -40,7 +38,7 @@ export function modelList(catalog: ClaudeCatalog, directory: string): ClaraModel
         cost: model.cost ?? [],
         status: model.status ?? 'active',
         enabled: model.enabled ?? true,
-        limit: model.limit ?? { context: DEFAULT_CONTEXT, output: DEFAULT_OUTPUT },
+        limit: resolveModelLimit(model.limit),
       }
     }),
   }
