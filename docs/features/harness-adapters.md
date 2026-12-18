@@ -19,7 +19,8 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    card, then choose an **SSH host** when Clara Desktop can install.
 2. **Advanced** holds **Harness location** and **Connection mode**, defaulting to
    **Remote host** over **Relay**. Choose **Local machine** for this computer or
-   Docker, and **Direct** for a reachable WebSocket address.
+   Docker, **Direct** for a reachable WebSocket address, and **SSH forward** for
+   a hub-owned link from **Network → SSH host links**.
 3. The hub returns a one-time code, install command, and `clara://adapter`
    link in a collapsed **Pairing details**; it never runs the install. Clara
    Desktop streams the log below the install button; a browser runs the command.
@@ -37,8 +38,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 ## Core business rules
 
 1. The adapter connects out; the hub never dials an adapter port. Local, Docker,
-   and relay are transport values, not architectures. Direct access is a hub
-   setting: [panel/network.md](panel/network.md).
+   relay, and SSH-forward are hub settings, not architectures: [panel/network.md](panel/network.md), [ssh-host-links.md](ssh-host-links.md).
 2. Adapter pairing uses the same one-time code, fingerprint, expiry, E2EE
    handshake, replay guard, and revocation as browser pairing; a relay code
    carries a ten-minute enrollment grant, then a thirty-day refreshed grant.

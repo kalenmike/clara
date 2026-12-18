@@ -9,9 +9,9 @@ sidebar_position: 5
 ## Summary
 
 The **Network** view configures how clients and adapters reach the hub and stay
-in step. It owns the local listener and direct-access mode, the relay target and
-generated room, the optional Cloudflare deployment, Web Push, client settings
-sync, local orchestration, traffic, case management, and storage health.
+in step. It owns the local listener, direct-access mode, SSH host links, the
+relay target and room, Cloudflare deployment, Web Push, settings sync,
+orchestration, traffic, cases, and storage health.
 Registry sources and the verified package catalog live in [Store](store.md).
 
 ## User flow
@@ -145,6 +145,6 @@ Registry sources and the read-only package catalog live in **Store** in the rail
 - Settings files: `server.json` (Web URL and relay URL/room), `vapid.json`
   (VAPID contact), and encrypted `relay-credentials.json` (relay token).
 - Related: [index.md](index.md), [controls.md](controls.md), [access.md](access.md),
-  [store.md](store.md), [hub-service.md](../hub-service.md), [relay.md](../../architecture/relay.md), [overview.md](../../architecture/overview.md)
+  [store.md](store.md), [ssh-host-links.md](../ssh-host-links.md), [hub-service.md](../hub-service.md), [relay.md](../../architecture/relay.md), [overview.md](../../architecture/overview.md)
 
 </details>
