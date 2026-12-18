@@ -45,7 +45,9 @@ Open **Settings → Models**.
    **Show all** restores them.
 
 Each model row shows capabilities, context and output limits, modalities, cost,
-cache prices, family, release date, status, and variants.
+cache prices, family, release date, status, and variants. A thread that records
+a canonical harness model ID still resolves to its model row, so its name,
+limits, and price estimate remain available.
 
 If the open thread has no model or is stored on a hidden model, the composer
 shows **Set Model** in red and Send stays disabled until you pick a visible one.

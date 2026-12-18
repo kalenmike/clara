@@ -40,7 +40,13 @@ import { ComposerRequestList } from '@/components/chat/composer-request-list'
 import { ModePill } from '@/components/chat/mode-pill'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
 import { ModelPicker } from '@/components/chat/model-picker'
-import { useAgents, useCommands, useReferences, useSkills } from '@/features/catalog/use-catalog'
+import {
+  useAgents,
+  useCommands,
+  useModels,
+  useReferences,
+  useSkills,
+} from '@/features/catalog/use-catalog'
 import { primaryAgents } from '@/features/agents/default-agent'
 import { composerActions, type ComposerAction } from '@/features/chat/composer-actions'
 import type { ComposerMenuMode } from '@/features/chat/composer-menu'
@@ -68,6 +74,7 @@ import {
 } from '@/features/chat/composer-requests'
 import { isLocationRecoveryError } from '@/features/chat/location-recovery'
 import { threadModeOf } from '@/features/chat/thread-mode'
+import { resolveCatalogModel } from '@/features/models/model-resolution'
 import { threadModelState } from '@/features/models/thread-model'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import {
@@ -235,6 +242,7 @@ export function Composer({
   const agentsQuery = useAgents(harnessID)
   const skillsQuery = useSkills(directory, harnessID)
   const referencesQuery = useReferences(directory, harnessID)
+  const modelsQuery = useModels(harnessID)
   const { isModelHidden } = useModelVisibility(harnessID)
   const isTouchDevice = useIsTouchDevice()
   const sendPrompt = useSendPrompt(threadID)
@@ -527,8 +535,13 @@ export function Composer({
     onSent()
   }
 
+  const catalogModel = resolveCatalogModel(modelsQuery.data, thread?.model)
   const storedModelHidden = Boolean(
-    thread?.model && isModelHidden(thread.model.providerID, thread.model.id)
+    thread?.model &&
+    isModelHidden(
+      catalogModel?.providerID ?? thread.model.providerID,
+      catalogModel?.modelID ?? thread.model.id
+    )
   )
   const modelState = thread ? threadModelState(thread.model, storedModelHidden) : undefined
   const modelReady = modelState === 'ready'

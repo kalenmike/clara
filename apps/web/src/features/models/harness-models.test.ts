@@ -184,6 +184,22 @@ describe('modelDisplayName', () => {
     expect(modelDisplayName(models, { id: 'gpt-5', providerID: 'openai' })).toBe('GPT-5')
   })
 
+  it('resolves the catalog name for a canonical model id', () => {
+    const catalog = [
+      model({
+        id: 'anthropic/sonnet',
+        modelID: 'sonnet',
+        canonical: 'claude-sonnet-4-5',
+        providerID: 'anthropic',
+        name: 'Claude Sonnet',
+      }),
+    ]
+
+    expect(
+      modelDisplayName(catalog, { id: 'claude-sonnet-4-5-20250929', providerID: 'anthropic' })
+    ).toBe('Claude Sonnet')
+  })
+
   it('falls back to the model id when the catalog is missing or has no match', () => {
     expect(modelDisplayName(undefined, { id: 'gpt-5', providerID: 'openai' })).toBe('gpt-5')
     expect(modelDisplayName(models, { id: 'missing', providerID: 'openai' })).toBe('missing')

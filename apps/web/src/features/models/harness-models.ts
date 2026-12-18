@@ -5,6 +5,7 @@ import type {
   ClaraProjectLocation,
 } from '@clara/api-contract'
 import { HARNESS_KINDS, harnessHostSummary, type HarnessKind } from '@clara/shared-types'
+import { resolveCatalogModel } from '@/features/models/model-resolution'
 import {
   hiddenModelsFor,
   isModelVisible,
@@ -92,10 +93,7 @@ export function modelDisplayName(
   models: readonly ClaraModel[] | undefined,
   model: ClaraModelRef
 ): string {
-  return (
-    models?.find((item) => item.providerID === model.providerID && item.modelID === model.id)
-      ?.name || model.id
-  )
+  return resolveCatalogModel(models, model)?.name || model.id
 }
 
 export function buildHarnessModelOptions({

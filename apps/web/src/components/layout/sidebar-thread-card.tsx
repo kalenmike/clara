@@ -5,6 +5,7 @@ import { HoverCardContent } from '@clara/ui/components/hover-card'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
 import { useModels, useProviders } from '@/features/catalog/use-catalog'
 import { useGitInfo } from '@/features/git/use-git'
+import { resolveCatalogModel } from '@/features/models/model-resolution'
 import { providerDisplayName } from '@/features/models/visibility'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { THREAD_STATUS_LABELS, type ThreadStatusKind } from '@/features/threads/thread-status'
@@ -41,9 +42,7 @@ export function SidebarThreadCard({
   const models = useModels(thread.harnessID)
   const providers = useProviders(thread.harnessID)
 
-  const model = models.data?.find(
-    (item) => item.modelID === thread.model?.id && item.providerID === thread.model?.providerID
-  )
+  const model = resolveCatalogModel(models.data, thread.model)
   const provider = providers.data?.find((item) => item.id === thread.model?.providerID)
   const providerLabel = thread.model
     ? providerDisplayName(thread.model.providerID, provider?.name)

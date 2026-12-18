@@ -286,7 +286,11 @@ own ids, and an unknown backend is kebab-cased from `apiProvider`. A custom
 `ANTHROPIC_BASE_URL` maps to `custom-endpoint` unless the installer sets
 `--provider-id` and `--provider-name`.
 
-When that endpoint is Ollama, the adapter reads `/api/tags` and lists the
+Claude Code reports each model's `contextWindow` and `maxOutputTokens` in the
+turn result's model usage. The adapter records valid positive values for the
+model and its canonical ID, refreshes the catalog cache, and uses them for later
+model listings; models not yet observed keep the 200k context and 64k output
+fallbacks. When that endpoint is Ollama, the adapter reads `/api/tags` and lists the
 installed models with their tool, vision, audio, and context capabilities,
 omitting Claude's built-in aliases while keeping custom `modelPicker` labels. If
 the probe does not answer, the adapter silently falls back to the list Claude

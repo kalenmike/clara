@@ -5,6 +5,7 @@ import type {
   ClaraThreadMessage,
   ClaraTokenUsage,
 } from '@clara/api-contract'
+import { resolveCatalogModel } from '@/features/models/model-resolution'
 
 export type ModelRefLike = { id: string; providerID: string }
 
@@ -21,8 +22,7 @@ export function findModel(
   models: readonly ClaraModel[] | undefined,
   model: ModelRefLike | undefined
 ): ClaraModel | undefined {
-  if (!models || !model) return undefined
-  return models.find((item) => item.modelID === model.id && item.providerID === model.providerID)
+  return resolveCatalogModel(models, model)
 }
 
 /** The context size the harness uses to choose a pricing tier. */

@@ -52,6 +52,13 @@ import {
   type ClaudePluginEntry,
   type ClaudeSkillEntry,
 } from './catalog-merge.ts'
+import {
+  applyObservedModelLimits,
+  DEFAULT_CLAUDE_MODEL_LIMIT,
+  extractObservedModelLimits,
+  mergeObservedModelLimits,
+  type ClaudeObservedModelLimit,
+} from './model-limits.ts'
 import { ClaudeStreamTranslator, usageOf } from './stream.ts'
 
 export type ClaudeSessionInfo = {
@@ -183,6 +190,7 @@ export type ClaudeTurnEvent =
       costUsd: number
       usage: ClaudeUsage
       modelUsage: Record<string, ClaudeUsage>
+      modelLimits?: Record<string, ClaudeObservedModelLimit>
       errors: string[]
       aborted: boolean
       userMessageID?: string
@@ -367,6 +375,7 @@ export class AgentSdkGateway implements ClaudeGateway {
   private cachedInstallation?: ClaudeInstallation
   private catalogValue?: ClaudeCatalog
   private catalogAt = 0
+  private observedModelLimits: Record<string, ClaudeObservedModelLimit> = {}
   private providerValue?: ClaudeProvider
   private defaultModelValue?: string
   private endpointValue?: ClaudeEndpoint
@@ -707,6 +716,11 @@ export class AgentSdkGateway implements ClaudeGateway {
     if (live && catalog.terminalCommands.length === 0) {
       catalog.terminalCommands = live.terminalCommands
     }
+    catalog.models = applyObservedModelLimits(
+      catalog.models,
+      this.observedModelLimits,
+      DEFAULT_CLAUDE_MODEL_LIMIT
+    )
 
     this.providerValue = provider
     this.defaultModelValue = defaultModel
@@ -855,7 +869,15 @@ export class AgentSdkGateway implements ClaudeGateway {
           if (message.permissionMode) {
             request.onPermissionMode?.(message.permissionMode)
           }
-          const previous = this.catalogValue ?? this.fallbackCatalog(provider)
+          const base = this.catalogValue ?? this.fallbackCatalog(provider)
+          const previous = {
+            ...base,
+            models: applyObservedModelLimits(
+              base.models,
+              this.observedModelLimits,
+              DEFAULT_CLAUDE_MODEL_LIMIT
+            ),
+          }
           const commands = mergeCommands(previous.commands, message.slash_commands ?? [])
           this.catalogValue = {
             ...previous,
@@ -942,6 +964,8 @@ export class AgentSdkGateway implements ClaudeGateway {
         cacheWrite: value.cacheCreationInputTokens ?? 0,
       }
     }
+    const modelLimits = extractObservedModelLimits(message.modelUsage)
+    this.observeModelLimits(modelLimits)
     request.onEvent({
       type: 'result',
       subtype: message.subtype,
@@ -949,10 +973,30 @@ export class AgentSdkGateway implements ClaudeGateway {
       costUsd: message.total_cost_usd ?? 0,
       usage,
       modelUsage,
+      modelLimits,
       errors: 'errors' in message ? message.errors : [],
       aborted: aborted || message.subtype === 'error_during_execution',
       ...(message.user_message_uuid ? { userMessageID: message.user_message_uuid } : {}),
     })
+  }
+
+  private observeModelLimits(observed: Record<string, ClaudeObservedModelLimit>): void {
+    if (Object.keys(observed).length === 0) return
+    const merged = mergeObservedModelLimits(this.observedModelLimits, observed)
+    if (!merged.changed) return
+    this.observedModelLimits = merged.limits
+    if (this.catalogValue) {
+      this.catalogValue = {
+        ...this.catalogValue,
+        models: applyObservedModelLimits(
+          this.catalogValue.models,
+          this.observedModelLimits,
+          DEFAULT_CLAUDE_MODEL_LIMIT
+        ),
+      }
+    }
+    // Re-read the catalog on the next /models call so the new limits surface.
+    this.catalogAt = 0
   }
 
   private cacheProbe(value: AdapterProbe): AdapterProbe {

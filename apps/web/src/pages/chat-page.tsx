@@ -63,6 +63,7 @@ import { useRetractMessage, useUnretractMessage } from '@/features/chat/use-retr
 import { useActiveThreadStatus } from '@/features/chat/use-thread-status'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import { modelDisplayName } from '@/features/models/harness-models'
+import { resolveCatalogModel } from '@/features/models/model-resolution'
 import { isModelVisible } from '@/features/models/visibility'
 import { HarnessScopeProvider } from '@/features/harness/harness-scope'
 import { harnessSupports } from '@/features/harness/capabilities'
@@ -586,12 +587,10 @@ function ChatPageContent() {
     setInfoOpen(true)
   }, [infoOpen, panelTab])
 
-  const currentModel = (modelsQuery.data ?? [])
-    .filter((model) => isModelVisible(model, visibility))
-    .find(
-      (model) =>
-        model.modelID === thread?.model?.id && model.providerID === thread?.model?.providerID
-    )
+  const currentModel = resolveCatalogModel(
+    (modelsQuery.data ?? []).filter((model) => isModelVisible(model, visibility)),
+    thread?.model
+  )
 
   useEffect(() => {
     const cycle = () => {
