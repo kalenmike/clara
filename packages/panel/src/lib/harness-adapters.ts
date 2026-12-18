@@ -39,6 +39,11 @@ export function adapterConnectionState(harness: PanelHarness): HarnessAdapterCon
   return 'online'
 }
 
+/** The short transport label shown beside a paired adapter. */
+export function harnessTransportLabel(transport: PanelHarnessTransport): string {
+  return transport === 'ssh-forward' ? 'SSH' : transport
+}
+
 const CONNECTION_RANK: Record<HarnessAdapterConnectionState, number> = {
   online: 0,
   error: 1,

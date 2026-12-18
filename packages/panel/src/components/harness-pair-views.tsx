@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import {
+  ArrowsLeftRightIcon,
   CheckIcon,
   ArrowSquareOutIcon,
   GlobeIcon,
@@ -15,8 +16,9 @@ import {
   type AdapterInstallJob,
   type AdapterInstallOffer,
 } from '@clara/shared-types'
-import { HARNESS_KINDS } from '../lib/harness-pairing.ts'
+import { HARNESS_KINDS, harnessPairingTransportLabel } from '../lib/harness-pairing.ts'
 import { formatRelative } from '../lib/format.ts'
+import { sshLinkStateLabel, sshLinkTargetLabel } from '../lib/ssh-links.ts'
 import { MANUAL_SSH_HOST, type HarnessPairingFlow } from '../lib/use-harness-pairing.ts'
 import { HarnessSelectContent } from './harness-select-portal.tsx'
 import { Badge, CopyButton, Notice, Toggle } from './primitives.tsx'
@@ -79,7 +81,9 @@ function SetupStep({ flow }: { flow: HarnessPairingFlow }) {
     <div className="space-y-4">
       <HarnessCards flow={flow} />
       {flow.registryCandidates.length > 1 ? <RegistrySourceField flow={flow} /> : null}
-      {flow.adapterHost && flow.machine === 'remote' ? <SshHostField flow={flow} /> : null}
+      {flow.adapterHost && flow.machine === 'remote' && flow.connectionMode !== 'ssh-forward' ? (
+        <SshHostField flow={flow} />
+      ) : null}
       <AdvancedFields flow={flow} />
     </div>
   )
@@ -150,6 +154,7 @@ function AdvancedFields({ flow }: { flow: HarnessPairingFlow }) {
       <div className="mt-3 space-y-3">
         <HarnessLocationFields flow={flow} />
         <ConnectionModeFields flow={flow} />
+        {flow.connectionMode === 'ssh-forward' ? <HostLinkField flow={flow} /> : null}
         {flow.connectionMode === 'direct' ? (
           <WebSocketField flow={flow} required={flow.needsAddress} />
         ) : null}
@@ -199,9 +204,10 @@ function HarnessLocationFields({ flow }: { flow: HarnessPairingFlow }) {
 }
 
 function ConnectionModeFields({ flow }: { flow: HarnessPairingFlow }) {
+  const sshAvailable = flow.sshLinks.length > 0
   return (
     <FieldGroup label="Connection mode">
-      <div role="radiogroup" aria-label="Connection mode" className="grid gap-2 sm:grid-cols-2">
+      <div role="radiogroup" aria-label="Connection mode" className="grid gap-2 sm:grid-cols-3">
         <Choice
           active={flow.connectionMode === 'relay'}
           onSelect={() => flow.setConnectionMode('relay')}
@@ -216,8 +222,95 @@ function ConnectionModeFields({ flow }: { flow: HarnessPairingFlow }) {
           title="Direct"
           description="A WebSocket address the harness machine can reach."
         />
+        <Choice
+          active={flow.connectionMode === 'ssh-forward'}
+          onSelect={() => flow.setConnectionMode('ssh-forward')}
+          icon={<ArrowsLeftRightIcon className="size-4" aria-hidden="true" />}
+          title="SSH"
+          description="Through an SSH host link managed in Network."
+          disabled={!sshAvailable}
+        />
       </div>
+      {flow.sshLinksLoading && !sshAvailable ? (
+        <p role="status" className="mt-2 text-[10px] text-muted-foreground">
+          Loading SSH host links…
+        </p>
+      ) : null}
+      {!flow.sshLinksLoading && !sshAvailable ? (
+        <div className="mt-2 space-y-2">
+          <Notice tone={flow.sshLinksError ? 'danger' : 'warning'}>
+            {flow.sshLinksError
+              ? `Could not load SSH host links: ${flow.sshLinksError}. Create one in Network before pairing over SSH.`
+              : 'No SSH host links are configured. Create one in Network to pair over SSH.'}
+          </Notice>
+          {flow.sshLinksError ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => void flow.refreshSshLinks()}
+              disabled={flow.sshLinksLoading}
+            >
+              Retry
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </FieldGroup>
+  )
+}
+
+function HostLinkField({ flow }: { flow: HarnessPairingFlow }) {
+  const selected = flow.selectedHostLink
+  return (
+    <div className="space-y-2">
+      <p className="text-[11px] font-medium text-foreground">SSH host link</p>
+      {flow.sshLinksError ? (
+        <div className="space-y-2">
+          <Notice tone="danger">{flow.sshLinksError}</Notice>
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => void flow.refreshSshLinks()}
+            disabled={flow.sshLinksLoading}
+          >
+            {flow.sshLinksLoading ? 'Loading…' : 'Retry'}
+          </Button>
+        </div>
+      ) : null}
+      {flow.sshLinksLoading && flow.sshLinks.length === 0 ? (
+        <p role="status" className="text-[10px] text-muted-foreground">
+          Loading SSH host links…
+        </p>
+      ) : flow.sshLinks.length === 0 ? (
+        <Notice>
+          No SSH host links are configured. Create one in Network, then pair the adapter through it.
+        </Notice>
+      ) : (
+        <label className="grid gap-1 text-[11px] font-medium text-foreground">
+          Link
+          <Select value={flow.hostLinkId || undefined} onValueChange={flow.setHostLinkId}>
+            <SelectTrigger className="w-full" aria-label="SSH host link">
+              <SelectValue placeholder="Choose an SSH host link" />
+            </SelectTrigger>
+            <HarnessSelectContent>
+              {flow.sshLinks.map((link) => (
+                <SelectItem key={link.id} value={link.id}>
+                  {link.name} — {sshLinkTargetLabel(link)} · remote {link.remotePort} ·{' '}
+                  {sshLinkStateLabel(link.state)}
+                </SelectItem>
+              ))}
+            </HarnessSelectContent>
+          </Select>
+          <span className="text-[10px] font-normal text-muted-foreground">
+            {selected
+              ? `Installs on ${sshLinkTargetLabel(selected)} and connects through this link. Open the link in Network before pairing if it is stopped.`
+              : 'The installer runs on the selected link host and the adapter connects through its forward.'}
+          </span>
+        </label>
+      )}
+    </div>
   )
 }
 
@@ -254,21 +347,28 @@ function Choice({
   icon,
   title,
   description,
+  disabled = false,
 }: {
   active: boolean
   onSelect: () => void
   icon: ReactNode
   title: string
   description: string
+  disabled?: boolean
 }) {
   return (
     <button
       type="button"
       role="radio"
       aria-checked={active}
-      onClick={onSelect}
-      className={`flex cursor-pointer items-start gap-2 rounded-lg border p-2.5 text-left transition ${
-        active ? 'border-primary bg-accent' : 'border-border hover:bg-accent/50'
+      onClick={disabled ? undefined : onSelect}
+      disabled={disabled}
+      className={`flex items-start gap-2 rounded-lg border p-2.5 text-left transition ${
+        disabled
+          ? 'cursor-not-allowed border-border opacity-60'
+          : active
+            ? 'cursor-pointer border-primary bg-accent'
+            : 'cursor-pointer border-border hover:bg-accent/50'
       }`}
     >
       <span className="mt-0.5 text-foreground" aria-hidden="true">
@@ -415,7 +515,7 @@ function OfferStep({ flow, now }: { flow: HarnessPairingFlow; now: number }) {
   if (!offer) return null
   const harnessLabel =
     HARNESS_KINDS.find((item) => item.kind === offer.pairing.kind)?.label ?? offer.pairing.label
-  const connectionLabel = offer.pairing.transport === 'relay' ? 'Relay' : 'Direct'
+  const connectionLabel = harnessPairingTransportLabel(offer.pairing.transport)
 
   return (
     <div className="space-y-4">

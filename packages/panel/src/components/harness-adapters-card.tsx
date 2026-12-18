@@ -12,6 +12,7 @@ import { formatMegabytes, formatRelative, formatTimestamp } from '../lib/format.
 import {
   adapterConnectionState,
   harnessAdapterRows,
+  harnessTransportLabel,
   type HarnessAdapterRow,
 } from '../lib/harness-adapters.ts'
 import { harnessState } from '../lib/harness-state.ts'
@@ -335,7 +336,9 @@ function AdapterRowPair({
           </span>
         </td>
         <td rowSpan={2} className="px-1 py-2 align-middle">
-          <Badge tone={row.transport === 'local' ? 'info' : 'neutral'}>{row.transport}</Badge>
+          <Badge tone={row.transport === 'local' ? 'info' : 'neutral'}>
+            {harnessTransportLabel(row.transport)}
+          </Badge>
         </td>
         <td
           className="px-1 pt-2 text-center"
