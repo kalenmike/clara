@@ -47,7 +47,8 @@ Delegated sub-agent runs set only the running spinner, never a question, plan,
 failure, or unread mark. These marks use the same colors as thread status:
 violet for a question, red for a failed run, blue for a ready plan, amber for an
 unread reply, and a muted spinner while an agent runs. Choose a Space in that
-section to switch to it. Drag a Space by its icon to reorder the list, or focus
+section to switch to it; on a phone the navigation drawer stays open after you
+choose a Space, so you can pick another or open one of its threads. Drag a Space by its icon to reorder the list, or focus
 the Space and press `Alt+ArrowUp` or `Alt+ArrowDown`; reordering does not switch
 the Space you are viewing. Press `Alt+1` through `Alt+5` to open the Space in
 that slot; the numbers follow this saved order, and they even work while the
