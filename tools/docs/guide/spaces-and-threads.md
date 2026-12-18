@@ -18,8 +18,15 @@ Choose **New space** in the sidebar Spaces picker or in Settings → Spaces. Giv
 it a name; it starts with no Projects.
 
 Open the Space and choose **Add project**. Pick a paired harness, then enter a
-directory and an optional label, or import an existing harness project. The same
-directory on another harness becomes another Location of the same Project.
+directory and an optional label, or import an existing harness project. When the
+harness supports it, **Browse** opens a folder picker at the current directory
+or your home folder. Move around with **Up** and **Home** through the
+folders-only list, then choose **Use this folder** to fill the canonical path.
+**New folder** accepts a relative path such as `work/app` and creates any
+missing parent folders in one step. If the harness is offline or its adapter
+does not support browsing, type the directory path manually; **Browse** and
+**New folder** are disabled. The same directory on another harness becomes
+another Location of the same Project.
 Labels are what menus and Project rows show, so name a Location when its folder
 name would not say which machine it is on. When a Space has several Projects,
 **New thread** lists each by label or folder name, adds a VCS chip when one is

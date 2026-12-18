@@ -269,6 +269,33 @@ describe('Clara API client', () => {
     )
   })
 
+  it('lists and creates host directories through the directory endpoints', async () => {
+    const list = {
+      path: '/home',
+      parent: '/',
+      home: '/home/user',
+      data: [{ name: 'docs', path: '/home/docs' }],
+    }
+    const created = { name: 'projects', path: '/home/projects' }
+    const fake = fakeFetch((request) => (request.method === 'POST' ? json(created) : json(list)))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await expect(client.directory.list({ harnessID: 'h1', path: '/home' })).resolves.toEqual(list)
+    await expect(
+      client.directory.create({ harnessID: 'h1', parent: '/home', path: '/home/projects' })
+    ).resolves.toEqual(created)
+
+    expect(fake.requests[0]?.method).toBe('GET')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/directories?harnessID=h1&path=%2Fhome')
+    expect(fake.requests[1]?.method).toBe('POST')
+    expect(fake.requests[1]?.url).toBe('http://clara.api/v1/directories')
+    expect(JSON.parse(fake.requests[1]?.body ?? '{}')).toEqual({
+      harnessID: 'h1',
+      parent: '/home',
+      path: '/home/projects',
+    })
+  })
+
   it('passes an abort signal to the transport', async () => {
     const controller = new AbortController()
     let seen: AbortSignal | undefined

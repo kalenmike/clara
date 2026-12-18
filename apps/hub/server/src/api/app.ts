@@ -8,6 +8,7 @@ import { ApiRequestError, type ApiApp, type ApiDependencies, type ApiVariables }
 import { registerActivityRoutes } from './routes/activity.ts'
 import { registerCaseRoutes } from './routes/cases.ts'
 import { registerCatalogRoutes } from './routes/catalog.ts'
+import { registerDirectoryRoutes } from './routes/directories.ts'
 import { registerEventRoutes } from './routes/events.ts'
 import { registerFileRoutes } from './routes/files.ts'
 import { registerGitRoutes } from './routes/git.ts'
@@ -64,6 +65,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerThreadRoutes(app, deps, threadSignals)
   registerCaseRoutes(app, deps)
   registerCatalogRoutes(app, deps)
+  registerDirectoryRoutes(app, deps)
   registerFileRoutes(app, deps)
   registerGitRoutes(app, deps)
   registerEventRoutes(app, deps)
@@ -104,6 +106,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
               description: 'Agents, models, providers, commands, skills, and references',
             },
             { name: 'git', description: 'Git history' },
+            { name: 'directories', description: 'Host directory browsing and creation' },
             { name: 'files', description: 'Location file browsing and reads' },
             { name: 'events', description: 'Live harness events' },
             { name: 'themes', description: 'Verified registry theme catalog and files' },

@@ -57,6 +57,7 @@ const CAPABILITIES = {
     references: true,
   },
   files: { find: true, list: true, read: true },
+  directories: { list: true, create: true },
   vcs: true,
   worktrees: true,
   git: true,

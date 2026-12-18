@@ -2,6 +2,8 @@ import type {
   ApiInfo,
   ClaraAgentListOutput,
   ClaraCommandListOutput,
+  ClaraDirectory,
+  ClaraDirectoryListOutput,
   ClaraFileFindOutput,
   ClaraFileListOutput,
   ClaraFileReadOutput,
@@ -563,6 +565,18 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
       list: (input, requestOptions) =>
         request<ClaraReferenceListOutput>('GET', '/v1/references', {
           query: { directory: input?.location?.directory, harnessID: input?.harnessID },
+          options: requestOptions,
+        }),
+    },
+    directory: {
+      list: (input, requestOptions) =>
+        request<ClaraDirectoryListOutput>('GET', '/v1/directories', {
+          query: { harnessID: input.harnessID, path: input.path },
+          options: requestOptions,
+        }),
+      create: (input, requestOptions) =>
+        request<ClaraDirectory>('POST', '/v1/directories', {
+          body: input,
           options: requestOptions,
         }),
     },

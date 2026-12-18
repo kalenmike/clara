@@ -182,6 +182,24 @@ export const claraFileFindOutputSchema = passthroughObject({
   data: z.array(claraFileSystemEntrySchema),
 }).meta({ id: 'ClaraFileFindOutput' })
 
+export const claraDirectoryEntrySchema = passthroughObject({
+  name: z.string(),
+  path: z.string(),
+}).meta({ id: 'ClaraDirectoryEntry' })
+
+export const claraDirectoryListOutputSchema = passthroughObject({
+  path: z.string(),
+  parent: z.string().optional(),
+  home: z.string(),
+  data: z.array(claraDirectoryEntrySchema),
+  truncated: z.boolean().optional(),
+}).meta({ id: 'ClaraDirectoryListOutput' })
+
+export const claraDirectorySchema = passthroughObject({
+  name: z.string(),
+  path: z.string(),
+}).meta({ id: 'ClaraDirectory' })
+
 /** One entry in a browsable directory, relative to the location root. */
 export const claraFileEntrySchema = passthroughObject({
   name: z.string(),
@@ -229,6 +247,9 @@ export type ClaraProviderListOutput = z.infer<typeof claraProviderListOutputSche
 export type ClaraCommandListOutput = z.infer<typeof claraCommandListOutputSchema>
 export type ClaraSkillListOutput = z.infer<typeof claraSkillListOutputSchema>
 export type ClaraReferenceListOutput = z.infer<typeof claraReferenceListOutputSchema>
+export type ClaraDirectoryEntry = z.infer<typeof claraDirectoryEntrySchema>
+export type ClaraDirectoryListOutput = z.infer<typeof claraDirectoryListOutputSchema>
+export type ClaraDirectory = z.infer<typeof claraDirectorySchema>
 export type ClaraFileFindOutput = z.infer<typeof claraFileFindOutputSchema>
 export type ClaraFileEntry = z.infer<typeof claraFileEntrySchema>
 export type ClaraFileListOutput = z.infer<typeof claraFileListOutputSchema>

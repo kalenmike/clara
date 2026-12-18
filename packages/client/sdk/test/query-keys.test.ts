@@ -76,6 +76,18 @@ describe('queryKeys harness scope', () => {
     ])
   })
 
+  it('scopes host directory lists by harness and path', () => {
+    expect(queryKeys.directories).toEqual(['directories'])
+    expect(queryKeys.directoryList('one', '/home')).toEqual(['directories', 'list', 'one', '/home'])
+    expect(queryKeys.directoryList(undefined, undefined)).toEqual([
+      'directories',
+      'list',
+      'none',
+      '',
+    ])
+    expect(queryKeys.directoryList('one', '/home')[0]).toBe(queryKeys.directories[0])
+  })
+
   it('scopes pending permissions but keeps a cross-harness prefix', () => {
     expect(queryKeys.permissionsFor('/repo', 'one')).toEqual(['permissions', '/repo', 'one'])
     expect(queryKeys.permissionsFor('/repo', undefined)).toEqual(['permissions', '/repo', 'none'])

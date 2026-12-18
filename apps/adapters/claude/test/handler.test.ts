@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createAdapterApp } from '../src/handler.ts'
 import { EventBus } from '../src/events.ts'
@@ -124,5 +124,60 @@ describe('Claude adapter handler', () => {
 
     const read = await app.request(`/harness/v1/threads/${thread.id}`)
     expect(await read.json()).toMatchObject({ id: thread.id, title: 'First' })
+  })
+
+  it('lists and creates host directories for the folder picker', async () => {
+    const directory = realpathSync(mkdtempSync(join(tmpdir(), 'clara-claude-dirs-')))
+    mkdirSync(join(directory, 'beta'))
+    mkdirSync(join(directory, 'Alpha'))
+    writeFileSync(join(directory, 'file.txt'), 'not a directory')
+    const { app } = fixture()
+
+    const listResponse = await app.request(
+      `/harness/v1/directories?path=${encodeURIComponent(directory)}`
+    )
+    expect(listResponse.status).toBe(200)
+    const listing = (await listResponse.json()) as { home: string; data: unknown[] }
+    expect(listing).toMatchObject({
+      path: directory,
+      parent: dirname(directory),
+      data: [
+        { name: 'Alpha', path: join(directory, 'Alpha') },
+        { name: 'beta', path: join(directory, 'beta') },
+      ],
+    })
+    expect(typeof listing.home).toBe('string')
+
+    const createResponse = await app.request('/harness/v1/directories', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ parent: directory, path: 'projects/app' }),
+    })
+    expect(createResponse.status).toBe(200)
+    const created = (await createResponse.json()) as { name: string; path: string }
+    expect(created).toEqual({ name: 'app', path: join(directory, 'projects', 'app') })
+    expect(statSync(created.path).isDirectory()).toBe(true)
+
+    const conflictResponse = await app.request('/harness/v1/directories', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ parent: directory, path: 'projects/app' }),
+    })
+    expect(conflictResponse.status).toBe(409)
+    expect(await conflictResponse.json()).toMatchObject({ error: { code: 'already_exists' } })
+
+    const invalidResponse = await app.request('/harness/v1/directories', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ parent: directory, path: '../escape' }),
+    })
+    expect(invalidResponse.status).toBe(400)
+    expect(await invalidResponse.json()).toMatchObject({ error: { code: 'invalid_path' } })
+
+    const missingResponse = await app.request(
+      `/harness/v1/directories?path=${encodeURIComponent(join(directory, 'missing'))}`
+    )
+    expect(missingResponse.status).toBe(404)
+    expect(await missingResponse.json()).toMatchObject({ error: { code: 'not_found' } })
   })
 })

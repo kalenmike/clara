@@ -3,7 +3,14 @@ import { tmpdir } from 'node:os'
 import { Hono, type Context } from 'hono'
 import { booleanQuery, jsonBody, numberQuery } from '@clara/adapter-runtime'
 import type { AdapterInfo } from '@clara/adapter-runtime'
-import { AdapterError, findFiles, listDirectory, readTextFile } from '@clara/adapter-runtime'
+import {
+  AdapterError,
+  createHostDirectory,
+  findFiles,
+  listDirectory,
+  listHostDirectories,
+  readTextFile,
+} from '@clara/adapter-runtime'
 import {
   gitLog,
   vcsBase,
@@ -264,6 +271,16 @@ export function createAdapterApp(context: AdapterContext): Hono {
       location: { directory: location },
       data: readTextFile({ directory: location, path: c.req.query('path') ?? '' }),
     })
+  })
+
+  app.get('/harness/v1/directories', (c) => {
+    const path = c.req.query('path')
+    return c.json(listHostDirectories(path ? { path } : {}))
+  })
+
+  app.post('/harness/v1/directories', async (c) => {
+    const body = await jsonBody<{ parent?: string; path?: string }>(c)
+    return c.json(createHostDirectory({ parent: body.parent ?? '', path: body.path ?? '' }))
   })
 
   app.get('/harness/v1/vcs', async (c) => c.json(await vcsInfo(requiredDirectory(c))))
