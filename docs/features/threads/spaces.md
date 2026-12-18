@@ -63,10 +63,17 @@ the rules.
 4. A Project can be added while its harness is offline. Clara stores an
    unresolved Location and links it on the next sync, which also stores the
    harness snapshot for VCS, favicon, and sandbox display.
-5. Adding a Project takes a harness and a directory. Locations with the same
-   canonical path inside a Space collapse into one Project. The same directory
-   and harness project can join any number of Spaces, each with its own Project,
-   Location, and threads; a Location starts a thread only when linked and online.
+5. Adding a Project takes a harness and a directory; Locations with the same
+   canonical path inside a Space collapse into one Project, and the same
+   directory and harness project can join any number of Spaces, each with its
+   own Project, Location, and threads; a Location starts a thread only when
+   linked and online. The editable Directory field stays, and capability-gated
+   **Browse** opens a folder picker at the current directory when it resolves or
+   the adapter user's home, with canonical path, Up, Home, folders-only list,
+   loading/error/retry, truncated, and empty states, and **Use this folder**
+   filling the canonical path. **New folder** creates nested relative paths such
+   as `work/app` recursively in one action. **Import an existing harness
+   project** stays, and an offline or older harness keeps manual entry.
 6. Archive, restore, delete, and remove are Space actions. Archive and delete
    signal every linked harness and report per-harness results; an offline or
    unsupported harness never blocks the Clara change. A harness project linked
@@ -112,39 +119,32 @@ the rules.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Routes: see the [routing table](../../architecture/overview.md#routing);
-  `/spaces` redirects to Settings → Spaces, and `/settings/spaces/:spaceId` is the detail.
+- Routes: see the [routing table](../../architecture/overview.md#routing); `/spaces` redirects to Settings → Spaces, and `/settings/spaces/:spaceId` is the detail.
 - Spaces: `client.space.list()` returns containers sorted by `last_active_at`;
-  `client.space.create({ name })` creates one without a Project; `client.space.available`
-  lists harness projects not yet linked in the target Space, including one linked
-  from another Space.
-- Projects and Locations:
-  `client.space.project.add({ spaceID, harnessID, directory, label?, projectID? })`
-  creates or reuses a Project and adds a Location; `removeLocation` and
-  `location.update` edit it, and `client.space.sync({ spaceID })` resolves Locations.
-  A second Space gets an independent Project, Location, and `harness_project_links` row.
+  `client.space.create({ name })` creates one without a Project; `client.space.available` lists
+  harness projects not yet linked in the target Space, including one linked from another Space.
+- Projects and Locations: `client.space.project.add({ spaceID, harnessID, directory, label?, projectID? })`
+  creates or reuses a Project and adds a Location; `removeLocation` and `location.update` edit it, and
+  `client.space.sync({ spaceID })` resolves Locations. A second Space gets an independent Project,
+  Location, and `harness_project_links` row.
+- Folder picker: `GET /v1/directories?harnessID=&path=` defaults to the adapter user's home and
+  returns canonical folders capped at 500 with `truncated`; `POST /v1/directories`
+  (`{ harnessID, parent, path }`) creates nested relative paths recursively and returns
+  `already_exists` when the final target exists. Both forward to the adapter's `/directories`, gated
+  on `directories.list` / `directories.create` (`409 unsupported`); the client calls
+  `client.directory.list({ harnessID, path? })` and `client.directory.create({ harnessID, parent, path })`.
 - Space actions: `client.space.archive`, `unarchive`, and `remove({ mode })` return
   per-harness results; `mode: 'disconnect'` removes only Clara state. Harness projects
   linked from another Space are skipped so the other Space keeps its work.
-- Update: `client.space.update(...)` sets container metadata;
-  `client.space.project.update(...)` sets a Project label or default Location. The
-  web UI has no inline Project rename.
-- Icon: 128×128 PNG data URL, inputs over 5 MB or results over 256 KB rejected, colors
-  `pink`, `mint`, `orange`, `purple`, `cyan`, and `lime`; startup command capped at
-  4,096 characters.
-- Statistics: `client.thread.list({ space, limit: 1000 })` counted by `time.archived`;
-  `harnesses[]` marks partial counts. Only archived Spaces are filtered
-  (`clara.showArchivedSpaces`).
-- Sidebar Spaces: `clara.activeSpaces` holds kept IDs; drag or
-  `Alt+ArrowUp`/`Alt+ArrowDown` rewrites the order in
-  `src/components/spaces/active-spaces-section.tsx`; `Alt+1`..`Alt+5` open it.
-- Project filter: `clara.projectFilter:<spaceID>` holds selected Project IDs, or
-  nothing when all are visible. `src/lib/project-filter.ts` normalizes;
+- Update: `client.space.update(...)` sets container metadata; `client.space.project.update(...)` sets a Project label or default Location. The web UI has no inline Project rename.
+- Icon: 128×128 PNG data URL, inputs over 5 MB or results over 256 KB rejected, colors `pink`, `mint`, `orange`, `purple`, `cyan`, and `lime`; startup command capped at 4,096 characters.
+- Statistics: `client.thread.list({ space, limit: 1000 })` counted by `time.archived`; `harnesses[]` marks partial counts. Only archived Spaces are filtered (`clara.showArchivedSpaces`).
+- Sidebar Spaces: `clara.activeSpaces` holds kept IDs; drag or `Alt+ArrowUp`/`Alt+ArrowDown` rewrites the order in `src/components/spaces/active-spaces-section.tsx`; `Alt+1`..`Alt+5` open it.
+- Project filter: `clara.projectFilter:<spaceID>` holds selected Project IDs, or nothing
+  when all are visible. `src/lib/project-filter.ts` normalizes;
   `src/features/spaces/project-filter.ts` toggles and scopes threads;
-  `use-project-filter.ts` prunes IDs; `project-filter-popover.tsx` renders it.
-  Draft reuse is scoped by `selectDraftScopeThreads` in
-  `src/features/threads/empty-draft.ts`.
-- Page: `PageShell` with the overview, Project rows, settings, and metadata;
-  related: [threads](index.md), [activity](activity.md), [connection](../connection.md).
+  `use-project-filter.ts` prunes IDs; `project-filter-popover.tsx` renders it. Draft reuse
+  is scoped by `selectDraftScopeThreads` in `src/features/threads/empty-draft.ts`.
+- Page: `PageShell` with the overview, Project rows, settings, and metadata; related: [threads](index.md), [activity](activity.md), [connection](../connection.md).
 
 </details>

@@ -35,6 +35,7 @@ thread's owner, the Location that holds the directory, an explicit
 | Permissions | `GET /v1/permissions`, `POST /v1/threads/:threadID/permissions/:requestID/reply`                                                                                                                                                                                                                                                                                                                                                     |
 | Catalog     | `GET /v1/agents`, `/v1/models`, `/v1/providers`, `/v1/commands`, `/v1/skills`, `/v1/references`                                                                                                                                                                                                                                                                                                                                      |
 | Files       | `GET /v1/files/find`, `GET /v1/files/list`, `GET /v1/files/read`                                                                                                                                                                                                                                                                                                                                                                     |
+| Directories | `GET /v1/directories?harnessID=&path=`, `POST /v1/directories`                                                                                                                                                                                                                                                                                                                                                                       |
 | VCS         | `GET /v1/vcs`, `/v1/vcs/summary`, `/v1/vcs/base`, `/v1/vcs/status`, `/v1/vcs/diff`                                                                                                                                                                                                                                                                                                                                                   |
 | Worktrees   | `GET /v1/worktrees`, `POST /v1/worktrees/refresh`                                                                                                                                                                                                                                                                                                                                                                                    |
 | Clara       | `GET /v1/git/log`, `GET /v1/events`                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -177,6 +178,18 @@ Clara owner: if a Location resolves to a record already linked to another Clara
 Project, the hub reports `project_conflict` and leaves the existing links and
 threads alone. A successful sync removes links that the harness no longer
 reports for that Location.
+
+`GET /v1/directories?harnessID=&path=` lists host directories for one paired
+harness and `POST /v1/directories` with `{ harnessID, parent, path }` creates a
+directory under an absolute existing parent, with `path` a relative path such as
+`work/app` whose missing intermediate directories are created recursively. Both
+require an explicit `harnessID`, forward to the adapter's `/directories` route,
+and are capability-gated on `directories.list` / `directories.create`; a missing
+flag returns `409 unsupported`. `GET` defaults to the adapter user's home and
+returns canonical absolute directories; `POST` returns `{ name, path }` or
+`already_exists` when the target exists. The Add project folder picker uses
+`client.directory.list({ harnessID, path? })` and
+`client.directory.create({ harnessID, parent, path })`.
 
 `GET /v1/spaces` reads Clara only; the harness project list never creates, hides,
 or archives a Clara Space or Project. Harness archive state is therefore

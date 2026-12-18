@@ -151,10 +151,20 @@ errors the caller's stream when an adapter disconnects.
 - Files, VCS, git, and worktrees are read inside the adapter. `/files/list` and
   `/files/read` take a flat `directory` and a directory-relative `path`, return
   relative entries, and cap one directory at 500 entries and one read at
-  512 KiB. `/vcs/summary` returns the provider heading, branch or worktree,
-  base branch, dirty state, and commits ahead of the base, or `null` when the
-  directory has no version control. `/events` is a Server-Sent Events stream of
-  Clara events translated from the harness.
+  512 KiB. `/directories` backs the Add project folder picker:
+  `GET /harness/v1/directories?path=<absolute optional>` defaults to the adapter
+  user's home and returns canonical absolute paths for directories only, sorted
+  case-insensitively and capped at 500 with `truncated`; hidden directories stay
+  included and browsing is allowed anywhere the adapter user can read.
+  `POST /harness/v1/directories` with `{ parent, path }` requires an existing
+  absolute `parent` and a relative `path` such as `work/app`, rejects empty,
+  `.`, `..`, NUL, and absolute segments, creates missing intermediate
+  directories recursively while allowing existing ones, returns `{ name, path }`
+  canonical, and answers `already_exists` when the final target exists. Neither
+  call runs a shell command. `/vcs/summary` returns the provider heading, branch
+  or worktree, base branch, dirty state, and commits ahead of the base, or `null`
+  when the directory has no version control. `/events` is a Server-Sent Events
+  stream of Clara events translated from the harness.
 
 ## Capability mapping
 
@@ -171,6 +181,7 @@ again from `/info`. It branches on flags, never on harness kind:
 | `permissions`                                                     | Approval cards and replies                                   |
 | `catalog.agents\|models\|providers\|commands\|skills\|references` | Composer and picker catalogs                                 |
 | `files.find\|list\|read`, `vcs`, `worktrees`, `git`               | Read-only host queries                                       |
+| `directories.list\|create`                                        | Host directory browsing and folder creation in Add project   |
 | `events`                                                          | The event stream                                             |
 | `host.metrics`                                                    | `/host` samples in the panel                                 |
 | `maintenance.update`                                              | Remote adapter update in the panel                           |
@@ -190,6 +201,7 @@ new routes without a new pairing.
 | `threads.retract`         | yes      | no          | no  |
 | `catalog.agents`          | yes      | yes         | no  |
 | `catalog.references`      | yes      | yes         | no  |
+| `directories.list/create` | yes      | yes         | yes |
 | `host.metrics`            | yes      | yes         | yes |
 
 ## Sealed-frame limits
