@@ -45,7 +45,6 @@ export function ThreadPlan({
   const sendSynthetic = useSendSynthetic(threadID)
   const list = todos ?? []
   const hasPlan = list.length > 0
-  const done = list.filter((todo) => todo.status === 'completed').length
 
   const latest = useMemo(() => findLatestPlanRequest(messages), [messages])
   const activeRequest = latest && (!requested || latest.time >= requested.time) ? latest : requested
@@ -95,18 +94,7 @@ export function ThreadPlan({
   }
 
   return (
-    <section aria-label="Plan" className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 font-medium">
-          <ListChecksIcon className="size-3.5 text-muted-foreground" /> Plan
-        </div>
-        {hasPlan && (
-          <span className="font-mono text-[10px] text-muted-foreground">
-            {done}/{list.length}
-          </span>
-        )}
-      </div>
-
+    <div className="space-y-2">
       {draft ? (
         <p className="text-[10px] text-muted-foreground">Send your thread to view the plan.</p>
       ) : (
@@ -136,6 +124,6 @@ export function ThreadPlan({
           </Button>
         </>
       )}
-    </section>
+    </div>
   )
 }
