@@ -29,6 +29,11 @@ import type {
   PanelRoutingScope,
   PanelRoutingScopeType,
   PanelRoutingUpdate,
+  PanelSshLinkInput,
+  PanelSshLinkList,
+  PanelSshLinkLogsResponse,
+  PanelSshLinkResponse,
+  PanelSshLinkUpdate,
   PanelSyncUpdate,
 } from '@clara/shared-types'
 import type { HarnessManager } from '../harness/manager.ts'
@@ -69,6 +74,43 @@ export type PanelControlService = {
     alias: string | null
   ) => { id: string; alias: string | null } | undefined
   purgeDevice: (id: string) => { id: string } | undefined
+  /** Hub-owned SSH reverse-forward host links, when this hub supports them. */
+  sshLinks?: PanelSshLinkControl
+}
+
+export type PanelSshLinkLogQuery = {
+  source?: 'link' | 'adapter'
+  harnessId?: string
+  limit?: number
+}
+
+/**
+ * The SSH host link surface exposed to the panel. Each method returns the
+ * current panel shape, so the panel never reads supervisor internals directly.
+ */
+export type PanelSshLinkControl = {
+  list: () => PanelSshLinkList
+  create: (input: PanelSshLinkInput) => Promise<PanelSshLinkResponse> | PanelSshLinkResponse
+  update: (
+    id: string,
+    update: PanelSshLinkUpdate
+  ) => Promise<PanelSshLinkResponse> | PanelSshLinkResponse
+  remove: (id: string) => Promise<{ ok: true }> | { ok: true }
+  open: (id: string) => Promise<PanelSshLinkResponse> | PanelSshLinkResponse
+  close: (id: string) => Promise<PanelSshLinkResponse> | PanelSshLinkResponse
+  refresh: (id: string) => Promise<PanelSshLinkResponse> | PanelSshLinkResponse
+  startAdapter: (
+    id: string,
+    harnessId: string
+  ) => Promise<PanelSshLinkResponse> | PanelSshLinkResponse
+  stopAdapter: (
+    id: string,
+    harnessId: string
+  ) => Promise<PanelSshLinkResponse> | PanelSshLinkResponse
+  logs: (
+    id: string,
+    query: PanelSshLinkLogQuery
+  ) => Promise<PanelSshLinkLogsResponse> | PanelSshLinkLogsResponse
 }
 
 /**

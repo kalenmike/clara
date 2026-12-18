@@ -534,6 +534,11 @@ export class HarnessManager {
     return this.store.credential(adapterId)
   }
 
+  /** The pairing fingerprint that enrolled a connection, when recorded. */
+  pairingFingerprint(harnessId: string): string | undefined {
+    return this.store.pairingFingerprint(harnessId)
+  }
+
   async setLive(harnessId: string, fetch: Fetch, transport: HarnessTransport): Promise<void> {
     void transport
     this.live.set(harnessId, fetch)
