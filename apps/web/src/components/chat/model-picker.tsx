@@ -11,6 +11,7 @@ import { directoryStartableLocations } from '@/features/projects/project-locatio
 import { useModels } from '@/features/catalog/use-catalog'
 import { useSwitchModel } from '@/features/chat/use-chat'
 import { harnessConnectionsForLocations } from '@/features/models/harness-models'
+import { resolveCatalogModel } from '@/features/models/model-resolution'
 import { threadModelState } from '@/features/models/thread-model'
 import { useModelVisibility } from '@/features/models/use-model-visibility'
 import { isModelVisible } from '@/features/models/visibility'
@@ -58,11 +59,14 @@ export function ModelPicker({
     () => (modelsQuery.data ?? []).filter((model) => isModelVisible(model, visibility)),
     [modelsQuery.data, visibility]
   )
-  const currentModel = models.find(
-    (model) => model.modelID === thread?.model?.id && model.providerID === thread?.model?.providerID
-  )
+  const catalogModel = resolveCatalogModel(modelsQuery.data, thread?.model)
+  const currentModel = resolveCatalogModel(models, thread?.model)
   const storedModelHidden = Boolean(
-    thread?.model && isModelHidden(thread.model.providerID, thread.model.id)
+    thread?.model &&
+    isModelHidden(
+      catalogModel?.providerID ?? thread.model.providerID,
+      catalogModel?.modelID ?? thread.model.id
+    )
   )
   const needsModel = thread != null && threadModelState(thread.model, storedModelHidden) !== 'ready'
   const harness = threadHarness(harnessesQuery.data ?? [], harnessID)
@@ -144,8 +148,8 @@ export function ModelPicker({
         lockKind={canChangeHarness ? undefined : harness?.kind || undefined}
         current={{
           harnessID,
-          providerID: thread?.model?.providerID,
-          modelID: thread?.model?.id,
+          providerID: catalogModel?.providerID ?? thread?.model?.providerID,
+          modelID: catalogModel?.modelID ?? thread?.model?.id,
         }}
         title={canChangeHarness ? 'Switch harness or model' : 'Switch model'}
         description={

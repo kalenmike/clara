@@ -8,6 +8,7 @@ import type { ChatSnapshot } from '@clara/sdk'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import { useThreadContext } from '@/features/chat/use-thread-context'
 import { useThreadCost } from '@/features/cost/use-thread-cost'
+import { resolveCatalogModel } from '@/features/models/model-resolution'
 import {
   contextPercent,
   formatCost,
@@ -42,9 +43,7 @@ export function ThreadInfoPanel({
 }) {
   const contextQuery = useThreadContext(thread?.id ?? '', Boolean(thread))
   const modelsQuery = useModels(thread?.harnessID)
-  const model = modelsQuery.data?.find(
-    (item) => item.modelID === thread?.model?.id && item.providerID === thread?.model?.providerID
-  )
+  const model = resolveCatalogModel(modelsQuery.data, thread?.model)
   const harnessLabel = harness?.label || 'default'
   const harnessKind = harness?.kind || 'unknown'
   const harnessHost = harness?.host

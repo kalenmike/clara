@@ -143,6 +143,18 @@ describe('findModel', () => {
     expect(findModel(catalog, { id: 'model', providerID: 'other' })).toBe(catalog[1])
     expect(findModel(catalog, { id: 'model', providerID: 'missing' })).toBeUndefined()
   })
+
+  it('resolves a canonical model ref to its alias catalog row', () => {
+    const alias = model([BASE], {
+      modelID: 'sonnet',
+      canonical: 'claude-sonnet-4-5-20250929',
+    })
+
+    expect(findModel([alias], { id: 'claude-sonnet-4-5-20250929', providerID: 'provider' })).toBe(
+      alias
+    )
+    expect(findModel([alias], { id: 'claude-sonnet-4-5', providerID: 'provider' })).toBe(alias)
+  })
 })
 
 describe('estimateStepCost', () => {
