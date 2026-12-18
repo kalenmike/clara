@@ -27,7 +27,9 @@ import { ChatHeader } from '@/components/chat/chat-header'
 import { DraftStartPanel } from '@/components/chat/draft-start-panel'
 import { DraftThreadView } from '@/components/chat/draft-thread-view'
 import { EmptyThreadView } from '@/components/chat/empty-thread-view'
+import { FindHighlightProvider } from '@/components/chat/find-highlight'
 import { MessageList } from '@/components/chat/message-list'
+import { ThreadFindBar } from '@/components/chat/thread-find-bar'
 import { FileViewer } from '@/components/files/file-viewer'
 import type { FilesView } from '@/components/layout/files-panel'
 import { ThreadDock } from '@/components/layout/thread-dock'
@@ -41,6 +43,9 @@ import { useModels } from '@/features/catalog/use-catalog'
 import { ComposerProvider, useComposer } from '@/features/chat/composer-provider'
 import { inboxDraftToMessage, mergeThreadMessages } from '@/features/chat/thread-messages'
 import { buildTimeline } from '@/features/chat/timeline'
+import { isThreadFindShortcut } from '@/features/chat/thread-find-shortcut'
+import { useThreadFind } from '@/features/chat/use-thread-find'
+import { isTextEntryTarget } from '@/lib/keyboard'
 import { summarizeLatestTurn } from '@/features/chat/usage-summary'
 import { useDiscardEmptyDraft } from '@/features/chat/use-discard-empty-draft'
 import { estimateStepCost } from '@/features/cost/estimate'
@@ -101,6 +106,19 @@ import {
 import { useClaraConnection } from '@clara/sdk-react'
 import { describeConnectionError } from '@clara/sdk'
 import { ArrowLeftIcon, SpinnerIcon } from '@phosphor-icons/react'
+
+const THREAD_FIND_YIELD_SELECTOR = [
+  '[data-thread-find-owner]',
+  '.cm-editor',
+  '[role="dialog"]',
+  '[data-slot="dialog-content"]',
+  '[data-slot="alert-dialog-content"]',
+  '[data-slot="sheet-content"]',
+  '[data-slot="dropdown-menu-content"]',
+  '[data-slot="select-content"]',
+  '[data-slot="popover-content"]',
+  '[data-slot="hover-card-content"]',
+].join(', ')
 
 export function ChatPage() {
   return (
@@ -278,10 +296,45 @@ function ChatPageContent() {
     !isArchivedThread(thread) &&
     !isSnoozedThread(thread)
   useDiscardEmptyDraft(threadId)
-  const { collapsedIDs, allCollapsed, canToggleAll, toggleMessage, toggleAll } =
+  const { collapsedIDs, allCollapsed, canToggleAll, toggleMessage, toggleAll, expandMessage } =
     useCollapsedMessages(threadId ?? '', timelineMessages)
+  const [visibleRowKey, setVisibleRowKey] = useState<string | null>(null)
+  const handleVisibleRowKeyChange = useCallback((key: string | null) => {
+    setVisibleRowKey((current) => (current === key ? current : key))
+  }, [])
+  const find = useThreadFind({
+    threadID: threadId ?? '',
+    client,
+    liveMessages: allMessages,
+    verbosity,
+    streaming: busy,
+    modelName,
+    visibleRowKey,
+  })
+  const { openFind, closeFind } = find
+  const findOpenerRef = useRef<HTMLElement | null>(null)
+  const canFind = timeline.length > 0 || snapshot.hasOlder
+  const handleOpenFind = useCallback(
+    (opener?: HTMLElement | null) => {
+      if (!canFind) return
+      if (!find.open) {
+        const active = opener ?? document.activeElement
+        findOpenerRef.current =
+          active instanceof HTMLElement && active !== document.body ? active : null
+      }
+      openFind()
+    },
+    [canFind, find.open, openFind]
+  )
+  const handleCloseFind = useCallback(() => {
+    const opener = findOpenerRef.current
+    findOpenerRef.current = null
+    closeFind()
+    if (opener?.isConnected) requestAnimationFrame(() => opener.focus())
+  }, [closeFind])
   useEffect(() => {
     setHistoryHovered(false)
+    setVisibleRowKey(null)
   }, [threadId])
   const [infoOpen, setInfoOpen] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches
@@ -290,6 +343,26 @@ function ChatPageContent() {
   const [filesView, setFilesView] = useState<FilesView>('tree')
   const openFilePath = searchParams.get('file') ?? undefined
   const isDesktop = useMediaQuery('(min-width: 1280px)')
+
+  useEffect(() => {
+    if (openFilePath) closeFind()
+  }, [closeFind, openFilePath])
+
+  useEffect(() => {
+    if (!threadId || openFilePath) return
+    const handleShortcut = (event: KeyboardEvent) => {
+      const findShortcut = isThreadFindShortcut(event)
+      if (!findShortcut && !(event.key === 'Escape' && find.open)) return
+      if (!findShortcut && isTextEntryTarget(event.target)) return
+      const target = event.target
+      if (target instanceof Element && target.closest(THREAD_FIND_YIELD_SELECTOR)) return
+      event.preventDefault()
+      if (findShortcut) handleOpenFind()
+      else handleCloseFind()
+    }
+    window.addEventListener('keydown', handleShortcut)
+    return () => window.removeEventListener('keydown', handleShortcut)
+  }, [find.open, handleCloseFind, handleOpenFind, openFilePath, threadId])
 
   const draftModeReset = useRef<string | null>(null)
   const { visibility } = useModelVisibility(harnessID)
@@ -704,6 +777,8 @@ function ChatPageContent() {
                 onToggleInfo={togglePanel}
                 onFork={handleForkThread}
                 forkPending={forkPending}
+                onFind={handleOpenFind}
+                canFind={canFind}
                 onDeleted={() => navigate(spaceHomeOrChatPath(spaceId))}
                 allCollapsed={allCollapsed}
                 canToggleAll={canToggleAll}
@@ -774,34 +849,57 @@ function ChatPageContent() {
                       />
                     )
                   ) : (
-                    <div ref={historyRef} className="flex min-h-0 flex-1 flex-col">
-                      <MessageList
-                        threadID={threadId}
-                        items={timeline}
-                        scrollToEndRequest={scrollToEndRequest}
-                        streaming={busy}
-                        verbosity={verbosity}
-                        revision={snapshot.revision}
-                        historyRevision={snapshot.historyRevision}
-                        collapsedIDs={collapsedIDs}
-                        pendingMessageIDs={pendingMessageIDs}
-                        hasOlder={snapshot.hasOlder}
-                        loadingOlder={messagesQuery.loadingOlder}
-                        onLoadOlder={messagesQuery.loadOlder}
-                        onToggleMessage={toggleMessage}
-                        onForkMessage={handleForkMessage}
-                        onForwardMessage={handleForwardMessage}
-                        onAddSelection={handleAddSelection}
-                        onEditMessage={requestEdit}
-                        onUndoMessage={undoMessage}
-                        undoMessageID={undoMessageID}
-                        undoPending={retract.isPending}
-                        canActOnMessage={canActOnMessage}
-                        canEditMessage={canEditMessage}
-                        canFork
-                        actionsDisabled={forkPending || forwardPending}
-                        modelName={modelName}
-                      />
+                    <div ref={historyRef} className="relative flex min-h-0 flex-1 flex-col">
+                      {find.open && (
+                        <ThreadFindBar
+                          query={find.query}
+                          onQueryChange={find.setQuery}
+                          matchCount={find.matches.length}
+                          currentIndex={find.currentIndex}
+                          status={find.status}
+                          focusRequest={find.focusRequest}
+                          onPrevious={find.previous}
+                          onNext={find.next}
+                          onClose={handleCloseFind}
+                          onRetry={find.retry}
+                        />
+                      )}
+                      <FindHighlightProvider
+                        ranges={find.rangesBySegment}
+                        currentMatchID={find.activeMatchID}
+                        reveal={find.reveal}
+                      >
+                        <MessageList
+                          threadID={threadId}
+                          items={timeline}
+                          scrollToEndRequest={scrollToEndRequest}
+                          streaming={busy}
+                          verbosity={verbosity}
+                          revision={snapshot.revision}
+                          historyRevision={snapshot.historyRevision}
+                          collapsedIDs={collapsedIDs}
+                          pendingMessageIDs={pendingMessageIDs}
+                          hasOlder={snapshot.hasOlder}
+                          loadingOlder={messagesQuery.loadingOlder}
+                          onLoadOlder={messagesQuery.loadOlder}
+                          onToggleMessage={toggleMessage}
+                          onForkMessage={handleForkMessage}
+                          onForwardMessage={handleForwardMessage}
+                          onAddSelection={handleAddSelection}
+                          onEditMessage={requestEdit}
+                          onUndoMessage={undoMessage}
+                          undoMessageID={undoMessageID}
+                          undoPending={retract.isPending}
+                          canActOnMessage={canActOnMessage}
+                          canEditMessage={canEditMessage}
+                          canFork
+                          actionsDisabled={forkPending || forwardPending}
+                          modelName={modelName}
+                          findTarget={find.reveal}
+                          onRevealMessage={expandMessage}
+                          onVisibleRowKeyChange={handleVisibleRowKeyChange}
+                        />
+                      </FindHighlightProvider>
                     </div>
                   )}
                 </>

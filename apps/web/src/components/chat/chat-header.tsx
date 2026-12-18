@@ -47,6 +47,7 @@ import {
   CaretUpDownIcon,
   CopyIcon,
   DotsThreeOutlineIcon,
+  MagnifyingGlassIcon,
   PencilIcon,
   TrashIcon,
   AlarmIcon,
@@ -63,6 +64,8 @@ export function ChatHeader({
   onToggleInfo,
   onFork,
   forkPending,
+  onFind,
+  canFind,
   onDeleted,
   allCollapsed,
   canToggleAll,
@@ -75,6 +78,8 @@ export function ChatHeader({
   onToggleInfo: () => void
   onFork: () => void
   forkPending: boolean
+  onFind: (opener?: HTMLElement | null) => void
+  canFind: boolean
   onDeleted: () => void
   allCollapsed: boolean
   canToggleAll: boolean
@@ -99,6 +104,10 @@ export function ChatHeader({
 
   const archived = thread != null && isArchivedThread(thread)
   const snoozed = thread != null && isSnoozedThread(thread)
+  const findShortcut =
+    typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform)
+      ? '⌘F'
+      : 'Ctrl+F'
 
   const toggleSnooze = () => {
     if (!thread) return
@@ -215,6 +224,14 @@ export function ChatHeader({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-auto max-w-72">
+          <DropdownMenuItem
+            onSelect={() => onFind(moreActionsRef.current)}
+            disabled={!canFind}
+            aria-keyshortcuts="Control+F Meta+F"
+          >
+            <MagnifyingGlassIcon className="size-3.5" /> Find in thread…
+            <span className="ml-auto pl-4 text-[11px] text-muted-foreground">{findShortcut}</span>
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={copyID}>
             <CopyIcon className="size-3.5" /> Copy thread ID
           </DropdownMenuItem>
