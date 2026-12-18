@@ -2,18 +2,28 @@ import { isValidElement, useEffect, useRef, useState, type ReactNode } from 'rea
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
+import { useFindHighlight, useSegmentRanges } from '@/components/chat/find-highlight'
+import { HighlightedText } from '@/components/chat/highlighted-text'
 import { useMarkdownSelection } from '@/components/chat/markdown-selection'
 import { Button } from '@clara/ui/components/button'
 import { headingLevel } from '@/features/chat/markdown-blocks'
+import { rehypeFindHighlight } from '@/features/chat/markdown-find'
+import { rangeLookupFor } from '@/features/chat/transcript-search'
 import { cn } from '@clara/ui/lib/utils'
 import { CheckIcon, CopyIcon } from '@phosphor-icons/react'
 
 type HastNode = {
   tagName?: string
+  properties?: Record<string, unknown>
   position?: {
     start?: { offset?: number | null; line?: number }
     end?: { offset?: number | null; line?: number }
   }
+}
+
+function findSegmentID(node: HastNode | undefined): string | undefined {
+  const value = node?.properties?.['data-find-segment']
+  return typeof value === 'string' ? value : undefined
 }
 
 /** Source offsets travel with the rendered block so selection never touches text. */
@@ -54,12 +64,15 @@ function CodeBlock({
   code,
   language,
   data,
+  segmentID,
 }: {
   code: string
   language?: string
   data?: Record<string, string | number>
+  segmentID?: string
 }) {
   const [copied, setCopied] = useState(false)
+  const ranges = useSegmentRanges(segmentID ?? '')
 
   const copy = async () => {
     await navigator.clipboard.writeText(code)
@@ -89,7 +102,9 @@ function CodeBlock({
         </Button>
       </div>
       <pre className="max-h-96 overflow-auto whitespace-pre p-3 text-xs leading-relaxed">
-        <code>{code}</code>
+        <code>
+          <HighlightedText text={code} ranges={ranges} segmentID={segmentID} />
+        </code>
       </pre>
     </div>
   )
@@ -114,7 +129,14 @@ const components: Components = {
   hr: ({ node, ...props }) => <hr {...props} {...blockData(node)} />,
   pre: ({ node, children }) => {
     const { code, language } = readCodeElement(children)
-    return <CodeBlock code={code} language={language} data={blockData(node)} />
+    return (
+      <CodeBlock
+        code={code}
+        language={language}
+        data={blockData(node)}
+        segmentID={findSegmentID(node)}
+      />
+    )
   },
   code: ({ className: codeClassName, children: codeChildren }) => {
     // Block code: keep the parsed language class so `pre` can read it.
@@ -143,6 +165,7 @@ export function Markdown({
   className,
   partIndex = 0,
   breaks = false,
+  segmentPrefix,
 }: {
   children: string
   className?: string
@@ -150,8 +173,11 @@ export function Markdown({
   partIndex?: number
   /** Treat single newlines as hard breaks, matching typed user prompts. */
   breaks?: boolean
+  /** Find segment prefix for projected block ranges. */
+  segmentPrefix?: string
 }) {
   const selection = useMarkdownSelection()
+  const find = useFindHighlight()
   const rootRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -182,6 +208,20 @@ export function Markdown({
     >
       <ReactMarkdown
         remarkPlugins={breaks ? [remarkGfm, remarkBreaks] : [remarkGfm]}
+        rehypePlugins={
+          find && segmentPrefix
+            ? [
+                [
+                  rehypeFindHighlight,
+                  {
+                    segmentPrefix,
+                    ranges: rangeLookupFor(find.ranges),
+                    currentMatchID: find.currentMatchID,
+                  },
+                ],
+              ]
+            : undefined
+        }
         components={components}
       >
         {children}

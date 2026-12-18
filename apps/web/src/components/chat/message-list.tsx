@@ -61,6 +61,9 @@ export function MessageList({
   canFork,
   actionsDisabled,
   modelName,
+  findTarget,
+  onVisibleRowKeyChange,
+  onRevealMessage,
 }: {
   threadID: string
   items: TimelineItem[]
@@ -91,6 +94,12 @@ export function MessageList({
   actionsDisabled: boolean
   /** Resolve a message's model reference to its catalog display name. */
   modelName?: (model: ClaraModelRef) => string
+  /** The active find result, if the transcript should reveal it. */
+  findTarget?: { messageID: string; matchID: string } | null
+  /** Report the row crossing the top edge so find can start near the reader. */
+  onVisibleRowKeyChange?: (key: string | null) => void
+  /** Expand a collapsed message before scrolling its active find mark into view. */
+  onRevealMessage?: (messageID: string) => void
 }) {
   const parentRef = useRef<HTMLDivElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -109,6 +118,8 @@ export function MessageList({
   const stepTimer = useRef<number | null>(null)
   const stepDirection = useRef<MessageStepDirection | null>(null)
   const stepAction = useRef<(direction: MessageStepDirection) => void>(() => {})
+  const handledFindMatch = useRef<string | null>(null)
+  const revealFrame = useRef<number | null>(null)
   const [fillStalled, setFillStalled] = useState(false)
   const [overflows, setOverflows] = useState(false)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -403,13 +414,72 @@ export function MessageList({
     const bottom = isScrolledToBottom(element.scrollHeight, element.scrollTop, element.clientHeight)
     setShowJump(!bottom)
     setShowUp(element.scrollTop > 0)
-  }, [])
+    const first = firstVisibleIndex()
+    onVisibleRowKeyChange?.(first >= 0 ? (items[first]?.key ?? null) : null)
+    // firstVisibleIndex reads the current virtualizer rows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, onVisibleRowKeyChange])
 
   // Content can grow without a scroll event, so keep the arrows honest after
   // new output arrives even though the viewport stays where it is.
   useEffect(() => {
     syncScrollState()
   }, [items.length, revision, syncScrollState])
+
+  /**
+   * Reveal the active find result. Expansion and measurement may take a few
+   * frames, so wait for the painted mark inside the row instead of guessing a
+   * timeout, then scroll both the transcript and any clipped code container.
+   */
+  useEffect(() => {
+    if (!findTarget) {
+      handledFindMatch.current = null
+      if (revealFrame.current !== null) {
+        cancelAnimationFrame(revealFrame.current)
+        revealFrame.current = null
+      }
+      return
+    }
+    if (handledFindMatch.current === findTarget.matchID) return
+
+    const index = items.findIndex(
+      (item) => item.type === 'message' && item.message.id === findTarget.messageID
+    )
+    if (index === -1) return
+
+    onRevealMessage?.(findTarget.messageID)
+    releaseEndAnchor()
+    setShowJump(true)
+    setShowUp(index > 0)
+    virtualizer.scrollToIndex(index, { align: 'center' })
+
+    let attempts = 0
+    const reveal = () => {
+      const row = parentRef.current?.querySelector(`[data-index="${index}"]`)
+      const mark = row?.querySelector('[data-find-match][data-find-current="true"]')
+      if (mark instanceof HTMLElement) {
+        mark.scrollIntoView({ block: 'center', inline: 'nearest' })
+        handledFindMatch.current = findTarget.matchID
+        revealFrame.current = null
+        return
+      }
+      attempts += 1
+      if (attempts >= 24 || !mounted.current) {
+        revealFrame.current = null
+        return
+      }
+      revealFrame.current = requestAnimationFrame(reveal)
+    }
+    revealFrame.current = requestAnimationFrame(reveal)
+
+    return () => {
+      if (revealFrame.current !== null) {
+        cancelAnimationFrame(revealFrame.current)
+        revealFrame.current = null
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collapsedIDs, findTarget, items, revision, virtualizer])
 
   const onScroll = () => {
     const element = parentRef.current

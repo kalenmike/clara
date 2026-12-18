@@ -14,12 +14,15 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@clara/ui/components/collapsible'
+import { HighlightedText } from '@/components/chat/highlighted-text'
+import { useFindHighlight, useFindReveal, useSegmentRanges } from '@/components/chat/find-highlight'
 import { Markdown } from '@/components/chat/markdown'
 import { MarkdownSelectionProvider } from '@/components/chat/markdown-selection'
 import { MessageAvatar, MessageRow, type MessageItemActions } from '@/components/chat/message-row'
 import { SystemRow } from '@/components/chat/system-event-row'
 import { ToolCard } from '@/components/chat/tool-card'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
+import { transcriptSegmentIDs } from '@/features/chat/transcript-search'
 import { firstLine } from '@/features/chat/message-preview'
 import { assistantHasContent, assistantHasFailed } from '@/features/chat/message-visibility'
 import { useUndoWindow } from '@/features/chat/undo-window'
@@ -207,7 +210,9 @@ function UserMessage({
       actions={actions}
       onToggle={onToggle}
     >
-      <Markdown breaks>{message.text}</Markdown>
+      <Markdown breaks segmentPrefix={transcriptSegmentIDs.userText(message.id)}>
+        {message.text}
+      </Markdown>
       {(message.files?.length ?? 0) > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {message.files?.map((file, index) => {
@@ -265,6 +270,11 @@ function AssistantMessage({
   const thinking = !hasContent && streaming
   const selecting = Boolean(actions?.selecting)
   const exitSelection = actions?.onSelect
+  const errorSegmentID = transcriptSegmentIDs.assistantError(message.id)
+  const errorHintSegmentID = transcriptSegmentIDs.assistantErrorHint(message.id)
+  const errorRanges = useSegmentRanges(errorSegmentID)
+  const errorHintRanges = useSegmentRanges(errorHintSegmentID)
+  const hint = message.error ? errorHint(message.error.type) : null
 
   // Selection needs the rendered blocks, so it ends when the message folds or
   // stops being actionable (a new run started or the thread changed).
@@ -320,9 +330,21 @@ function AssistantMessage({
             {message.error.status ? ` · HTTP ${message.error.status}` : ''}
           </AlertTitle>
           <AlertDescription>
-            <p>{message.error.message}</p>
-            {errorHint(message.error.type) && (
-              <p className="mt-1 text-xs opacity-80">{errorHint(message.error.type)}</p>
+            <p>
+              <HighlightedText
+                text={message.error.message}
+                ranges={errorRanges}
+                segmentID={errorSegmentID}
+              />
+            </p>
+            {hint && (
+              <p className="mt-1 text-xs opacity-80">
+                <HighlightedText
+                  text={hint}
+                  ranges={errorHintRanges}
+                  segmentID={errorHintSegmentID}
+                />
+              </p>
             )}
           </AlertDescription>
         </Alert>
@@ -347,18 +369,31 @@ function AssistantMessage({
             if (part.type === 'text') {
               if (!part.text.trim()) return null
               return (
-                <Markdown key={`text-${index}`} partIndex={textPartIndex(message, index)}>
+                <Markdown
+                  key={`text-${index}`}
+                  partIndex={textPartIndex(message, index)}
+                  segmentPrefix={transcriptSegmentIDs.assistantText(message.id, index)}
+                >
                   {part.text}
                 </Markdown>
               )
             }
             if (part.type === 'reasoning') {
               if (!verbosity.activity || !part.text.trim()) return null
-              return <ReasoningPart key={`reasoning-${index}`} text={part.text} />
+              return (
+                <ReasoningPart
+                  key={`reasoning-${index}`}
+                  messageID={message.id}
+                  contentIndex={index}
+                  text={part.text}
+                />
+              )
             }
             if (part.type === 'tool') {
               if (!verbosity.activity) return null
-              return <ToolCard key={`tool-${part.id}-${index}`} tool={part} />
+              return (
+                <ToolCard key={`tool-${part.id}-${index}`} tool={part} messageID={message.id} />
+              )
             }
             return null
           })}
@@ -368,8 +403,26 @@ function AssistantMessage({
   )
 }
 
-function ReasoningPart({ text }: { text: string }) {
+function ReasoningPart({
+  messageID,
+  contentIndex,
+  text,
+}: {
+  messageID: string
+  contentIndex: number
+  text: string
+}) {
   const [open, setOpen] = useState(false)
+  const segmentPrefix = transcriptSegmentIDs.assistantReasoning(messageID, contentIndex)
+  const revealActive = useFindReveal(segmentPrefix)
+  const reveal = useFindHighlight()?.reveal ?? null
+  const revealMatchID = reveal?.matchID ?? null
+  const revealSegmentID = reveal?.segmentID ?? null
+
+  useEffect(() => {
+    if (revealActive) setOpen(true)
+  }, [revealActive, revealMatchID, revealSegmentID, segmentPrefix])
+
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="my-1">
       <CollapsibleTrigger asChild>
@@ -385,7 +438,9 @@ function ReasoningPart({ text }: { text: string }) {
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className="ml-5 border-l pl-3 text-[11px] leading-relaxed text-muted-foreground">
-          <Markdown className="text-xs">{text}</Markdown>
+          <Markdown className="text-xs" segmentPrefix={segmentPrefix}>
+            {text}
+          </Markdown>
         </div>
       </CollapsibleContent>
     </Collapsible>
@@ -446,6 +501,12 @@ function ShellMessage({
   collapsed: boolean
   onToggle?: () => void
 }) {
+  const commandSegmentID = transcriptSegmentIDs.shellCommand(message.id)
+  const outputSegmentID = transcriptSegmentIDs.shellOutput(message.id)
+  const commandRanges = useSegmentRanges(commandSegmentID)
+  const outputRanges = useSegmentRanges(outputSegmentID)
+  const output = message.output?.output
+
   return (
     <MessageRow
       avatar={<MessageAvatar role="agent" />}
@@ -458,12 +519,18 @@ function ShellMessage({
       <div className="overflow-hidden rounded-lg border bg-card">
         <div className="flex items-center gap-2 border-b px-3 py-1.5 text-[11px]">
           <TerminalIcon className="size-3.5 text-muted-foreground" />
-          <span className="font-mono">{message.command}</span>
+          <span className="font-mono">
+            <HighlightedText
+              text={message.command}
+              ranges={commandRanges}
+              segmentID={commandSegmentID}
+            />
+          </span>
           <span className="ml-auto text-muted-foreground">{message.status}</span>
         </div>
-        {message.output?.output && (
+        {output && (
           <pre className="max-h-64 overflow-auto whitespace-pre-wrap p-2 font-mono text-[11px]">
-            {message.output.output}
+            <HighlightedText text={output} ranges={outputRanges} segmentID={outputSegmentID} />
           </pre>
         )}
       </div>

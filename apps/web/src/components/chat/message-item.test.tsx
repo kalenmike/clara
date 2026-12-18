@@ -1,12 +1,17 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type {
+  ClaraThreadMessage,
   ClaraThreadMessageAssistant,
   ClaraThreadMessageModelSelected,
+  ClaraThreadMessageShell,
   ClaraThreadMessageSkill,
   ClaraThreadMessageUser,
 } from '@clara/api-contract'
+import { FindHighlightProvider } from '@/components/chat/find-highlight'
 import { MessageItem } from '@/components/chat/message-item'
+import type { FindHighlightRange } from '@/features/chat/markdown-find'
+import type { Verbosity } from '@/features/chat/verbosity'
 
 const BASE = { activity: false, debug: false }
 const ACTIVITY_ON = { activity: true, debug: false }
@@ -235,5 +240,145 @@ describe('user message attachments', () => {
     expect(html).toContain('max-w-full')
     expect(html).toMatch(/<span class="[^"]*truncate[^"]*">[^<]*\.png<\/span>/)
     expect(html).toContain(`title="${name}"`)
+  })
+})
+
+function findRange(text: string, query: string, id: string, current = false): FindHighlightRange {
+  const start = text.indexOf(query)
+  if (start < 0) throw new Error(`missing query ${query}`)
+  return { id, start, end: start + query.length, ...(current ? { current: true } : {}) }
+}
+
+function renderWithFind(
+  message: ClaraThreadMessage,
+  ranges: ReadonlyMap<string, readonly FindHighlightRange[]>,
+  options: { verbosity?: Verbosity; currentMatchID?: string | null } = {}
+) {
+  return renderToStaticMarkup(
+    <FindHighlightProvider
+      ranges={ranges}
+      currentMatchID={options.currentMatchID ?? null}
+      reveal={null}
+    >
+      <MessageItem message={message} streaming={false} verbosity={options.verbosity ?? BASE} />
+    </FindHighlightProvider>
+  )
+}
+
+describe('message find highlights', () => {
+  it('highlights user markdown blocks by message id', () => {
+    const text = 'Find target here'
+    const ranges = new Map<string, readonly FindHighlightRange[]>([
+      ['user-1:text:b0', [findRange(text, 'target', 'user-hit', true)]],
+    ])
+
+    const html = renderWithFind(userMessage(text), ranges, { currentMatchID: 'user-hit' })
+
+    expect(html).toContain(
+      '<mark data-find-match="user-hit" data-find-segment="user-1:text:b0" data-find-current="true">target</mark>'
+    )
+  })
+
+  it('highlights assistant text parts by content index', () => {
+    const message = assistantMessage()
+    const ranges = new Map<string, readonly FindHighlightRange[]>([
+      ['assistant-1:text:0:b0', [findRange('Visible reply', 'reply', 'text-hit')]],
+    ])
+
+    const html = renderWithFind(message, ranges)
+
+    expect(html).toContain(
+      '<mark data-find-match="text-hit" data-find-segment="assistant-1:text:0:b0" data-find-current="false">reply</mark>'
+    )
+  })
+
+  it('highlights assistant error messages and hints', () => {
+    const message: ClaraThreadMessageAssistant = {
+      ...assistantMessage(),
+      id: 'assistant-error',
+      content: [{ type: 'text', text: 'Still here' }],
+      error: { type: 'provider.auth', message: 'Bad credentials', status: 401 },
+    }
+    const hint = 'Check this provider’s credentials, or switch to another model.'
+    const ranges = new Map<string, readonly FindHighlightRange[]>([
+      ['assistant-error:error', [findRange('Bad credentials', 'credentials', 'error-hit', true)]],
+      ['assistant-error:error-hint', [findRange(hint, 'switch to another model', 'hint-hit')]],
+    ])
+
+    const html = renderWithFind(message, ranges)
+
+    expect(html).toContain(
+      '<mark data-find-match="error-hit" data-find-segment="assistant-error:error" data-find-current="true">credentials</mark>'
+    )
+    expect(html).toContain(
+      '<mark data-find-match="hint-hit" data-find-segment="assistant-error:error-hint" data-find-current="false">switch to another model</mark>'
+    )
+  })
+
+  it('highlights error tool input and error text with tool segment ids', () => {
+    const input = { path: 'README.md' }
+    const inputText = JSON.stringify(input, null, 2)
+    const message: ClaraThreadMessageAssistant = {
+      ...assistantMessage(),
+      id: 'assistant-tool',
+      content: [
+        {
+          id: 'tool-1',
+          type: 'tool',
+          name: 'read',
+          state: {
+            status: 'error',
+            input,
+            error: { type: 'tool', message: 'Missing file' },
+          },
+          time: { created: 3 },
+        },
+      ],
+    }
+    const ranges = new Map<string, readonly FindHighlightRange[]>([
+      ['assistant-tool:tool:tool-1:input', [findRange(inputText, 'README.md', 'tool-input', true)]],
+      ['assistant-tool:tool:tool-1:error', [findRange('Missing file', 'Missing', 'tool-error')]],
+    ])
+
+    const html = renderWithFind(message, ranges, {
+      verbosity: ACTIVITY_ON,
+      currentMatchID: 'tool-input',
+    })
+
+    expect(html).toContain(
+      '<mark data-find-match="tool-input" data-find-segment="assistant-tool:tool:tool-1:input" data-find-current="true">README.md</mark>'
+    )
+    expect(html).toContain(
+      '<mark data-find-match="tool-error" data-find-segment="assistant-tool:tool:tool-1:error" data-find-current="false">Missing</mark>'
+    )
+  })
+
+  it('highlights shell command and output with shell segment ids', () => {
+    const message: ClaraThreadMessageShell = {
+      id: 'shell-1',
+      type: 'shell',
+      shellID: 'shell-1',
+      command: 'echo needle',
+      status: 'exited',
+      time: { created: 1 },
+      output: { output: 'needle output', cursor: 0, size: 0, truncated: false },
+    }
+    const ranges = new Map<string, readonly FindHighlightRange[]>([
+      ['shell-1:command', [findRange('echo needle', 'needle', 'command-hit')]],
+      ['shell-1:output', [findRange('needle output', 'needle', 'output-hit', true)]],
+    ])
+
+    const html = renderWithFind(message, ranges, {
+      verbosity: ACTIVITY_ON,
+      currentMatchID: 'output-hit',
+    })
+
+    expect(html).toContain(
+      '<mark data-find-match="command-hit" data-find-segment="shell-1:command" data-find-current="false">needle</mark>'
+    )
+    expect(html).toContain(
+      '<pre class="max-h-64 overflow-auto whitespace-pre-wrap p-2 font-mono text-[11px]"><mark data-find-match="output-hit" data-find-segment="shell-1:output" data-find-current="true">needle</mark> output</pre>'
+    )
+    expect(html.match(/<mark/g)).toHaveLength(2)
   })
 })

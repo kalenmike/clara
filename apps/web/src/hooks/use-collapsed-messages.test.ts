@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toggledCollapseState } from '@/hooks/use-collapsed-messages'
+import { expandedMessageState, toggledCollapseState } from '@/hooks/use-collapsed-messages'
 
 const ids = ['message-1', 'message-2', 'message-3']
 
@@ -22,5 +22,16 @@ describe('toggledCollapseState', () => {
 
   it('does nothing when there is no collapsible message', () => {
     expect(toggledCollapseState([], new Set())).toEqual(new Set())
+  })
+})
+
+describe('expandedMessageState', () => {
+  it('removes only the targeted message', () => {
+    expect([...expandedMessageState(new Set(['a', 'b']), 'a')]).toEqual(['b'])
+  })
+
+  it('keeps the same set when the message is already open', () => {
+    const collapsed = new Set(['a'])
+    expect(expandedMessageState(collapsed, 'b')).toBe(collapsed)
   })
 })

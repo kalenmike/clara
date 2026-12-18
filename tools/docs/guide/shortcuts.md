@@ -36,6 +36,7 @@ The leader expires silently after two seconds. An unknown key resets it.
 | Key                             | Action                                             |
 | ------------------------------- | -------------------------------------------------- |
 | `Tab`                           | Stage the next Plan/Act mode                       |
+| `Ctrl+F` / `Command+F`          | Find in thread                                     |
 | `ctrl+t`                        | Stage the current model's next variant             |
 | `Escape`                        | Close a menu or dialog, or cancel a part selection |
 | `Shift+Enter`                   | New line in the composer                           |
@@ -56,6 +57,13 @@ wait while a dialog or menu is open.
 `ctrl+x` keeps its native cut behavior while a text field has focus. The browser
 may intercept combinations such as `ctrl+t` or `Alt+1..5` depending on platform
 and focus.
+
+The open thread conversation owns `Ctrl+F` (or `Command+F` on a Mac). It works
+while the composer has focus and pressing it again refocuses and selects the
+existing query. It yields to open dialogs, editors, the terminal, and menus or
+other overlays, and outside an open conversation it leaves your browser's own
+Find. See [Find in a thread](chat.md#find-in-a-thread) for the bar controls and
+history search.
 
 ## Sidebar selection
 

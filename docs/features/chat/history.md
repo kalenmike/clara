@@ -5,7 +5,10 @@
 The chat view loads one conversation from its newest output backwards. Verbosity
 changes what is drawn, never what is fetched, so hiding rows must not make older
 history unreachable. A scroll-driven pass keeps fetching until a visible row
-arrives, and a fallback row covers the cases where scrolling cannot start.
+arrives, and a fallback row covers the cases where scrolling cannot start. Find
+in thread searches the loaded conversation and pulls older pages into a separate
+find-owned buffer without moving the reading position or advancing the live
+scroll fill.
 
 ## User flow
 
@@ -19,6 +22,17 @@ arrives, and a fallback row covers the cases where scrolling cannot start.
    or a failed request, a **Load earlier messages** row appears above the feed.
 5. Press the row to start a fresh pass. It disappears once the view can scroll
    normally or no older page remains.
+6. Open **Find in thread** from the thread header's ellipsis menu or with
+   `Ctrl+F`/`Command+F`; mobile uses the menu. Type a query to highlight matches
+   across the conversation, press Enter for the next match or Shift+Enter for the
+   previous one, and press Escape or the close button to close the bar.
+7. While the query is non-empty, older pages load into the find-owned buffer and
+   results update incrementally. The bar reports **N found…** or **Searching
+   earlier messages…** until the walk finishes; selecting an older match loads
+   the pages through it and scrolls to it.
+8. Close the bar to clear highlights and cancel in-flight history requests. The
+   query stays for reopening on the same thread; changing threads clears it, and
+   opening a file viewer closes find.
 
 ## Core business rules
 
@@ -39,6 +53,32 @@ arrives, and a fallback row covers the cases where scrolling cannot start.
    of looking like an empty thread. The whole history stays reachable.
 7. A failed older-page request shows the usual toast and leaves the fallback row
    available for a retry.
+8. **Find in thread** is local only: there is no server-side search or index, and
+   the query never leaves the browser. Matching is case-insensitive, literal, and
+   non-overlapping over conversation message bodies for the current verbosity:
+   user and assistant Markdown text and code, reasoning and tool content and
+   shell commands and output when **Activity** is on, and assistant error messages
+   and hints. System and event rows, status labels, timestamps, sender, model, and
+   tool-header chrome, content hidden by verbosity, and attachment and agent
+   badges are excluded. Matching uses message data plus the rendered Markdown
+   projection: Markdown syntax is not searched, and formatting boundaries do not
+   split a match. Collapsed content is searched and expands when navigated to.
+9. While a non-empty query is active, older history is fetched through the
+   existing cursor API into a find-owned buffer. This does not move the viewport,
+   prepend to `chatStore`, or advance the live cursor or scroll fill. Results
+   update incrementally; while older pages are pending, status reads **N found…**
+   when matches exist or **Searching earlier messages…** when none do, not a final
+   count. Closing cancels fetches, Retry restarts the walk after a failure, and a
+   stale history generation discards the walk and restarts from the current
+   cursor.
+10. A selected result outside the live window promotes only the pages through it
+    into `chatStore`, then scrolls to it. Highlights are React-rendered marks:
+    every match is soft and the current match is stronger with underline and
+    outline treatment, never color alone. Clipped code blocks scroll to the match
+    and virtualized rows center it. Streaming, verbosity, and history changes
+    update matches without stealing the current match unless it disappears.
+    Closing clears highlights and keeps the query for reopening on the same
+    thread; a thread change clears it, and opening a file viewer closes find.
 
 ## Edge cases
 
@@ -52,11 +92,31 @@ arrives, and a fallback row covers the cases where scrolling cannot start.
   page results are ignored by the store generation.
 - **Compaction or rollback** — cached pages are dropped and the newest page is
   reloaded; a staged rollback also hides its boundary and everything after it.
+- **History search pending** — the bar shows **N found…** with partial matches or
+  **Searching earlier messages…** while no match is loaded yet, and only reports
+  **No matches** once the walk completes.
+- **History request fails** — loaded matches stay available and the bar shows
+  **N found in loaded messages** or **Couldn’t search earlier messages** with
+  **Retry**; retry starts the older-page walk again.
+- **History generation changes mid-search** — the in-flight page is discarded and
+  the walk restarts from the live store's current cursor and generation. If the
+  live scroll fill advanced the cursor meanwhile, promotion resumes from the
+  current live cursor instead of discarding the buffer.
+- **Selected match is unloaded or folded** — promotion brings only the pages
+  through the target into the live window, the row expands, and the match is
+  centered after the virtualized row and any clipped code block render.
+- **Match disappears** — if streaming, verbosity, or history changes remove the
+  current match, selection moves to the nearest remaining match; otherwise it
+  stays put. Closing clears highlights but keeps the query for the same thread,
+  the query refocuses and selects on reopening, a thread change clears it, and a
+  file viewer closes find.
 
 ## Out of scope
 
 - Filtering messages by verbosity on the server or adapter
-- Message search inside a thread
+- Server-side message search, search indexes, or searching across threads
+- Highlighting system rows, message chrome, attachment or agent badges, or
+  Markdown syntax
 
 ## Technical appendix
 
@@ -66,3 +126,11 @@ arrives, and a fallback row covers the cases where scrolling cannot start.
   overflow against the whole list area so the fallback row cannot toggle itself.
 - `history-fill.ts` holds the page limit, the top threshold, and the pure
   decisions the list uses.
+- `thread-history.ts` holds `fetchOlderHistoryPage` (shared by scroll fill and
+  find) plus message merge helpers; `thread-history-backfill.ts` holds the
+  find-owned buffer, drain, and promotion plan.
+- `use-thread-find.ts` owns the find session; `transcript-search.ts`,
+  `markdown-find.ts`, `highlighted-text.tsx`, `find-highlight.tsx`,
+  `thread-find-bar.tsx`, `thread-find-shortcut.ts`, `message-item.tsx`,
+  `tool-card.tsx`, `markdown.tsx`, and `message-list.tsx` render and reveal
+  matches. No request sends the query.

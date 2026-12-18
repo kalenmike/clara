@@ -35,6 +35,17 @@ export function toggledCollapseState(
   return isAllCollapsed(collapsibleIDs, collapsed) ? new Set() : new Set(collapsibleIDs)
 }
 
+/** Reveal one message without touching the fold state of any other row. */
+export function expandedMessageState(
+  collapsed: ReadonlySet<string>,
+  id: string
+): ReadonlySet<string> {
+  if (!collapsed.has(id)) return collapsed
+  const next = new Set(collapsed)
+  next.delete(id)
+  return next
+}
+
 /**
  * Keeps collapse state for the current thread in memory.
  *
@@ -117,11 +128,21 @@ export function useCollapsedMessages(threadID: string, messages: ClaraThreadMess
     setCollapsed((current) => toggledCollapseState(collapsibleIDs, current))
   }, [collapsibleIDs])
 
+  /** Find treats a folded match like a manual reveal, so the anchor cannot fold it back. */
+  const expandMessage = useCallback((id: string) => {
+    manual.current.add(id)
+    setCollapsed((current) => {
+      const next = expandedMessageState(current, id)
+      return next === current ? current : new Set(next)
+    })
+  }, [])
+
   return {
     collapsedIDs: collapsed,
     allCollapsed,
     canToggleAll: collapsibleIDs.length > 0,
     toggleMessage,
     toggleAll,
+    expandMessage,
   }
 }
