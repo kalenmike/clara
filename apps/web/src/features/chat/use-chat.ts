@@ -16,12 +16,10 @@ import { saveLastMode } from '@/features/agents/default-mode'
 import { chatStore, type ChatSnapshot } from '@clara/sdk'
 import { withLocationRecovery } from '@/features/chat/location-recovery'
 import type { OlderPageResult } from '@/features/chat/history-fill'
+import { fetchOlderHistoryPage, MESSAGE_PAGE_SIZE } from '@/features/chat/thread-history'
 import { clearThreadMailboxOnEngage } from '@/features/threads/engage'
 import { queryKeys } from '@clara/sdk'
 import { useClaraConnection } from '@clara/sdk-react'
-
-/** The server rejects page sizes above 100. */
-const MESSAGE_PAGE_SIZE = 100
 
 type ThreadMessagesPage = {
   messages: ClaraThreadMessage[]
@@ -76,17 +74,8 @@ export function useThreadMessages(threadID: string) {
     loading.current = threadID
     setLoadingOlder(true)
     try {
-      const result = await client.message.list({
-        threadID,
-        cursor,
-        limit: MESSAGE_PAGE_SIZE,
-      })
-      chatStore.prependOlder(
-        threadID,
-        [...result.data].reverse(),
-        result.data.length >= MESSAGE_PAGE_SIZE ? (result.cursor.next ?? null) : null,
-        generation
-      )
+      const page = await fetchOlderHistoryPage(client, threadID, cursor)
+      chatStore.prependOlder(threadID, page.messages, page.nextCursor, generation)
       return 'loaded'
     } catch {
       toast.error('Could not load earlier messages')
