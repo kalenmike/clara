@@ -151,8 +151,10 @@ errors the caller's stream when an adapter disconnects.
 - Files, VCS, git, and worktrees are read inside the adapter. `/files/list` and
   `/files/read` take a flat `directory` and a directory-relative `path`, return
   relative entries, and cap one directory at 500 entries and one read at
-  512 KiB. `/events` is a Server-Sent Events stream of Clara events translated
-  from the harness.
+  512 KiB. `/vcs/summary` returns the provider heading, branch or worktree,
+  base branch, dirty state, and commits ahead of the base, or `null` when the
+  directory has no version control. `/events` is a Server-Sent Events stream of
+  Clara events translated from the harness.
 
 ## Capability mapping
 

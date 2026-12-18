@@ -64,6 +64,19 @@ export const claraVcsDiffOutputSchema = passthroughObject({
   data: z.array(claraFileDiffSchema),
 }).meta({ id: 'ClaraVcsDiffOutput' })
 
+export const claraVcsSummarySchema = passthroughObject({
+  provider: z.string(),
+  branch: claraVcsBranchSchema,
+  base: claraVcsBaseSchema.nullable(),
+  dirty: z.boolean().nullable(),
+  ahead: z.number().int().nonnegative().nullable(),
+}).meta({ id: 'ClaraVcsSummary' })
+
+export const claraVcsSummaryOutputSchema = passthroughObject({
+  location: claraLocationRefSchema,
+  data: claraVcsSummarySchema.nullable(),
+}).meta({ id: 'ClaraVcsSummaryOutput' })
+
 export type ClaraVcsBranch = z.infer<typeof claraVcsBranchSchema>
 export type ClaraVcsInfo = z.infer<typeof claraVcsInfoSchema>
 export type ClaraVcsBase = z.infer<typeof claraVcsBaseSchema>
@@ -75,3 +88,5 @@ export type ClaraVcsGetOutput = z.infer<typeof claraVcsGetOutputSchema>
 export type ClaraVcsBaseOutput = z.infer<typeof claraVcsBaseOutputSchema>
 export type ClaraVcsStatusOutput = z.infer<typeof claraVcsStatusOutputSchema>
 export type ClaraVcsDiffOutput = z.infer<typeof claraVcsDiffOutputSchema>
+export type ClaraVcsSummary = z.infer<typeof claraVcsSummarySchema>
+export type ClaraVcsSummaryOutput = z.infer<typeof claraVcsSummaryOutputSchema>

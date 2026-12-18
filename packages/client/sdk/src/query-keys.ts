@@ -50,6 +50,8 @@ export const queryKeys = {
     ['vcs', 'info', directory ?? 'global', harnessKey(harnessID)] as const,
   vcsBase: (directory: string | undefined, harnessID?: string) =>
     ['vcs', 'base', directory ?? 'global', harnessKey(harnessID)] as const,
+  vcsSummary: (directory: string | undefined, harnessID?: string) =>
+    ['vcs', 'summary', directory ?? 'global', harnessKey(harnessID)] as const,
   vcsChanges: (
     directory: string | undefined,
     range: string,

@@ -14,6 +14,7 @@ import {
   claraVcsDiffOutputSchema,
   claraVcsGetOutputSchema,
   claraVcsStatusOutputSchema,
+  claraVcsSummaryOutputSchema,
   claraWorktreeListSchema,
   type ClaraSpace,
   type ClaraSpaceHarnessResult,
@@ -29,6 +30,7 @@ import {
   parseClaraVcsBase,
   parseClaraVcsDiff,
   parseClaraVcsStatus,
+  parseClaraVcsSummary,
   parseClaraWorktrees,
 } from '../dto.ts'
 import { forwardResultTo, locationQuery, query } from '../harness.ts'
@@ -576,6 +578,32 @@ export function registerSpaceRoutes(
         },
         c.req.raw.signal,
         parseClaraVcs
+      )
+      return c.json(result)
+    }
+  )
+
+  app.get(
+    '/v1/vcs/summary',
+    describeRoute({
+      tags: ['vcs'],
+      operationId: 'getVcsSummary',
+      summary: 'Read a VCS summary for a location',
+      responses: responses(jsonResponse(resolver(claraVcsSummaryOutputSchema), 'VCS summary')),
+    }),
+    validator('query', directoryQuery),
+    async (c) => {
+      const { directory, harnessID } = c.req.valid('query')
+      const result = await forwardScopedDto(
+        deps,
+        resolveHarnessForDirectory(deps, directory, harnessID),
+        {
+          method: 'GET',
+          path: '/vcs/summary',
+          search: locationQuery(directory),
+        },
+        c.req.raw.signal,
+        parseClaraVcsSummary
       )
       return c.json(result)
     }

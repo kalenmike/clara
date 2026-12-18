@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ClaraModel, ClaraThread } from '@clara/api-contract'
+import type { ClaraModel, ClaraThread, ClaraVcsSummary } from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
 import { ThreadInfoPanel } from '@/components/layout/thread-info-panel'
 
@@ -8,8 +8,20 @@ const catalog = vi.hoisted(() => ({
   models: [] as ClaraModel[],
 }))
 
+const vcs = vi.hoisted(() => ({
+  data: null as ClaraVcsSummary | null,
+  isPending: false,
+  isError: false,
+  error: undefined as unknown,
+  refetch: vi.fn(),
+}))
+
 vi.mock('@/features/catalog/use-catalog', () => ({
   useModels: () => ({ data: catalog.models }),
+}))
+
+vi.mock('@/features/git/use-git', () => ({
+  useVcsSummary: () => vcs,
 }))
 
 vi.mock('@/features/chat/use-thread-context', () => ({
@@ -69,6 +81,10 @@ function render() {
 describe('ThreadInfoPanel', () => {
   beforeEach(() => {
     catalog.models = [model()]
+    vcs.data = null
+    vcs.isPending = false
+    vcs.isError = false
+    vcs.error = undefined
   })
 
   it('shows the context limit for a canonical thread model ref', () => {

@@ -44,6 +44,7 @@ import type {
   ClaraVcsDiffOutput,
   ClaraVcsGetOutput,
   ClaraVcsStatusOutput,
+  ClaraVcsSummaryOutput,
   ClaraWorktree,
   GitCommit,
 } from '@clara/api-contract'
@@ -609,6 +610,11 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
         }),
       status: (input, requestOptions) =>
         request<ClaraVcsStatusOutput>('GET', '/v1/vcs/status', {
+          query: { directory: input?.location?.directory, harnessID: input?.harnessID },
+          options: requestOptions,
+        }),
+      summary: (input, requestOptions) =>
+        request<ClaraVcsSummaryOutput>('GET', '/v1/vcs/summary', {
           query: { directory: input?.location?.directory, harnessID: input?.harnessID },
           options: requestOptions,
         }),

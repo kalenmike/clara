@@ -162,6 +162,56 @@ describe('hub API', () => {
     expect(body.error.code).toBe('upstream_invalid')
   })
 
+  it('forwards the VCS summary route and validates adapter output', async () => {
+    const requests: Array<{ method: string; path: string; search?: string }> = []
+    const harness = fakeHarness()
+    ;(
+      harness as unknown as {
+        request: (action: { method: string; path: string; search?: string }) => Promise<Response>
+      }
+    ).request = async (action) => {
+      requests.push(action)
+      if (action.path === '/vcs/summary') {
+        return json({
+          location: { directory: '/repo/demo' },
+          data: {
+            provider: 'git',
+            branch: { current: 'main', default: 'main' },
+            base: null,
+            dirty: false,
+            ahead: 0,
+          },
+        })
+      }
+      return json({ error: { code: 'not_found', message: 'not found' } }, 404)
+    }
+    const api = createTestApi(harness)
+    const response = await api.fetch(
+      request('/v1/vcs/summary?directory=/repo/demo&harnessID=harness-a', {
+        headers: { authorization: 'Bearer secret' },
+      })
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      location: { directory: '/repo/demo' },
+      data: {
+        provider: 'git',
+        branch: { current: 'main', default: 'main' },
+        base: null,
+        dirty: false,
+        ahead: 0,
+      },
+    })
+    expect(requests).toEqual([
+      expect.objectContaining({
+        method: 'GET',
+        path: '/vcs/summary',
+        search: '?directory=%2Frepo%2Fdemo',
+      }),
+    ])
+  })
+
   it('accepts the trusted agent header from the WebSocket bridge', async () => {
     const api = createTestApi()
     const response = await api.fetch(

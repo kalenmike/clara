@@ -1,4 +1,4 @@
-import type { ClaraThreadMode } from '@clara/api-contract'
+import type { ClaraThreadMode, ClaraVcsSummaryOutput } from '@clara/api-contract'
 import { Hono, type Context } from 'hono'
 import {
   booleanQuery,
@@ -33,7 +33,7 @@ import type {
   WorktreeListInput,
 } from '@opencode/client'
 import { AdapterError } from './errors.ts'
-import { loadGitLog } from './git.ts'
+import { loadAheadCount, loadGitLog } from './git.ts'
 import {
   agentForMode,
   modeOptionsFor,
@@ -214,6 +214,10 @@ export function createAdapterApp(context: AdapterContext): Hono {
       ...(numberQuery(c, 'context') !== undefined ? { context: numberQuery(c, 'context') } : {}),
     } satisfies VcsDiffInput
     return c.json(await run(c, () => client.client.vcs.diff(input, { signal: c.req.raw.signal })))
+  })
+  app.get('/harness/v1/vcs/summary', async (c) => {
+    const directory = requiredDirectory(c)
+    return c.json(await run(c, () => loadVcsSummary(client, directory, c.req.raw.signal)))
   })
 
   app.get('/harness/v1/worktrees', async (c) =>
@@ -679,6 +683,53 @@ async function run<T>(_c: Context, operation: () => Promise<T>): Promise<T> {
     return await operation()
   } catch (cause) {
     throw toAdapterError(cause)
+  }
+}
+
+/**
+ * Build the harness-neutral VCS summary from OpenCode's VCS endpoints. The
+ * OpenCode server owns the filesystem, so base and status are best-effort and
+ * ahead is counted through its shell API only for a validated base commit.
+ */
+async function loadVcsSummary(
+  client: OpenCodeGateway,
+  directory: string,
+  signal: AbortSignal
+): Promise<ClaraVcsSummaryOutput> {
+  const input = { location: { directory } }
+  const info = (await client.client.vcs.get(input, { signal })).data
+  if (!info?.provider) return { location: { directory }, data: null }
+
+  const [baseResult, statusResult] = await Promise.all([
+    optionalResult(() => client.client.vcs.base(input, { signal }), signal),
+    optionalResult(() => client.client.vcs.status(input, { signal }), signal),
+  ])
+  const base = baseResult?.data ?? null
+  const dirty =
+    statusResult && Array.isArray(statusResult.data) ? statusResult.data.length > 0 : null
+  const ahead = base ? await loadAheadCount(client, { directory, baseRef: base.ref }, signal) : null
+
+  return {
+    location: { directory },
+    data: {
+      provider: info.provider,
+      branch: info.branch,
+      base,
+      dirty,
+      ahead,
+    },
+  }
+}
+
+async function optionalResult<T>(
+  operation: () => Promise<T>,
+  signal: AbortSignal
+): Promise<T | null> {
+  try {
+    return await operation()
+  } catch (cause) {
+    if (signal.aborted) throw cause
+    return null
   }
 }
 

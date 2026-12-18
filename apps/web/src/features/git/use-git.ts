@@ -54,6 +54,19 @@ export function useGitInfo(directory: string | undefined, harnessID?: string) {
   })
 }
 
+export function useVcsSummary(directory: string | undefined, harnessID?: string) {
+  const { client } = useClaraConnection()
+  const scope = useHarnessScope()
+  const target = harnessID ?? scope
+  return useQuery({
+    queryKey: queryKeys.vcsSummary(directory, target),
+    queryFn: () => client!.vcs.summary(harnessLocation(directory, target)),
+    enabled: Boolean(client && directory),
+    select: (result) => result.data,
+    staleTime: 15_000,
+  })
+}
+
 export function useGitBase(directory: string | undefined, harnessID?: string) {
   const { client } = useClaraConnection()
   const scope = useHarnessScope()

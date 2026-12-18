@@ -31,6 +31,7 @@ import {
   claraVcsDiffOutputSchema,
   claraVcsGetOutputSchema,
   claraVcsStatusOutputSchema,
+  claraVcsSummaryOutputSchema,
   claraWorktreeSchema,
 } from '@clara/api-contract'
 import {
@@ -108,6 +109,7 @@ export const parseClaraServerInfo = parser(claraServerInfoSchema, 'server inform
 export const parseClaraVcs = parser(claraVcsGetOutputSchema, 'VCS information')
 export const parseClaraVcsBase = parser(claraVcsBaseOutputSchema, 'VCS base')
 export const parseClaraVcsStatus = parser(claraVcsStatusOutputSchema, 'VCS status')
+export const parseClaraVcsSummary = parser(claraVcsSummaryOutputSchema, 'VCS summary')
 export const parseClaraVcsDiff = parser(claraVcsDiffOutputSchema, 'VCS diff')
 export const parseClaraWorktrees = parser(z.array(claraWorktreeSchema), 'worktree list')
 

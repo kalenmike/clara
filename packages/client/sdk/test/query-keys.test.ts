@@ -46,6 +46,8 @@ describe('queryKeys harness scope', () => {
     expect(queryKeys.skills('/repo', 'one')).toEqual(['skills', '/repo', 'one'])
     expect(queryKeys.references('/repo', 'two')).toEqual(['references', '/repo', 'two'])
     expect(queryKeys.vcsInfo('/repo', 'one')).toEqual(['vcs', 'info', '/repo', 'one'])
+    expect(queryKeys.vcsSummary('/repo', 'one')).toEqual(['vcs', 'summary', '/repo', 'one'])
+    expect(queryKeys.vcsSummary(undefined, undefined)).toEqual(['vcs', 'summary', 'global', 'none'])
     expect(queryKeys.vcsChanges('/repo', 'working', undefined, 'one')).toEqual([
       'vcs',
       'changes',

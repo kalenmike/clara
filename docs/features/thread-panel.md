@@ -15,12 +15,13 @@ and composer; closing it returns to the live thread.
    tree), `g` (Files Git), or `` ` `` (Terminal). It remembers the last tab.
 2. Wide screens dock and resize it by dragging the left edge; narrow screens use
    a sheet.
-3. **Info** shows context, cost, tokens, counts, timing, model limits, harness,
-   and host, and updates live.
+3. **Info** shows context, cost, tokens, counts, timing, model limits, version
+   control, harness, and host live. Version control names the provider, branch or
+   worktree, base, dirty state, and commits ahead.
 4. The **Sub-agents** dock lists the open thread's child runs with the sidebar's status marks and opens one when selected.
 5. The **Plan** dock shows the agent's todo list, or **Request Plan** when there
-   is none. Requests steer the agent to write or refresh it and stay pending
-   until answered.
+   is none. Requests steer the agent to write or refresh it and stay pending.
+   Its header collapses and expands it while keeping the count visible.
 6. **Files → Tree** expands directories on demand and searches the directory.
    Selecting a file opens a read-only view with **Back to conversation**; the
    dock keeps its place.
@@ -50,29 +51,31 @@ and composer; closing it returns to the live thread.
 5. **Plan requests are steering.** They send short synthetic inputs without
    switching mode or starting work, and reach a busy thread at the next safe
    step. The button is disabled until a later `todowrite`, five messages without
-   one, or the run stops. Pending state survives a reload.
-6. **Files is read-only and directory-scoped.** The tree lists one directory per
+   one, or the run stops. Pending state survives a reload and a collapsed dock.
+6. **Version control is a provider summary.** The heading is the provider name
+   (`Git`), or `Version Control` with `No version control exists.` without one.
+   It shows the current branch or detached worktree, base branch, dirty state,
+   and commits ahead of the merge-base from `GET /v1/vcs/summary`, implemented
+   by every adapter from its harness host. A failed read offers Retry.
+7. **Files is read-only and directory-scoped.** The tree lists one directory per
    request, lazily, keeps hidden files, skips heavy build/cache directories,
    caps a directory at 500 entries, and reuses the composer's file find for
    search. Paths are directory-relative and symlinks that escape it are hidden.
    The viewer opens text only, reads at most 512 KiB with a truncation note,
    refuses binary files, and never watches or writes. Reload re-reads a file.
-7. **Git is scoped to the thread directory and read-only.** **Working tree**,
+8. **Git is scoped to the thread directory and read-only.** **Working tree**,
    **Last 3 commits** (`HEAD~3..HEAD`), and **Base branch** compare at
-   `location.directory`, not the Project, sorted by churn. Git runs on the
-   harness host only, per
-   [Host command policy](../architecture/overview.md#host-command-policy).
-8. **Commits use one fixed command.** The hub builds
+   `location.directory`, not the Project, sorted by churn, on the harness host.
+9. **Commits use one fixed command.** The hub builds
    `git log --since=<start> --until=<latest> -n 10` from validated timestamps and
    forwards it to the owning harness. Worktrees are Project-wide, canonical as
    `default`.
-9. **The terminal is read-only.** Commands show line, status, and duration with
-   output folded closed; other tools are one line. The event stream backfills
-   completed commands, strips ANSI, keeps the last 400 lines, and pauses
-   following on scroll.
-10. **Sub-agents are delegated child threads.** The dock lists every direct
-    non-fork child, newest first, with the sidebar status marks; a row opens it,
-    and the settled status bar counts and lists them.
+10. **The terminal is read-only.** Commands show line, status, and duration with
+    output folded closed; other tools are one line. The event stream backfills
+    completed commands, strips ANSI, keeps the last 400 lines, and pauses
+    following on scroll.
+11. **Sub-agents are delegated child threads.** The dock lists every direct
+    non-fork child, newest first, with sidebar status marks; a row opens it.
 
 ## Edge cases
 
@@ -86,6 +89,7 @@ and composer; closing it returns to the live thread.
   five messages arrive.
 - **Draft, no Location, or no repository** — Plan asks for the thread, Files says
   the thread has no directory, and Git says the directory has no repository.
+  Info says `No version control exists.` and keeps Retry when a read fails.
 - **Large, binary, or changed file** — the viewer truncates at 512 KiB, explains
   a binary file, and offers a reload instead of watching.
 - **No search matches or a deep link** — the tree keeps the query and says so;
@@ -131,20 +135,16 @@ and composer; closing it returns to the live thread.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Panel and tabs: `side-panel.tsx`; width from `use-side-panel-width.ts` over `use-panel-width.ts`
-- Dock and shell regions: `thread-dock.tsx`, `app-shell.tsx`
-- Plan and Sub-agents: `thread-plan-dock.tsx`, `subagent-dock.tsx`,
-  `src/features/chat/thread-plan.ts`, `src/features/threads/thread-subagents.ts`,
-  `use-subagent-threads.ts`, `client.thread.list({ parentID })`
-- Info: `thread-info-panel.tsx`, `client.thread.get/context`, `client.model.list`, `src/features/cost/*`
+- Panel, tabs, and docks: `side-panel.tsx`, `thread-dock.tsx`, `app-shell.tsx`;
+  width from `use-side-panel-width.ts` over `use-panel-width.ts`
+- Plan and Sub-agents: `thread-plan-dock.tsx`, `subagent-dock.tsx`, `src/features/chat/thread-plan.ts`, `src/features/threads/thread-subagents.ts`, `use-subagent-threads.ts`
+- Info: `thread-info-panel.tsx`, `thread-vcs-section.tsx`, `src/features/git/use-git.ts`, `client.thread.get/context`, `client.model.list`, `client.vcs.summary`, `src/features/cost/*`
 - Files: `files-panel.tsx`, `file-tree.tsx`, `src/features/files/use-files.ts`;
-  `client.file.list/read/find` over `GET /v1/files/list` and `/v1/files/read`
-  (`apps/hub/server/src/api/routes/files.ts`); `?file=` opens
-  `src/components/files/file-viewer.tsx` with a lazy read-only CodeMirror
-  `code-viewer.tsx`
+  `client.file.list/read/find`; `?file=` opens `src/components/files/file-viewer.tsx`
+  with a lazy read-only CodeMirror `code-viewer.tsx`
 - Git: `git-panel.tsx`, `src/features/git/use-git.ts`, `client.vcs.*`, `client.worktree.*`, `client.git.log`
-- Terminal: `src/components/chat/pair-terminal.tsx`,
-  `src/features/chat/terminal-log.ts`, `chat-store.ts`, `thread.tool.*`
+- Terminal: `src/components/chat/pair-terminal.tsx`, `src/features/chat/terminal-log.ts`,
+  `chat-store.ts`, `thread.tool.*`
 - Related: [chat](chat/index.md), [composer](chat/composer.md), [threads](threads/index.md), [capabilities](capabilities.md)
 
 </details>

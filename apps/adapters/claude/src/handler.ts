@@ -4,7 +4,15 @@ import { Hono, type Context } from 'hono'
 import { booleanQuery, jsonBody, numberQuery } from '@clara/adapter-runtime'
 import type { AdapterInfo } from '@clara/adapter-runtime'
 import { AdapterError, findFiles, listDirectory, readTextFile } from '@clara/adapter-runtime'
-import { gitLog, vcsBase, vcsDiff, vcsInfo, vcsStatus, worktrees } from '@clara/adapter-runtime'
+import {
+  gitLog,
+  vcsBase,
+  vcsDiff,
+  vcsInfo,
+  vcsStatus,
+  vcsSummary,
+  worktrees,
+} from '@clara/adapter-runtime'
 import { EventBus } from './events.ts'
 import type { ClaudeGateway } from './sdk.ts'
 import type { ClaraFormValue, ClaraModelRef } from '@clara/api-contract'
@@ -261,6 +269,7 @@ export function createAdapterApp(context: AdapterContext): Hono {
   app.get('/harness/v1/vcs', async (c) => c.json(await vcsInfo(requiredDirectory(c))))
   app.get('/harness/v1/vcs/base', async (c) => c.json(await vcsBase(requiredDirectory(c))))
   app.get('/harness/v1/vcs/status', async (c) => c.json(await vcsStatus(requiredDirectory(c))))
+  app.get('/harness/v1/vcs/summary', async (c) => c.json(await vcsSummary(requiredDirectory(c))))
   app.get('/harness/v1/vcs/diff', async (c) => {
     const mode = c.req.query('mode')
     if (mode !== 'working' && mode !== 'branch' && mode !== 'committed') {

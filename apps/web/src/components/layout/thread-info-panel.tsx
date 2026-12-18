@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import type { ClaraHarnessHost, ClaraThread } from '@clara/api-contract'
 import { Badge } from '@clara/ui/components/badge'
 import { Separator } from '@clara/ui/components/separator'
+import { ThreadVcsSection } from '@/components/layout/thread-vcs-section'
 import { useModels } from '@/features/catalog/use-catalog'
 import type { ChatSnapshot } from '@clara/sdk'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
@@ -217,6 +218,10 @@ export function ThreadInfoPanel({
           </div>
         )}
       </div>
+
+      <Separator className="my-3" />
+
+      <ThreadVcsSection directory={thread?.location.directory} harnessID={thread?.harnessID} />
 
       <Separator className="my-3" />
 
