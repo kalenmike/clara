@@ -23,6 +23,13 @@ afterEach(() => {
 
 const model = { id: 'model-a', providerID: 'provider-a' }
 
+/** Case views expose the hub-owned public ID, not the adapter thread ID. */
+function publicThreadID(context: CasesHarness, threadID: string): string {
+  const publicID = context.metadata.publicIdForThread(context.harnessID, threadID)
+  if (!publicID) throw new Error(`Thread ${threadID} has no public ID`)
+  return publicID
+}
+
 async function createPrimary(
   context: CasesHarness,
   id = 'thread-1',
@@ -59,7 +66,9 @@ describe('Case drafts and activation', () => {
       stage: 'created',
       title: 'Untitled case',
     })
-    expect(detail?.threads).toMatchObject([{ role: 'root', threadID: 'thread-1' }])
+    expect(detail?.threads).toMatchObject([
+      { role: 'root', threadID: publicThreadID(context, 'thread-1') },
+    ])
 
     context.events.emit(
       context.harnessID,
@@ -222,7 +231,8 @@ describe('Case deterministic tracking', () => {
     await context.service.flush()
 
     let detail = context.service.get(caseID)
-    const link = detail?.threads.find((thread) => thread.threadID === 'child-1')
+    const childID = publicThreadID(context, 'child-1')
+    const link = detail?.threads.find((thread) => thread.threadID === childID)
     expect(link).toMatchObject({
       role: 'subthread',
       completion: { completed: 1, total: 2, rate: 0.5 },
@@ -234,7 +244,7 @@ describe('Case deterministic tracking', () => {
 
     detail = context.service.get(caseID)
     expect(detail?.case.status).toBe('active')
-    expect(detail?.threads.find((thread) => thread.threadID === 'child-1')?.archived).toBe(true)
+    expect(detail?.threads.find((thread) => thread.threadID === childID)?.archived).toBe(true)
   })
 
   it('follows the primary archive, reopen, and delete authority', async () => {
@@ -244,19 +254,20 @@ describe('Case deterministic tracking', () => {
     const child = context.fake.threads.get('child-1')!
     context.events.emit(context.harnessID, threadCreatedEvent(context, child))
     await context.service.flush()
+    const childID = publicThreadID(context, 'child-1')
 
     context.events.emit(context.harnessID, threadEvent('thread.archived', 'thread-1'))
     await context.service.flush()
     expect(context.service.get(caseID)?.case.status).toBe('closed')
     expect(
-      context.service.get(caseID)?.threads.find((thread) => thread.threadID === 'child-1')?.archived
+      context.service.get(caseID)?.threads.find((thread) => thread.threadID === childID)?.archived
     ).toBe(true)
 
     context.events.emit(context.harnessID, threadEvent('thread.unarchived', 'thread-1'))
     await context.service.flush()
     expect(context.service.get(caseID)?.case.status).toBe('active')
     expect(
-      context.service.get(caseID)?.threads.find((thread) => thread.threadID === 'child-1')?.archived
+      context.service.get(caseID)?.threads.find((thread) => thread.threadID === childID)?.archived
     ).toBe(false)
 
     context.fake.threads.delete('thread-1')
@@ -389,18 +400,19 @@ describe('Manual draft Cases', () => {
       harnessID: context.harnessID,
       threadID: 'thread-1',
     })
+    const attachedThreadID = publicThreadID(context, 'thread-1')
 
     expect(attached?.case).toMatchObject({
       id: detail.case.id,
       harnessID: context.harnessID,
-      threadID: 'thread-1',
+      threadID: attachedThreadID,
       title: 'Manual case',
       status: 'draft',
       stage: 'created',
     })
     expect(attached?.notes).toBe('Keep these notes')
     expect(attached?.threads).toMatchObject([
-      { role: 'root', threadID: 'thread-1', title: 'Real thread' },
+      { role: 'root', threadID: attachedThreadID, title: 'Real thread' },
     ])
   })
 
@@ -441,18 +453,19 @@ describe('Manual draft Cases', () => {
       harnessID: context.harnessID,
       threadID: 'thread-1',
     })
+    const attachedThreadID = publicThreadID(context, 'thread-1')
 
     expect(attached?.case).toMatchObject({
       id: detail.case.id,
       title: 'Manual case',
-      threadID: 'thread-1',
+      threadID: attachedThreadID,
     })
     expect(attached?.notes).toBe('Keep these notes')
     expect(context.service.get(autoID)).toBeUndefined()
     const cases = context.service.list({ status: 'all' })
     expect(cases).toHaveLength(1)
     expect(cases[0]?.id).toBe(detail.case.id)
-    expect(attached?.threads).toMatchObject([{ role: 'root', threadID: 'thread-1' }])
+    expect(attached?.threads).toMatchObject([{ role: 'root', threadID: attachedThreadID }])
   })
 
   it('rejects a closed Case and an already-linked Case', () => {
@@ -614,7 +627,9 @@ describe('Case close and delete cascades', () => {
 
     const detail = context.service.get(caseID)
     expect(detail?.case.status).toBe('active')
-    expect(detail?.threads.some((thread) => thread.threadID === 'child-1')).toBe(false)
+    expect(
+      detail?.threads.some((thread) => thread.threadID === publicThreadID(context, 'child-1'))
+    ).toBe(false)
     expect(detail?.case.subthreadCount).toBe(0)
     expect(detail?.steps.find((step) => step.step === 'reopen:harness-a:child-1')?.status).toBe(
       'succeeded'

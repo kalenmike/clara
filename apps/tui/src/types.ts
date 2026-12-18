@@ -176,7 +176,7 @@ export type ConnectionView = {
 }
 
 export type TuiConfig = {
-  version: 1
+  version: 2
   spaceIDs: string[]
   activeSpaceID?: string
   lastProjectBySpace: Record<string, string>

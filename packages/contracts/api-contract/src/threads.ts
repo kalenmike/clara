@@ -180,7 +180,10 @@ export const claraThreadModesSchema = passthroughObject({
 }).meta({ id: 'ClaraThreadModes' })
 
 export const claraThreadSchema = passthroughObject({
+  /** The hub-owned public thread ID. */
   id: z.string(),
+  /** The adapter's own session/thread ID, kept for diagnostics and routing. */
+  harnessThreadID: z.string().optional(),
   /** The paired harness that owns this thread. */
   harnessID: z.string().optional(),
   /** The Clara space that resolved this thread, when known. */

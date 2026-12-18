@@ -6,6 +6,7 @@ import { ThreadSignalsService } from '../src/activity/thread-signals.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
 import type { HarnessRequest } from '../src/harness/types.ts'
 import { loadThreadAttention } from '../src/push/attention.ts'
+import { createThreadIdentities } from './support/thread-identities.ts'
 
 function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), {
@@ -82,6 +83,7 @@ function fakeHarness(options: HarnessOptions = {}) {
   const online = new Set(options.online ?? ['harness-a'])
   const forms = options.forms ?? {}
   const fail = options.fail ?? new Set<string>()
+  const identities = createThreadIdentities()
 
   const harness = {
     configured: true,
@@ -91,6 +93,9 @@ function fakeHarness(options: HarnessOptions = {}) {
       online.has(harnessID) ? { harnessId: harnessID } : undefined,
     metadata: {
       harnessIdForThread: (threadID: string) => owners[threadID],
+      ensureThread: identities.ensureThread,
+      publicIdForThread: identities.publicIdForThread,
+      threadForPublicId: identities.threadForPublicId,
     },
     requestFor: async (harnessID: string, input: { path: string; search?: string }) => {
       calls.push(`${harnessID}:${input.path}`)
@@ -116,7 +121,7 @@ function fakeHarness(options: HarnessOptions = {}) {
     },
   } as unknown as HarnessManager
 
-  return { harness, calls }
+  return { harness, calls, publicID: identities.publicID }
 }
 
 function harnessClient(harness: HarnessManager, harnessID: string): HarnessRequest {
@@ -154,14 +159,17 @@ describe('thread signals', () => {
       forms: { s1: [form('s1')] },
     })
     const api = createTestApi(fake.harness)
+    const s1 = fake.publicID('harness-a', 's1')
+    const s2 = fake.publicID('harness-a', 's2')
+    const offline = fake.publicID('harness-b', 'offline')
 
     const response = await api.fetch(
-      request('/v1/threads/signals?threads=s1@10,s2@20,unknown@30,offline@40')
+      request(`/v1/threads/signals?threads=${s1}@10,${s2}@20,unknown@30,${offline}@40`)
     )
     expect(response.status).toBe(200)
     const body = (await response.json()) as SignalBody
 
-    expect(body.data.map((entry) => entry.threadID)).toEqual(['s1', 's2'])
+    expect(body.data.map((entry) => entry.threadID)).toEqual([s1, s2])
     expect(body.data[0]?.signals).toEqual({
       last: 'assistant',
       awaitingInput: true,
@@ -195,10 +203,11 @@ describe('thread signals', () => {
   it('coalesces concurrent reads for the same thread', async () => {
     const fake = fakeHarness({ owners: { s1: 'harness-a' } })
     const api = createTestApi(fake.harness)
+    const s1 = fake.publicID('harness-a', 's1')
 
     const [first, second] = await Promise.all([
-      api.fetch(request('/v1/threads/signals?threads=s1@10')),
-      api.fetch(request('/v1/threads/signals?threads=s1@10')),
+      api.fetch(request(`/v1/threads/signals?threads=${s1}@10`)),
+      api.fetch(request(`/v1/threads/signals?threads=${s1}@10`)),
     ])
 
     expect(first.status).toBe(200)
@@ -209,11 +218,13 @@ describe('thread signals', () => {
   it('keeps the rest of a batch when one thread fails', async () => {
     const fake = fakeHarness({ fail: new Set(['s2']) })
     const api = createTestApi(fake.harness)
+    const s1 = fake.publicID('harness-a', 's1')
+    const s2 = fake.publicID('harness-a', 's2')
 
-    const response = await api.fetch(request('/v1/threads/signals?threads=s1@10,s2@20'))
+    const response = await api.fetch(request(`/v1/threads/signals?threads=${s1}@10,${s2}@20`))
     expect(response.status).toBe(200)
     const body = (await response.json()) as SignalBody
-    expect(body.data.map((entry) => entry.threadID)).toEqual(['s1'])
+    expect(body.data.map((entry) => entry.threadID)).toEqual([s1])
   })
 
   it('rejects a malformed or oversized batch', async () => {

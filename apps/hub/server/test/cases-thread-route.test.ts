@@ -43,10 +43,10 @@ describe('thread Case link', () => {
   it('omits the Case link for a thread without one', async () => {
     const context = setup()
     context.fake.addThread('plain-thread')
-    context.metadata.ensureThread(context.harnessID, 'plain-thread')
+    const publicID = context.metadata.ensureThread(context.harnessID, 'plain-thread')
     const api = apiFor(context)
 
-    const detail = await api.fetch(request('/v1/threads/plain-thread'))
+    const detail = await api.fetch(request(`/v1/threads/${encodeURIComponent(publicID)}`))
 
     expect(detail.status).toBe(200)
     expect(((await detail.json()) as ClaraThread).caseID).toBeUndefined()
@@ -81,20 +81,23 @@ describe('thread Case link', () => {
     expect(forwarded).not.toHaveProperty('spaceID')
 
     const threadID = context.fake.hiddenIDs[0]!
+    const publicID = context.metadata.publicIdForThread(context.harnessID, threadID)!
     const attached = context.service.get(draft.case.id)
     expect(attached?.case).toMatchObject({
       id: draft.case.id,
       harnessID: context.harnessID,
-      threadID,
+      threadID: publicID,
       title: 'Manual case',
     })
     expect(attached?.notes).toBe('Keep these notes')
-    expect(attached?.threads).toMatchObject([{ role: 'root', threadID }])
+    expect(attached?.threads).toMatchObject([{ role: 'root', threadID: publicID }])
 
     const created = (await response.json()) as ClaraThread
     expect(created.caseID).toBe(draft.case.id)
-
-    const detail = await api.fetch(request(`/v1/threads/${threadID}`))
+    expect(created.id).not.toBe(threadID)
+    expect(created.harnessThreadID).toBe(threadID)
+    expect(created.id).toBe(publicID)
+    const detail = await api.fetch(request(`/v1/threads/${encodeURIComponent(publicID)}`))
     expect(detail.status).toBe(200)
     expect(((await detail.json()) as ClaraThread).caseID).toBe(draft.case.id)
   })
