@@ -64,7 +64,10 @@ The bar just below a chat's header shows:
 
 These are server thread totals, so older history pages do not reduce them. The
 right panel's Info tab has the same detail with message counts, timing, model
-limits, and the harness's name, kind, and host details.
+limits, a Version Control summary, and the harness's name, kind, and host
+details. Version Control names Git (or says no version control exists) and shows
+the current branch or worktree, base branch, dirty state, and commits ahead of
+the base.
 
 ## Actual or estimated cost
 

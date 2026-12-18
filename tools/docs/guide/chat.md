@@ -167,8 +167,9 @@ file is truncated, and refuses binary files. Nothing is saved from the browser.
 ## Sub-agents
 
 When an agent delegates work, the child runs appear in the **Sub-agents** dock
-above **Plan** in the right panel, whichever tab is open. Each row carries the
-same status mark as the sidebar. Select a row to open that run's transcript.
+above **Plan** in the right panel, whichever tab is open. Both docks collapse
+from their headers; their counts stay visible while collapsed. Each row carries
+the same status mark as the sidebar. Select a row to open that run's transcript.
 When the parent has settled, the status bar names the running count; select it
 to open the same list in a dialog and jump to a run without opening the right
 panel. While child runs are active, the status bar's **Stop all sub-agents**
