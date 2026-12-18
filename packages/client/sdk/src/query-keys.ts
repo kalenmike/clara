@@ -88,6 +88,10 @@ export const queryKeys = {
       directory ?? 'global',
       harnessKey(harnessID),
     ] as const,
+  /** Prefix for invalidating every loaded host directory list. */
+  directories: ['directories'] as const,
+  directoryList: (harnessID: string | undefined, path: string | undefined) =>
+    ['directories', 'list', harnessKey(harnessID), path ?? ''] as const,
   /** Prefix for invalidating every loaded directory and file. */
   files: ['files'] as const,
   fileList: (directory: string | undefined, path: string, harnessID?: string) =>

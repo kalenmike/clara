@@ -2,6 +2,8 @@ import type {
   ApiInfo,
   ClaraAgentListOutput,
   ClaraCommandListOutput,
+  ClaraDirectory,
+  ClaraDirectoryListOutput,
   ClaraEvent,
   ClaraFileFindOutput,
   ClaraFileListOutput,
@@ -391,6 +393,17 @@ export type ClaraPermissionReplyInput = {
   readonly message?: string
 }
 
+export type ClaraDirectoryListInput = {
+  readonly harnessID: string
+  readonly path?: string
+}
+
+export type ClaraDirectoryCreateInput = {
+  readonly harnessID: string
+  readonly parent: string
+  readonly path: string
+}
+
 export type ClaraFileFindInput = {
   readonly location?: {
     readonly directory?: string
@@ -641,6 +654,13 @@ export type ClaraClient = {
       input: ClaraLocatedCatalogInput,
       options?: RequestOptions
     ) => Promise<ClaraReferenceListOutput>
+  }
+  directory: {
+    list: (
+      input: ClaraDirectoryListInput,
+      options?: RequestOptions
+    ) => Promise<ClaraDirectoryListOutput>
+    create: (input: ClaraDirectoryCreateInput, options?: RequestOptions) => Promise<ClaraDirectory>
   }
   file: {
     find: (input: ClaraFileFindInput, options?: RequestOptions) => Promise<ClaraFileFindOutput>
