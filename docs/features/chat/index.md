@@ -14,7 +14,7 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
 | ---------------------------- | ------------------------------------------------------------------------------- |
 | [approvals.md](approvals.md) | You are working on permission prompts, thinking, questions, or the plan handoff |
 | [composer.md](composer.md)   | You are working on the prompt box, its tabs, attachments, or send menu          |
-| [history.md](history.md)     | You are working on page loading, hidden steps, or scroll position               |
+| [history.md](history.md)     | You are working on page loading, hidden steps, scroll, or Find in thread        |
 | [fork.md](fork.md)           | You are working on forking a thread or forwarding a message                     |
 | [edit.md](edit.md)           | You are working on retracting, editing, or undoing a sent message               |
 
@@ -25,16 +25,14 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    while Case management is on. The status bar names the Plan/Act mode and the
    thread's state: thinking, idle, waiting on you, or waiting on sub-agents.
    Its mode control switches immediately; composer choices apply on send.
-2. Clara opens the thread at its newest output; sending or the step arrows move
-   it. New output never moves it.
+2. Clara opens the thread at its newest output; sending or the step arrows move it. New output never moves it.
 3. Type in the composer and press Enter. The prompt appears immediately and the
    status bar switches to the live thinking summary with a stop button after it.
    A prompt sent while the agent works stays pending until the agent receives it.
 4. Assistant text streams in. Choose **Activity** or **Debug** in the composer
    header's Verbosity menu to see reasoning, tool calls, shell commands, and
    notices. The **Terminal** tab in the right panel watches commands separately.
-5. Tool calls appear as cards that expand to show input, output, duration, and
-   status when **Activity** is on.
+5. Tool calls appear as cards that expand to show input, output, duration, and status when **Activity** is on.
 6. Use the stop button to interrupt a run, or to confirm a recursive stop while
    waiting on sub-agents. Sending steers the agent; the send menu queues the prompt.
 7. Click a message header to fold it; the composer header button folds or opens
@@ -45,6 +43,7 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    questions pause the thread; see [approvals.md](approvals.md).
 9. Choose **Undo** beside **You** on a new prompt, or **Edit and resend** on any
    user message, to stop the run and replace it; see [edit.md](edit.md).
+10. Press `Ctrl+F`/`Command+F` or choose **Find in thread…** in the header menu; see [history.md](history.md).
 
 ## Core business rules
 
@@ -81,8 +80,7 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    reasoning, tool calls, shell commands, and skills. **Debug** adds navigation,
    model and agent switches, compaction, reminders, and untagged notices. The
    choice persists locally and syncs with **Preferences**. Pending approvals
-   always stay visible; their **Agent's thinking** block follows **Activity**.
-   Failed turns stay visible.
+   always stay visible; their **Agent's thinking** block follows **Activity**. Failed turns stay visible.
 6. Token and cost details sit in a muted footer under the content, following the
    **Cost display** setting. While **Activity** is off, the next visible reply
    absorbs hidden steps and shows one combined footer. A live turn that ends on
@@ -90,6 +88,9 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    steps. The status bar shows the active run's thinking, tokens, cost, tools,
    and turns, then **Idle**, **Waiting on you**, or **Waiting on subagents** while
    a child run is active. Whole-thread totals stay in the [thread panel](../thread-panel.md).
+7. **Find in thread** stays local: the query never leaves the browser and there is no index.
+   It matches conversation bodies at the current verbosity, including folded and **Activity**
+   content; older pages buffer for find without moving the view. See [history.md](history.md).
 
 ## Edge cases
 
@@ -98,26 +99,25 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
   even while **Activity** is off. The error stays attached after a reload.
 - **Stream disconnect** — the header health indicator becomes **Retry**, the
   provider reconnects with backoff, and missed queries refetch.
-- **Thread missing** — a "Thread not found" state returns to the Space view in
-  Settings.
+- **Thread missing** — a "Thread not found" state returns to the Space view in Settings.
 - **Empty draft** — the New message view replaces the message list; the composer
   stays open and the send menu offers **Delete empty draft**.
-- **Running thread opened mid-run** — the stop button appears from the active
-  map and clears when the run ends.
+- **Running thread opened mid-run** — the stop button appears from the active map and clears when the run ends.
 - **History changed** — compaction or a rollback clears cached pages and reloads
-  the newest page; a staged rollback also hides its boundary and everything
-  after it.
-- **No preview text** — a collapsed row falls back to its first tool name,
-  attachment count, or header.
+  the newest page; a staged rollback also hides its boundary and everything after it.
+- **No preview text** — a collapsed row falls back to its first tool name, attachment count, or header.
 - **Streaming while collapsed** — a folded message stays folded as text streams in.
 - **Narrow viewport** — the thread header keeps the drawer button, title, menus,
   and right-side controls; the mark and health dot move to the drawer, and stop stays pinned.
+- **Find changes** — closing clears highlights and keeps the query for the same
+  thread; a thread change clears it, opening a file closes find, and live updates
+  refresh matches without moving the current match unless it disappears.
 
 ## Out of scope
 
 - Diff review, revert, or snapshot browsing
 - Todos, worktrees, interactive PTY threads, or MCP management
-- Message search inside a thread
+- Server-side message search, search indexes, or searching across threads
 
 ## Known gaps
 
@@ -142,8 +142,8 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
 - Verbosity: `verbosity.ts`, `use-verbosity.ts`, `message-visibility.ts`, `usage-summary.ts`, and `hidden-activity-row.tsx`
 - Status bar: `thread-status-bar.tsx` with `mode-quick-switch.tsx`; active mode,
   live turn summary, waiting state, stop control, and the `mode-pill.tsx` composer pill.
-- System events: `src/features/chat/system-events.ts`,
-  `src/features/chat/questions.ts`, and `system-event-row.tsx`
+- Find: `use-thread-find.ts`, `transcript-search.ts`, `markdown-find.ts`, and `thread-find-bar.tsx`
+- System events: `src/features/chat/system-events.ts`, `src/features/chat/questions.ts`, and `system-event-row.tsx`
 - Run state: `src/features/chat/use-thread-status.ts`
 - Message edit: `use-retract-message.ts`, `thread-revert.ts`, and [edit.md](edit.md)
 

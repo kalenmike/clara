@@ -73,6 +73,45 @@ active. Pending approvals stay visible at every level; **Agent's thinking**
 follows **Activity**. The choice is saved on this device and syncs with
 **Settings → Sync → Preferences**.
 
+## Find in a thread
+
+Press `Ctrl+F` on Windows or Linux, `Command+F` on a Mac, or choose
+**Find in thread…** from the thread header's ellipsis menu. On a phone, use the
+same menu. The find bar appears at the top of the conversation: a compact
+overlay on wider screens and a full-width strip on a phone.
+
+Type to highlight matches across the conversation. The bar shows the position,
+such as **2 of 5**, with previous, next, and close buttons. Press Enter for the
+next match or Shift+Enter for the previous one; both wrap at the ends. Escape or
+the close button closes the bar and returns focus to where you were. Pressing
+`Ctrl+F` or `Command+F` again while the bar is open refocuses the box and selects
+the existing query.
+
+Find is case-insensitive and matches the literal text you type. Markdown
+punctuation is ignored, and formatting does not split a match. It searches
+prompts and replies, code blocks, assistant error messages and hints, and, when
+**Activity** is on, reasoning, tool details, and shell commands and output.
+System notices, timestamps, sender, model, and tool headers, attachments, agent
+badges, and content hidden at the current verbosity are not searched. Folded
+messages and tool cards open automatically when a match lands in them.
+
+Clara searches earlier messages while you wait without moving your place in the
+conversation. Until older pages finish loading, the bar shows a partial count
+such as **3 found…**, or **Searching earlier messages…** when nothing has matched
+yet. Choosing a match from unloaded history loads the pages through it and
+scrolls to it. If a history request fails, use **Retry**. The query never leaves
+your device and is not sent to the hub.
+
+Closing the bar clears highlights but remembers the query for the same thread, so
+reopening Find selects it. Changing threads clears it, and opening a file closes
+Find. Matches refresh as replies stream, history loads, or verbosity changes, and
+your current match stays selected unless it disappears.
+
+The shortcut works while the composer has focus, but it yields to open dialogs,
+editors, the terminal, and menus or other overlays, which keep their own shortcut
+behavior. Outside an open conversation it does nothing, leaving your browser's
+own Find.
+
 ## Answer an approval
 
 When a tool needs permission, a panel appears above the thread with:
