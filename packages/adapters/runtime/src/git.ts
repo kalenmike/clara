@@ -9,6 +9,7 @@ import type {
   ClaraVcsFileStatus,
   ClaraVcsGetOutput,
   ClaraVcsStatusOutput,
+  ClaraVcsSummaryOutput,
   ClaraWorktree,
   GitCommit,
 } from '@clara/api-contract'
@@ -88,6 +89,38 @@ export async function vcsBase(directory: string): Promise<ClaraVcsBaseOutput> {
     location: { directory },
     data: { name: branch, ref: mergeBase.stdout.trim(), source: 'default' },
   }
+}
+
+export async function vcsSummary(directory: string): Promise<ClaraVcsSummaryOutput> {
+  if (!(await isGitRepository(directory))) {
+    return { location: { directory }, data: null }
+  }
+  const [info, baseOutput, status] = await Promise.all([
+    vcsInfo(directory),
+    vcsBase(directory),
+    git(directory, ['status', '--porcelain=v1', '--untracked-files=normal']),
+  ])
+  const base = baseOutput.data
+  const ahead = base && HASH_PATTERN.test(base.ref) ? await aheadCount(directory, base.ref) : null
+  return {
+    location: { directory },
+    data: {
+      provider: 'git',
+      branch: info.data.branch,
+      base,
+      dirty: status.ok ? status.stdout.trim().length > 0 : null,
+      ahead,
+    },
+  }
+}
+
+async function aheadCount(directory: string, ref: string): Promise<number | null> {
+  const result = await git(directory, ['rev-list', '--count', `${ref}..HEAD`])
+  if (!result.ok) return null
+  const value = result.stdout.trim()
+  if (!/^\d+$/.test(value)) return null
+  const ahead = Number(value)
+  return Number.isSafeInteger(ahead) ? ahead : null
 }
 
 export async function vcsStatus(directory: string): Promise<ClaraVcsStatusOutput> {

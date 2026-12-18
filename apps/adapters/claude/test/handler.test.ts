@@ -1,4 +1,6 @@
+import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -74,6 +76,33 @@ describe('Claude adapter handler', () => {
     expect(response.status).toBe(404)
     expect(await response.json()).toMatchObject({
       error: { code: 'LocationNotFoundError' },
+    })
+  })
+
+  it('returns a VCS summary for a directory', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'clara-claude-vcs-'))
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: directory })
+    git('init', '-b', 'main')
+    git('config', 'user.email', 'test@example.com')
+    git('config', 'user.name', 'Test')
+    writeFileSync(join(directory, 'readme.md'), 'first\n')
+    git('add', 'readme.md')
+    git('commit', '-m', 'initial commit')
+
+    const response = await fixture().app.request(
+      `/harness/v1/vcs/summary?directory=${encodeURIComponent(directory)}`
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      location: { directory },
+      data: {
+        provider: 'git',
+        branch: { current: 'main', default: 'main' },
+        base: { name: 'main', ref: expect.stringMatching(/^[0-9a-f]{40}$/), source: 'default' },
+        dirty: false,
+        ahead: 0,
+      },
     })
   })
 

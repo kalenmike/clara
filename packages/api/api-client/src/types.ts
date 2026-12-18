@@ -56,6 +56,7 @@ import type {
   ClaraVcsDiffOutput,
   ClaraVcsGetOutput,
   ClaraVcsStatusOutput,
+  ClaraVcsSummaryOutput,
   ClaraWorktree,
   GitCommit,
   GitLogQuery,
@@ -650,6 +651,10 @@ export type ClaraClient = {
     get: (input?: ClaraLocationInput, options?: RequestOptions) => Promise<ClaraVcsGetOutput>
     base: (input?: ClaraLocationInput, options?: RequestOptions) => Promise<ClaraVcsBaseOutput>
     status: (input?: ClaraLocationInput, options?: RequestOptions) => Promise<ClaraVcsStatusOutput>
+    summary: (
+      input?: ClaraLocationInput,
+      options?: RequestOptions
+    ) => Promise<ClaraVcsSummaryOutput>
     diff: (input: ClaraVcsDiffInput, options?: RequestOptions) => Promise<ClaraVcsDiffOutput>
   }
   worktree: {

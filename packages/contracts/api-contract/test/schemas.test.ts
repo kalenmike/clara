@@ -9,6 +9,8 @@ import {
   claraThreadMessageSchema,
   claraThreadSchema,
   claraVcsGetOutputSchema,
+  claraVcsSummaryOutputSchema,
+  claraVcsSummarySchema,
   gitCommitSchema,
 } from '../src/index.ts'
 
@@ -162,6 +164,40 @@ describe('api contract', () => {
       claraVcsGetOutputSchema.safeParse({
         location: { directory: '/workspace/demo' },
         data: { branch: { current: 'main', default: 'main' } },
+      }).success
+    ).toBe(true)
+  })
+
+  it('validates VCS summaries', () => {
+    const summary = {
+      provider: 'git',
+      branch: { current: 'feature', default: 'main' },
+      base: { name: 'main', ref: 'a'.repeat(40), source: 'default' },
+      dirty: true,
+      ahead: 2,
+    }
+    expect(claraVcsSummarySchema.safeParse(summary).success).toBe(true)
+    expect(
+      claraVcsSummarySchema.safeParse({
+        ...summary,
+        base: null,
+        dirty: null,
+        ahead: null,
+        extra: 'kept',
+      }).success
+    ).toBe(true)
+    expect(claraVcsSummarySchema.safeParse({ ...summary, ahead: -1 }).success).toBe(false)
+    expect(claraVcsSummarySchema.safeParse({ ...summary, dirty: 'yes' }).success).toBe(false)
+    expect(
+      claraVcsSummaryOutputSchema.safeParse({
+        location: { directory: '/workspace/demo' },
+        data: null,
+      }).success
+    ).toBe(true)
+    expect(
+      claraVcsSummaryOutputSchema.safeParse({
+        location: { directory: '/workspace/demo' },
+        data: summary,
       }).success
     ).toBe(true)
   })

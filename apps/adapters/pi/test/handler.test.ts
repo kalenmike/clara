@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -134,6 +135,34 @@ describe('Pi adapter HTTP surface', () => {
       await app.request(`/harness/v1/skills?directory=${project}`)
     ).json()) as { data: { name: string }[] }
     expect(skills.data.map((skill) => skill.name)).toEqual(['fake'])
+    await runtime.close()
+  })
+
+  it('returns a VCS summary for a directory', async () => {
+    const { app, project, runtime } = await fixture()
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: project })
+    git('init', '-b', 'main')
+    git('config', 'user.email', 'test@example.com')
+    git('config', 'user.name', 'Test')
+    writeFileSync(join(project, 'readme.md'), 'first\n')
+    git('add', 'readme.md')
+    git('commit', '-m', 'initial commit')
+
+    const response = await app.request(
+      `/harness/v1/vcs/summary?directory=${encodeURIComponent(project)}`
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      location: { directory: project },
+      data: {
+        provider: 'git',
+        branch: { current: 'main', default: 'main' },
+        base: { name: 'main', ref: expect.stringMatching(/^[0-9a-f]{40}$/), source: 'default' },
+        dirty: false,
+        ahead: 0,
+      },
+    })
     await runtime.close()
   })
 

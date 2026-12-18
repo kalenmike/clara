@@ -713,6 +713,224 @@ describe('adapter handler', () => {
     expect(response.status).toBe(500)
     expect(requests.some((request) => request.method === 'DELETE')).toBe(true)
   })
+
+  it('returns no VCS summary when OpenCode reports no provider', async () => {
+    const { fetch, requests } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/vcs' && request.method === 'GET') {
+        return jsonResponse({
+          location: { directory: '/repo' },
+          data: { branch: {} },
+        })
+      }
+      return jsonResponse({ message: 'unexpected request' }, 500)
+    })
+    const app = createApp(fetch)
+
+    const response = await app.request('/harness/v1/vcs/summary?directory=%2Frepo')
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ location: { directory: '/repo' }, data: null })
+    expect(requests.map((request) => `${request.method} ${request.url.pathname}`)).toEqual([
+      'GET /api/vcs',
+    ])
+  })
+
+  it('summarizes a clean repository with base and ahead count through the shell', async () => {
+    const location = { directory: '/repo' }
+    const base = {
+      name: 'main',
+      ref: '0123456789abcdef0123456789abcdef01234567',
+      source: 'default',
+    }
+    const { fetch, requests } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/vcs' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: { provider: 'git', branch: { current: 'feat/vcs', default: 'main' } },
+        })
+      }
+      if (request.url.pathname === '/api/vcs/base' && request.method === 'GET') {
+        return jsonResponse({ location, data: base })
+      }
+      if (request.url.pathname === '/api/vcs/status' && request.method === 'GET') {
+        return jsonResponse({ location, data: [] })
+      }
+      if (request.url.pathname === '/api/shell' && request.method === 'POST') {
+        return jsonResponse({ location, data: shell({ status: 'running' }) })
+      }
+      if (request.url.pathname === '/api/shell/sh1' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: shell({ status: 'exited', exit: 0 }),
+        })
+      }
+      if (request.url.pathname === '/api/shell/sh1/output') {
+        return jsonResponse({
+          location,
+          data: { output: '3\n', cursor: 0, size: 2, truncated: false },
+        })
+      }
+      if (request.url.pathname === '/api/shell/sh1' && request.method === 'DELETE') {
+        return emptyResponse()
+      }
+      return jsonResponse({ message: 'unexpected request' }, 500)
+    })
+    const app = createApp(fetch)
+
+    const response = await app.request('/harness/v1/vcs/summary?directory=%2Frepo')
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      location: { directory: '/repo' },
+      data: {
+        provider: 'git',
+        branch: { current: 'feat/vcs', default: 'main' },
+        base,
+        dirty: false,
+        ahead: 3,
+      },
+    })
+    const shellCreate = requests.find(
+      (request) => request.method === 'POST' && request.url.pathname === '/api/shell'
+    )
+    expect(shellCreate?.body).toContain(`git rev-list --count ${base.ref}..HEAD`)
+    expect(
+      requests.some(
+        (request) => request.method === 'DELETE' && request.url.pathname === '/api/shell/sh1'
+      )
+    ).toBe(true)
+  })
+
+  it('returns a dirty summary with null ahead when there is no base', async () => {
+    const location = { directory: '/repo' }
+    const { fetch, requests } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/vcs' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: { provider: 'git', branch: { current: 'main' } },
+        })
+      }
+      if (request.url.pathname === '/api/vcs/base' && request.method === 'GET') {
+        return jsonResponse({ location, data: null })
+      }
+      if (request.url.pathname === '/api/vcs/status' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: [{ file: 'src/app.ts', additions: 2, deletions: 1, status: 'modified' }],
+        })
+      }
+      return jsonResponse({ message: 'unexpected request' }, 500)
+    })
+    const app = createApp(fetch)
+
+    const response = await app.request('/harness/v1/vcs/summary?directory=%2Frepo')
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      location: { directory: '/repo' },
+      data: {
+        provider: 'git',
+        branch: { current: 'main' },
+        base: null,
+        dirty: true,
+        ahead: null,
+      },
+    })
+    expect(requests.some((request) => request.url.pathname === '/api/shell')).toBe(false)
+  })
+
+  it('keeps status failures nullable and treats a failed rev-list as unknown ahead', async () => {
+    const location = { directory: '/repo' }
+    const base = {
+      name: 'main',
+      ref: '0123456789abcdef0123456789abcdef01234567',
+      source: 'default',
+    }
+    const { fetch, requests } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/vcs' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: { provider: 'git', branch: { current: 'feat/vcs' } },
+        })
+      }
+      if (request.url.pathname === '/api/vcs/base' && request.method === 'GET') {
+        return jsonResponse({ location, data: base })
+      }
+      if (request.url.pathname === '/api/vcs/status' && request.method === 'GET') {
+        return jsonResponse({ _tag: 'UnknownError', message: 'status failed' }, 500)
+      }
+      if (request.url.pathname === '/api/shell' && request.method === 'POST') {
+        return jsonResponse({
+          location,
+          data: shell({ status: 'exited', exit: 1 }),
+        })
+      }
+      if (request.url.pathname === '/api/shell/sh1/output') {
+        return jsonResponse({
+          location,
+          data: { output: 'fatal: bad revision\n', cursor: 0, size: 1, truncated: false },
+        })
+      }
+      if (request.url.pathname === '/api/shell/sh1' && request.method === 'DELETE') {
+        return emptyResponse()
+      }
+      return jsonResponse({ message: 'unexpected request' }, 500)
+    })
+    const app = createApp(fetch)
+
+    const response = await app.request('/harness/v1/vcs/summary?directory=%2Frepo')
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      location: { directory: '/repo' },
+      data: {
+        provider: 'git',
+        branch: { current: 'feat/vcs' },
+        base,
+        dirty: null,
+        ahead: null,
+      },
+    })
+    expect(requests.some((request) => request.method === 'DELETE')).toBe(true)
+  })
+
+  it('does not run the shell for a non-hex base ref', async () => {
+    const location = { directory: '/repo' }
+    const { fetch, requests } = createFakeFetch((request) => {
+      if (request.url.pathname === '/api/vcs' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: { provider: 'git', branch: { current: 'main' } },
+        })
+      }
+      if (request.url.pathname === '/api/vcs/base' && request.method === 'GET') {
+        return jsonResponse({
+          location,
+          data: { name: 'main', ref: 'main; rm -rf /', source: 'default' },
+        })
+      }
+      if (request.url.pathname === '/api/vcs/status' && request.method === 'GET') {
+        return jsonResponse({ location, data: [] })
+      }
+      return jsonResponse({ message: 'unexpected request' }, 500)
+    })
+    const app = createApp(fetch)
+
+    const response = await app.request('/harness/v1/vcs/summary?directory=%2Frepo')
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      location: { directory: '/repo' },
+      data: {
+        provider: 'git',
+        branch: { current: 'main' },
+        base: { name: 'main', ref: 'main; rm -rf /', source: 'default' },
+        dirty: false,
+        ahead: null,
+      },
+    })
+    expect(requests.some((request) => request.url.pathname === '/api/shell')).toBe(false)
+  })
 })
 
 function createApp(fetch: typeof globalThis.fetch) {

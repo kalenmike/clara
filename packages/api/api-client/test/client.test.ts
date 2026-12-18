@@ -103,6 +103,32 @@ describe('Clara API client', () => {
     expect(JSON.parse(fake.requests[0]?.body ?? '{}')).toEqual({ message: 'no' })
   })
 
+  it('reads a VCS summary for a location', async () => {
+    const summary = {
+      location: { directory: '/repo' },
+      data: {
+        provider: 'git',
+        branch: { current: 'feature', default: 'main' },
+        base: { name: 'main', ref: 'a'.repeat(40), source: 'default' },
+        dirty: true,
+        ahead: 2,
+      },
+    }
+    const fake = fakeFetch(() => json(summary))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await expect(
+      client.vcs.summary({ location: { directory: '/repo' }, harnessID: 'h1' })
+    ).resolves.toEqual(summary)
+    expect(fake.requests[0]?.method).toBe('GET')
+    expect(fake.requests[0]?.url).toBe(
+      'http://clara.api/v1/vcs/summary?directory=%2Frepo&harnessID=h1'
+    )
+
+    await client.vcs.summary()
+    expect(fake.requests[1]?.url).toBe('http://clara.api/v1/vcs/summary')
+  })
+
   it('maps VCS diff and Git log to read-only GET requests', async () => {
     const fake = fakeFetch(() => json({ data: [] }))
     const client = createClaraClient({ fetch: fake.fetch })
