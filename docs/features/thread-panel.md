@@ -76,8 +76,8 @@ and composer; closing it returns to the live thread.
 
 ## Edge cases
 
-- **No usage, unknown or free model** — context falls back to thread input with
-  a 0% bar and a dash, and a free model estimates `$0.00`.
+- **No usage, canonical or unknown model** — canonical IDs resolve to their alias
+  row for name, limits, and prices; without usage context falls back to input with 0% and a dash.
 - **No sub-agents or a settled list** — the dock shows a loading or empty state and the dialog says none are running.
 - **Tiered or switched model** — totals use the latest tier and current model,
   so they are approximate while per-message footers stay exact.

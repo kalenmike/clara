@@ -255,7 +255,9 @@ Clara lists the slash commands, skills, and subagents your Claude Code
 installation already has. User, project-level, and plugin skills are read from
 their `SKILL.md` files; built-in skills also appear as slash commands. Subagents are
 listed read-only in the thread settings because Claude invokes them through its
-delegation tool. Commands that belong to the local terminal are hidden.
+delegation tool. Commands that belong to the local terminal are hidden. For
+Claude models, Clara uses the context and output limits reported by a turn once
+available, with standard fallbacks before the first turn.
 
 To use a local Ollama server, give the adapter its Anthropic-compatible endpoint
 and a provider name:

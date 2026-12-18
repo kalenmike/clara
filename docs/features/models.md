@@ -87,8 +87,8 @@ prices, and variants so people can decide what to keep.
   available. A stored thread model stays visible in the composer.
 - **Two adapters share a provider and model** — both rows remain, keyed by
   harness, so choosing one cannot silently move the thread to the other host.
-- **Model or provider removed from the server** — stale hidden IDs are harmless
-  and disappear from the list naturally. **Enable all** clears them too.
+- **Canonical or removed model reference** — a canonical model ID resolves to
+  its alias catalog row; removed IDs are harmless and disappear naturally. **Enable all** clears them too.
 - **Provider list unavailable** — the card falls back to the provider ID as its
   heading while the model list still works.
 - **Host-prefixed OpenCode provider** — the `opencode` provider always shows as
