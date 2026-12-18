@@ -255,6 +255,20 @@ thread that newly enters the Inbox while the start view is open.
 
 The switch reports how many agents are working in the Space's Outbox.
 
+## Keep thread history on the hub
+
+In the hub panel, open **Network → Connections** and turn on **Retained thread
+history**. The hub then saves settled messages from your threads on the hub
+itself, and transcript reads come from that saved copy, so already captured
+history opens even when a harness adapter is offline. Threads captured after
+enabling show their saved history.
+
+The setting is off by default and applies to the whole hub. Turning it off stops
+new captures and returns transcript reads to the harness adapters; existing
+saved transcripts stay on disk. Capture begins with known online threads and
+continues as threads receive messages. If the adapter is offline, the hub keeps
+the last saved transcript and catches up after reconnecting.
+
 ## See agent activity
 
 Choose **Activity** in the icon links at the bottom of the sidebar. Activity

@@ -17,8 +17,9 @@ state, and survives a hub restart.
 ## User flow
 
 1. Open **Network**. Local transport, relay, and push each carry a switch at the
-   top right of their card; client sync and orchestration sit beside them, and
-   traffic, case management, and storage follow below. Adapter install actions
+   top right of their card; client sync, retained thread history, and
+   orchestration sit beside them, and traffic, case management, and storage
+   follow below. Adapter install actions
    are always offered from **Hosts** with **Pair Harness** and no setup switch.
 2. Toggle a feature. The panel posts the change, waits for the hub to apply it,
    then refreshes the snapshot. Every card is always expanded: headers are not
@@ -31,7 +32,9 @@ state, and survives a hub restart.
 4. In **Network → Client sync**, turn settings sync on or off and choose the
    cadence at which paired clients check for changes. Turning it off hides the
    web Sync tab and rejects sync requests, but keeps the stored namespace and
-   each device's category choices.
+   each device's category choices. **Retained thread history** captures settled
+   transcripts on the hub and reads from that log while on; turning it off uses
+   adapters and keeps existing logs.
 5. Choose **Go offline** at the far right of the **Overview** header and confirm.
    The served panel keeps that control; inside Clara it is hidden and **Sign
    out** takes its place. External connections close, E2EE connections reset, the
@@ -39,9 +42,7 @@ state, and survives a hub restart.
    the panel is still available. Feature switches are disabled while
    connections are off.
 6. Choose **Go online** in the same place to restore every saved on/off choice,
-   including features that were off before the stop. Monitoring, client-sync,
-   and orchestration controls stay editable because they start no Clara
-   transport.
+   including features that were off before the stop.
 7. Use the **Orchestration** switch in **Network**. Turning it on starts a
    detached local instance and waits for `/health`; turning it off stops only a
    local instance started from this data directory. External instances are
@@ -49,8 +50,7 @@ state, and survives a hub restart.
    **Case management** card for the toggle, summarizer target, and thresholds;
    see [cases.md](../cases.md).
 8. Restart the hub at any time. Saved choices and the stopped-connections
-   setting load before any transport starts. Starting with connections off
-   brings up only the panel and database.
+   setting load before any transport starts.
 
 ## Core business rules
 
