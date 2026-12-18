@@ -7,9 +7,11 @@ sidebar_position: 7
 # Harness adapters
 
 Clara reaches a harness through an adapter. The adapter runs on the harness
-machine, connects out to the hub, and carries your threads. The hub never opens
-a port on the harness machine. This release includes the OpenCode, Claude Code,
-and Pi adapters; the hub and web client are harness-neutral.
+machine, connects out to the hub, and carries your threads. Normally the hub
+never opens a port on the harness machine; when you choose an SSH host link, the
+hub opens an SSH reverse forward to the host’s loopback port and the adapter
+connects through that link. This release includes the OpenCode, Claude Code, and
+Pi adapters; the hub and web client are harness-neutral.
 
 | Harness     | Install                                        |
 | ----------- | ---------------------------------------------- |
@@ -44,7 +46,12 @@ clara install clara/adapters/opencode --registry dev
    transport → Listen on** and choose **This machine and local Docker
    containers** or **All interfaces**. The hub never blocks a pairing because
    it cannot verify the route; it warns instead, and you can enter the address
-   under **WebSocket URL**.
+   under **WebSocket URL**. Choose **SSH forward** to use a link from **Network
+   → SSH host links**. The hub opens that link, configures the remote adapter to
+   dial the link’s loopback port, and records the pairing so the adapter appears
+   under the link. Create and test the link in Network first; it needs an SSH
+   config alias or hostname reachable from the hub, with keys or an agent that
+   the hub service can use.
 4. Choose **Pair Now** when Clara Desktop can run the install. It starts
    automatically and shows **Installing via SSH**, **Installing on this
    computer**, or **Installing in Docker** while it runs, with the streamed
@@ -78,6 +85,19 @@ Adapter codes are only for the installer. To pair a browser, use
 **Clients → Pair Client** in the panel, or the separate code or link printed
 by `clara pair`. An adapter code starts with `clara-harness1_`; a browser
 code starts with `clara1_`.
+
+### SSH host links
+
+An SSH host link is one reverse forward for a machine. **Open** starts the
+forward and starts every adapter attached to that link. **Close** stops those
+adapters and then closes the forward. Stopping one adapter from the link card
+leaves the forward open, which is shown as **Open**; **Running** means an adapter
+is running on the host and connected to the hub. If the host or container cannot
+be reached, the link shows **Not reachable** and keeps the last known adapter
+state. **Logs** shows the SSH connection output and bounded adapter log tails;
+the last fetched adapter log stays visible if the host becomes unreachable.
+Each adapter on the host shares the one link, so configure the link once in
+Network and select it when pairing additional adapters there.
 
 ### The Harness Adapters table
 

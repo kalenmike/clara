@@ -1032,6 +1032,34 @@ describe('panel server', () => {
     ])
   })
 
+  it('passes an SSH host link to an ssh-forward install offer', async () => {
+    const controls = fakeControls()
+    const server = await start(undefined, controls, undefined, fakeInstall())
+
+    const created = await post(server, 'install', {
+      kind: 'opencode',
+      method: 'ssh',
+      transport: 'ssh-forward',
+      hostLinkId: 'link-1',
+    })
+    expect(created.status).toBe(200)
+    expect(controls.adapterOffers).toEqual([
+      {
+        kind: 'opencode',
+        method: 'ssh',
+        transport: 'ssh-forward',
+        hostLinkId: 'link-1',
+      },
+    ])
+
+    const invalid = await post(server, 'install', {
+      kind: 'opencode',
+      transport: 'ssh-forward',
+      hostLinkId: 7,
+    })
+    expect(invalid.status).toBe(400)
+  })
+
   it('routes browser pairing through the panel control service', async () => {
     const controls = fakeControls()
     const server = await start(undefined, controls)

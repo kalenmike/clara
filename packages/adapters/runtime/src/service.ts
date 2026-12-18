@@ -76,7 +76,7 @@ function launchAgentPath(name: string): string {
   return join(process.env.HOME || '', 'Library', 'LaunchAgents', `${launchLabel(name)}.plist`)
 }
 
-type AdapterServiceKind = 'systemd' | 'launchd' | 'none'
+export type AdapterServiceKind = 'systemd' | 'launchd' | 'none'
 
 /** Which user service, if any, was installed for this adapter. */
 export function adapterServiceKind(name: string): AdapterServiceKind {

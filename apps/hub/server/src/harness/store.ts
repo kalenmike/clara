@@ -158,6 +158,18 @@ export class HarnessStore {
     }
   }
 
+  /** The pairing fingerprint that enrolled a harness connection, when known. */
+  pairingFingerprint(harnessId: string): string | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT fingerprint FROM harness_pairings
+          WHERE used_harness_id = ? AND used_at IS NOT NULL
+          ORDER BY used_at DESC LIMIT 1`
+      )
+      .get(harnessId) as { fingerprint: string } | undefined
+    return row?.fingerprint
+  }
+
   async credential(adapterId: string): Promise<AdapterCredential | undefined> {
     const row = this.db
       .prepare(
@@ -390,7 +402,7 @@ export class HarnessStore {
     this.db
       .prepare(
         `DELETE FROM harness_pairings
-          WHERE used_at IS NOT NULL OR expires_at <= ?`
+          WHERE expires_at <= ? AND used_at IS NULL`
       )
       .run(Date.now())
     const pending = this.db

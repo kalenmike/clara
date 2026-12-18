@@ -44,6 +44,7 @@ import { readState, writeState } from './state.ts'
 import { recordInstallProvenance, readInstallProvenance } from './provenance.ts'
 import { runClaraCommand } from './clara-command.ts'
 import { runnerCommand, serveRunnerProcess, verifyRunnerCheck } from './runner-command.ts'
+import { serviceCommand } from './service-command.ts'
 import { AdapterRunnerConsumer } from './runner-consumer.ts'
 import {
   ensureAdapterRecord,
@@ -224,6 +225,18 @@ export async function runAdapterCli<THarness>(
   }
   if (command === 'runner') {
     await runnerCommand({ name: definition.name, paths: definition.paths }, args)
+    return
+  }
+  if (command === 'service') {
+    serviceCommand(
+      {
+        name: definition.name,
+        label: definition.label,
+        entry: selfEntry(),
+        paths: definition.paths,
+      },
+      args
+    )
     return
   }
   if (command === '__runner') {
@@ -875,6 +888,7 @@ Usage:
   ${bin} serve
   ${bin} start|stop|logs [--lines <n>]
   ${bin} status
+  ${bin} service <status|start|stop|logs> [--tail <n>] [--json]
   ${bin} runner <status|start|stop> [--workspace <path>]
   ${bin} verify [--directory <path>] [--write] [--json]
   ${bin} uninstall

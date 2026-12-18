@@ -93,6 +93,7 @@ describe('harness store', () => {
     })
     expect(result.connection.online).toBe(false)
     expect(await store.pairingToken(pairing.id)).toBe(pairing.token)
+    expect(store.pairingFingerprint('harness-a')).toBe(pairing.fingerprint)
 
     const retry = await store.enroll({
       pairId: pairing.id,

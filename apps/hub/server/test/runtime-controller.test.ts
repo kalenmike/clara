@@ -14,6 +14,7 @@ import { SpaceStore } from '../src/spaces/store.ts'
 import type { PushService } from '../src/push/service.ts'
 import type { InstallService } from '../src/panel/install-service.ts'
 import { AgentStoppedError, RuntimeController } from '../src/runtime/controller.ts'
+import { SshLinkService } from '../src/ssh/service.ts'
 import { closeDatabase, openDatabase } from '../src/store/database.ts'
 import { DeviceStore } from '../src/store/devices.ts'
 import { hasRelayCredentials } from '../src/store/relay.ts'
@@ -98,6 +99,7 @@ async function createController(
     push?: PushService
     relay?: ServerConfig['relay']
     install?: InstallService
+    sshLinks?: (config: ServerConfig) => SshLinkService
   } = {}
 ): Promise<{
   controller: RuntimeController
@@ -139,6 +141,7 @@ async function createController(
   const projects = new SpaceStore(db)
   const harness = new HarnessManager(harnessStore, new HarnessMetadataStore(db, projects), projects)
   await harness.load()
+  const sshLinks = options.sshLinks?.(serverConfig)
   const controller = new RuntimeController({
     config: serverConfig,
     harness,
@@ -150,6 +153,7 @@ async function createController(
     secretKey: secretKeyInfo,
     ...(options.push ? { push: options.push } : {}),
     ...(options.install ? { install: options.install } : {}),
+    ...(sshLinks ? { sshLinks } : {}),
     log: () => undefined,
   })
   controllers.push(controller)
@@ -973,6 +977,106 @@ it('adapter offers carry an explicit transport and direct address', async () => 
     await expect(
       controller.createAdapterPairing({ kind: 'opencode', method: 'ssh' })
     ).rejects.toMatchObject({ status: 400, code: 'ws_url_required' })
+  } finally {
+    await close()
+  }
+})
+
+it('pairs an ssh-forward adapter through an open SSH host link', async () => {
+  const spawned: string[][] = []
+  const { controller, serverConfig, close } = await createController(8788, {
+    install: fakeInstall(),
+    sshLinks: (config) =>
+      new SshLinkService({
+        config,
+        connections: () => [],
+        localPort: () => 9999,
+        spawn: (input) => {
+          spawned.push(input.args)
+          return {
+            kill: (signal) => input.onExit({ code: 0, signal: signal ?? 'SIGTERM' }),
+          }
+        },
+        runCommand: async () => ({
+          stdout: JSON.stringify({ kind: 'opencode', running: true, service: 'process' }),
+          stderr: '',
+          exitCode: 0,
+        }),
+        log: () => undefined,
+      }),
+  })
+  try {
+    const created = await controller.sshLinks!.create({
+      alias: 'build-box',
+      remotePort: 9123,
+    })
+    const offer = await controller.createAdapterPairing({
+      kind: 'opencode',
+      method: 'ssh',
+      transport: 'ssh-forward',
+      hostLinkId: created.link.id,
+    })
+    expect(offer.pairing.transport).toBe('ssh-forward')
+    expect(offer.pairing.installMethod).toBe('ssh')
+    expect(offer.pairing.wsUrl).toBe('ws://127.0.0.1:9123')
+    expect(decodeHarnessPairingCode(offer.pairing.code)?.wsUrl).toBe('ws://127.0.0.1:9123')
+    expect(decodeHarnessPairingCode(offer.pairing.code)?.room).toBe('local')
+    expect(offer.command).toBe(`install ${offer.pairing.code}`)
+    expect(spawned).toHaveLength(1)
+    expect(spawned[0]).toContain('127.0.0.1:9123:127.0.0.1:9999')
+    expect(controller.sshLinks!.getLink(created.link.id)).toMatchObject({
+      desired: 'up',
+      state: 'open',
+      reachable: true,
+    })
+    const saved = JSON.parse(
+      readFileSync(join(serverConfig.configDir, 'ssh-links.json'), 'utf8')
+    ) as { links: Array<{ adapterFingerprints: string[] }> }
+    expect(saved.links[0]?.adapterFingerprints).toContain(offer.pairing.fingerprint)
+
+    await expect(
+      controller.createAdapterPairing({
+        kind: 'opencode',
+        method: 'ssh',
+        transport: 'ssh-forward',
+      })
+    ).rejects.toMatchObject({ status: 400, code: 'host_link_required' })
+    await expect(
+      controller.createAdapterPairing({
+        kind: 'opencode',
+        method: 'local',
+        transport: 'ssh-forward',
+        hostLinkId: created.link.id,
+      })
+    ).rejects.toMatchObject({ status: 400, code: 'incompatible_method' })
+    await expect(
+      controller.createAdapterPairing({
+        kind: 'opencode',
+        method: 'ssh',
+        transport: 'ssh-forward',
+        hostLinkId: created.link.id,
+        wsUrl: 'ws://127.0.0.1:9999/ws',
+      })
+    ).rejects.toMatchObject({ status: 400, code: 'ws_url_fixed' })
+    await expect(
+      controller.createAdapterPairing({
+        kind: 'opencode',
+        method: 'ssh',
+        transport: 'ssh-forward',
+        hostLinkId: 'missing-link',
+      })
+    ).rejects.toMatchObject({ status: 404, code: 'ssh_link_not_found' })
+
+    // The ssh-forward setup mode is accepted by the generic pairing path too.
+    const direct = await controller.createHarnessPairing({
+      kind: 'opencode',
+      label: 'OpenCode',
+      transport: 'ssh-forward',
+      wsUrl: 'ws://127.0.0.1:9123',
+      method: 'ssh',
+    })
+    expect(direct.pairing.transport).toBe('ssh-forward')
+    expect(direct.pairing.wsUrl).toBe('ws://127.0.0.1:9123')
   } finally {
     await close()
   }

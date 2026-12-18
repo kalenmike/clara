@@ -80,6 +80,7 @@ import { PanelControlError } from '../panel/controls.ts'
 import { harnessList, harnessState, toPanelHarnessTest } from '../panel/harness.ts'
 import type { InstallService } from '../panel/install-service.ts'
 import type { RegistryService } from '../registry/registry-service.ts'
+import type { SshLinkService } from '../ssh/service.ts'
 import { createPairingPayload, pairingLinkBase, relayWsUrl } from '../pairing.ts'
 import { panelConfigInfo } from '../panel/runtime.ts'
 import { PushMonitor } from '../push/monitor.ts'
@@ -137,6 +138,8 @@ export type ControllerOptions = {
   panel?: () => PanelEndpoint | undefined
   /** The lab service that runs next to the engine. */
   lab?: () => LabEndpoint | undefined
+  /** Hub-owned SSH reverse-forward host links. */
+  sshLinks?: SshLinkService
   /** A panel edit replaced the target, so a managed deployment is now stale. */
   onRelayTargetChanged?: () => void
   /** The local listener started, stopped, or bound a different port. */
@@ -189,6 +192,8 @@ function isContainerized(): boolean {
  */
 export class RuntimeController {
   private readonly options: ControllerOptions
+  /** The SSH host link service, exposed to the panel control surface. */
+  readonly sshLinks?: SshLinkService
   private readonly localSockets = new Set<WebSocket>()
   private readonly api: ApiApp
   private readonly access: HubAccessGate
@@ -216,6 +221,7 @@ export class RuntimeController {
 
   constructor(options: ControllerOptions) {
     this.options = options
+    this.sshLinks = options.sshLinks
     const { config } = options
     this.trafficMeter = new TrafficMeter({ enabled: options.settings.getMonitoring() })
     const sync = options.settings.getSync()
@@ -643,6 +649,9 @@ export class RuntimeController {
       return
     }
     await this.applyDesired()
+    // Start after the local listener has a port: a forward points at the live
+    // hub port, including the ephemeral fallback.
+    await this.sshLinks?.start()
   }
 
   async setFeature(feature: FeatureName, enabled: boolean): Promise<PanelControls> {
@@ -1107,7 +1116,10 @@ export class RuntimeController {
     if (!kind) throw new PanelControlError(400, 'invalid_kind', 'Choose a harness type')
     const installMethod = isAdapterInstallMethod(record.method) ? record.method : undefined
     const requestedTransport =
-      record.transport === 'local' || record.transport === 'relay' || record.transport === 'docker'
+      record.transport === 'local' ||
+      record.transport === 'relay' ||
+      record.transport === 'docker' ||
+      record.transport === 'ssh-forward'
         ? record.transport
         : 'local'
     const requestedWsUrl = typeof record.wsUrl === 'string' ? record.wsUrl.trim() : ''
@@ -1116,6 +1128,13 @@ export class RuntimeController {
         400,
         'relay_url_fixed',
         'A relay pairing always uses the configured relay URL.'
+      )
+    }
+    if (requestedTransport === 'ssh-forward' && !requestedWsUrl) {
+      throw new PanelControlError(
+        400,
+        'ws_url_required',
+        'Choose an SSH host link to create an SSH-forward pairing.'
       )
     }
     if (requestedWsUrl && !/^ws:\/\//i.test(requestedWsUrl)) {
@@ -1146,6 +1165,8 @@ export class RuntimeController {
     let wsUrl: string
     if (transport === 'relay' && relay) {
       wsUrl = relayWsUrl(relay.url, room)
+    } else if (transport === 'ssh-forward') {
+      wsUrl = requestedWsUrl
     } else if (transport === 'docker') {
       wsUrl =
         requestedWsUrl ||
@@ -1214,6 +1235,9 @@ export class RuntimeController {
     const kind = validateKind(input.kind)
     const opencodeUrl = validateOpencodeUrl(input.opencodeUrl)
     const transport = input.transport ?? this.transportForMethod(input.method)
+    if (transport === 'ssh-forward') {
+      return this.createSshForwardAdapterPairing(input, kind, opencodeUrl)
+    }
     if (input.method === 'ssh' && transport !== 'relay' && !input.wsUrl) {
       throw new PanelControlError(
         400,
@@ -1229,6 +1253,80 @@ export class RuntimeController {
       ...(input.method ? { method: input.method } : {}),
       ...(input.wsUrl ? { wsUrl: input.wsUrl } : {}),
     })
+    const command = install.command(
+      resolved.manifest,
+      pairing.pairing.code,
+      opencodeUrl,
+      resolved.sourceUrl
+    )
+    return {
+      pairing: pairing.pairing,
+      manifest: resolved.manifest,
+      command,
+      deepLink: install.deepLink(pairing.pairing.code, kind),
+      registryId: resolved.registryId,
+      provider: resolved.provider,
+      sourceUrl: resolved.sourceUrl,
+    }
+  }
+
+  /**
+   * Issue an adapter pairing through a hub-owned SSH host link. The link is
+   * opened (or ensured), the adapter is told to dial the loopback end of the
+   * reverse forward, and the pairing fingerprint is attached so the adapter
+   * appears on the link after enrollment.
+   */
+  private async createSshForwardAdapterPairing(
+    input: AdapterInstallOfferInput,
+    kind: string,
+    opencodeUrl: string | undefined
+  ): Promise<AdapterInstallOffer> {
+    const install = this.options.install
+    if (!install) {
+      throw new PanelControlError(503, 'install_unavailable', 'Adapter setup is not available.')
+    }
+    if (input.method !== undefined && input.method !== 'ssh') {
+      throw new PanelControlError(
+        400,
+        'incompatible_method',
+        'An SSH-forward adapter installs over SSH. Choose the ssh install method.'
+      )
+    }
+    const hostLinkId = typeof input.hostLinkId === 'string' ? input.hostLinkId.trim() : ''
+    if (!hostLinkId) {
+      throw new PanelControlError(
+        400,
+        'host_link_required',
+        'Choose an SSH host link for this adapter.'
+      )
+    }
+    const sshLinks = this.sshLinks
+    if (!sshLinks) {
+      throw new PanelControlError(
+        503,
+        'ssh_links_unavailable',
+        'SSH host links are unavailable on this hub.'
+      )
+    }
+    const opened = await sshLinks.ensureOpen(hostLinkId)
+    const expectedWsUrl = `ws://127.0.0.1:${opened.link.remotePort}`
+    const requestedWsUrl = input.wsUrl?.trim()
+    if (requestedWsUrl && requestedWsUrl !== expectedWsUrl) {
+      throw new PanelControlError(
+        400,
+        'ws_url_fixed',
+        `An SSH-forward adapter always uses ${expectedWsUrl}.`
+      )
+    }
+    const resolved = await install.manifest(kind, input.registryId)
+    const pairing = await this.createHarnessPairing({
+      kind,
+      label: installLabel(kind),
+      transport: 'ssh-forward',
+      method: 'ssh',
+      wsUrl: expectedWsUrl,
+    })
+    await sshLinks.attachFingerprint(opened.link.id, pairing.pairing.fingerprint)
     const command = install.command(
       resolved.manifest,
       pairing.pairing.code,
@@ -1426,6 +1524,7 @@ export class RuntimeController {
     if (stopped) {
       this.errors.clear()
       this.options.log('connections stopped by an admin setting')
+      await this.sshLinks?.pause()
       await this.stopLocal()
       this.relayClient?.close()
       this.stopPushMonitor()
@@ -1438,6 +1537,7 @@ export class RuntimeController {
 
     this.options.log('connections started by an admin setting')
     await this.applyDesired()
+    await this.sshLinks?.start()
     return this.controls()
   }
 
@@ -1451,6 +1551,7 @@ export class RuntimeController {
     this.stopPushMonitor()
     this.caseService?.stop()
     this.stopEventHub()
+    await this.sshLinks?.closeAll()
     this.options.harness.close()
     if (this.caseService) setCaseService(undefined)
     this.localAgent.close()

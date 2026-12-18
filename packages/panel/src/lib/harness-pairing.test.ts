@@ -5,7 +5,10 @@ import {
   defaultHarnessTarget,
   directHarnessTransport,
   findHarnessPairingConnection,
+  harnessConnectionMethod,
+  harnessConnectionTransport,
   harnessNeedsAddress,
+  harnessPairingTransportLabel,
   isLoopbackSocketUrl,
   isPairingRegistered,
   resolveHarnessTransport,
@@ -108,6 +111,65 @@ describe('resolveHarnessTransport', () => {
   it('starts a local target on the hub shape', () => {
     expect(defaultHarnessTarget(true)).toBe('container')
     expect(defaultHarnessTarget(false)).toBe('host')
+  })
+})
+
+describe('harness connection transport and method', () => {
+  it('maps connection modes to transports', () => {
+    expect(
+      harnessConnectionTransport({
+        connectionMode: 'ssh-forward',
+        target: 'host',
+        containerized: false,
+      })
+    ).toBe('ssh-forward')
+    expect(
+      harnessConnectionTransport({
+        connectionMode: 'relay',
+        target: 'host',
+        containerized: false,
+      })
+    ).toBe('relay')
+    expect(
+      harnessConnectionTransport({
+        connectionMode: 'direct',
+        target: 'container',
+        containerized: false,
+      })
+    ).toBe('docker')
+    expect(
+      harnessConnectionTransport({
+        connectionMode: 'direct',
+        target: 'host',
+        containerized: false,
+      })
+    ).toBe('local')
+  })
+
+  it('uses SSH installs for ssh-forward and remote machines', () => {
+    expect(
+      harnessConnectionMethod({
+        connectionMode: 'ssh-forward',
+        machine: 'local',
+        target: 'host',
+      })
+    ).toBe('ssh')
+    expect(
+      harnessConnectionMethod({ connectionMode: 'relay', machine: 'remote', target: 'host' })
+    ).toBe('ssh')
+    expect(
+      harnessConnectionMethod({ connectionMode: 'relay', machine: 'local', target: 'container' })
+    ).toBe('docker')
+    expect(
+      harnessConnectionMethod({ connectionMode: 'direct', machine: 'local', target: 'host' })
+    ).toBe('local')
+  })
+
+  it('never labels an ssh-forward pairing as Direct or Relay', () => {
+    expect(harnessPairingTransportLabel('ssh-forward')).toBe('SSH')
+    expect(harnessPairingTransportLabel('relay')).toBe('Relay')
+    expect(harnessPairingTransportLabel('local')).toBe('Direct')
+    expect(harnessPairingTransportLabel('docker')).toBe('Direct')
   })
 })
 

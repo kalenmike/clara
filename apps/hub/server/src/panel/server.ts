@@ -20,6 +20,8 @@ import {
   type PanelRelayUpdate,
   type PanelRoutingScopeType,
   type PanelRoutingUpdate,
+  type PanelSshLinkInput,
+  type PanelSshLinkUpdate,
   type PanelThreadsQuery,
 } from '@clara/shared-types'
 import { SERVER_VERSION } from '../version.ts'
@@ -29,8 +31,10 @@ import {
   type PanelCaseControl,
   type PanelControlService,
   type PanelRoutingControl,
+  type PanelSshLinkLogQuery,
 } from './controls.ts'
 import { checkPanelRequest } from './security.ts'
+import { validateLinkId, validateSshLinkCreate, validateSshLinkUpdate } from '../ssh/validation.ts'
 import type { PanelDataSource } from './runtime.ts'
 import type { PanelFeature } from './feature.ts'
 import type { InstallService } from './install-service.ts'
@@ -55,6 +59,7 @@ const RELAY_PATH = '/panel/api/v1/relay'
 const RELAY_ROOM_PATH = '/panel/api/v1/relay/room'
 const PUSH_PATH = '/panel/api/v1/push'
 const HARNESSES_PREFIX = '/panel/api/v1/harnesses'
+const SSH_LINKS_PREFIX = '/panel/api/v1/ssh-links'
 const DEVICES_PREFIX = '/panel/api/v1/devices'
 const INSTALL_PATH = '/panel/api/v1/install'
 const REGISTRIES_PATH = '/panel/api/v1/registries'
@@ -347,6 +352,11 @@ async function handleRequest(
 
     if (pathname === HARNESSES_PREFIX || pathname.startsWith(`${HARNESSES_PREFIX}/`)) {
       await handleHarness(request, response, context, method, pathname)
+      return
+    }
+
+    if (pathname === SSH_LINKS_PREFIX || pathname.startsWith(`${SSH_LINKS_PREFIX}/`)) {
+      await handleSshLinks(request, response, context, method, pathname)
       return
     }
 
@@ -1436,6 +1446,7 @@ async function startInstall(
     'wsUrl',
     'opencodeUrl',
     'registryId',
+    'hostLinkId',
   ])
   if (unknown) return invalidField(response, method, unknown)
 
@@ -1456,6 +1467,10 @@ async function startInstall(
   if (registryId !== undefined && typeof registryId !== 'string') {
     return invalidField(response, method, 'registryId')
   }
+  const hostLinkId = body.value.hostLinkId
+  if (hostLinkId !== undefined && typeof hostLinkId !== 'string') {
+    return invalidField(response, method, 'hostLinkId')
+  }
   const opencodeUrl = validateOpencodeUrl(body.value.opencodeUrl)
   const offer = await controls.createAdapterPairing({
     kind,
@@ -1466,12 +1481,15 @@ async function startInstall(
     ...(typeof registryId === 'string' && registryId.trim()
       ? { registryId: registryId.trim() }
       : {}),
+    ...(typeof hostLinkId === 'string' && hostLinkId.trim()
+      ? { hostLinkId: hostLinkId.trim() }
+      : {}),
   })
   sendJson(response, method, 200, offer)
 }
 
 function isPanelHarnessSetupMode(value: unknown): value is PanelHarnessSetupMode {
-  return value === 'local' || value === 'relay' || value === 'docker'
+  return value === 'local' || value === 'relay' || value === 'docker' || value === 'ssh-forward'
 }
 
 async function handleHarness(
@@ -1572,6 +1590,255 @@ async function handleHarness(
       error: { code: 'harness_failed', message: 'Could not apply the harness change' },
     })
   }
+}
+
+async function handleSshLinks(
+  request: IncomingMessage,
+  response: ServerResponse,
+  context: RequestContext,
+  method: string,
+  pathname: string
+): Promise<void> {
+  const controls = context.controls
+  if (!controls) {
+    sendJson(response, method, 503, {
+      error: { code: 'controls_unavailable', message: 'Hub controls are not available' },
+    })
+    return
+  }
+  const sshLinks = controls.sshLinks
+  if (!sshLinks) {
+    sendJson(response, method, 503, {
+      error: {
+        code: 'ssh_links_unavailable',
+        message: 'SSH host links are unavailable on this hub',
+      },
+    })
+    return
+  }
+
+  const rest = pathname.slice(SSH_LINKS_PREFIX.length)
+  const parts = rest.split('/').filter(Boolean).map(decodeSegment)
+  if (parts.some((part) => part === undefined)) {
+    sendJson(response, method, 400, {
+      error: { code: 'bad_request', message: 'Invalid SSH link path' },
+    })
+    return
+  }
+  const segments = parts as string[]
+
+  try {
+    if (segments.length === 0) {
+      if (method === 'GET' || method === 'HEAD') {
+        sendJson(response, method, 200, sshLinks.list())
+        return
+      }
+      if (method !== 'POST') {
+        response.setHeader('allow', 'GET, HEAD, POST')
+        sendJson(response, method, 405, {
+          error: {
+            code: 'method_not_allowed',
+            message: 'Use GET to list SSH links or POST to create one',
+          },
+        })
+        return
+      }
+      if (!requireMutationHeader(request, response, method, true)) return
+      const body = await readJsonBody(request)
+      if (!body.ok) return sendBodyFailure(response, method, body)
+      if (!isRecord(body.value)) {
+        return sendJson(response, method, 400, {
+          error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
+        })
+      }
+      const unknown = unknownFields(body.value, [
+        'name',
+        'alias',
+        'hostname',
+        'user',
+        'port',
+        'remotePort',
+      ])
+      if (unknown) return invalidField(response, method, unknown)
+      validateSshLinkCreate(body.value)
+      sendJson(response, method, 200, await sshLinks.create(body.value as PanelSshLinkInput))
+      return
+    }
+
+    if (segments.length === 1) {
+      const id = validateLinkId(segments[0] ?? '')
+      if (method === 'GET' || method === 'HEAD') {
+        const link = sshLinks.list().links.find((entry) => entry.id === id)
+        if (!link) {
+          sendJson(response, method, 404, {
+            error: { code: 'ssh_link_not_found', message: 'That SSH host link no longer exists' },
+          })
+          return
+        }
+        sendJson(response, method, 200, { link })
+        return
+      }
+      if (method === 'PATCH') {
+        if (!requireMutationHeader(request, response, method, true)) return
+        const body = await readJsonBody(request)
+        if (!body.ok) return sendBodyFailure(response, method, body)
+        if (!isRecord(body.value)) {
+          return sendJson(response, method, 400, {
+            error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
+          })
+        }
+        const unknown = unknownFields(body.value, [
+          'name',
+          'alias',
+          'hostname',
+          'user',
+          'port',
+          'remotePort',
+        ])
+        if (unknown) return invalidField(response, method, unknown)
+        validateSshLinkUpdate(body.value)
+        sendJson(response, method, 200, await sshLinks.update(id, body.value as PanelSshLinkUpdate))
+        return
+      }
+      if (method === 'DELETE') {
+        if (!requireMutationHeader(request, response, method)) return
+        sendJson(response, method, 200, await sshLinks.remove(id))
+        return
+      }
+      response.setHeader('allow', 'GET, HEAD, PATCH, DELETE')
+      sendJson(response, method, 405, {
+        error: {
+          code: 'method_not_allowed',
+          message: 'Use PATCH to edit an SSH link or DELETE to remove it',
+        },
+      })
+      return
+    }
+
+    const id = validateLinkId(segments[0] ?? '')
+    if (segments.length === 2) {
+      const action = segments[1]
+      if (action === 'logs') {
+        if (method !== 'GET' && method !== 'HEAD') {
+          response.setHeader('allow', 'GET, HEAD')
+          sendJson(response, method, 405, {
+            error: {
+              code: 'method_not_allowed',
+              message: 'The SSH link logs endpoint is read-only',
+            },
+          })
+          return
+        }
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const query = sshLinkLogQuery(url.searchParams)
+        if ('message' in query) {
+          sendJson(response, method, 400, {
+            error: { code: 'invalid_query', message: query.message },
+          })
+          return
+        }
+        sendJson(response, method, 200, await sshLinks.logs(id, query.value))
+        return
+      }
+      if (action === 'open' || action === 'close' || action === 'refresh') {
+        if (method !== 'POST') {
+          response.setHeader('allow', 'POST')
+          sendJson(response, method, 405, {
+            error: { code: 'method_not_allowed', message: `Use POST to ${action} an SSH link` },
+          })
+          return
+        }
+        if (!requireMutationHeader(request, response, method, true)) return
+        const result =
+          action === 'open'
+            ? await sshLinks.open(id)
+            : action === 'close'
+              ? await sshLinks.close(id)
+              : await sshLinks.refresh(id)
+        sendJson(response, method, 200, result)
+        return
+      }
+      sendJson(response, method, 404, {
+        error: { code: 'not_found', message: 'Unknown SSH link endpoint' },
+      })
+      return
+    }
+
+    if (segments.length === 4 && segments[1] === 'adapters' && segments[3] !== undefined) {
+      const harnessId = segments[2] ?? ''
+      const action = segments[3]
+      if (action !== 'start' && action !== 'stop') {
+        sendJson(response, method, 404, {
+          error: { code: 'not_found', message: 'Unknown SSH link adapter endpoint' },
+        })
+        return
+      }
+      if (method !== 'POST') {
+        response.setHeader('allow', 'POST')
+        sendJson(response, method, 405, {
+          error: {
+            code: 'method_not_allowed',
+            message: `Use POST to ${action} a managed adapter`,
+          },
+        })
+        return
+      }
+      if (!requireMutationHeader(request, response, method, true)) return
+      const result =
+        action === 'start'
+          ? await sshLinks.startAdapter(id, harnessId)
+          : await sshLinks.stopAdapter(id, harnessId)
+      sendJson(response, method, 200, result)
+      return
+    }
+
+    sendJson(response, method, 404, {
+      error: { code: 'not_found', message: 'Unknown SSH link endpoint' },
+    })
+  } catch (cause) {
+    const failure = readControlFailure(cause)
+    if (failure) {
+      sendJson(response, method, failure.status, {
+        error: { code: failure.code, message: failure.message },
+      })
+      return
+    }
+    context.log?.('ssh link request failed', cause)
+    sendJson(response, method, 500, {
+      error: { code: 'ssh_link_failed', message: 'Could not complete the SSH link request' },
+    })
+  }
+}
+
+const MAX_SSH_LINK_LOG_QUERY_LENGTH = 500
+
+function sshLinkLogQuery(
+  params: URLSearchParams
+): { value: PanelSshLinkLogQuery } | { message: string } {
+  const value: PanelSshLinkLogQuery = {}
+  const source = params.get('source')
+  if (source !== null) {
+    if (source !== 'link' && source !== 'adapter') {
+      return { message: 'The log source must be link or adapter' }
+    }
+    value.source = source
+  }
+  const harnessId = params.get('harnessId')
+  if (harnessId !== null) {
+    const trimmed = harnessId.trim()
+    if (!trimmed || trimmed.length > 128) return { message: 'Invalid harnessId' }
+    value.harnessId = trimmed
+  }
+  const limit = params.get('limit')
+  if (limit !== null) {
+    if (!/^\d+$/.test(limit)) return { message: 'Invalid limit' }
+    const parsed = Number(limit)
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > MAX_SSH_LINK_LOG_QUERY_LENGTH) {
+      return { message: `Limit must be between 1 and ${MAX_SSH_LINK_LOG_QUERY_LENGTH}` }
+    }
+    value.limit = parsed
+  }
+  return { value }
 }
 
 async function handleDevices(

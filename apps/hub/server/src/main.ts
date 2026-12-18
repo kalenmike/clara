@@ -53,6 +53,7 @@ import { ThreadMonitor } from './threads/monitor.ts'
 import { clearPushSubscriptions, PushSubscriptionStore } from './push/store.ts'
 import { loadVapidDetails } from './push/vapid.ts'
 import { RuntimeController } from './runtime/controller.ts'
+import { SshLinkService } from './ssh/service.ts'
 import { ArchiveBackfill } from './threads/archive-backfill.ts'
 import { ClientStorageStore } from './store/client-storage.ts'
 import { closeDatabase, openDatabase, schemaVersion } from './store/database.ts'
@@ -361,6 +362,28 @@ async function runServe(
     log,
   })
 
+  const sshLinks = new SshLinkService({
+    config,
+    localPort: () => controllerRef.current?.localPort,
+    connections: () =>
+      harness.list().map((connection) => {
+        const pairingFingerprint = harness.pairingFingerprint(connection.harnessId)
+        const fingerprints = [connection.fingerprint, pairingFingerprint].filter(
+          (value): value is string => Boolean(value)
+        )
+        return {
+          id: connection.harnessId,
+          harnessId: connection.harnessId,
+          kind: connection.kind,
+          label: connection.label,
+          ...(connection.fingerprint ? { fingerprint: connection.fingerprint } : {}),
+          ...(fingerprints.length > 0 ? { fingerprints } : {}),
+          online: connection.online,
+        }
+      }),
+    log,
+  })
+
   const controller = new RuntimeController({
     config,
     harness,
@@ -378,6 +401,7 @@ async function runServe(
     secretKey,
     panel: panelTarget,
     lab: labEndpoint,
+    sshLinks,
     onRelayTargetChanged: () => cloudflare?.forgetDeployment(),
     onLocalEndpointChange: publishRuntime,
     log,

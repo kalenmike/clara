@@ -123,8 +123,8 @@ export type PanelPasswordUpdate = {
 }
 
 export type PanelHarnessKind = string
-export type PanelHarnessTransport = 'local' | 'relay'
-export type PanelHarnessSetupMode = 'local' | 'docker' | 'relay'
+export type PanelHarnessTransport = 'local' | 'relay' | 'ssh-forward'
+export type PanelHarnessSetupMode = 'local' | 'docker' | 'relay' | 'ssh-forward'
 
 export type PanelHarness = {
   id: string
@@ -307,6 +307,8 @@ export type AdapterInstallOfferInput = {
   opencodeUrl?: string
   /** Choose a specific resolved registry source instead of the winner. */
   registryId?: string
+  /** The SSH host link that carries the adapter when transport is `ssh-forward`. */
+  hostLinkId?: string
 }
 
 /** Kept as an alias for the panel API shape. */
@@ -333,6 +335,85 @@ export type AdapterInstallJob = {
   exitCode?: number
   lines: string[]
   error?: string
+}
+
+/** Lifecycle of a hub-owned SSH reverse forward to a remote host. */
+export type PanelSshLinkState = 'stopped' | 'open' | 'running' | 'error'
+
+/** Lifecycle of one adapter managed through an SSH host link. */
+export type PanelSshLinkAdapterState = 'stopped' | 'starting' | 'running' | 'stopping' | 'error'
+
+/** One remote adapter attached to an SSH host link. */
+export type PanelSshLinkAdapter = {
+  harnessId: string
+  kind: PanelHarnessKind
+  label: string
+  state: PanelSshLinkAdapterState
+  /** The adapter is connected to the hub over the link. */
+  online: boolean
+  error?: string
+}
+
+/**
+ * A hub-owned SSH reverse forward. The hub opens one forward per host and
+ * controls the adapters installed on that host through the link.
+ */
+export type PanelSshLink = {
+  id: string
+  name: string
+  /** Host alias from the user's SSH config; absent for a direct address. */
+  alias?: string
+  hostname?: string
+  user?: string
+  port?: number
+  /** The remote port the hub forwards adapter traffic through. */
+  remotePort: number
+  desired: 'up' | 'down'
+  state: PanelSshLinkState
+  /** The SSH host currently answers over the forward. */
+  reachable: boolean
+  error?: string
+  /** When the link entered its current state. */
+  since?: string
+  adapters: PanelSshLinkAdapter[]
+  createdAt: string
+  updatedAt: string
+}
+
+export type PanelSshLinkInput = {
+  name?: string
+  alias?: string
+  hostname?: string
+  user?: string
+  port?: number
+  remotePort: number
+}
+
+export type PanelSshLinkUpdate = Partial<PanelSshLinkInput>
+
+export type PanelSshLinkList = {
+  links: PanelSshLink[]
+}
+
+export type PanelSshLinkResponse = {
+  link: PanelSshLink
+}
+
+export type PanelSshLinkLogSource = 'link' | 'adapter'
+
+/** One line of the combined SSH link and managed-adapter log. */
+export type PanelSshLinkLogEntry = {
+  at: string
+  source: PanelSshLinkLogSource
+  /** Present for entries with an adapter source. */
+  harnessId?: string
+  line: string
+}
+
+export type PanelSshLinkLogsResponse = {
+  linkId: string
+  entries: PanelSshLinkLogEntry[]
+  truncated: boolean
 }
 
 export type PanelOpenCodeInfo = {

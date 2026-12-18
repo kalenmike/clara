@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { PanelClientInfo, PanelHarness } from '@clara/shared-types'
-import { adapterConnectionState, harnessAdapterRows } from './harness-adapters.ts'
+import {
+  adapterConnectionState,
+  harnessAdapterRows,
+  harnessTransportLabel,
+} from './harness-adapters.ts'
 
 function harness(overrides: Partial<PanelHarness> & { harnessId: string }): PanelHarness {
   return {
@@ -32,6 +36,14 @@ function client(
     ...overrides,
   }
 }
+
+describe('harnessTransportLabel', () => {
+  it('names the ssh-forward transport SSH without changing local or relay labels', () => {
+    expect(harnessTransportLabel('ssh-forward')).toBe('SSH')
+    expect(harnessTransportLabel('local')).toBe('local')
+    expect(harnessTransportLabel('relay')).toBe('relay')
+  })
+})
 
 describe('harnessAdapterRows', () => {
   it('joins the live adapter session by harness id', () => {
