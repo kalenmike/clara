@@ -22,6 +22,9 @@ export type InstallInfo = {
   channel: string
   installedAt: string
   source: string
+  /** Registry source that provided the artifact, when installed from one. */
+  registryId?: string
+  registryUrl?: string
   previous?: string
 }
 

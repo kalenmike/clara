@@ -19,7 +19,8 @@ import { runInterfacesCommand, renderInterfacesHelp } from './commands/interface
 import { renderRegistryHelp, runRegistryCommand } from './commands/registry.ts'
 import { renderInstallHelp } from './commands/install.ts'
 import { runRunnerCommand, renderRunnersHelp } from './commands/runner.ts'
-import { runSetupCommand, runUpdateCommand } from './commands/release.ts'
+import { runSetupCommand } from './commands/release.ts'
+import { runUpdateCommand, runUpgradeCommand } from './commands/upgrade.ts'
 import { runDoctorCommand, runUninstallCommand } from './commands/maintenance.ts'
 import { runSupervisor } from './supervisor/run.ts'
 import { applyColorChoice, bold, cyan, dim } from './ui/color.ts'
@@ -131,17 +132,31 @@ const CORE_COMMANDS: Command[] = [
   {
     name: 'update',
     group: 'core',
-    summary: 'Update or roll back the command',
-    usage: '[--check] [--rollback] [--file <archive> --version <v>] [--registry <id>]',
+    summary: 'Check for available component updates',
+    usage: '[--check] [--registry <id>] [--json]',
     options: [
-      { flags: '--check', description: 'report the available version and exit' },
-      { flags: '--rollback', description: 'switch back to the previous version' },
-      { flags: '--file <archive>', description: 'install a downloaded release archive' },
-      { flags: '--version <v>', description: 'version of the archive passed to --file' },
-      { flags: '--registry <id>', description: 'update from a configured registry source' },
-      { flags: '--no-restart', description: 'leave the running stack on the old version' },
+      { flags: '--check', description: 'check only (retained for scripts)' },
+      { flags: '--registry <id>', description: 'check against one configured registry source' },
+      { flags: '--json', description: 'machine-readable output' },
     ],
     run: runUpdateCommand,
+  },
+  {
+    name: 'upgrade',
+    group: 'core',
+    summary: 'Upgrade core, interfaces, and adapters',
+    usage:
+      '[--registry <id>] [--no-restart] [--force] [--json] | --rollback | --file <archive> --version <v>',
+    options: [
+      { flags: '--registry <id>', description: 'upgrade from a configured registry source' },
+      { flags: '--no-restart', description: 'leave the running stack on the old core version' },
+      { flags: '--force', description: 'upgrade core from an unpackaged checkout' },
+      { flags: '--rollback', description: 'switch the core command back to the previous version' },
+      { flags: '--file <archive>', description: 'install a downloaded core release archive' },
+      { flags: '--version <v>', description: 'version of the archive passed to --file' },
+      { flags: '--json', description: 'machine-readable output' },
+    ],
+    run: runUpgradeCommand,
   },
   {
     name: 'doctor',
@@ -242,7 +257,7 @@ const SUBSYSTEM_COMMANDS: Command[] = [
     group: 'subsystem',
     summary: 'Manage the desktop and terminal interfaces',
     usage:
-      'desktop install|status|uninstall | tui [-- <args>] | tui install|status|uninstall [options]',
+      'desktop install|upgrade|status|uninstall | tui [-- <args>] | tui install|upgrade|status|uninstall [options]',
     options: [
       { flags: '--registry <id>', description: 'registry source to read' },
       { flags: '--base-url <url>', description: 'one-off registry source URL' },

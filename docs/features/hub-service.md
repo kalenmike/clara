@@ -12,7 +12,7 @@ Clara ships the hub two ways: a single `clara-server` executable that runs the h
 4. Open Clara on the paired device from the link or QR code the modal shows.
 5. Pull a harness adapter with `clara adapters search` and `clara adapters install <kind>`; adapters are never bundled.
 6. Watch the hub with `clara status` for the compact active-only overview, read the full tables with `clara services status` and `clara devices status`, and work on one service with `clara services <service> start|stop|restart|status|log`. `clara log` follows only hub-server.
-7. Update with `clara update` (or `clara update --registry <id>` for a named configured signed source); `clara update --check` only reports, and `clara update --rollback` returns to the previous version.
+7. Check with `clara update` (or `clara update --registry <id>` for one configured signed source); `clara upgrade` installs newer core, interface, and adapter releases, and `clara upgrade --rollback` returns core to the previous version.
 8. Stop with `clara stop` (or `clara-server` with `SIGINT` or `SIGTERM`).
 
 ## Core business rules
@@ -24,7 +24,7 @@ Clara ships the hub two ways: a single `clara-server` executable that runs the h
 5. **Direct access picks interfaces.** The local listener binds **loopback**, **docker** (loopback plus Docker bridge addresses), **lan** (all interfaces), or **custom**. It lives in `server.json`, `CLARA_LOCAL_ACCESS` overrides it, and changing it rebinds only that listener. The panel stays on its own port. See [panel/network.md](panel/network.md).
 6. **Shutdown is bounded.** The hub shuts down on `SIGINT`, `SIGTERM`, `shutdown` on stdin, or stdin EOF when `CLARA_CONTROL_STDIN=1`. It checkpoints SQLite on the way out. The `clara` supervisor gives every child one bounded stop window, then kills what is left, and always exits before its deadline.
 7. **The panel is a separate optional surface.** Panel assets are served by the panel process and embedded at build time and extracted once per build into the cache directory. The shipped artifact is one file, and the panel page is a loopback HTTP surface with Host/Origin checks and no desktop IPC. When the panel is off or unavailable, web and desktop clients show an explicit unavailable state.
-8. **Releases are signed.** `clara update` verifies an Ed25519 signature over `manifest.json` with the official public key compiled into the binary (or the selected source's configured key with `--registry <id>`), then verifies the archive checksum. Loopback HTTP is allowed only for local sources; remote sources require HTTPS. A failed check never replaces the installed version, and a build without a required public key refuses to update.
+8. **Releases are signed.** `clara update` and `clara upgrade` verify an Ed25519 signature over `manifest.json` with the official public key compiled into the binary (or the selected source's configured key with `--registry <id>`), then verify the archive checksum. Loopback HTTP is allowed only for local sources; remote sources require HTTPS. A failed check never replaces the installed version, and a build without a required public key refuses to update.
 9. **Autostart is per-user, never root:** a systemd user unit, a launchd LaunchAgent, a Windows logon task, or XDG autostart. `clara setup` installs it on request; a login service runs the same supervisor and follows the active install. With no service targets it starts the persisted desired composition — hub-server plus enabled optional services, adapters, and the hub runner. The unit restarts the supervisor only after a failure, so an intentional stop or a second supervisor that bows out does not loop.
 10. **Adapters are pulled, not bundled.** The command resolves the adapter package from registry sources, verifies the artifact SHA-256, installs it, and runs the adapter's own installer with a code from the hub. The hub never executes an install; installs start from **Hosts**, sources live in **Store**. The CLI and hub share `~/.config/clara/config.json`; see [registry](../architecture/registry.md).
 11. **Composition and lifecycle are explicit.** Desired choices for optional services (engine, Lab, panel, web), adapters, and the hub runner persist in `composition.json` under the config directory; optional services are off on a fresh install. `clara start` starts hub-server plus the desired resources and `clara restart` stops and starts that same set. `clara stop` stops every local resource in order — adapters, the shared runner, optional services, and hub-server last — without changing intent. Scoped `clara services <service> start|stop` enables or disables that service and keeps the choice at boot. Global operations report unreachable remote resources gracefully and retain intent. Top-level stop also best-effort disables adapter-installed login services; full ownership transfer of those services remains future work.
@@ -46,7 +46,7 @@ Clara ships the hub two ways: a single `clara-server` executable that runs the h
 - **A child ignores `SIGTERM`**: the supervisor kills the set after a short grace and the command reports any survivor instead of claiming a clean stop.
 - **Unsupported login manager**: setup skips autostart with a note; `clara start` still works.
 - **Signature or checksum failure**: the update aborts before touching the installed version.
-- **Update while the stack is running**: `clara update` swaps the command in and restarts through it. A `*` version means a previous build; run `clara restart`.
+- **Update while the stack is running**: `clara upgrade` swaps the command in and restarts through it unless `--no-restart` is set. A `*` version means a previous build; run `clara restart`.
 - **Lab unreachable or off**: `/v1/lab/*` returns `503 lab_unavailable`; the hub keeps running.
 
 ## Out of scope
@@ -64,16 +64,19 @@ Clara ships the hub two ways: a single `clara-server` executable that runs the h
 
 ```text
 clara-server serve [--no-panel] | setup | pair | pair-adapter | admin | health
-clara start | stop | restart | status [--json] | log | setup | update | doctor | version | uninstall
+clara start | stop | restart | status [--json] | log | setup | update | upgrade | doctor | version | uninstall
 clara services status [--json] | <engine|lab|panel|web> start|stop|restart|status|log
 clara services panel|lab|web --open | engine routing show|set|clear
 clara devices status [--json]
 clara adapters search|install <kind>|list|upgrade|verify|remove|start|stop|restart|status|log
+clara adapters <kind> upgrade [--registry <id>] [--no-start] [--json]
 clara registry add|list|remove|check|enable|disable|set-priority
 clara registry install [<registry>/]<provider>/<section>/<product>[@<version>]
 clara runners start|stop|restart|status|log
-clara interfaces desktop install|status|uninstall | tui ...
+clara interfaces desktop|tui install|upgrade|status|uninstall
 ```
+
+- `clara update` checks installed core, interfaces, and adapters (`--registry <id>`, `--json`, and the `--check` alias); `clara upgrade` installs newer releases with core first, then interfaces and adapters (`--registry <id>`, `--json`, `--no-restart`, `--force` for an unpackaged checkout), while `--rollback` and `--file <archive> --version <v>` are exclusive core-maintenance modes.
 
 - The hub runner commands manage the hub consumer and device state: `start` needs a reachable engine and uses the live supervisor or a detached manager; `stop` makes the hub consumer sticky-disabled and `stop --workspace` adds a device-disabled path; `status` reports the child, consumers, lock, disabled paths, and engine registrations.
 - Default ports: public panel `8790`, private panel backend `8792`, hub local WebSocket `8788`, engine `8789`, Lab `8791`, web `8080`; config `~/.config/clara` (including `composition.json` and `config.json`), data `~/.local/share/clara`, cache `~/.cache/clara`.

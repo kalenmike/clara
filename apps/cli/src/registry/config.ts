@@ -80,10 +80,7 @@ export function resolutionRegistryConfig(options: RegistryConfigOptions = {}): R
   )
 }
 
-export function officialRegistrySource(
-  config: RegistryConfig,
-  env?: NodeJS.ProcessEnv
-): RegistrySource {
+function officialRegistrySource(config: RegistryConfig, env?: NodeJS.ProcessEnv): RegistrySource {
   const source = findRegistrySource(
     withOfficialRegistryOverride(withOfficialPublicKey(config, env), env),
     OFFICIAL_SOURCE_ID

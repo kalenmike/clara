@@ -7,9 +7,9 @@ const INTERFACES_HELP = `${bold('Clara interfaces')}
 Manage the optional desktop and terminal interfaces.
 
 Usage:
-  clara interfaces desktop install|status|uninstall [options]
+  clara interfaces desktop install|upgrade|status|uninstall [options]
   clara interfaces tui [-- <args>]
-  clara interfaces tui install|status|uninstall [options]
+  clara interfaces tui install|upgrade|status|uninstall [options]
 
 Desktop options:
   --registry <id>      registry source to read
@@ -18,7 +18,7 @@ Desktop options:
   --target <target>    platform target such as linux-x64
   --bin-dir <dir>      directory for the launcher
   --optional           skip without error when no build exists
-  --json               machine-readable status/install output
+  --json               machine-readable status/install/upgrade output
   --purge              uninstall: remove pairing and cached app data
 
 TUI options:
@@ -28,7 +28,7 @@ TUI options:
   --target <target>    install: platform target such as linux-x64
   --bin-dir <dir>      directory for the clara-tui launcher
   --optional           install: skip without error when no build exists
-  --json               install or status: machine-readable output
+  --json               install, upgrade, or status: machine-readable output
   --purge              uninstall: remove every installed terminal version`
 
 export function renderInterfacesHelp(args: readonly string[] = []): string {
@@ -38,6 +38,7 @@ export function renderInterfacesHelp(args: readonly string[] = []): string {
       '',
       'Usage:',
       '  clara interfaces desktop install [--registry <id>] [--version <v>] [--target <target>] [--bin-dir <dir>] [--optional]',
+      '  clara interfaces desktop upgrade [--registry <id>] [--base-url <url>] [--bin-dir <dir>] [--json]',
       '  clara interfaces desktop status [--json]',
       '  clara interfaces desktop uninstall [--purge]',
     ].join('\n')
@@ -49,6 +50,7 @@ export function renderInterfacesHelp(args: readonly string[] = []): string {
       'Usage:',
       '  clara interfaces tui [-- <args>]',
       '  clara interfaces tui install [--registry <id>] [--version <v>] [--target <target>] [--bin-dir <dir>] [--optional] [--json]',
+      '  clara interfaces tui upgrade [--registry <id>] [--base-url <url>] [--bin-dir <dir>] [--json]',
       '  clara interfaces tui status [--json]',
       '  clara interfaces tui uninstall [--purge]',
     ].join('\n')

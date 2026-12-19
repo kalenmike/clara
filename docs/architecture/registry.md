@@ -211,11 +211,11 @@ and theme sections.
   URLs.
 
 The dev source is for development only. Never deploy it or point a normal user
-at it. Bare `clara update` still reads only `official`; `clara update --registry
-dev` verifies and installs from the signed dev source, and loopback HTTP URLs
-are allowed for local sources while remote sources remain HTTPS-only. Remove
-the source with `clara registry remove dev` when finished; while enabled, its
-default priority `1000` shadows official packages.
+at it. `clara update` and `clara upgrade` resolve through enabled trusted sources,
+so while `dev` is enabled at priority `1000` and trusted it shadows `official`;
+`--registry dev` restricts one check or upgrade to the signed dev source. Loopback
+HTTP URLs are allowed for local sources while remote sources remain HTTPS-only.
+Remove the source with `clara registry remove dev` when finished.
 
 ## Versions and releases
 
@@ -241,33 +241,39 @@ during the transition. `latest` is selected by semantic version, not by
 publication time.
 
 `core/install.json` and the one-line installer remain a projection of the newest
-stable core, and `clara update` follows that projection. Installing an older
-core by coordinate is still refused. Desktop, terminal, adapter, and theme
-packages resolve at any version listed in their package manifest.
+stable core, and `clara update` and `clara upgrade` follow that projection.
+Installing an older core by coordinate is still refused. Desktop, terminal,
+adapter, and theme packages resolve at any version listed in their manifest.
 
 ## Install and update flow
 
 `clara registry install [<registry>/]<provider>/<section>/<product>[@<version>]` resolves
 the coordinate through `RegistrySet` and then installs by section:
 
-- **adapters** delegate to the adapter installer with `--registry <source>`, so
-  the adapter records its source and can update from it later.
+- **adapters** delegate to the adapter installer with the resolved source, so
+  the adapter records its provenance for panel updates; CLI upgrades resolve
+  configured sources unless `--registry <id>` selects one.
 - **interfaces** installs the desktop app or terminal client; only `desktop` and
-  `tui` have installers today.
-- **core** defers to `clara update` against `official` by default, because the
-  running command owns its own replacement; explicit `--registry <id>` selects
-  a configured signed source such as `dev`. Older core versions stay listed for
-  inspection, but the updater still follows the newest stable projection.
+  `tui` have installers today. Installs and upgrades record optional registry provenance.
+- **core** installs the resolved candidate source, so `dev` works consistently;
+  the running command owns its own replacement and records optional registry
+  provenance. Older core versions stay listed for inspection, but the installer
+  and updater still follow the newest stable projection.
 - **themes** downloads each verified theme file, validates it with
   `@clara/theme`, and writes it under the config directory's `themes/` folder.
   The user imports it from **Settings → Appearance**.
 - **plugins** resolve and report the candidate, but activation is unavailable.
 
-Bare `clara update` reads the signed `core/install.json` projection from
-`official`, verifies the signature and archive checksum, and keeps the previous
-version for rollback. `clara update --registry <id>` runs the same verification
-against a configured source with a signing key, allowing loopback HTTP for local
-sources. Adapters update from the source recorded at install time.
+`clara update` is check-only: it resolves enabled trusted sources, reports
+installed core, interfaces, and adapters with their latest published versions,
+and never installs. `clara upgrade` installs newer releases from that resolution
+(core first, then interfaces and adapters), verifies the `core/install.json`
+signature and archive checksum, and keeps the previous core for rollback; an
+unpackaged checkout refuses the core replacement unless `--force` is set.
+`--registry <id>` restricts either command to one configured signed source,
+allowing loopback HTTP for local sources. `clara upgrade --rollback` and
+`clara upgrade --file <archive> --version <v> [--no-restart]` are exclusive
+core-maintenance modes. Adapter upgrades use the resolved source by default and keep recorded provenance.
 
 ## Hub, panel, and web consumption
 
@@ -294,8 +300,8 @@ verified package, so `clara registry` and the panel are two views of one file.
 
 ```bash
 pnpm task release test --serve            # build and sign host artifacts, refresh and serve
-clara update --registry dev --check       # inspect the test command
-clara update --registry dev               # install the test command and restart
+clara update --registry dev               # check test components in the dev store
+clara upgrade --registry dev              # install newer test components and restart
 clara registry install clara/themes/aurora # themes install through the hub panel too
 ```
 
@@ -305,7 +311,8 @@ local dev key and configures the `dev` source with its public key, stamps
 versions like `0.1.6-dev.<timestamp>` (newer than current live, older than the
 next stable live release), and writes the tree to `dist/dev-registry`. `--serve`
 starts the local server when it is not already listening on the host and port.
-Bare `clara update` remains official-only; `--registry dev` uses the signed dev
+Bare `clara update` and `clara upgrade` resolve configured sources, so the trusted
+`dev` source shadows `official`; `--registry dev` restricts one command to the signed dev
 store. The legacy adapter-only flow remains unsigned: `pnpm build:adapters`
 followed by `pnpm dev:registry`, which accepts `--adapters <dir>`, `--themes
 <dir>`, `--out <dir>`, `--host`, `--port`, and `--build-only`.

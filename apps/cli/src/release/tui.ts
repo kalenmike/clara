@@ -30,6 +30,9 @@ export type TuiInstallInfo = {
   installedAt: string
   path: string
   link: string
+  /** Registry source that provided the artifact, when installed from one. */
+  registryId?: string
+  registryUrl?: string
 }
 
 export type TuiStatus = {
@@ -47,6 +50,8 @@ export type TuiInstallOptions = {
   dataDir: string
   configDir: string
   binDir?: string
+  registryId?: string
+  registryUrl?: string
   platform?: PlatformInput
   fetchImpl?: typeof fetch
   onProgress?: Progress
@@ -136,6 +141,8 @@ export async function installTui(options: TuiInstallOptions): Promise<TuiInstall
     installedAt: new Date().toISOString(),
     path: target,
     link: link.path,
+    ...(options.registryId ? { registryId: options.registryId } : {}),
+    ...(options.registryUrl ? { registryUrl: options.registryUrl } : {}),
   }
   writeTuiInstallInfo(options.configDir, info)
   options.log?.(`Installed the Clara terminal client for ${platform}.`)

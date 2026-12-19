@@ -229,7 +229,7 @@ unless `CLARA_VERSION` is set, so `clara status` and the version store identify
 the exact build. `pnpm task cli install` never builds: it installs that build
 under `<data>/versions/<version>/clara`, points the user bin directory at it,
 and writes `install.json` with channel `local`, so `clara doctor`, `clara
-update`, and `clara uninstall` treat it as a normal install. Use
+update`, `clara upgrade`, and `clara uninstall` treat it as a normal install. Use
 `--from <file|dir>`, `--dry-run`, and `--bin-dir <dir>` to change the source and
 target. `pnpm task cli reinstall` runs `pnpm cli:build`, `clara stop`, the
 installer, and `clara start`; use `--no-stop`, `--no-start`, or `--from <dir>`
@@ -324,8 +324,8 @@ pnpm task deploy registry   # build:registry, check:registry, then deploy dist
 
 `build:registry` discovers every published command, desktop, terminal, and
 per-kind adapter release, writes `dist/`, and signs the master and core indexes
-plus the installer projection with Ed25519. The installer projection and
-`clara update` still follow the newest stable core. A full registry requires at
+plus the installer projection with Ed25519. The installer projection, `clara update`,
+and `clara upgrade` still follow the newest stable core. A full registry requires at
 least one release in every channel, including all three adapters, so publish a
 `tui-v*` release before rebuilding it. A checkout can build a deterministic
 fixture with no network or signing key:
@@ -362,8 +362,8 @@ the store, and configures the shared `dev` source with its public key:
 pnpm task release test                         # all channels, host platform only
 pnpm task release test cli adapters            # selected channels
 pnpm task release test --serve                 # also serve on 127.0.0.1:8799
-clara update --registry dev --check            # inspect the local test build
-clara update --registry dev                    # install it and restart the stack
+clara update --registry dev                    # check the local test components
+clara upgrade --registry dev --force           # install them from a checkout and restart
 ```
 
 The signing key lives at `<config>/dev-signing-key.pem` with mode `0600`, outside
@@ -376,9 +376,9 @@ than the next stable `0.1.6`, so a real release remains clearly newer. The
 version is stamped into the built artifacts and local manifests. The store keeps
 the latest test build per channel and preserves unselected channels; `--serve`
 reuses a server already listening on the host and port, or starts one after the
-store refresh. Bare `clara update` still reads only `official`; `--registry <id>`
-selects a configured signed source, and loopback HTTP is allowed for local
-sources.
+store refresh. Bare `clara update` and `clara upgrade` resolve configured sources,
+so a trusted `dev` source shadows `official`; `--registry <id>` restricts one
+command to a configured signed source, and loopback HTTP is allowed for local sources.
 
 The legacy adapter-only flow remains unsigned, builds a partial tree from
 `dist/adapters` plus themes, and is useful for adapter iterations:
@@ -582,7 +582,8 @@ clara runners log [--tail <n>] [--no-follow]
 clara adapters search [--json]
 clara adapters list [--json]
 clara adapters install <kind>[@version] [--pair <code>] [--from <path>] [--reuse-pairing]
-clara adapters upgrade [kind] [--no-start]
+clara adapters <kind> upgrade [--registry <id>] [--no-start] [--json]
+clara adapters upgrade [kind...] [--registry <id>] [--no-start] [--json]  # compatibility form
 clara adapters verify <kind> [--directory <path>] [--write] [--json]
 clara adapters start|stop|restart|status
 clara adapters start|stop|status|log|verify <kind>
@@ -590,9 +591,11 @@ clara adapters remove <kind> [--purge]
 clara pair adapter --harness <kind> [--install]
 
 # Setup and maintenance
-clara interfaces desktop install|status|uninstall
-clara interfaces tui [args] | install|status|uninstall
-clara update [--check] [--rollback] [--registry <id>]
+clara interfaces desktop|tui install|upgrade|status|uninstall
+clara interfaces tui [args]
+clara update [--registry <id>] [--json]              # check-only; --check is an alias
+clara upgrade [--registry <id>] [--json] [--no-restart] [--force]
+clara upgrade --rollback | --file <archive> --version <v> [--no-restart]
 clara doctor
 ```
 
@@ -658,9 +661,12 @@ pnpm task checkout mcp install [--api]        # checkout-only MCP bridge
 and `--write` for a scratch harness session. `clara adapters install <kind>` issues a
 fresh code from the hub when `--pair` is omitted. Pass `--from <package|dist>`
 to install a build from a checkout instead of a registry release; an existing
-pairing is reused unless `--pair` is also given. `clara adapters upgrade` reruns
-the whole install with the saved pairing and replays the original install flags,
-so a rebuild refreshes the binding, service, and runner without a new code.
+pairing is reused unless `--pair` is also given. `clara adapters <kind> upgrade`
+(or the compatibility form `clara adapters upgrade <kind>`) reruns the whole
+install with the saved pairing and replays the original install flags, keeping
+the same version when none is newer, so a rebuild refreshes the binding, service,
+and runner without a new code; top-level `clara upgrade` upgrades only newer
+releases.
 `--mcp` registers the OpenCode MCP bridge during install; the bridge is a stdio
 process, not a service.
 
@@ -682,7 +688,7 @@ Or install the checkout's Node build directly:
 ```bash
 pnpm --filter @clara/adapter-opencode build
 pnpm cli adapters install opencode --from apps/adapters/opencode
-pnpm cli adapters upgrade opencode   # reruns install without a new pairing
+pnpm cli adapters opencode upgrade   # reruns install without a new pairing
 ```
 
 `pnpm dev:lab` runs the standalone Lab workbench. The one-shot checks are

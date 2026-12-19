@@ -7,8 +7,8 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { resolvePaths, type ClaraPaths } from '../src/paths.ts'
 import { platformKey } from '../src/platform.ts'
-import { applyLocalArchive, installLatest } from '../src/update.ts'
-import { readInstallInfo } from '../src/version-store.ts'
+import { applyLocalArchive, installLatest, rollback } from '../src/update.ts'
+import { readInstallInfo, stageBinary, writeInstallInfo } from '../src/version-store.ts'
 
 let root: string
 let paths: ClaraPaths
@@ -99,9 +99,15 @@ describe('local archive install', () => {
         baseUrl: url,
         publicKey,
         allowInsecure: true,
+        registryId: 'dev',
+        registryUrl: url,
       })
       expect(result.version).toBe('0.2.0')
-      expect(readInstallInfo(paths)?.version).toBe('0.2.0')
+      expect(readInstallInfo(paths)).toMatchObject({
+        version: '0.2.0',
+        registryId: 'dev',
+        registryUrl: url,
+      })
     } finally {
       await new Promise<void>((resolve, reject) =>
         server.close((cause) => (cause ? reject(cause) : resolve()))
@@ -115,6 +121,32 @@ describe('local archive install', () => {
     const info = readInstallInfo(paths)
     expect(info?.version).toBe('0.3.0')
     expect(info?.previous).toBe('0.2.0')
+  })
+
+  it('preserves registry provenance across rollback', () => {
+    stageBinary(paths, '0.1.0', Buffer.from('old-binary'))
+    stageBinary(paths, '0.2.0', Buffer.from('new-binary'))
+    writeInstallInfo(paths, {
+      schemaVersion: 1,
+      version: '0.2.0',
+      channel: 'stable',
+      installedAt: new Date().toISOString(),
+      source: 'https://dev.example.test/v1/core/clara.tar.gz',
+      registryId: 'dev',
+      registryUrl: 'https://dev.example.test/v1',
+      previous: '0.1.0',
+    })
+
+    const result = rollback(paths, binDir)
+    expect(result.version).toBe('0.1.0')
+    expect(readFileSync(result.binary, 'utf8')).toBe('old-binary')
+    expect(readInstallInfo(paths)).toMatchObject({
+      version: '0.1.0',
+      previous: '0.2.0',
+      source: 'rollback',
+      registryId: 'dev',
+      registryUrl: 'https://dev.example.test/v1',
+    })
   })
 
   it('rejects an archive without the clara binary', async () => {

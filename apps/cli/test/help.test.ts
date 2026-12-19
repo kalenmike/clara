@@ -45,8 +45,23 @@ describe('command help', () => {
     const log = renderHelp('log')
     expect(log).toContain('clara log [--tail <n>] [--no-follow]')
     const update = renderHelp('update')
+    expect(update).toContain('clara update [--check] [--registry <id>] [--json]')
+    expect(update).toContain('--check')
     expect(update).toContain('--registry <id>')
-    expect(update).toContain('--file <archive>')
+    expect(update).toContain('--json')
+    expect(update).not.toContain('--file')
+
+    const upgrade = renderHelp('upgrade')
+    expect(upgrade).toContain(
+      'clara upgrade [--registry <id>] [--no-restart] [--force] [--json] | --rollback | --file <archive> --version <v>'
+    )
+    expect(upgrade).toContain('--registry <id>')
+    expect(upgrade).toContain('--no-restart')
+    expect(upgrade).toContain('--force')
+    expect(upgrade).toContain('--rollback')
+    expect(upgrade).toContain('--file <archive>')
+    expect(upgrade).toContain('--version <v>')
+    expect(upgrade).toContain('--json')
   })
 
   it('renders usage and options for subsystem routes', () => {
@@ -62,10 +77,28 @@ describe('command help', () => {
     )
     expect(renderHelp('devices')).toContain('clara devices status [--json]')
     expect(renderHelp('adapters')).toContain(
-      'clara adapters <kind> start|stop|restart|status|log|verify'
+      'clara adapters upgrade [kind] [--registry <id>] [--no-start] [--json]'
+    )
+    expect(renderHelp('adapters')).toContain(
+      'clara adapters <kind> start|stop|restart|status|log|verify|upgrade'
+    )
+    expect(renderHelp('adapters', ['opencode'])).toContain(
+      'clara adapters opencode upgrade [--registry <id>] [--no-start] [--json]'
     )
     expect(renderHelp('interfaces')).toContain('clara interfaces desktop')
     expect(renderHelp('interfaces')).toContain('clara interfaces tui')
+    expect(renderHelp('interfaces')).toContain(
+      'clara interfaces desktop install|upgrade|status|uninstall'
+    )
+    expect(renderHelp('interfaces')).toContain(
+      'clara interfaces tui install|upgrade|status|uninstall'
+    )
+    expect(renderHelp('interfaces', ['desktop'])).toContain(
+      'clara interfaces desktop upgrade [--registry <id>] [--base-url <url>] [--bin-dir <dir>] [--json]'
+    )
+    expect(renderHelp('interfaces', ['tui'])).toContain(
+      'clara interfaces tui upgrade [--registry <id>] [--base-url <url>] [--bin-dir <dir>] [--json]'
+    )
     expect(renderHelp('runners')).toContain('clara runners log')
     expect(renderHelp('registry', ['install'])).toContain('clara registry install')
   })

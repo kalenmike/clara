@@ -40,6 +40,7 @@ export function renderAdaptersHelp(args: readonly string[] = []): string {
       `  clara adapters ${kind} status [options]`,
       `  clara adapters ${kind} log [options]`,
       `  clara adapters ${kind} verify [--directory <path>] [--write] [--json]`,
+      `  clara adapters ${kind} upgrade [--registry <id>] [--no-start] [--json]`,
     ].join('\n')
   }
   return HELP
@@ -55,7 +56,7 @@ Usage:
   clara adapters remove <kind> [--purge]
   clara adapters start|stop|restart
   clara adapters status [--json]
-  clara adapters <kind> start|stop|restart|status|log|verify [options]
+  clara adapters <kind> start|stop|restart|status|log|verify|upgrade [options]
   clara adapters verify <kind> [--directory <path>] [--write] [--json]
   clara pair adapter --harness <kind> [--transport local|relay|docker] [--ws-url <url>] [--install]
 
@@ -122,6 +123,9 @@ async function runAdapterKind(kind: AdapterKind, args: readonly string[]): Promi
   }
   if (action === 'verify') {
     return runAdapterControl('verify', [kind, ...rest])
+  }
+  if (action === 'upgrade') {
+    return runAdapterUpgrade([kind, ...rest])
   }
   throw new Error(`unknown adapter action: ${action} (try \`clara adapters --help\`)`)
 }
@@ -364,7 +368,7 @@ async function runAdapterList(args: readonly string[]): Promise<number> {
     const reported = entry.protocolVersion === undefined ? 'unknown' : String(entry.protocolVersion)
     console.log(
       warn(
-        `${entry.kind}: adapter reports harness protocol ${reported}; Clara requires ${HARNESS_PROTOCOL_VERSION}. Run \`clara adapters upgrade ${entry.kind}\` to update it.`
+        `${entry.kind}: adapter reports harness protocol ${reported}; Clara requires ${HARNESS_PROTOCOL_VERSION}. Run \`clara adapters ${entry.kind} upgrade\` to update it.`
       )
     )
   }

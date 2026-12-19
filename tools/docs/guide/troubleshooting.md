@@ -220,7 +220,7 @@ sessions for that harness can fail while the rest of Clara keeps working.
 1. Update the adapter on the machine or container that hosts it:
 
    ```bash
-   clara adapters upgrade <kind>
+   clara adapters <kind> upgrade
    ```
 
    Or use **Update** on the adapter's row in **Harness Adapters** when its
@@ -296,7 +296,7 @@ lines when one does not become healthy. If a service still keeps restarting:
 An older command could start the login service with no service targets and then
 exit, so the supervisor kept restarting in a loop.
 
-1. Run `clara update`.
+1. Run `clara upgrade`.
 2. Restart the login service, for example `systemctl --user restart clara.service`
    on Linux.
 3. Run `clara status` to confirm every service is healthy.

@@ -53,10 +53,16 @@ describe('version store', () => {
       channel: 'stable',
       installedAt: new Date().toISOString(),
       source: 'test',
+      registryId: 'dev',
+      registryUrl: 'https://dev.example.test/v1',
       previous: '0.1.0',
     })
-    expect(readInstallInfo(paths)?.version).toBe('0.2.0')
-    expect(readInstallInfo(paths)?.previous).toBe('0.1.0')
+    expect(readInstallInfo(paths)).toMatchObject({
+      version: '0.2.0',
+      previous: '0.1.0',
+      registryId: 'dev',
+      registryUrl: 'https://dev.example.test/v1',
+    })
   })
 
   it('prunes versions that are not kept', () => {

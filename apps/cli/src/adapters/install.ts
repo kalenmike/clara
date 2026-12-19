@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { archiveFormat, extractArchive } from '@clara/adapter-artifact'
 import {
+  compareVersions,
   selectTargetArtifact,
   type RegistryCandidate,
   type RegistryResolution,
@@ -110,6 +111,20 @@ export type UpgradeReport = {
   changed: boolean
   /** The install reran at the same version. */
   reinstalled?: boolean
+  error?: string
+}
+
+export type AdapterUpgradeCheck = {
+  kind: AdapterKind
+  installed: string
+  latest?: string
+  available: boolean
+  source?: string
+  sourceUrl?: string
+  /** The resolved candidate used by an explicit upgrade. */
+  candidate?: RegistryCandidate
+  /** Container adapters are managed by their own image and cannot be host-upgraded. */
+  note?: string
   error?: string
 }
 
@@ -533,11 +548,66 @@ function localAdapterVersion(root: string): string {
   return `${version}-dev+${commit || Date.now().toString(36)}`
 }
 
+/** Resolve whether a newer adapter release is available without stopping it. */
+export async function checkAdapterUpgrade(
+  kind: AdapterKind,
+  deps: InstallDeps,
+  options: { target?: AdapterTarget; registryId?: string } = {}
+): Promise<AdapterUpgradeCheck> {
+  const paths = deps.paths ?? resolvePaths()
+  const record = readAdapterRecords(paths).adapters[kind]
+  if (!record) throw new Error(`The ${kind} adapter is not installed.`)
+  if (record.container) {
+    return {
+      kind,
+      installed: record.version,
+      available: false,
+      note:
+        `The ${kind} adapter runs in container ${record.container.name}. ` +
+        'Rebuild and recreate the container to upgrade it.',
+    }
+  }
+  const target = options.target ?? (isAdapterTarget(record.platform) ? record.platform : undefined)
+  // Resolve through the configured registry set so priority and trust decide
+  // the winner, including a trusted dev source that shadows official.
+  const resolution = await resolveAdapter(deps.registry, {
+    kind,
+    ...(options.registryId ? { registry: options.registryId } : {}),
+    ...(target ? { target } : {}),
+  })
+  if (!resolution.candidate) {
+    return {
+      kind,
+      installed: record.version,
+      available: false,
+      error:
+        `The registry${options.registryId ? ` source "${options.registryId}"` : ''} does not publish ` +
+        `${kind}${target ? ` for ${target}` : ''}. ` +
+        `Run \`clara adapters install ${kind} --registry official\` to switch sources.`,
+    }
+  }
+  const candidate = resolution.candidate
+  return {
+    kind,
+    installed: record.version,
+    latest: candidate.version,
+    available: compareVersions(candidate.version, record.version) > 0,
+    source: candidate.source,
+    sourceUrl: candidate.sourceUrl,
+    candidate,
+  }
+}
+
 /** Move one installed adapter to the version the registry publishes today. */
 export async function upgradeAdapter(
   kind: AdapterKind,
   deps: InstallDeps,
-  options: { target?: AdapterTarget; start?: boolean; registryId?: string } = {}
+  options: {
+    target?: AdapterTarget
+    start?: boolean
+    registryId?: string
+    candidate?: RegistryCandidate
+  } = {}
 ): Promise<UpgradeReport> {
   const paths = deps.paths ?? resolvePaths()
   const record = readAdapterRecords(paths).adapters[kind]
@@ -548,23 +618,22 @@ export async function upgradeAdapter(
         'Rebuild and recreate the container to upgrade it.'
     )
   }
+  const check =
+    options.candidate !== undefined
+      ? {
+          kind,
+          installed: record.version,
+          latest: options.candidate.version,
+          available: compareVersions(options.candidate.version, record.version) > 0,
+          source: options.candidate.source,
+          sourceUrl: options.candidate.sourceUrl,
+          candidate: options.candidate,
+        }
+      : await checkAdapterUpgrade(kind, deps, options)
+  if (check.error) throw new Error(check.error)
+  const candidate = options.candidate ?? check.candidate
+  if (!candidate) throw new Error(`The registry does not publish ${kind}.`)
   const target = options.target ?? (isAdapterTarget(record.platform) ? record.platform : undefined)
-  const recordedSource = options.registryId ?? record.registryId
-  assertRecordedSource(kind, recordedSource, deps.registry)
-  // Fail before stopping the adapter when the registry is unreachable or the
-  // recorded source no longer publishes the adapter.
-  const resolution = await resolveAdapter(deps.registry, {
-    kind,
-    ...(recordedSource ? { registry: recordedSource } : {}),
-    ...(target ? { target } : {}),
-  })
-  if (!resolution.candidate) {
-    throw new Error(
-      `The registry source${recordedSource ? ` "${recordedSource}"` : ''} does not publish ` +
-        `${kind}${target ? ` for ${target}` : ''}. ` +
-        `Run \`clara adapters install ${kind} --registry official\` to switch sources.`
-    )
-  }
   if (existsSync(adapterEntryPath(record))) {
     deps.onPhase?.('stopping')
     await runAdapterCommand(deps, adapterCommand(record), ['stop'], kind, {
@@ -577,7 +646,8 @@ export async function upgradeAdapter(
       target: target ?? detectAdapterTarget(),
       force: true,
       reusePairing: true,
-      ...(recordedSource ? { registryId: recordedSource } : {}),
+      registryId: candidate.source,
+      candidate,
       ...(record.installArgs ? { installArgs: record.installArgs } : {}),
       ...(options.start !== undefined ? { start: options.start } : {}),
     },
@@ -590,29 +660,6 @@ export async function upgradeAdapter(
     to: next.version,
     changed,
     ...(changed ? {} : { reinstalled: true }),
-  }
-}
-
-/** Explain how to repair an install whose recorded registry source disappeared. */
-function assertRecordedSource(
-  kind: AdapterKind,
-  registryId: string | undefined,
-  registry: RegistrySet
-): void {
-  if (!registryId || registryId === 'official') return
-  if (registry.disabledSourceIds.includes(registryId)) {
-    throw new Error(
-      `The ${kind} adapter was installed from registry source "${registryId}", which is disabled. ` +
-        `Run \`clara registry enable ${registryId}\`, add the source again, or run ` +
-        `\`clara adapters upgrade ${kind} --registry official\` to switch sources.`
-    )
-  }
-  if (!registry.sourceIds.includes(registryId)) {
-    throw new Error(
-      `The ${kind} adapter was installed from registry source "${registryId}", which is no longer ` +
-        `configured. Add the source again with \`clara registry add ${registryId} <url>\`, or run ` +
-        `\`clara adapters upgrade ${kind} --registry official\` to switch sources.`
-    )
   }
 }
 

@@ -23,7 +23,7 @@ curl -fsSL https://registry.kalenmichael.com/install | sh
 
 The installer detects your platform, verifies the signed release manifest and
 the archive checksum, puts `clara` in your user bin directory, records the
-installed version for `clara update` and rollback, and adds it to your `PATH`
+installed version and registry source for `clara update` and `clara upgrade`, and adds it to your `PATH`
 when it is missing. On macOS, and on Linux with a desktop session, it also
 installs the Clara desktop app. Pass `--no-desktop` to install only the
 command, or `--desktop` to try the desktop app on a headless host:
@@ -107,7 +107,8 @@ to resolve one by coordinate, for example
 `clara registry install clara/interfaces/tui`, or
 `clara registry install themes/aurora`. Domain shortcuts such as
 `clara adapters install <kind>` and `clara interfaces tui install` remain
-available. The hub panel's **Store** manages the same source list and shows a
+available, and the same source resolution applies to `clara update`,
+`clara upgrade`, and interface upgrades. The hub panel's **Store** manages the same source list and shows a
 read-only catalog of available packages, and **Settings → Appearance → Browse
 themes** reads verified themes through the hub.
 
@@ -223,7 +224,7 @@ The hub-host commands stay on the hub host. `clara start`, `clara stop`,
 `clara restart`, `clara log`, `clara pair`, and the `clara services` lifecycle
 commands refuse here and explain where to run them. `clara setup` is the
 explicit way to create a hub on this machine as well. Adapter search, install,
-start, stop, log, and upgrades remain local.
+start, stop, log, and `clara adapters <kind> upgrade` remain local.
 
 ## Run scripts
 
@@ -270,28 +271,66 @@ consumer of the same device runner.
 ## Update
 
 ```bash
-clara update --check                  # current and latest version
-clara update                          # verify and install the newer release
-clara update --rollback               # return to the previous version
-clara update --registry dev --check   # inspect a configured signed local source
-clara interfaces desktop install    # install or update the desktop app
-clara interfaces desktop status     # show the installed desktop version
-clara interfaces tui install        # install or update the terminal client
-clara interfaces tui status         # show the installed terminal version
+clara update                          # check core, interfaces, and adapters; install nothing
+clara update --check                  # compatibility alias for the same check
+clara update --registry dev           # restrict the check to one configured source
+clara upgrade                         # install newer core, interface, and adapter releases
+clara upgrade --no-restart            # install core without restarting the running stack
+clara upgrade --registry dev          # run the upgrade against one configured source
+clara upgrade --rollback              # return the command to the previous version
+clara upgrade --file <archive> --version <v>  # install a downloaded core archive
+clara interfaces desktop install      # install the desktop app
+clara interfaces desktop upgrade      # update an existing desktop install when newer
+clara interfaces desktop status       # show the installed desktop version
+clara interfaces tui install          # install the terminal client
+clara interfaces tui upgrade          # update an existing terminal install when newer
+clara interfaces tui status           # show the installed terminal version
 ```
 
+`clara update` checks the installed command, harness adapters, and desktop and
+terminal interfaces through your enabled registry sources and their priority. A
+trusted higher-priority source shadows `official`; `--registry <id>` restricts
+the check to one configured source, and `--json` prints the report for scripts.
+It prints `All up to date` or a table of upgradable components with the installed
+version, latest version, and source. It exits 0 when the checks succeed even if
+upgrades are available, and 1 when a check fails. `clara update` never installs;
+the old `--rollback`, `--file`, `--version`, and `--no-restart` flags are
+rejected.
+
+`clara upgrade` installs a newer published version for every installed component.
+It upgrades the command first, then interfaces and adapters, and restarts a
+running stack on the new command unless you pass `--no-restart`. The login
+service follows the active install. Up-to-date components are skipped, and any
+per-component failure is reported with exit status 1. `--registry <id>` restricts
+the upgrade to one configured source, and `--json` prints the report for scripts.
+`clara upgrade --rollback` and `clara upgrade --file <archive> --version <v>`
+(with optional `--no-restart`) are exclusive core-maintenance modes.
+
+For one adapter, run `clara adapters <kind> upgrade`. It uses the resolved
+registry source by default, accepts `--registry <id>`, and also reinstalls the
+same version from the saved pairing and original install flags; `clara upgrade`
+only upgrades adapters with a newer published version. The compatibility form
+`clara adapters upgrade [kind...]` still works. A container-backed adapter is
+not upgraded from the host: the single-kind command explains how to rebuild the
+container, and `clara upgrade` skips it with a warning.
+
+`clara interfaces desktop upgrade` and `clara interfaces tui upgrade` require an
+existing install and fetch the newest candidate for this platform only when it
+is newer; otherwise they report up to date. Both accept `--registry <id>` and
+`--json`, and installs record the registry source. (`--base-url <url>` works for
+a one-off source.)
+
 Updates verify an Ed25519 signature over the release manifest and the archive
-checksum before replacing anything. The running stack restarts on the new
-version. Bare `clara update` reads the official registry source and reports an
-error when it is unreachable; there is no separate fallback host.
-`clara update --registry <id>` uses another configured source only when that
+checksum before replacing anything. `clara update` reads your configured registry
+sources and reports an error when they cannot be checked; there is no separate
+fallback host. `--registry <id>` uses another configured source only when that
 source has a signing key, and allows loopback HTTP for a local development
 store.
 
 The registry keeps every published version.
 `clara interfaces desktop install --version <version>` and
 `clara interfaces tui install --version <version>` pin a listed interface
-version, while `clara update` still follows the newest stable command.
+version, while `clara upgrade` follows the newest stable command.
 
 ## Autostart
 

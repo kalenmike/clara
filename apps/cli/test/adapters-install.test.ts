@@ -7,7 +7,13 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { DockerResult, DockerRunner } from '../src/adapters/container.ts'
 import { ChecksumError } from '@clara/adapter-artifact'
-import type { RegistryCandidate, RegistryResolution, RegistrySet } from '@clara/registry'
+import type {
+  RegistryCandidate,
+  RegistryQuery,
+  RegistryResolution,
+  RegistryResolveOptions,
+  RegistrySet,
+} from '@clara/registry'
 import {
   adapterBinaryPath,
   adapterCommand,
@@ -155,17 +161,22 @@ function deps(
   }
 }
 
+type FakeRegistryOptions = {
+  sourceIds?: string[]
+  disabled?: string[]
+  winner?: { source: string; sourceUrl: string }
+  queries?: Array<{ input: string | RegistryQuery; options: RegistryResolveOptions }>
+}
+
 /** A RegistrySet stand-in that serves one adapter from the loopback fixture. */
-function fakeRegistry(
-  fixture: Fixture,
-  options: { sourceIds?: string[]; disabled?: string[] } = {}
-): RegistrySet {
+function fakeRegistry(fixture: Fixture, options: FakeRegistryOptions = {}): RegistrySet {
   const sourceIds = options.sourceIds ?? ['official']
   const disabled = options.disabled ?? []
   return {
     sourceIds,
     disabledSourceIds: disabled,
-    resolve: async (_input, resolveOptions = {}) => {
+    resolve: async (input, resolveOptions = {}) => {
+      options.queries?.push({ input, options: resolveOptions })
       const version = resolveOptions.version
       if (version && version !== fixture.state.version) return emptyResolution()
       const artifact = {
@@ -173,8 +184,12 @@ function fakeRegistry(
         sha256: fixture.state.shaOverride ?? sha256(fixture.state.archive),
         size: fixture.state.archive.length,
       }
+      const queried = typeof input === 'string' ? undefined : input
+      const source = queried?.registry ?? options.winner?.source ?? 'official'
+      const sourceUrl =
+        options.winner && source === options.winner.source ? options.winner.sourceUrl : fixture.base
       const candidate: RegistryCandidate = {
-        source: 'official',
+        source,
         provider: 'clara',
         section: 'adapters',
         product: 'opencode',
@@ -184,7 +199,7 @@ function fakeRegistry(
         signed: true,
         stale: false,
         fromCache: false,
-        sourceUrl: fixture.base,
+        sourceUrl,
         package: {
           schemaVersion: 1,
           section: 'adapters',
@@ -806,7 +821,40 @@ describe('adapter state guard', () => {
     await expect(removeAdapter('pi', deps(fixture, paths))).rejects.toThrow('not installed')
   })
 
-  it('explains how to repair an upgrade whose recorded source is gone', async () => {
+  it('uses the winning registry candidate including a trusted dev source', async () => {
+    const fixture = await registryServer()
+    const paths = tempPaths()
+    await installAdapter(
+      { kind: 'opencode', target: 'linux-x64', start: false },
+      deps(fixture, paths)
+    )
+    const queries: NonNullable<FakeRegistryOptions['queries']> = []
+    fixture.state.version = '2.0.0'
+    const report = await upgradeAdapter(
+      'opencode',
+      {
+        ...deps(fixture, paths),
+        registry: fakeRegistry(fixture, {
+          sourceIds: ['official', 'dev'],
+          winner: { source: 'dev', sourceUrl: 'https://dev.test/v1' },
+          queries,
+        }),
+      },
+      { target: 'linux-x64', start: false }
+    )
+
+    expect(report).toEqual({ kind: 'opencode', from: '1.2.3', to: '2.0.0', changed: true })
+    const record = readAdapterState(paths).adapters.opencode
+    expect(record?.version).toBe('2.0.0')
+    expect(record?.registryId).toBe('dev')
+    expect(record?.registryUrl).toBe('https://dev.test/v1')
+    expect(queries[0]?.input).toEqual(
+      expect.objectContaining({ provider: 'clara', section: 'adapters', product: 'opencode' })
+    )
+    expect(queries[0]?.input).not.toHaveProperty('registry')
+  })
+
+  it('switches to an explicit source when asked', async () => {
     const fixture = await registryServer()
     const paths = tempPaths()
     const record = await installAdapter(
@@ -814,28 +862,29 @@ describe('adapter state guard', () => {
       deps(fixture, paths)
     )
     saveAdapterRecord({ ...record, registryId: 'dev', registryUrl: 'https://dev.test/v1' }, paths)
-    const missing = fakeRegistry(fixture, { sourceIds: ['official'] })
-    await expect(
-      upgradeAdapter('opencode', {
+    const queries: NonNullable<FakeRegistryOptions['queries']> = []
+    const report = await upgradeAdapter(
+      'opencode',
+      {
         ...deps(fixture, paths),
-        registry: missing,
-      })
-    ).rejects.toThrow(/registry add dev/)
-  })
-
-  it('switches to an explicit source when the recorded one is gone', async () => {
-    const fixture = await registryServer()
-    const paths = tempPaths()
-    const record = await installAdapter(
-      { kind: 'opencode', target: 'linux-x64' },
-      deps(fixture, paths)
+        registry: fakeRegistry(fixture, {
+          winner: { source: 'dev', sourceUrl: 'https://dev.test/v1' },
+          queries,
+        }),
+      },
+      { registryId: 'official', start: false }
     )
-    saveAdapterRecord({ ...record, registryId: 'dev' }, paths)
-    const report = await upgradeAdapter('opencode', deps(fixture, paths), {
-      registryId: 'official',
-      start: false,
+    expect(report).toEqual({
+      kind: 'opencode',
+      from: '1.2.3',
+      to: '1.2.3',
+      changed: false,
+      reinstalled: true,
     })
-    expect(report.changed).toBe(false)
+    expect(queries[0]?.input).toEqual(
+      expect.objectContaining({ registry: 'official', product: 'opencode' })
+    )
     expect(readAdapterState(paths).adapters.opencode?.registryId).toBe('official')
+    expect(readAdapterState(paths).adapters.opencode?.registryUrl).toBe(fixture.base)
   })
 })

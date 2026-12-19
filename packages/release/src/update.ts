@@ -60,6 +60,8 @@ export async function applyUpdate(options: {
   paths: ClaraPaths
   check: UpdateCheck
   binDir?: string
+  registryId?: string
+  registryUrl?: string
   onProgress?: (received: number, total: number) => void
   fetchImpl?: typeof fetch
   extract?: (archive: string, directory: string) => void
@@ -84,6 +86,8 @@ export async function applyUpdate(options: {
       version: manifest.version,
       channel: 'stable',
       source: artifact.url,
+      ...(options.registryId ? { registryId: options.registryId } : {}),
+      ...(options.registryUrl ? { registryUrl: options.registryUrl } : {}),
       ...(options.binDir ? { binDir: options.binDir } : {}),
       ...(options.extract ? { extract: options.extract } : { platform }),
     })
@@ -103,6 +107,8 @@ export async function installLatest(options: {
   baseUrl?: string
   publicKey?: string
   fallbackVersion?: string
+  registryId?: string
+  registryUrl?: string
   onProgress?: (received: number, total: number) => void
   /** Test-only escape hatch for a loopback registry. */
   allowInsecure?: boolean
@@ -134,6 +140,8 @@ export async function installLatest(options: {
   return applyUpdate({
     paths: options.paths,
     check,
+    ...(options.registryId ? { registryId: options.registryId } : {}),
+    ...(options.registryUrl ? { registryUrl: options.registryUrl } : {}),
     ...(options.binDir ? { binDir: options.binDir } : {}),
     ...(options.onProgress ? { onProgress: options.onProgress } : {}),
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
@@ -176,6 +184,8 @@ export function rollback(paths: ClaraPaths, binDir?: string): UpdateResult {
     channel: info.channel,
     installedAt: new Date().toISOString(),
     source: 'rollback',
+    ...(info.registryId ? { registryId: info.registryId } : {}),
+    ...(info.registryUrl ? { registryUrl: info.registryUrl } : {}),
     previous: info.version,
   })
   return { version: info.previous, binary: target, previous: info.version }
@@ -187,6 +197,8 @@ function installArchive(options: {
   version: string
   channel: string
   source: string
+  registryId?: string
+  registryUrl?: string
   binDir?: string
   platform?: string
   extract?: (archive: string, directory: string) => void
@@ -209,6 +221,8 @@ function installArchive(options: {
       channel: options.channel,
       installedAt: new Date().toISOString(),
       source: options.source,
+      ...(options.registryId ? { registryId: options.registryId } : {}),
+      ...(options.registryUrl ? { registryUrl: options.registryUrl } : {}),
       ...(previous ? { previous } : {}),
     })
     pruneVersions(options.paths, [options.version, ...(previous ? [previous] : [])])

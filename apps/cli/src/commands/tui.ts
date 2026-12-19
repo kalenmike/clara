@@ -1,59 +1,13 @@
 import { spawnSync } from 'node:child_process'
-import {
-  resolveDownloadUrl,
-  selectTargetArtifact,
-  type RegistryCandidate,
-  type RegistrySet,
-} from '@clara/registry'
 import { defaultBinDir } from '@clara/release'
 import { resolvePaths } from '../paths.ts'
-import { createRegistrySet } from '../registry/set.ts'
-import {
-  installTui,
-  readTuiInstallInfo,
-  tuiPlatformKey,
-  tuiStatus,
-  TuiUnavailableError,
-  uninstallTui,
-  type TuiInstallInfo,
-} from '../release/tui.ts'
+import { installTuiCandidate, resolveInterfaceCandidate } from '../release/interfaces.ts'
+import { readTuiInstallInfo, tuiStatus, TuiUnavailableError, uninstallTui } from '../release/tui.ts'
 import { dim } from '../ui/color.ts'
 import { failure, success, warn } from '../ui/index.ts'
 import { startSpinner } from '../ui/spinner.ts'
 import { parseFlags, type Flags } from './flags.ts'
-import { overrideSource } from './registry-override.ts'
-
-/** Install a terminal candidate that `clara registry install` already resolved. */
-export async function installTuiCandidate(
-  candidate: RegistryCandidate,
-  options: {
-    binDir: string
-    onProgress?: (received: number, total: number) => void
-    log?: (line: string) => void
-  }
-): Promise<TuiInstallInfo> {
-  const platform = tuiPlatformKey()
-  if (!platform) throw new TuiUnavailableError('This machine has no terminal build.')
-  const artifact = selectTargetArtifact(candidate.artifacts, platform)
-  if (!artifact) {
-    throw new TuiUnavailableError(`The release has no Clara terminal client build for ${platform}.`)
-  }
-  const absolute = {
-    ...artifact,
-    url: resolveDownloadUrl(artifact.url, candidate.manifestUrl, 'terminal artifact URL'),
-  }
-  const paths = resolvePaths()
-  return installTui({
-    version: candidate.version,
-    artifact: absolute,
-    cacheDir: paths.cacheDir,
-    dataDir: paths.dataDir,
-    configDir: paths.configDir,
-    binDir: options.binDir,
-    onProgress: options.onProgress ?? (() => undefined),
-    ...(options.log ? { log: options.log } : {}),
-  })
-}
+import { runInterfaceUpgrade } from './upgrade.ts'
 
 export async function runTuiCommand(args: readonly string[]): Promise<number> {
   const action = managementAction(args)
@@ -62,11 +16,12 @@ export async function runTuiCommand(args: readonly string[]): Promise<number> {
   const parsed = parseFlags(args)
   const paths = resolvePaths()
   if (action === 'install') return install(parsed)
+  if (action === 'upgrade') return runInterfaceUpgrade('tui', parsed)
   if (action === 'status') return status(parsed, paths)
   return uninstall(parsed, paths)
 }
 
-const MANAGEMENT_ACTIONS = new Set(['install', 'status', 'uninstall'])
+const MANAGEMENT_ACTIONS = new Set(['install', 'upgrade', 'status', 'uninstall'])
 const MANAGEMENT_OPTIONS = new Set(['base-url', 'bin-dir', 'registry', 'target', 'version'])
 
 /** Find a management action without parsing launch arguments meant for the TUI. */
@@ -88,7 +43,14 @@ async function install(parsed: Flags): Promise<number> {
   const optional = parsed.flags.has('optional')
   const spinner = startSpinner('Reading the Clara registry')
   try {
-    const resolution = await resolveTuiCandidate(parsed)
+    const registryId = parsed.options.get('registry')
+    const baseUrl = parsed.options.get('base-url')
+    const version = parsed.options.get('version')
+    const resolution = await resolveInterfaceCandidate('tui', {
+      ...(registryId ? { registryId } : {}),
+      ...(baseUrl ? { baseUrl } : {}),
+      ...(version ? { version } : {}),
+    })
     spinner.update(`Downloading Clara Terminal ${resolution.candidate.version}`)
     const result = await installTuiCandidate(resolution.candidate, {
       binDir,
@@ -170,38 +132,4 @@ function launchTui(args: readonly string[]): number {
     return 1
   }
   return result.status ?? 1
-}
-
-async function resolveTuiCandidate(parsed: Flags): Promise<{
-  candidate: RegistryCandidate
-  set: RegistrySet
-}> {
-  const baseUrl = parsed.options.get('base-url')
-  const registryId = parsed.options.get('registry')
-  if (baseUrl && registryId) throw new Error('--base-url and --registry cannot be combined.')
-  const platform = tuiPlatformKey()
-  if (!platform) throw new TuiUnavailableError('This machine has no terminal build.')
-  const set = baseUrl
-    ? createRegistrySet({ sources: [overrideSource(baseUrl)] })
-    : createRegistrySet()
-  const resolution = await set.resolve(
-    {
-      ...(registryId ? { registry: registryId } : {}),
-      provider: 'clara',
-      section: 'interfaces',
-      product: 'tui',
-    },
-    {
-      target: platform,
-      ...(parsed.options.has('version') ? { version: parsed.options.get('version')! } : {}),
-    }
-  )
-  const candidate = resolution.candidate
-  if (!candidate) {
-    throw new TuiUnavailableError(
-      `The registry has no Clara terminal client build for ${platform}` +
-        `${parsed.options.get('version') ? ` at ${parsed.options.get('version')}` : ''}.`
-    )
-  }
-  return { candidate, set }
 }
