@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type {
   ClaraEvent,
+  ClaraThread,
   ClaraThreadMessage,
   ClaraThreadMessagesResponse,
 } from '@clara/api-contract'
@@ -13,7 +14,11 @@ import type { HarnessEvent } from '../src/harness/events.ts'
 import { HarnessMetadataStore } from '../src/harness/metadata.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
 import type { HarnessConnection, HarnessRequestInput } from '../src/harness/types.ts'
-import { HistoryService, type HistoryEventSource } from '../src/history/service.ts'
+import {
+  HistoryService,
+  type HistoryEventSource,
+  type HistoryReadResult,
+} from '../src/history/service.ts'
 import { SpaceStore } from '../src/spaces/store.ts'
 import { closeDatabase, openDatabase } from '../src/store/database.ts'
 import { SettingsStore } from '../src/store/settings.ts'
@@ -70,6 +75,8 @@ class FakeEvents implements HistoryEventSource {
 class FakeHarness {
   online = true
   truncated = false
+  forkBehavior: 'copy' | 'empty' | 'shorter' = 'copy'
+  forkCounter = 0
   requests: Array<{ harnessID: string; method: string; path: string; search?: string }> = []
   private readonly threads = new Map<string, ClaraThreadMessage[]>()
   private readonly listeners = new Set<() => void>()
@@ -114,6 +121,32 @@ class FakeHarness {
     return () => this.listeners.delete(listener)
   }
 
+  overlayThread(
+    harnessID: string,
+    thread: ClaraThread,
+    scope?: { spaceID?: string; projectID?: string }
+  ): ClaraThread {
+    return this.metadata.overlayThread(harnessID, thread, scope)
+  }
+
+  publicThread(harnessID: string, thread: ClaraThread): ClaraThread {
+    const harnessThreadID = thread.harnessThreadID ?? thread.id
+    const publicID =
+      (thread as { publicID?: string }).publicID ??
+      this.metadata.publicIdForThread(harnessID, harnessThreadID) ??
+      this.metadata.ensureThread(harnessID, harnessThreadID)
+    const parentID = thread.parentID
+      ? (this.metadata.publicIdForThread(harnessID, thread.parentID) ??
+        this.metadata.ensureThread(harnessID, thread.parentID))
+      : undefined
+    return {
+      ...thread,
+      id: publicID,
+      harnessThreadID,
+      ...(parentID ? { parentID } : {}),
+    }
+  }
+
   async requestFor(harnessID: string, input: HarnessRequestInput): Promise<Response> {
     const method = input.method
     this.requests.push({
@@ -144,6 +177,46 @@ class FakeHarness {
     if (contextMatch && method === 'GET') {
       const threadID = decodeURIComponent(contextMatch[1]!)
       return Response.json(this.threads.get(threadID) ?? [])
+    }
+    const forkMatch = /^\/threads\/([^/]+)\/fork$/.exec(input.path)
+    if (forkMatch && method === 'POST') {
+      const parentHarnessID = decodeURIComponent(forkMatch[1]!)
+      const body =
+        typeof input.body === 'string' ? (JSON.parse(input.body) as { before?: unknown }) : {}
+      const before = typeof body.before === 'string' ? body.before : undefined
+      const parentMessages = this.threads.get(parentHarnessID) ?? []
+      const boundaryIndex =
+        before !== undefined ? parentMessages.findIndex((message) => message.id === before) : -1
+      let copied =
+        before !== undefined && boundaryIndex >= 0
+          ? parentMessages.slice(0, boundaryIndex)
+          : parentMessages.slice()
+      if (this.forkBehavior === 'empty') copied = []
+      else if (this.forkBehavior === 'shorter') {
+        copied = copied.slice(0, Math.max(0, copied.length - 1))
+      }
+      const childHarnessID = `fork_${parentHarnessID}_${++this.forkCounter}`
+      this.threads.set(
+        childHarnessID,
+        copied.map((message) => structuredClone(message))
+      )
+      const now = Date.now()
+      return Response.json({
+        id: childHarnessID,
+        harnessProjectID: 'project-a',
+        parentID: parentHarnessID,
+        fork: {
+          threadID: parentHarnessID,
+          boundary: {
+            type: 'before',
+            messageID: before ?? '',
+          },
+        },
+        cost: 0,
+        tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+        time: { created: now, updated: now },
+        location: { directory: '/tmp/fake-project' },
+      })
     }
     return Response.json({ error: { code: 'not_found', message: 'not found' } }, { status: 404 })
   }
@@ -207,6 +280,11 @@ function request(path: string, init: RequestInit = {}): Request {
 
 function messagePage(body: unknown): ClaraThreadMessagesResponse {
   return body as ClaraThreadMessagesResponse
+}
+
+function logRead(result: HistoryReadResult) {
+  if (!result.enabled) throw new Error('expected enabled log read')
+  return result
 }
 
 describe('history-backed message routes', () => {
@@ -689,6 +767,184 @@ describe('history-backed message routes', () => {
     const body = messagePage(await response.json())
     expect(body.history).toMatchObject({ source: 'log', status: 'ready' })
     expect(body.data).toMatchObject([{ id: 'f1', type: 'user' }])
+    expect(fixture.fake.requests).toHaveLength(0)
+  })
+
+  it('seeds a forked child log before returning and reads it ready from the log', async () => {
+    const fixture = createFixture({ history: true })
+    const parentID = fixture.metadata.ensureThread(HARNESS, 'ses_fork_parent')
+    const messages = [
+      user('u1', 1, 'hello'),
+      assistant('a1', 2, 'reply'),
+      user('u2', 3, 'after boundary'),
+    ]
+    fixture.fake.setMessages('ses_fork_parent', messages)
+    fixture.service.start()
+    await fixture.service.flush()
+    fixture.fake.requests.length = 0
+
+    const response = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(parentID)}/fork`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ before: 'u2' }),
+      })
+    )
+    expect(response.status).toBe(200)
+    const forked = (await response.json()) as { id: string }
+    expect(forked.id).not.toBe(parentID)
+    const immediate = logRead(fixture.service.readThread(forked.id))
+    expect(immediate).toMatchObject({ source: 'log', status: 'ready' })
+    expect(immediate.messages.map((entry) => entry.message)).toEqual(messages.slice(0, 2))
+
+    await fixture.service.flush()
+    fixture.fake.online = false
+    fixture.fake.requests.length = 0
+
+    const childResponse = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(forked.id)}/messages?order=asc`)
+    )
+    expect(childResponse.status).toBe(200)
+    const childBody = messagePage(await childResponse.json())
+    expect(childBody.data).toEqual(messages.slice(0, 2))
+    expect(childBody.history).toMatchObject({ source: 'log', status: 'ready' })
+    expect(fixture.fake.requests).toHaveLength(0)
+
+    const parentResponse = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(parentID)}/messages?order=asc`)
+    )
+    const parentBody = messagePage(await parentResponse.json())
+    expect(parentBody.data).toEqual(messages)
+    expect(parentBody.history).toMatchObject({ source: 'log', status: 'ready' })
+    expect(fixture.fake.requests).toHaveLength(0)
+  })
+
+  it('falls back to queued capture when the fork boundary is missing from the parent log', async () => {
+    const fixture = createFixture({ history: true })
+    const parentID = fixture.metadata.ensureThread(HARNESS, 'ses_fork_missing_before')
+    const messages = [user('u1', 1, 'hello'), assistant('a1', 2, 'reply')]
+    fixture.fake.setMessages('ses_fork_missing_before', messages)
+    fixture.service.start()
+    await fixture.service.flush()
+    fixture.fake.requests.length = 0
+
+    const response = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(parentID)}/fork`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ before: 'missing-message' }),
+      })
+    )
+    expect(response.status).toBe(200)
+    const forked = (await response.json()) as { id: string }
+    await fixture.service.flush()
+    fixture.fake.online = false
+    fixture.fake.requests.length = 0
+
+    const childResponse = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(forked.id)}/messages?order=asc`)
+    )
+    const childBody = messagePage(await childResponse.json())
+    expect(childBody.data).toEqual(messages)
+    expect(childBody.history).toMatchObject({ source: 'log', status: 'ready' })
+    expect(fixture.fake.requests).toHaveLength(0)
+  })
+
+  it('returns the fork when the parent is pending and queues capture fallback', async () => {
+    const fixture = createFixture({ history: true })
+    const parentID = fixture.metadata.ensureThread(HARNESS, 'ses_fork_pending_parent')
+    const messages = [user('u1', 1, 'hello'), assistant('a1', 2, 'reply')]
+    fixture.fake.setMessages('ses_fork_pending_parent', messages)
+    fixture.service.start()
+    await fixture.service.flush()
+    expect(await fixture.service.clearThread(parentID)).toBe(true)
+    fixture.fake.requests.length = 0
+
+    const response = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(parentID)}/fork`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+    )
+    expect(response.status).toBe(200)
+    const forked = (await response.json()) as { id: string }
+    await fixture.service.flush()
+    fixture.fake.online = false
+    fixture.fake.requests.length = 0
+
+    const childResponse = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(forked.id)}/messages?order=asc`)
+    )
+    const childBody = messagePage(await childResponse.json())
+    expect(childBody.data).toEqual(messages)
+    expect(childBody.history).toMatchObject({ source: 'log', status: 'ready' })
+    expect(fixture.fake.requests).toHaveLength(0)
+  })
+
+  it('returns the fork when seeding throws and still queues capture fallback', async () => {
+    const fixture = createFixture({ history: true })
+    const parentID = fixture.metadata.ensureThread(HARNESS, 'ses_fork_throw_parent')
+    const messages = [user('u1', 1, 'hello'), assistant('a1', 2, 'reply')]
+    fixture.fake.setMessages('ses_fork_throw_parent', messages)
+    fixture.service.start()
+    await fixture.service.flush()
+    fixture.fake.requests.length = 0
+    fixture.service.seedForkedThread = async () => {
+      throw new Error('seed failed')
+    }
+
+    const response = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(parentID)}/fork`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+    )
+    expect(response.status).toBe(200)
+    const forked = (await response.json()) as { id: string }
+    await fixture.service.flush()
+    fixture.fake.online = false
+    fixture.fake.requests.length = 0
+
+    const childResponse = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(forked.id)}/messages?order=asc`)
+    )
+    const childBody = messagePage(await childResponse.json())
+    expect(childBody.data).toEqual(messages)
+    expect(childBody.history).toMatchObject({ source: 'log', status: 'ready' })
+    expect(fixture.fake.requests).toHaveLength(0)
+  })
+
+  it('keeps seeded fork messages when the adapter briefly returns an empty copy', async () => {
+    const fixture = createFixture({ history: true })
+    const parentID = fixture.metadata.ensureThread(HARNESS, 'ses_fork_lag_parent')
+    const messages = [user('u1', 1, 'hello'), assistant('a1', 2, 'reply')]
+    fixture.fake.setMessages('ses_fork_lag_parent', messages)
+    fixture.fake.forkBehavior = 'empty'
+    fixture.service.start()
+    await fixture.service.flush()
+    fixture.fake.requests.length = 0
+
+    const response = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(parentID)}/fork`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+    )
+    expect(response.status).toBe(200)
+    const forked = (await response.json()) as { id: string }
+    await fixture.service.flush()
+    fixture.fake.online = false
+    fixture.fake.requests.length = 0
+
+    const childResponse = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(forked.id)}/messages?order=asc`)
+    )
+    const childBody = messagePage(await childResponse.json())
+    expect(childBody.data).toEqual(messages)
+    expect(childBody.history).toMatchObject({ source: 'log', status: 'ready' })
     expect(fixture.fake.requests).toHaveLength(0)
   })
 })

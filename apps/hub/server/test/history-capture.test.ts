@@ -84,6 +84,8 @@ class FakeHarness {
   fail = false
   truncated = false
   delayMs = 0
+  holding = false
+  blocked: Array<() => void> = []
   requests: Array<{ harnessID: string; path: string; search?: string }> = []
   active = 0
   maxActive = 0
@@ -155,6 +157,9 @@ class FakeHarness {
       this.maxActive = Math.max(this.maxActive, this.active)
       await new Promise((resolve) => setTimeout(resolve, this.delayMs))
       this.active -= 1
+    }
+    if (this.holding) {
+      await new Promise<void>((resolve) => this.blocked.push(resolve))
     }
     if (this.fail) return new Response('{"error":{"message":"fake failure"}}', { status: 502 })
     const match = /^\/threads\/([^/]+)\/messages$/.exec(input.path)
@@ -251,6 +256,14 @@ function createContext(
 function logRead(result: HistoryReadResult) {
   if (!result.enabled) throw new Error('expected enabled log read')
   return result
+}
+
+async function waitFor(predicate: () => boolean, timeoutMs = 2_000): Promise<void> {
+  const started = Date.now()
+  while (!predicate()) {
+    if (Date.now() - started > timeoutMs) throw new Error('timed out waiting for condition')
+    await new Promise((resolve) => setTimeout(resolve, 2))
+  }
 }
 
 function segmentLines(rootDir: string, threadID: string): string[] {
@@ -834,5 +847,338 @@ describe('history capture service', () => {
     restarted.start()
     expect(existsSync(join(context.rootDir, 'threads', crashedID))).toBe(false)
     expect(context.store().get(crashedID)).toBeUndefined()
+  })
+
+  it('seeds a forked child from the parent committed view without calling the adapter', async () => {
+    const context = createContext({ history: true })
+    const parentID = context.metadata.ensureThread(HARNESS, 'ses_seed_parent')
+    const messages = [user('m1', 1, 'one'), assistant('m2', 2, 'two'), user('m3', 3, 'three')]
+    context.fake.setMessages('ses_seed_parent', messages)
+    context.service.start()
+    await context.service.flush()
+    const childID = context.metadata.ensureThread(HARNESS, 'ses_seed_child')
+    const parentBefore = context.reader().read(parentID)
+    const requestsBefore = context.fake.requests.length
+    context.fake.online = false
+
+    const input = {
+      parentThreadID: parentID,
+      childThreadID: childID,
+      harnessID: HARNESS,
+      harnessThreadID: 'ses_seed_child',
+    }
+    expect(await context.service.seedForkedThread(input)).toBe(true)
+    expect(context.fake.requests.length).toBe(requestsBefore)
+
+    const read = logRead(context.service.readThread(childID))
+    expect(read).toMatchObject({ source: 'log', status: 'ready' })
+    expect(read.messages.map((message) => message.message)).toEqual(messages)
+    expect(context.store().get(childID)).toMatchObject({
+      status: 'ready',
+      harnessID: HARNESS,
+      harnessThreadID: 'ses_seed_child',
+      messageCount: 3,
+    })
+    expect(context.reader().read(parentID)).toEqual(parentBefore)
+    // An existing child log is never overwritten by a repeated seed.
+    expect(await context.service.seedForkedThread(input)).toBe(false)
+    expect(context.reader().read(childID).revision).toBe(read.snapshot?.revision)
+  })
+
+  it('seeds only the exclusive before prefix and refuses a missing boundary', async () => {
+    const context = createContext({ history: true })
+    const parentID = context.metadata.ensureThread(HARNESS, 'ses_before_parent')
+    const messages = [
+      user('m1', 1, 'one'),
+      assistant('m2', 2, 'two'),
+      user('m3', 3, 'three'),
+      assistant('m4', 4, 'four'),
+    ]
+    context.fake.setMessages('ses_before_parent', messages)
+    context.service.start()
+    await context.service.flush()
+    const parentBefore = context.reader().read(parentID)
+
+    const boundedID = context.metadata.ensureThread(HARNESS, 'ses_before_bounded')
+    expect(
+      await context.service.seedForkedThread({
+        parentThreadID: parentID,
+        childThreadID: boundedID,
+        harnessID: HARNESS,
+        harnessThreadID: 'ses_before_bounded',
+        before: 'm3',
+      })
+    ).toBe(true)
+    expect(
+      logRead(context.service.readThread(boundedID)).messages.map((message) => message.message)
+    ).toEqual(messages.slice(0, 2))
+    expect(context.reader().read(parentID)).toEqual(parentBefore)
+
+    const missingID = context.metadata.ensureThread(HARNESS, 'ses_before_missing')
+    expect(
+      await context.service.seedForkedThread({
+        parentThreadID: parentID,
+        childThreadID: missingID,
+        harnessID: HARNESS,
+        harnessThreadID: 'ses_before_missing',
+        before: 'not-there',
+      })
+    ).toBe(false)
+    expect(context.store().get(missingID)).toBeUndefined()
+    expect(existsSync(join(context.rootDir, 'threads', missingID))).toBe(false)
+    expect(logRead(context.service.readThread(missingID))).toMatchObject({
+      status: 'pending',
+      messages: [],
+    })
+
+    // Duplicate IDs are resolved deterministically by current-view position.
+    const duplicateID = context.metadata.ensureThread(HARNESS, 'ses_before_duplicates')
+    context.fake.setMessages('ses_before_parent', [
+      user('dup', 1, 'first'),
+      user('dup', 2, 'second'),
+      user('tail', 3, 'tail'),
+    ])
+    await context.service.captureThread(parentID)
+    expect(
+      await context.service.seedForkedThread({
+        parentThreadID: parentID,
+        childThreadID: duplicateID,
+        harnessID: HARNESS,
+        harnessThreadID: 'ses_before_duplicates',
+        before: 'tail',
+      })
+    ).toBe(true)
+    expect(
+      logRead(context.service.readThread(duplicateID)).messages.map((message) => message.message)
+    ).toEqual([user('dup', 1, 'first'), user('dup', 2, 'second')])
+  })
+
+  it('returns not seeded for pending, missing, or deleting parents and falls back to capture', async () => {
+    const context = createContext({ history: true })
+    context.fake.online = false
+    context.service.start()
+    await context.service.flush()
+
+    const pendingParent = context.metadata.ensureThread(HARNESS, 'ses_pending_parent')
+    const childID = context.metadata.ensureThread(HARNESS, 'ses_fallback_child')
+    expect(
+      await context.service.seedForkedThread({
+        parentThreadID: pendingParent,
+        childThreadID: childID,
+        harnessID: HARNESS,
+        harnessThreadID: 'ses_fallback_child',
+      })
+    ).toBe(false)
+    expect(existsSync(join(context.rootDir, 'threads', childID))).toBe(false)
+
+    const missingChild = context.metadata.ensureThread(HARNESS, 'ses_missing_parent_child')
+    expect(
+      await context.service.seedForkedThread({
+        parentThreadID: 'not-a-public-thread',
+        childThreadID: missingChild,
+        harnessID: HARNESS,
+        harnessThreadID: 'ses_missing_parent_child',
+      })
+    ).toBe(false)
+
+    context.fake.online = true
+    context.fake.setMessages('ses_fallback_child', [user('c1', 1, 'from adapter')])
+    await context.service.captureThread(childID)
+    expect(
+      logRead(context.service.readThread(childID)).messages.map((message) => message.message)
+    ).toEqual([user('c1', 1, 'from adapter')])
+
+    const deletingParent = context.metadata.ensureThread(HARNESS, 'ses_deleting_parent')
+    context.fake.setMessages('ses_deleting_parent', [user('p1', 1, 'parent')])
+    await context.service.captureThread(deletingParent)
+    context.store().markDeleting({
+      threadID: deletingParent,
+      harnessID: HARNESS,
+      harnessThreadID: 'ses_deleting_parent',
+    })
+    const childFromDeleting = context.metadata.ensureThread(HARNESS, 'ses_deleting_child')
+    expect(
+      await context.service.seedForkedThread({
+        parentThreadID: deletingParent,
+        childThreadID: childFromDeleting,
+        harnessID: HARNESS,
+        harnessThreadID: 'ses_deleting_child',
+      })
+    ).toBe(false)
+  })
+
+  it('keeps seeded messages when the adapter returns an empty or shorter fork copy', async () => {
+    const context = createContext({ history: true })
+    const parentID = context.metadata.ensureThread(HARNESS, 'ses_guard_parent')
+    const parentMessages = [user('m1', 1, 'one'), assistant('m2', 2, 'two'), user('m3', 3, 'three')]
+    context.fake.setMessages('ses_guard_parent', parentMessages)
+    context.service.start()
+    await context.service.flush()
+    const childID = context.metadata.ensureThread(HARNESS, 'ses_guard_child')
+    expect(
+      await context.service.seedForkedThread({
+        parentThreadID: parentID,
+        childThreadID: childID,
+        harnessID: HARNESS,
+        harnessThreadID: 'ses_guard_child',
+        before: 'm3',
+      })
+    ).toBe(true)
+    const seededView = parentMessages.slice(0, 2)
+
+    context.fake.setMessages('ses_guard_child', [])
+    await context.service.captureThread(childID)
+    expect(
+      logRead(context.service.readThread(childID)).messages.map((message) => message.message)
+    ).toEqual(seededView)
+    expect(context.reader().read(childID).historyOperationCount).toBe(0)
+
+    context.fake.setMessages('ses_guard_child', [parentMessages[0]!])
+    await context.service.captureThread(childID)
+    let read = logRead(context.service.readThread(childID))
+    expect(read.messages.map((message) => message.message)).toEqual(seededView)
+    expect(read.status).toBe('ready')
+
+    const childReply = assistant('c1', 10, 'child reply')
+    context.fake.setMessages('ses_guard_child', [...seededView, childReply])
+    await context.service.captureThread(childID)
+    read = logRead(context.service.readThread(childID))
+    expect(read.messages.map((message) => message.message)).toEqual([...seededView, childReply])
+    expect(context.reader().read(childID).historyOperationCount).toBe(0)
+  })
+
+  it('trims extra boundary messages from a lagging copy and then tracks child activity', async () => {
+    const context = createContext({ history: true })
+    const parentID = context.metadata.ensureThread(HARNESS, 'ses_trim_parent')
+    const parentMessages = [user('m1', 1, 'one'), assistant('m2', 2, 'two'), user('m3', 3, 'three')]
+    context.fake.setMessages('ses_trim_parent', parentMessages)
+    context.service.start()
+    await context.service.flush()
+    const childID = context.metadata.ensureThread(HARNESS, 'ses_trim_child')
+    expect(
+      await context.service.seedForkedThread({
+        parentThreadID: parentID,
+        childThreadID: childID,
+        harnessID: HARNESS,
+        harnessThreadID: 'ses_trim_child',
+        before: 'm3',
+      })
+    ).toBe(true)
+
+    // Adapter includes the excluded boundary message in its initial copy.
+    context.fake.setMessages('ses_trim_child', parentMessages)
+    await context.service.captureThread(childID)
+    expect(
+      logRead(context.service.readThread(childID)).messages.map((message) => message.message)
+    ).toEqual(parentMessages.slice(0, 2))
+
+    const childMessage = user('m4', 10, 'child follow-up')
+    context.fake.setMessages('ses_trim_child', [...parentMessages.slice(0, 2), childMessage])
+    await context.service.captureThread(childID)
+    expect(
+      logRead(context.service.readThread(childID)).messages.map((message) => message.message)
+    ).toEqual([...parentMessages.slice(0, 2), childMessage])
+  })
+
+  it('seeds on thread.forked events and reconciles the child capture backstop', async () => {
+    const context = createContext({ history: true })
+    context.metadata.ensureThread(HARNESS, 'ses_event_parent')
+    const parentMessages = [user('m1', 1, 'one'), assistant('m2', 2, 'two'), user('m3', 3, 'three')]
+    context.fake.setMessages('ses_event_parent', parentMessages)
+    context.service.start()
+    await context.service.flush()
+    const childID = context.metadata.ensureThread(HARNESS, 'ses_event_child')
+    context.fake.requests.length = 0
+    context.fake.setMessages('ses_event_child', [])
+
+    context.events.emit(
+      HARNESS,
+      event('thread.forked', 'ses_event_child', {
+        parentID: 'ses_event_parent',
+        boundary: { type: 'before', messageID: 'm3' },
+      })
+    )
+    await waitFor(() => context.store().get(childID)?.status === 'ready')
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await context.service.flush()
+    expect(
+      context.fake.requests.some((request) => request.path === '/threads/ses_event_child/messages')
+    ).toBe(true)
+    expect(
+      logRead(context.service.readThread(childID)).messages.map((message) => message.message)
+    ).toEqual(parentMessages.slice(0, 2))
+
+    const reply = assistant('c1', 20, 'event child reply')
+    context.fake.setMessages('ses_event_child', [...parentMessages.slice(0, 2), reply])
+    await context.service.captureThread(childID)
+    expect(
+      logRead(context.service.readThread(childID)).messages.map((message) => message.message)
+    ).toEqual([...parentMessages.slice(0, 2), reply])
+  })
+
+  it('captures a forked event child when parent seeding is unavailable', async () => {
+    const context = createContext({ history: true })
+    const childID = context.metadata.ensureThread(HARNESS, 'ses_event_fallback')
+    context.fake.setMessages('ses_event_fallback', [user('f1', 1, 'event fallback')])
+    context.service.start()
+    await context.service.flush()
+    context.fake.requests.length = 0
+
+    context.events.emit(
+      HARNESS,
+      event('thread.forked', 'ses_event_fallback', {
+        parentID: 'ses_unknown_parent',
+        boundary: { type: 'before', messageID: 'm2' },
+      })
+    )
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await context.service.flush()
+    expect(
+      context.fake.requests.some(
+        (request) => request.path === '/threads/ses_event_fallback/messages'
+      )
+    ).toBe(true)
+    expect(
+      logRead(context.service.readThread(childID)).messages.map((message) => message.message)
+    ).toEqual([user('f1', 1, 'event fallback')])
+  })
+
+  it('runs manual and fork captures ahead of backfill waiters when slots are saturated', async () => {
+    const context = createContext({ history: true })
+    context.fake.holding = true
+    for (let index = 0; index < 7; index += 1) {
+      const threadID = context.metadata.ensureThread(HARNESS, `ses_backfill_${index}`)
+      context.fake.setMessages(`ses_backfill_${index}`, [user(`b${index}`, 1, `backfill ${index}`)])
+      expect(threadID).toBeTruthy()
+    }
+
+    context.service.start()
+    await waitFor(() => context.fake.blocked.length === 4)
+    expect(context.fake.requests).toHaveLength(4)
+
+    const manualID = context.metadata.ensureThread(HARNESS, 'ses_priority_manual')
+    context.fake.setMessages('ses_priority_manual', [user('m1', 1, 'manual')])
+    const forkID = context.metadata.ensureThread(HARNESS, 'ses_priority_fork')
+    context.fake.setMessages('ses_priority_fork', [user('f1', 1, 'fork')])
+    const manual = context.service.captureThread(manualID)
+    const forked = context.service.captureHarnessThread(HARNESS, 'ses_priority_fork', 'fork')
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(context.fake.requests).toHaveLength(4)
+
+    context.fake.blocked.shift()?.()
+    await waitFor(() => context.fake.requests.length >= 5)
+    expect(context.fake.requests[4]?.path).toBe('/threads/ses_priority_manual/messages')
+
+    context.fake.blocked.shift()?.()
+    await waitFor(() => context.fake.requests.length >= 6)
+    expect(context.fake.requests[5]?.path).toBe('/threads/ses_priority_fork/messages')
+
+    context.fake.holding = false
+    while (context.fake.blocked.length > 0) context.fake.blocked.shift()?.()
+    await Promise.all([manual, forked])
+    await context.service.flush()
+    expect(
+      logRead(context.service.readThread(forkID)).messages.map((message) => message.message)
+    ).toEqual([user('f1', 1, 'fork')])
   })
 })

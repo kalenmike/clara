@@ -660,6 +660,7 @@ export function registerThreadRoutes(
     validator('json', forkBody),
     async (c) => {
       const { threadID } = c.req.valid('param')
+      const body = c.req.valid('json')
       const target = resolveThreadTarget(deps, threadID)
       const thread = await forwardScopedDto(
         deps,
@@ -668,19 +669,35 @@ export function registerThreadRoutes(
           method: 'POST',
           path: `/threads/${encodeURIComponent(target.harnessThreadID)}/fork`,
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(c.req.valid('json')),
+          body: JSON.stringify(body),
         },
         c.req.raw.signal,
         parseClaraThread,
         true
       )
       const forked = overlayThread(deps, target.harnessID, thread)
-      // A fork already has messages. Queue the log capture from the action so
-      // log-backed reads do not wait for a message event that may never come.
-      void deps
-        .history?.()
-        ?.captureHarnessThread(target.harnessID, thread.id)
-        .catch((cause) => deps.log(`history capture failed for fork ${forked.id}`, cause))
+      const history = deps.history?.()
+      if (history) {
+        // Seed the child's log from the parent's committed view before returning
+        // so the forked conversation reads ready immediately without an adapter
+        // round trip. A missing/pending parent or seed failure never fails the fork.
+        try {
+          await history.seedForkedThread({
+            parentThreadID: threadID,
+            childThreadID: forked.id,
+            harnessID: target.harnessID,
+            harnessThreadID: thread.id,
+            ...(body.before !== undefined ? { before: body.before } : {}),
+          })
+        } catch (cause) {
+          deps.log(`history fork seed failed for ${forked.id}`, cause)
+        }
+        // Queue a prioritized child reconcile capture whether seeded or not;
+        // this converges with the adapter's eventual fork copy and later activity.
+        void history
+          .captureHarnessThread(target.harnessID, thread.id, 'fork')
+          .catch((cause) => deps.log(`history capture failed for fork ${forked.id}`, cause))
+      }
       return c.json(forked)
     }
   )

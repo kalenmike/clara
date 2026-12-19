@@ -40,6 +40,8 @@ const REQUEST_TIMEOUT_MS = 60_000
 const MAX_CAPTURES = 4
 const SETTLE_DEBOUNCE_MS = 250
 const LIVE_DEBOUNCE_MS = 600
+const FORK_SEED_RETRY_MS = 1_000
+const FORK_SEED_MAX_RETRY_MS = 30_000
 const DAY_MS = 24 * 60 * 60 * 1000
 const HISTORY_MAINTENANCE_INTERVAL_MS = DAY_MS
 
@@ -84,7 +86,25 @@ export type HistoryServiceOptions = {
   maintenanceIntervalMs?: number
 }
 
-export type HistoryCaptureReason = 'settle' | 'live' | 'backfill' | 'full' | 'manual'
+export type HistoryCaptureReason =
+  'settle' | 'live' | 'backfill' | 'full' | 'manual' | 'fork' | 'created'
+
+/** Inputs to seed a newly forked child log from its parent's committed view. */
+export type SeedForkedThreadInput = {
+  /** Parent hub public thread ID. */
+  parentThreadID: string
+  /** Child hub public thread ID. */
+  childThreadID: string
+  harnessID: string
+  /** Child harness thread ID. */
+  harnessThreadID: string
+  /** Exclusive fork boundary message ID from the parent current view. */
+  before?: string
+  /** Inclusive fork boundary message ID from the parent current view. */
+  through?: string
+  now?: number
+  capturedAt?: number
+}
 
 /** Read result for the later transcript route integration. Never calls an adapter. */
 export type HistoryReadResult =
@@ -163,6 +183,14 @@ type KnownThread = {
   harnessThreadID: string
 }
 
+type SeededThreadState = {
+  /** Immutable records the seed wrote as the child's current prefix. */
+  records: DesiredMessageRecord[]
+  /** Parent records after an exclusive boundary; trimmed if a lagging copy includes them. */
+  excludedRecords: DesiredMessageRecord[]
+  attempts: number
+}
+
 function errorMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
@@ -183,7 +211,9 @@ export class HistoryService {
   private readonly pending = new Map<string, PendingCapture>()
   private readonly chains = new Map<string, Promise<void>>()
   private readonly deletedThreads = new Set<string>()
-  private readonly slots: Array<() => void> = []
+  private readonly seededThreads = new Map<string, SeededThreadState>()
+  private readonly highSlots: Array<() => void> = []
+  private readonly lowSlots: Array<() => void> = []
   private activeSlots = 0
   private online = new Set<string>()
   private enabledState = false
@@ -322,7 +352,8 @@ export class HistoryService {
   /** Capture one adapter thread after ensuring its stable public ID exists. */
   async captureHarnessThread(
     harnessID: string,
-    harnessThreadID: string
+    harnessThreadID: string,
+    reason: HistoryCaptureReason = 'manual'
   ): Promise<string | undefined> {
     if (!this.isActive()) return undefined
     const threadID = this.options.harness.metadata.ensureThread(harnessID, harnessThreadID)
@@ -331,9 +362,87 @@ export class HistoryService {
       threadID,
       harnessID,
       harnessThreadID,
-      reason: 'manual',
+      reason,
     })
     return threadID
+  }
+
+  /**
+   * Seed a forked child's log from its parent's committed visible transcript.
+   * The seed is written under the child's exclusive chain before any child
+   * capture and never touches the parent log. Returns false when the parent
+   * is not ready, the exclusive boundary is missing/changed, the child already
+   * has a log, or a seed write fails; callers then fall back to adapter capture.
+   */
+  async seedForkedThread(input: SeedForkedThreadInput): Promise<boolean> {
+    if (!this.isActive()) return false
+    const { parentThreadID, childThreadID, harnessID, harnessThreadID, before, through } = input
+    if (this.deletedThreads.has(childThreadID) || this.deletedThreads.has(parentThreadID)) {
+      return false
+    }
+    let seeded = false
+    try {
+      await this.runExclusive(childThreadID, async () => {
+        if (!this.isActive() || this.deletedThreads.has(childThreadID)) return
+        if (this.deletedThreads.has(parentThreadID)) return
+        if (this.store.get(childThreadID)?.deleting) return
+        if (this.store.get(parentThreadID)?.deleting) return
+        // Never rewrite a child log that already exists (for example a capture
+        // raced ahead of this seed or a newer adapter copy has landed).
+        if (this.readSnapshotIfPresent(childThreadID)) return
+        const parentSnapshot = this.readSnapshotIfPresent(parentThreadID)
+        if (!parentSnapshot || parentSnapshot.status !== 'complete') return
+        const parentCurrent = currentMessages(parentSnapshot)
+        const currentDesired = desiredRecords(
+          parentCurrent.map((entry) => entry.message as unknown as ClaraThreadMessage)
+        )
+        let selectedDesired = currentDesired
+        let excludedDesired: DesiredMessageRecord[] = []
+        let selectedCurrent = parentCurrent
+        if (before !== undefined) {
+          const boundaryIndex = parentCurrent.findIndex(
+            (entry) => messageIDOf(entry.message) === before
+          )
+          if (boundaryIndex < 0) return
+          selectedCurrent = parentCurrent.slice(0, boundaryIndex)
+          selectedDesired = currentDesired.slice(0, boundaryIndex)
+          excludedDesired = currentDesired.slice(boundaryIndex)
+        } else if (through !== undefined) {
+          const boundaryIndex = parentCurrent.findIndex(
+            (entry) => messageIDOf(entry.message) === through
+          )
+          if (boundaryIndex < 0) return
+          selectedCurrent = parentCurrent.slice(0, boundaryIndex + 1)
+          selectedDesired = currentDesired.slice(0, boundaryIndex + 1)
+          excludedDesired = currentDesired.slice(boundaryIndex + 1)
+        }
+        const digest = hashMessageContent(selectedCurrent.map((entry) => entry.message))
+        const applied = this.applySnapshot(childThreadID, selectedDesired)
+        if (!this.isActive() || this.deletedThreads.has(childThreadID)) return
+        if (this.store.get(childThreadID)?.deleting) return
+        const now = input.now ?? this.scheduler.now()
+        const capturedAt = input.capturedAt ?? now
+        this.store.markReady({
+          threadID: childThreadID,
+          harnessID,
+          harnessThreadID,
+          capturedAt,
+          snapshotDigest: digest,
+          revision: applied.revision,
+          messageCount: applied.messageCount,
+        })
+        this.seededThreads.set(childThreadID, {
+          records: selectedDesired,
+          excludedRecords: excludedDesired,
+          attempts: 0,
+        })
+        seeded = true
+      })
+    } catch (cause) {
+      this.options.log?.(`could not seed fork history for ${childThreadID}`, cause)
+      return false
+    }
+    return seeded
   }
 
   /**
@@ -650,19 +759,50 @@ export class HistoryService {
     }
     if (!this.isActive()) return
 
+    const created = event.type === 'thread.created'
+    const forked = event.type === 'thread.forked'
     const reason = eventReason(event.type)
-    if (!reason && event.type !== 'thread.created') return
+    if (!reason && !created && !forked) return
 
     const threadID =
       this.options.harness.metadata.publicIdForThread(harnessID, harnessThreadID) ??
       this.options.harness.metadata.ensureThread(harnessID, harnessThreadID)
     if (this.deletedThreads.has(threadID)) return
-    if (event.type === 'thread.created') {
+    if (created) {
       this.store.ensurePending({ threadID, harnessID, harnessThreadID, now: this.scheduler.now() })
       this.recordThreadDisplay(threadID)
       // New harness threads can already contain a transcript (forks and
-      // imports), so schedule a snapshot backfill even without a later event.
-      this.scheduleCapture({ threadID, harnessID, harnessThreadID }, 'backfill', SETTLE_DEBOUNCE_MS)
+      // imports), so schedule a prioritized snapshot capture even without a
+      // later event.
+      this.scheduleCapture({ threadID, harnessID, harnessThreadID }, 'created', SETTLE_DEBOUNCE_MS)
+      return
+    }
+    if (forked) {
+      this.store.ensurePending({ threadID, harnessID, harnessThreadID, now: this.scheduler.now() })
+      const parentID =
+        'parentID' in event.data && typeof event.data.parentID === 'string'
+          ? event.data.parentID
+          : undefined
+      const boundary = 'boundary' in event.data ? event.data.boundary : undefined
+      const boundaryMessageID =
+        boundary &&
+        typeof boundary === 'object' &&
+        'type' in boundary &&
+        (boundary.type === 'before' || boundary.type === 'through') &&
+        'messageID' in boundary &&
+        typeof boundary.messageID === 'string' &&
+        boundary.messageID.length > 0
+          ? { type: boundary.type, messageID: boundary.messageID }
+          : undefined
+      void this.handleForkedHarnessEvent({
+        threadID,
+        harnessID,
+        harnessThreadID,
+        ...(parentID ? { parentHarnessThreadID: parentID } : {}),
+        ...(boundaryMessageID ? { boundary: boundaryMessageID } : {}),
+      }).catch((cause) => {
+        this.options.log?.(`could not seed fork history for ${threadID}`, cause)
+      })
       return
     }
     if (!reason) return
@@ -675,6 +815,38 @@ export class HistoryService {
           ? SETTLE_DEBOUNCE_MS
           : LIVE_DEBOUNCE_MS
     )
+  }
+
+  private async handleForkedHarnessEvent(input: {
+    threadID: string
+    harnessID: string
+    harnessThreadID: string
+    parentHarnessThreadID?: string
+    boundary?: { type: 'before' | 'through'; messageID: string }
+  }): Promise<void> {
+    const { threadID, harnessID, harnessThreadID } = input
+    if (!this.isActive() || this.deletedThreads.has(threadID)) return
+    if (input.parentHarnessThreadID && input.boundary) {
+      const parentThreadID = this.options.harness.metadata.publicIdForThread(
+        harnessID,
+        input.parentHarnessThreadID
+      )
+      if (parentThreadID) {
+        await this.seedForkedThread({
+          parentThreadID,
+          childThreadID: threadID,
+          harnessID,
+          harnessThreadID,
+          ...(input.boundary.type === 'before'
+            ? { before: input.boundary.messageID }
+            : { through: input.boundary.messageID }),
+        })
+      }
+    }
+    if (!this.isActive() || this.deletedThreads.has(threadID)) return
+    // Whether seeded or not, reconcile the child against the adapter so later
+    // activity and boundary copy differences converge.
+    this.scheduleCapture({ threadID, harnessID, harnessThreadID }, 'fork', SETTLE_DEBOUNCE_MS)
   }
 
   private enabled(): boolean {
@@ -752,17 +924,29 @@ export class HistoryService {
     return tracked
   }
 
-  private async withCaptureSlot<T>(task: () => Promise<T>): Promise<T> {
-    if (this.activeSlots >= MAX_CAPTURES) {
-      await new Promise<void>((resolve) => this.slots.push(resolve))
+  private acquireSlot(highPriority: boolean): Promise<() => void> {
+    if (this.activeSlots < MAX_CAPTURES) {
+      this.activeSlots += 1
+      return Promise.resolve(() => this.releaseSlot())
     }
-    this.activeSlots += 1
+    return new Promise<() => void>((resolve) => {
+      const lane = highPriority ? this.highSlots : this.lowSlots
+      lane.push(() => resolve(() => this.releaseSlot()))
+    })
+  }
+
+  private releaseSlot(): void {
+    const next = this.highSlots.shift() ?? this.lowSlots.shift()
+    if (next) next()
+    else this.activeSlots -= 1
+  }
+
+  private async withCaptureSlot<T>(highPriority: boolean, task: () => Promise<T>): Promise<T> {
+    const release = await this.acquireSlot(highPriority)
     try {
       return await task()
     } finally {
-      this.activeSlots -= 1
-      const next = this.slots.shift()
-      next?.()
+      release()
     }
   }
 
@@ -778,10 +962,13 @@ export class HistoryService {
     if (!connection?.online) return
 
     try {
-      await this.withCaptureSlot(async () => {
+      await this.withCaptureSlot(capture.reason !== 'backfill', async () => {
         if (!this.isActive() || this.deletedThreads.has(threadID)) return
         const signal = AbortSignal.timeout(this.options.requestTimeoutMs ?? REQUEST_TIMEOUT_MS)
-        if (capture.reason === 'live' || capture.reason === 'settle') {
+        if (
+          (capture.reason === 'live' || capture.reason === 'settle') &&
+          !this.seededThreads.has(threadID)
+        ) {
           const incremental = await this.tryIncrementalCapture(
             threadID,
             harnessID,
@@ -791,6 +978,7 @@ export class HistoryService {
           if (!this.isActive() || this.deletedThreads.has(threadID)) return
           if (this.store.get(threadID)?.deleting) return
           if (incremental) {
+            this.seededThreads.delete(threadID)
             this.store.markReady({
               threadID,
               harnessID,
@@ -830,13 +1018,19 @@ export class HistoryService {
           return
         }
         const desired = desiredRecords(snapshot.messages)
-        const applied = this.applySnapshot(threadID, desired)
+        const checked = this.checkSeededSnapshot(threadID, desired, snapshot.digest)
+        if (!checked.apply) {
+          this.deferSeededReconcile(threadID, harnessID, harnessThreadID)
+          return
+        }
+        const applied = this.applySnapshot(threadID, checked.desired)
+        this.seededThreads.delete(threadID)
         this.store.markReady({
           threadID,
           harnessID,
           harnessThreadID,
           capturedAt,
-          snapshotDigest: snapshot.digest,
+          snapshotDigest: checked.digest,
           revision: applied.revision,
           messageCount: applied.messageCount,
         })
@@ -859,6 +1053,70 @@ export class HistoryService {
       })
       this.options.log?.(`thread history capture failed (${threadID})`, cause)
     }
+  }
+
+  private checkSeededSnapshot(
+    threadID: string,
+    desired: DesiredMessageRecord[],
+    adapterDigest: string
+  ): { apply: false } | { apply: true; desired: DesiredMessageRecord[]; digest: string } {
+    const seeded = this.seededThreads.get(threadID)
+    if (!seeded) return { apply: true, desired, digest: adapterDigest }
+    const hasSeededPrefix =
+      desired.length >= seeded.records.length &&
+      seeded.records.every((record, index) => {
+        const candidate = desired[index]
+        return (
+          candidate !== undefined &&
+          candidate.recordID === record.recordID &&
+          candidate.contentHash === record.contentHash
+        )
+      })
+    if (!hasSeededPrefix) {
+      return { apply: false }
+    }
+    let trimmed = desired
+    if (seeded.excludedRecords.length > 0 && desired.length > seeded.records.length) {
+      const tail = desired.slice(seeded.records.length)
+      let skipped = 0
+      while (skipped < seeded.excludedRecords.length && skipped < tail.length) {
+        const excluded = seeded.excludedRecords[skipped]!
+        const candidate = tail[skipped]!
+        if (
+          candidate.recordID === excluded.recordID &&
+          candidate.contentHash === excluded.contentHash
+        ) {
+          skipped += 1
+        } else {
+          break
+        }
+      }
+      if (skipped > 0) {
+        trimmed = [...seeded.records, ...tail.slice(skipped)]
+      }
+    }
+    if (trimmed === desired) {
+      return { apply: true, desired, digest: adapterDigest }
+    }
+    return {
+      apply: true,
+      desired: trimmed,
+      digest: hashMessageContent(trimmed.map((entry) => entry.message)),
+    }
+  }
+
+  private deferSeededReconcile(threadID: string, harnessID: string, harnessThreadID: string): void {
+    const seeded = this.seededThreads.get(threadID)
+    if (!seeded) return
+    seeded.attempts += 1
+    this.options.log?.(
+      `adapter snapshot for forked thread ${threadID} does not include seeded history yet`
+    )
+    const delay = Math.min(
+      FORK_SEED_RETRY_MS * 2 ** Math.min(seeded.attempts - 1, 6),
+      FORK_SEED_MAX_RETRY_MS
+    )
+    this.scheduleCapture({ threadID, harnessID, harnessThreadID }, 'fork', delay)
   }
 
   private async tryIncrementalCapture(
@@ -958,6 +1216,15 @@ export class HistoryService {
     }
   }
 
+  private readSnapshotIfPresent(threadID: string): TranscriptSnapshot | undefined {
+    try {
+      return this.reader.read(threadID)
+    } catch (cause) {
+      if (cause instanceof ThreadNotFoundError) return undefined
+      throw cause
+    }
+  }
+
   private applySnapshot(
     threadID: string,
     desired: DesiredMessageRecord[]
@@ -1010,6 +1277,7 @@ export class HistoryService {
       })
       deleteTranscriptLog(this.rootDir, threadID)
       this.store.remove(threadID)
+      this.seededThreads.delete(threadID)
       return true
     } catch (cause) {
       this.options.log?.(`could not delete history for thread ${threadID}`, cause)
@@ -1232,6 +1500,14 @@ function eventReason(type: HarnessEvent['event']['type']): HistoryCaptureReason 
   }
 }
 
+function messageIDOf(message: unknown): string | undefined {
+  if (typeof message !== 'object' || message === null || Array.isArray(message)) {
+    return undefined
+  }
+  const id = (message as Record<string, unknown>).id
+  return typeof id === 'string' ? id : undefined
+}
+
 function mergeReason(
   previous: HistoryCaptureReason | undefined,
   next: HistoryCaptureReason
@@ -1239,8 +1515,10 @@ function mergeReason(
   if (previous === 'full' || next === 'full') return 'full'
   if (previous === 'settle' || next === 'settle') return 'settle'
   if (previous === 'manual' || next === 'manual') return 'manual'
-  if (previous === 'backfill' || next === 'backfill') return 'backfill'
-  return 'live'
+  if (previous === 'fork' || next === 'fork') return 'fork'
+  if (previous === 'created' || next === 'created') return 'created'
+  if (previous === 'live' || next === 'live') return 'live'
+  return 'backfill'
 }
 
 function mappingFromMetadata(
