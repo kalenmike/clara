@@ -4,6 +4,7 @@ import type {
   PanelHarnessPairing,
   PanelHarnessSetupMode,
   PanelInstallDockerContainer,
+  PanelInstallSshHost,
   PanelLocalAddress,
   PanelSshLink,
 } from '@clara/shared-types'
@@ -17,7 +18,8 @@ export type HarnessTransportMode = 'relay' | 'docker' | 'local' | 'forward'
 /** The ways an adapter can reach the hub. */
 export type HarnessConnectionMode = 'relay' | 'direct' | 'forward'
 
-export type HarnessTargetKind = 'local-host' | 'container' | 'byo' | 'ssh-link' | 'ssh-manual'
+export type HarnessTargetKind =
+  'local-host' | 'container' | 'byo' | 'ssh-device' | 'ssh-link' | 'ssh-manual'
 
 export type HarnessTargetChoice = {
   id: string
@@ -33,12 +35,13 @@ export type HarnessTargetChoice = {
 }
 
 /**
- * The targets the wizard can offer. SSH entries come from the hub's host links
- * and manual entry, never from the machine showing the panel.
+ * The targets the wizard can offer. Configured SSH hosts come from the adapter
+ * host when it can install, while hub host links supply reverse-forward targets.
  */
 export function harnessTargetOptions(input: {
   hasAdapterHost: boolean
   containers: PanelInstallDockerContainer[]
+  deviceSshHosts: PanelInstallSshHost[]
   sshLinks: PanelSshLink[]
 }): HarnessTargetChoice[] {
   const options: HarnessTargetChoice[] = []
@@ -68,6 +71,21 @@ export function harnessTargetOptions(input: {
     label: 'BYO Network (You set it up)',
     description: 'No automatic install; use the generated install command',
   })
+  if (input.hasAdapterHost) {
+    for (const host of input.deviceSshHosts) {
+      options.push({
+        id: `ssh-device:${host.alias}`,
+        group: 'remote',
+        kind: 'ssh-device',
+        label: host.alias,
+        description: `This device · SSH ${sshDestination(host.hostname, host.user, host.port)}`,
+        alias: host.alias,
+        hostname: host.hostname,
+        ...(host.user ? { user: host.user } : {}),
+        ...(host.port !== undefined ? { port: host.port } : {}),
+      })
+    }
+  }
   for (const link of input.sshLinks) {
     const target = linkTarget(link)
     options.push({
@@ -75,7 +93,7 @@ export function harnessTargetOptions(input: {
       group: 'remote',
       kind: 'ssh-link',
       label: link.name,
-      description: `SSH ${target}`,
+      description: `Hub link · SSH ${target}`,
       ...(link.alias ? { alias: link.alias } : {}),
       ...(link.hostname ? { hostname: link.hostname } : {}),
       ...(link.user ? { user: link.user } : {}),
@@ -94,10 +112,12 @@ export function harnessTargetOptions(input: {
 
 function linkTarget(link: PanelSshLink): string {
   if (link.alias) return link.alias
-  const host = link.hostname || 'unknown host'
-  const user = link.user ? `${link.user}@` : ''
-  const port = link.port !== undefined ? `:${link.port}` : ''
-  return `${user}${host}${port}`
+  return sshDestination(link.hostname ?? 'unknown host', link.user, link.port)
+}
+
+function sshDestination(hostname: string, user?: string, port?: number): string {
+  const destination = `${user ? `${user}@` : ''}${hostname}`
+  return port !== undefined ? `${destination}:${port}` : destination
 }
 
 /**
@@ -196,7 +216,9 @@ export function harnessConnectionMethod(
 ): AdapterInstallMethod | undefined {
   if (target.kind === 'local-host') return 'local'
   if (target.kind === 'container') return 'docker'
-  if (target.kind === 'ssh-link' || target.kind === 'ssh-manual') return 'ssh'
+  if (target.kind === 'ssh-device' || target.kind === 'ssh-link' || target.kind === 'ssh-manual') {
+    return 'ssh'
+  }
   return undefined
 }
 

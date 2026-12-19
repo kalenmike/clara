@@ -125,6 +125,10 @@ describe('harness pairing wizard', () => {
     expect(html).toContain('SSH connection')
     expect(html).toContain('OpenCode URL')
     expect(html).not.toContain('Pi binary path')
+    expect(html.indexOf('SSH connection')).toBeLessThan(html.indexOf('Advanced'))
+    expect(html.indexOf('Advanced')).toBeLessThan(html.indexOf('Connection mode'))
+    expect(html.indexOf('Connection mode')).toBeLessThan(html.indexOf('WebSocket URL'))
+    expect(html.indexOf('WebSocket URL')).toBeLessThan(html.indexOf('Harness Configuration'))
   })
 
   it('hides the URL for implicit loopback and shows Pi configuration', () => {

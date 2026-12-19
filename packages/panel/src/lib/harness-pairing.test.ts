@@ -87,27 +87,54 @@ describe('harness targets', () => {
     const withoutHost = harnessTargetOptions({
       hasAdapterHost: false,
       containers: [],
+      deviceSshHosts: [{ alias: 'build', hostname: 'build.example' }],
       sshLinks: [],
     })
     expect(withoutHost.map((option) => option.id)).toEqual(['byo', 'ssh-manual'])
     const withHost = harnessTargetOptions({
       hasAdapterHost: true,
       containers: [container()],
+      deviceSshHosts: [{ alias: 'build', hostname: 'build.example', user: 'jet' }],
       sshLinks: [link()],
     })
     expect(withHost.map((option) => option.id)).toEqual([
       'local-host',
       'container:dev',
       'byo',
+      'ssh-device:build',
       'ssh-link:link-1',
       'ssh-manual',
     ])
+  })
+
+  it('keeps device SSH hosts and hub links even when aliases collide', () => {
+    const options = harnessTargetOptions({
+      hasAdapterHost: true,
+      containers: [],
+      deviceSshHosts: [
+        { alias: 'build', hostname: 'build.example', user: 'jet', port: 2222 },
+        { alias: 'other', hostname: 'other.example' },
+      ],
+      sshLinks: [link({ name: 'build', alias: 'build' })],
+    })
+    expect(options.find((option) => option.kind === 'ssh-device')).toMatchObject({
+      alias: 'build',
+      hostname: 'build.example',
+      user: 'jet',
+      port: 2222,
+      description: 'This device · SSH jet@build.example:2222',
+    })
+    expect(options.find((option) => option.kind === 'ssh-link')).toMatchObject({
+      alias: 'build',
+      description: 'Hub link · SSH build',
+    })
   })
 
   it('keeps SSH identity from a hub host link', () => {
     const options = harnessTargetOptions({
       hasAdapterHost: false,
       containers: [],
+      deviceSshHosts: [],
       sshLinks: [link({ hostname: 'box.example', alias: undefined, user: 'jet', port: 2222 })],
     })
     expect(options.find((option) => option.kind === 'ssh-link')).toMatchObject({
@@ -133,10 +160,19 @@ describe('connection modes', () => {
     expect(
       availableConnectionModes({ target: target('ssh-manual'), directAvailable: false })
     ).toEqual(['relay', 'forward'])
+    expect(
+      availableConnectionModes({ target: target('ssh-device'), directAvailable: true })
+    ).toEqual(['relay', 'direct'])
   })
 
   it('prefers direct for local and SSH targets and relay for BYO', () => {
-    for (const kind of ['local-host', 'container', 'ssh-link', 'ssh-manual'] as const) {
+    for (const kind of [
+      'local-host',
+      'container',
+      'ssh-device',
+      'ssh-link',
+      'ssh-manual',
+    ] as const) {
       expect(defaultHarnessConnectionMode({ target: target(kind), directAvailable: true })).toBe(
         'direct'
       )
@@ -171,6 +207,7 @@ describe('connection modes', () => {
     ).toBe('local')
     expect(harnessConnectionMethod(target('local-host'))).toBe('local')
     expect(harnessConnectionMethod(target('container'))).toBe('docker')
+    expect(harnessConnectionMethod(target('ssh-device'))).toBe('ssh')
     expect(harnessConnectionMethod(target('ssh-manual'))).toBe('ssh')
     expect(harnessConnectionMethod(target('byo'))).toBeUndefined()
   })
