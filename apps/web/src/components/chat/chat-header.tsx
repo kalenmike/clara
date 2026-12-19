@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import type { ClaraThread } from '@clara/api-contract'
 import { useAppHeaderSlot } from '@/components/layout/app-header-slot'
+import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
 import { Button } from '@clara/ui/components/button'
 import {
   Dialog,
@@ -106,6 +107,7 @@ export function ChatHeader({
   const remove = useDeleteThread()
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const headerSlot = useAppHeaderSlot()
+  const sidePanel = useSidePanelWidthState()
   const chatToolsSlot = useChatToolsSlot()
   const casesEnabled = useCasesEnabled()
 
@@ -216,81 +218,81 @@ export function ChatHeader({
     </div>
   )
 
+  const moreMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button ref={moreActionsRef} variant="ghost" size="icon" className="size-8 max-md:size-11">
+          <DotsThreeOutlineIcon className="size-4 max-md:size-5" />
+          <span className="sr-only">More actions</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-auto max-w-72">
+        <DropdownMenuItem
+          onSelect={() => onFind(moreActionsRef.current)}
+          disabled={!canFind}
+          aria-keyshortcuts="Control+F Meta+F"
+        >
+          <MagnifyingGlassIcon className="size-3.5" /> Find in thread…
+          <span className="ml-auto pl-4 text-[11px] text-muted-foreground">{findShortcut}</span>
+        </DropdownMenuItem>
+        {onOpenRecords && (
+          <DropdownMenuItem onSelect={onOpenRecords}>
+            <ArchiveBoxIcon className="size-3.5" /> Retained records…
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onSelect={copyID}>
+          <CopyIcon className="size-3.5" /> Copy thread ID
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onFork} disabled={forkPending}>
+          <GitForkIcon className="size-3.5" /> Fork thread
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => compact.mutate()}>
+          <SidebarSimpleIcon className="size-3.5" /> Compact context
+        </DropdownMenuItem>
+        {thread && !archived && (
+          <DropdownMenuItem onSelect={toggleSnooze} disabled={snooze.isPending}>
+            {snoozed ? <BellSlashIcon className="size-3.5" /> : <AlarmIcon className="size-3.5" />}
+            {snoozed ? 'Remove from Snoozed' : `Snooze thread`}
+          </DropdownMenuItem>
+        )}
+        {archived ? (
+          <DropdownMenuItem onSelect={reopenThread} disabled={reopen.isPending}>
+            <ArchiveIcon className="size-3.5" /> Reopen thread
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem onSelect={() => archive.mutate(true)}>
+            <ArchiveIcon className="size-3.5" /> Archive thread
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={() => thread && setDeleteTarget(thread)}
+          className="text-destructive"
+        >
+          <TrashIcon className="size-3.5" /> Delete thread
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
+  const panelToggle = (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={onToggleInfo}
+      className={cn('size-8 max-md:size-11', infoOpen && 'bg-accent')}
+    >
+      <SidebarSimpleIcon className="size-4 max-md:size-5" />
+      <span className="sr-only">Toggle side panel</span>
+    </Button>
+  )
+
+  const panelActionsNode =
+    isDesktop && sidePanel?.docked ? (headerSlot?.panelActionsNode ?? null) : null
   const actions = (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            ref={moreActionsRef}
-            variant="ghost"
-            size="icon"
-            className="size-8 max-md:size-11"
-          >
-            <DotsThreeOutlineIcon className="size-4 max-md:size-5" />
-            <span className="sr-only">More actions</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-auto max-w-72">
-          <DropdownMenuItem
-            onSelect={() => onFind(moreActionsRef.current)}
-            disabled={!canFind}
-            aria-keyshortcuts="Control+F Meta+F"
-          >
-            <MagnifyingGlassIcon className="size-3.5" /> Find in thread…
-            <span className="ml-auto pl-4 text-[11px] text-muted-foreground">{findShortcut}</span>
-          </DropdownMenuItem>
-          {onOpenRecords && (
-            <DropdownMenuItem onSelect={onOpenRecords}>
-              <ArchiveBoxIcon className="size-3.5" /> Retained records…
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem onSelect={copyID}>
-            <CopyIcon className="size-3.5" /> Copy thread ID
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={onFork} disabled={forkPending}>
-            <GitForkIcon className="size-3.5" /> Fork thread
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => compact.mutate()}>
-            <SidebarSimpleIcon className="size-3.5" /> Compact context
-          </DropdownMenuItem>
-          {thread && !archived && (
-            <DropdownMenuItem onSelect={toggleSnooze} disabled={snooze.isPending}>
-              {snoozed ? (
-                <BellSlashIcon className="size-3.5" />
-              ) : (
-                <AlarmIcon className="size-3.5" />
-              )}
-              {snoozed ? 'Remove from Snoozed' : `Snooze thread`}
-            </DropdownMenuItem>
-          )}
-          {archived ? (
-            <DropdownMenuItem onSelect={reopenThread} disabled={reopen.isPending}>
-              <ArchiveIcon className="size-3.5" /> Reopen thread
-            </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem onSelect={() => archive.mutate(true)}>
-              <ArchiveIcon className="size-3.5" /> Archive thread
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onSelect={() => thread && setDeleteTarget(thread)}
-            className="text-destructive"
-          >
-            <TrashIcon className="size-3.5" /> Delete thread
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={onToggleInfo}
-        className={cn('size-8 max-md:size-11', infoOpen && 'bg-accent')}
-      >
-        <SidebarSimpleIcon className="size-4 max-md:size-5" />
-        <span className="sr-only">Toggle side panel</span>
-      </Button>
+      {moreMenu}
+      {panelActionsNode == null && panelToggle}
     </>
   )
 
@@ -299,6 +301,7 @@ export function ChatHeader({
   return (
     <>
       {chatToolsSlot?.node && createPortal(chatTools, chatToolsSlot.node)}
+      {panelActionsNode != null && createPortal(panelToggle, panelActionsNode)}
       {createPortal(
         <div className="flex h-full min-w-0 flex-1 items-center gap-1.5">
           <div className="min-w-0 flex-1">

@@ -4,7 +4,11 @@ import { Button } from '@clara/ui/components/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
-import { AppHeaderActionsSlot, AppHeaderSlot } from '@/components/layout/app-header-slot'
+import {
+  AppHeaderActionsSlot,
+  AppHeaderPanelActionsSlot,
+  AppHeaderSlot,
+} from '@/components/layout/app-header-slot'
 import { ConnectionHealth } from '@/components/layout/connection-health'
 import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
@@ -118,10 +122,11 @@ export function AppHeader({
 
         {showSidePanelDivider && (
           <div
-            aria-hidden="true"
             data-region="side-panel-header"
-            className="hidden md:block md:w-[var(--side-panel-width)] md:shrink-0 md:self-stretch md:border-l"
-          />
+            className="hidden md:flex md:w-[var(--side-panel-width)] md:shrink-0 md:self-stretch md:items-center md:justify-end md:border-l md:pr-4"
+          >
+            <AppHeaderPanelActionsSlot />
+          </div>
         )}
       </div>
     </header>
