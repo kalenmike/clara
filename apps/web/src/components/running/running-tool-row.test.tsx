@@ -38,15 +38,17 @@ const tool: ClaraRunningTool = {
   updatedAt: 1_000,
 }
 
-function render(item: ClaraRunningTool, options = { online: true }): string {
+function render(
+  item: ClaraRunningTool,
+  options: { online?: boolean; harnesses?: ClaraRunningHarness[] } = {}
+): string {
+  const list =
+    options.harnesses ??
+    (options.online === false ? [{ ...harnesses[0]!, online: false }] : harnesses)
   return renderToStaticMarkup(
     <MemoryRouter>
       <ul>
-        <RunningToolRow
-          tool={item}
-          harnesses={options.online ? harnesses : [{ ...harnesses[0]!, online: false }]}
-          now={5_000}
-        />
+        <RunningToolRow tool={item} harnesses={list} now={5_000} />
       </ul>
     </MemoryRouter>
   )
@@ -61,6 +63,21 @@ describe('RunningToolRow', () => {
     expect(html).toContain('Dev box · dev-box · SSH')
     expect(html).toContain('href="/s/space-1/t/thread-1"')
     expect(html).toContain('Running')
+  })
+
+  it('prefers the hostInfo summary over the legacy host when both are present', () => {
+    const html = render(tool, {
+      harnesses: [
+        {
+          ...harnesses[0]!,
+          host: 'legacy-host',
+          hostInfo: { hostname: 'build-box', installMethod: 'ssh' },
+        },
+      ],
+    })
+
+    expect(html).toContain('Dev box · build-box · SSH')
+    expect(html).not.toContain('legacy-host')
   })
 
   it('marks approvals as waiting and offline rows as last known', () => {

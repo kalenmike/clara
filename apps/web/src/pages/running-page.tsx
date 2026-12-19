@@ -3,22 +3,27 @@ import { Link } from 'react-router'
 import type { ClaraRunningHarness, ClaraRunningTool, ClaraSpace } from '@clara/api-contract'
 import { FullWindowShell } from '@/components/layout/full-window-shell'
 import { PageShell } from '@/components/layout/page-shell'
-import { RunningToolGroups } from '@/components/running/running-tool-groups'
+import { RunningDeviceSection } from '@/components/running/running-device-section'
+import {
+  RunningLocalNoDevice,
+  RunningLocalUnavailable,
+} from '@/components/running/running-machine-states'
 import { RunningToolRow } from '@/components/running/running-tool-row'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Card } from '@clara/ui/components/card'
 import { Skeleton } from '@clara/ui/components/skeleton'
-import { projectLabel } from '@/features/projects/project-locations'
 import {
   confirmedHarnessIDs,
-  groupRunningTools,
+  runningToolContext,
   selectRunningTools,
+  type RunningDevice,
+  type RunningMachineScope,
 } from '@/features/running/running-tools'
+import { useLocalMachine } from '@/features/running/use-local-machine'
 import { useRunningTools } from '@/features/running/use-running-tools'
 import { addActiveSpace } from '@/features/spaces/active-spaces'
 import { resolveActiveSpace } from '@/features/spaces/active-space'
-import { spaceLabel } from '@/features/spaces/space-list'
 import { useActiveSpaces } from '@/features/spaces/use-active-spaces'
 import { useArchivedSpaces, useSpaces } from '@/features/spaces/use-spaces'
 import { errorMessage } from '@/lib/errors'
@@ -27,8 +32,6 @@ import { SETTINGS_SPACES_PATH } from '@/lib/routes'
 import { readLastSpace } from '@/lib/storage'
 import { ConnectedProviders } from '@/providers/connected-providers'
 import { ArrowsClockwiseIcon, SpinnerIcon, TerminalWindowIcon } from '@phosphor-icons/react'
-
-type Scope = 'pinned' | 'space'
 
 export function RunningPage() {
   return (
@@ -63,7 +66,8 @@ function RunningScreen() {
     [activeSpaceIDs, currentSpace]
   )
   const runningQuery = useRunningTools(pinnedSpaceIDs, spacesQuery.isSuccess)
-  const [scope, setScope] = useState<Scope>('pinned')
+  const localMachine = useLocalMachine(runningQuery.data)
+  const [scope, setScope] = useState<RunningMachineScope>('local')
   const [includeTools, setIncludeTools] = useState(false)
   const [now, setNow] = useState(() => Date.now())
 
@@ -79,35 +83,33 @@ function RunningScreen() {
     () => new Map<string, ClaraSpace>(spaces.map((space) => [space.id, space] as const)),
     [spaces]
   )
-  const scopeSpaceID = scope === 'space' ? currentSpace?.id : undefined
+  const localHostname = localMachine.status === 'ready' ? localMachine.hostname : undefined
   const selection = useMemo(
-    () => selectRunningTools(tools, { spaceID: scopeSpaceID, includeTools }),
-    [includeTools, scopeSpaceID, tools]
-  )
-  const groups = useMemo(
-    () => groupRunningTools(selection.active, scopeSpaceID ? [scopeSpaceID] : pinnedSpaceIDs),
-    [pinnedSpaceIDs, scopeSpaceID, selection.active]
+    () =>
+      selectRunningTools(response, {
+        scope,
+        includeTools,
+        ...(localHostname ? { localHostname } : {}),
+      }),
+    [includeTools, localHostname, response, scope]
   )
   const live = useMemo(() => confirmedHarnessIDs(harnesses), [harnesses])
   const visibleCommandCount = selection.active.filter(
     (tool) => tool.kind === 'command' && live.has(tool.harnessID)
   ).length
-  const hasHiddenTools =
-    !includeTools &&
-    tools.some(
-      (tool) => tool.kind === 'tool' && (!scopeSpaceID || tool.thread.spaceID === scopeSpaceID)
-    )
+  const hasHiddenTools = !includeTools && selection.hasNonShellTools
   const failingHarnesses = harnesses.filter(
     (harness) => harness.online && !harness.ok && harness.message
   )
-  const offlineHarnesses = harnesses.filter((harness) => !harness.online)
   const pending = spacesQuery.isLoading || archivedQuery.isLoading
   const initialError = runningQuery.isError && tools.length === 0
+  const contentLoading =
+    localMachine.status === 'loading' || (runningQuery.isLoading && response === undefined)
 
   const description =
-    scope === 'space' && currentSpace
-      ? `Live commands and tool calls in ${spaceLabel(currentSpace)}.`
-      : 'Live commands and tool calls in your pinned Spaces.'
+    scope === 'local'
+      ? 'Live commands and tool calls on this machine in your pinned Spaces.'
+      : 'Live commands and tool calls on remote devices in your pinned Spaces.'
 
   return (
     <PageShell
@@ -144,11 +146,7 @@ function RunningScreen() {
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <ScopeToggle
-                scope={scope}
-                currentLabel={spaceLabel(currentSpace)}
-                onScope={setScope}
-              />
+              <ScopeToggle scope={scope} onScope={setScope} />
               <ToolToggle includeTools={includeTools} onTools={setIncludeTools} />
             </div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -180,42 +178,63 @@ function RunningScreen() {
             </div>
           )}
 
-          {selection.waiting.length > 0 && (
-            <WaitingSection
-              tools={selection.waiting}
-              harnesses={harnesses}
-              spacesByID={spacesByID}
-              now={now}
+          {contentLoading ? (
+            <RunningLoading
+              label={
+                localMachine.status === 'loading'
+                  ? 'Checking this machine…'
+                  : 'Loading running activity…'
+              }
             />
-          )}
-
-          {selection.active.length > 0 ? (
-            <RunningToolGroups
-              groups={groups}
-              spacesByID={spacesByID}
-              harnesses={harnesses}
-              now={now}
-            />
+          ) : scope === 'local' && localMachine.status === 'unavailable' ? (
+            <RunningLocalUnavailable onShowRemote={() => setScope('remote')} />
           ) : (
-            <RunningEmpty
-              scope={scope}
-              hasHiddenTools={hasHiddenTools}
-              onShowTools={() => setIncludeTools(true)}
-              waiting={selection.waiting.length > 0}
-            />
-          )}
+            <>
+              {selection.waiting.length > 0 && (
+                <WaitingSection
+                  tools={selection.waiting}
+                  harnesses={harnesses}
+                  spacesByID={spacesByID}
+                  deviceByHarnessID={selection.deviceByHarnessID}
+                  includeDeviceName={scope === 'remote'}
+                  now={now}
+                />
+              )}
 
-          {offlineHarnesses.length > 0 && (
-            <p className="text-[11px] text-muted-foreground">
-              Offline harnesses: {offlineHarnesses.map((harness) => harness.label).join(', ')}. Rows
-              from an offline harness are marked last known.
-            </p>
-          )}
+              {scope === 'local' && localMachine.status === 'ready' ? (
+                <LocalRunning
+                  hostname={localMachine.hostname}
+                  devices={selection.devices}
+                  active={selection.active}
+                  deviceByHarnessID={selection.deviceByHarnessID}
+                  harnesses={harnesses}
+                  spacesByID={spacesByID}
+                  hasHiddenTools={hasHiddenTools}
+                  waiting={selection.waiting.length > 0}
+                  onShowTools={() => setIncludeTools(true)}
+                  onShowRemote={() => setScope('remote')}
+                  now={now}
+                />
+              ) : (
+                <RemoteRunning
+                  devices={selection.devices}
+                  active={selection.active}
+                  deviceByHarnessID={selection.deviceByHarnessID}
+                  harnesses={harnesses}
+                  spacesByID={spacesByID}
+                  hasHiddenTools={hasHiddenTools}
+                  waiting={selection.waiting.length > 0}
+                  onShowTools={() => setIncludeTools(true)}
+                  now={now}
+                />
+              )}
 
-          {response && (selection.active.length > 0 || selection.waiting.length > 0) && (
-            <p className="text-[11px] text-muted-foreground">
-              Updated {formatRelativeTime(runningQuery.dataUpdatedAt)}
-            </p>
+              {response && (selection.active.length > 0 || selection.waiting.length > 0) && (
+                <p className="text-[11px] text-muted-foreground">
+                  Updated {formatRelativeTime(runningQuery.dataUpdatedAt)}
+                </p>
+              )}
+            </>
           )}
         </>
       )}
@@ -225,16 +244,14 @@ function RunningScreen() {
 
 function ScopeToggle({
   scope,
-  currentLabel,
   onScope,
 }: {
-  scope: Scope
-  currentLabel: string
-  onScope: (scope: Scope) => void
+  scope: RunningMachineScope
+  onScope: (scope: RunningMachineScope) => void
 }) {
-  const options: Array<{ value: Scope; label: string; title?: string }> = [
-    { value: 'pinned', label: 'Pinned Spaces' },
-    { value: 'space', label: 'This Space', title: currentLabel },
+  const options: Array<{ value: RunningMachineScope; label: string }> = [
+    { value: 'local', label: 'Local' },
+    { value: 'remote', label: 'Remote' },
   ]
   return (
     <div role="group" aria-label="Running scope" className="inline-flex rounded-md border p-0.5">
@@ -246,7 +263,6 @@ function ScopeToggle({
           variant={scope === option.value ? 'secondary' : 'ghost'}
           className="h-7 px-2.5 text-xs"
           aria-pressed={scope === option.value}
-          title={option.title}
           onClick={() => onScope(option.value)}
         >
           {option.label}
@@ -289,15 +305,122 @@ function ToolToggle({
   )
 }
 
+function LocalRunning({
+  hostname,
+  devices,
+  active,
+  deviceByHarnessID,
+  harnesses,
+  spacesByID,
+  hasHiddenTools,
+  waiting,
+  onShowTools,
+  onShowRemote,
+  now,
+}: {
+  hostname: string
+  devices: readonly RunningDevice[]
+  active: readonly ClaraRunningTool[]
+  deviceByHarnessID: ReadonlyMap<string, RunningDevice>
+  harnesses: readonly ClaraRunningHarness[]
+  spacesByID: ReadonlyMap<string, ClaraSpace>
+  hasHiddenTools: boolean
+  waiting: boolean
+  onShowTools: () => void
+  onShowRemote: () => void
+  now: number
+}) {
+  if (devices.length === 0) {
+    return <RunningLocalNoDevice hostname={hostname} onShowRemote={onShowRemote} />
+  }
+
+  return (
+    <div className="space-y-4">
+      {devices.map((device) => (
+        <RunningDeviceSection
+          key={device.key}
+          device={device}
+          tools={toolsForDevice(active, deviceByHarnessID, device)}
+          harnesses={harnesses}
+          spacesByID={spacesByID}
+          now={now}
+        />
+      ))}
+      {active.length === 0 && !waiting ? (
+        <RunningEmpty scope="local" hasHiddenTools={hasHiddenTools} onShowTools={onShowTools} />
+      ) : null}
+    </div>
+  )
+}
+
+function RemoteRunning({
+  devices,
+  active,
+  deviceByHarnessID,
+  harnesses,
+  spacesByID,
+  hasHiddenTools,
+  waiting,
+  onShowTools,
+  now,
+}: {
+  devices: readonly RunningDevice[]
+  active: readonly ClaraRunningTool[]
+  deviceByHarnessID: ReadonlyMap<string, RunningDevice>
+  harnesses: readonly ClaraRunningHarness[]
+  spacesByID: ReadonlyMap<string, ClaraSpace>
+  hasHiddenTools: boolean
+  waiting: boolean
+  onShowTools: () => void
+  now: number
+}) {
+  if (devices.length === 0) {
+    return (
+      <RunningEmpty scope="remote" hasHiddenTools={false} onShowTools={onShowTools} noDevices />
+    )
+  }
+
+  return (
+    <div className="space-y-5">
+      {devices.map((device) => (
+        <RunningDeviceSection
+          key={device.key}
+          device={device}
+          tools={toolsForDevice(active, deviceByHarnessID, device)}
+          harnesses={harnesses}
+          spacesByID={spacesByID}
+          now={now}
+          showEmptyText
+        />
+      ))}
+      {active.length === 0 && !waiting && hasHiddenTools ? (
+        <RunningEmpty scope="remote" hasHiddenTools onShowTools={onShowTools} />
+      ) : null}
+    </div>
+  )
+}
+
+function toolsForDevice(
+  tools: readonly ClaraRunningTool[],
+  deviceByHarnessID: ReadonlyMap<string, RunningDevice>,
+  device: RunningDevice
+): ClaraRunningTool[] {
+  return tools.filter((tool) => deviceByHarnessID.get(tool.harnessID)?.key === device.key)
+}
+
 function WaitingSection({
   tools,
   harnesses,
   spacesByID,
+  deviceByHarnessID,
+  includeDeviceName,
   now,
 }: {
   tools: readonly ClaraRunningTool[]
   harnesses: readonly ClaraRunningHarness[]
   spacesByID: ReadonlyMap<string, ClaraSpace>
+  deviceByHarnessID: ReadonlyMap<string, RunningDevice>
+  includeDeviceName: boolean
   now: number
 }) {
   return (
@@ -310,48 +433,51 @@ function WaitingSection({
       </div>
       <Card className="gap-0 overflow-hidden py-0">
         <ul className="divide-y">
-          {tools.map((tool) => (
-            <RunningToolRow
-              key={`${tool.thread.id}:${tool.id}`}
-              tool={tool}
-              harnesses={harnesses}
-              now={now}
-              context={toolContext(tool, spacesByID)}
-            />
-          ))}
+          {tools.map((tool) => {
+            const deviceName = includeDeviceName
+              ? deviceByHarnessID.get(tool.harnessID)?.hostname
+              : undefined
+            return (
+              <RunningToolRow
+                key={`${tool.thread.id}:${tool.id}`}
+                tool={tool}
+                harnesses={harnesses}
+                now={now}
+                context={runningToolContext(tool, spacesByID, deviceName)}
+              />
+            )
+          })}
         </ul>
       </Card>
     </section>
   )
 }
 
-function toolContext(
-  tool: ClaraRunningTool,
-  spacesByID: ReadonlyMap<string, ClaraSpace>
-): string | undefined {
-  const spaceID = tool.thread.spaceID
-  const space = spaceID ? spacesByID.get(spaceID) : undefined
-  const project = space?.projects.find((item) => item.id === tool.thread.projectID)
-  const parts = [
-    space ? spaceLabel(space) : undefined,
-    project ? projectLabel(project) : undefined,
-  ].filter((part): part is string => Boolean(part))
-  return parts.length > 0 ? parts.join(' · ') : undefined
-}
-
 function RunningEmpty({
   scope,
   hasHiddenTools,
   onShowTools,
-  waiting,
+  noDevices = false,
 }: {
-  scope: Scope
+  scope: RunningMachineScope
   hasHiddenTools: boolean
   onShowTools: () => void
-  waiting: boolean
+  noDevices?: boolean
 }) {
-  if (waiting) return null
-  const location = scope === 'space' ? 'this Space' : 'your pinned Spaces'
+  if (noDevices) {
+    return (
+      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
+        <TerminalWindowIcon className="size-6 text-muted-foreground" />
+        <h2 className="mt-3 text-sm font-semibold">No online remote devices</h2>
+        <p className="mt-1 max-w-md text-xs text-muted-foreground">
+          No adapters on other machines are online in your pinned Spaces. Remote devices appear here
+          when they connect.
+        </p>
+      </div>
+    )
+  }
+
+  const location = scope === 'local' ? 'this machine' : 'remote devices'
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
       <TerminalWindowIcon className="size-6 text-muted-foreground" />
@@ -360,14 +486,26 @@ function RunningEmpty({
       </h2>
       <p className="mt-1 max-w-md text-xs text-muted-foreground">
         {hasHiddenTools
-          ? `Other tools are active in ${location}.`
-          : `Commands and tool calls appear here while they run in ${location}.`}
+          ? `Other tools are active on ${location} in your pinned Spaces.`
+          : `Commands and tool calls appear here while they run on ${location} in your pinned Spaces.`}
       </p>
       {hasHiddenTools ? (
         <Button size="sm" variant="outline" className="mt-4" onClick={onShowTools}>
           Show all tools
         </Button>
       ) : null}
+    </div>
+  )
+}
+
+function RunningLoading({ label }: { label: string }) {
+  return (
+    <div
+      role="status"
+      className="flex items-center gap-2 rounded-xl border border-dashed px-4 py-3 text-xs text-muted-foreground"
+    >
+      <SpinnerIcon className="size-3.5 shrink-0 animate-spin" />
+      {label}
     </div>
   )
 }

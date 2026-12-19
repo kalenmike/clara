@@ -1,3 +1,4 @@
+import { hostname } from 'node:os'
 import type {
   ClaraEvent,
   ClaraJsonValue,
@@ -9,7 +10,7 @@ import type {
   ClaraThread,
   ClaraThreadMessage,
 } from '@clara/api-contract'
-import { harnessHostSummary } from '@clara/shared-types'
+import { harnessHostSummary, type HostResourceMetrics } from '@clara/shared-types'
 import { ApiRequestError, type ApiDependencies } from '../api/context.ts'
 import {
   forwardDtoTo,
@@ -20,6 +21,7 @@ import {
 } from '../api/dto.ts'
 import { query } from '../api/harness.ts'
 import type { HarnessEvent } from '../harness/events.ts'
+import { HostMetricsCache } from '../harness/host-metrics.ts'
 import type { HarnessConnection } from '../harness/types.ts'
 import { isAutomationThread } from '../cases/hygiene.ts'
 
@@ -85,10 +87,12 @@ export class RunningActivityService {
   private readonly syncAt = new Map<string, number>()
   private readonly syncStatus = new Map<string, { ok: boolean; code?: string; message?: string }>()
   private readonly syncing = new Map<string, Promise<void>>()
+  private hostMetrics?: HostMetricsCache
   private unsubscribe?: () => void
 
   constructor(deps: ApiDependencies) {
     this.deps = deps
+    this.hostMetrics = deps.hostMetrics
   }
 
   /** Subscribe once the shared harness event hub exists. */
@@ -116,13 +120,17 @@ export class RunningActivityService {
     const spaceIDs = options.spaceIDs?.length ? new Set(options.spaceIDs) : undefined
     const connections = this.connectionsFor(spaceIDs)
     const online = connections.filter((connection) => connection.online)
-    await Promise.all(
-      online.map((connection) => this.ensureSnapshot(connection, options.refresh === true))
-    )
+    const onlineHarnessIDs = new Set(online.map((connection) => connection.harnessId))
+    const now = Date.now()
+    const [, resources] = await Promise.all([
+      Promise.all(
+        online.map((connection) => this.ensureSnapshot(connection, options.refresh === true))
+      ),
+      this.hostMetricsCache().snapshot(now, onlineHarnessIDs),
+    ])
 
-    const selectedHarnessIDs = new Set(connections.map((connection) => connection.harnessId))
     const candidates = [...this.tools.values()].filter((tool) =>
-      selectedHarnessIDs.has(tool.harnessID)
+      onlineHarnessIDs.has(tool.harnessID)
     )
     await this.resolveMissingThreads(candidates, signal)
 
@@ -147,8 +155,15 @@ export class RunningActivityService {
     }
     data.sort(compareRunningTools)
 
-    const harnesses = connections.map((connection) => this.harnessStatus(connection))
-    return { data, harnesses }
+    const harnesses = connections.map((connection) =>
+      this.harnessStatus(connection, resources.get(connection.harnessId))
+    )
+    return { data, harnesses, hubMachine: hubMachineInfo() }
+  }
+
+  private hostMetricsCache(): HostMetricsCache {
+    this.hostMetrics ??= new HostMetricsCache(this.deps.harness)
+    return this.hostMetrics
   }
 
   /** Apply one harness event to the live tool map. Exposed for deterministic tests. */
@@ -332,15 +347,20 @@ export class RunningActivityService {
     return connections.filter((connection) => harnessIDs.has(connection.harnessId))
   }
 
-  private harnessStatus(connection: HarnessConnection): ClaraRunningHarness {
+  private harnessStatus(
+    connection: HarnessConnection,
+    resources?: HostResourceMetrics
+  ): ClaraRunningHarness {
     const status = this.syncStatus.get(connection.harnessId)
     const host = harnessHostSummary(connection.host)
+    const hostInfo = connection.host
     if (!connection.online) {
       return {
         harnessID: connection.harnessId,
         kind: connection.kind,
         label: connection.label,
         ...(host ? { host } : {}),
+        ...(hostInfo ? { hostInfo } : {}),
         online: false,
         ok: false,
         code: 'offline',
@@ -353,6 +373,8 @@ export class RunningActivityService {
       kind: connection.kind,
       label: connection.label,
       ...(host ? { host } : {}),
+      ...(hostInfo ? { hostInfo } : {}),
+      ...(resources ? { resources } : {}),
       online: true,
       ok: status?.ok ?? false,
       ...(status?.code ? { code: status.code } : {}),
@@ -705,4 +727,13 @@ function threadKey(harnessID: string, threadID: string): string {
 
 function threadIdFromKey(key: string): string {
   return key.slice(key.indexOf('\0') + 1)
+}
+
+function hubMachineInfo(): { hostname?: string } {
+  try {
+    const value = hostname().trim()
+    return value ? { hostname: value } : {}
+  } catch {
+    return {}
+  }
 }

@@ -32,6 +32,22 @@ fn open_externally(url: &Url) {
 }
 
 /**
+ * Report this machine's OS hostname so the web client can match harness hosts
+ * to the computer running the desktop app. Hostnames never change at runtime,
+ * so the client asks once per app session.
+ */
+#[tauri::command]
+fn local_hostname() -> Option<String> {
+    let hostname = gethostname::gethostname().into_string().ok()?;
+    let trimmed = hostname.trim();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed.to_string())
+    }
+}
+
+/**
  * Let the desktop web client discover a local hub whose port changed. The hub
  * writes this file; the webview never reads it directly.
  */
@@ -120,6 +136,7 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
+            local_hostname,
             hub_runtime,
             adapter_take_link,
             focus_main_window

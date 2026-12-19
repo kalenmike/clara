@@ -280,6 +280,13 @@ polls this endpoint rather than expecting a cross-harness event stream.
 threads the harness reports as running and accepts the same optional space or
 project scope, so an older cached client still works.
 
+`GET /v1/activity/running-tools` returns in-flight tool rows plus per-harness
+status. Each harness entry carries structured `hostInfo` and, when a live
+sample is available, `resources` from the shared host-metrics cache also used
+by the panel; the response carries `hubMachine` with the hub host's optional
+hostname. Offline harnesses stay in the list for device status but contribute
+no tool rows. The flat `host` summary remains for older clients.
+
 ### Cases
 
 `POST /v1/cases` creates a manual draft Case with

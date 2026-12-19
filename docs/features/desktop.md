@@ -128,10 +128,11 @@ install sidecar. Adapter installs run through hub-server.
   shell also registers `tauri-plugin-notification` with `notification:default`
   and a `focus_main_window` command; the identifier is `com.kalenmichael.clara`,
   and changing it resets the webview's stored pairing.
-- The shell exposes `hub_runtime` through `withGlobalTauri`; the notification
-  plugin exposes `window.__TAURI__.notification`, and
-  `apps/web/src/lib/desktop-runtime.ts` asks for the live local `wsUrl` on boot
-  and reconnect.
+- The shell exposes `hub_runtime` through `withGlobalTauri`; the notification plugin
+  exposes `window.__TAURI__.notification`, and `apps/web/src/lib/desktop-runtime.ts`
+  asks for the live local `wsUrl` on boot and reconnect. It also invokes
+  `local_hostname` via `desktopHostname()`, cached per app session with failures
+  uncached, for Running's local match; browsers never read hostnames.
 - `/hub` renders `@clara/panel` and calls `/v1/hub-panel`; the bridge adds no
   listener. `/lab` renders `@clara/lab` and calls `/v1/lab`, which forwards to
   the lab service's `/api/*`. Both routes are registered only when

@@ -7,6 +7,7 @@ import {
   claraHistoryThreadsResponseSchema,
   claraHarnessPairingRequestSchema,
   claraProjectSchema,
+  claraRunningToolsResponseSchema,
   claraThreadsResponseSchema,
   claraThreadMessageSchema,
   claraThreadMessagesResponseSchema,
@@ -299,6 +300,82 @@ describe('api contract', () => {
       claraHarnessPairingRequestSchema.safeParse({
         kind: 'pi',
         harnessPath: `/${'a'.repeat(2_048)}`,
+      }).success
+    ).toBe(false)
+  })
+
+  it('validates running responses with host identity, resources, and the hub machine', () => {
+    const harness = {
+      harnessID: 'h1',
+      kind: 'opencode',
+      label: 'OpenCode',
+      online: true,
+      ok: true,
+      createdAt: 1,
+    }
+    const response = {
+      data: [
+        {
+          id: 'cmd-1',
+          harnessID: 'h1',
+          thread,
+          name: 'bash',
+          kind: 'command',
+          status: 'running',
+          command: 'pnpm test',
+          startedAt: 1,
+          updatedAt: 2,
+        },
+      ],
+      harnesses: [
+        {
+          ...harness,
+          host: 'dev-box',
+          hostInfo: { hostname: 'dev-box', platform: 'linux', installMethod: 'local' },
+          resources: {
+            sampledAt: '2026-01-01T00:00:00.000Z',
+            platform: 'linux',
+            arch: 'x64',
+            cpu: {
+              cores: 2,
+              hostCores: 4,
+              usagePercent: 25,
+              source: 'cgroup',
+              load1: 0.5,
+            },
+            memory: {
+              totalBytes: 1_000,
+              freeBytes: 250,
+              usedPercent: 75,
+              source: 'cgroup',
+              hostTotalBytes: 2_000,
+              processRssBytes: 100,
+            },
+            disks: [
+              {
+                label: 'Adapter data',
+                path: '/data',
+                totalBytes: 100,
+                freeBytes: 25,
+                usedPercent: 75,
+              },
+            ],
+          },
+        },
+      ],
+      hubMachine: { hostname: 'hub-box' },
+    }
+    expect(claraRunningToolsResponseSchema.safeParse(response).success).toBe(true)
+    expect(
+      claraRunningToolsResponseSchema.safeParse({
+        data: [],
+        harnesses: [harness],
+      }).success
+    ).toBe(true)
+    expect(
+      claraRunningToolsResponseSchema.safeParse({
+        data: [],
+        harnesses: [{ ...harness, resources: { cpu: {} } }],
       }).success
     ).toBe(false)
   })

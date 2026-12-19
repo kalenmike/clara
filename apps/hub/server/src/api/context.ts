@@ -6,6 +6,7 @@ import type {
   PanelThemeCatalog,
 } from '@clara/shared-types'
 import type { HarnessEventHub } from '../harness/events.ts'
+import type { HostMetricsCache } from '../harness/host-metrics.ts'
 import type { RunningActivityService } from '../activity/running.ts'
 import type { HistoryService } from '../history/service.ts'
 import type { HarnessManager } from '../harness/manager.ts'
@@ -47,6 +48,8 @@ type ThemeFileResult = {
 
 export type ApiDependencies = {
   harness: HarnessManager
+  /** Shared host sample cache used by the panel and Running. */
+  hostMetrics?: HostMetricsCache
   info: AgentInfo
   startedAt: number
   canAccess: () => boolean
