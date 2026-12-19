@@ -14,7 +14,7 @@ import {
 } from '@clara/registry'
 import { publicKeyBase64 } from './write.ts'
 
-export const DEV_SIGNING_KEY_FILE = 'dev-signing-key.pem'
+const DEV_SIGNING_KEY_FILE = 'dev-signing-key.pem'
 
 export type DevSigningKey = {
   path: string
@@ -28,7 +28,7 @@ export function devSigningKeyPath(env: NodeJS.ProcessEnv = process.env): string 
 }
 
 /** Load one Ed25519 private key from PEM or base64 SPKI/DER text. */
-export function loadPrivateKey(value: string, label: string): KeyObject {
+function loadPrivateKey(value: string, label: string): KeyObject {
   let key: KeyObject
   try {
     key = createPrivateKey(value)
