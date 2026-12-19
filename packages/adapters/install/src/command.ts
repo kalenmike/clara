@@ -89,9 +89,12 @@ export function validateOpencodeUrl(value: unknown): string | undefined {
 }
 
 /** The installer flag that carries a harness binary path, when it has one. */
-export function harnessPathFlag(kind: string): '--claude-path' | '--pi-path' | undefined {
+export function harnessPathFlag(
+  kind: string
+): '--claude-path' | '--pi-path' | '--opencode-path' | undefined {
   if (kind === 'pi') return '--pi-path'
   if (kind === 'claude') return '--claude-path'
+  if (kind === 'opencode') return '--opencode-path'
   return undefined
 }
 

@@ -115,6 +115,7 @@ describe('install command helpers', () => {
     })
     expect(opencode).not.toContain('--pi-path')
     expect(opencode).not.toContain('--claude-path')
+    expect(opencode).toContain(`'--opencode-path' '/opt/opencode'`)
   })
 
   it('derives the registry base from the installer URL', () => {

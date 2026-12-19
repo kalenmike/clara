@@ -322,7 +322,10 @@ describe('connection modes', () => {
       placeholder: 'claude',
     })
     expect(harnessBinaryConfig('pi')).toEqual({ label: 'Pi', placeholder: 'pi' })
-    expect(harnessBinaryConfig('opencode')).toBeUndefined()
+    expect(harnessBinaryConfig('opencode')).toEqual({
+      label: 'OpenCode',
+      placeholder: 'opencode',
+    })
   })
 
   it('labels forward separately from direct and relay', () => {
