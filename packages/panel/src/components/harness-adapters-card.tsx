@@ -364,7 +364,11 @@ function AdapterRowPair({
         ) : (
           <td colSpan={2} rowSpan={2} className="px-1 py-2 text-center align-middle">
             <Badge tone={connectionState === 'error' ? 'warning' : 'neutral'}>
-              {connectionState === 'error' ? 'Error' : 'Offline'}
+              {connectionState === 'error'
+                ? 'Error'
+                : connectionState === 'forgotten'
+                  ? 'Forgotten'
+                  : 'Offline'}
             </Badge>
           </td>
         )}
