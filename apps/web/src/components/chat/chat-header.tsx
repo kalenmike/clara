@@ -27,6 +27,7 @@ import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { DeleteThreadDialog } from '@/components/threads/delete-thread-dialog'
 import { ThreadCaseLink } from '@/components/chat/thread-case-link'
+import { ThreadParentLink } from '@/components/chat/thread-parent-link'
 import { useCompactThread } from '@/features/chat/use-chat'
 import { useChatToolsSlot } from '@/features/chat/composer-header-slot'
 import { useCasesEnabled } from '@/features/cases/use-cases'
@@ -60,6 +61,7 @@ import {
 
 export function ChatHeader({
   thread,
+  spaceID,
   infoOpen,
   onToggleInfo,
   onFork,
@@ -74,6 +76,7 @@ export function ChatHeader({
   onSetVerbosity,
 }: {
   thread: ClaraThread | undefined
+  spaceID: string | undefined
   infoOpen: boolean
   onToggleInfo: () => void
   onFork: () => void
@@ -304,6 +307,7 @@ export function ChatHeader({
                 </span>
                 <PencilIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
               </button>
+              <ThreadParentLink thread={thread} spaceID={spaceID} />
               {casesEnabled && thread?.caseID && <ThreadCaseLink caseID={thread.caseID} />}
             </div>
           </div>
