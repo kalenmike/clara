@@ -31,7 +31,7 @@ adapters or live thread lists are unavailable; there is no separate History page
 
 ## User flow
 
-1. Open the hub panel's **Network → Connections** and turn on **Retained thread history**.
+1. Open the hub panel's **Plugins → Retained thread history** and turn it on.
 2. The hub backfills known online threads and captures new activity. Until a thread's first capture completes, an enabled read returns a pending history marker rather than an empty conversation.
 3. Open or reload a thread. Its transcript pages come from the hub log and work without the adapter being reachable.
 4. Browse the normal sidebar thread list for the Space. When an adapter is offline or removed, saved hub threads still appear in their Space/Project with a **Saved** flag, title (override, adapter title, or first-message fallback), update time, and capture state. Opening a row goes to the normal thread chat route and reads its transcript from the log; there is no separate History destination or page.

@@ -274,8 +274,8 @@ clara registry remove dev
 ## Orchestration is not available
 
 Orchestration is optional. If the service is stopped, orchestration runs and
-worker sessions are unavailable. The host can start it from the hub panel or
-with `clara services engine start`. See
+worker sessions are unavailable. The host can start it from **Plugins →
+Orchestration** in the hub panel or with `clara services engine start`. See
 [Orchestration](self-hosting/orchestration.md).
 
 ## A service keeps restarting

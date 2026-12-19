@@ -10,13 +10,13 @@ sidebar_position: 4
 
 The **Store** view is the panel's registry control surface and a read-only
 catalog of every verified package. It sits in the rail's workspace group after
-**Logs**, so an admin can add, edit, check, enable, disable, and remove registry
+**Plugins**, so an admin can add, edit, check, enable, disable, and remove registry
 sources and see which core, interface, adapter, theme, and plugin versions are
 available without installing anything from the panel.
 
 ## User flow
 
-1. Open **Store** from the activity rail's workspace group, after **Logs**.
+1. Open **Store** from the activity rail's workspace group, after **Plugins**.
 2. The sources section lists every configured source with its status, trust,
    priority, signature, and package counts. **Add source**, **Edit**,
    **Check**, **Enable**, **Disable**, and **Remove** act on the shared source

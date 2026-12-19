@@ -33,17 +33,20 @@ import { usePeek } from '../lib/peek-context.tsx'
 import { Badge, CardBody, PanelCard, Notice } from './primitives.tsx'
 
 /**
- * Engine routing defaults for this workspace. The card edits the workspace
- * adapter, provider, and model, and lets the operator clear a more specific
- * scope that was written from the CLI or Lab.
+ * Engine routing defaults for this workspace. The controls edit the workspace
+ * adapter, provider, and model, and let the operator clear a more specific
+ * scope that was written from the CLI or Lab. When embedded inside the
+ * orchestration card it renders as a bordered subsection without card chrome.
  */
 export function RoutingSettingsCard({
   routing,
   harnesses,
+  embedded = false,
   onChanged,
 }: {
   routing: PanelRoutingControl
   harnesses: PanelHarness[]
+  embedded?: boolean
   onChanged: () => void
 }) {
   const [current, setCurrent] = useState(routing)
@@ -216,216 +219,241 @@ export function RoutingSettingsCard({
   const fieldError = (field: RoutingField) =>
     attempted && !validation.ok && validation.field === field ? validation.message : undefined
 
+  const description = 'Default adapter, provider, and model for orchestrated runs'
+  const badge = (
+    <Badge tone={hasWorkspace ? 'success' : 'neutral'}>
+      {hasWorkspace ? 'Default set' : 'Inherited'}
+    </Badge>
+  )
+  const warning = current.warning ? (
+    <Notice tone="warning" title="Engine routing is unavailable">
+      {redact(current.warning)}
+    </Notice>
+  ) : null
+  const body = (
+    <>
+      <p className="text-xs text-muted-foreground">
+        Routing resolves from the most specific layer: step config, step default, pipeline,
+        agent/router, package, Space or Project, workspace, then the harness default. These controls
+        manage the workspace layer; scoped overrides stay read-only here.
+      </p>
+      {current.workspace ? (
+        <p className="truncate text-[11px] text-muted-foreground" title={current.workspace}>
+          Workspace: <span className="font-mono">{current.workspace}</span>
+        </p>
+      ) : null}
+
+      <div className="space-y-2 pt-2">
+        <Field label="Adapter" error={fieldError('adapter')}>
+          {adapters.length === 0 ? (
+            <p className="text-[11px] text-muted-foreground">
+              No paired adapters yet. Pair an adapter before setting a workspace default.
+            </p>
+          ) : (
+            <Select value={form.adapter} onValueChange={chooseAdapter}>
+              <SelectTrigger className="w-full" aria-invalid={Boolean(fieldError('adapter'))}>
+                <SelectValue placeholder="Inherit the harness adapter" />
+              </SelectTrigger>
+              <SelectContent>
+                {adapters.map((adapter) => (
+                  <SelectItem key={adapter.kind} value={adapter.kind} disabled={!adapter.online}>
+                    {adapter.label}
+                    {adapter.online ? '' : ' (offline)'}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <p className="text-[10px] text-muted-foreground">
+            Only an online adapter of this kind can list providers and models.
+          </p>
+        </Field>
+
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Field label="Provider" error={fieldError('provider')}>
+            <Select
+              value={form.provider}
+              onValueChange={(value) => update({ provider: value, model: '' })}
+              disabled={catalogLoading || !form.adapter}
+            >
+              <SelectTrigger className="w-full" aria-invalid={Boolean(fieldError('provider'))}>
+                <SelectValue
+                  placeholder={
+                    !form.adapter
+                      ? 'Choose an adapter first'
+                      : catalogLoading
+                        ? 'Loading providers…'
+                        : 'Inherit the provider'
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {providers.map((provider) => (
+                  <SelectItem key={provider.id} value={provider.id}>
+                    {provider.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+
+          <Field label="Model" error={fieldError('model')}>
+            <Select
+              value={form.model}
+              onValueChange={(value) => update({ model: value })}
+              disabled={catalogLoading || !form.provider}
+            >
+              <SelectTrigger className="w-full" aria-invalid={Boolean(fieldError('model'))}>
+                <SelectValue
+                  placeholder={
+                    !form.provider
+                      ? 'Choose a provider first'
+                      : catalogLoading
+                        ? 'Loading models…'
+                        : 'Inherit the model'
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {models.map((model) => (
+                  <SelectItem key={model.id} value={model.id} disabled={!model.enabled}>
+                    {model.name}
+                    {model.enabled ? '' : ' (unavailable)'}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
+
+        {catalogLoading ? (
+          <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
+            Loading the adapter catalog…
+          </p>
+        ) : null}
+        {catalogError ? <Notice tone="warning">{redact(catalogError)}</Notice> : null}
+        {catalog?.warning ? <Notice tone="warning">{redact(catalog.warning)}</Notice> : null}
+        {catalog && !catalogLoading && !catalog.warning && providers.length === 0 ? (
+          <p className="text-[11px] text-muted-foreground">
+            This adapter reported no providers. Check its harness configuration or choose another
+            adapter.
+          </p>
+        ) : null}
+      </div>
+
+      {attempted && !validation.ok ? <Notice tone="danger">{validation.message}</Notice> : null}
+      {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <p className="text-[11px] text-muted-foreground">
+          {changed ? 'Unsaved changes.' : 'Saved.'}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void clearWorkspace()}
+            disabled={pending !== undefined || !hasWorkspace}
+          >
+            Clear workspace defaults
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            onClick={submit}
+            disabled={pending !== undefined || !changed}
+          >
+            {pending === 'save' ? (
+              <CircleNotchIcon className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : null}
+            Save
+          </Button>
+        </div>
+      </div>
+
+      <div className="border-t pt-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11px] font-medium text-foreground">Scoped overrides</p>
+          <span className="text-[10px] text-muted-foreground">{scoped.length}</span>
+        </div>
+        {scoped.length === 0 ? (
+          <p className="pt-1 text-[11px] text-muted-foreground">
+            No package, pipeline, step, Space, or Project overrides. Set those with the CLI or Lab.
+          </p>
+        ) : (
+          <ul className="space-y-1 pt-2">
+            {scoped.map((scope) => {
+              const key = `${scope.scopeType}:${scope.scopeId}`
+              return (
+                <li
+                  key={key}
+                  className="flex items-center justify-between gap-2 rounded-md border px-2 py-1.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] font-medium text-foreground">
+                      {routingScopeLabel(scope)}
+                    </p>
+                    <p className="truncate text-[10px] text-muted-foreground">
+                      {routingSelectionLabel(scope)}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void clearScope(scope)}
+                    disabled={pending !== undefined}
+                    aria-label={`Clear ${routingScopeLabel(scope)}`}
+                  >
+                    {pending === key ? (
+                      <CircleNotchIcon className="size-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <TrashIcon className="size-3.5" aria-hidden="true" />
+                    )}
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+    </>
+  )
+
+  if (embedded) {
+    return (
+      <div
+        className="mt-2 space-y-2 border-t border-border pt-3"
+        role="group"
+        aria-label="Engine routing"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex min-w-0 items-start gap-2">
+            <PlugsConnectedIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <h3 className="text-sm leading-snug font-medium text-foreground">Engine routing</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+            </div>
+          </div>
+          {badge}
+        </div>
+        {warning}
+        <div className="space-y-1">{body}</div>
+      </div>
+    )
+  }
+
   return (
     <PanelCard
       title="Engine routing"
-      description="Default adapter, provider, and model for orchestrated runs"
+      description={description}
       icon={<PlugsConnectedIcon className="size-4" aria-hidden="true" />}
-      action={
-        <Badge tone={hasWorkspace ? 'success' : 'neutral'}>
-          {hasWorkspace ? 'Default set' : 'Inherited'}
-        </Badge>
-      }
-      notice={
-        current.warning ? (
-          <div className="px-4 pt-3">
-            <Notice tone="warning" title="Engine routing is unavailable">
-              {redact(current.warning)}
-            </Notice>
-          </div>
-        ) : null
-      }
+      action={badge}
+      notice={warning ? <div className="px-4 pt-3">{warning}</div> : null}
     >
-      <CardBody>
-        <p className="text-xs text-muted-foreground">
-          Routing resolves from the most specific layer: step config, step default, pipeline,
-          agent/router, package, Space or Project, workspace, then the harness default. This card
-          manages the workspace layer; scoped overrides stay read-only here.
-        </p>
-        {current.workspace ? (
-          <p className="truncate text-[11px] text-muted-foreground" title={current.workspace}>
-            Workspace: <span className="font-mono">{current.workspace}</span>
-          </p>
-        ) : null}
-
-        <div className="space-y-2 pt-2">
-          <Field label="Adapter" error={fieldError('adapter')}>
-            {adapters.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground">
-                No paired adapters yet. Pair an adapter before setting a workspace default.
-              </p>
-            ) : (
-              <Select value={form.adapter} onValueChange={chooseAdapter}>
-                <SelectTrigger className="w-full" aria-invalid={Boolean(fieldError('adapter'))}>
-                  <SelectValue placeholder="Inherit the harness adapter" />
-                </SelectTrigger>
-                <SelectContent>
-                  {adapters.map((adapter) => (
-                    <SelectItem key={adapter.kind} value={adapter.kind} disabled={!adapter.online}>
-                      {adapter.label}
-                      {adapter.online ? '' : ' (offline)'}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            <p className="text-[10px] text-muted-foreground">
-              Only an online adapter of this kind can list providers and models.
-            </p>
-          </Field>
-
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Field label="Provider" error={fieldError('provider')}>
-              <Select
-                value={form.provider}
-                onValueChange={(value) => update({ provider: value, model: '' })}
-                disabled={catalogLoading || !form.adapter}
-              >
-                <SelectTrigger className="w-full" aria-invalid={Boolean(fieldError('provider'))}>
-                  <SelectValue
-                    placeholder={
-                      !form.adapter
-                        ? 'Choose an adapter first'
-                        : catalogLoading
-                          ? 'Loading providers…'
-                          : 'Inherit the provider'
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {providers.map((provider) => (
-                    <SelectItem key={provider.id} value={provider.id}>
-                      {provider.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-
-            <Field label="Model" error={fieldError('model')}>
-              <Select
-                value={form.model}
-                onValueChange={(value) => update({ model: value })}
-                disabled={catalogLoading || !form.provider}
-              >
-                <SelectTrigger className="w-full" aria-invalid={Boolean(fieldError('model'))}>
-                  <SelectValue
-                    placeholder={
-                      !form.provider
-                        ? 'Choose a provider first'
-                        : catalogLoading
-                          ? 'Loading models…'
-                          : 'Inherit the model'
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {models.map((model) => (
-                    <SelectItem key={model.id} value={model.id} disabled={!model.enabled}>
-                      {model.name}
-                      {model.enabled ? '' : ' (unavailable)'}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          </div>
-
-          {catalogLoading ? (
-            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <CircleNotchIcon className="size-3 animate-spin" aria-hidden="true" />
-              Loading the adapter catalog…
-            </p>
-          ) : null}
-          {catalogError ? <Notice tone="warning">{redact(catalogError)}</Notice> : null}
-          {catalog?.warning ? <Notice tone="warning">{redact(catalog.warning)}</Notice> : null}
-          {catalog && !catalogLoading && !catalog.warning && providers.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground">
-              This adapter reported no providers. Check its harness configuration or choose another
-              adapter.
-            </p>
-          ) : null}
-        </div>
-
-        {attempted && !validation.ok ? <Notice tone="danger">{validation.message}</Notice> : null}
-        {error ? <Notice tone="danger">{redact(error)}</Notice> : null}
-
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <p className="text-[11px] text-muted-foreground">
-            {changed ? 'Unsaved changes.' : 'Saved.'}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void clearWorkspace()}
-              disabled={pending !== undefined || !hasWorkspace}
-            >
-              Clear workspace defaults
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={submit}
-              disabled={pending !== undefined || !changed}
-            >
-              {pending === 'save' ? (
-                <CircleNotchIcon className="size-3.5 animate-spin" aria-hidden="true" />
-              ) : null}
-              Save
-            </Button>
-          </div>
-        </div>
-
-        <div className="border-t pt-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-medium text-foreground">Scoped overrides</p>
-            <span className="text-[10px] text-muted-foreground">{scoped.length}</span>
-          </div>
-          {scoped.length === 0 ? (
-            <p className="pt-1 text-[11px] text-muted-foreground">
-              No package, pipeline, step, Space, or Project overrides. Set those with the CLI or
-              Lab.
-            </p>
-          ) : (
-            <ul className="space-y-1 pt-2">
-              {scoped.map((scope) => {
-                const key = `${scope.scopeType}:${scope.scopeId}`
-                return (
-                  <li
-                    key={key}
-                    className="flex items-center justify-between gap-2 rounded-md border px-2 py-1.5"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-[11px] font-medium text-foreground">
-                        {routingScopeLabel(scope)}
-                      </p>
-                      <p className="truncate text-[10px] text-muted-foreground">
-                        {routingSelectionLabel(scope)}
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => void clearScope(scope)}
-                      disabled={pending !== undefined}
-                      aria-label={`Clear ${routingScopeLabel(scope)}`}
-                    >
-                      {pending === key ? (
-                        <CircleNotchIcon className="size-3.5 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <TrashIcon className="size-3.5" aria-hidden="true" />
-                      )}
-                    </Button>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </div>
-      </CardBody>
+      <CardBody>{body}</CardBody>
     </PanelCard>
   )
 }

@@ -1,5 +1,6 @@
 import {
   PlugsConnectedIcon,
+  PuzzlePieceIcon,
   SquaresFourIcon,
   ListChecksIcon,
   RadioIcon,
@@ -15,7 +16,15 @@ import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
  * the rail groups related views the way the Clara Lab layout does.
  */
 export type PanelTab =
-  'overview' | 'harness' | 'threads' | 'connections' | 'clients' | 'store' | 'logs' | 'settings'
+  | 'overview'
+  | 'harness'
+  | 'threads'
+  | 'connections'
+  | 'clients'
+  | 'store'
+  | 'logs'
+  | 'plugins'
+  | 'settings'
 
 /** Primary rail groups. A hairline separates one group from the next. */
 type PanelTabGroup = 'main' | 'network' | 'workspace'
@@ -73,7 +82,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     kicker: 'Transports',
     title: 'Connections',
     description:
-      'Loopback, relay, push, orchestration, client sync, traffic, cases, and storage. Each switch saves immediately.',
+      'Loopback, relay, push, client sync, traffic, and storage. Each switch saves immediately.',
     primary: true,
     group: 'network',
   },
@@ -87,6 +96,17 @@ export const PANEL_TABS: PanelTabMeta[] = [
       'Current issues the hub needs you to resolve and the in-memory events it has recorded.',
     primary: true,
     group: 'network',
+  },
+  {
+    id: 'plugins',
+    label: 'Plugins',
+    icon: PuzzlePieceIcon,
+    kicker: 'Extensions',
+    title: 'Plugins',
+    description:
+      'Optional orchestration, engine routing, case management, and retained thread history. Each feature saves immediately.',
+    primary: true,
+    group: 'workspace',
   },
   {
     id: 'store',

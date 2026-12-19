@@ -267,7 +267,7 @@ The switch reports how many agents are working in the Space's Outbox.
 
 ## Keep thread history on the hub
 
-In the hub panel, open **Network → Connections** and turn on **Retained thread
+In the hub panel, open **Plugins** and turn on **Retained thread
 history**. The hub then saves settled messages from your threads on the hub
 itself, and transcript reads come from that saved copy, so already captured
 history opens even when a harness adapter is offline. Threads captured after
@@ -296,7 +296,7 @@ title when no message is available. Opening a saved row goes to the normal
 thread view and reads its transcript from the hub log, where pending imports and
 incomplete captures show their existing states. There is no separate History
 page or sidebar destination; old `/history` links return to the workspace, and
-archive sealing, retention, and clear controls stay in the hub panel settings.
+archive sealing, retention, and clear controls stay in the hub panel's **Plugins** view.
 
 While a thread is being captured for the first time, its transcript says
 **Importing saved history** instead of showing an empty conversation. Clara

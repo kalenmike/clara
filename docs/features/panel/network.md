@@ -1,6 +1,6 @@
 ---
 title: Panel network
-description: Local access, relay, push, traffic, cases, and storage health.
+description: Local access, relay, push, sync, traffic, and storage health.
 sidebar_position: 5
 ---
 
@@ -10,10 +10,12 @@ sidebar_position: 5
 
 The **Network** view configures how clients and adapters reach the hub and stay
 in step. It owns the local listener, direct-access mode, the relay target and
-room, Cloudflare deployment, Web Push, settings sync, orchestration, traffic,
-cases, and storage health. SSH reverse forwards are created by **Forward**
-pairings and controlled inside their **Hosts** cards.
-Registry sources and the verified package catalog live in [Store](store.md).
+room, Cloudflare deployment, Web Push, settings sync, traffic, and storage
+health. **Plugins** sits before **Store** in the rail's workspace group and owns
+orchestration, engine routing, case management, and retained thread history.
+SSH reverse forwards are created by **Forward** pairings and controlled inside
+their **Hosts** cards. Registry sources and the verified package catalog live in
+[Store](store.md).
 
 ## User flow
 
@@ -49,17 +51,19 @@ Registry sources and the verified package catalog live in [Store](store.md).
 8. **Client sync** turns settings sharing on or off and sets the cadence at which
    paired clients check for changes. A local edit still pushes immediately, and
    clients pull only when the server revision changes.
-9. **Orchestration** starts or stops a local service and reports local, Docker,
-   external, or stopped state. External instances stay under their own management.
-10. The **Traffic** card reports minute rates, two sparklines, totals, the local-versus-relay split, the peak minute, and errors. An amber **Spike** badge compares the last minute with the previous half hour. Traffic keeps the local and relay split; forward connections still arrive through the local listener.
-11. The **Traffic** switch stops recording, discards counters, and drops the
-    client table's traffic columns; turning it on starts a fresh warm-up window and works offline.
-12. **Case management** holds the enable choice, summarizer target, and
-    thresholds; see [cases.md](../cases.md).
-13. **Storage** lists files with health, readable and writable state, mode, bytes,
-    schema, and sync counts; it never shows contents.
+9. The **Traffic** card reports minute rates, two sparklines, totals, the local-versus-relay split, the
+   peak minute, and errors. An amber **Spike** badge compares the last minute with the previous half
+   hour. Traffic keeps the local and relay split; forward connections still arrive through the local listener.
+10. The **Traffic** switch stops recording, discards counters, and drops the
+    client table's traffic columns; turning it on starts a fresh warm-up window
+    and works offline.
+11. **Storage** lists files with health, readable and writable state, mode,
+    bytes, schema, and sync counts; it never shows contents.
 
-Registry sources and the read-only package catalog live in **Store** in the rail's workspace group; Network carries no registry or adapter-setup card.
+Registry sources and the read-only package catalog live in **Store** in the
+rail's workspace group. **Plugins** sits before **Store** and carries
+orchestration, engine routing, case management, and retained thread history;
+Network carries no registry or adapter-setup card.
 
 ## Core business rules
 
@@ -130,20 +134,17 @@ Registry sources and the read-only package catalog live in **Store** in the rail
 
 - Local transport appears in `GET /panel/api/v1/status`; direct access is saved
   with `POST /panel/api/v1/config` using `localAccess` and `localBindHost`.
-- Relay target: `POST /panel/api/v1/relay` takes `url` and `agentToken`; omit the
-  token to keep it, and `room` is rejected. `POST /panel/api/v1/relay/room`
-  regenerates; `DELETE /panel/api/v1/relay` clears panel values.
+- Relay target: `POST /panel/api/v1/relay` takes `url` and `agentToken`; omit the token to
+  keep it, and `room` is rejected. `POST /panel/api/v1/relay/room` regenerates;
+  `DELETE /panel/api/v1/relay` clears panel values.
 - Cloudflare routes live under `/panel/api/v1/relay/cloudflare/`; a build without
   the flag omits the UI, routes, API code, and Worker artifact.
-- Push: `POST /panel/api/v1/push` reloads or resets storage. VAPID contact and
-  Web URL use `POST /panel/api/v1/config` with `vapidSubject` or
-  `pairingBaseUrl`; `null` restores the default.
+- Push: `POST /panel/api/v1/push` reloads or resets storage. VAPID contact and Web URL
+  use `POST /panel/api/v1/config` with `vapidSubject` or `pairingBaseUrl`;
+  `null` restores the default.
 - Monitoring: `POST /panel/api/v1/monitoring` with `{ "enabled": false }`.
-- Environment: `CLARA_LOCAL_ACCESS`, `CLARA_RELAY_URL`, `CLARA_RELAY_ROOM`,
-  `CLARA_AGENT_TOKEN`, `CLARA_PAIRING_BASE_URL`, `CLARA_VAPID_SUBJECT`, `CLARA_ACCESS_LIMITS`.
-- Settings files: `server.json` (Web URL and relay URL/room), `vapid.json`
-  (VAPID contact), and encrypted `relay-credentials.json` (relay token).
-- Related: [index.md](index.md), [controls.md](controls.md), [access.md](access.md),
-  [store.md](store.md), [ssh-host-links.md](../ssh-host-links.md), [hub-service.md](../hub-service.md), [relay.md](../../architecture/relay.md), [overview.md](../../architecture/overview.md)
+- Environment: `CLARA_LOCAL_ACCESS`, `CLARA_RELAY_URL`, `CLARA_RELAY_ROOM`, `CLARA_AGENT_TOKEN`, `CLARA_PAIRING_BASE_URL`, `CLARA_VAPID_SUBJECT`, `CLARA_ACCESS_LIMITS`.
+- Settings files: `server.json` (Web URL and relay URL/room), `vapid.json` (VAPID contact), and encrypted `relay-credentials.json` (relay token).
+- Related: [index.md](index.md), [controls.md](controls.md), [access.md](access.md), [store.md](store.md), [ssh-host-links.md](../ssh-host-links.md), [hub-service.md](../hub-service.md), [relay.md](../../architecture/relay.md), [overview.md](../../architecture/overview.md)
 
 </details>
