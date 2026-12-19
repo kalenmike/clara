@@ -1,4 +1,5 @@
 import { officialRegistryUrl } from '@clara/registry/defaults'
+import { releasePublicKey as bakedReleasePublicKey } from '@clara/registry/release-key'
 import { verifyDetachedSignature } from '@clara/registry/verify'
 
 export type ReleaseArtifact = {
@@ -155,7 +156,7 @@ export async function fetchCoreRelease(options: {
   const bytes = Buffer.from(await manifestResponse.arrayBuffer())
   const signature = Buffer.from((await signatureResponse.text()).trim(), 'base64')
   const manifest = parseCoreReleaseManifest(bytes, { allowInsecure: options.allowInsecure })
-  const publicKey = (options.publicKey ?? process.env.CLARA_RELEASE_PUBLIC_KEY)?.trim()
+  const publicKey = options.publicKey?.trim() || bakedReleasePublicKey()
   if (!publicKey) {
     throw new Error('This build has no release public key, so it cannot verify updates.')
   }

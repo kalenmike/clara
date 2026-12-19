@@ -131,7 +131,12 @@ URL rules:
 `official` is always present and enabled even if the file omits it. A release
 build bakes an Ed25519 public key into the command and injects it into
 `official` for verification without persisting it; `CLARA_RELEASE_PUBLIC_KEY`
-supplies the key for a checkout or a custom build.
+supplies the key for a checkout or a custom build. The CLI, hub, release
+manifest, and adapter update paths read the baked key through a static
+`process.env.CLARA_RELEASE_PUBLIC_KEY` reference so Bun `--define` inlines it
+into compiled binaries. On a release build, `clara registry check official`
+reports `signed yes`; a local checkout build stays unsigned until the key is
+set.
 
 ## Hash chain and signatures
 

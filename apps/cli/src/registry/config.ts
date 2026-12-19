@@ -3,6 +3,7 @@ import {
   defaultRegistryConfig,
   findRegistrySource,
   readRegistryConfig,
+  releasePublicKey,
   withOfficialRegistryOverride,
   writeRegistryConfig,
   type RegistryConfig,
@@ -10,16 +11,13 @@ import {
 } from '@clara/registry'
 import { resolvePaths } from '../paths.ts'
 
-/** The Ed25519 key baked into a release build. */
-const RELEASE_PUBLIC_KEY_ENV = 'CLARA_RELEASE_PUBLIC_KEY'
-
 export type RegistryConfigOptions = {
   path?: string
   env?: NodeJS.ProcessEnv
 }
 
-export function bakedReleasePublicKey(env: NodeJS.ProcessEnv = process.env): string | undefined {
-  return env[RELEASE_PUBLIC_KEY_ENV]?.trim() || undefined
+export function bakedReleasePublicKey(env?: NodeJS.ProcessEnv): string | undefined {
+  return releasePublicKey(env)
 }
 
 /**
@@ -46,7 +44,7 @@ export function ensureOfficialSource(config: RegistryConfig): RegistryConfig {
  */
 export function withOfficialPublicKey(
   config: RegistryConfig,
-  env: NodeJS.ProcessEnv = process.env
+  env?: NodeJS.ProcessEnv
 ): RegistryConfig {
   const ensured = ensureOfficialSource(config)
   const official = ensured.registries[OFFICIAL_SOURCE_ID]!
@@ -84,7 +82,7 @@ export function resolutionRegistryConfig(options: RegistryConfigOptions = {}): R
 
 export function officialRegistrySource(
   config: RegistryConfig,
-  env: NodeJS.ProcessEnv = process.env
+  env?: NodeJS.ProcessEnv
 ): RegistrySource {
   const source = findRegistrySource(
     withOfficialRegistryOverride(withOfficialPublicKey(config, env), env),

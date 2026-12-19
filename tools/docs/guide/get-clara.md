@@ -22,9 +22,10 @@ curl -fsSL https://registry.kalenmichael.com/install | sh
 ```
 
 The installer detects your platform, verifies the signed release manifest and
-the archive checksum, puts `clara` in your user bin directory, and adds it to
-your `PATH` when it is missing. On macOS, and on Linux with a desktop session,
-it also installs the Clara desktop app. Pass `--no-desktop` to install only the
+the archive checksum, puts `clara` in your user bin directory, records the
+installed version for `clara update` and rollback, and adds it to your `PATH`
+when it is missing. On macOS, and on Linux with a desktop session, it also
+installs the Clara desktop app. Pass `--no-desktop` to install only the
 command, or `--desktop` to try the desktop app on a headless host:
 
 ```bash

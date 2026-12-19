@@ -15,6 +15,7 @@ import {
   normalizeRegistryBaseUrl,
   REGISTRY_SOURCE_ID_PATTERN,
   RegistrySet,
+  releasePublicKey,
   resolveDownloadUrl,
   type RegistryCandidate,
   type RegistryCatalogEntry,
@@ -124,7 +125,7 @@ export class RegistryService {
   private readonly fetchImpl: typeof fetch
   private readonly now: () => number
   private readonly target: string
-  private readonly env: NodeJS.ProcessEnv
+  private readonly env?: NodeJS.ProcessEnv
   private readonly kinds: readonly string[]
   private state?: State
   private statusCheckedAt = 0
@@ -138,7 +139,7 @@ export class RegistryService {
     this.fetchImpl = options.fetchImpl ?? fetch
     this.now = options.now ?? Date.now
     this.target = options.target ?? detectPlatformTarget()
-    this.env = options.env ?? process.env
+    this.env = options.env
     this.kinds = options.kinds ?? INSTALL_KINDS
   }
 
@@ -553,10 +554,10 @@ function snapshotKey(snapshot: RegistryConfigSnapshot): string {
 
 function withOfficialKey(
   sources: RegistrySource[],
-  env: NodeJS.ProcessEnv,
+  env?: NodeJS.ProcessEnv,
   log?: (message: string, detail?: unknown) => void
 ): RegistrySource[] {
-  const envKey = env.CLARA_RELEASE_PUBLIC_KEY?.trim()
+  const envKey = releasePublicKey(env)
   if (!envKey || !isValidPublicKey(envKey)) {
     if (envKey) log?.('CLARA_RELEASE_PUBLIC_KEY is not a valid Ed25519 public key; ignoring it')
     return sources

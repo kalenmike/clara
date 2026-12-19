@@ -18,6 +18,12 @@ $BaseUrl = $BaseUrl.TrimEnd('/')
 $PublicKey = '__CLARA_RELEASE_PUBLIC_KEY__'
 $BinDir = if ($env:CLARA_BIN_DIR) { $env:CLARA_BIN_DIR } else { Join-Path $env:LOCALAPPDATA 'Clara\bin' }
 $DataDir = if ($env:CLARA_DATA_DIR) { $env:CLARA_DATA_DIR } else { Join-Path $env:LOCALAPPDATA 'Clara\data' }
+$ConfigDir = if ($env:CLARA_CONFIG_DIR) {
+  $env:CLARA_CONFIG_DIR
+} else {
+  $configHome = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { Join-Path $env:USERPROFILE '.config' }
+  Join-Path $configHome 'clara'
+}
 $RequestedVersion = $env:CLARA_VERSION
 
 $isArm = $env:PROCESSOR_ARCHITECTURE -eq 'ARM64'
@@ -110,6 +116,38 @@ try {
     [Environment]::SetEnvironmentVariable('Path', "$userPath;$BinDir", 'User')
     Write-Host "Added $BinDir to your user PATH. Open a new terminal."
   }
+
+  $infoPath = Join-Path $ConfigDir 'install.json'
+  $previous = $null
+  if (Test-Path -LiteralPath $infoPath) {
+    try {
+      $existing = Get-Content -Raw -LiteralPath $infoPath | ConvertFrom-Json
+      $existingVersion = [string]$existing.version
+      if (
+        $existingVersion -and
+        $existingVersion -ne $version -and
+        (Test-Path -LiteralPath (Join-Path $DataDir "versions\$existingVersion\clara.exe"))
+      ) {
+        $previous = $existingVersion
+      }
+    } catch {
+      $previous = $null
+    }
+  }
+  $info = [ordered]@{
+    schemaVersion = 1
+    version = $version
+    channel = 'stable'
+    installedAt = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+    source = [string]$artifact.url
+  }
+  if ($previous) { $info.previous = $previous }
+  New-Item -ItemType Directory -Force -Path $ConfigDir | Out-Null
+  [IO.File]::WriteAllText(
+    $infoPath,
+    (($info | ConvertTo-Json) + "`n"),
+    (New-Object System.Text.UTF8Encoding($false))
+  )
 
   Write-Host "Installed Clara $version to $root"
 

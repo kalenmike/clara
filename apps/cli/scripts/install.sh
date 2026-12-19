@@ -188,12 +188,48 @@ if [ -n "$REQUESTED_VERSION" ] && [ "$REQUESTED_VERSION" != "$VERSION" ]; then
   fail "The release contains Clara $VERSION, not $REQUESTED_VERSION."
 fi
 
-root="${CLARA_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/clara}/versions/$VERSION"
+DATA_DIR="${CLARA_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/clara}"
+CONFIG_DIR="${CLARA_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/clara}"
+root="$DATA_DIR/versions/$VERSION"
 mkdir -p "$root"
 cp "$tmp/unpack/clara" "$root/clara"
 chmod 755 "$root/clara"
 mkdir -p "$BIN_DIR"
 ln -sf "$root/clara" "$BIN_DIR/clara"
+
+previous=''
+info_path="$CONFIG_DIR/install.json"
+if [ -f "$info_path" ]; then
+  current=$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$info_path" | head -n 1)
+  if [ -n "$current" ] && [ "$current" != "$VERSION" ] && [ -x "$DATA_DIR/versions/$current/clara" ]; then
+    previous="$current"
+  fi
+fi
+
+json_string() {
+  printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
+}
+
+installed_at=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
+mkdir -p "$CONFIG_DIR"
+chmod 700 "$CONFIG_DIR" 2>/dev/null || true
+info_tmp="$CONFIG_DIR/install.json.$$"
+{
+  printf '{\n'
+  printf '  "schemaVersion": 1,\n'
+  printf '  "version": "%s",\n' "$(json_string "$VERSION")"
+  printf '  "channel": "stable",\n'
+  printf '  "installedAt": "%s",\n' "$installed_at"
+  printf '  "source": "%s"' "$(json_string "$url")"
+  if [ -n "$previous" ]; then
+    printf ',\n  "previous": "%s"\n' "$(json_string "$previous")"
+  else
+    printf '\n'
+  fi
+  printf '}\n'
+} > "$info_tmp"
+chmod 600 "$info_tmp"
+mv "$info_tmp" "$info_path"
 
 say "Installed Clara $VERSION to $root"
 say "Linked $BIN_DIR/clara"
