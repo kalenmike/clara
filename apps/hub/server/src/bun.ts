@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join } from 'node:path'
+import { createLogger } from '@clara/logging'
 import { main } from './main.ts'
 import { assets, buildId } from './embedded-assets.generated'
 
@@ -31,8 +32,10 @@ if ('relay/worker.mjs' in assets) {
   process.env.CLARA_RELAY_ARTIFACT_DIR ||= join(assetsRoot, 'relay')
 }
 
+const logger = createLogger('hub')
+
 void main().catch((cause) => {
   const text = cause instanceof Error ? cause.message : String(cause)
-  console.error(`[clara] fatal: ${text}`)
+  logger.error('fatal', text)
   process.exit(1)
 })

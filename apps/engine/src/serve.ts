@@ -1,4 +1,5 @@
 import { unlinkSync, writeFileSync } from 'node:fs'
+import { createLogger } from '@clara/logging'
 import { Runtime, Store } from '@clara/orchestration'
 import {
   baseURL,
@@ -13,6 +14,8 @@ import {
 } from '@clara/service-control'
 import { engineEnv } from './env.ts'
 import { createEngineServer } from './server.ts'
+
+const logger = createLogger('engine')
 
 function writePid(): void {
   writeFileSync(pidPath(), `${process.pid}\n`, { mode: 0o600 })
@@ -57,15 +60,15 @@ export async function serveEngine(): Promise<void> {
     app.server.once('error', reject)
     app.server.listen(port(), host(), () => resolve())
   })
-  console.log(`[clara-engine] listening on ${baseURL()}`)
-  console.log(`[clara-engine] database ${dbPath()}`)
-  console.log(`[clara-engine] workspace ${workspace()}`)
-  console.log(
-    `[clara-engine] token file ${engineEnv('CLARA_ENGINE_TOKEN_FILE', 'CLARA_ORCHESTRATION_TOKEN_FILE') ?? 'default'}`
+  logger.info(`listening on ${baseURL()}`)
+  logger.info(`database ${dbPath()}`)
+  logger.info(`workspace ${workspace()}`)
+  logger.info(
+    `token file ${engineEnv('CLARA_ENGINE_TOKEN_FILE', 'CLARA_ORCHESTRATION_TOKEN_FILE') ?? 'default'}`
   )
-  console.log('[clara-engine] MCP endpoint /mcp, REST /v1, events /v1/events')
+  logger.info('MCP endpoint /mcp, REST /v1, events /v1/events')
   const shutdown = async () => {
-    console.log('[clara-engine] shutting down')
+    logger.info('shutting down')
     await app.close()
     store.db.close()
     removePid()

@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync, type Dirent } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { dirname, extname, join } from 'node:path'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+import { createLogger } from '@clara/logging'
 import { createClaraServer } from '@clara/mcp'
 import type { Runtime } from '@clara/orchestration'
 import { bundledStdDir, defaultConfigPath, workspaceConfigPath } from '@clara/orchestration/loader'
@@ -39,6 +40,7 @@ export interface EngineAssetBundle {
   files: Record<string, string>
 }
 
+const logger = createLogger('engine')
 const ENGINE_VERSION = '0.1.0'
 /** Health identity; packaged builds and the supervised stack supply it. */
 const ENGINE_SERVICE_VERSION = process.env.CLARA_VERSION?.trim() || ENGINE_VERSION
@@ -590,7 +592,7 @@ export function createEngineServer(options: EngineServerOptions): EngineServer {
     try {
       runtime.tick()
     } catch (error) {
-      console.error('[engine] watchdog tick failed', error)
+      logger.error('watchdog tick failed', error)
     }
   }, tickMs)
   tick.unref?.()

@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join } from 'node:path'
+import { createLogger } from '@clara/logging'
 import { assets, buildId } from './embedded-assets.generated'
 
 /**
@@ -27,10 +28,11 @@ if (!existsSync(marker)) {
 
 process.env.CLARA_ENGINE_ASSETS_DIR ||= assetsRoot
 
+const logger = createLogger('engine')
 const { serveEngine } = await import('./serve.ts')
 
 await serveEngine().catch((cause) => {
   const text = cause instanceof Error ? cause.message : String(cause)
-  console.error(`[clara-engine] fatal: ${text}`)
+  logger.error('fatal', text)
   process.exit(1)
 })

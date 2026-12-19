@@ -3,9 +3,17 @@ import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
+import { createLogger } from '@clara/logging'
 import { autostart, serviceURL, token } from './config.ts'
 import { HttpBackend } from './http-backend.ts'
 import { createClaraServer } from './server.ts'
+
+// MCP stdio reserves stdout for JSON-RPC frames, so every diagnostic line stays on stderr.
+const logger = createLogger('mcp', {
+  writer: (line) => {
+    process.stderr.write(`${line}\n`)
+  },
+})
 
 async function healthy(url: string): Promise<boolean> {
   return fetch(`${url}/health`)
@@ -34,7 +42,7 @@ async function ensureService(url: string): Promise<void> {
   if (!autostart()) throw new Error(`Clara engine is not running at ${url}`)
   const command = engineCommand()
   if (!command) throw new Error('Clara engine is not running and no executable was found')
-  console.error(`[clara-mcp] starting engine at ${url}`)
+  logger.info(`starting engine at ${url}`)
   const child = spawn(command.command, command.args, {
     detached: true,
     stdio: 'ignore',
@@ -55,7 +63,7 @@ async function main(): Promise<void> {
   const server = createClaraServer(backend)
   const transport = new StdioServerTransport()
   await server.connect(transport)
-  console.error(`[clara-mcp] connected to ${url}`)
+  logger.info(`connected to ${url}`)
 
   let lastAlert = 0
   const poll = setInterval(() => {
@@ -97,6 +105,6 @@ async function main(): Promise<void> {
 }
 
 void main().catch((error) => {
-  console.error(`[clara-mcp] ${error instanceof Error ? error.message : String(error)}`)
+  logger.error(error instanceof Error ? error.message : String(error))
   process.exit(1)
 })

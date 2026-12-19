@@ -3,6 +3,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createLogger } from '@clara/logging'
+
+const logger = createLogger('lab')
 
 export function dataDir(): string {
   const configured = process.env.CLARA_DATA_DIR?.trim()
@@ -79,10 +82,10 @@ export function openBrowser(url: string): void {
 
   try {
     const opener = spawn(command, args, { stdio: 'ignore', detached: true })
-    opener.on('error', () => console.warn(`Could not open a browser. Visit ${url}`))
+    opener.on('error', () => logger.warn(`Could not open a browser. Visit ${url}`))
     opener.unref()
   } catch {
-    console.warn(`Could not open a browser. Visit ${url}`)
+    logger.warn(`Could not open a browser. Visit ${url}`)
   }
 }
 
@@ -143,7 +146,7 @@ export async function ensureEngine(url = engineURL()): Promise<void> {
   if (!command) {
     throw new Error('Clara engine is not running and no executable was found')
   }
-  console.error(`[clara-lab] starting engine at ${url}`)
+  logger.info(`starting engine at ${url}`)
   const child = spawn(command.command, command.args, {
     detached: true,
     stdio: 'ignore',

@@ -103,7 +103,7 @@ describe('harness manager', () => {
   })
 
   it('logs once when an outdated adapter reconnects', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
     try {
       await enroll()
       let adapterVersion = '0.2.0'
@@ -127,12 +127,17 @@ describe('harness manager', () => {
       await manager.setLive('harness-a', fetch, 'local')
       await waitFor(() => manager.connection('harness-a')?.adapterVersion === '0.2.1')
 
-      expect(warn).toHaveBeenCalledTimes(1)
-      expect(warn.mock.calls[0]?.[0]).toBe(
-        "adapter opencode reports harness protocol 1; update it for Clara's current contract"
+      const lines = stderr.mock.calls
+        .map(([chunk]) => String(chunk))
+        .join('')
+        .split('\n')
+        .filter((line) => line.includes('reports harness protocol'))
+      expect(lines).toHaveLength(1)
+      expect(lines[0]).toMatch(
+        /^\d{4}-\d\d-\d\dT\S+ WARN {2}\[hub\] adapter opencode reports harness protocol 1; update it for Clara's current contract$/
       )
     } finally {
-      warn.mockRestore()
+      stderr.mockRestore()
     }
   })
 

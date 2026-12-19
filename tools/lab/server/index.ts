@@ -4,6 +4,7 @@ import { connect } from 'node:net'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { previewPipeline, type Diagnostic } from '@clara/pipeline-preview'
+import { createLogger } from '@clara/logging'
 import { checkoutVersion } from '../../build/version.mjs'
 import {
   ensureEngine,
@@ -17,6 +18,8 @@ import {
   workspace,
   LabRuntime,
 } from '@clara/lab-server'
+
+const logger = createLogger('lab')
 
 interface Options {
   command: string
@@ -178,10 +181,8 @@ async function serve(options: Options): Promise<void> {
     await ensureEngine(url)
     token = readToken()
   } catch (error) {
-    console.warn(
-      `[clara-lab] engine unavailable: ${error instanceof Error ? error.message : String(error)}`
-    )
-    console.warn('[clara-lab] preview works offline; probe actions will retry when it is up.')
+    logger.warn(`engine unavailable: ${error instanceof Error ? error.message : String(error)}`)
+    logger.warn('preview works offline; probe actions will retry when it is up.')
   }
 
   const runtime = new LabRuntime({
@@ -191,7 +192,7 @@ async function serve(options: Options): Promise<void> {
   })
   const staticRoots = staticRootCandidates(dirname(fileURLToPath(import.meta.url)))
   if (!staticRoots.some((root) => existsSync(join(root, 'index.html')))) {
-    console.warn('[clara-lab] web UI is not built; run `pnpm build` or use `pnpm dev:lab`.')
+    logger.warn('web UI is not built; run `pnpm build` or use `pnpm dev:lab`.')
   }
   await runtime.start()
   const server = await startLabServer({
@@ -207,17 +208,17 @@ async function serve(options: Options): Promise<void> {
       ? { allowRemote: true }
       : {}),
     staticRoots,
-    log: (message, detail) => console.error(`[clara-lab] ${message}`, detail ?? ''),
+    log: (message, detail) => logger.error(message, detail),
   })
 
-  console.log(`Clara Lab:     ${server.url}`)
-  console.log(`workspace:     ${runtime.state.workspace}`)
-  console.log(`engine:  ${url} (${runtime.state.connected ? 'connected' : 'offline'})`)
-  if (!token) console.warn('[clara-lab] no engine token found; run `clara services engine start`')
+  logger.info(`Clara Lab:     ${server.url}`)
+  logger.info(`workspace:     ${runtime.state.workspace}`)
+  logger.info(`engine:  ${url} (${runtime.state.connected ? 'connected' : 'offline'})`)
+  if (!token) logger.warn('no engine token found; run `clara services engine start`')
   if (options.open) openBrowser(server.url)
 
   const shutdown = async (): Promise<void> => {
-    console.log('\n[clara-lab] shutting down')
+    logger.info('shutting down')
     await server.close()
     await runtime.stop()
     process.exit(0)
@@ -244,6 +245,6 @@ async function main(): Promise<void> {
 }
 
 void main().catch((error) => {
-  console.error(`[clara-lab] ${error instanceof Error ? error.message : String(error)}`)
+  logger.error(error instanceof Error ? error.message : String(error))
   process.exit(1)
 })

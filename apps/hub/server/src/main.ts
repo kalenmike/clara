@@ -9,6 +9,7 @@ import {
   type AgentInfo,
   type HarnessPairingPayload,
 } from '@clara/shared-types'
+import { createLogger } from '@clara/logging'
 import { clientURL } from '@clara/service-control'
 import {
   acquireRuntimeLock,
@@ -71,6 +72,7 @@ import { readSecretKey } from './store/secret-key.ts'
 import { SettingsStore } from './store/settings.ts'
 import { SERVER_VERSION } from './version.ts'
 
+const logger = createLogger('hub')
 const panelLog = new PanelLog()
 const DEFAULT_PANEL_PORT = 8790
 const DEFAULT_PANEL_BACKEND_PORT = 8792
@@ -1055,11 +1057,10 @@ function isContainerized(): boolean {
 function log(message: string, detail?: unknown): void {
   panelLog.add(message, detail)
   if (detail !== undefined) {
-    const text = detail instanceof Error ? detail.message : String(detail)
-    console.error(`[clara] ${message}: ${text}`)
+    logger.error(message, detail)
     return
   }
-  console.log(`[clara] ${message}`)
+  logger.info(message)
 }
 
 function parsePanelPort(value: string | undefined): number {

@@ -1,6 +1,7 @@
 import type { ClaraThread } from '@clara/api-contract'
 import { HarnessClient, isHarnessProtocolOutdated } from '@clara/harness-protocol'
 import type { HarnessInfo } from '@clara/harness-protocol'
+import { createLogger } from '@clara/logging'
 import type {
   AdapterEnrollAction,
   AdapterHostIdentity,
@@ -22,6 +23,8 @@ import {
 } from './types.ts'
 
 export type HarnessChangeListener = () => void | Promise<void>
+
+const logger = createLogger('hub')
 
 /** Harness reachability is independent of adapter liveness. */
 const REACHABILITY_INTERVAL_MS = 15_000
@@ -223,12 +226,12 @@ export class HarnessManager {
     if (!state.reachable) {
       const message = `harness unreachable ${target}: ${state.message ?? state.code}`
       if (this.log) this.log(message)
-      else console.warn(message)
+      else logger.warn(message)
       return
     }
     const message = `harness reachable again ${target}: ${state.version ?? 'ok'}`
     if (this.log) this.log(message)
-    else console.log(message)
+    else logger.info(message)
   }
 
   private startReachabilityTimer(): void {
@@ -595,7 +598,7 @@ export class HarnessManager {
         connection.protocolVersion === undefined ? 'unknown' : String(connection.protocolVersion)
       if (this.protocolWarnings.get(harnessId) === version) return
       this.protocolWarnings.set(harnessId, version)
-      console.warn(
+      logger.warn(
         `adapter ${connection.kind} reports harness protocol ${version}; update it for Clara's current contract`
       )
     } catch {
