@@ -11,6 +11,9 @@ import { readCliRegistryConfig } from '../src/registry/config.ts'
 const roots: string[] = []
 const originalConfigDir = process.env.CLARA_CONFIG_DIR
 const originalCacheDir = process.env.CLARA_CACHE_DIR
+const originalRuntimeFile = process.env.CLARA_RUNTIME_FILE
+const originalApiUrl = process.env.CLARA_API_URL
+const originalApiToken = process.env.CLARA_API_TOKEN
 
 function tempRoot(): string {
   const root = mkdtempSync(join(tmpdir(), 'clara-registry-command-'))
@@ -116,6 +119,12 @@ afterEach(() => {
   else process.env.CLARA_CONFIG_DIR = originalConfigDir
   if (originalCacheDir === undefined) delete process.env.CLARA_CACHE_DIR
   else process.env.CLARA_CACHE_DIR = originalCacheDir
+  if (originalRuntimeFile === undefined) delete process.env.CLARA_RUNTIME_FILE
+  else process.env.CLARA_RUNTIME_FILE = originalRuntimeFile
+  if (originalApiUrl === undefined) delete process.env.CLARA_API_URL
+  else process.env.CLARA_API_URL = originalApiUrl
+  if (originalApiToken === undefined) delete process.env.CLARA_API_TOKEN
+  else process.env.CLARA_API_TOKEN = originalApiToken
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
 })
 
@@ -126,6 +135,9 @@ describe('registry commands', () => {
     const server = await serve(root)
     process.env.CLARA_CONFIG_DIR = join(root, 'config')
     process.env.CLARA_CACHE_DIR = join(root, 'cache')
+    process.env.CLARA_RUNTIME_FILE = join(root, 'runtime.json')
+    delete process.env.CLARA_API_URL
+    delete process.env.CLARA_API_TOKEN
     try {
       const status = await runRegistryCommand([
         'add',
@@ -167,6 +179,9 @@ describe('registry commands', () => {
     const root = tempRoot()
     process.env.CLARA_CONFIG_DIR = join(root, 'config')
     process.env.CLARA_CACHE_DIR = join(root, 'cache')
+    process.env.CLARA_RUNTIME_FILE = join(root, 'runtime.json')
+    delete process.env.CLARA_API_URL
+    delete process.env.CLARA_API_TOKEN
     const server = createServer((_request, response) => {
       response.statusCode = 404
       response.end('missing')
