@@ -15,6 +15,8 @@ import {
   adapterServiceCommand,
   buildForwardArgs,
   buildRemoteCommandArgs,
+  FORWARD_READY_COMMAND,
+  FORWARD_READY_MARKER,
 } from '../src/ssh/commands.ts'
 import { boundAdapterLines } from '../src/ssh/logs.ts'
 
@@ -58,6 +60,7 @@ type FakeProcess = {
   args: string[]
   input: SshForwardSpawnInput
   killed: Array<NodeJS.Signals | undefined>
+  exited: boolean
   emitLine: (line: string, stream?: 'stdout' | 'stderr') => void
   emitExit: (result?: Partial<SshForwardExit>) => void
 }
@@ -136,7 +139,12 @@ function harness(initialConnections: SshLinkConnection[] = []): {
   events: string[]
   localPort: { value: number | undefined }
   spawnFailure: { error?: string }
-  createService: (overrides?: { logMaxEntries?: number; killGraceMs?: number }) => SshLinkService
+  spawnOptions: { autoReady: boolean; readySync: boolean }
+  createService: (overrides?: {
+    logMaxEntries?: number
+    killGraceMs?: number
+    readyTimeoutMs?: number
+  }) => SshLinkService
 } {
   const dir = tempDir()
   const processes: FakeProcess[] = []
@@ -145,6 +153,7 @@ function harness(initialConnections: SshLinkConnection[] = []): {
   const events: string[] = []
   const localPort: { value: number | undefined } = { value: 9901 }
   const spawnFailure: { error?: string } = {}
+  const spawnOptions = { autoReady: true, readySync: false }
   const commands: FakeCommandCall[] = []
 
   const spawn = (input: SshForwardSpawnInput): SshForwardProcess => {
@@ -153,10 +162,22 @@ function harness(initialConnections: SshLinkConnection[] = []): {
       args: input.args,
       input,
       killed: [],
+      exited: false,
       emitLine: (line, stream) => input.onLine(line, stream),
-      emitExit: (result) => input.onExit({ code: 0, signal: null, ...result }),
+      emitExit: (result) => {
+        if (record.exited) return
+        record.exited = true
+        input.onExit({ code: 0, signal: null, ...result })
+      },
     }
     processes.push(record)
+    if (spawnOptions.autoReady) {
+      const announce = (): void => {
+        if (!record.exited) record.emitLine(FORWARD_READY_MARKER, 'stdout')
+      }
+      if (spawnOptions.readySync) announce()
+      else queueMicrotask(announce)
+    }
     return {
       pid: 1000 + processes.length,
       kill: (signal) => {
@@ -167,7 +188,13 @@ function harness(initialConnections: SshLinkConnection[] = []): {
     }
   }
 
-  const createService = (overrides: { logMaxEntries?: number; killGraceMs?: number } = {}) =>
+  const createService = (
+    overrides: {
+      logMaxEntries?: number
+      killGraceMs?: number
+      readyTimeoutMs?: number
+    } = {}
+  ) =>
     new SshLinkService({
       config: config(dir),
       connections: () => connections,
@@ -185,6 +212,7 @@ function harness(initialConnections: SshLinkConnection[] = []): {
       retryMaxMs: 20,
       killGraceMs: overrides.killGraceMs ?? 50,
       commandTimeoutMs: 100,
+      readyTimeoutMs: overrides.readyTimeoutMs,
       logMaxEntries: overrides.logMaxEntries,
       now: () => Date.UTC(2026, 0, 1, 0, 0, 0),
       log: () => undefined,
@@ -201,6 +229,7 @@ function harness(initialConnections: SshLinkConnection[] = []): {
     events,
     localPort,
     spawnFailure,
+    spawnOptions,
     createService,
   }
 }
@@ -339,7 +368,6 @@ describe('SshLinkService', () => {
     const opened = await fixture.service.open(created.link.id)
     expect(fixture.processes).toHaveLength(1)
     expect(fixture.processes[0]?.args).toEqual([
-      '-N',
       '-T',
       '-o',
       'BatchMode=yes',
@@ -348,12 +376,15 @@ describe('SshLinkService', () => {
       '-o',
       'ExitOnForwardFailure=yes',
       '-o',
+      'ConnectTimeout=10',
+      '-o',
       'ServerAliveInterval=30',
       '-o',
       'ServerAliveCountMax=3',
       '-R',
       '127.0.0.1:9000:127.0.0.1:9911',
       'build-box',
+      FORWARD_READY_COMMAND,
     ])
     expect(opened.link).toMatchObject({
       desired: 'up',
@@ -388,6 +419,194 @@ describe('SshLinkService', () => {
     expect(fixture.processes[1]?.args).toContain('127.0.0.1:9000:127.0.0.1:9922')
   })
 
+  it('waits for the readiness marker before reporting reachable, starting adapters, or logging it', async () => {
+    const fixture = harness([connection()])
+    fixture.spawnOptions.autoReady = false
+    const created = fixture.service.create({ name: 'Build', alias: 'build-box', remotePort: 9000 })
+    await fixture.service.attachFingerprint(created.link.id, 'offer-fingerprint')
+
+    let opened = false
+    const opening = fixture.service.open(created.link.id).then((response) => {
+      opened = true
+      return response
+    })
+    expect(fixture.processes).toHaveLength(1)
+    expect(fixture.commands).toHaveLength(0)
+    expect(fixture.service.list().links[0]).toMatchObject({
+      desired: 'up',
+      state: 'connecting',
+      reachable: false,
+    })
+    expect(fixture.service.list().links[0]?.error).toBeUndefined()
+    await Promise.resolve()
+    expect(opened).toBe(false)
+
+    fixture.processes[0]?.emitLine(`\r${FORWARD_READY_MARKER}\r`, 'stdout')
+    const response = await opening
+    expect(response.link).toMatchObject({
+      desired: 'up',
+      state: 'running',
+      reachable: true,
+      adapters: [{ harnessId: 'harness-1', state: 'running', online: true }],
+    })
+    expect(fixture.commands).toHaveLength(1)
+    const linkLogs = await fixture.service.logs(created.link.id, { source: 'link' })
+    expect(linkLogs.entries).toEqual([])
+  })
+
+  it('handles a readiness marker delivered during spawn', async () => {
+    const fixture = harness()
+    fixture.spawnOptions.autoReady = true
+    fixture.spawnOptions.readySync = true
+    const created = fixture.service.create({ alias: 'build-box', remotePort: 9000 })
+    const opened = await fixture.service.open(created.link.id)
+    expect(opened.link).toMatchObject({ desired: 'up', state: 'open', reachable: true })
+    expect(fixture.processes).toHaveLength(1)
+    const logs = await fixture.service.logs(created.link.id, { source: 'link' })
+    expect(logs.entries).toEqual([])
+  })
+
+  it('reuses a connecting forward across ensureOpen and refresh without duplicate spawns', async () => {
+    const fixture = harness([connection()])
+    fixture.spawnOptions.autoReady = false
+    const created = fixture.service.create({ alias: 'build-box', remotePort: 9000 })
+    await fixture.service.attachFingerprint(created.link.id, 'offer-fingerprint')
+
+    let openDone = false
+    let ensureDone = false
+    let refreshDone = false
+    const opening = fixture.service.open(created.link.id).then((response) => {
+      openDone = true
+      return response
+    })
+    const ensuring = fixture.service.ensureOpen(created.link.id).then((response) => {
+      ensureDone = true
+      return response
+    })
+    const refreshing = fixture.service.refresh(created.link.id).then((response) => {
+      refreshDone = true
+      return response
+    })
+    expect(fixture.processes).toHaveLength(1)
+    expect(fixture.commands).toHaveLength(0)
+    await Promise.resolve()
+    expect([openDone, ensureDone, refreshDone]).toEqual([false, false, false])
+
+    fixture.processes[0]?.emitLine(FORWARD_READY_MARKER, 'stdout')
+    const [opened, ensured, refreshed] = await Promise.all([opening, ensuring, refreshing])
+    expect(fixture.processes).toHaveLength(1)
+    expect(opened.link).toMatchObject({ desired: 'up', reachable: true })
+    expect(ensured.link).toMatchObject({ desired: 'up', reachable: true })
+    expect(refreshed.link).toMatchObject({ desired: 'up', reachable: true })
+    expect(
+      fixture.commands.some((call) => remoteCommand(call.args).includes('service start'))
+    ).toBe(true)
+    expect(
+      fixture.commands.some((call) => remoteCommand(call.args).includes('service status'))
+    ).toBe(true)
+  })
+
+  it('waits for the readiness marker before starting an attached adapter', async () => {
+    const fixture = harness([connection()])
+    fixture.spawnOptions.autoReady = false
+    const created = fixture.service.create({ alias: 'build-box', remotePort: 9000 })
+    await fixture.service.attachFingerprint(created.link.id, 'offer-fingerprint')
+
+    let started = false
+    const starting = fixture.service.startAdapter(created.link.id, 'harness-1').then((response) => {
+      started = true
+      return response
+    })
+    expect(fixture.processes).toHaveLength(1)
+    expect(fixture.commands).toHaveLength(0)
+    expect(fixture.service.list().links[0]).toMatchObject({
+      desired: 'up',
+      state: 'connecting',
+      reachable: false,
+    })
+    await Promise.resolve()
+    expect(started).toBe(false)
+
+    fixture.processes[0]?.emitLine(FORWARD_READY_MARKER, 'stdout')
+    const response = await starting
+    expect(response.link).toMatchObject({
+      state: 'running',
+      reachable: true,
+      adapters: [{ harnessId: 'harness-1', state: 'running', online: true }],
+    })
+    expect(fixture.commands).toHaveLength(1)
+    expect(remoteCommand(fixture.commands[0]?.args ?? [])).toContain('service start --json')
+  })
+
+  it('records an early exit before readiness and retries while desired up', async () => {
+    vi.useFakeTimers()
+    const fixture = harness([connection()])
+    fixture.spawnOptions.autoReady = false
+    const created = fixture.service.create({ alias: 'build-box', remotePort: 9000 })
+    await fixture.service.attachFingerprint(created.link.id, 'offer-fingerprint')
+    const opening = fixture.service.open(created.link.id)
+    expect(fixture.processes).toHaveLength(1)
+    fixture.processes[0]?.emitLine('Permission denied (publickey)', 'stderr')
+    fixture.processes[0]?.emitExit({ code: 255 })
+
+    const failed = await opening
+    expect(failed.link).toMatchObject({ desired: 'up', state: 'error', reachable: false })
+    expect(failed.link.error).toContain('Permission denied')
+    expect(fixture.processes).toHaveLength(1)
+    expect(fixture.commands).toHaveLength(0)
+
+    fixture.spawnOptions.autoReady = true
+    await vi.advanceTimersByTimeAsync(10)
+    await Promise.resolve()
+    expect(fixture.processes).toHaveLength(2)
+    expect(fixture.service.list().links[0]).toMatchObject({
+      desired: 'up',
+      state: expect.stringMatching(/^(open|running)$/),
+      reachable: true,
+    })
+  })
+
+  it('times out an unready forward, kills it, records an error, and retries', async () => {
+    vi.useFakeTimers()
+    const fixture = harness()
+    fixture.spawnOptions.autoReady = false
+    const service = fixture.createService({ readyTimeoutMs: 100 })
+    const created = service.create({ alias: 'build-box', remotePort: 9000 })
+    let settled = false
+    const opening = service.open(created.link.id).then((response) => {
+      settled = true
+      return response
+    })
+    expect(fixture.processes).toHaveLength(1)
+    expect(service.list().links[0]).toMatchObject({
+      desired: 'up',
+      state: 'connecting',
+      reachable: false,
+    })
+    await vi.advanceTimersByTimeAsync(99)
+    await Promise.resolve()
+    expect(settled).toBe(false)
+    expect(fixture.processes[0]?.killed).toEqual([])
+
+    await vi.advanceTimersByTimeAsync(1)
+    const failed = await opening
+    expect(failed.link).toMatchObject({ desired: 'up', state: 'error', reachable: false })
+    expect(failed.link.error).toMatch(/not become ready within 100ms/i)
+    expect(failed.link.error).toContain('build-box')
+    expect(fixture.processes[0]?.killed).toContain('SIGTERM')
+
+    fixture.spawnOptions.autoReady = true
+    await vi.advanceTimersByTimeAsync(10)
+    await Promise.resolve()
+    expect(fixture.processes).toHaveLength(2)
+    expect(service.list().links[0]).toMatchObject({
+      desired: 'up',
+      state: 'open',
+      reachable: true,
+    })
+    await service.closeAll()
+  })
+
   it('falls back to the configured local port and validates explicit SSH targets', async () => {
     const fixture = harness()
     const created = fixture.service.create({
@@ -399,7 +618,6 @@ describe('SshLinkService', () => {
     fixture.localPort.value = undefined
     await fixture.service.open(created.link.id)
     expect(fixture.processes[0]?.args).toEqual([
-      '-N',
       '-T',
       '-o',
       'BatchMode=yes',
@@ -407,6 +625,8 @@ describe('SshLinkService', () => {
       'StrictHostKeyChecking=accept-new',
       '-o',
       'ExitOnForwardFailure=yes',
+      '-o',
+      'ConnectTimeout=10',
       '-o',
       'ServerAliveInterval=30',
       '-o',
@@ -416,6 +636,7 @@ describe('SshLinkService', () => {
       '-R',
       '127.0.0.1:9100:127.0.0.1:8788',
       'dev@host.example',
+      FORWARD_READY_COMMAND,
     ])
   })
 
@@ -616,13 +837,17 @@ describe('SshLinkService', () => {
     expect(() => adapterServiceCommand('OPENCODE', 'status')).toThrow(/kind/i)
     expect(() => adapterServiceCommand('opencode', 'logs', { tail: 0 })).toThrow(/tail/i)
     expect(() => adapterServiceCommand('opencode', 'logs', { tail: 501 })).toThrow(/tail/i)
-    expect(
-      buildForwardArgs(
-        { destination: 'build-box', label: 'build-box', targetKey: 'build-box' },
-        8788,
-        9000
-      )
-    ).toContain('127.0.0.1:8788:127.0.0.1:9000')
+    const forwardArgs = buildForwardArgs(
+      { destination: 'build-box', label: 'build-box', targetKey: 'build-box' },
+      8788,
+      9000
+    )
+    expect(forwardArgs).toContain('127.0.0.1:8788:127.0.0.1:9000')
+    expect(forwardArgs).not.toContain('-N')
+    expect(forwardArgs).toEqual(expect.arrayContaining(['-o', 'ConnectTimeout=10']))
+    expect(forwardArgs.at(-1)).toBe(FORWARD_READY_COMMAND)
+    expect(FORWARD_READY_COMMAND).toContain(FORWARD_READY_MARKER)
+    expect(FORWARD_READY_COMMAND).toContain('exec cat')
     expect(
       buildRemoteCommandArgs(
         { destination: 'build-box', label: 'build-box', targetKey: 'build-box' },

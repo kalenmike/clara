@@ -39,7 +39,7 @@ export function HostForward({
   const [logsOpen, setLogsOpen] = useState(false)
   const [removing, setRemoving] = useState(false)
   const busy = pending !== undefined
-  const up = link.state === 'open' || link.state === 'running'
+  const up = link.state === 'open' || link.state === 'running' || link.state === 'connecting'
   const opening = pending === `open:${link.id}`
   const closing = pending === `close:${link.id}`
   const refreshing = pending === `refresh:${link.id}`

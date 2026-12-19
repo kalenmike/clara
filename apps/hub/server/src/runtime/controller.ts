@@ -1427,6 +1427,15 @@ export class RuntimeController {
       remotePort,
     })
     const opened = await sshLinks.ensureOpen(resolved.link.id)
+    if (!opened.link.reachable) {
+      const target = opened.link.alias ?? opened.link.hostname ?? opened.link.name
+      const detail = opened.link.error ?? 'The SSH forward is not reachable.'
+      throw new PanelControlError(
+        409,
+        'ssh_forward_unavailable',
+        `The SSH forward to ${target} on remote port ${opened.link.remotePort} is not ready: ${detail}`
+      )
+    }
     const expectedWsUrl = `ws://127.0.0.1:${opened.link.remotePort}/ws`
     const requestedWsUrl = input.wsUrl?.trim()
     if (requestedWsUrl && requestedWsUrl !== expectedWsUrl) {

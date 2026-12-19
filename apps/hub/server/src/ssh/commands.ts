@@ -45,13 +45,21 @@ export function adapterServiceCommand(
   ].join('; ')
 }
 
+export const FORWARD_READY_MARKER = 'clara-forward-ready'
+
+/**
+ * Fixed remote command for a reverse-forward process. OpenSSH runs it only
+ * after exit-on-forward-failure setup succeeds; holding `stdin` open keeps
+ * `cat` and the SSH session alive.
+ */
+export const FORWARD_READY_COMMAND = `printf '%s\\n' '${FORWARD_READY_MARKER}'; exec cat`
+
 export function buildForwardArgs(
   target: ValidatedSshTarget,
   remotePort: number,
   localPort: number
 ): string[] {
   const args = [
-    '-N',
     '-T',
     '-o',
     'BatchMode=yes',
@@ -60,12 +68,15 @@ export function buildForwardArgs(
     '-o',
     'ExitOnForwardFailure=yes',
     '-o',
+    'ConnectTimeout=10',
+    '-o',
     'ServerAliveInterval=30',
     '-o',
     'ServerAliveCountMax=3',
   ]
   if (target.sshPort !== undefined) args.push('-p', String(target.sshPort))
   args.push('-R', `127.0.0.1:${remotePort}:127.0.0.1:${localPort}`, target.destination)
+  args.push(FORWARD_READY_COMMAND)
   return args
 }
 

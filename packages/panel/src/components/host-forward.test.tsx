@@ -48,6 +48,19 @@ describe('HostForward', () => {
     expect(html).toContain('Stop forward')
   })
 
+  it('shows a connecting forward without calling it unreachable', () => {
+    const html = render(
+      link({
+        desired: 'up',
+        state: 'connecting',
+        reachable: false,
+      })
+    )
+
+    expect(html).toContain('Connecting')
+    expect(html).not.toContain('Not reachable')
+  })
+
   it('reports an unreachable open forward with its error', () => {
     const html = render(
       link({

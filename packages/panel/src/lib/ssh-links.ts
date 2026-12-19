@@ -27,6 +27,8 @@ export function sshLinkStateLabel(state: PanelSshLinkState): string {
   switch (state) {
     case 'stopped':
       return 'Stopped'
+    case 'connecting':
+      return 'Connecting'
     case 'open':
       return 'Open'
     case 'running':
@@ -40,6 +42,8 @@ export function sshLinkStateTone(state: PanelSshLinkState): SshLinkTone {
   switch (state) {
     case 'stopped':
       return 'neutral'
+    case 'connecting':
+      return 'info'
     case 'open':
       return 'info'
     case 'running':
@@ -81,7 +85,7 @@ export function sshLinkAdapterStateTone(state: PanelSshLinkAdapterState): SshLin
 
 /** A link that should be carrying traffic but does not reach its SSH host. */
 export function sshLinkUnreachable(link: Pick<PanelSshLink, 'state' | 'reachable'>): boolean {
-  return link.state !== 'stopped' && !link.reachable
+  return link.state !== 'stopped' && link.state !== 'connecting' && !link.reachable
 }
 
 export function replaceSshLink(links: PanelSshLink[], link: PanelSshLink): PanelSshLink[] {
