@@ -38,8 +38,8 @@ function client(
 }
 
 describe('harnessTransportLabel', () => {
-  it('names the ssh-forward transport SSH without changing local or relay labels', () => {
-    expect(harnessTransportLabel('ssh-forward')).toBe('SSH')
+  it('names the forward transport without changing local or relay labels', () => {
+    expect(harnessTransportLabel('forward')).toBe('forward')
     expect(harnessTransportLabel('local')).toBe('local')
     expect(harnessTransportLabel('relay')).toBe('relay')
   })

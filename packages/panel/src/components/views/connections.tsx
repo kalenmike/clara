@@ -5,7 +5,6 @@ import { HistoryCard } from '../history-card.tsx'
 import { RoutingSettingsCard } from '../routing-settings-card.tsx'
 import { OrchestrationCard } from '../orchestration-card.tsx'
 import { LocalCard, PushCard, RelayCard } from '../overview-cards.tsx'
-import { SshLinksCard } from '../ssh-links-card.tsx'
 import { StorageCard } from '../storage-list.tsx'
 import { TrafficCard } from '../traffic-card.tsx'
 import { View } from '../shell/view.tsx'
@@ -15,12 +14,10 @@ export function ConnectionsView({
   snapshot,
   now,
   onChanged,
-  active,
 }: {
   snapshot: PanelSnapshot
   now: number
   onChanged: () => void
-  active: boolean
 }) {
   const localSessions = snapshot.clients.filter(
     (client) => client.transport === 'local' && client.kind === 'device'
@@ -31,7 +28,7 @@ export function ConnectionsView({
       id="connections"
       kicker="Transports"
       title="Connections"
-      description="Loopback, relay, SSH host links, push, orchestration, client sync, thread history, traffic, cases, routing, and storage. Each switch saves immediately."
+      description="Loopback, relay, push, orchestration, client sync, thread history, traffic, cases, routing, and storage. Each switch saves immediately."
     >
       <div className="grid items-start gap-3 md:grid-cols-2">
         <LocalCard
@@ -56,7 +53,6 @@ export function ConnectionsView({
         />
         <OrchestrationCard orchestration={snapshot.controls.orchestration} onChanged={onChanged} />
       </div>
-      <SshLinksCard active={active} />
       <TrafficCard
         traffic={snapshot.traffic}
         monitoring={snapshot.controls.monitoring}

@@ -26,6 +26,7 @@ import {
   type PanelRelayUpdate,
   type PanelRoutingScopeType,
   type PanelRoutingUpdate,
+  type PanelSshForwardTarget,
   type PanelSshLinkInput,
   type PanelSshLinkUpdate,
   type PanelThreadsQuery,
@@ -1446,7 +1447,7 @@ async function startInstall(
     'wsUrl',
     'opencodeUrl',
     'registryId',
-    'hostLinkId',
+    'forward',
   ])
   if (unknown) return invalidField(response, method, unknown)
 
@@ -1467,10 +1468,8 @@ async function startInstall(
   if (registryId !== undefined && typeof registryId !== 'string') {
     return invalidField(response, method, 'registryId')
   }
-  const hostLinkId = body.value.hostLinkId
-  if (hostLinkId !== undefined && typeof hostLinkId !== 'string') {
-    return invalidField(response, method, 'hostLinkId')
-  }
+  const forward = readForwardTarget(body.value.forward)
+  if (forward === 'invalid') return invalidField(response, method, 'forward')
   const opencodeUrl = validateOpencodeUrl(body.value.opencodeUrl)
   const offer = await controls.createAdapterPairing({
     kind,
@@ -1481,15 +1480,34 @@ async function startInstall(
     ...(typeof registryId === 'string' && registryId.trim()
       ? { registryId: registryId.trim() }
       : {}),
-    ...(typeof hostLinkId === 'string' && hostLinkId.trim()
-      ? { hostLinkId: hostLinkId.trim() }
-      : {}),
+    ...(forward ? { forward } : {}),
   })
   sendJson(response, method, 200, offer)
 }
 
+function readForwardTarget(value: unknown): PanelSshForwardTarget | undefined | 'invalid' {
+  if (value === undefined) return undefined
+  if (!isRecord(value)) return 'invalid'
+  const unknown = unknownFields(value, ['alias', 'hostname', 'user', 'port', 'remotePort'])
+  if (unknown) return 'invalid'
+  const target: PanelSshForwardTarget = {}
+  for (const field of ['alias', 'hostname', 'user'] as const) {
+    const entry = value[field]
+    if (entry === undefined) continue
+    if (typeof entry !== 'string') return 'invalid'
+    target[field] = entry
+  }
+  for (const field of ['port', 'remotePort'] as const) {
+    const entry = value[field]
+    if (entry === undefined) continue
+    if (typeof entry !== 'number' || !Number.isInteger(entry)) return 'invalid'
+    target[field] = entry
+  }
+  return target
+}
+
 function isPanelHarnessSetupMode(value: unknown): value is PanelHarnessSetupMode {
-  return value === 'local' || value === 'relay' || value === 'docker' || value === 'ssh-forward'
+  return value === 'local' || value === 'relay' || value === 'docker' || value === 'forward'
 }
 
 async function handleHarness(

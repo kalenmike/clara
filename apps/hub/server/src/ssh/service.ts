@@ -228,9 +228,35 @@ export class SshLinkService {
     return this.panelLink(record, this.runtime(record.id))
   }
 
+  /** Harness ids currently carried by any SSH host link. */
+  forwardHarnessIds(): ReadonlySet<string> {
+    const ids = new Set<string>()
+    for (const record of this.records.values()) {
+      for (const connection of this.attachedConnections(record)) {
+        ids.add(this.connectionId(connection))
+      }
+    }
+    return ids
+  }
+
+  /**
+   * Find the one link for an SSH target, or create it. A second harness on the
+   * same host uses the same reverse forward and remote port.
+   */
+  ensureForTarget(value: PanelSshLinkInput): PanelSshLinkResponse {
+    const input = validateSshLinkCreate(value)
+    for (const record of this.records.values()) {
+      const fields = validateSshLinkCreate(linkFieldsFromStored(record))
+      if (fields.target.targetKey === input.target.targetKey) {
+        return { link: this.panelLink(record, this.runtime(record.id)) }
+      }
+    }
+    return this.create(value)
+  }
+
   create(value: PanelSshLinkInput): PanelSshLinkResponse {
     const input = validateSshLinkCreate(value)
-    this.assertUnique(input.target.targetKey, input.remotePort)
+    this.assertUnique(input.target.targetKey)
     const timestamp = this.iso()
     const record: StoredSshLink = {
       id: randomUUID(),
@@ -257,7 +283,7 @@ export class SshLinkService {
     const runtime = this.runtime(record.id)
     const parsed = validateSshLinkUpdate(update)
     const merged = mergeSshLinkUpdate(record, parsed)
-    this.assertUnique(merged.target.targetKey, merged.remotePort, record.id)
+    this.assertUnique(merged.target.targetKey, record.id)
 
     const connectionChanged =
       record.remotePort !== merged.remotePort ||
@@ -878,15 +904,15 @@ export class SshLinkService {
     return record
   }
 
-  private assertUnique(targetKey: string, remotePort: number, ignoreId?: string): void {
+  private assertUnique(targetKey: string, ignoreId?: string): void {
     for (const record of this.records.values()) {
       if (record.id === ignoreId) continue
       const fields = validateSshLinkCreate(linkFieldsFromStored(record))
-      if (fields.remotePort === remotePort && fields.target.targetKey === targetKey) {
+      if (fields.target.targetKey === targetKey) {
         throw new PanelControlError(
           409,
           'ssh_link_exists',
-          'An SSH link already forwards this host and remote port.'
+          'An SSH host link already forwards this host.'
         )
       }
     }

@@ -9,6 +9,7 @@ import {
   type PanelCasesControl,
   type PanelClientInfo,
   type PanelConfigInfo,
+  type PanelConnectionTransport,
   type PanelControls,
   type PanelDeviceInfo,
   type PanelEvent,
@@ -68,6 +69,8 @@ export type PanelRuntimeOptions = {
   localConnections: () => number
   /** Concrete addresses the local WebSocket listener is bound to. */
   localAddresses?: () => PanelLocalAddress[]
+  /** Harness ids carried by an SSH reverse forward link. */
+  forwardHarnesses?: () => ReadonlySet<string>
   traffic?: TrafficMeter
   push?: PushService
   pushError?: string
@@ -118,6 +121,10 @@ export class PanelRuntime implements PanelDataSource {
       ? await this.hostMetricsSnapshot(now)
       : new Map<string, HostResourceMetrics>()
     const traffic = this.trafficSnapshot()
+    const forwardHarnesses = new Set<string>(this.options.forwardHarnesses?.() ?? [])
+    for (const connection of this.options.harness.list()) {
+      if (connection.transport === 'forward') forwardHarnesses.add(connection.harnessId)
+    }
     const { config } = this.options
     const local = controlFor(controls, 'local')
     const relay = controlFor(controls, 'relay')
@@ -148,7 +155,7 @@ export class PanelRuntime implements PanelDataSource {
       auth,
       config: panelConfigInfo(config),
       harness,
-      harnesses: this.harnessList(hostMetrics),
+      harnesses: this.harnessList(hostMetrics, forwardHarnesses),
       harnessPairings: [],
       local: {
         host: config.local.host,
@@ -165,7 +172,7 @@ export class PanelRuntime implements PanelDataSource {
         ...(local.error ? { error: this.redact(local.error) } : {}),
       },
       relay: this.relaySnapshot(controls.stopped, relay),
-      clients: this.clientsSnapshot(now, traffic.enabled),
+      clients: this.clientsSnapshot(now, traffic.enabled, forwardHarnesses),
       devices: this.devicesSnapshot(),
       push: {
         enabled: push.effective,
@@ -211,7 +218,10 @@ export class PanelRuntime implements PanelDataSource {
     return error ? { ...state, error: this.redact(error) } : state
   }
 
-  private harnessList(resources: Map<string, HostResourceMetrics>): PanelHarness[] {
+  private harnessList(
+    resources: Map<string, HostResourceMetrics>,
+    forwardHarnesses: ReadonlySet<string>
+  ): PanelHarness[] {
     const adapterIds = new Map(
       this.options.harness
         .listAll()
@@ -222,6 +232,7 @@ export class PanelRuntime implements PanelDataSource {
       const adapterId = adapterIds.get(harness.id)
       return {
         ...harness,
+        ...(forwardHarnesses.has(harness.harnessId) ? { transport: 'forward' as const } : {}),
         ...(adapterId ? { adapterId } : {}),
         ...(metrics ? { resources: metrics } : {}),
       }
@@ -345,10 +356,20 @@ export class PanelRuntime implements PanelDataSource {
     }
   }
 
-  private clientsSnapshot(now: number, includeTraffic: boolean): PanelClientInfo[] {
+  private clientsSnapshot(
+    now: number,
+    includeTraffic: boolean,
+    forwardHarnesses: ReadonlySet<string>
+  ): PanelClientInfo[] {
     const clients: PanelClientInfo[] = []
     for (const session of this.options.localAgent.getSnapshot(now)) {
-      clients.push(toClient(session, 'local', now, includeTraffic))
+      const transport =
+        session.kind === 'adapter' &&
+        session.harnessId !== undefined &&
+        forwardHarnesses.has(session.harnessId)
+          ? 'forward'
+          : 'local'
+      clients.push(toClient(session, transport, now, includeTraffic))
     }
     for (const session of this.options.relayAgent()?.getSnapshot(now) ?? []) {
       clients.push(toClient(session, 'relay', now, includeTraffic))
@@ -547,7 +568,7 @@ function isContainerized(): boolean {
 
 function toClient(
   session: ReturnType<Agent['getSnapshot']>[number],
-  transport: 'local' | 'relay',
+  transport: PanelConnectionTransport,
   now: number,
   includeTraffic: boolean
 ): PanelClientInfo {

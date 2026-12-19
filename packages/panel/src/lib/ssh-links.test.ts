@@ -2,9 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { PanelSshLink } from '@clara/shared-types'
 import { configurePanelApi, type PanelApiRequest } from './panel-api.ts'
 import {
-  SSH_LINK_DEFAULT_REMOTE_PORT,
   closeSshLink,
-  createSshLink,
   deleteSshLink,
   fetchSshLinkLogs,
   fetchSshLinks,
@@ -14,16 +12,12 @@ import {
   replaceSshLink,
   sshLinkAdapterStateLabel,
   sshLinkAdapterStateTone,
-  sshLinkDraft,
-  sshLinkInstallHost,
   sshLinkStateLabel,
   sshLinkStateTone,
   sshLinkTargetLabel,
   sshLinkUnreachable,
   startSshLinkAdapter,
   stopSshLinkAdapter,
-  updateSshLink,
-  validateSshLinkDraft,
 } from './ssh-links.ts'
 
 function link(overrides: Partial<PanelSshLink> = {}): PanelSshLink {
@@ -48,80 +42,6 @@ function json(value: unknown): Response {
     headers: { 'content-type': 'application/json' },
   })
 }
-
-describe('ssh link form validation', () => {
-  it('starts with the default remote port', () => {
-    expect(sshLinkDraft()).toMatchObject({
-      remotePort: String(SSH_LINK_DEFAULT_REMOTE_PORT),
-    })
-  })
-
-  it('accepts an SSH alias with an optional name', () => {
-    expect(
-      validateSshLinkDraft({
-        name: '  Build host ',
-        alias: ' build-box ',
-        hostname: '',
-        user: '',
-        port: '',
-        remotePort: '8788',
-      })
-    ).toEqual({
-      ok: true,
-      value: { name: 'Build host', alias: 'build-box', remotePort: 8788 },
-    })
-  })
-
-  it('accepts a hostname with user, port, and a custom remote port', () => {
-    expect(
-      validateSshLinkDraft({
-        name: '',
-        alias: '',
-        hostname: 'build.example.com',
-        user: 'jet',
-        port: '2222',
-        remotePort: '9000',
-      })
-    ).toEqual({
-      ok: true,
-      value: {
-        hostname: 'build.example.com',
-        user: 'jet',
-        port: 2222,
-        remotePort: 9000,
-      },
-    })
-  })
-
-  it('rejects a missing or ambiguous SSH target', () => {
-    const base = sshLinkDraft()
-    expect(validateSshLinkDraft(base)).toEqual({
-      ok: false,
-      errors: { target: 'Enter an SSH config alias or a hostname.' },
-    })
-    expect(validateSshLinkDraft({ ...base, alias: 'box', hostname: 'box.example' })).toEqual({
-      ok: false,
-      errors: {
-        target: 'Enter either an SSH config alias or a hostname, not both.',
-      },
-    })
-  })
-
-  it('rejects ports outside 1-65535 and missing remote ports', () => {
-    for (const port of ['0', '65536', 'abc', '22.5']) {
-      expect(validateSshLinkDraft({ ...sshLinkDraft(), alias: 'box', port })).toEqual({
-        ok: false,
-        errors: { port: 'Port must be between 1 and 65535.' },
-      })
-    }
-    for (const remotePort of ['', '0', '65536', 'abc']) {
-      expect(validateSshLinkDraft({ ...sshLinkDraft(), alias: 'box', remotePort })).toEqual({
-        ok: false,
-        errors: { remotePort: 'Remote port must be between 1 and 65535.' },
-      })
-    }
-  })
-})
 
 describe('ssh link labels and helpers', () => {
   it('labels and tones link and adapter states', () => {
@@ -159,18 +79,6 @@ describe('ssh link labels and helpers', () => {
     expect(sshLinkUnreachable({ state: 'error', reachable: false })).toBe(true)
   })
 
-  it('maps a link to the SSH install target for the same host', () => {
-    expect(sshLinkInstallHost({ alias: 'build-box' })).toEqual({ alias: 'build-box' })
-    expect(
-      sshLinkInstallHost({
-        hostname: 'build.example.com',
-        user: 'jet',
-        port: 2222,
-      })
-    ).toEqual({ hostname: 'build.example.com', user: 'jet', port: 2222 })
-    expect(sshLinkInstallHost({})).toBeUndefined()
-  })
-
   it('replaces and removes links without touching the rest', () => {
     const first = link()
     const second = link({ id: 'link-2', name: 'Test host' })
@@ -185,7 +93,7 @@ describe('ssh link labels and helpers', () => {
 describe('ssh link requests', () => {
   afterEach(() => configurePanelApi(null))
 
-  it('lists, creates, updates, controls, and removes links', async () => {
+  it('lists, controls, and removes links', async () => {
     const requests: PanelApiRequest[] = []
     configurePanelApi(async (request) => {
       requests.push(request)
@@ -196,8 +104,6 @@ describe('ssh link requests', () => {
 
     const controller = new AbortController()
     expect(await fetchSshLinks({ signal: controller.signal })).toEqual({ links: [link()] })
-    await createSshLink({ alias: 'build-box', remotePort: 8788 })
-    await updateSshLink('link/1', { name: 'Renamed' })
     await openSshLink('link/1')
     await closeSshLink('link/1')
     await refreshSshLink('link/1')
@@ -207,8 +113,6 @@ describe('ssh link requests', () => {
 
     expect(requests.map((request) => `${request.method} ${request.path}`)).toEqual([
       'GET /panel/api/v1/ssh-links',
-      'POST /panel/api/v1/ssh-links',
-      'PATCH /panel/api/v1/ssh-links/link%2F1',
       'POST /panel/api/v1/ssh-links/link%2F1/open',
       'POST /panel/api/v1/ssh-links/link%2F1/close',
       'POST /panel/api/v1/ssh-links/link%2F1/refresh',
@@ -217,13 +121,8 @@ describe('ssh link requests', () => {
       'DELETE /panel/api/v1/ssh-links/link%2F1',
     ])
     expect(requests[0]?.signal).toBe(controller.signal)
-    expect(JSON.parse(requests[1]?.body ?? '{}')).toEqual({
-      alias: 'build-box',
-      remotePort: 8788,
-    })
-    expect(JSON.parse(requests[2]?.body ?? '{}')).toEqual({ name: 'Renamed' })
-    expect(JSON.parse(requests[3]?.body ?? '{}')).toEqual({})
-    expect(requests[3]?.headers['x-clara-panel']).toBe('1')
+    expect(JSON.parse(requests[1]?.body ?? '{}')).toEqual({})
+    expect(requests[1]?.headers['x-clara-panel']).toBe('1')
   })
 
   it('reads link and adapter logs with a query', async () => {

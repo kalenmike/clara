@@ -8,10 +8,10 @@ sidebar_position: 7
 
 Clara reaches a harness through an adapter. The adapter runs on the harness
 machine, connects out to the hub, and carries your threads. Normally the hub
-never opens a port on the harness machine; when you choose an SSH host link, the
-hub opens an SSH reverse forward to the host’s loopback port and the adapter
-connects through that link. This release includes the OpenCode, Claude Code, and
-Pi adapters; the hub and web client are harness-neutral.
+never opens a port on the harness machine; when you pair an adapter in **Forward**
+connection mode, the hub opens an SSH reverse forward to the host’s loopback port
+and the adapter connects through that link. This release includes the OpenCode,
+Claude Code, and Pi adapters; the hub and web client are harness-neutral.
 
 | Harness     | Install                                        |
 | ----------- | ---------------------------------------------- |
@@ -46,12 +46,11 @@ clara registry install clara/adapters/opencode --registry dev
    transport → Listen on** and choose **This machine and local Docker
    containers** or **All interfaces**. The hub never blocks a pairing because
    it cannot verify the route; it warns instead, and you can enter the address
-   under **WebSocket URL**. Choose **SSH forward** to use a link from **Network
-   → SSH host links**. The hub opens that link, configures the remote adapter to
-   dial the link’s loopback port, and records the pairing so the adapter appears
-   under the link. Create and test the link in Network first; it needs an SSH
-   config alias or hostname reachable from the hub, with keys or an agent that
-   the hub service can use.
+   under **WebSocket URL**. Choose **Forward** to create or reuse an SSH reverse
+   forward for that machine: the hub takes the SSH host target and remote port,
+   opens the link, and configures the remote adapter to dial the link’s loopback
+   port. The forward is shared by later adapters paired over Forward to the same
+   host, and its Start/Stop controls live in that host’s card under **Hosts**.
 4. Choose **Pair Now** when Clara Desktop can run the install. It starts
    automatically and shows **Installing via SSH**, **Installing on this
    computer**, or **Installing in Docker** while it runs, with the streamed
@@ -86,25 +85,26 @@ Adapter codes are only for the installer. To pair a browser, use
 by `clara pair`. An adapter code starts with `clara-harness1_`; a browser
 code starts with `clara1_`.
 
-### SSH host links
+### SSH reverse forwards
 
-An SSH host link is one reverse forward for a machine. **Open** starts the
-forward and starts every adapter attached to that link. **Close** stops those
-adapters and then closes the forward. Stopping one adapter from the link card
-leaves the forward open, which is shown as **Open**; **Running** means an adapter
-is running on the host and connected to the hub. If the host or container cannot
-be reached, the link shows **Not reachable** and keeps the last known adapter
-state. **Logs** shows the SSH connection output and bounded adapter log tails;
-the last fetched adapter log stays visible if the host becomes unreachable.
-Each adapter on the host shares the one link, so configure the link once in
-Network and select it when pairing additional adapters there.
+A Forward pairing creates one reverse forward for its SSH host; later adapters
+on the same host reuse that forward and remote port. The forward appears inside
+the host’s **Hosts** card. **Start forward** starts the forward and starts every
+adapter attached to that link; **Stop forward** stops those adapters and then
+closes the forward. Stopping one adapter from the host card leaves the forward
+open, which is shown as **Open**; **Running** means an adapter is running on the
+host and connected to the hub. If the host cannot be reached, the link shows
+**Not reachable** and keeps the last known adapter state. **Logs** shows the SSH
+connection output and bounded adapter log tails; the last fetched adapter log
+stays visible if the host becomes unreachable. Installing over SSH with Relay
+or Direct does not create a forward.
 
 ### The Harness Adapters table
 
 The **Harness Adapters** card lists every paired adapter and is always
 expanded. Each adapter takes two rows, with the harness logo spanning both. The
-first shows the harness name and version, whether it connects **local** or
-through the **relay**, when it was last seen, its request count, separate **IN**
+first shows the harness name and version, whether it connects **local**, over
+the **relay**, or through a **forward**, when it was last seen, its request count, separate **IN**
 and **OUT** data-transfer rows in MB, and a settings icon. The second shows the adapter
 version as `v0.0.0`, an **Update** button only when a newer release is published,
 and a refresh icon under **Last seen**.
@@ -358,9 +358,12 @@ always runs on the harness that owns its Location.
 
 The **Hosts** view has a **Hosts** card for each adapter host. A card names
 the host and its connection type — **local**, **SSH**, or **Docker** — shows CPU,
-memory, and disk bars, and lists the adapter logos on that host. A forgotten
-adapter keeps its row in **Harness Adapters** but adds no **Hosts** card. Every
-card stays expanded.
+memory, and disk bars, and lists the adapter logos on that host. When an adapter
+on that host was paired over Forward, the card also holds the shared reverse
+forward with its state, target, remote port, **Start forward** and **Stop
+forward** controls, logs, and per-adapter controls. A forgotten adapter keeps
+its row in **Harness Adapters** but adds no **Hosts** card. Every card stays
+expanded.
 
 A host with no online adapter reads **Offline**. If an adapter on the host is
 online but no resource sample is available, the stats read **Error**. Hosts are

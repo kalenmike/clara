@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { PanelSshLink, PanelSshLinkInput } from '@clara/shared-types'
+import type { PanelSshLink } from '@clara/shared-types'
 import {
   closeSshLink,
-  createSshLink,
   deleteSshLink,
   fetchSshLinks,
   openSshLink,
@@ -19,7 +18,7 @@ type SshLinkAction = () => Promise<{ link: PanelSshLink }>
 
 /**
  * Owns the SSH host link list and its lifecycle actions. The list is refreshed
- * on demand and polled modestly only while the Network view is visible.
+ * on demand and polled modestly only while the Hosts view is visible.
  */
 export function useSshLinks({ active }: { active: boolean }) {
   const [links, setLinks] = useState<PanelSshLink[]>()
@@ -98,25 +97,6 @@ export function useSshLinks({ active }: { active: boolean }) {
     [pending]
   )
 
-  const create = useCallback(
-    async (input: PanelSshLinkInput): Promise<boolean> => {
-      if (pending) return false
-      setPending('create')
-      setError(undefined)
-      try {
-        const result = await createSshLink(input)
-        setLinks((current) => [...(current ?? []), result.link])
-        return true
-      } catch (cause) {
-        setError(errorMessage(cause))
-        return false
-      } finally {
-        setPending(undefined)
-      }
-    },
-    [pending]
-  )
-
   const remove = useCallback(
     async (link: PanelSshLink): Promise<boolean> => {
       if (pending) return false
@@ -142,7 +122,6 @@ export function useSshLinks({ active }: { active: boolean }) {
     error,
     pending,
     reload: () => void load(),
-    create,
     remove,
     open: (link: PanelSshLink) => runLinkAction(`open:${link.id}`, () => openSshLink(link.id)),
     close: (link: PanelSshLink) => runLinkAction(`close:${link.id}`, () => closeSshLink(link.id)),
@@ -154,6 +133,8 @@ export function useSshLinks({ active }: { active: boolean }) {
       runLinkAction(`stop:${link.id}:${harnessId}`, () => stopSshLinkAdapter(link.id, harnessId)),
   }
 }
+
+export type SshLinksState = ReturnType<typeof useSshLinks>
 
 function errorMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)

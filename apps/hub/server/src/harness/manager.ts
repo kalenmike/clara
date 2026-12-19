@@ -485,6 +485,7 @@ export class HarnessManager {
     kind: string
     label: string
     installMethod?: HarnessInstallMethod
+    transport?: HarnessTransport
   }): Promise<HarnessPairing> {
     return this.store.createPairing(input)
   }

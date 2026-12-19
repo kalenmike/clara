@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { HostResourceMetrics, PanelHarness } from '@clara/shared-types'
+import type { HostResourceMetrics, PanelHarness, PanelSshLink } from '@clara/shared-types'
 import { groupHarnessDevices } from './harness-devices.ts'
 
 function harness(overrides: Partial<PanelHarness> & { harnessId: string }): PanelHarness {
@@ -130,6 +130,45 @@ describe('groupHarnessDevices state and fallback', () => {
     expect(devices[0]?.status).toBe('error')
     expect(devices[0]?.resources).toBeUndefined()
     expect(devices[0]?.sampledAt).toBeUndefined()
+  })
+
+  it('attaches one shared forward to the host card carrying its adapters', () => {
+    const link: PanelSshLink = {
+      id: 'link-1',
+      name: 'Build host',
+      alias: 'build-box',
+      remotePort: 8788,
+      desired: 'up',
+      state: 'running',
+      reachable: true,
+      adapters: [
+        { harnessId: 'one', kind: 'opencode', label: 'One', state: 'running', online: true },
+        { harnessId: 'two', kind: 'claude', label: 'Two', state: 'running', online: true },
+      ],
+      createdAt: '2026-12-06T00:00:00.000Z',
+      updatedAt: '2026-12-06T00:00:00.000Z',
+    }
+    const devices = groupHarnessDevices(
+      [
+        harness({
+          harnessId: 'one',
+          host: { hostname: 'build-box', installMethod: 'ssh' },
+        }),
+        harness({
+          harnessId: 'two',
+          host: { hostname: 'build-box', installMethod: 'ssh' },
+        }),
+        harness({
+          harnessId: 'other',
+          host: { hostname: 'other-box', installMethod: 'ssh' },
+        }),
+      ],
+      [link]
+    )
+
+    expect(devices.map((device) => device.hostname)).toEqual(['build-box', 'other-box'])
+    expect(devices[0]?.forwards.map((entry) => entry.id)).toEqual(['link-1'])
+    expect(devices[1]?.forwards).toEqual([])
   })
 
   it('gives an adapter with no host its own local card named after its label', () => {

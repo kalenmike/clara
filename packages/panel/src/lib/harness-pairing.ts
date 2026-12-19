@@ -12,13 +12,13 @@ export { HARNESS_KINDS } from '@clara/shared-types'
 export type HarnessMachine = 'remote' | 'local'
 
 /** The address family the adapter uses to reach the hub. */
-export type HarnessTransportMode = 'relay' | 'docker' | 'local' | 'ssh-forward'
+export type HarnessTransportMode = 'relay' | 'docker' | 'local' | 'forward'
 
 /** Where a local harness runs, as the person installing the adapter sees it. */
 export type HarnessTarget = 'host' | 'container'
 
 /** The ways an adapter can reach the hub. */
-export type HarnessConnectionMode = 'relay' | 'direct' | 'ssh-forward'
+export type HarnessConnectionMode = 'relay' | 'direct' | 'forward'
 
 /**
  * The connection mode the modal starts on. Relay leads when it is configured
@@ -74,7 +74,7 @@ export function harnessConnectionTransport(input: {
   target: HarnessTarget
   containerized: boolean
 }): HarnessTransportMode {
-  if (input.connectionMode === 'ssh-forward') return 'ssh-forward'
+  if (input.connectionMode === 'forward') return 'forward'
   if (input.connectionMode === 'relay') return 'relay'
   return directHarnessTransport({ target: input.target, containerized: input.containerized })
 }
@@ -85,15 +85,14 @@ export function harnessConnectionMethod(input: {
   machine: HarnessMachine
   target: HarnessTarget
 }): AdapterInstallMethod {
-  if (input.connectionMode === 'ssh-forward') return 'ssh'
   if (input.machine === 'remote') return 'ssh'
   return input.target === 'container' ? 'docker' : 'local'
 }
 
-/** A pairing offer's transport, without calling SSH a direct or relay link. */
+/** A pairing offer's transport, without calling a forward link Direct or Relay. */
 export function harnessPairingTransportLabel(transport: PanelHarnessSetupMode): string {
   if (transport === 'relay') return 'Relay'
-  if (transport === 'ssh-forward') return 'SSH'
+  if (transport === 'forward') return 'Forward'
   return 'Direct'
 }
 

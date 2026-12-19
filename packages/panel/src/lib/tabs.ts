@@ -73,7 +73,7 @@ export const PANEL_TABS: PanelTabMeta[] = [
     kicker: 'Transports',
     title: 'Connections',
     description:
-      'Loopback, relay, SSH host links, push, orchestration, client sync, traffic, cases, and storage. Each switch saves immediately.',
+      'Loopback, relay, push, orchestration, client sync, traffic, cases, and storage. Each switch saves immediately.',
     primary: true,
     group: 'network',
   },

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { openSqlite } from '@clara/sqlite'
+import type { PanelConnectionTransport } from '@clara/shared-types'
 
 /** One adapter pairing as stored by the hub, for local status commands. */
 export type PairedAdapterStatus = {
@@ -8,7 +9,7 @@ export type PairedAdapterStatus = {
   kind: string
   label: string
   online: boolean
-  transport: 'local' | 'relay'
+  transport: PanelConnectionTransport
   version?: string
   host?: {
     hostname?: string
@@ -74,7 +75,8 @@ function toPairedAdapter(row: ConnectionRow): PairedAdapterStatus {
     kind: row.kind,
     label: row.label,
     online: row.online === 1,
-    transport: row.transport === 'relay' ? 'relay' : 'local',
+    transport:
+      row.transport === 'relay' ? 'relay' : row.transport === 'forward' ? 'forward' : 'local',
     ...(row.adapter_version ? { version: row.adapter_version } : {}),
     ...(parseHost(row.host_json) ?? {}),
     ...(row.last_seen_at !== null ? { lastSeenAt: row.last_seen_at } : {}),

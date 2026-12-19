@@ -245,11 +245,18 @@ describe('SshLinkService', () => {
     expect(() => fixture.service.create({ alias: 'build-box', remotePort: 8788 })).toThrowError(
       /already forwards/i
     )
+    expect(() => fixture.service.create({ alias: 'build-box', remotePort: 8789 })).toThrowError(
+      /already forwards/i
+    )
     expect(() =>
       fixture.service.create({ alias: 'build-box', remotePort: 8788, extra: true } as never)
     ).toThrowError(/Unknown field/i)
 
-    const second = fixture.service.create({ alias: 'build-box', remotePort: 8789 }).link
+    const reused = fixture.service.ensureForTarget({ alias: 'build-box', remotePort: 8799 })
+    expect(reused.link.id).toBe(link.id)
+    expect(reused.link.remotePort).toBe(8788)
+
+    const second = fixture.service.create({ hostname: 'other.example', remotePort: 8789 }).link
     expect(second.remotePort).toBe(8789)
 
     const file = JSON.parse(readFileSync(join(fixture.dir, 'ssh-links.json'), 'utf8')) as {
@@ -258,7 +265,10 @@ describe('SshLinkService', () => {
     expect(file.links).toHaveLength(2)
     expect(file.links[0]).not.toHaveProperty('state')
     expect(file.links[0]).not.toHaveProperty('reachable')
-    expect(file.links[0]).toMatchObject({ desired: 'down', alias: 'build-box' })
+    expect(file.links[0]).toMatchObject({
+      desired: 'down',
+      alias: 'build-box',
+    })
 
     const reloaded = fixture.createService()
     expect(reloaded.list().links.map((entry) => entry.id)).toEqual([link.id, second.id])
@@ -289,13 +299,19 @@ describe('SshLinkService', () => {
       remotePort: 8790,
     })
     await expect(
-      reloaded.update(link.id, { hostname: 'other.example', port: 2222 })
+      reloaded.update(link.id, { hostname: 'third.example', port: 2222 })
     ).resolves.toMatchObject({
-      link: { hostname: 'other.example' },
+      link: { hostname: 'third.example' },
     })
     await expect(
       reloaded.update(second.id, { alias: 'build-box', remotePort: 8789, name: 'Second' })
-    ).resolves.toMatchObject({ link: { name: 'Second' } })
+    ).resolves.toMatchObject({ link: { name: 'Second', alias: 'build-box' } })
+    await expect(
+      reloaded.update(link.id, { alias: 'build-box', hostname: '' })
+    ).rejects.toMatchObject({ code: 'ssh_link_exists' })
+    await expect(
+      reloaded.update(second.id, { remotePort: 8791, name: 'Second' })
+    ).resolves.toMatchObject({ link: { name: 'Second', remotePort: 8791 } })
 
     await expect(reloaded.remove(link.id)).resolves.toEqual({ ok: true })
     expect(reloaded.list().links.map((entry) => entry.id)).toEqual([second.id])

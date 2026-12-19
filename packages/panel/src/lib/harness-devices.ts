@@ -1,4 +1,9 @@
-import type { HarnessInstallMethod, HostResourceMetrics, PanelHarness } from '@clara/shared-types'
+import type {
+  HarnessInstallMethod,
+  HostResourceMetrics,
+  PanelHarness,
+  PanelSshLink,
+} from '@clara/shared-types'
 import { harnessHostSummary } from '@clara/shared-types'
 
 /** A device is online while it reports a live sample, not merely paired. */
@@ -12,6 +17,8 @@ export type HarnessDevice = {
   hostname: string
   connectionType: HarnessDeviceConnection
   harnesses: PanelHarness[]
+  /** SSH reverse forward links attached to an adapter on this host. */
+  forwards: PanelSshLink[]
   /** The newest live sample reported by any adapter on this device. */
   resources?: HostResourceMetrics
   /** `sampledAt` of the newest sample, kept beside `resources` for display. */
@@ -27,8 +34,12 @@ export type HarnessDevice = {
  * its label, because there is nothing safe to merge it with. Forgotten
  * connections are left out entirely.
  */
-export function groupHarnessDevices(harnesses: readonly PanelHarness[]): HarnessDevice[] {
+export function groupHarnessDevices(
+  harnesses: readonly PanelHarness[],
+  links: readonly PanelSshLink[] = []
+): HarnessDevice[] {
   const devices = new Map<string, HarnessDevice>()
+  const deviceByHarnessId = new Map<string, string>()
 
   for (const harness of harnesses) {
     if (harness.forgottenAt) continue
@@ -38,6 +49,7 @@ export function groupHarnessDevices(harnesses: readonly PanelHarness[]): Harness
     const connectionType = host?.installMethod ?? 'local'
     const key = hostname ? `host:${hostname}:${connectionType}` : `harness:${harness.harnessId}`
     const name = hostname ?? harnessHostSummary(host) ?? harness.label
+    deviceByHarnessId.set(harness.harnessId, key)
 
     const device = devices.get(key)
     if (device) {
@@ -49,10 +61,25 @@ export function groupHarnessDevices(harnesses: readonly PanelHarness[]): Harness
         hostname: name,
         connectionType,
         harnesses: [harness],
+        forwards: [],
         status: 'offline',
       }
       offerSample(created, harness.resources)
       devices.set(key, created)
+    }
+  }
+
+  for (const link of links) {
+    const deviceKeys = new Set<string>()
+    for (const adapter of link.adapters) {
+      const key = deviceByHarnessId.get(adapter.harnessId)
+      if (key) deviceKeys.add(key)
+    }
+    for (const key of deviceKeys) {
+      const device = devices.get(key)
+      if (device && !device.forwards.some((entry) => entry.id === link.id)) {
+        device.forwards.push(link)
+      }
     }
   }
 

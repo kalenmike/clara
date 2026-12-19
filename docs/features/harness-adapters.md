@@ -17,10 +17,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 
 1. In **Harness**, choose **Pair Harness**, pick an OpenCode, Claude Code, or Pi
    card, then choose an **SSH host** when Clara Desktop can install.
-2. **Advanced** holds **Harness location** and **Connection mode**, defaulting to
-   **Remote host** over **Relay**. Choose **Local machine** for this computer or
-   Docker, **Direct** for a reachable WebSocket address, and **SSH forward** for
-   a hub-owned link from **Network → SSH host links**.
+2. **Advanced** holds **Harness location** and **Connection mode**, defaulting to **Remote host** over **Relay**. Choose **Local machine** for this computer or Docker, **Direct** for a reachable WebSocket address, and **Forward** for an SSH reverse forward. Connection mode is independent of the install method: an SSH install over Relay or Direct does not create a host link. A Forward pairing asks for an SSH target and remote port, auto-creates the host link for that target (or reuses it for a later adapter on the same host), and connects the adapter through `ws://127.0.0.1:<remotePort>`; the host's reverse forward is controlled from its card in **Hosts**.
 3. The hub returns a one-time code, install command, and `clara://adapter`
    link in a collapsed **Pairing details**; it never runs the install. Clara
    Desktop streams the log below the install button; a browser runs the command.
@@ -37,8 +34,9 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 
 ## Core business rules
 
-1. The adapter connects out; the hub never dials an adapter port. Local, Docker,
-   relay, and SSH-forward are hub settings, not architectures: [panel/network.md](panel/network.md), [ssh-host-links.md](ssh-host-links.md).
+1. The adapter connects out; the hub never dials an adapter port. Relay, Direct
+   (local or Docker), and Forward (SSH reverse forward) are explicit connection
+   modes chosen at pairing, separate from the install location: [panel/network.md](panel/network.md), [ssh-host-links.md](ssh-host-links.md).
 2. Adapter pairing uses the same one-time code, fingerprint, expiry, E2EE
    handshake, replay guard, and revocation as browser pairing; a relay code
    carries a ten-minute enrollment grant, then a thirty-day refreshed grant.
@@ -72,11 +70,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    install reads its version and pairing inside the container and writes an
    `adapters.json` record with no host path or pid, so lifecycle commands address
    the container. The panel can ask it to self-update; an image rebuild is the fallback.
-10. The adapter reports its hostname, platform, architecture, container state, and install time; the
-    hub keeps the latest report so identical kinds stay distinguishable, refreshing it from `/info`.
-    The panel groups reports into **Hosts** cards with CPU, memory, and disk bars and the **Offline**
-    and **Error** states described in panel/access.md. **Harness Adapters** has no status dot: traffic,
-    or **Offline**/**Error**; both cards stay open and sort online, error, offline.
+10. The adapter reports its hostname, platform, architecture, container state, and install time; the hub keeps the latest report so identical kinds stay distinguishable, refreshing it from `/info`. The panel groups reports into **Hosts** cards with CPU, memory, and disk bars and the **Offline** and **Error** states described in panel/access.md, plus the shared reverse-forward controls when an adapter on that host was paired over Forward. **Harness Adapters** has no status dot: connection (`local`, `relay`, or `forward`), traffic, or **Offline**/**Error**; both cards stay open and sort online, error, offline.
 11. An adapter updates only itself: it pins its registry source in `install.json`,
     verifies a newer artifact, and hands restart to a detached supervisor that
     restores the old version if the new one fails. For `-dev+<hash>` builds the

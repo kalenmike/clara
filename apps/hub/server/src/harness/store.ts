@@ -80,6 +80,7 @@ type PairingRow = SecretRow & {
   used_at: number | null
   used_harness_id: string | null
   install_method: string | null
+  transport: string | null
 }
 
 const PAIRING_TTL_MS = 10 * 60_000
@@ -398,6 +399,7 @@ export class HarnessStore {
     kind: string
     label: string
     installMethod?: HarnessInstallMethod
+    transport?: HarnessTransport
   }): Promise<HarnessPairing> {
     this.db
       .prepare(
@@ -426,8 +428,8 @@ export class HarnessStore {
       .prepare(
         `INSERT INTO harness_pairings
            (id, kind, label, token_ciphertext, token_nonce, key_version, fingerprint,
-            created_at, expires_at, install_method)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            created_at, expires_at, install_method, transport)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         id,
@@ -439,7 +441,8 @@ export class HarnessStore {
         fingerprint,
         now,
         now + PAIRING_TTL_MS,
-        input.installMethod ?? null
+        input.installMethod ?? null,
+        input.transport ?? null
       )
     return {
       id,
@@ -450,6 +453,7 @@ export class HarnessStore {
       createdAt: now,
       expiresAt: now + PAIRING_TTL_MS,
       ...(input.installMethod ? { installMethod: input.installMethod } : {}),
+      ...(input.transport ? { transport: input.transport } : {}),
     }
   }
 
@@ -458,7 +462,7 @@ export class HarnessStore {
       .prepare(
         `SELECT id, kind, label, fingerprint, created_at, expires_at,
                 token_ciphertext AS ciphertext, token_nonce AS nonce, key_version, used_at,
-                install_method
+                install_method, transport
            FROM harness_pairings
           WHERE used_at IS NULL AND expires_at > ?
           ORDER BY created_at ASC`
@@ -466,6 +470,7 @@ export class HarnessStore {
       .all(Date.now()) as PairingRow[]
     return rows.map((row) => {
       const installMethod = parseInstallMethod(row.install_method)
+      const transport = parseTransport(row.transport)
       return {
         id: row.id,
         kind: row.kind,
@@ -475,6 +480,7 @@ export class HarnessStore {
         createdAt: row.created_at,
         expiresAt: row.expires_at,
         ...(installMethod ? { installMethod } : {}),
+        ...(transport ? { transport } : {}),
       }
     })
   }
@@ -504,7 +510,7 @@ export class HarnessStore {
       .prepare(
         `SELECT id, kind, label, token_ciphertext AS ciphertext, token_nonce AS nonce,
                 key_version, fingerprint, created_at, expires_at,
-                used_at, used_harness_id, install_method
+                used_at, used_harness_id, install_method, transport
            FROM harness_pairings WHERE id = ?`
       )
       .get(input.pairId) as PairingRow | undefined
@@ -551,6 +557,14 @@ export class HarnessStore {
     const now = Date.now()
     const keyBox = await sealSecret(this.key, credentialAad(input.adapterId), input.key)
     const fingerprint = await fingerprintKey(input.key)
+    const connectionTransport =
+      parseTransport(pairing.transport) === 'forward'
+        ? 'forward'
+        : parseTransport(pairing.transport) === 'relay'
+          ? 'relay'
+          : parseTransport(pairing.transport) === 'local'
+            ? 'local'
+            : input.transport
     const existingConnection = this.db
       .prepare('SELECT id, harness_id FROM harness_connections WHERE harness_id = ?')
       .get(input.harnessId) as { id: string; harness_id: string } | undefined
@@ -610,7 +624,7 @@ export class HarnessStore {
             input.harnessId,
             input.kind,
             input.label || pairing.label,
-            input.transport,
+            connectionTransport,
             input.adapterVersion,
             input.protocolVersion,
             input.harnessVersion ?? null,
@@ -639,7 +653,7 @@ export class HarnessStore {
             now,
             input.harnessId,
             input.adapterId,
-            input.transport,
+            connectionTransport,
             input.adapterVersion,
             input.protocolVersion,
             input.harnessVersion ?? null,
@@ -709,7 +723,7 @@ function toConnection(row: ConnectionRow): HarnessConnection {
     ...(row.credential_id ? { adapterId: row.credential_id } : {}),
     kind: row.kind,
     label: row.label,
-    transport: row.transport === 'relay' ? 'relay' : 'local',
+    transport: parseTransport(row.transport) ?? 'local',
     online: row.online === 1,
     ...(host || installMethod
       ? { host: { ...host, ...(installMethod ? { installMethod } : {}) } }
@@ -760,6 +774,10 @@ function parseInstallMethod(value: string | null): HarnessInstallMethod | undefi
   return value && INSTALL_METHODS.has(value as HarnessInstallMethod)
     ? (value as HarnessInstallMethod)
     : undefined
+}
+
+function parseTransport(value: string | null): HarnessTransport | undefined {
+  return value === 'local' || value === 'relay' || value === 'forward' ? value : undefined
 }
 
 /** Keep a hostile or malformed report from bloating the database or panel. */

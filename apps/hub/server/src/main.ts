@@ -457,6 +457,7 @@ async function runServe(
       relayClient: () => controller.relayTransport,
       localConnections: () => controller.localConnections,
       localAddresses: () => controller.localAddresses,
+      forwardHarnesses: () => sshLinks.forwardHarnessIds(),
       traffic: controller.traffic,
       push,
       pushError,
@@ -662,6 +663,7 @@ async function runPairAdapter(args: string[]): Promise<void> {
     const pairing = await store.createPairing({
       kind,
       label,
+      transport: transport === 'relay' ? 'relay' : 'local',
       ...(transport === 'docker' ? { installMethod: 'docker' as const } : {}),
     })
     const relay = transport === 'relay' ? usableRelay(config.relay) : undefined

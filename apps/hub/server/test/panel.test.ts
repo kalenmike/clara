@@ -1073,30 +1073,30 @@ describe('panel server', () => {
     ])
   })
 
-  it('passes an SSH host link to an ssh-forward install offer', async () => {
+  it('passes an SSH forward target to a forward install offer', async () => {
     const controls = fakeControls()
     const server = await start(undefined, controls, undefined, fakeInstall())
 
     const created = await post(server, 'install', {
       kind: 'opencode',
       method: 'ssh',
-      transport: 'ssh-forward',
-      hostLinkId: 'link-1',
+      transport: 'forward',
+      forward: { alias: 'build-box', remotePort: 9123 },
     })
     expect(created.status).toBe(200)
     expect(controls.adapterOffers).toEqual([
       {
         kind: 'opencode',
         method: 'ssh',
-        transport: 'ssh-forward',
-        hostLinkId: 'link-1',
+        transport: 'forward',
+        forward: { alias: 'build-box', remotePort: 9123 },
       },
     ])
 
     const invalid = await post(server, 'install', {
       kind: 'opencode',
-      transport: 'ssh-forward',
-      hostLinkId: 7,
+      transport: 'forward',
+      forward: { alias: 7 },
     })
     expect(invalid.status).toBe(400)
   })
