@@ -26,8 +26,17 @@ import { START_ORDER } from '../service/specs.ts'
 import { detectRole } from '../state/role.ts'
 import { engineRunnerReport } from '../state/runner.ts'
 import { version } from '../version.ts'
-import { fetchClientStatusReport } from './client-status.ts'
+import { resolveHubClient } from '../hub/client.ts'
+import { fetchClientStatusReport, unavailableClientStatusReport } from './client-status.ts'
+import {
+  clientStatusReportFromHubStatus,
+  isHubStatusSnapshot,
+  pairedAdaptersFromHubStatus,
+  type HubStatusSnapshot,
+} from './hub-status.ts'
 import { buildStatusSnapshot, type StatusSnapshot } from './snapshot.ts'
+
+const HUB_STATUS_TIMEOUT_MS = 2_000
 
 export type CollectStatusOptions = {
   paths?: ClaraPaths
@@ -35,6 +44,34 @@ export type CollectStatusOptions = {
   env?: NodeJS.ProcessEnv
   now?: number
   expectedVersion?: string
+  /** Read connected clients and paired harnesses from the live hub API first. */
+  hubFirst?: boolean
+}
+
+type HubStatusOutcome =
+  | { kind: 'local' }
+  | { kind: 'live'; status: HubStatusSnapshot }
+  | { kind: 'failed'; generatedAt: string }
+
+/**
+ * Resolve the hub API for status. Only a definitively absent hub runtime uses
+ * the local bridge fallback; an explicit endpoint or live runtime that cannot
+ * answer status reports clients unavailable instead of presenting local state.
+ */
+async function readHubStatus(env: NodeJS.ProcessEnv, now: number): Promise<HubStatusOutcome> {
+  const generatedAt = new Date(now).toISOString()
+  const hub = resolveHubClient({ env })
+  if (hub.status === 'not-running') return { kind: 'local' }
+  if (hub.status === 'unavailable') return { kind: 'failed', generatedAt }
+  try {
+    const status: unknown = await hub.client.hub.status({
+      signal: AbortSignal.timeout(HUB_STATUS_TIMEOUT_MS),
+    })
+    if (!isHubStatusSnapshot(status)) return { kind: 'failed', generatedAt }
+    return { kind: 'live', status }
+  } catch {
+    return { kind: 'failed', generatedAt }
+  }
 }
 
 function localDeviceStatus(
@@ -93,8 +130,13 @@ export async function collectStatusSnapshot(
     ...(service.version !== undefined ? { version: service.version } : {}),
   }))
 
+  const hubStatus: HubStatusOutcome =
+    options.hubFirst === false ? { kind: 'local' } : await readHubStatus(env, now)
   const localAdapters = adapterListReport(paths)
-  const pairedAdapters = readPairedAdapters(paths.dataDir, env)
+  const pairedAdapters =
+    hubStatus.kind === 'live'
+      ? pairedAdaptersFromHubStatus(hubStatus.status.harnesses)
+      : readPairedAdapters(paths.dataDir, env)
   const host = osHostname()
   const adapterSeeds = adapterStatusRows(localAdapters, pairedAdapters, host, now).map((row) => ({
     key: row.key,
@@ -113,10 +155,13 @@ export async function collectStatusSnapshot(
     ...(row.expectedVersion !== undefined ? { expectedVersion: row.expectedVersion } : {}),
   }))
 
-  const [engineRunners, clients] = await Promise.all([
-    engineRunnerReport(),
-    fetchClientStatusReport({ env, now }),
-  ])
+  const clientsRead =
+    hubStatus.kind === 'live'
+      ? Promise.resolve(clientStatusReportFromHubStatus(hubStatus.status))
+      : hubStatus.kind === 'failed'
+        ? Promise.resolve(unavailableClientStatusReport('unreachable', hubStatus.generatedAt))
+        : fetchClientStatusReport({ env, now })
+  const [engineRunners, clients] = await Promise.all([engineRunnerReport(), clientsRead])
   const runnerControl = readHubRunnerControl(paths, env)
   const local = localDeviceStatus(engineRunners.reachable, runnerControl.enabled, env)
   const deviceSeeds = deviceStatusRows(engineRunners, pairedAdapters, local, now).map((row) => ({
