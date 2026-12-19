@@ -47,8 +47,8 @@ forgetting a harness, and editing a label all take effect from this surface.
    **Requests** and **Data transfer**. Its two rows share the harness logo; the first carries name ·
    version, **Connection** (**local**, **relay**, or **forward**), last seen, requests, **IN**/**OUT** transfer, and a
    settings icon, the second the adapter version as `v0.0.0`, **Update** for a newer release, and a
-   refresh icon. No status dot: offline shows **Offline**, an unreachable harness **Error**, and rows
-   sort online, then error, then offline.
+   refresh icon. No status dot: offline shows **Offline**, an unreachable harness **Error**, a
+   forgotten adapter **Forgotten**, and rows sort online, then error, then offline, then forgotten.
 8. The settings icon opens adapter details: identity, device and connection type, connected and added
    times, last seen, fingerprint, protocol, registry source, and **Warn when offline** with **Save**
    and **Forget**. A forgotten adapter sits at the bottom with the warning disabled and only **Delete**.

@@ -121,11 +121,12 @@ describe('harnessAdapterRows', () => {
     expect(rows[0]?.bytesOut).toBeUndefined()
   })
 
-  it('lists active harnesses before forgotten ones', () => {
+  it('lists forgotten harnesses after every active one, including offline ones', () => {
     const rows = harnessAdapterRows(
       [
         harness({ harnessId: 'forgotten-one', forgottenAt: '2026-12-05T00:00:00.000Z' }),
         harness({ harnessId: 'active-one' }),
+        harness({ harnessId: 'offline-active', online: false }),
         harness({ harnessId: 'active-two' }),
         harness({ harnessId: 'forgotten-two', forgottenAt: '2026-12-04T00:00:00.000Z' }),
       ],
@@ -135,13 +136,14 @@ describe('harnessAdapterRows', () => {
     expect(rows.map((row) => row.harness.harnessId)).toEqual([
       'active-one',
       'active-two',
+      'offline-active',
       'forgotten-one',
       'forgotten-two',
     ])
-    expect(rows.map((row) => row.forgotten)).toEqual([false, false, true, true])
+    expect(rows.map((row) => row.forgotten)).toEqual([false, false, false, true, true])
   })
 
-  it('classifies an adapter as online, error, or offline', () => {
+  it('classifies an adapter as online, error, offline, or forgotten', () => {
     expect(adapterConnectionState(harness({ harnessId: 'h-one' }))).toBe('online')
     expect(adapterConnectionState(harness({ harnessId: 'h-one', harnessReachable: false }))).toBe(
       'error'
@@ -151,18 +153,28 @@ describe('harnessAdapterRows', () => {
       adapterConnectionState(
         harness({ harnessId: 'h-one', forgottenAt: '2026-12-05T00:00:00.000Z' })
       )
-    ).toBe('offline')
+    ).toBe('forgotten')
+    expect(
+      adapterConnectionState(
+        harness({
+          harnessId: 'h-one',
+          online: false,
+          forgottenAt: '2026-12-05T00:00:00.000Z',
+        })
+      )
+    ).toBe('forgotten')
   })
 
-  it('sorts online first, then error, then offline, keeping order within each state', () => {
+  it('sorts online first, then error, then offline, then forgotten, keeping order within each state', () => {
     const rows = harnessAdapterRows(
       [
         harness({ harnessId: 'offline-one', online: false }),
         harness({ harnessId: 'error-one', harnessReachable: false }),
         harness({ harnessId: 'online-one' }),
-        harness({ harnessId: 'offline-two', forgottenAt: '2026-12-05T00:00:00.000Z' }),
+        harness({ harnessId: 'forgotten-one', forgottenAt: '2026-12-05T00:00:00.000Z' }),
         harness({ harnessId: 'error-two', harnessReachable: false }),
         harness({ harnessId: 'online-two' }),
+        harness({ harnessId: 'offline-two', online: false }),
       ],
       []
     )
@@ -174,6 +186,7 @@ describe('harnessAdapterRows', () => {
       'error-two',
       'offline-one',
       'offline-two',
+      'forgotten-one',
     ])
     expect(rows.map((row) => adapterConnectionState(row.harness))).toEqual([
       'online',
@@ -182,6 +195,7 @@ describe('harnessAdapterRows', () => {
       'error',
       'offline',
       'offline',
+      'forgotten',
     ])
   })
 
