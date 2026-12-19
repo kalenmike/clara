@@ -199,7 +199,12 @@ It does not change what you set to start. `clara start` starts hub-server plus
 everything you set to start, and `clara restart` stops and starts that same set.
 An interrupted stop never becomes a second stack on the same ports — the next
 `clara start` cleans up first. Global operations report an unreachable remote
-resource without giving up your saved intent.
+resource without giving up your saved intent. If the engine is off or unhealthy
+and the hub runner is set to start, a global `clara start`, `clara restart`, or
+the restart phase of `clara upgrade` still succeeds: the hub runner waits for the
+engine to become healthy and starts on its own when it does, and your saved intent
+is kept. Running `clara runners start` explicitly still needs a reachable engine.
+When a restart cannot start a resource, the error names that resource first.
 
 Use the `services` namespace to work on one service. `clara services web start`
 enables the web client and starts it; `clara services web stop` stops it and
@@ -278,10 +283,13 @@ clara runners stop                      # disable the hub consumer
 clara runners stop --workspace ~/src/clara
 ```
 
-`start` needs a reachable engine. With no workspace it enables the hub consumer,
-which serves the engine workspace; with `--workspace` it also adds that
-workspace. It uses a running supervisor when one is up, and otherwise starts a
-detached manager; add `--foreground` to keep the manager in this terminal.
+An explicit `clara runners start` needs a reachable engine. With no workspace it
+enables the hub consumer, which serves the engine workspace; with `--workspace`
+it also adds that workspace. It uses a running supervisor when one is up, and
+otherwise starts a detached manager; add `--foreground` to keep the manager in
+this terminal. When the engine is off or unhealthy, a hub runner that is set to
+start waits for engine health instead of failing `clara start` or `clara restart`,
+and starts once the engine becomes reachable; your saved intent is kept.
 `stop` with no workspace disables the hub consumer until the next `start`, while
 `stop --workspace` only stops serving that one workspace, and `start --workspace`
 brings it back. `restart` restarts the hub consumer. `status` shows the hub
