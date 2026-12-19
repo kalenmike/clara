@@ -308,10 +308,10 @@ service with `clara setup --no-start`.
 
 ## A service stops with EACCES
 
-`[clara] fatal: EACCES: permission denied, mkdir '/data/runtime.json.lock'` means
-the config or data directory is not writable by the Clara process. Stop the
-stack and fix ownership of `~/.config/clara` and `~/.local/share/clara` for the
-user that runs Clara:
+A timestamped `ERROR [hub] fatal: EACCES: permission denied, mkdir
+'/data/runtime.json.lock'` line means the config or data directory is not
+writable by the Clara process. Stop the stack and fix ownership of
+`~/.config/clara` and `~/.local/share/clara` for the user that runs Clara:
 
 ```bash
 clara stop

@@ -117,10 +117,17 @@ with the hub panel.
 
 ## Logs and troubleshooting
 
-The hub logs to its process output. Under a service manager, read the unit or
-container log; with the packaged command, `clara log` follows the hub-server log
-and `clara services panel log` follows the panel service. If the hub exits, the
-service manager or container restarts it; SQLite is checkpointed on shutdown.
+The hub and its services write timestamped diagnostic logs to their process
+output and service log files. Each new line carries a UTC timestamp, a level, and
+a scope, for example `2026-12-19T14:22:08.431Z INFO  [hub] paired harnesses: 5 (1 online)`.
+Under a service manager, read the unit or container log; with the packaged
+command, `clara log` follows the hub-server log, `clara services panel log`
+follows the panel service, and `clara runners log` follows the runner log. These
+log commands show the stored timestamps. Status tables and `--json` output stay
+untimestamped for people and scripts. Set `CLARA_LOG_LEVEL` to `debug`, `info`,
+`warn`, or `error` (default `info`) to change what is recorded; older
+untimestamped lines are still shown with their service prefix. If the hub exits,
+the service manager or container restarts it; SQLite is checkpointed on shutdown.
 
 A second start for the same data directory prints the running endpoints and
 exits instead of starting another hub.
