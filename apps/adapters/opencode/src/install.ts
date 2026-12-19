@@ -35,8 +35,9 @@ import {
   type OpenCodeConfig,
 } from './config.ts'
 import { installOpenCode as installOpenCodeBinding, uninstallOpenCode } from './binding.ts'
-import { discoverOpenCode } from './discover.ts'
+import { discoverOpenCode, readOpenCodeVersion } from './discover.ts'
 import { OpenCodeGateway } from './opencode.ts'
+import { openCodeVersionWarning } from './version.ts'
 import { mcpEntryPath, openCodeAdapterDaemonEntry } from './package-paths.ts'
 
 const ADAPTER_VERSION = adapterVersion(process.env.CLARA_BUILD_ADAPTER_VERSION ?? '0.0.0')
@@ -72,6 +73,7 @@ export type InstallOptions = {
   opencodeUrl?: string
   opencodeUsername?: string
   opencodePassword?: string
+  opencodePath?: string
   noService?: boolean
   noBinding?: boolean
   mcp?: boolean
@@ -100,6 +102,9 @@ export function parseInstallOptions(args: string[]): InstallOptions {
     ...(argValue(args, '--opencode-password')
       ? { opencodePassword: argValue(args, '--opencode-password') }
       : {}),
+    ...(argValue(args, '--opencode-path')
+      ? { opencodePath: argValue(args, '--opencode-path') }
+      : {}),
     noService: hasFlag(args, '--no-service'),
     noBinding: hasFlag(args, '--no-binding'),
     mcp: hasFlag(args, '--mcp'),
@@ -121,10 +126,10 @@ type PolicyPluginState =
  */
 async function waitForPolicyPlugin(timeoutMs = 5_000): Promise<PolicyPluginState> {
   const connection = readConfig()?.opencode
-  if (!connection) return { status: 'unavailable' }
+  if (!connection?.url) return { status: 'unavailable' }
   const gateway = new OpenCodeGateway({
     url: connection.url,
-    username: connection.username,
+    username: connection.username || 'opencode',
     ...(connection.password ? { password: connection.password } : {}),
   })
   const probe = await gateway.probe(1_500)
@@ -227,25 +232,66 @@ export async function installOpenCodeAdapter(options: InstallOptions): Promise<I
     ...(options.opencodeUrl ? { url: options.opencodeUrl } : {}),
     ...(options.opencodeUsername ? { username: options.opencodeUsername } : {}),
     ...(options.opencodePassword ? { password: options.opencodePassword } : {}),
+    ...(options.opencodePath ? { opencodePath: options.opencodePath } : {}),
   })
   const saved = options.reusePairing ? readConfig()?.opencode : undefined
-  const openCode = discovery ?? saved ?? (await promptOpenCode())
+  const openCode =
+    discovery && saved
+      ? { ...saved, ...discovery }
+      : (discovery ?? saved ?? (await promptOpenCode()))
   const identity = loadIdentity()
-  const probe = await new OpenCodeGateway({
-    url: openCode.url,
-    username: openCode.username,
-    ...(openCode.password ? { password: openCode.password } : {}),
-  }).probe(3_000)
+  const warnings: string[] = []
+  const actions: string[] = []
+  const summary: string[] = []
+  let probeVersion: string | undefined
+  if (openCode.url) {
+    const probe = await new OpenCodeGateway({
+      url: openCode.url,
+      username: openCode.username || 'opencode',
+      ...(openCode.password ? { password: openCode.password } : {}),
+    }).probe(3_000)
+    probeVersion = probe.version
+    actions.push(`use OpenCode ${openCode.url}`)
+    if (probe.ok) {
+      summary.push(
+        probe.version
+          ? `Found OpenCode ${probe.version} at ${openCode.url}`
+          : `Found OpenCode at ${openCode.url}`
+      )
+    } else {
+      const reason = probe.message ? `${probe.code}: ${probe.message}` : probe.code
+      warnings.push(`OpenCode server ${openCode.url} is unreachable (${reason}).`)
+      if (openCode.opencodePath) {
+        warnings.push(
+          `The adapter will fall back to the local OpenCode binary ${openCode.opencodePath} when the server stays unreachable.`
+        )
+        actions.push(
+          `fall back to local OpenCode ${openCode.opencodePath} when ${openCode.url} is unreachable`
+        )
+        probeVersion = readOpenCodeVersion(openCode.opencodePath)
+      }
+      summary.push(`OpenCode server ${openCode.url} was not reachable`)
+    }
+  } else {
+    const binary = openCode.opencodePath
+    if (!binary) {
+      throw new Error(
+        'OpenCode is not configured. Pass --opencode-url <url> or --opencode-path <path>.'
+      )
+    }
+    probeVersion = readOpenCodeVersion(binary)
+    actions.push(`run OpenCode from ${binary}`)
+    summary.push(
+      probeVersion
+        ? `Found OpenCode ${probeVersion} at ${binary} (managed local server)`
+        : `Found OpenCode at ${binary} (managed local server)`
+    )
+  }
+  const versionWarning = openCodeVersionWarning(probeVersion)
+  if (versionWarning) warnings.push(versionWarning)
 
   const entry = options.entry ?? openCodeAdapterDaemonEntry()
   const commands = foregroundCommand(entry)
-  const actions = [`use OpenCode ${openCode.url}`]
-  const warnings: string[] = []
-  const summary = [
-    probe.version
-      ? `Found OpenCode ${probe.version} at ${openCode.url}`
-      : `Found OpenCode at ${openCode.url}`,
-  ]
 
   const config: AdapterConfig = {
     ...identity,
@@ -283,7 +329,7 @@ export async function installOpenCodeAdapter(options: InstallOptions): Promise<I
           adapterId: identity.adapterId,
           key: identity.key,
           adapterVersion: ADAPTER_VERSION,
-          ...(probe.version ? { harnessVersion: probe.version } : {}),
+          ...(probeVersion ? { harnessVersion: probeVersion } : {}),
           capabilities: CAPABILITIES,
         })
         connection = result.connectionId
@@ -395,6 +441,9 @@ export async function resolveOpenCodeConfig(args: string[]): Promise<OpenCodeCon
     ...(argValue(args, '--opencode-password')
       ? { password: argValue(args, '--opencode-password') }
       : {}),
+    ...(argValue(args, '--opencode-path')
+      ? { opencodePath: argValue(args, '--opencode-path') }
+      : {}),
   })
   return discovery ?? (await promptOpenCode())
 }
@@ -402,10 +451,10 @@ export async function resolveOpenCodeConfig(args: string[]): Promise<OpenCodeCon
 async function promptOpenCode(): Promise<OpenCodeConfig> {
   if (!stdin.isTTY) {
     throw new Error(
-      'Could not discover OpenCode. Pass --opencode-url and --opencode-password, or run interactively.'
+      'Could not discover OpenCode. Install OpenCode, pass --opencode-path <path>, pass --opencode-url and --opencode-password, or run interactively.'
     )
   }
-  console.log('Could not discover a reachable OpenCode server.')
+  console.log('Could not discover a reachable OpenCode server or binary.')
   const url = (await prompt('OpenCode URL [http://127.0.0.1:4096]: ')) || 'http://127.0.0.1:4096'
   const username = (await prompt('OpenCode username [opencode]: ')) || 'opencode'
   const password = await prompt('OpenCode password (leave blank for none): ')

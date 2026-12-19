@@ -1,0 +1,332 @@
+import { EventEmitter } from 'node:events'
+import { PassThrough } from 'node:stream'
+import type { ChildProcess, spawn } from 'node:child_process'
+import { describe, expect, it, vi } from 'vitest'
+import { createOpenCodeService, type OpenCodeServiceOptions } from '../src/connection.ts'
+import { jsonResponse } from './fake-opencode.ts'
+
+const SERVER_LINE = 'server listening on http://127.0.0.1:4567'
+
+class FakeChild extends EventEmitter {
+  readonly stdout = new PassThrough()
+  readonly stderr = new PassThrough()
+  exitCode: number | null = null
+  signalCode: NodeJS.Signals | null = null
+  readonly killSignals: (NodeJS.Signals | undefined)[] = []
+
+  kill(signal?: NodeJS.Signals): boolean {
+    this.killSignals.push(signal)
+    if (this.exitCode !== null) return true
+    setImmediate(() => {
+      this.exitCode = signal === 'SIGKILL' ? null : 0
+      this.signalCode = signal ?? null
+      this.emit('exit', this.exitCode, this.signalCode)
+      this.stdout.end()
+      this.stderr.end()
+      this.emit('close', this.exitCode, this.signalCode)
+    })
+    return true
+  }
+
+  crash(code = 1): void {
+    this.exitCode = code
+    this.emit('exit', code, null)
+    this.stdout.end()
+    this.stderr.end()
+    this.emit('close', code, null)
+  }
+}
+
+function fakeSpawn(
+  lines: string[] = [SERVER_LINE],
+  options: { onSpawn?: (child: FakeChild, index: number) => void } = {}
+) {
+  const children: FakeChild[] = []
+  const calls: { command: string; args: readonly string[]; env?: NodeJS.ProcessEnv }[] = []
+  const spawnFn = ((
+    command: string,
+    args: readonly string[],
+    spawnOptions?: { env?: NodeJS.ProcessEnv }
+  ) => {
+    const child = new FakeChild()
+    const index = children.length
+    children.push(child)
+    calls.push({
+      command,
+      args: [...args],
+      ...(spawnOptions?.env ? { env: spawnOptions.env } : {}),
+    })
+    options.onSpawn?.(child, index)
+    setImmediate(() => {
+      for (const line of lines) child.stdout.write(`${line}\n`)
+    })
+    return child as unknown as ChildProcess
+  }) as unknown as typeof spawn
+  return { spawn: spawnFn, children, calls }
+}
+
+function managedFetch(version = '2.1.1', password = 'testpass') {
+  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : String(input))
+    const headers = new Headers(init?.headers)
+    const authorization = headers.get('authorization')
+    const expected = `Basic ${Buffer.from(`opencode:${password}`).toString('base64')}`
+    if (authorization !== expected) {
+      return jsonResponse({ _tag: 'UnauthorizedError', message: 'unauthorized' }, 401)
+    }
+    if (url.pathname === '/api/info') {
+      return jsonResponse({ version, pid: 1, urls: [], paths: { tmp: '/tmp' } })
+    }
+    return jsonResponse({ message: 'not found' }, 404)
+  })
+}
+
+function primaryUnreachable() {
+  return vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => {
+    throw new TypeError('fetch failed')
+  })
+}
+
+function options(
+  spawnFn: typeof spawn,
+  fetch: typeof globalThis.fetch,
+  overrides: Partial<OpenCodeServiceOptions> = {}
+): OpenCodeServiceOptions {
+  return {
+    spawn: spawnFn,
+    fetch,
+    password: 'testpass',
+    startupTimeoutMs: 2_000,
+    restartDelayMs: 5_000,
+    findBinary: () => '/fake/opencode',
+    log: () => undefined,
+    ...overrides,
+  }
+}
+
+describe('OpenCodeService', () => {
+  it('uses a reachable primary server without starting a local child', async () => {
+    const fetch = vi.fn(async () =>
+      jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+    )
+    const { spawn, children, calls } = fakeSpawn()
+    const logs: string[] = []
+    const service = createOpenCodeService(
+      { url: 'http://primary.test', username: 'opencode' },
+      options(spawn, fetch, { log: (message) => logs.push(message) })
+    )
+
+    const probe = await service.probe(500)
+
+    expect(probe).toMatchObject({ ok: true, version: '2.1.1' })
+    expect(calls).toHaveLength(0)
+    expect(children).toHaveLength(0)
+    expect(logs).toEqual([])
+    await service.close()
+  })
+
+  it('logs an experimental warning for an untested primary version', async () => {
+    const fetch = vi.fn(async () =>
+      jsonResponse({ version: '2.5.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+    )
+    const { spawn } = fakeSpawn()
+    const logs: string[] = []
+    const service = createOpenCodeService(
+      { url: 'http://primary.test' },
+      options(spawn, fetch, { log: (message) => logs.push(message) })
+    )
+
+    const first = await service.probe(500)
+    const second = await service.probe(500)
+
+    expect(first.ok).toBe(true)
+    expect(second.ok).toBe(true)
+    expect(logs).toEqual([
+      'OpenCode 2.5.1 is experimental; this adapter was only tested on OpenCode 2.1.x.',
+    ])
+    await service.close()
+  })
+
+  it('falls back to a local server when the primary is unreachable and stays sticky', async () => {
+    const primary = primaryUnreachable()
+    const managed = managedFetch()
+    const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : String(input))
+      if (url.hostname === 'primary.test') return primary(input, init)
+      return managed(input, init)
+    })
+    const { spawn, children, calls } = fakeSpawn()
+    const logs: string[] = []
+    const service = createOpenCodeService(
+      { url: 'http://primary.test', opencodePath: '/fake/opencode' },
+      options(spawn, fetch, { log: (message) => logs.push(message) })
+    )
+
+    const first = await service.probe(500)
+    const second = await service.probe(500)
+
+    expect(first).toMatchObject({ ok: true, version: '2.1.1' })
+    expect(second.ok).toBe(true)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.command).toBe('/fake/opencode')
+    expect(calls[0]?.args).toEqual(['serve', '--hostname', '127.0.0.1', '--port', '0'])
+    expect(calls[0]?.env?.OPENCODE_SERVER_PASSWORD).toBe('testpass')
+    expect(primary).toHaveBeenCalledTimes(1)
+    expect(logs).toHaveLength(1)
+    expect(logs[0]).toContain('OpenCode server http://primary.test is unreachable (unreachable:')
+    expect(logs[0]).toContain('falling back to local OpenCode /fake/opencode.')
+    await service.close()
+    expect(children[0]?.killSignals).toEqual(['SIGTERM'])
+  })
+
+  it('uses a password printed by the local server when it differs from the env value', async () => {
+    const fetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers)
+      const expected = `Basic ${Buffer.from('opencode:printed-pass').toString('base64')}`
+      if (headers.get('authorization') !== expected) {
+        return jsonResponse({ _tag: 'UnauthorizedError', message: 'unauthorized' }, 401)
+      }
+      return jsonResponse({ version: '2.1.1', pid: 1, urls: [], paths: { tmp: '/tmp' } })
+    })
+    const { spawn } = fakeSpawn([SERVER_LINE, 'server password printed-pass'])
+    const logs: string[] = []
+    const service = createOpenCodeService(
+      { opencodePath: '/fake/opencode' },
+      options(spawn, fetch, { log: (message) => logs.push(message) })
+    )
+
+    const probe = await service.probe(500)
+
+    expect(probe).toMatchObject({ ok: true, version: '2.1.1' })
+    expect(logs.some((line) => line.includes('printed-pass'))).toBe(false)
+    await service.close()
+  })
+
+  it('rejects a local server that prints the wrong password without leaking it', async () => {
+    const fetch = managedFetch('2.1.1', 'expected-pass')
+    const { spawn } = fakeSpawn([SERVER_LINE, 'server password wrong-secret'])
+    const logs: string[] = []
+    const service = createOpenCodeService(
+      { opencodePath: '/fake/opencode' },
+      options(spawn, fetch, { log: (message) => logs.push(message) })
+    )
+
+    const probe = await service.probe(200)
+
+    expect(probe.ok).toBe(false)
+    expect(logs.join('\n')).not.toContain('wrong-secret')
+    expect(logs.join('\n')).not.toContain('testpass')
+    await service.close()
+  })
+
+  it('does not fall back on an authentication error', async () => {
+    const fetch = vi.fn(async () =>
+      jsonResponse({ _tag: 'UnauthorizedError', message: 'bad password' }, 401)
+    )
+    const { spawn, calls } = fakeSpawn()
+    const logs: string[] = []
+    const service = createOpenCodeService(
+      { url: 'http://primary.test', opencodePath: '/fake/opencode' },
+      options(spawn, fetch, { log: (message) => logs.push(message) })
+    )
+
+    const probe = await service.probe(500)
+
+    expect(probe).toMatchObject({ ok: false, code: 'auth' })
+    expect(calls).toHaveLength(0)
+    expect(logs).toEqual([])
+    await service.close()
+  })
+
+  it('logs once when the primary is unreachable and no binary exists', async () => {
+    const fetch = primaryUnreachable()
+    const { spawn, calls } = fakeSpawn()
+    const logs: string[] = []
+    const service = createOpenCodeService(
+      { url: 'http://primary.test' },
+      options(spawn, fetch, {
+        findBinary: () => undefined,
+        log: (message) => logs.push(message),
+      })
+    )
+
+    const first = await service.probe(500)
+    const second = await service.probe(500)
+
+    expect(first).toMatchObject({ ok: false, code: 'unreachable' })
+    expect(second).toMatchObject({ ok: false, code: 'unreachable' })
+    expect(calls).toHaveLength(0)
+    expect(logs).toHaveLength(1)
+    expect(logs[0]).toContain('no OpenCode binary was found for a local fallback')
+    await service.close()
+  })
+
+  it('starts a managed local server without a primary URL', async () => {
+    const fetch = managedFetch()
+    const { spawn, calls } = fakeSpawn()
+    const logs: string[] = []
+    const service = createOpenCodeService(
+      { opencodePath: '/fake/opencode' },
+      options(spawn, fetch, { log: (message) => logs.push(message) })
+    )
+
+    const probe = await service.probe(500)
+
+    expect(probe).toMatchObject({ ok: true, version: '2.1.1' })
+    expect(calls).toHaveLength(1)
+    expect(logs).toEqual([])
+    await service.close()
+  })
+
+  it('does not start a managed server when probing with start disabled', async () => {
+    const fetch = managedFetch()
+    const { spawn, calls } = fakeSpawn()
+    const service = createOpenCodeService({ opencodePath: '/fake/opencode' }, options(spawn, fetch))
+
+    const probe = await service.probe(500, { start: false })
+
+    expect(probe).toMatchObject({ ok: false, code: 'unreachable' })
+    expect(calls).toHaveLength(0)
+    await service.close()
+  })
+
+  it('logs and restarts a managed server after it exits', async () => {
+    const fetch = managedFetch()
+    const { spawn, children, calls } = fakeSpawn()
+    const logs: string[] = []
+    const service = createOpenCodeService(
+      { opencodePath: '/fake/opencode' },
+      options(spawn, fetch, {
+        restartDelayMs: 10,
+        log: (message) => logs.push(message),
+      })
+    )
+
+    await service.probe(500)
+    expect(calls).toHaveLength(1)
+    children[0]?.crash(1)
+    await waitFor(() => calls.length === 2)
+    expect(logs).toContain('Local OpenCode server exited (exit 1); restarting.')
+
+    await waitFor(async () => (await service.probe(500)).ok)
+    await service.close()
+  })
+
+  it('surfaces an adapter error when a managed server is not running', async () => {
+    const fetch = managedFetch()
+    const { spawn } = fakeSpawn()
+    const service = createOpenCodeService({ opencodePath: '/fake/opencode' }, options(spawn, fetch))
+
+    expect(() => service.client).toThrow('OpenCode is not running')
+    await service.close()
+  })
+})
+
+async function waitFor(check: () => boolean | Promise<boolean>, timeoutMs = 2_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (await check()) return
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  throw new Error('Timed out waiting for condition')
+}

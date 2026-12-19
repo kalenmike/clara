@@ -44,11 +44,11 @@ import {
   threadModeFor,
   type ModeAgent,
 } from './mode.ts'
-import { OpenCodeGateway, toAdapterError } from './opencode.ts'
+import { type OpenCodeAccess, toAdapterError } from './opencode.ts'
 import { retractMessage } from './retract.ts'
 
 export type AdapterContext = {
-  opencode: OpenCodeGateway
+  opencode: OpenCodeAccess
   info: AdapterInfo
 }
 
@@ -89,7 +89,7 @@ export function createAdapterApp(context: AdapterContext): Hono {
     })
   )
 
-  app.get('/harness/v1/health', async (c) => c.json(await client.probe(1_500)))
+  app.get('/harness/v1/health', async (c) => c.json(await client.probe(1_500, { start: true })))
 
   app.get('/harness/v1/harness/info', async (c) =>
     c.json(await run(c, () => client.client.server.info({ signal: c.req.raw.signal })))
@@ -705,7 +705,7 @@ async function run<T>(_c: Context, operation: () => Promise<T>): Promise<T> {
  * ahead is counted through its shell API only for a validated base commit.
  */
 async function loadVcsSummary(
-  client: OpenCodeGateway,
+  client: OpenCodeAccess,
   directory: string,
   signal: AbortSignal
 ): Promise<ClaraVcsSummaryOutput> {
@@ -747,7 +747,7 @@ async function optionalResult<T>(
 }
 
 function eventStream(
-  gateway: OpenCodeGateway,
+  gateway: OpenCodeAccess,
   requestSignal: AbortSignal,
   resolveMode?: (event: HarnessEventShape) => Promise<ClaraThreadMode | undefined>
 ): Response {
@@ -854,7 +854,7 @@ const SESSION_BULK_LIMIT = 100
 const SESSION_BULK_WRITE_CONCURRENCY = 8
 
 async function listProjectSessions(
-  client: OpenCodeGateway,
+  client: OpenCodeAccess,
   projectID: string,
   archived: boolean | undefined,
   signal: AbortSignal
@@ -887,7 +887,7 @@ async function listProjectSessions(
 }
 
 async function updateSessions(
-  client: OpenCodeGateway,
+  client: OpenCodeAccess,
   sessions: SessionInfo[],
   archived: boolean,
   signal: AbortSignal
@@ -901,7 +901,7 @@ async function updateSessions(
 }
 
 async function removeSessions(
-  client: OpenCodeGateway,
+  client: OpenCodeAccess,
   sessions: SessionInfo[],
   signal: AbortSignal
 ): Promise<number> {
@@ -953,7 +953,7 @@ function locationInput(c: Context): LocationInput | undefined {
  * A missing default or a failed lookup leaves the request untouched.
  */
 async function withDefaultModel(
-  client: OpenCodeGateway,
+  client: OpenCodeAccess,
   body: SessionCreateInput,
   signal: AbortSignal
 ): Promise<SessionCreateInput> {

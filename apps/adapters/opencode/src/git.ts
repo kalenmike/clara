@@ -1,5 +1,5 @@
 import type { GitCommit } from '@clara/api-contract'
-import type { OpenCodeGateway } from './opencode.ts'
+import type { OpenCodeAccess } from './opencode.ts'
 
 const GIT_LOG_FORMAT = '%H%x1f%an%x1f%ae%x1f%aI%x1f%s%x1f%b%x1e'
 const COMMIT_COUNT = 10
@@ -31,7 +31,7 @@ type ShellCommandInput = {
 
 /** Run the fixed git history command through OpenCode's shell API. */
 export async function loadGitLog(
-  gateway: OpenCodeGateway,
+  gateway: OpenCodeAccess,
   input: GitLogInput,
   signal: AbortSignal
 ): Promise<GitCommit[]> {
@@ -54,7 +54,7 @@ export async function loadGitLog(
 
 /** Count commits unique to HEAD since the base, or null when unavailable. */
 export async function loadAheadCount(
-  gateway: OpenCodeGateway,
+  gateway: OpenCodeAccess,
   input: GitAheadInput,
   signal: AbortSignal
 ): Promise<number | null> {
@@ -79,7 +79,7 @@ export async function loadAheadCount(
 }
 
 async function runShell(
-  gateway: OpenCodeGateway,
+  gateway: OpenCodeAccess,
   input: ShellCommandInput,
   signal: AbortSignal
 ): Promise<{ exit: number | undefined; output: string }> {

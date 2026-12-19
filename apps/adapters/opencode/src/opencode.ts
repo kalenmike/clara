@@ -18,6 +18,13 @@ export type OpenCodeGatewayOptions = {
   fetch?: typeof globalThis.fetch
 }
 
+/** The access surface handlers, git, and retract need from a gateway or service. */
+export interface OpenCodeAccess {
+  readonly client: SdkOpenCodeClient
+  probe(timeoutMs?: number, options?: { start?: boolean }): Promise<OpenCodeProbe>
+  reload(timeoutMs?: number): Promise<void>
+}
+
 const NOT_FOUND_TAGS = new Set([
   'AgentNotFoundError',
   'CommandNotFoundError',
@@ -60,7 +67,7 @@ const SERVER_TAGS = new Set([
 ])
 
 /** The adapter's OpenCode access point. The SDK owns routes, types, and SSE parsing. */
-export class OpenCodeGateway {
+export class OpenCodeGateway implements OpenCodeAccess {
   readonly client: SdkOpenCodeClient
 
   constructor(options: OpenCodeGatewayOptions) {
@@ -92,7 +99,7 @@ export class OpenCodeGateway {
     }
   }
 
-  async probe(timeoutMs = 2_000): Promise<OpenCodeProbe> {
+  async probe(timeoutMs = 2_000, _options?: { start?: boolean }): Promise<OpenCodeProbe> {
     const started = Date.now()
     try {
       const info = await this.client.server.info({ signal: AbortSignal.timeout(timeoutMs) })
@@ -148,6 +155,7 @@ export class OpenCodeGateway {
  */
 export function toAdapterError(cause: unknown): AdapterError {
   if (isAbort(cause)) throw cause
+  if (cause instanceof AdapterError) return cause
 
   const status = errorStatus(cause)
   const tag = errorTag(cause)

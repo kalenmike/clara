@@ -1,6 +1,6 @@
 import type { SessionRevert } from '@opencode/client'
 import { AdapterError } from './errors.ts'
-import { OpenCodeGateway, toAdapterError } from './opencode.ts'
+import { type OpenCodeAccess, toAdapterError } from './opencode.ts'
 
 /** How long a retraction waits for an interrupted run to settle. */
 const WAIT_TIMEOUT_MS = 15_000
@@ -16,7 +16,7 @@ export type RetractResult = { kind: 'cancelled' } | { kind: 'reverted'; revert: 
  * its boundary. Sending the edited prompt commits that rollback.
  */
 export async function retractMessage(
-  client: OpenCodeGateway,
+  client: OpenCodeAccess,
   input: { sessionID: string; messageID: string; files?: boolean },
   signal: AbortSignal
 ): Promise<RetractResult> {
@@ -73,7 +73,7 @@ export async function retractMessage(
 }
 
 async function messageExists(
-  client: OpenCodeGateway,
+  client: OpenCodeAccess,
   sessionID: string,
   messageID: string,
   signal: AbortSignal
@@ -89,7 +89,7 @@ async function messageExists(
 }
 
 async function isActive(
-  client: OpenCodeGateway,
+  client: OpenCodeAccess,
   sessionID: string,
   signal: AbortSignal
 ): Promise<boolean> {
@@ -98,7 +98,7 @@ async function isActive(
 }
 
 async function waitForIdle(
-  client: OpenCodeGateway,
+  client: OpenCodeAccess,
   sessionID: string,
   signal: AbortSignal
 ): Promise<void> {
