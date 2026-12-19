@@ -1,7 +1,6 @@
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { isAbsolute, join, relative } from 'node:path'
-import { isRuntimeLive, readRuntimeState } from '@clara/runtime-state'
 import { resolvePaths, serviceLogPath, type ClaraPaths } from '../paths.ts'
 import type { Ports, ServiceName } from '../ports.ts'
 import { selfCommand } from '../self.ts'
@@ -68,19 +67,12 @@ export async function statusStack(
   services: readonly ServiceName[]
 ): Promise<StatusReport> {
   const state = liveState(paths)
-  const runtime = readRuntimeState()
-  const hubLive = isRuntimeLive(runtime)
-
   const statuses: ServiceStatus[] = []
   for (const name of services) {
     const spec = SPECS[name]
     const record = state?.services[name]
-    let port = record?.port ?? spec.port(ports)
-    let url = spec.url(ports)
-    if (name === 'hub' && hubLive && runtime?.panel) {
-      port = runtime.panel.port
-      url = runtime.panel.url.replace(/\/+$/, '')
-    }
+    const port = record?.port ?? spec.port(ports)
+    const url = spec.url(ports)
     const pid = record?.pid ?? null
     const alive = processAlive(pid)
     const probeUrl = url
