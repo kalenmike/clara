@@ -9,9 +9,10 @@ sidebar_position: 5
 ## Summary
 
 The **Network** view configures how clients and adapters reach the hub and stay
-in step. It owns the local listener, direct-access mode, SSH host links, the
-relay target and room, Cloudflare deployment, Web Push, settings sync,
-orchestration, traffic, cases, and storage health.
+in step. It owns the local listener, direct-access mode, the relay target and
+room, Cloudflare deployment, Web Push, settings sync, orchestration, traffic,
+cases, and storage health. SSH reverse forwards are created by **Forward**
+pairings and controlled inside their **Hosts** cards.
 Registry sources and the verified package catalog live in [Store](store.md).
 
 ## User flow
@@ -50,9 +51,7 @@ Registry sources and the verified package catalog live in [Store](store.md).
    clients pull only when the server revision changes.
 9. **Orchestration** starts or stops a local service and reports local, Docker,
    external, or stopped state. External instances stay under their own management.
-10. **Traffic** reports minute rates, two sparklines, totals, the
-    local-versus-relay split, the peak minute, and errors. An amber **Spike**
-    badge compares the last minute with the previous half hour.
+10. The **Traffic** card reports minute rates, two sparklines, totals, the local-versus-relay split, the peak minute, and errors. An amber **Spike** badge compares the last minute with the previous half hour. Traffic keeps the local and relay split; forward connections still arrive through the local listener.
 11. The **Traffic** switch stops recording, discards counters, and drops the
     client table's traffic columns; turning it on starts a fresh warm-up window and works offline.
 12. **Case management** holds the enable choice, summarizer target, and

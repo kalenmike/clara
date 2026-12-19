@@ -61,7 +61,9 @@ relay or its room can require adapters and devices to pair again.
    SSH host when Clara Desktop can install. **Harness location** and
    **Connection mode** live under **Advanced** and default to **Remote host**
    over **Relay**; choose **Direct** when the adapter reaches the hub at another
-   address. The hub returns a one-time code and command in **Pairing details**.
+   address, or **Forward** to configure an SSH reverse forward with its SSH
+   host and remote port. The hub returns a one-time code and command in
+   **Pairing details**.
 3. Clara Desktop starts the install automatically. Otherwise, run the copied
    command on the harness machine.
 4. The adapter connects out to the hub. **Harness Adapters** shows **Offline** in
@@ -69,7 +71,9 @@ relay or its room can require adapters and devices to pair again.
    **Data transfer**. Use the refresh icon under **Last seen** to run a health
    check and the settings icon to review the adapter and set **Warn when
    offline**. **Hosts** shows the host with its CPU, memory, and disk bars once
-   an adapter on it is online.
+   an adapter on it is online. When an adapter on that host was paired over
+   Forward, the Host card also carries the shared reverse forward with **Start
+   forward** and **Stop forward** controls.
 
 Every paired adapter is independent. Re-pairing keeps the adapter identity and
 Clara thread metadata.

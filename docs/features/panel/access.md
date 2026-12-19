@@ -33,13 +33,7 @@ forgetting a harness, and editing a label all take effect from this surface.
    an alias of up to 64 characters; the enrolled label stays as secondary text,
    and clearing the alias restores it. **Revoke** ends access; the revoked row
    stays listed and can then be deleted permanently.
-5. Open **Hosts** and choose **Pair Harness**. Pick the harness card, then an
-   **SSH host** when Clara Desktop can install. **Advanced** holds **Harness
-   location** (default **Remote host**) and **Connection mode** (default
-   **Relay**); choose **Local machine** with the Docker toggle, or **Direct**
-   for the route. Direct pairing needs a reachable WebSocket address; the panel
-   suggests loopback, Docker bridge, LAN, and, in Clara Desktop, the container
-   gateway.
+5. Open **Hosts** and choose **Pair Harness**. Pick the harness card, then an **SSH host** when Clara Desktop can install. **Advanced** holds **Harness location** (default **Remote host**) and **Connection mode** (default **Relay**); choose **Local machine** with the Docker toggle, **Direct** for the route, or **Forward** for an SSH reverse forward with an SSH target and remote port. Direct pairing needs a reachable WebSocket address; the panel suggests loopback, Docker bridge, LAN, and, in Clara Desktop, the container gateway. Forward pairing auto-creates or reuses the host link; an SSH install over Relay or Direct does not create one.
 6. The hub returns a one-time code, registry manifest, copy command, and
    `clara://adapter` link. The endpoint, code, and command stay in the collapsed
    **Pairing details** section. Install actions are always offered here; there is
@@ -51,17 +45,14 @@ forgetting a harness, and editing a label all take effect from this surface.
 7. The pairing card waits for the adapter, then reports **Connected**; the new adapter appears in
    **Harness Adapters** showing **Offline** until its credential authenticates, then traffic in
    **Requests** and **Data transfer**. Its two rows share the harness logo; the first carries name ·
-   version, **Connection** (**local** or **relay**), last seen, requests, **IN**/**OUT** transfer, and a
+   version, **Connection** (**local**, **relay**, or **forward**), last seen, requests, **IN**/**OUT** transfer, and a
    settings icon, the second the adapter version as `v0.0.0`, **Update** for a newer release, and a
    refresh icon. No status dot: offline shows **Offline**, an unreachable harness **Error**, and rows
    sort online, then error, then offline.
 8. The settings icon opens adapter details: identity, device and connection type, connected and added
    times, last seen, fingerprint, protocol, registry source, and **Warn when offline** with **Save**
    and **Forget**. A forgotten adapter sits at the bottom with the warning disabled and only **Delete**.
-9. **Hosts** shows one card per adapter host with hostname, connection type, CPU, memory, and disk
-   bars, and the adapter logos on it. A host with no online adapter reads **Offline**; an online
-   adapter without a sample reads **Error**. Forgotten adapters add no card. Every card stays
-   expanded, and Hosts sort online, then error, then offline.
+9. **Hosts** shows one card per adapter host with hostname, connection type, CPU, memory, and disk bars, and the adapter logos on it. A host with no online adapter reads **Offline**; an online adapter without a sample reads **Error**. Forgotten adapters add no card. Every card stays expanded, and Hosts sort online, then error, then offline. When an adapter on that host was paired over Forward, the Host card carries its shared reverse-forward section with **Start forward** and **Stop forward**, target and remote port, state, logs, and per-adapter controls.
 
 ## Core business rules
 

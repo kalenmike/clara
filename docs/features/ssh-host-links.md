@@ -17,31 +17,38 @@ forward and adapters.
 
 ## User flow
 
-1. In **Network → SSH host links**, add a link with an SSH config alias or an
-   explicit hostname, optional user and SSH port, and the remote port adapters
-   will dial. The local target is always the hub’s current local port.
-2. **Open** starts the reverse forward and starts every adapter attached to the
-   link through that adapter’s fixed service command. **Close** stops those
-   adapters first, then closes the forward.
-3. Stopping one adapter from the link card leaves the forward open. With no
+1. In **Hosts → Pair Harness**, choose **Forward** as the connection mode and
+   enter the SSH config alias or explicit hostname, optional user and SSH port,
+   and the remote port adapters will dial. The pairing creates the host link the
+   first time a host is used; later forward pairings for the same SSH target
+   reuse that link and its remote port. Relay and Direct pairings over SSH never
+   create a link.
+2. The host link appears inside the matching **Hosts** card once an adapter on
+   that host is attached through its pairing fingerprint. **Start forward**
+   starts the reverse forward and every adapter attached to the link; **Stop
+   forward** stops those adapters first, then closes the forward.
+3. Stopping one adapter from the host card leaves the forward open. With no
    running adapter the link is **Open**; with an adapter running on the host and
    authenticated to the hub it is **Running**.
-4. In **Hosts → Pair Harness**, choose **SSH forward** and select a link. The
-   hub ensures the link is open, configures the adapter to dial
-   `ws://127.0.0.1:<remotePort>`, and records the pairing fingerprint so the
-   adapter appears under the link after enrollment.
+4. The hub derives the fixed `ws://127.0.0.1:<remotePort>` URL for the adapter
+   and records the pairing fingerprint so the adapter appears under the link
+   after enrollment.
 5. **Logs** fetches the SSH forward output and the adapter log tail through a
    fixed service command. The view keeps the last fetched adapter entries and
    reports the error when the host cannot currently be read.
 
 ## Core business rules
 
-1. **One link per host and remote port.** All adapters on that host share the
-   forward. Duplicate host and remote-port combinations are rejected.
-2. **Desired and observed state stay separate.** Persisted configuration stores
-   only the target and `desired: up | down`; process state, last error, and logs
-   are runtime observations. A hub restart resumes links whose desired state is
-   up, and pausing connections pauses every link without changing that state.
+1. **One link per host.** All forward adapters on that SSH target share the one
+   forward and its remote port. A later forward pairing reuses the link instead
+   of creating another.
+2. **Forward is an explicit pairing choice.** The pairing records `relay`,
+   `local` (Direct), or `forward` separately from where the installer runs. An
+   SSH install over Relay or Direct creates no host link. Desired and observed
+   state stay separate: persisted configuration stores only the target and
+   `desired: up | down`; process state, last error, and logs are runtime
+   observations. A hub restart resumes links whose desired state is up, and
+   pausing connections pauses every link without changing that state.
 3. **Opening and closing are consistent.** Opening sets every attached adapter
    to running; closing sets every attached adapter to stopped before closing the
    forward. Stopping a single adapter leaves the link open.
@@ -71,6 +78,11 @@ forward and adapters.
 - **No usable key or agent** — batch mode fails without prompting; unlock the key
   for the hub process or fix its SSH configuration.
 - **Adapter stopped while the link is open** — the link remains **Open**.
+- **Second forward adapter on the same host** — reuses the existing link and
+  remote port, attaching a second pairing fingerprint.
+- **Pairing canceled before enrollment** — the auto-created link remains
+  available for the next forward pairing to that host; no adapter is shown under
+  it until enrollment attaches one.
 - **Hub port changes** — newly opened forwards use the live local port; the
   remote configured port stays unchanged.
 - **Adapter log unavailable** — return the last cached tail with an error.
@@ -91,10 +103,14 @@ forward and adapters.
 /panel/api/v1/ssh-links/:id`, `POST .../:id/open|close|refresh`,
   `POST .../:id/adapters/:harnessId/start|stop`, and `GET
 .../:id/logs?source=link|adapter&harnessId=...&limit=...`.
-- Pairing: `POST /panel/api/v1/install` accepts `transport: "ssh-forward"` and
-  `hostLinkId`; the hub derives the fixed `ws://127.0.0.1:<remotePort>` URL.
+- Pairing: `POST /panel/api/v1/install` with `transport: "forward"` takes the
+  SSH target in `forward` (`alias` or `hostname`, optional `user`, `port`, and
+  `remotePort`), reuses the host target's link or creates it, and derives the
+  fixed `ws://127.0.0.1:<remotePort>` URL. The pairing records `forward` as the
+  adapter's connection transport.
 - Persistence: `ssh-links.json` in the hub config directory stores targets,
-  remote ports, desired state, and pairing fingerprints.
+  remote ports, desired state, and pairing fingerprints. The database pairing
+  row records the chosen connection transport.
 - Process: one `ssh -N -T` child per open link with batch mode, exit on forward
   failure, and keepalives. Shutdown terminates the process and waits.
 - Adapter runtime: `clara-adapter-<kind> service status|start|stop|logs --json`
