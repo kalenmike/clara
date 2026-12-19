@@ -39,12 +39,12 @@ the rules.
    active Space as a card with its Project summary, last activity, and thread
    counts; a header filter reveals archived Spaces. The card menu renames, adds
    a Project, archives, restores, deletes, or removes the Space.
-4. A card opens its detail: **All Spaces** breadcrumb, avatar, thread badges,
-   grouped Project rows, Space settings, and a details card.
+4. A card opens its detail: **All Spaces** breadcrumb, avatar with an icon edit
+   button, thread badges, grouped Project rows, and a details card.
 5. Project rows group each directory across harnesses with the Location label,
    VCS chip, path, machine host, and a harness mark per Location. A row removes
    one Location; removing the last removes the Project.
-6. Space settings (icon, color, startup script) sit in the first card.
+6. The header icon edit opens image and color settings; the startup script ends the card.
 
 ## Core business rules
 

@@ -87,10 +87,11 @@ Open **Settings → Spaces** to see every active Space inside the Spaces card.
 The filter beside **New space** reveals archived Spaces. A Space card shows its
 Project summary, last activity, and active and archived thread counts. Choose a
 card to open its detail; an **All Spaces** breadcrumb in the first card returns
-to the list. The detail covers the Space's Projects and settings, plus a details
-card for its ID and timestamps; its threads stay in the sidebar.
+to the list. The detail covers the Space's Projects and startup script, plus a
+details card for its ID and timestamps; its threads stay in the sidebar.
 
-The detail groups its Project rows by directory across harnesses: the Location
+The edit button on the Space icon opens a dialog for a custom image or an avatar
+color. The detail groups its Project rows by directory across harnesses: the Location
 label or folder name, a VCS chip when one is detected, the full path, the
 machine, and one harness mark per adapter that can open it. Offline marks stay
 visible but dimmed. The Space carries its own name, icon, avatar color, and
