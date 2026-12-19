@@ -196,6 +196,9 @@ importers:
       '@clara/adapter-state':
         specifier: workspace:*
         version: link:../../packages/adapters/state
+      '@clara/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api/api-client
       '@clara/engine':
         specifier: workspace:*
         version: link:../engine

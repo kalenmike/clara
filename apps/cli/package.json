@@ -26,6 +26,7 @@
   "dependencies": {
     "@clara/adapter-artifact": "workspace:*",
     "@clara/adapter-state": "workspace:*",
+    "@clara/api-client": "workspace:*",
     "@clara/engine": "workspace:*",
     "@clara/harness-protocol": "workspace:*",
     "@clara/hub-server": "workspace:*",

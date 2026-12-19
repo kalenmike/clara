@@ -19,7 +19,7 @@ export type EngineRunnerReport = {
  * Resolve the engine endpoint this machine should query: the adapter daemon's
  * published gateway when present, otherwise the local packaged engine.
  */
-export function engineEndpoint(): { url: string; token: string } {
+function engineEndpoint(): { url: string; token: string } {
   const fromEnv =
     process.env.CLARA_ENGINE_URL?.trim() || process.env.CLARA_ORCHESTRATION_URL?.trim()
   const endpoint = readEngineEndpoint()

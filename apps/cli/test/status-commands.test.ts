@@ -23,6 +23,8 @@ const touched = [
   'CLARA_ORCHESTRATION_TOKEN',
   'CLARA_ENGINE_TOKEN_FILE',
   'CLARA_ORCHESTRATION_TOKEN_FILE',
+  'CLARA_API_URL',
+  'CLARA_API_TOKEN',
 ] as const
 
 function rememberEnv(): void {
@@ -43,6 +45,8 @@ function isolateEnv(): void {
   delete process.env.CLARA_ORCHESTRATION_TOKEN
   delete process.env.CLARA_ENGINE_TOKEN_FILE
   delete process.env.CLARA_ORCHESTRATION_TOKEN_FILE
+  delete process.env.CLARA_API_URL
+  delete process.env.CLARA_API_TOKEN
 }
 
 function capture(): { logs: string[]; errors: string[]; restore: () => void } {
@@ -230,11 +234,15 @@ describe('status overview and full snapshot commands', () => {
     }
   })
 
-  it('dispatches services engine routing to the existing routing implementation', async () => {
+  it('dispatches services engine routing to the hub routing API', async () => {
     isolateEnv()
-    const recorded: { method?: string; url?: string }[] = []
+    const recorded: { method?: string; url?: string; auth?: string }[] = []
     const server = createServer((req, res) => {
-      recorded.push({ method: req.method, url: req.url })
+      recorded.push({
+        method: req.method,
+        url: req.url,
+        ...(req.headers.authorization ? { auth: req.headers.authorization } : {}),
+      })
       res.setHeader('content-type', 'application/json')
       res.end(JSON.stringify({ workspace: '/work', scopes: [] }))
     })
@@ -242,11 +250,15 @@ describe('status overview and full snapshot commands', () => {
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
     const captured = capture()
     try {
-      process.env.CLARA_ENGINE_URL = base
-      process.env.CLARA_ENGINE_TOKEN = 'test-token'
+      process.env.CLARA_API_URL = base
+      process.env.CLARA_API_TOKEN = 'hub-token'
       expect(await runServicesCommand(['engine', 'routing', 'show', '--json'])).toBe(0)
       expect(JSON.parse(captured.logs.join('\n'))).toMatchObject({ workspace: '/work', scopes: [] })
-      expect(recorded[0]).toMatchObject({ method: 'GET', url: '/v1/routing' })
+      expect(recorded[0]).toMatchObject({
+        method: 'GET',
+        url: '/v1/routing',
+        auth: 'Bearer hub-token',
+      })
     } finally {
       captured.restore()
       await new Promise<void>((resolve) => server.close(() => resolve()))
