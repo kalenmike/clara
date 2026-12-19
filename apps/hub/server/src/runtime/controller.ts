@@ -84,6 +84,7 @@ import {
   type ServerConfig,
 } from '../config.ts'
 import type { HarnessManager } from '../harness/manager.ts'
+import type { HostMetricsCache } from '../harness/host-metrics.ts'
 import { HarnessEventHub } from '../harness/events.ts'
 import { HistoryService } from '../history/service.ts'
 import { HarnessOfflineError, HarnessValidationError } from '../harness/types.ts'
@@ -133,6 +134,8 @@ import {
 export type ControllerOptions = {
   config: ServerConfig
   harness: HarnessManager
+  /** Shared adapter host sample cache; Running falls back to its own when absent. */
+  hostMetrics?: HostMetricsCache
   info: AgentInfo
   settings: SettingsStore
   install?: InstallService
@@ -247,6 +250,7 @@ export class RuntimeController {
 
     const apiDeps: ApiDependencies = {
       harness: options.harness,
+      ...(options.hostMetrics ? { hostMetrics: options.hostMetrics } : {}),
       info: options.info,
       startedAt: options.startedAt,
       canAccess: () => this.canProxy(),

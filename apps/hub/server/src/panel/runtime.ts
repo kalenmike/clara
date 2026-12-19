@@ -29,7 +29,8 @@ import {
 } from '@clara/shared-types'
 import type { Agent } from '../agent.ts'
 import type { ServerConfig } from '../config.ts'
-import type { HarnessHostResources, HarnessManager } from '../harness/manager.ts'
+import { HostMetricsCache } from '../harness/host-metrics.ts'
+import type { HarnessManager } from '../harness/manager.ts'
 import { harnessList, harnessState } from './harness.ts'
 import type { PushService } from '../push/service.ts'
 import { readVapidSubject } from '../push/vapid.ts'
@@ -43,16 +44,7 @@ import type { PanelLog } from './log.ts'
 import type { PanelFeature } from './feature.ts'
 import type { ThreadMonitor } from '../threads/monitor.ts'
 
-const HOST_METRICS_TTL_MS = 5_000
-const HOST_METRICS_RETENTION_MS = 30_000
 const MAX_ERROR_LENGTH = 240
-
-type HostMetricsCacheEntry = {
-  generation: number
-  at: number
-  metrics?: HostResourceMetrics
-  unsupported?: boolean
-}
 
 type PanelDatabaseSource = {
   path: string
@@ -63,6 +55,8 @@ type PanelDatabaseSource = {
 export type PanelRuntimeOptions = {
   config: ServerConfig
   harness: HarnessManager
+  /** Shared adapter host sample cache; defaults to one owned by this runtime. */
+  hostMetrics?: HostMetricsCache
   localAgent: Agent
   relayAgent: () => Agent | undefined
   relayClient: () => RelayClient | undefined
@@ -102,12 +96,12 @@ export type PanelDataSource = {
  */
 export class PanelRuntime implements PanelDataSource {
   private readonly options: PanelRuntimeOptions
-  private hostCache = new Map<string, HostMetricsCacheEntry>()
-  private hostInFlight = new Map<string, Promise<HarnessHostResources>>()
+  private readonly hostMetrics: HostMetricsCache
   private harnessSecrets: string[] = []
 
   constructor(options: PanelRuntimeOptions) {
     this.options = options
+    this.hostMetrics = options.hostMetrics ?? new HostMetricsCache(options.harness)
   }
 
   async snapshot(auth: PanelAuthInfo): Promise<PanelSnapshot> {
@@ -118,7 +112,7 @@ export class PanelRuntime implements PanelDataSource {
     const hostEnabled =
       controlFor(controls, 'opencode').effective && this.options.probeEnabled?.() !== false
     const hostMetrics = hostEnabled
-      ? await this.hostMetricsSnapshot(now)
+      ? await this.hostMetrics.snapshot(now)
       : new Map<string, HostResourceMetrics>()
     const traffic = this.trafficSnapshot()
     const forwardHarnesses = new Set<string>(this.options.forwardHarnesses?.() ?? [])
@@ -237,77 +231,6 @@ export class PanelRuntime implements PanelDataSource {
         ...(metrics ? { resources: metrics } : {}),
       }
     })
-  }
-
-  /**
-   * Fetch live host samples for online adapters. Successful samples are cached
-   * for the panel's five-second cadence, and one is kept through a short
-   * transient failure so the card does not flicker. A 404 is remembered until
-   * the adapter reconnects, because capabilities from enrollment may predate the
-   * route.
-   */
-  private async hostMetricsSnapshot(now: number): Promise<Map<string, HostResourceMetrics>> {
-    const generation = this.options.harness.generation
-    const online = this.options.harness.list().filter((connection) => connection.online)
-    const onlineIds = new Set(online.map((connection) => connection.harnessId))
-    for (const harnessId of this.hostCache.keys()) {
-      if (!onlineIds.has(harnessId)) this.hostCache.delete(harnessId)
-    }
-
-    const resources = new Map<string, HostResourceMetrics>()
-    await Promise.all(
-      online.map(async (connection) => {
-        const metrics = await this.hostMetricsFor(connection.harnessId, generation, now)
-        if (metrics) resources.set(connection.harnessId, metrics)
-      })
-    )
-    return resources
-  }
-
-  private async hostMetricsFor(
-    harnessId: string,
-    generation: number,
-    now: number
-  ): Promise<HostResourceMetrics | undefined> {
-    const cached = this.hostCache.get(harnessId)
-    if (cached && cached.generation === generation) {
-      if (cached.unsupported) return undefined
-      if (cached.metrics) {
-        if (now - cached.at < HOST_METRICS_TTL_MS) return cached.metrics
-      } else if (now - cached.at < HOST_METRICS_TTL_MS) {
-        // A failed attempt backs off until the next panel poll.
-        return undefined
-      }
-    }
-
-    let pending = this.hostInFlight.get(harnessId)
-    if (!pending) {
-      pending = this.options.harness.hostResources(harnessId)
-      this.hostInFlight.set(harnessId, pending)
-      void pending.then(() => {
-        if (this.hostInFlight.get(harnessId) === pending) this.hostInFlight.delete(harnessId)
-      })
-    }
-    const outcome = await pending
-
-    if (outcome.state === 'unsupported') {
-      this.hostCache.set(harnessId, { generation, at: now, unsupported: true })
-      return undefined
-    }
-    if (outcome.state === 'ok') {
-      this.hostCache.set(harnessId, { generation, at: now, metrics: outcome.metrics })
-      return outcome.metrics
-    }
-
-    if (
-      cached?.metrics &&
-      cached.generation === generation &&
-      now - cached.at < HOST_METRICS_RETENTION_MS
-    ) {
-      return cached.metrics
-    }
-    this.hostCache.set(harnessId, { generation, at: now })
-    return undefined
   }
 
   private relaySnapshot(stopped: boolean, control: PanelFeatureControl): PanelRelayTransport {

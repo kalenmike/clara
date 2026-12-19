@@ -32,6 +32,7 @@ import {
 import { labEndpoint } from './lab/service.ts'
 import { loadCloudflareDeploymentFeature } from './features/cloudflare-deployment/loader.ts'
 import { HarnessManager } from './harness/manager.ts'
+import { HostMetricsCache } from './harness/host-metrics.ts'
 import { HarnessMetadataStore } from './harness/metadata.ts'
 import { HarnessStore } from './harness/store.ts'
 import { SpaceStore } from './spaces/store.ts'
@@ -226,6 +227,7 @@ async function runServe(
   const spaces = new SpaceStore(database)
   const harnessMetadata = new HarnessMetadataStore(database, spaces)
   const harness = new HarnessManager(harnessStore, harnessMetadata, spaces, log)
+  const hostMetrics = new HostMetricsCache(harness)
   await harness.load()
   const archiveBackfill = new ArchiveBackfill({ harness, log })
   archiveBackfill.start()
@@ -385,6 +387,7 @@ async function runServe(
   const controller = new RuntimeController({
     config,
     harness,
+    hostMetrics,
     info,
     settings,
     install,
@@ -451,6 +454,7 @@ async function runServe(
     const runtime = new PanelRuntime({
       config,
       harness,
+      hostMetrics,
       threads: threadMonitor,
       localAgent: controller.agent,
       relayAgent: () => controller.relay,

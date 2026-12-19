@@ -1,3 +1,4 @@
+import { hostname } from 'node:os'
 import { describe, expect, it } from 'vitest'
 import type {
   ClaraEvent,
@@ -5,9 +6,11 @@ import type {
   ClaraThread,
   ClaraThreadMessage,
 } from '@clara/api-contract'
+import type { HostResourceMetrics } from '@clara/shared-types'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
-import type { HarnessManager } from '../src/harness/manager.ts'
+import { HostMetricsCache } from '../src/harness/host-metrics.ts'
+import type { HarnessHostResources, HarnessManager } from '../src/harness/manager.ts'
 import { RunningActivityService } from '../src/activity/running.ts'
 import { createThreadIdentities } from './support/thread-identities.ts'
 
@@ -72,6 +75,33 @@ function runningCommand(): ClaraThreadMessage {
 type FakeOptions = {
   permissions?: ClaraPermissionRequest[]
   online?: { a: boolean; b: boolean }
+  resources?: Record<string, HarnessHostResources>
+  hostCalls?: { value: number }
+}
+
+function hostResourceMetrics(): HostResourceMetrics {
+  return {
+    sampledAt: new Date(2_000).toISOString(),
+    platform: 'linux',
+    arch: 'x64',
+    cpu: { cores: 2, hostCores: 4, usagePercent: 25, source: 'cgroup' },
+    memory: {
+      totalBytes: 4 * 1024 ** 3,
+      freeBytes: 1024 ** 3,
+      usedPercent: 75,
+      source: 'cgroup',
+      hostTotalBytes: 16 * 1024 ** 3,
+    },
+    disks: [
+      {
+        label: 'Adapter data',
+        path: '/data',
+        totalBytes: 100,
+        freeBytes: 25,
+        usedPercent: 75,
+      },
+    ],
+  }
 }
 
 function fakeDeps(options: FakeOptions = {}) {
@@ -158,7 +188,12 @@ function fakeDeps(options: FakeOptions = {}) {
   const permissions = options.permissions ?? []
 
   const harness = {
+    generation: 1,
     list: () => connections,
+    hostResources: async (harnessID: string) => {
+      if (options.hostCalls) options.hostCalls.value += 1
+      return options.resources?.[harnessID] ?? { state: 'unsupported' as const }
+    },
     spaces: { get: (id: string) => spaces.get(id) },
     overlayThread: (harnessID: string, item: ClaraThread): ClaraThread => ({
       ...item,
@@ -252,7 +287,10 @@ describe('RunningActivityService', () => {
       online: true,
       ok: true,
       host: 'dev-box',
+      hostInfo: { hostname: 'dev-box', installMethod: 'local' },
     })
+    const osHostname = hostname().trim()
+    expect(result.hubMachine).toEqual(osHostname ? { hostname: osHostname } : {})
     expect(result.data.some((item) => item.id === 'done-1')).toBe(false)
   })
 
@@ -332,7 +370,7 @@ describe('RunningActivityService', () => {
     expect(result.data.find((item) => item.id === 'cmd-1')?.status).toBe('running')
   })
 
-  it('scopes the response to selected Spaces and keeps offline rows as last known', async () => {
+  it('scopes the response to selected Spaces and excludes offline harness rows', async () => {
     const { deps, connections } = fakeDeps()
     const service = new RunningActivityService(deps)
 
@@ -342,8 +380,57 @@ describe('RunningActivityService', () => {
 
     connections[1]!.online = false
     result = await service.load({ spaceIDs: ['s2'] })
-    expect(result.data).toHaveLength(2)
+    expect(result.data).toEqual([])
     expect(result.harnesses[0]).toMatchObject({ online: false, code: 'offline' })
+  })
+
+  it('does not leak waiting approvals from an offline harness', async () => {
+    const permission: ClaraPermissionRequest = {
+      id: 'perm-offline',
+      threadID: 't1',
+      action: 'bash',
+      resources: ['pnpm test --watch'],
+      source: { type: 'tool', messageID: 'message-1', id: 'cmd-1' },
+    }
+    const { deps, connections } = fakeDeps({ permissions: [permission] })
+    const service = new RunningActivityService(deps)
+
+    let result = await service.load({ spaceIDs: ['s1'] })
+    expect(result.data.find((item) => item.id === 'cmd-1')?.status).toBe('waiting')
+
+    connections[0]!.online = false
+    result = await service.load({ spaceIDs: ['s1'] })
+    expect(result.data).toEqual([])
+  })
+
+  it('attaches online host resource samples through the shared cache', async () => {
+    const metrics = hostResourceMetrics()
+    const hostCalls = { value: 0 }
+    const { deps, harness } = fakeDeps({
+      resources: { 'harness-a': { state: 'ok', metrics } },
+      hostCalls,
+    })
+    const shared = new HostMetricsCache(harness as unknown as HarnessManager)
+    const service = new RunningActivityService({ ...deps, hostMetrics: shared })
+
+    let result = await service.load()
+    expect(result.harnesses.find((item) => item.harnessID === 'harness-a')?.resources).toEqual(
+      metrics
+    )
+    expect(
+      result.harnesses.find((item) => item.harnessID === 'harness-b')?.resources
+    ).toBeUndefined()
+    expect(hostCalls.value).toBe(2)
+
+    result = await service.load()
+    expect(result.harnesses.find((item) => item.harnessID === 'harness-a')?.resources).toEqual(
+      metrics
+    )
+    expect(hostCalls.value).toBe(2)
+
+    const panelSample = await shared.snapshot(Date.now() + 1_000)
+    expect(panelSample.get('harness-a')).toEqual(metrics)
+    expect(hostCalls.value).toBe(2)
   })
 
   it('serves the running-tools endpoint with comma-separated Space scope', async () => {
