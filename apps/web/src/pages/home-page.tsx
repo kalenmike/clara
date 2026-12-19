@@ -80,6 +80,20 @@ export function HomePage() {
     )
   }
 
+  const settingsAction = (
+    <Button
+      asChild
+      variant="outline"
+      size="icon"
+      className="size-7 max-md:size-11"
+      title={`Settings for ${spaceLabel(space)}`}
+    >
+      <Link to={settingsSpacePath(space.id)} aria-label={`Settings for ${spaceLabel(space)}`}>
+        <GearIcon className="size-4 max-md:size-5" />
+      </Link>
+    </Button>
+  )
+
   if (!target.startable) {
     return (
       <EmptyThreadView
@@ -87,6 +101,7 @@ export function HomePage() {
           .filter(Boolean)
           .join(' · ')} is offline`}
         description={`Reconnect it, or choose another location from the project menu, before starting a new thread.`}
+        secondaryAction={settingsAction}
         footer={<InboxMonitorToggle />}
       />
     )
@@ -100,19 +115,7 @@ export function HomePage() {
       actionIcon={<PlusIcon className="size-4" />}
       onAction={() => startThread()}
       actionPending={pending}
-      secondaryAction={
-        <Button
-          asChild
-          variant="outline"
-          size="icon"
-          className="size-7 max-md:size-11"
-          title={`Settings for ${spaceLabel(space)}`}
-        >
-          <Link to={settingsSpacePath(space.id)} aria-label={`Settings for ${spaceLabel(space)}`}>
-            <GearIcon className="size-4 max-md:size-5" />
-          </Link>
-        </Button>
-      }
+      secondaryAction={settingsAction}
       footer={<InboxMonitorToggle />}
       background={<MatrixRain enabled={matrixRain.enabled} />}
       corner={
