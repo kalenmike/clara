@@ -122,7 +122,7 @@ describe('status overview and full snapshot commands', () => {
     try {
       expect(await runStatus([])).toBe(0)
       const human = captured.logs.join('\n')
-      expect(human).toContain('hub-server down')
+      expect(human.split('\n')[0]).toContain('hub host · down')
       expect(human).toContain('SERVICES 0/4 running')
       expect(human).toContain('DEVICES 0/1 connected')
       expect(human).toContain('Drift: services (none) · devices (none) · adapters (none)')
