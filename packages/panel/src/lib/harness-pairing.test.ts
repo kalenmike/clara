@@ -84,21 +84,21 @@ describe('findHarnessPairingConnection', () => {
 })
 
 describe('harness targets', () => {
-  it('offers local targets only with an adapter host', () => {
-    const withoutHost = harnessTargetOptions({
-      hasAdapterHost: false,
+  it('offers hub local targets only when installs are available', () => {
+    const withoutInstall = harnessTargetOptions({
+      hasInstall: false,
       containers: [],
       deviceSshHosts: [{ alias: 'build', hostname: 'build.example' }],
       sshLinks: [],
     })
-    expect(withoutHost.map((option) => option.id)).toEqual(['byo', 'ssh-manual'])
-    const withHost = harnessTargetOptions({
-      hasAdapterHost: true,
+    expect(withoutInstall.map((option) => option.id)).toEqual(['byo', 'ssh-manual'])
+    const withInstall = harnessTargetOptions({
+      hasInstall: true,
       containers: [container()],
       deviceSshHosts: [{ alias: 'build', hostname: 'build.example', user: 'jet' }],
       sshLinks: [link()],
     })
-    expect(withHost.map((option) => option.id)).toEqual([
+    expect(withInstall.map((option) => option.id)).toEqual([
       'local-host',
       'container:dev',
       'byo',
@@ -106,11 +106,18 @@ describe('harness targets', () => {
       'ssh-link:link-1',
       'ssh-manual',
     ])
+    expect(withInstall.find((option) => option.kind === 'local-host')).toMatchObject({
+      label: 'Hub machine',
+      description: 'The machine running the hub',
+    })
+    expect(withInstall.find((option) => option.kind === 'ssh-manual')).toMatchObject({
+      description: 'SSH connection to a host you enter',
+    })
   })
 
   it('keeps device SSH hosts and hub links even when aliases collide', () => {
     const options = harnessTargetOptions({
-      hasAdapterHost: true,
+      hasInstall: true,
       containers: [],
       deviceSshHosts: [
         { alias: 'build', hostname: 'build.example', user: 'jet', port: 2222 },
@@ -123,7 +130,7 @@ describe('harness targets', () => {
       hostname: 'build.example',
       user: 'jet',
       port: 2222,
-      description: 'This device · SSH jet@build.example:2222',
+      description: 'SSH host · SSH jet@build.example:2222',
     })
     expect(options.find((option) => option.kind === 'ssh-link')).toMatchObject({
       alias: 'build',
@@ -133,7 +140,7 @@ describe('harness targets', () => {
 
   it('keeps SSH identity from a hub host link', () => {
     const options = harnessTargetOptions({
-      hasAdapterHost: false,
+      hasInstall: false,
       containers: [],
       deviceSshHosts: [],
       sshLinks: [link({ hostname: 'box.example', alias: undefined, user: 'jet', port: 2222 })],
@@ -147,54 +154,147 @@ describe('harness targets', () => {
 })
 
 describe('connection modes', () => {
-  it('always includes relay and adds direct and forward only when available', () => {
+  it('includes relay only when usable and adds direct and forward when available', () => {
     expect(
-      availableConnectionModes({ target: target('local-host'), directAvailable: false })
+      availableConnectionModes({
+        target: target('local-host'),
+        directAvailable: false,
+        relayUsable: true,
+      })
     ).toEqual(['relay'])
     expect(
-      availableConnectionModes({ target: target('container'), directAvailable: true })
+      availableConnectionModes({
+        target: target('local-host'),
+        directAvailable: false,
+        relayUsable: false,
+      })
+    ).toEqual([])
+    expect(
+      availableConnectionModes({
+        target: target('container'),
+        directAvailable: true,
+        relayUsable: true,
+      })
     ).toEqual(['relay', 'direct'])
-    expect(availableConnectionModes({ target: target('byo'), directAvailable: true })).toEqual([
-      'relay',
-      'direct',
-    ])
     expect(
-      availableConnectionModes({ target: target('ssh-manual'), directAvailable: false })
+      availableConnectionModes({
+        target: target('container'),
+        directAvailable: true,
+        relayUsable: false,
+      })
+    ).toEqual(['direct'])
+    expect(
+      availableConnectionModes({
+        target: target('byo'),
+        directAvailable: true,
+        relayUsable: true,
+      })
+    ).toEqual(['relay', 'direct'])
+    expect(
+      availableConnectionModes({
+        target: target('byo'),
+        directAvailable: false,
+        relayUsable: false,
+      })
+    ).toEqual([])
+    expect(
+      availableConnectionModes({
+        target: target('ssh-manual'),
+        directAvailable: false,
+        relayUsable: true,
+      })
     ).toEqual(['relay', 'forward'])
     expect(
-      availableConnectionModes({ target: target('ssh-device'), directAvailable: false })
+      availableConnectionModes({
+        target: target('ssh-manual'),
+        directAvailable: false,
+        relayUsable: false,
+      })
+    ).toEqual(['forward'])
+    expect(
+      availableConnectionModes({
+        target: target('ssh-device'),
+        directAvailable: false,
+        relayUsable: true,
+      })
     ).toEqual(['relay', 'forward'])
     expect(
-      availableConnectionModes({ target: target('ssh-device'), directAvailable: true })
+      availableConnectionModes({
+        target: target('ssh-device'),
+        directAvailable: true,
+        relayUsable: true,
+      })
     ).toEqual(['relay', 'direct', 'forward'])
-    expect(availableConnectionModes({ target: target('ssh-link'), directAvailable: true })).toEqual(
-      ['relay', 'direct', 'forward']
-    )
+    expect(
+      availableConnectionModes({
+        target: target('ssh-link'),
+        directAvailable: true,
+        relayUsable: false,
+      })
+    ).toEqual(['direct', 'forward'])
   })
 
-  it('prefers direct for local and SSH targets and relay for BYO', () => {
-    for (const kind of [
-      'local-host',
-      'container',
-      'ssh-device',
-      'ssh-link',
-      'ssh-manual',
-    ] as const) {
-      expect(defaultHarnessConnectionMode({ target: target(kind), directAvailable: true })).toBe(
-        'direct'
-      )
+  it('prefers relay for SSH targets and direct for local ones when usable', () => {
+    for (const kind of ['local-host', 'container'] as const) {
+      expect(
+        defaultHarnessConnectionMode({
+          target: target(kind),
+          directAvailable: true,
+          relayUsable: true,
+        })
+      ).toBe('direct')
     }
-    expect(defaultHarnessConnectionMode({ target: target('byo'), directAvailable: true })).toBe(
-      'relay'
-    )
+    for (const kind of ['ssh-device', 'ssh-link', 'ssh-manual'] as const) {
+      expect(
+        defaultHarnessConnectionMode({
+          target: target(kind),
+          directAvailable: true,
+          relayUsable: true,
+        })
+      ).toBe('relay')
+      expect(
+        defaultHarnessConnectionMode({
+          target: target(kind),
+          directAvailable: true,
+          relayUsable: false,
+        })
+      ).toBe('forward')
+    }
     expect(
-      defaultHarnessConnectionMode({ target: target('container'), directAvailable: false })
+      defaultHarnessConnectionMode({
+        target: target('byo'),
+        directAvailable: true,
+        relayUsable: true,
+      })
+    ).toBe('relay')
+    expect(
+      defaultHarnessConnectionMode({
+        target: target('container'),
+        directAvailable: false,
+        relayUsable: true,
+      })
     ).toBe('relay')
     expect(
       defaultHarnessConnectionMode({
         target: target('container'),
         directAvailable: true,
         panelLocal: false,
+        relayUsable: true,
+      })
+    ).toBe('relay')
+    expect(
+      defaultHarnessConnectionMode({
+        target: target('container'),
+        directAvailable: true,
+        panelLocal: false,
+        relayUsable: false,
+      })
+    ).toBe('direct')
+    expect(
+      defaultHarnessConnectionMode({
+        target: target('local-host'),
+        directAvailable: false,
+        relayUsable: true,
       })
     ).toBe('relay')
   })

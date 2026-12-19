@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import {
   ArrowsLeftRightIcon,
-  ArrowSquareOutIcon,
   CaretRightIcon,
   CheckIcon,
   CircleNotchIcon,
@@ -141,13 +140,31 @@ function TargetFields({ flow }: { flow: HarnessPairingFlow }) {
         value={flow.targetId}
         onChange={flow.setTargetId}
       />
-      {flow.targetsError ? (
-        <span className="mt-1.5 block text-[10px] text-muted-foreground">
-          Docker containers could not be listed: {flow.targetsError}
-        </span>
-      ) : null}
+      <TargetAvailabilityNotes flow={flow} />
       {flow.target?.kind === 'ssh-manual' ? <SshManualFields flow={flow} /> : null}
     </FieldGroup>
+  )
+}
+
+function TargetAvailabilityNotes({ flow }: { flow: HarnessPairingFlow }) {
+  return (
+    <>
+      {flow.targetsError ? (
+        <span className="mt-1.5 block text-[10px] text-muted-foreground">
+          Install targets could not be listed: {flow.targetsError}
+        </span>
+      ) : null}
+      {flow.sshError ? (
+        <span className="mt-1.5 block text-[10px] text-muted-foreground">
+          SSH targets are unavailable: {flow.sshError}
+        </span>
+      ) : null}
+      {flow.dockerError ? (
+        <span className="mt-1.5 block text-[10px] text-muted-foreground">
+          Docker targets are unavailable: {flow.dockerError}
+        </span>
+      ) : null}
+    </>
   )
 }
 
@@ -343,10 +360,42 @@ function AdvancedFields({ flow }: { flow: HarnessPairingFlow }) {
       </summary>
       <div className="mt-3 space-y-3">
         {flow.target ? <ConnectionModeFields flow={flow} /> : null}
+        {flow.target && flow.connectionMode === 'forward' && isSshTarget(flow.target) ? (
+          <ForwardPortField flow={flow} />
+        ) : null}
         {flow.showWebSocket ? <WebSocketField flow={flow} /> : null}
         <HarnessConfigurationFields flow={flow} />
       </div>
     </details>
+  )
+}
+
+function isSshTarget(target: HarnessTargetChoice): boolean {
+  return target.kind === 'ssh-device' || target.kind === 'ssh-link' || target.kind === 'ssh-manual'
+}
+
+function ForwardPortField({ flow }: { flow: HarnessPairingFlow }) {
+  const port = flow.forwardPort.trim()
+  const portInvalid =
+    port.length > 0 && (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65_535)
+  return (
+    <label className="grid gap-1 text-[11px] font-medium text-foreground">
+      Remote port
+      <Input
+        value={flow.forwardPort}
+        onChange={(event) => flow.setForwardPort(event.target.value)}
+        placeholder="8788"
+        aria-label="Remote port"
+        inputMode="numeric"
+        spellCheck={false}
+        className="font-mono text-xs"
+      />
+      <span className="text-[10px] font-normal text-muted-foreground">
+        {portInvalid
+          ? 'The remote port must be between 1 and 65535.'
+          : 'The port on the remote host that forwards adapter traffic. Leave blank to use 8788.'}
+      </span>
+    </label>
   )
 }
 
@@ -432,7 +481,7 @@ function OfferStep({ flow, now }: { flow: HarnessPairingFlow; now: number }) {
 
   return (
     <div className="space-y-4">
-      {flow.imported && flow.adapterHost ? <ImportedTargetPicker flow={flow} /> : null}
+      {flow.imported ? <ImportedTargetPicker flow={flow} /> : null}
 
       <div className="flex flex-wrap items-center gap-2">
         <HarnessLogo kind={offer.pairing.kind} className="size-4" />
@@ -449,9 +498,7 @@ function OfferStep({ flow, now }: { flow: HarnessPairingFlow; now: number }) {
         ) : null}
       </div>
 
-      {flow.adapterHost && offer.manifest && flow.autoInstall ? (
-        <InstallButton flow={flow} />
-      ) : null}
+      {offer.manifest && flow.autoInstall ? <InstallButton flow={flow} /> : null}
       {flow.job ? <JobLog job={flow.job} onCancel={() => void flow.cancelInstall()} /> : null}
 
       <div className="space-y-1 text-center">
@@ -482,16 +529,6 @@ function OfferStep({ flow, now }: { flow: HarnessPairingFlow; now: number }) {
         </p>
       </div>
 
-      {!flow.adapterHost ? (
-        <a
-          href={offer.deepLink}
-          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary hover:underline"
-        >
-          <ArrowSquareOutIcon className="size-3.5" aria-hidden="true" />
-          Open in Clara Desktop
-        </a>
-      ) : null}
-
       {flow.expired ? (
         <Notice tone="danger">
           This pairing code expired. Create a new one to enroll the adapter.
@@ -512,6 +549,7 @@ function ImportedTargetPicker({ flow }: { flow: HarnessPairingFlow }) {
         value={flow.targetId}
         onChange={flow.setTargetId}
       />
+      <TargetAvailabilityNotes flow={flow} />
       {flow.target?.kind === 'ssh-manual' ? <SshManualFields flow={flow} /> : null}
     </div>
   )
@@ -579,9 +617,12 @@ function PairingDetails({ offer }: { offer: AdapterInstallOffer }) {
 
 function installTargetPhrase(target: HarnessTargetChoice | undefined): string {
   if (!target) return ''
-  if (target.kind === 'ssh-link' || target.kind === 'ssh-manual') return 'via SSH'
+  if (target.kind === 'ssh-device' || target.kind === 'ssh-link' || target.kind === 'ssh-manual') {
+    return 'via SSH'
+  }
   if (target.kind === 'container') return 'in Docker'
-  return 'on this computer'
+  if (target.kind === 'local-host') return 'on the hub machine'
+  return ''
 }
 
 function JobLog({ job, onCancel }: { job: AdapterInstallJob; onCancel: () => void }) {

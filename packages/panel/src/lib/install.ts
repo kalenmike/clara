@@ -1,4 +1,6 @@
 import type {
+  AdapterInstallJob,
+  AdapterInstallJobInput,
   AdapterInstallOffer,
   AdapterInstallOfferInput,
   PanelHarness,
@@ -6,9 +8,10 @@ import type {
   PanelInstallManifest,
   PanelInstallRegistryCandidate,
   PanelInstallRegistryEntry,
+  PanelInstallTargets,
 } from '@clara/shared-types'
 import { isAdapterUpdateAvailable } from '@clara/shared-types'
-import { getPanel, postPanel } from './panel-api.ts'
+import { deletePanel, getPanel, postPanel } from './panel-api.ts'
 
 /**
  * Reads the registry status. Pass `refresh` for a user-initiated check so the
@@ -26,6 +29,26 @@ export async function createAdapterOffer(
   input: AdapterInstallOfferInput
 ): Promise<AdapterInstallOffer> {
   return postPanel<AdapterInstallOffer>('/panel/api/v1/install', input)
+}
+
+/** Discover the SSH hosts and Docker containers the hub machine can install into. */
+export async function fetchInstallTargets(): Promise<PanelInstallTargets> {
+  return getPanel<PanelInstallTargets>('/panel/api/v1/install/targets')
+}
+
+/** Start an adapter install job on the hub machine. */
+export async function startInstallJob(input: AdapterInstallJobInput): Promise<AdapterInstallJob> {
+  return postPanel<AdapterInstallJob>('/panel/api/v1/install/jobs', input)
+}
+
+/** Read one adapter install job and its log. */
+export async function fetchInstallJob(id: string): Promise<AdapterInstallJob> {
+  return getPanel<AdapterInstallJob>(`/panel/api/v1/install/jobs/${encodeURIComponent(id)}`)
+}
+
+/** Request cancellation of a running adapter install job. */
+export async function cancelInstallJob(id: string): Promise<void> {
+  await deletePanel<{ ok: boolean }>(`/panel/api/v1/install/jobs/${encodeURIComponent(id)}`)
 }
 
 /** The most recent time the hub read the registry, for the checked status line. */
