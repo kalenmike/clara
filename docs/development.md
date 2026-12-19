@@ -351,9 +351,32 @@ publish artifacts only; build and deploy the registry locally, or dispatch
 
 ### Dev registry source
 
-The local `dev` source is a partial, unsigned tree built from a checkout. It
-omits interfaces, keeps an empty core section, and publishes adapters from
-`dist/adapters` plus themes.
+The local `dev` source is an unsigned tree under `dist/dev-registry`.
+`pnpm task release test` builds every release channel for the host platform
+only (or selected channels) and refreshes that store without bumping manifests,
+committing, tagging, or dispatching workflows:
+
+```bash
+pnpm task release test                         # all channels, host platform only
+pnpm task release test cli adapters            # selected channels
+pnpm task release test --serve                 # also serve on 127.0.0.1:8799
+clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
+clara registry install clara/adapters/opencode # or the desktop, terminal, or themes
+clara registry remove dev                      # when finished
+```
+
+Each test build gets a prerelease version derived from the channel manifest and
+the newest stable live release, such as `0.1.6-dev.1797690600123`: it is newer
+than the current live version and older than the next stable `0.1.6`, so a real
+release remains clearly newer. The version is stamped into the built artifacts
+and the local manifests. The store keeps the latest test build for each channel
+and preserves channels that were not selected in a partial run; it remains
+unsigned, so core self-updates still use the signed official source. `--serve`
+reuses a server already listening on the host and port, or starts one after the
+store refresh.
+
+The legacy adapter-only flow still builds a partial tree from `dist/adapters`
+plus themes and is useful for adapter iterations:
 
 ```bash
 pnpm build:adapters                       # write dist/adapters/<kind>/*.tar.gz
@@ -365,10 +388,11 @@ clara registry remove dev                 # when finished
 ```
 
 Use `--adapters <dir>`, `--themes <dir>`, `--out <dir>`, `--host`, `--port`, and
-`--build-only` to override the registry command's inputs. Because `dev` defaults
-to priority `1000` and is trusted, its packages win over `official` while you
-test. Never deploy the dev tree. See [architecture/registry.md](architecture/registry.md)
-and [features/registry.md](features/registry.md).
+`--build-only` to override the registry command's inputs for that flow. Because
+`dev` defaults to priority `1000` and is trusted, its packages win over
+`official` while you test. Never deploy the dev tree. See
+[architecture/registry.md](architecture/registry.md) and
+[features/registry.md](features/registry.md).
 
 ### Panel UI and adapter installs
 
@@ -424,6 +448,7 @@ so the dashboard stays short.
 ```bash
 pnpm task deploy web|relay|registry
 pnpm task release status
+pnpm task release test [channels...] [--serve]
 pnpm task release adapters|desktop|tui|cli <major|minor|patch>
 pnpm task release all <major|minor|patch>
 pnpm task release registry

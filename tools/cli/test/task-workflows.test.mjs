@@ -83,10 +83,11 @@ it('deploy dry-run forwards unknown options to the deploy step only', () => {
   expect(stdout).not.toMatch(/pnpm build --branch/)
 })
 
-it('release help lists status, adapters, all, registry, desktop, tui, and cli channels', () => {
+it('release help lists status, test, adapters, all, registry, desktop, tui, and cli channels', () => {
   const result = run(['release', '--help'])
   expect(result.status, result.stderr).toBe(0)
   expect(result.stdout).toMatch(/status\s+Compare published releases with main/)
+  expect(result.stdout).toMatch(/test\s+Build host-platform test releases/)
   expect(result.stdout).toMatch(/adapters\s+Bump and dispatch adapter releases/)
   expect(result.stdout).toMatch(/all\s+Bump and release every channel/)
   expect(result.stdout).toMatch(/registry\s+Dispatch the registry workflow/)
@@ -94,11 +95,34 @@ it('release help lists status, adapters, all, registry, desktop, tui, and cli ch
   expect(result.stdout).toMatch(/tui\s+Tag and push a terminal-client release/)
   expect(result.stdout).toMatch(/cli\s+Tag and push a packaged-command release/)
   expect(result.stdout).toMatch(/pnpm task release status/)
+  expect(result.stdout).toMatch(/pnpm task release test --serve/)
   expect(result.stdout).toMatch(/pnpm task release cli patch/)
   expect(result.stdout).toMatch(/pnpm task release all patch/)
   expect(result.stdout).toMatch(/pnpm task release registry --dry-run/)
   expect(result.stdout).toMatch(/pnpm build:registry/)
   expect(result.stdout).toMatch(/--registry/)
+})
+
+it('release test help documents channels, serve, host, and port', () => {
+  const result = run(['release', 'test', '--help'])
+  expect(result.status, result.stderr).toBe(0)
+  expect(result.stdout).toMatch(/pnpm task release test \[channels\.\.\.\]/)
+  expect(result.stdout).toMatch(/--serve/)
+  expect(result.stdout).toMatch(/--host <host>/)
+  expect(result.stdout).toMatch(/--port <port>/)
+  expect(result.stdout).toMatch(/cli, desktop, tui, adapters/)
+  expect(result.stdout).toMatch(/pnpm task release test cli adapters/)
+  expect(result.stdout).toMatch(/unsigned/i)
+  expect(result.stdout).toMatch(/Never deploy|never deploy/)
+})
+
+it('release test rejects unknown channels and invalid ports before building', () => {
+  const channel = run(['release', 'test', 'bogus'])
+  expect(channel.status).toBe(2)
+  expect(channel.stderr).toMatch(/unknown channel "bogus"/)
+  const port = run(['release', 'test', '--port', '0'])
+  expect(port.status).toBe(2)
+  expect(port.stderr).toMatch(/invalid --port/)
 })
 
 it('release status help documents offline, JSON, check, and registry options', () => {

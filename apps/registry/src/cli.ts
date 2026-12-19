@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { officialRegistryUrl } from '@clara/registry'
 import { buildRegistry } from './build.ts'
 import { checkRegistry } from './check.ts'
+import { buildDevStore } from './dev-store.ts'
 import { createFixtureReleaseHistory } from './fixtures.ts'
 import { assembleReleaseHistory } from './history.ts'
 import { buildLocalRegistry } from './local.ts'
@@ -39,6 +40,9 @@ async function main(): Promise<void> {
       return
     case 'dev':
       await runLocal(args, true)
+      return
+    case 'dev-store':
+      runDevStore(args)
       return
     case 'check':
       runCheck(args)
@@ -167,6 +171,28 @@ async function runLocal(args: Args, serve: boolean): Promise<void> {
   if (serve && !args['build-only']) serveRegistry({ dir: outDir, host, port })
 }
 
+function runDevStore(args: Args): void {
+  const input = stringArg(args.input)
+  if (!input) throw new Error('dev-store requires --input <jsonPath>.')
+  const outDir = pathArg(args.out, resolve(APP_ROOT, '../../dist/dev-registry'))
+  const baseUrl = stringArg(args['base-url']) ?? 'http://127.0.0.1:8799/v1'
+  const themesDir = pathArg(args.themes, resolve(APP_ROOT, 'themes/clara'))
+  const result = buildDevStore({
+    inputPath: resolve(process.cwd(), input),
+    outDir,
+    baseUrl,
+    themesDir,
+    templatesDir: resolve(APP_ROOT, 'templates'),
+  })
+  const versionCount = result.result.packages.reduce(
+    (total, entry) => total + (entry.versions?.length ?? 1),
+    0
+  )
+  console.log(
+    `Dev store: ${result.outDir} (${result.result.packages.length} packages, ${versionCount} versions, ${result.themeCount} themes, unsigned)`
+  )
+}
+
 function runCheck(args: Args): void {
   const dir = pathArg(args.dir, resolve(APP_ROOT, 'dist'))
   const result = checkRegistry({
@@ -258,6 +284,8 @@ function printHelp(): void {
   registry check [--dir dist] [--local] [--base-url url]
   registry dev   [--adapters dist/adapters] [--themes themes/clara] [--out dist/dev]
                  [--host 127.0.0.1] [--port 8799] [--build-only]
+  registry dev-store --input <jsonPath> [--out ../../dist/dev-registry]
+                     [--base-url http://127.0.0.1:8799/v1] [--themes themes/clara]
   registry serve [--dir dist] [--host 127.0.0.1] [--port 8799]
 
 Without tag overrides, every published release is discovered and its full
@@ -265,7 +293,8 @@ history is published. A supplied tag (other than latest) pins one channel;
 --adapter-tag pins the legacy adapters-v* bundle for every kind.
 
 Set CLARA_RELEASE_SIGNING_KEY for a signed deployment. --fixtures builds a
-deterministic signed registry with no network access.
+deterministic signed registry with no network access. dev-store keeps the
+latest unsigned test release per channel and preserves channels not supplied.
 `)
 }
 

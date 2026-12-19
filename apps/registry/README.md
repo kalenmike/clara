@@ -135,15 +135,38 @@ Author them under `themes/clara/<id>.json`; see
 
 ## Local `dev` source
 
+Test releases build host-platform artifacts and refresh the unsigned local store
+under `dist/dev-registry`:
+
+```bash
+pnpm task release test                     # all channels, host platform only
+pnpm task release test cli adapters        # selected channels
+pnpm task release test --serve             # refresh and serve on :8799
+clara registry add dev http://127.0.0.1:8799/v1 --trusted
+```
+
+Each supplied channel replaces its latest test release while other channels are
+preserved. Versions are prereleases of the next patch, such as
+`0.1.6-dev.<timestamp>`, so they sort above the current live release and below
+the next stable live release. The store stays unsigned and publishes core,
+interfaces (desktop and terminal), adapters, and themes with only the built
+target artifacts. `dev-store` is the underlying generator:
+
+```bash
+pnpm --filter @clara/registry-site exec tsx src/cli.ts dev-store \
+  --input <json> --base-url http://127.0.0.1:8799/v1
+```
+
+The legacy adapter-only flow remains:
+
 ```bash
 pnpm build:adapters                         # writes dist/adapters/<kind>/*.tar.gz
 pnpm dev:registry                           # build and serve on :8799
 ```
 
-The local build is partial and unsigned: interfaces is omitted, the core section
-is present but empty (the master schema requires it), and only adapters (found
-in `dist/adapters`) and themes are published. Local adapter archives are copied
-under `v1/artifacts` and referenced with loopback URLs. It serves at
+That older build is partial and unsigned: interfaces is omitted, the core
+section is present but empty (the master schema requires it), and only adapters
+(found in `dist/adapters`) and themes are published. It serves at
 `http://127.0.0.1:8799/v1`:
 
 ```bash

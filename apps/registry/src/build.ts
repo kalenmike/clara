@@ -1,4 +1,5 @@
 import {
+  PROVIDER_SECTIONS,
   REGISTRY_SCHEMA_VERSION,
   normalizeRegistryBaseUrl,
   parseRegistryMasterIndex,
@@ -36,25 +37,29 @@ const ADAPTER_NAMES: Record<AdapterKind, string> = {
  */
 export function buildRegistry(options: BuildRegistryOptions): BuildRegistryResult {
   const full = options.full ?? true
+  const explicitSections = options.sections !== undefined
   const baseUrl = normalizeRegistryBaseUrl(options.baseUrl, 'registry base URL')
   const now = options.now ?? new Date()
-  const includeSections: ProviderRegistrySection[] = full
-    ? ['interfaces', 'adapters', 'plugins', 'themes']
-    : ['adapters', 'themes']
+  const includeSections: ProviderRegistrySection[] = explicitSections
+    ? normalizeSections(options.sections!)
+    : full
+      ? ['interfaces', 'adapters', 'plugins', 'themes']
+      : ['adapters', 'themes']
+  const requireFull = full && !explicitSections
 
-  if (full && !options.core?.length) {
+  if (requireFull && !options.core?.length) {
     throw new Error('A full registry needs at least one core release.')
   }
-  if (full && !options.desktop?.length) {
+  if (requireFull && !options.desktop?.length) {
     throw new Error('A full registry needs at least one desktop release.')
   }
-  if (full && !options.tui?.length) {
+  if (requireFull && !options.tui?.length) {
     throw new Error('A full registry needs at least one terminal release.')
   }
-  if (full && !options.adapters) {
+  if (requireFull && !options.adapters) {
     throw new Error('A full registry needs adapter release histories.')
   }
-  if (full && options.adapters) validateAdapterHistories(options.adapters)
+  if (requireFull && options.adapters) validateAdapterHistories(options.adapters)
   if (!options.signingKey && !options.allowUnsigned) {
     throw new Error('Set CLARA_RELEASE_SIGNING_KEY to an Ed25519 private key.')
   }
@@ -207,6 +212,18 @@ export function buildRegistry(options: BuildRegistryOptions): BuildRegistryResul
   })
 
   return { packages, ...(coreVersion ? { coreVersion } : {}) }
+}
+
+function normalizeSections(
+  sections: readonly ProviderRegistrySection[]
+): ProviderRegistrySection[] {
+  for (const section of sections) {
+    if (!(PROVIDER_SECTIONS as readonly string[]).includes(section)) {
+      throw new Error(`Unknown provider registry section ${String(section)}.`)
+    }
+  }
+  const selected = new Set(sections)
+  return PROVIDER_SECTIONS.filter((section) => selected.has(section))
 }
 
 function validateAdapterHistories(histories: AdapterReleaseHistory): void {
