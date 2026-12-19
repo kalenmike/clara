@@ -351,32 +351,35 @@ publish artifacts only; build and deploy the registry locally, or dispatch
 
 ### Dev registry source
 
-The local `dev` source is an unsigned tree under `dist/dev-registry`.
+The local `dev` source is a signed store under `dist/dev-registry`.
 `pnpm task release test` builds every release channel for the host platform
-only (or selected channels) and refreshes that store without bumping manifests,
-committing, tagging, or dispatching workflows:
+only (or selected channels), signs the tree with a local Ed25519 key, refreshes
+the store, and configures the shared `dev` source with its public key:
 
 ```bash
 pnpm task release test                         # all channels, host platform only
 pnpm task release test cli adapters            # selected channels
 pnpm task release test --serve                 # also serve on 127.0.0.1:8799
-clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
-clara registry install clara/adapters/opencode # or the desktop, terminal, or themes
-clara registry remove dev                      # when finished
+clara update --registry dev --check            # inspect the local test build
+clara update --registry dev                    # install it and restart the stack
 ```
 
-Each test build gets a prerelease version derived from the channel manifest and
-the newest stable live release, such as `0.1.6-dev.1797690600123`: it is newer
-than the current live version and older than the next stable `0.1.6`, so a real
-release remains clearly newer. The version is stamped into the built artifacts
-and the local manifests. The store keeps the latest test build for each channel
-and preserves channels that were not selected in a partial run; it remains
-unsigned, so core self-updates still use the signed official source. `--serve`
+The signing key lives at `<config>/dev-signing-key.pem` with mode `0600`, outside
+the served tree, and is reused across test builds. Existing `dev` source
+priority, trust, and enabled settings are preserved; a new source defaults to
+priority `1000`, trusted, enabled. Each test build gets a prerelease version
+derived from the channel manifest and the newest stable live release, such as
+`0.1.6-dev.1797690600123`: it is newer than the current live version and older
+than the next stable `0.1.6`, so a real release remains clearly newer. The
+version is stamped into the built artifacts and local manifests. The store keeps
+the latest test build per channel and preserves unselected channels; `--serve`
 reuses a server already listening on the host and port, or starts one after the
-store refresh.
+store refresh. Bare `clara update` still reads only `official`; `--registry <id>`
+selects a configured signed source, and loopback HTTP is allowed for local
+sources.
 
-The legacy adapter-only flow still builds a partial tree from `dist/adapters`
-plus themes and is useful for adapter iterations:
+The legacy adapter-only flow remains unsigned, builds a partial tree from
+`dist/adapters` plus themes, and is useful for adapter iterations:
 
 ```bash
 pnpm build:adapters                       # write dist/adapters/<kind>/*.tar.gz
@@ -587,7 +590,7 @@ clara pair adapter --harness <kind> [--install]
 # Setup and maintenance
 clara interfaces desktop install|status|uninstall
 clara interfaces tui [args] | install|status|uninstall
-clara update [--check] [--rollback]
+clara update [--check] [--rollback] [--registry <id>]
 clara doctor
 ```
 
