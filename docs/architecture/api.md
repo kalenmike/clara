@@ -39,6 +39,8 @@ thread's owner, the Location that holds the directory, an explicit
 | VCS         | `GET /v1/vcs`, `/v1/vcs/summary`, `/v1/vcs/base`, `/v1/vcs/status`, `/v1/vcs/diff`                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Worktrees   | `GET /v1/worktrees`, `POST /v1/worktrees/refresh`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Clara       | `GET /v1/git/log`, `GET /v1/events`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Routing     | `GET /v1/routing`, `PUT /v1/routing`, `GET /v1/routing/catalog?adapterId=`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Registry    | `GET /v1/registry-sources`, `POST /v1/registry-sources`, `GET /v1/registry-sources/:id`, `PATCH /v1/registry-sources/:id`, `DELETE /v1/registry-sources/:id`, `POST .../:id/check`, `GET /v1/registry/catalog`                                                                                                                                                                                                                                                                                                                                          |
 | Themes      | `GET /v1/themes`, `GET /v1/themes/:registryId/:provider/:product/:version/:file`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Lab         | `GET /v1/lab/service`, `POST /v1/lab/service/start`, `POST /v1/lab/service/restart`, `ALL /v1/lab/*` (lab service status/control and authenticated bridge to the lab service next to the engine)                                                                                                                                                                                                                                                                                                                                                        |
 
@@ -82,8 +84,22 @@ Both routes are device-authenticated like every other `/v1` call. The hub reads
 the resolved registry package and never downloads the artifact. Pass
 `?registryId=<id>` to choose one configured source; otherwise the winning
 candidate is used. Registry source management and the read-only package catalog
-are panel routes under `/panel/api/v1/registries` and `/panel/api/v1/store`. See
-[registry.md](registry.md).
+are hub routes under `/v1/registry-sources` and `/v1/registry/catalog`; the
+panel's `/panel/api/v1/registries` and `/panel/api/v1/store` endpoints remain
+thin compatibility facades over the same registry service. See
+[registry.md](../features/registry.md).
+
+### Engine routing
+
+`GET /v1/routing[?workspace=<path>]` returns the engine routing defaults for a
+workspace and every scoped override; `PUT /v1/routing` updates or clears one
+scope with `{ scopeType, scopeId?, adapter?, provider?, model?, workspace? }`.
+`GET /v1/routing/catalog?adapterId=<kind>` returns the provider/model catalog
+for one online adapter kind. The hub owns the engine token and maps the
+engine's snake_case rows to the hub's camelCase DTOs. The CLI
+`clara services engine routing show|set|clear` calls these hub routes when the
+hub is running; the panel compatibility route delegates to the same service.
+See [routing](../features/orchestration/routing.md).
 
 ### Themes
 
@@ -96,12 +112,14 @@ chain. Segments are URL-encoded and `..`, `.`, backslashes, and NUL are
 rejected. The browser never fetches a registry source directly, and a custom
 registry URL never reaches the client.
 
-The panel registry endpoints are outside `/v1`, on the loopback panel listener:
-`GET|POST /panel/api/v1/registries` lists or adds a source,
-`GET|PATCH|DELETE /panel/api/v1/registries/:id` reads or changes one, and
-`POST .../:id/check` re-verifies it. The panel writes the same
-`~/.config/clara/config.json` the CLI uses. See
-[registry behavior](../features/registry.md) and
+Registry source management and the verified package catalog use the hub routes
+above. The CLI's `clara registry` source commands prefer the hub API when a
+local hub is running and fall back to the shared `@clara/registry` core and the
+same `~/.config/clara/config.json` when the hub is down; `clara update`,
+`clara upgrade`, and `clara registry install` always stay local so bootstrap and
+self-upgrade never require a running hub. The panel compatibility endpoints
+under `/panel/api/v1/registries` and `/panel/api/v1/store` delegate to the same
+registry service. See [registry behavior](../features/registry.md) and
 [panel access](../features/panel/access.md).
 
 ### Lab bridge

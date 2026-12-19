@@ -92,6 +92,7 @@ import { HistoryService } from '../history/service.ts'
 import { HarnessOfflineError, HarnessValidationError } from '../harness/types.ts'
 import { broadcast, LocalTransport } from '../local-server.ts'
 import { PanelControlError } from '../panel/controls.ts'
+import { RoutingService } from '../routing/service.ts'
 import { harnessList, harnessState, toPanelHarnessTest } from '../panel/harness.ts'
 import type { InstallService } from '../panel/install-service.ts'
 import type { RegistryService } from '../registry/registry-service.ts'
@@ -218,6 +219,8 @@ export class RuntimeController {
   private readonly options: ControllerOptions
   /** The SSH host link service, exposed to the panel control surface. */
   readonly sshLinks?: SshLinkService
+  /** Hub control plane for engine routing defaults. */
+  readonly routing: RoutingService
   private readonly localSockets = new Set<WebSocket>()
   private readonly api: ApiApp
   private readonly access: HubAccessGate
@@ -265,6 +268,11 @@ export class RuntimeController {
           lowerIsTrue(process.env.CLARA_ORCHESTRATION_CONTAINER),
       }))
     this.serviceControl = serviceControl
+    this.routing = new RoutingService({
+      harness: options.harness,
+      available: () => this.orchestration.effective,
+      log: options.log,
+    })
     this.trafficMeter = new TrafficMeter({ enabled: options.settings.getMonitoring() })
     const sync = options.settings.getSync()
     options.info.syncEnabled = sync.enabled
@@ -281,6 +289,8 @@ export class RuntimeController {
       sessionCount: () => this.localAgent.sessionCount,
       createAdapterPairing: (input) => this.createAdapterPairing(input),
       adapterManifest: (kind, registryId) => this.adapterManifest(kind, registryId),
+      routing: () => this.routing,
+      registry: () => options.registry,
       ...(options.registry
         ? {
             themeCatalog: () => options.registry!.themeCatalog(),

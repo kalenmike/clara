@@ -18,6 +18,8 @@ import { registerHistoryRoutes } from './routes/history.ts'
 import { registerLabBridge } from './routes/lab.ts'
 import { registerMetaRoutes } from './routes/meta.ts'
 import { registerPanelBridge } from './routes/panel.ts'
+import { registerRegistryRoutes } from './routes/registry.ts'
+import { registerRoutingRoutes } from './routes/routing.ts'
 import { registerSpaceRoutes } from './routes/spaces.ts'
 import { registerThreadRoutes } from './routes/threads.ts'
 import { registerThemeRoutes } from './routes/themes.ts'
@@ -74,6 +76,8 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerGitRoutes(app, deps)
   registerEventRoutes(app, deps)
   registerThemeRoutes(app, deps)
+  registerRoutingRoutes(app, deps)
+  registerRegistryRoutes(app, deps)
   registerPanelBridge(app, deps)
   registerLabBridge(app, deps)
 
@@ -114,6 +118,8 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
             { name: 'directories', description: 'Host directory browsing and creation' },
             { name: 'files', description: 'Location file browsing and reads' },
             { name: 'events', description: 'Live harness events' },
+            { name: 'routing', description: 'Engine routing defaults and catalogs' },
+            { name: 'registry', description: 'Registry sources and the verified package catalog' },
             { name: 'themes', description: 'Verified registry theme catalog and files' },
             { name: 'lab', description: 'Clara Lab bridge and local service control' },
           ],

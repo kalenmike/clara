@@ -30,6 +30,14 @@ import type {
   ClaraProject,
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
+  ClaraRegistryCatalog,
+  ClaraRegistrySourceCreate,
+  ClaraRegistrySourceResponse,
+  ClaraRegistrySourceUpdate,
+  ClaraRegistrySources,
+  ClaraRoutingCatalog,
+  ClaraRoutingDefaults,
+  ClaraRoutingUpdate,
   ClaraActivityThreadsResponse,
   ClaraRunningToolsResponse,
   ClaraHistoryThreadsResponse,
@@ -532,6 +540,38 @@ export type ClaraClient = {
     retry: (input: ClaraCaseRetryInput, options?: RequestOptions) => Promise<ClaraCaseDetail>
     remove: (input: { readonly caseID: string }, options?: RequestOptions) => Promise<void>
   }
+  routing: {
+    get: (input?: { workspace?: string }, options?: RequestOptions) => Promise<ClaraRoutingDefaults>
+    update: (input: ClaraRoutingUpdate, options?: RequestOptions) => Promise<ClaraRoutingDefaults>
+    catalog: (
+      input: { adapterId: string },
+      options?: RequestOptions
+    ) => Promise<ClaraRoutingCatalog>
+  }
+  registry: {
+    sources: (
+      input?: { refresh?: boolean },
+      options?: RequestOptions
+    ) => Promise<ClaraRegistrySources>
+    source: (
+      input: { id: string },
+      options?: RequestOptions
+    ) => Promise<ClaraRegistrySourceResponse>
+    add: (
+      input: ClaraRegistrySourceCreate,
+      options?: RequestOptions
+    ) => Promise<ClaraRegistrySources>
+    update: (
+      input: { id: string } & ClaraRegistrySourceUpdate,
+      options?: RequestOptions
+    ) => Promise<ClaraRegistrySources>
+    remove: (input: { id: string }, options?: RequestOptions) => Promise<ClaraRegistrySources>
+    check: (input: { id: string }, options?: RequestOptions) => Promise<ClaraRegistrySourceResponse>
+    catalog: (
+      input?: { refresh?: boolean },
+      options?: RequestOptions
+    ) => Promise<ClaraRegistryCatalog>
+  }
   theme: {
     catalog: (options?: RequestOptions) => Promise<ClaraThemeCatalog>
     file: (input: ClaraThemeFileInput, options?: RequestOptions) => Promise<ClaraThemeFile>
@@ -735,4 +775,6 @@ export type ClaraClientOptions = {
   fetch: typeof globalThis.fetch
   /** Base URL used to build request URLs. The fetch shim decides the transport. */
   baseUrl?: string
+  /** Headers sent on every request, such as a loopback API bearer token. */
+  headers?: RequestInit['headers']
 }

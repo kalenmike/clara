@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { HarnessManager } from '../src/harness/manager.ts'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
+import type { RegistryService } from '../src/registry/registry-service.ts'
+import type { RoutingService } from '../src/routing/service.ts'
 import type { SpaceStore } from '../src/spaces/store.ts'
 
 function json(value: unknown, status = 200): Response {
@@ -126,9 +128,48 @@ describe('hub API', () => {
     }
     expect(document.paths['/v1/spaces']).toBeDefined()
     expect(document.paths['/v1/threads/{threadID}/messages']).toBeDefined()
+    expect(document.paths['/v1/routing']).toBeDefined()
+    expect(document.paths['/v1/routing/catalog']).toBeDefined()
+    expect(document.paths['/v1/registry-sources']).toBeDefined()
+    expect(document.paths['/v1/registry-sources/{id}']).toBeDefined()
+    expect(document.paths['/v1/registry-sources/{id}/check']).toBeDefined()
+    expect(document.paths['/v1/registry/catalog']).toBeDefined()
     expect(document.components.schemas.ClaraThread).toBeDefined()
     expect(document.components.schemas.ClaraSpace).toBeDefined()
     expect(document.components.schemas.ClaraProject).toBeDefined()
+  })
+
+  it('serves routing and registry control-plane routes', async () => {
+    const api = createTestApi(fakeHarness(), {
+      routing: () =>
+        ({
+          read: async () => ({ workspace: '/work', scopes: [] }),
+        }) as unknown as RoutingService,
+      registry: () =>
+        ({
+          sources: async () => ({
+            path: '/tmp/clara/config.json',
+            provider: 'clara' as const,
+            checkedAt: '2026-01-01T00:00:00.000Z',
+            sources: [],
+          }),
+        }) as unknown as RegistryService,
+    })
+
+    const routing = await api.fetch(
+      request('/v1/routing', { headers: { authorization: 'Bearer secret' } })
+    )
+    expect(routing.status).toBe(200)
+    expect(await routing.json()).toEqual({ workspace: '/work', scopes: [] })
+
+    const registry = await api.fetch(
+      request('/v1/registry-sources', { headers: { authorization: 'Bearer secret' } })
+    )
+    expect(registry.status).toBe(200)
+    expect(await registry.json()).toMatchObject({
+      path: '/tmp/clara/config.json',
+      sources: [],
+    })
   })
 
   it('rejects local HTTP requests without a bearer token', async () => {

@@ -10,6 +10,8 @@ import type { HostMetricsCache } from '../harness/host-metrics.ts'
 import type { ServiceControlPaths } from '@clara/service-control'
 import type { RunningActivityService } from '../activity/running.ts'
 import type { HistoryService } from '../history/service.ts'
+import type { RegistryService } from '../registry/registry-service.ts'
+import type { RoutingService } from '../routing/service.ts'
 import type { HarnessManager } from '../harness/manager.ts'
 import type { CaseRouteService } from './routes/cases.ts'
 
@@ -85,6 +87,10 @@ export type ApiDependencies = {
   running?: () => RunningActivityService | undefined
   /** Resolved lazily; the runtime builds the history coordinator after the API app. */
   history?: () => HistoryService | undefined
+  /** Resolved lazily; the hub registry service is shared with the panel facade. */
+  registry?: () => RegistryService | undefined
+  /** Resolved lazily; the hub routing service owns engine access. */
+  routing?: () => RoutingService | undefined
   log: (message: string, detail?: unknown) => void
 }
 

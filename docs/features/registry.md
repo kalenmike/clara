@@ -10,8 +10,7 @@ The official source keeps every published version, so a coordinate may pin
 
 ## User flow
 
-1. Run `clara registry list` to see every source, its priority, trust, status,
-   and counts.
+1. Run `clara registry list` to see every source, its priority, trust, status, and counts.
 2. For a local development store, add a source named `dev` first, in **Store** or
    with `clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted`
    (pass `--no-check` when no dev server is running yet).
@@ -31,25 +30,26 @@ The official source keeps every published version, so a coordinate may pin
 
 ## Core business rules
 
-1. **One config, two control surfaces.** `~/.config/clara/config.json` (or
-   `$CLARA_CONFIG_DIR/config.json`) holds the sources. `clara registry` and the
-   panel's **Store** write it, and the hub reloads its `RegistrySet` when it
-   changes. Store's package catalog is read-only and never installs. Core, desktop, and terminal install records keep optional registry provenance.
+1. **One config, shared control surfaces.** `~/.config/clara/config.json` (or
+   `$CLARA_CONFIG_DIR/config.json`) holds the sources. The panel and CLI source
+   commands use the hub registry API when the hub is running; when it is down,
+   the CLI falls back to the shared `@clara/registry` administration on the same
+   file. `clara registry install`, `clara update`, and `clara upgrade` stay local so
+   bootstrap and self-upgrade never need a running hub. The hub reloads its
+   `RegistrySet` when the file changes. Store's catalog is read-only and never
+   installs; install records keep optional registry provenance.
 2. **Official is fixed.** `official` is always present and enabled, though its
-   priority and trust may change. A trusted source with higher priority may
-   shadow it; an untrusted source cannot publish the `clara` provider and its
-   packages are ignored.
+   priority and trust may change. A higher-priority trusted source may shadow
+   it; untrusted sources cannot publish the `clara` provider or its packages.
 3. **Verified before use.** Every document is checked against its parent's
-   SHA-256 and the index signatures when a public key is configured. A missing or
-   bad signature makes the source `invalid`; a source with no key is `unsigned`.
-   The Store catalog lists only verified packages and labels a source that is
-   serving a stale cache.
-4. **Section behavior differs.** Adapters delegate to the adapter installer with
-   the resolved source; interfaces install `desktop` or `tui`; core installs the
-   resolved candidate source so `dev` works consistently; themes validate under
-   `<config>/themes/`; plugins resolve without activating. `clara update` checks
-   installed components and `clara upgrade` installs newer ones with the same
-   resolution. Store shows core and adapter versions; other sections report none.
+   SHA-256 and index signatures when a key is configured. A missing or bad
+   signature makes a source `invalid`; no key means `unsigned`. Store lists only
+   verified packages and labels a source serving a stale cache.
+4. **Section behavior differs.** Adapters use the installer with the resolved
+   source; interfaces install `desktop`/`tui`; core installs the resolved
+   candidate source; themes validate under `<config>/themes/`; plugins resolve
+   without activating. `clara update` checks and `clara upgrade` installs with
+   the same resolution. Store shows core and adapter versions; others report none.
 5. **The browser never contacts a source.** The hub serves adapter manifests and
    theme bytes over `/v1`, so registry URLs and credentials stay on the hub.
 
@@ -132,13 +132,15 @@ with its source, version, priority, and status (`winner`, `candidate`, or
 | `themes`     | Fetch, validate, and write under `<config>/themes/`.                  |
 | `plugins`    | Resolve and report; activation unavailable.                           |
 
-Panel: `GET|POST /panel/api/v1/registries`,
-`GET|PATCH|DELETE /panel/api/v1/registries/:id`, and `POST .../:id/check` manage
-sources; `GET /panel/api/v1/store?refresh=true` returns the verified catalog
-and otherwise the cache. Adapter manifests:
-`GET /v1/harness/adapters/:kind?registryId=`. Themes: `GET /v1/themes` and
-`GET /v1/themes/:registryId/:provider/:product/:version/:file`; the browser
-reads them through `@clara/api-client`.
+Hub API: `GET|POST /v1/registry-sources`,
+`GET|PATCH|DELETE /v1/registry-sources/:id`, and `POST .../:id/check` manage
+sources; `GET /v1/registry/catalog?refresh=true` returns the verified catalog
+and otherwise cache. `/panel/api/v1/registries` and `/panel/api/v1/store` are
+thin facades over the same hub service. CLI source commands prefer the hub API
+and fall back to the shared local core when it is down; `install`, `update`, and
+`upgrade` remain local. Adapter manifests: `GET /v1/harness/adapters/:kind?registryId=`.
+Themes: `GET /v1/themes` and `GET /v1/themes/:registryId/:provider/:product/:version/:file`;
+the browser reads them through `@clara/api-client`.
 
 Cache: the CLI and hub cache verified documents in memory and on disk; the hub may serve an expired cache as `stale`, and removing a source does not uninstall.
 

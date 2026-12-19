@@ -18,8 +18,8 @@ a run can explain where each value came from.
 4. An adapter claims the step and pins its worker session to that selection.
 5. The worker reports the model it actually used with its usage.
 6. The run and attempt show the requested and actual model.
-7. Read or change the defaults with `clara services engine routing show|set|clear`.
-8. The hub panel manages workspace defaults with provider and model pickers.
+7. Read or change the defaults with `clara services engine routing show|set|clear`; the CLI calls the hub control plane API while the hub is running.
+8. The hub panel manages workspace defaults with provider and model pickers over the same hub routing service.
 
 ## Core business rules
 
@@ -55,8 +55,9 @@ a run can explain where each value came from.
 - A step row follows the compiled path. Recompile after a pipeline changes shape.
 - Two adapters on one workspace may both adopt the same runs; run one adapter per
   workspace.
-- An engine that is offline or unauthenticated makes the panel card unavailable;
-  the CLI reports the endpoint or token error.
+- An engine that is offline or unauthenticated makes the panel card and the hub
+  routing route report `routing_unavailable`; the CLI surfaces that hub error
+  and requires the hub to be running.
 
 ## Out of scope
 
@@ -77,6 +78,13 @@ a run can explain where each value came from.
 <summary>Routes, scopes, and commands</summary>
 
 ```text
+Hub API (camelCase DTOs; owns engine token/URL):
+GET /v1/routing[?workspace=<path>]
+PUT /v1/routing
+  { workspace?, scopeType, scopeId?, adapter?, provider?, model? }
+GET /v1/routing/catalog?adapterId=<kind>
+
+Engine API behind the hub (snake_case):
 GET /v1/routing[?workspace=<path>]
 PUT /v1/routing
   { workspace?, scope_type, scope_id?, adapter?, provider?, model? }
@@ -97,6 +105,10 @@ clara services engine routing set --scope workspace --adapter opencode --provide
 clara services engine routing set --step <compiled-step-path> --provider ollama --model model
 clara services engine routing clear --scope workspace
 ```
+
+The CLI sends these commands to the hub `/v1/routing` API; the hub talks to the
+engine with its own token. The panel compatibility route
+`/panel/api/v1/routing` delegates to the same hub routing service.
 
 The effective values and their winning layer are in each compiled node's
 `routingSource` and in the pinned run snapshot. See [packages.md](packages.md)
