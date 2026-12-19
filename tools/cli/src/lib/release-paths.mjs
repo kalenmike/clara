@@ -35,7 +35,7 @@ const GLOBAL_INPUTS = Object.freeze([
 /** Workspace packages a channel bundles without a package dependency edge. */
 const EXTRA_PACKAGE_INPUTS = Object.freeze({
   cli: ['@clara/web', '@clara/hub-panel'],
-  desktop: ['@clara/web', '@clara/desktop-host'],
+  desktop: ['@clara/web'],
 })
 
 /** Non-package build inputs a channel bundles. */

@@ -89,7 +89,7 @@ delete, and bulk actions from the right-click menu. The mailbox sections are def
   thread and no remembered online Location opens the picker.
 - **Several harnesses or adapters share a directory** — the menu shows the
   directory once. The newest thread there supplies the default harness and
-  model, and the picker names each adapter host when it is needed.
+  model, and the picker names each adapter machine when it is needed.
 - **Switching harness on an unsent draft** — the replacement thread keeps the
   typed text and attachments, and the old empty draft is removed.
 - **Thread creation fails** — the button returns to normal without navigating.

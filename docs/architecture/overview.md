@@ -433,7 +433,7 @@ guaranteed to be connected, so alerts still reach a closed app.
   `~/.local/share/clara/clara.db` (mode `0600`). Adapter credentials are
   encrypted with `secrets.key` (mode `0600`) or `CLARA_SECRET_KEY`, so the
   database alone does not expose them. The harness URL and password stay in the
-  adapter's `config.json` (mode `0600`) on the adapter host, not in the hub
+  adapter's `config.json` (mode `0600`) on the adapter machine, not in the hub
   database. `vapid.json`, `subscriptions.json`, and the temporary
   `admin-setup.txt` remain in `~/.config/clara` with the same mode, next to the
   `composition.json` desired resource choices and `config.json` registry

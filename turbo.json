@@ -63,18 +63,13 @@
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/**"],
       "outputs": ["build/**"]
     },
-    "@clara/desktop-host#bundle": {
-      "dependsOn": ["clean", "transit"],
-      "outputs": ["../src-tauri/binaries/**"],
-      "env": ["BUN_BIN", "TAURI_ENV_TARGET_TRIPLE", "CARGO_BUILD_TARGET"]
-    },
     "@clara/desktop#bundle": {
-      "dependsOn": ["clean", "@clara/web#build:desktop", "@clara/desktop-host#bundle"],
+      "dependsOn": ["clean", "@clara/web#build:desktop"],
       "outputs": ["src-tauri/target/**/bundle/**"],
       "env": ["TAURI_SIGNING_PRIVATE_KEY", "TAURI_SIGNING_PRIVATE_KEY_PASSWORD"]
     },
     "@clara/desktop#bundle:app": {
-      "dependsOn": ["clean", "@clara/web#build:desktop", "@clara/desktop-host#bundle"],
+      "dependsOn": ["clean", "@clara/web#build:desktop"],
       "cache": false
     },
     "@clara/cli#build:binary:cached": {

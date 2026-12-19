@@ -40,10 +40,5 @@ export type { PanelCapabilities } from './lib/capabilities-context.ts'
 export { PanelCapabilitiesProvider } from './lib/capabilities-provider.tsx'
 
 export { PanelRuntimeProvider } from './lib/runtime-provider.tsx'
-export { usePanelAdapterHost, usePanelRuntime } from './lib/runtime-context.ts'
-export type {
-  PanelAdapterHost,
-  PanelAdapterHostTargets,
-  PanelAdapterInstallInput,
-  PanelRuntime,
-} from './lib/runtime-context.ts'
+export { usePanelRuntime } from './lib/runtime-context.ts'
+export type { PanelRuntime } from './lib/runtime-context.ts'

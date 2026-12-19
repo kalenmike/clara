@@ -37,6 +37,8 @@ export type InstallPlanInput = {
   pairingCode: string
   opencodeUrl?: string
   harnessPath?: string
+  /** Registry base recorded by the adapter for later self-updates. */
+  registryUrl?: string
   host?: {
     alias?: string
     hostname?: string

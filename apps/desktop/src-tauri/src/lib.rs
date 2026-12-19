@@ -1,38 +1,10 @@
-use std::{
-    path::PathBuf,
-    sync::{Mutex, atomic::{AtomicBool, Ordering}},
-};
+use std::{path::PathBuf, sync::Mutex};
 
-use serde::{Deserialize, Serialize};
-use tauri::{
-    AppHandle, Emitter, Manager, RunEvent, Url,
-    webview::NewWindowResponse,
-};
+use tauri::{AppHandle, Emitter, Manager, Url, webview::NewWindowResponse};
 use tauri_plugin_deep_link::DeepLinkExt;
-use tauri_plugin_shell::{
-    process::{CommandChild, CommandEvent},
-    ShellExt,
-};
-
-const ADAPTER_HOST_READY: &str = "CLARA_ADAPTER_HOST ";
-
-#[derive(Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct HostRuntime {
-    base_url: String,
-    token: String,
-}
 
 struct AppState {
-    child: Mutex<Option<CommandChild>>,
-    runtime: Mutex<Option<HostRuntime>>,
     pending_link: Mutex<Option<String>>,
-    quitting: AtomicBool,
-}
-
-#[derive(Deserialize)]
-struct ReadyLine {
-    port: u16,
 }
 
 /// The bundled client is served from a custom protocol on macOS and Linux, and
@@ -72,12 +44,6 @@ fn hub_runtime() -> Option<serde_json::Value> {
         return None;
     }
     Some(value)
-}
-
-/// The loopback adapter host the webview calls to run local/SSH/Docker installs.
-#[tauri::command]
-fn adapter_host_runtime(state: tauri::State<'_, AppState>) -> Option<HostRuntime> {
-    state.runtime.lock().ok().and_then(|runtime| runtime.clone())
 }
 
 /// A `clara://adapter?code=…` link the shell received before the webview asked.
@@ -147,90 +113,20 @@ fn env_path(name: &str) -> Option<PathBuf> {
     }
 }
 
-fn random_token() -> String {
-    (0..32)
-        .map(|_| format!("{:02x}", rand::random::<u8>()))
-        .collect()
-}
-
-fn start_adapter_host(app: AppHandle) -> Result<(), Box<dyn std::error::Error>> {
-    let token = random_token();
-    let command = app
-        .shell()
-        .sidecar("clara-adapter-host")?
-        .args(["--token", &token]);
-    let (mut rx, child) = command.spawn()?;
-    *app.state::<AppState>().child.lock().unwrap() = Some(child);
-
-    let app_handle = app.clone();
-    tauri::async_runtime::spawn(async move {
-        while let Some(event) = rx.recv().await {
-            match event {
-                CommandEvent::Stdout(bytes) => {
-                    let line = String::from_utf8_lossy(&bytes);
-                    if let Some(ready) = line.trim().strip_prefix(ADAPTER_HOST_READY) {
-                        if let Ok(value) = serde_json::from_str::<ReadyLine>(ready) {
-                            if let Ok(mut runtime) = app_handle.state::<AppState>().runtime.lock() {
-                                *runtime = Some(HostRuntime {
-                                    base_url: format!("http://127.0.0.1:{}", value.port),
-                                    token: token.clone(),
-                                });
-                            }
-                        }
-                    }
-                }
-                CommandEvent::Stderr(bytes) => {
-                    let line = String::from_utf8_lossy(&bytes);
-                    eprintln!("clara-adapter-host: {}", line.trim_end());
-                }
-                CommandEvent::Error(error) => {
-                    eprintln!("clara-adapter-host: {error}");
-                }
-                CommandEvent::Terminated(payload) => {
-                    eprintln!("clara-adapter-host exited ({:?})", payload.code);
-                    break;
-                }
-                _ => {}
-            }
-        }
-    });
-    Ok(())
-}
-
-fn stop_adapter_host(app: &AppHandle) {
-    app.state::<AppState>()
-        .quitting
-        .store(true, Ordering::SeqCst);
-    let child = app
-        .state::<AppState>()
-        .child
-        .lock()
-        .ok()
-        .and_then(|mut child| child.take());
-    if let Some(mut child) = child {
-        let _ = child.kill();
-    }
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
             hub_runtime,
-            adapter_host_runtime,
             adapter_take_link,
             focus_main_window
         ])
         .setup(|app| {
             app.manage(AppState {
-                child: Mutex::new(None),
-                runtime: Mutex::new(None),
                 pending_link: Mutex::new(None),
-                quitting: AtomicBool::new(false),
             });
 
             let handle = app.handle().clone();
@@ -246,10 +142,6 @@ pub fn run() {
             #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
             {
                 let _ = app.deep_link().register_all();
-            }
-
-            if let Err(error) = start_adapter_host(app.handle().clone()) {
-                eprintln!("could not start the adapter host: {error}");
             }
 
             tauri::WebviewWindowBuilder::new(
@@ -277,9 +169,5 @@ pub fn run() {
         })
         .build(tauri::generate_context!())
         .expect("error while running Clara")
-        .run(|app, event| {
-            if let RunEvent::Exit = event {
-                stop_adapter_host(app);
-            }
-        });
+        .run(|_, _| {});
 }

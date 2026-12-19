@@ -35,23 +35,24 @@ export type HarnessTargetChoice = {
 }
 
 /**
- * The targets the wizard can offer. Configured SSH hosts come from the adapter
- * host when it can install, while hub host links supply reverse-forward targets.
+ * The targets the wizard can offer. Configured SSH hosts and Docker containers
+ * come from the hub machine when the panel can start installs, while hub host
+ * links supply reverse-forward targets.
  */
 export function harnessTargetOptions(input: {
-  hasAdapterHost: boolean
+  hasInstall: boolean
   containers: PanelInstallDockerContainer[]
   deviceSshHosts: PanelInstallSshHost[]
   sshLinks: PanelSshLink[]
 }): HarnessTargetChoice[] {
   const options: HarnessTargetChoice[] = []
-  if (input.hasAdapterHost) {
+  if (input.hasInstall) {
     options.push({
       id: 'local-host',
       group: 'local',
       kind: 'local-host',
-      label: 'This machine',
-      description: 'The machine running this panel’s adapter host',
+      label: 'Hub machine',
+      description: 'The machine running the hub',
     })
     for (const container of input.containers) {
       options.push({
@@ -71,14 +72,14 @@ export function harnessTargetOptions(input: {
     label: 'BYO Network (You set it up)',
     description: 'No automatic install; use the generated install command',
   })
-  if (input.hasAdapterHost) {
+  if (input.hasInstall) {
     for (const host of input.deviceSshHosts) {
       options.push({
         id: `ssh-device:${host.alias}`,
         group: 'remote',
         kind: 'ssh-device',
         label: host.alias,
-        description: `This device · SSH ${sshDestination(host.hostname, host.user, host.port)}`,
+        description: `SSH host · SSH ${sshDestination(host.hostname, host.user, host.port)}`,
         alias: host.alias,
         hostname: host.hostname,
         ...(host.user ? { user: host.user } : {}),
@@ -105,7 +106,7 @@ export function harnessTargetOptions(input: {
     group: 'remote',
     kind: 'ssh-manual',
     label: 'SSH - Enter manually',
-    description: 'Hub-managed SSH connection to a host',
+    description: 'SSH connection to a host you enter',
   })
   return options
 }
@@ -176,32 +177,42 @@ export function implicitLoopbackDirect(input: {
 export function availableConnectionModes(input: {
   target: HarnessTargetChoice
   directAvailable: boolean
+  relayUsable: boolean
 }): HarnessConnectionMode[] {
   const ssh =
     input.target.kind === 'ssh-device' ||
     input.target.kind === 'ssh-link' ||
     input.target.kind === 'ssh-manual'
   return [
-    'relay',
+    ...(input.relayUsable ? (['relay'] as const) : []),
     ...(input.directAvailable ? (['direct'] as const) : []),
     ...(ssh ? (['forward'] as const) : []),
   ]
 }
 
-/** Relay is always present; Direct leads when the hub and target can share a network. */
+/**
+ * Relay leads SSH targets when it is usable, with SSH reverse forward as the
+ * fallback. Local targets prefer Direct when the hub and target share a
+ * network, and BYO relies on Relay.
+ */
 export function defaultHarnessConnectionMode(input: {
   target: HarnessTargetChoice
   directAvailable: boolean
   panelLocal?: boolean
+  relayUsable: boolean
 }): HarnessConnectionMode {
+  const ssh =
+    input.target.kind === 'ssh-device' ||
+    input.target.kind === 'ssh-link' ||
+    input.target.kind === 'ssh-manual'
   if (input.target.kind === 'byo') return 'relay'
-  if (
-    input.panelLocal === false &&
-    (input.target.kind === 'local-host' || input.target.kind === 'container')
-  ) {
-    return 'relay'
+  if (ssh) return input.relayUsable ? 'relay' : 'forward'
+  if (input.panelLocal === false) {
+    if (input.relayUsable) return 'relay'
+    return input.directAvailable ? 'direct' : 'relay'
   }
-  return input.directAvailable ? 'direct' : 'relay'
+  if (input.directAvailable) return 'direct'
+  return input.relayUsable ? 'relay' : 'direct'
 }
 
 export function harnessConnectionTransport(input: {

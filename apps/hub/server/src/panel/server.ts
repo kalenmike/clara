@@ -8,15 +8,21 @@ import {
   writePanelBackendHandoff,
 } from '@clara/runtime-state'
 import {
+  InstallRequestError,
   isAdapterInstallMethod,
+  readInstallFailure,
+  validateDockerTarget,
   validateHarnessPath,
   validateKind,
   validateOpencodeUrl,
+  validateSshTarget,
 } from '@clara/adapter-install'
 import {
   isSyncIntervalMs,
   MAX_DEVICE_ALIAS_LENGTH,
+  parseHarnessPairingInput,
   PROTOCOL_VERSION,
+  type AdapterInstallJobInput,
   type PanelAuthInfo,
   type PanelCasesControl,
   type PanelCasesMutationResponse,
@@ -26,6 +32,7 @@ import {
   type PanelFeatureName,
   type PanelHarnessSetupMode,
   type PanelHistoryUpdate,
+  type PanelInstallHostInput,
   type PanelMutationResponse,
   type PanelRegistrySourceInput,
   type PanelRelayUpdate,
@@ -77,6 +84,9 @@ const HARNESSES_PREFIX = '/panel/api/v1/harnesses'
 const SSH_LINKS_PREFIX = '/panel/api/v1/ssh-links'
 const DEVICES_PREFIX = '/panel/api/v1/devices'
 const INSTALL_PATH = '/panel/api/v1/install'
+const INSTALL_TARGETS_PATH = `${INSTALL_PATH}/targets`
+const INSTALL_JOBS_PATH = `${INSTALL_PATH}/jobs`
+const INSTALL_JOBS_PREFIX = `${INSTALL_JOBS_PATH}/`
 const REGISTRIES_PATH = '/panel/api/v1/registries'
 const STORE_PATH = '/panel/api/v1/store'
 const HEALTH_PATH = '/health'
@@ -1211,11 +1221,84 @@ async function handleInstall(
       return
     }
 
+    if (pathname === INSTALL_TARGETS_PATH) {
+      if (method !== 'GET' && method !== 'HEAD') {
+        response.setHeader('allow', 'GET, HEAD')
+        sendJson(response, method, 405, {
+          error: {
+            code: 'method_not_allowed',
+            message: 'The install targets endpoint is read-only',
+          },
+        })
+        return
+      }
+      sendJson(response, method, 200, await install.targets())
+      return
+    }
+
+    if (pathname === INSTALL_JOBS_PATH) {
+      if (method !== 'POST') {
+        response.setHeader('allow', 'POST')
+        sendJson(response, method, 405, {
+          error: { code: 'method_not_allowed', message: 'Use POST to start an adapter install' },
+        })
+        return
+      }
+      await startInstallJob(request, response, context, install)
+      return
+    }
+
+    if (pathname.startsWith(INSTALL_JOBS_PREFIX)) {
+      const id = decodeSegment(pathname.slice(INSTALL_JOBS_PREFIX.length))
+      if (!id) {
+        sendJson(response, method, 404, {
+          error: { code: 'not_found', message: 'That adapter install job was not found' },
+        })
+        return
+      }
+      if (method === 'GET' || method === 'HEAD') {
+        const job = install.job(id)
+        if (!job) {
+          sendJson(response, method, 404, {
+            error: { code: 'not_found', message: 'That adapter install job was not found' },
+          })
+          return
+        }
+        sendJson(response, method, 200, job)
+        return
+      }
+      if (method === 'DELETE') {
+        if (!requireMutationHeader(request, response, method)) return
+        if (!install.job(id)) {
+          sendJson(response, method, 404, {
+            error: { code: 'not_found', message: 'That adapter install job was not found' },
+          })
+          return
+        }
+        if (!install.cancel(id)) {
+          sendJson(response, method, 404, {
+            error: { code: 'not_found', message: 'That adapter install job is not running' },
+          })
+          return
+        }
+        sendJson(response, method, 200, { ok: true })
+        return
+      }
+      response.setHeader('allow', 'GET, HEAD, DELETE')
+      sendJson(response, method, 405, {
+        error: {
+          code: 'method_not_allowed',
+          message: 'Use GET to read an adapter install job or DELETE to cancel it',
+        },
+      })
+      return
+    }
+
     sendJson(response, method, 404, {
       error: { code: 'not_found', message: 'Unknown adapter setup endpoint' },
     })
   } catch (cause) {
-    const failure = readControlFailure(cause)
+    const failure = readInstallFailure(cause) ?? readControlFailure(cause)
     if (failure) {
       sendJson(response, method, failure.status, {
         error: { code: failure.code, message: failure.message },
@@ -1491,6 +1574,138 @@ async function startInstall(
     ...(forward ? { forward } : {}),
   })
   sendJson(response, method, 200, offer)
+}
+
+const INSTALL_JOB_FIELDS = [
+  'kind',
+  'method',
+  'pairingCode',
+  'host',
+  'container',
+  'opencodeUrl',
+  'harnessPath',
+  'registryId',
+] as const
+
+type ParsedInstallJob = {
+  input: AdapterInstallJobInput
+  enrollId: string
+}
+
+async function startInstallJob(
+  request: IncomingMessage,
+  response: ServerResponse,
+  context: RequestContext,
+  install: InstallService
+): Promise<void> {
+  const method = request.method ?? 'POST'
+  if (!requireMutationHeader(request, response, method, true)) return
+  const body = await readJsonBody(request)
+  if (!body.ok) return sendBodyFailure(response, method, body)
+  if (!isRecord(body.value)) {
+    sendJson(response, method, 400, {
+      error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
+    })
+    return
+  }
+
+  const parsed = parseInstallJobInput(body.value)
+  if (typeof parsed === 'string') return invalidField(response, method, parsed)
+
+  try {
+    const job = await install.start(parsed.input)
+    sendJson(response, method, 200, job)
+  } catch (cause) {
+    try {
+      await context.controls?.cancelHarnessPairing(parsed.enrollId)
+    } catch (cancelCause) {
+      context.log?.('could not cancel adapter pairing after install failed to start', cancelCause)
+    }
+    throw cause
+  }
+}
+
+function parseInstallJobInput(value: Record<string, unknown>): ParsedInstallJob | string {
+  const unknown = unknownFields(value, [...INSTALL_JOB_FIELDS])
+  if (unknown) return unknown
+
+  const kind = validateKind(value.kind)
+  const installMethod = value.method
+  if (!isAdapterInstallMethod(installMethod)) return 'method'
+
+  if (typeof value.pairingCode !== 'string' || !value.pairingCode.trim()) {
+    throw new InstallRequestError(400, 'invalid_pairing_code', 'Enter a valid adapter pairing code')
+  }
+  const pairingCode = value.pairingCode.trim()
+  const payload = parseHarnessPairingInput(pairingCode)
+  if (!payload || payload.kind !== kind || payload.expiresAt <= Date.now()) {
+    throw new InstallRequestError(
+      400,
+      'invalid_pairing_code',
+      'The adapter pairing code is invalid or has expired'
+    )
+  }
+
+  const opencodeUrl = validateOpencodeUrl(value.opencodeUrl)
+  const harnessPath = validateHarnessPath(value.harnessPath)
+
+  let registryId: string | undefined
+  if (value.registryId !== undefined) {
+    if (typeof value.registryId !== 'string') return 'registryId'
+    registryId = value.registryId.trim() || undefined
+  }
+
+  let host: PanelInstallHostInput | undefined
+  let container: string | undefined
+  if (installMethod === 'ssh') {
+    if (value.container !== undefined) return 'container'
+    if (value.host === undefined) {
+      throw new InstallRequestError(400, 'invalid_ssh_target', 'Choose an SSH host')
+    }
+    const parsedHost = readInstallHost(value.host)
+    if (parsedHost === 'invalid') return 'host'
+    validateSshTarget(parsedHost)
+    host = parsedHost
+  } else if (installMethod === 'docker') {
+    if (value.host !== undefined) return 'host'
+    container = validateDockerTarget(value.container).container
+  } else {
+    if (value.host !== undefined) return 'host'
+    if (value.container !== undefined) return 'container'
+  }
+
+  return {
+    enrollId: payload.enrollId,
+    input: {
+      kind,
+      method: installMethod,
+      pairingCode,
+      ...(host ? { host } : {}),
+      ...(container ? { container } : {}),
+      ...(opencodeUrl ? { opencodeUrl } : {}),
+      ...(harnessPath ? { harnessPath } : {}),
+      ...(registryId ? { registryId } : {}),
+    },
+  }
+}
+
+function readInstallHost(value: unknown): PanelInstallHostInput | 'invalid' {
+  if (!isRecord(value)) return 'invalid'
+  const unknown = unknownFields(value, ['alias', 'hostname', 'user', 'port'])
+  if (unknown) return 'invalid'
+  const host: PanelInstallHostInput = {}
+  for (const field of ['alias', 'hostname', 'user'] as const) {
+    const entry = value[field]
+    if (entry === undefined) continue
+    if (typeof entry !== 'string') return 'invalid'
+    host[field] = entry
+  }
+  const port = value.port
+  if (port !== undefined) {
+    if (typeof port !== 'number' || !Number.isInteger(port)) return 'invalid'
+    host.port = port
+  }
+  return host
 }
 
 function readForwardTarget(value: unknown): PanelSshForwardTarget | undefined | 'invalid' {

@@ -18,7 +18,6 @@ import {
   type PendingAdapterLink,
 } from '@/features/harness/adapter-link'
 import type { ClientControl } from '@clara/sdk'
-import { adapterHostAvailable, desktopAdapterHost } from '@/lib/desktop-adapter-host'
 import { hubPanelCapabilities, hubPanelTransport } from '@/lib/hub-panel'
 import { useClaraConnection } from '@clara/sdk-react'
 
@@ -70,10 +69,7 @@ export function HubPanelPage() {
   return (
     <FullWindowShell>
       <div className="panel-root min-h-0 flex-1">
-        <PanelRuntimeProvider
-          {...(adapterHostAvailable() ? { adapterHost: desktopAdapterHost } : {})}
-          defaultTransport={transport}
-        >
+        <PanelRuntimeProvider defaultTransport={transport}>
           <PanelCapabilitiesProvider capabilities={capabilities}>
             <PanelApp {...(initialPairingCode ? { initialPairingCode } : {})} />
           </PanelCapabilitiesProvider>

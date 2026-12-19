@@ -62,8 +62,19 @@ the installer runs, `transport` overrides the relay/local/Docker choice derived
 from it, and `wsUrl` sets a direct address for local or Docker transport.
 `harnessPath` optionally overrides the binary path for Claude Code
 (`--claude-path`) or Pi (`--pi-path`), and is ignored by other adapters. The hub
-never runs the install: a browser user copies the command, while Clara Desktop
-runs it through its loopback adapter host.
+resolves the manifest from the verified registry and never accepts a manifest or
+command from the panel. A browser-only or BYO user copies the command; both
+panels also use the panel install routes for hub targets: `GET
+/panel/api/v1/install/targets` returns hub SSH and Docker targets, `POST
+/panel/api/v1/install` creates the copy-path offer, `POST
+/panel/api/v1/install/jobs` starts a server-side install job, `GET
+.../jobs/:id` polls status and logs, and `DELETE .../:id` cancels. `local` runs
+on the hub machine, `docker` against Docker on the hub machine, and `ssh` from
+the hub machine with the hub user's SSH config and agent; jobs time out and are
+cancelled on hub shutdown. SSH forwards and remote commands use
+`StrictHostKeyChecking=accept-new` and batch auth, and Forward pairings derive
+`ws://127.0.0.1:<remotePort>/ws` (default remote port 8788). Dev/local registry
+sources over loopback HTTP are supported.
 
 `GET /v1/harness/adapters/:kind` returns the registry manifest for one adapter.
 The desktop client uses it when a `clara://` link carries a code but no manifest.

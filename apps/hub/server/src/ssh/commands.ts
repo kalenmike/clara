@@ -56,6 +56,8 @@ export function buildForwardArgs(
     '-o',
     'BatchMode=yes',
     '-o',
+    'StrictHostKeyChecking=accept-new',
+    '-o',
     'ExitOnForwardFailure=yes',
     '-o',
     'ServerAliveInterval=30',
@@ -71,7 +73,15 @@ export function buildRemoteCommandArgs(
   target: ValidatedSshTarget,
   remoteCommand: string
 ): string[] {
-  const args = ['-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10']
+  const args = [
+    '-T',
+    '-o',
+    'BatchMode=yes',
+    '-o',
+    'StrictHostKeyChecking=accept-new',
+    '-o',
+    'ConnectTimeout=10',
+  ]
   if (target.sshPort !== undefined) args.push('-p', String(target.sshPort))
   args.push(target.destination, remoteCommand)
   return args

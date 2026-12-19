@@ -1,9 +1,26 @@
 import {
   buildAdapterInstallLink,
+  type AdapterInstallJob,
+  type AdapterInstallJobInput,
+  type PanelInstallDockerTargets,
   type PanelInstallInfo,
   type PanelInstallManifest,
+  type PanelInstallSshTargets,
+  type PanelInstallTargets,
 } from '@clara/shared-types'
-import { harnessPathFlag, quoteShellArgument } from '@clara/adapter-install'
+import {
+  buildInstallPlan,
+  harnessPathFlag,
+  InstallJobService,
+  InstallRequestError,
+  isAdapterInstallMethod,
+  listDockerTargets,
+  listSshTargets,
+  quoteShellArgument,
+  validateHarnessPath,
+  validateKind,
+  validateOpencodeUrl,
+} from '@clara/adapter-install'
 import type { ServerConfig } from '../config.ts'
 import type { RegistryService, ResolvedAdapterInstall } from '../registry/registry-service.ts'
 
@@ -19,21 +36,74 @@ export type InstallServiceOptions = {
   registry: RegistryService
   /** The adapter version and provenance a paired connection reports for a kind. */
   installedAdapter?: (kind: string) => InstalledAdapterSource | undefined
+  /** Override the job executor in tests. */
+  jobs?: InstallJobService
+  /** Override target discovery in tests. */
+  sshTargets?: () => Promise<PanelInstallSshTargets>
+  dockerTargets?: () => Promise<PanelInstallDockerTargets>
   log: (message: string, detail?: unknown) => void
 }
 
 /**
- * Issues adapter install offers. The hub reads the chosen registry source and
- * builds the one-line command, but the machine that runs the harness executes
- * it. A browser-only person copies the command; the desktop client runs it.
+ * Issues adapter install offers and runs install jobs on the hub machine. The
+ * machine that owns the harness executes the checksummed script; a browser-only
+ * person copies the one-line command instead.
  */
 export class InstallService {
   private readonly options: InstallServiceOptions
   private readonly registry: RegistryService
+  private readonly jobs: InstallJobService
 
   constructor(options: InstallServiceOptions) {
     this.options = options
     this.registry = options.registry
+    this.jobs = options.jobs ?? new InstallJobService()
+  }
+
+  /** Discover the SSH and Docker install targets on the hub machine. */
+  async targets(): Promise<PanelInstallTargets> {
+    const [ssh, docker] = await Promise.all([
+      (this.options.sshTargets ?? listSshTargets)(),
+      (this.options.dockerTargets ?? listDockerTargets)(),
+    ])
+    return { ssh, docker }
+  }
+
+  /** Resolve the manifest and start one install job on the hub machine. */
+  async start(input: AdapterInstallJobInput): Promise<AdapterInstallJob> {
+    const kind = validateKind(input.kind)
+    if (!isAdapterInstallMethod(input.method)) {
+      throw new InstallRequestError(400, 'invalid_method', 'Choose a supported install method')
+    }
+    const opencodeUrl = validateOpencodeUrl(input.opencodeUrl)
+    const harnessPath = validateHarnessPath(input.harnessPath)
+    const resolved = await this.registry.resolveAdapter(kind, input.registryId)
+    const plan = buildInstallPlan({
+      kind,
+      method: input.method,
+      manifest: resolved.manifest,
+      pairingCode: input.pairingCode,
+      ...(input.host ? { host: input.host } : {}),
+      ...(input.container ? { container: input.container } : {}),
+      ...(opencodeUrl ? { opencodeUrl } : {}),
+      ...(harnessPath ? { harnessPath } : {}),
+      ...(resolved.sourceUrl ? { registryUrl: resolved.sourceUrl } : {}),
+    })
+    return this.jobs.start({
+      kind,
+      method: input.method,
+      target: plan.target,
+      command: plan.command,
+      args: plan.args,
+    })
+  }
+
+  job(id: string): AdapterInstallJob | undefined {
+    return this.jobs.job(id)
+  }
+
+  cancel(id: string): boolean {
+    return this.jobs.cancel(id)
   }
 
   async info(force = false): Promise<PanelInstallInfo> {
@@ -98,6 +168,8 @@ export class InstallService {
     return buildAdapterInstallLink(code, kind)
   }
 
-  /** No background work to stop; kept for the hub lifecycle. */
-  close(): void {}
+  /** Cancel running installs when the hub shuts down. */
+  close(): void {
+    this.jobs.close()
+  }
 }

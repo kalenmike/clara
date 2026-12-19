@@ -23,9 +23,6 @@
       "path": "./apps/registry"
     },
     {
-      "path": "./apps/desktop/host"
-    },
-    {
       "path": "./packages/crypto"
     },
     {

@@ -12,8 +12,7 @@
 // The source is a build that already exists: `dist/desktop` from the Docker
 // build, then `apps/desktop/src-tauri/target/release` from a host build. The
 // script never builds; run `pnpm task desktop docker` or `pnpm desktop:build`
-// first. Both the app and its bundled adapter host are installed side by side,
-// because the shell looks for the sidecar next to its own executable.
+// first.
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -40,7 +39,7 @@ const appId = config.identifier
 const version = config.version
 
 const mainBinary = 'clara-desktop'
-const sidecarBinary = 'clara-adapter-host'
+const legacySidecarBinary = 'clara-adapter-host'
 const desktopFile = 'clara.desktop'
 const scheme = 'clara'
 
@@ -65,9 +64,7 @@ Options:
   --purge          With --uninstall, also remove pairing and drafts
   -h, --help       Show this help
 
-The build must include ${sidecarBinary}. Rebuild with
-\`pnpm task desktop docker\` (or \`pnpm desktop:build\` on the host) when it is
-missing. Linux only: the Windows and macOS installers already install per user.
+Linux only: the Windows and macOS installers already install per user.
 `
 
 function fail(message) {
@@ -157,7 +154,7 @@ function installPaths(prefix) {
 }
 
 function hasBinaries(dir) {
-  return existsSync(join(dir, mainBinary)) && existsSync(join(dir, sidecarBinary))
+  return existsSync(join(dir, mainBinary))
 }
 
 function resolveSource(from) {
@@ -165,9 +162,7 @@ function resolveSource(from) {
     const source = resolve(from.replace(/^~(?=$|\/)/, homedir()))
     if (!existsSync(source)) fail(`--from ${source} does not exist`)
     if (!hasBinaries(source)) {
-      fail(
-        `${source} is missing ${mainBinary} or ${sidecarBinary}. Point --from at an extracted Linux build.`
-      )
+      fail(`${source} is missing ${mainBinary}. Point --from at an extracted Linux build.`)
     }
     return source
   }
@@ -175,16 +170,6 @@ function resolveSource(from) {
   const candidates = [join(root, 'dist', 'desktop'), join(tauriRoot, 'target', 'release')]
   for (const candidate of candidates) {
     if (hasBinaries(candidate)) return candidate
-  }
-
-  for (const candidate of candidates) {
-    if (existsSync(join(candidate, mainBinary))) {
-      fail(
-        `${displayPath(candidate)} has ${mainBinary} but not ${sidecarBinary}. ` +
-          'Rebuild so the bundled adapter host is included: `pnpm task desktop docker`, ' +
-          'or `pnpm desktop:build` on the host.'
-      )
-    }
   }
 
   fail(
@@ -276,14 +261,13 @@ function install(options) {
   const prefix = resolvePrefix(options.prefix)
   const paths = installPaths(prefix)
   const source = resolveSource(options.from)
-  const files = [mainBinary, sidecarBinary]
+  const files = [mainBinary]
 
   const verified = options.verify ? verifyChecksums(source, files) : 0
 
   const binPath = join(paths.binDir, mainBinary)
   const targets = [
     { source: join(source, mainBinary), target: binPath, mode: 0o755 },
-    { source: join(source, sidecarBinary), target: join(paths.binDir, sidecarBinary), mode: 0o755 },
     ...icons.map((icon) => ({
       source: icon.source,
       target: join(paths.iconsDir, icon.size, 'apps', 'clara-desktop.png'),
@@ -343,7 +327,7 @@ function uninstall(options) {
 
   const targets = [
     join(paths.binDir, mainBinary),
-    join(paths.binDir, sidecarBinary),
+    join(paths.binDir, legacySidecarBinary),
     join(paths.applicationsDir, desktopFile),
     ...icons.map((icon) => join(paths.iconsDir, icon.size, 'apps', 'clara-desktop.png')),
   ]

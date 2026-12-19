@@ -4,10 +4,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { HARNESS_PROTOCOL_VERSION } from '@clara/harness-protocol'
+import { InstallRequestError } from '@clara/adapter-install'
 import {
+  encodeHarnessPairingCode,
+  HARNESS_PAIRING_CODE_PREFIX,
   MAX_DEVICE_ALIAS_LENGTH,
   PANEL_API_VERSION,
   PROTOCOL_VERSION,
+  type AdapterInstallJob,
+  type AdapterInstallJobInput,
   type PanelConfigInfo,
   type PanelConfigMutationResponse,
   type PanelConfigUpdate,
@@ -18,6 +23,7 @@ import {
   type PanelCasesUpdate,
   type PanelControls,
   type PanelInstallInfo,
+  type PanelInstallTargets,
   type PanelMutationResponse,
   type PanelRelayUpdate,
   type PanelRoutingCatalog,
@@ -215,6 +221,7 @@ type FakeControls = PanelControlService & {
   devicePairings: unknown[]
   cancelledDevicePairings: string[]
   adapterOffers: AdapterInstallOfferInput[]
+  cancelledHarnessPairings: string[]
 }
 
 function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
@@ -262,6 +269,7 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
   const devicePairings: unknown[] = []
   const cancelledDevicePairings: string[] = []
   const adapterOffers: AdapterInstallOfferInput[] = []
+  const cancelledHarnessPairings: string[] = []
   return {
     state,
     config,
@@ -284,6 +292,7 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
     devicePairings,
     cancelledDevicePairings,
     adapterOffers,
+    cancelledHarnessPairings,
     controls: () => state,
     setFeature: async (feature, enabled) => {
       if (state.stopped) {
@@ -435,7 +444,9 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
         deepLink: 'clara://adapter?code=clara-harness1_test',
       }
     },
-    cancelHarnessPairing: async () => undefined,
+    cancelHarnessPairing: async (id) => {
+      cancelledHarnessPairings.push(id)
+    },
     testHarness: async () => ({
       ok: true,
       code: 'ok',
@@ -593,8 +604,41 @@ function applyRoutingUpdate(
   ]
 }
 
-function fakeInstall(refreshes: boolean[] = []): InstallService {
-  return {
+type FakeInstall = InstallService & {
+  installTargets: PanelInstallTargets
+  started: AdapterInstallJobInput[]
+  cancelledJobs: string[]
+  jobMap: Map<string, AdapterInstallJob>
+  closed: boolean
+  startError?: Error
+}
+
+function fakeInstall(refreshes: boolean[] = []): FakeInstall {
+  const started: AdapterInstallJobInput[] = []
+  const cancelledJobs: string[] = []
+  const jobs = new Map<string, AdapterInstallJob>()
+  const installTargets: PanelInstallTargets = {
+    ssh: {
+      available: true,
+      hosts: [{ alias: 'build-box', hostname: 'build.example', user: 'dev' }],
+    },
+    docker: {
+      available: false,
+      reason: 'Docker is not available on this machine.',
+      containers: [],
+    },
+  }
+  let closed = false
+  let sequence = 0
+  const install = {
+    installTargets,
+    started,
+    cancelledJobs,
+    jobMap: jobs,
+    startError: undefined as Error | undefined,
+    get closed() {
+      return closed
+    },
     info: async (force = false): Promise<PanelInstallInfo> => {
       refreshes.push(force)
       return {
@@ -608,7 +652,55 @@ function fakeInstall(refreshes: boolean[] = []): InstallService {
         },
       }
     },
-  } as unknown as InstallService
+    targets: async () => installTargets,
+    job: (id: string) => jobs.get(id),
+    cancel: (id: string) => {
+      cancelledJobs.push(id)
+      const job = jobs.get(id)
+      if (!job || job.state !== 'running') return false
+      jobs.set(id, { ...job, state: 'cancelled' })
+      return true
+    },
+    start: async (input: AdapterInstallJobInput) => {
+      started.push(input)
+      if (install.startError) throw install.startError
+      sequence += 1
+      const job: AdapterInstallJob = {
+        id: `job-${sequence}`,
+        kind: input.kind,
+        method: input.method,
+        target:
+          input.method === 'ssh'
+            ? (input.host?.alias ?? input.host?.hostname ?? 'ssh')
+            : input.method === 'docker'
+              ? (input.container ?? 'docker')
+              : 'this machine',
+        state: 'running',
+        startedAt: new Date(0).toISOString(),
+        lines: [],
+      }
+      jobs.set(job.id, job)
+      return job
+    },
+    close: () => {
+      closed = true
+    },
+  } as unknown as FakeInstall
+  return install
+}
+
+function pairingCode(kind = 'opencode', expiresAt = Date.now() + 60_000): string {
+  return `${HARNESS_PAIRING_CODE_PREFIX}${encodeHarnessPairingCode({
+    v: PROTOCOL_VERSION,
+    role: 'adapter',
+    kind,
+    wsUrl: 'ws://127.0.0.1:8788/ws',
+    room: 'local',
+    enrollId: 'enroll-1',
+    enrollToken: 'token',
+    fingerprint: 'fp',
+    expiresAt,
+  })}`
 }
 
 async function start(
@@ -1122,6 +1214,346 @@ describe('panel server', () => {
       forward: { alias: 7 },
     })
     expect(invalid.status).toBe(400)
+  })
+
+  it('lists install targets discovered on the hub machine', async () => {
+    const controls = fakeControls()
+    const install = fakeInstall()
+    const server = await start(undefined, controls, undefined, install)
+
+    const listed = await get(server, 'panel/api/v1/install/targets')
+    expect(listed.status).toBe(200)
+    expect(await listed.json()).toEqual(install.installTargets)
+
+    const head = await get(server, 'panel/api/v1/install/targets', { method: 'HEAD' })
+    expect(head.status).toBe(200)
+    expect(await head.text()).toBe('')
+
+    const rejected = await post(server, 'install/targets', {})
+    expect(rejected.status).toBe(405)
+    expect(rejected.headers.get('allow')).toBe('GET, HEAD')
+  })
+
+  it('starts adapter install jobs and returns them directly', async () => {
+    const controls = fakeControls()
+    const install = fakeInstall()
+    const server = await start(undefined, controls, undefined, install)
+    const code = pairingCode('opencode')
+
+    const local = await post(server, 'install/jobs', {
+      kind: 'opencode',
+      method: 'local',
+      pairingCode: code,
+      opencodeUrl: 'http://127.0.0.1:4096/',
+    })
+    expect(local.status).toBe(200)
+    expect(await local.json()).toMatchObject({
+      id: 'job-1',
+      kind: 'opencode',
+      method: 'local',
+      state: 'running',
+    })
+    expect(install.started.at(-1)).toEqual({
+      kind: 'opencode',
+      method: 'local',
+      pairingCode: code,
+      opencodeUrl: 'http://127.0.0.1:4096',
+    })
+
+    const ssh = await post(server, 'install/jobs', {
+      kind: 'opencode',
+      method: 'ssh',
+      pairingCode: code,
+      host: { alias: 'build-box' },
+      registryId: ' dev ',
+    })
+    expect(ssh.status).toBe(200)
+    expect(await ssh.json()).toMatchObject({ method: 'ssh', target: 'build-box' })
+    expect(install.started.at(-1)).toEqual({
+      kind: 'opencode',
+      method: 'ssh',
+      pairingCode: code,
+      host: { alias: 'build-box' },
+      registryId: 'dev',
+    })
+
+    const claudeCode = pairingCode('claude')
+    const docker = await post(server, 'install/jobs', {
+      kind: 'claude',
+      method: 'docker',
+      pairingCode: claudeCode,
+      container: 'clara-adapter-claude',
+      harnessPath: '/opt/claude',
+    })
+    expect(docker.status).toBe(200)
+    expect(await docker.json()).toMatchObject({
+      kind: 'claude',
+      method: 'docker',
+      target: 'clara-adapter-claude',
+    })
+    expect(install.started.at(-1)).toEqual({
+      kind: 'claude',
+      method: 'docker',
+      pairingCode: claudeCode,
+      container: 'clara-adapter-claude',
+      harnessPath: '/opt/claude',
+    })
+  })
+
+  it('rejects invalid adapter install job requests', async () => {
+    const controls = fakeControls()
+    const install = fakeInstall()
+    const server = await start(undefined, controls, undefined, install)
+    const code = pairingCode('opencode')
+
+    const cases: Array<{ body: Record<string, unknown>; status: number; code: string }> = [
+      {
+        body: { kind: 'opencode', method: 'local', pairingCode: code, manifest: {} },
+        status: 400,
+        code: 'invalid_body',
+      },
+      {
+        body: { kind: 'opencode', method: 'carrier-pigeon', pairingCode: code },
+        status: 400,
+        code: 'invalid_body',
+      },
+      {
+        body: { kind: 'bad kind', method: 'local', pairingCode: code },
+        status: 400,
+        code: 'invalid_kind',
+      },
+      {
+        body: { kind: 'opencode', method: 'local' },
+        status: 400,
+        code: 'invalid_pairing_code',
+      },
+      {
+        body: { kind: 'opencode', method: 'local', pairingCode: 'not-a-code' },
+        status: 400,
+        code: 'invalid_pairing_code',
+      },
+      {
+        body: {
+          kind: 'opencode',
+          method: 'local',
+          pairingCode: pairingCode('opencode', Date.now() - 1_000),
+        },
+        status: 400,
+        code: 'invalid_pairing_code',
+      },
+      {
+        body: { kind: 'claude', method: 'local', pairingCode: code },
+        status: 400,
+        code: 'invalid_pairing_code',
+      },
+      {
+        body: { kind: 'opencode', method: 'ssh', pairingCode: code },
+        status: 400,
+        code: 'invalid_ssh_target',
+      },
+      {
+        body: { kind: 'opencode', method: 'ssh', pairingCode: code, host: { alias: 7 } },
+        status: 400,
+        code: 'invalid_body',
+      },
+      {
+        body: {
+          kind: 'opencode',
+          method: 'ssh',
+          pairingCode: code,
+          host: { hostname: 'build.example', port: 0 },
+        },
+        status: 400,
+        code: 'invalid_ssh_target',
+      },
+      {
+        body: {
+          kind: 'opencode',
+          method: 'ssh',
+          pairingCode: code,
+          host: { alias: 'build-box' },
+          container: 'box',
+        },
+        status: 400,
+        code: 'invalid_body',
+      },
+      {
+        body: { kind: 'opencode', method: 'docker', pairingCode: code },
+        status: 400,
+        code: 'invalid_container',
+      },
+      {
+        body: {
+          kind: 'opencode',
+          method: 'docker',
+          pairingCode: code,
+          container: '--help',
+        },
+        status: 400,
+        code: 'invalid_container',
+      },
+      {
+        body: {
+          kind: 'opencode',
+          method: 'docker',
+          pairingCode: code,
+          container: 'box',
+          host: { alias: 'build-box' },
+        },
+        status: 400,
+        code: 'invalid_body',
+      },
+      {
+        body: {
+          kind: 'opencode',
+          method: 'local',
+          pairingCode: code,
+          host: { alias: 'build-box' },
+        },
+        status: 400,
+        code: 'invalid_body',
+      },
+      {
+        body: {
+          kind: 'opencode',
+          method: 'local',
+          pairingCode: code,
+          container: 'box',
+        },
+        status: 400,
+        code: 'invalid_body',
+      },
+      {
+        body: {
+          kind: 'opencode',
+          method: 'local',
+          pairingCode: code,
+          opencodeUrl: 'file:///tmp/opencode',
+        },
+        status: 400,
+        code: 'invalid_opencode_url',
+      },
+      {
+        body: {
+          kind: 'pi',
+          method: 'local',
+          pairingCode: pairingCode('pi'),
+          harnessPath: '/tmp/pi\nrm -rf /',
+        },
+        status: 400,
+        code: 'invalid_harness_path',
+      },
+      {
+        body: { kind: 'opencode', method: 'local', pairingCode: code, registryId: 7 },
+        status: 400,
+        code: 'invalid_body',
+      },
+    ]
+
+    for (const testCase of cases) {
+      const response = await post(server, 'install/jobs', testCase.body)
+      expect(response.status).toBe(testCase.status)
+      expect(await response.json()).toMatchObject({ error: { code: testCase.code } })
+    }
+    expect(install.started).toHaveLength(0)
+    expect(controls.cancelledHarnessPairings).toHaveLength(0)
+  })
+
+  it('requires the panel mutation header for adapter install jobs', async () => {
+    const controls = fakeControls()
+    const install = fakeInstall()
+    const server = await start(undefined, controls, undefined, install)
+    const code = pairingCode('opencode')
+
+    const unheadered = await fetchPanel(server, 'panel/api/v1/install/jobs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ kind: 'opencode', method: 'local', pairingCode: code }),
+    })
+    expect(unheadered.status).toBe(403)
+    expect(await unheadered.json()).toMatchObject({ error: { code: 'missing_panel_header' } })
+
+    const started = await post(server, 'install/jobs', {
+      kind: 'opencode',
+      method: 'local',
+      pairingCode: code,
+    })
+    const job = (await started.json()) as AdapterInstallJob
+    const cancelled = await fetchPanel(server, `panel/api/v1/install/jobs/${job.id}`, {
+      method: 'DELETE',
+    })
+    expect(cancelled.status).toBe(403)
+    expect(install.started).toHaveLength(1)
+    expect(install.cancelledJobs).toHaveLength(0)
+  })
+
+  it('reads and cancels adapter install jobs', async () => {
+    const controls = fakeControls()
+    const install = fakeInstall()
+    const server = await start(undefined, controls, undefined, install)
+
+    const started = await post(server, 'install/jobs', {
+      kind: 'opencode',
+      method: 'local',
+      pairingCode: pairingCode(),
+    })
+    const job = (await started.json()) as AdapterInstallJob
+
+    const read = await get(server, `panel/api/v1/install/jobs/${job.id}`)
+    expect(read.status).toBe(200)
+    expect(await read.json()).toEqual(job)
+
+    const missing = await get(server, 'panel/api/v1/install/jobs/missing')
+    expect(missing.status).toBe(404)
+    expect(await missing.json()).toMatchObject({ error: { code: 'not_found' } })
+
+    const cancelled = await fetchPanel(server, `panel/api/v1/install/jobs/${job.id}`, {
+      method: 'DELETE',
+      headers: { 'x-clara-panel': '1' },
+    })
+    expect(cancelled.status).toBe(200)
+    expect(await cancelled.json()).toEqual({ ok: true })
+    expect(install.cancelledJobs).toEqual([job.id])
+
+    const again = await fetchPanel(server, `panel/api/v1/install/jobs/${job.id}`, {
+      method: 'DELETE',
+      headers: { 'x-clara-panel': '1' },
+    })
+    expect(again.status).toBe(404)
+    expect(await again.json()).toMatchObject({ error: { code: 'not_found' } })
+
+    const unknown = await fetchPanel(server, 'panel/api/v1/install/jobs/missing', {
+      method: 'DELETE',
+      headers: { 'x-clara-panel': '1' },
+    })
+    expect(unknown.status).toBe(404)
+
+    const listed = await get(server, 'panel/api/v1/install/jobs')
+    expect(listed.status).toBe(405)
+    expect(listed.headers.get('allow')).toBe('POST')
+  })
+
+  it('cancels the pairing code when an install job fails to start', async () => {
+    const controls = fakeControls()
+    const install = fakeInstall()
+    install.startError = new InstallRequestError(
+      400,
+      'invalid_ssh_target',
+      'Enter a valid SSH hostname or IP'
+    )
+    const server = await start(undefined, controls, undefined, install)
+
+    const response = await post(server, 'install/jobs', {
+      kind: 'opencode',
+      method: 'ssh',
+      pairingCode: pairingCode('opencode'),
+      host: { alias: 'build-box' },
+    })
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({
+      error: { code: 'invalid_ssh_target', message: 'Enter a valid SSH hostname or IP' },
+    })
+    expect(controls.cancelledHarnessPairings).toEqual(['enroll-1'])
   })
 
   it('routes browser pairing through the panel control service', async () => {

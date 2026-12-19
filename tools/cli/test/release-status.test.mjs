@@ -191,10 +191,9 @@ it('scopes CLI inputs to the embedded web, panel, engine, and relay sources', ()
   expect(!paths.includes('apps/desktop')).toBeTruthy()
 })
 
-it('scopes desktop inputs to the web client and host sidecar', () => {
+it('scopes desktop inputs to the desktop shell and web client', () => {
   const paths = artifactInputPaths(root, 'desktop')
   expect(paths.includes('apps/desktop')).toBeTruthy()
-  expect(paths.includes('apps/desktop/host')).toBeTruthy()
   expect(paths.includes('apps/web')).toBeTruthy()
   expect(!paths.includes('apps/hub/server')).toBeTruthy()
   expect(!paths.includes('apps/tui')).toBeTruthy()

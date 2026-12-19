@@ -9,9 +9,8 @@
 // The desktop channel reads its base version from apps/desktop/package.json and
 // keeps src-tauri/tauri.conf.json, src-tauri/Cargo.toml, and src-tauri/Cargo.lock
 // in sync with it.
-// The script builds the adapter-host sidecar, stamps the release version into
-// the Tauri config and the web bundle, runs `tauri build`, verifies the sidecar
-// is packaged, and writes SHA256SUMS next to the installers. It only builds on
+// The script stamps the release version into the Tauri config and the web
+// bundle, runs `tauri build`, and writes SHA256SUMS next to the installers. It only builds on
 // the host: macOS and Windows installers need their own machines. CI runs the
 // same script on one runner per platform through
 // `.github/workflows/desktop-releases.yml`.
@@ -84,11 +83,10 @@ Options:
   --commit <sha>        Commit stamp for the web build (default: git HEAD)
   --output <dir>        Collection directory under dist/
                         (default: dist/desktop-release)
-  --no-verify           Skip the packaged adapter-host checks
   -h, --help            Show this help
 
-The build runs the desktop web bundle, the adapter-host sidecar, and Tauri on
-this machine. It cannot cross-compile: use a macOS runner for the macOS
+The build runs the desktop web bundle and Tauri on this machine. It cannot
+cross-compile: use a macOS runner for the macOS
 installers and a Windows runner for the Windows installers.
 
 Set CLARA_TAURI_VERBOSE=1 to pass --verbose to the Tauri build; a failed bundle
@@ -120,7 +118,6 @@ function parseArgs(argv) {
     target: '',
     commit: process.env.CLARA_COMMIT?.trim() || '',
     output: defaultOutput,
-    verify: true,
   }
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -146,9 +143,6 @@ function parseArgs(argv) {
         break
       case '--output':
         options.output = resolve(root, value())
-        break
-      case '--no-verify':
-        options.verify = false
         break
       case '-h':
       case '--help':
@@ -351,47 +345,6 @@ function findInstaller(bundleDir, bundle) {
   return files.filter((path) => (spec.match ? spec.match.test(basename(path)) : true))
 }
 
-function verifySidecar({ bundleDir, targetDir, target, bundles, enabled }) {
-  if (!enabled) return
-
-  const executable = process.platform === 'win32' ? '.exe' : ''
-  const sidecar = `clara-adapter-host${executable}`
-  const source = join(tauriRoot, 'binaries', `clara-adapter-host-${target}${executable}`)
-  if (!existsSync(source)) fail(`the adapter host was not built at ${source}`)
-
-  const macBundle = existsSync(join(bundleDir, 'macos'))
-    ? readdirSync(join(bundleDir, 'macos'), { withFileTypes: true })
-        .filter((entry) => entry.isDirectory() && entry.name.endsWith('.app'))
-        .map((entry) => join(bundleDir, 'macos', entry.name))
-    : []
-  if (process.platform === 'darwin' && macBundle.length > 0) {
-    const packaged = join(macBundle[0], 'Contents', 'MacOS', sidecar)
-    if (!existsSync(packaged)) fail(`the adapter host is missing from ${basename(macBundle[0])}`)
-    return
-  }
-
-  if (process.platform === 'linux' && bundles.includes('deb')) {
-    for (const deb of findInstaller(bundleDir, 'deb')) {
-      const listing = spawnSync('dpkg-deb', ['-c', deb], { encoding: 'utf8' })
-      if (listing.error?.code === 'ENOENT') {
-        console.warn('desktop release: dpkg-deb is unavailable; skipped the package check')
-        continue
-      }
-      if (listing.status !== 0) fail(`could not inspect ${basename(deb)}: ${listing.stderr.trim()}`)
-      if (!listing.stdout.includes(sidecar))
-        fail(`the adapter host is missing from ${basename(deb)}`)
-    }
-    return
-  }
-
-  if (process.platform === 'win32') {
-    const packaged = join(targetDir, sidecar)
-    if (!existsSync(packaged)) {
-      console.warn(`desktop release: could not confirm ${sidecar} in the Windows bundle`)
-    }
-  }
-}
-
 function sha256(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex')
 }
@@ -444,9 +397,6 @@ function main() {
   console.log(`Bundles: ${bundles.join(', ')}`)
   console.log('')
 
-  run(process.execPath, [join(desktopRoot, 'host', 'scripts', 'build.mjs'), '--target', target], {
-    env,
-  })
   const tauriArgs = [
     'build',
     '--target',
@@ -459,16 +409,7 @@ function main() {
   if (process.env.CLARA_TAURI_VERBOSE === '1') tauriArgs.push('--verbose')
   run(process.execPath, [tauriCli, ...tauriArgs], { env, cwd: desktopRoot })
 
-  const targetDir = join(tauriRoot, 'target', target, 'release')
-  const bundleDir = join(targetDir, 'bundle')
-
-  verifySidecar({
-    bundleDir,
-    targetDir,
-    target,
-    bundles,
-    enabled: options.verify,
-  })
+  const bundleDir = join(tauriRoot, 'target', target, 'release', 'bundle')
 
   const copied = []
   for (const bundle of bundles) {

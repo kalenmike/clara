@@ -1,8 +1,10 @@
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { InstallJobService, type InstallRunner } from '@clara/adapter-install'
+import type { PanelInstallDockerTargets, PanelInstallSshTargets } from '@clara/shared-types'
 import type { ServerConfig } from '../src/config.ts'
-import type { RegistryService } from '../src/registry/registry-service.ts'
+import type { RegistryService, ResolvedAdapterInstall } from '../src/registry/registry-service.ts'
 import { InstallService } from '../src/panel/install-service.ts'
 
 const SHA = 'a'.repeat(64)
@@ -105,6 +107,38 @@ function service(
   })
 }
 
+type CapturedRun = {
+  command: string
+  args: string[]
+  signal: AbortSignal
+}
+
+function runnerFixture(hold = false): { jobs: InstallJobService; runs: CapturedRun[] } {
+  const runs: CapturedRun[] = []
+  const runner: InstallRunner = (command, args, _onLine, signal) => {
+    runs.push({ command, args, signal })
+    if (!hold) return Promise.resolve({ exitCode: 0 })
+    return new Promise((resolve) => {
+      const abort = () => resolve({ exitCode: null, signal: 'SIGTERM' })
+      if (signal.aborted) {
+        abort()
+        return
+      }
+      signal.addEventListener('abort', abort, { once: true })
+    })
+  }
+  return { jobs: new InstallJobService({ runner }), runs }
+}
+
+async function settle(install: InstallService, id: string) {
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const job = install.job(id)
+    if (job && job.state !== 'running') return job
+    await new Promise((resolve) => setTimeout(resolve, 1))
+  }
+  return install.job(id)
+}
+
 describe('install service', () => {
   it('reports availability and registry entries', async () => {
     const available = await service().info()
@@ -191,5 +225,232 @@ describe('install service', () => {
 
     const offline = await service({ installedAdapter: () => undefined }).info()
     expect(offline.registry.entries[0]?.installedVersion).toBeUndefined()
+  })
+
+  it('discovers SSH and Docker install targets', async () => {
+    const ssh: PanelInstallSshTargets = {
+      available: true,
+      hosts: [{ alias: 'prod', hostname: 'prod.example', user: 'ubuntu', port: 2222 }],
+    }
+    const docker: PanelInstallDockerTargets = {
+      available: false,
+      reason: 'Docker is not available on this machine.',
+      containers: [],
+    }
+    const sshTargets = vi.fn(async () => ssh)
+    const dockerTargets = vi.fn(async () => docker)
+    const install = service({ sshTargets, dockerTargets })
+
+    await expect(install.targets()).resolves.toEqual({ ssh, docker })
+    expect(sshTargets).toHaveBeenCalledOnce()
+    expect(dockerTargets).toHaveBeenCalledOnce()
+  })
+
+  it('starts a local install job from the resolved manifest', async () => {
+    const { jobs, runs } = runnerFixture()
+    const install = service({ jobs })
+    const started = await install.start({
+      kind: 'opencode',
+      method: 'local',
+      pairingCode: 'clara-harness1_code',
+      opencodeUrl: 'http://127.0.0.1:4096',
+    })
+
+    expect(started).toMatchObject({
+      kind: 'opencode',
+      method: 'local',
+      target: 'this machine',
+      state: 'running',
+    })
+    expect(started.lines[0]).toBe('Installing opencode on this machine.')
+    expect(runs).toHaveLength(1)
+    expect(runs[0]?.command).toBe('sh')
+    expect(runs[0]?.args[0]).toBe('-c')
+    const script = runs[0]?.args[1] ?? ''
+    expect(script).toContain(`download '${manifest.install}' "$tmp"`)
+    expect(script).toContain(`CLARA_ADAPTER_REGISTRY_URL='${REGISTRY}'`)
+    expect(script).toContain("'--pair' 'clara-harness1_code'")
+    expect(script).toContain("'--opencode-url' 'http://127.0.0.1:4096'")
+    expect((await settle(install, started.id))?.state).toBe('succeeded')
+  })
+
+  it('resolves the chosen registry source and records its URL', async () => {
+    const DEV = 'http://127.0.0.1:8799/v1'
+    const resolutions: Array<[string, string | undefined]> = []
+    const { jobs, runs } = runnerFixture()
+    const install = service({
+      jobs,
+      registry: registry({
+        resolveAdapter: async (kind, registryId) => {
+          resolutions.push([kind, registryId])
+          return {
+            kind,
+            registryId: registryId ?? 'official',
+            provider: 'clara',
+            sourceUrl: DEV,
+            manifestUrl: `${DEV}/providers/clara/adapters/${kind}/index.json`,
+            installUrl: `${DEV}/providers/clara/adapters/${kind}/0.2.0/install.sh`,
+            manifest: {
+              ...manifest,
+              version: '0.2.0',
+              install: `${DEV}/providers/clara/adapters/${kind}/0.2.0/install.sh`,
+            },
+            candidate: {} as never,
+          } satisfies ResolvedAdapterInstall
+        },
+      }),
+    })
+
+    const started = await install.start({
+      kind: 'claude',
+      method: 'local',
+      pairingCode: 'code',
+      registryId: 'dev',
+      harnessPath: '/opt/My Tools/claude',
+    })
+
+    expect(started.kind).toBe('claude')
+    expect(resolutions).toEqual([['claude', 'dev']])
+    const script = runs[0]?.args[1] ?? ''
+    expect(script).toContain(`download '${DEV}/providers/clara/adapters/claude/0.2.0/install.sh'`)
+    expect(script).toContain(`CLARA_ADAPTER_REGISTRY_URL='${DEV}'`)
+    expect(script).toContain("'--claude-path' '/opt/My Tools/claude'")
+    expect(install.job(started.id)).toBeDefined()
+  })
+
+  it('starts SSH and Docker install jobs with target arguments', async () => {
+    const sshFixture = runnerFixture()
+    const ssh = service({ jobs: sshFixture.jobs })
+
+    const aliasJob = await ssh.start({
+      kind: 'opencode',
+      method: 'ssh',
+      pairingCode: 'code',
+      host: { alias: 'build-box' },
+    })
+    expect(aliasJob.target).toBe('build-box')
+    expect(sshFixture.runs[0]?.command).toBe('ssh')
+    expect(sshFixture.runs[0]?.args).toEqual([
+      '-o',
+      'BatchMode=yes',
+      '-o',
+      'StrictHostKeyChecking=accept-new',
+      '-o',
+      'ConnectTimeout=10',
+      'build-box',
+      expect.stringContaining("'--pair' 'code'"),
+    ])
+
+    await ssh.start({
+      kind: 'opencode',
+      method: 'ssh',
+      pairingCode: 'code',
+      host: { hostname: 'server.example', user: 'ubuntu', port: 2222 },
+    })
+    expect(sshFixture.runs[1]?.args.slice(0, -1)).toEqual([
+      '-o',
+      'BatchMode=yes',
+      '-o',
+      'StrictHostKeyChecking=accept-new',
+      '-o',
+      'ConnectTimeout=10',
+      '-p',
+      '2222',
+      'ubuntu@server.example',
+    ])
+
+    const dockerFixture = runnerFixture()
+    const docker = service({ jobs: dockerFixture.jobs })
+    const dockerJob = await docker.start({
+      kind: 'opencode',
+      method: 'docker',
+      pairingCode: 'code',
+      container: 'clara-adapter-opencode',
+    })
+    expect(dockerJob.target).toBe('clara-adapter-opencode')
+    expect(dockerFixture.runs[0]?.command).toBe('docker')
+    expect(dockerFixture.runs[0]?.args.slice(0, 4)).toEqual([
+      'exec',
+      'clara-adapter-opencode',
+      'sh',
+      '-lc',
+    ])
+    expect(dockerFixture.runs[0]?.args[4]).toContain("'--pair' 'code'")
+  })
+
+  it('rejects invalid kinds, methods, and targets before starting a job', async () => {
+    const { jobs, runs } = runnerFixture()
+    const install = service({ jobs })
+
+    await expect(
+      install.start({ kind: 'bad kind', method: 'local', pairingCode: 'code' })
+    ).rejects.toMatchObject({ status: 400, code: 'invalid_kind' })
+    await expect(
+      install.start({ kind: 'opencode', method: 'ftp' as never, pairingCode: 'code' })
+    ).rejects.toMatchObject({ status: 400, code: 'invalid_method' })
+    await expect(
+      install.start({ kind: 'opencode', method: 'ssh', pairingCode: 'code' })
+    ).rejects.toMatchObject({ status: 400, code: 'invalid_ssh_target' })
+    await expect(
+      install.start({
+        kind: 'opencode',
+        method: 'ssh',
+        pairingCode: 'code',
+        host: { hostname: '-oProxyCommand=sh' },
+      })
+    ).rejects.toMatchObject({ status: 400, code: 'invalid_ssh_target' })
+    await expect(
+      install.start({
+        kind: 'opencode',
+        method: 'docker',
+        pairingCode: 'code',
+        container: '--help',
+      })
+    ).rejects.toMatchObject({ status: 400, code: 'invalid_container' })
+    await expect(
+      install.start({ kind: 'opencode', method: 'docker', pairingCode: 'code' })
+    ).rejects.toMatchObject({ status: 400, code: 'invalid_container' })
+    await expect(
+      install.start({
+        kind: 'opencode',
+        method: 'local',
+        pairingCode: 'code',
+        opencodeUrl: 'file:///tmp/opencode',
+      })
+    ).rejects.toMatchObject({ status: 400, code: 'invalid_opencode_url' })
+    await expect(
+      install.start({
+        kind: 'pi',
+        method: 'local',
+        pairingCode: 'code',
+        harnessPath: '/tmp/pi\nrm -rf /',
+      })
+    ).rejects.toMatchObject({ status: 400, code: 'invalid_harness_path' })
+    expect(runs).toHaveLength(0)
+  })
+
+  it('exposes, cancels, and closes running install jobs', async () => {
+    const { jobs } = runnerFixture(true)
+    const install = service({ jobs })
+
+    const started = await install.start({
+      kind: 'opencode',
+      method: 'local',
+      pairingCode: 'code',
+    })
+    expect(install.job(started.id)).toMatchObject({ id: started.id, state: 'running' })
+    expect(install.job('missing')).toBeUndefined()
+    expect(install.cancel('missing')).toBe(false)
+    expect(install.cancel(started.id)).toBe(true)
+    expect((await settle(install, started.id))?.state).toBe('cancelled')
+    expect(install.cancel(started.id)).toBe(false)
+
+    const second = await install.start({
+      kind: 'claude',
+      method: 'local',
+      pairingCode: 'code-2',
+    })
+    install.close()
+    expect((await settle(install, second.id))?.state).toBe('cancelled')
   })
 })

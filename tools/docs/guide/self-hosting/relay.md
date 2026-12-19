@@ -175,9 +175,9 @@ room are both absent, the hub generates one and persists it in `server.json`.
 Keep that value stable: every pairing code is scoped to it.
 
 Confirm the relay card is connected, and set **Web URL** to the public HTTPS URL.
-`CLARA_PAIRING_BASE_URL` overrides the panel value. When an adapter must reach the
-hub from another network, **Hosts → Pair Harness** already defaults to
-**Remote host** over **Relay** under **Advanced**.
+`CLARA_PAIRING_BASE_URL` overrides the panel value. When the relay is configured
+and effective, **Hosts → Pair Harness** offers **Relay** and SSH targets default
+to it; otherwise SSH targets default to **SSH reverse forward**.
 
 ## If another hub takes the room
 

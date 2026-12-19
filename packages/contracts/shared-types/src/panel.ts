@@ -277,9 +277,16 @@ export type PanelInstallInfo = {
   registry: PanelInstallRegistry
 }
 
+/** Targets the hub discovered on its own machine for adapter installs. */
+export type PanelInstallTargets = {
+  ssh: PanelInstallSshTargets
+  docker: PanelInstallDockerTargets
+}
+
 /**
- * A one-time adapter pairing plus the material a browser can hand to a local
- * installer. The hub issues this; it never runs the install itself.
+ * A one-time adapter pairing plus the material the panel can show or copy.
+ * The hub runs installs through its panel API; the command remains available
+ * for a browser-only or BYO flow.
  */
 export type AdapterInstallOffer = {
   pairing: PanelHarnessPairing
@@ -292,7 +299,7 @@ export type AdapterInstallOffer = {
   sourceUrl?: string
 }
 
-/** Where an adapter install runs. `local` is the client's own machine. */
+/** Where an adapter install runs. `local` is the hub machine, not the panel. */
 export type AdapterInstallMethod = HarnessInstallMethod
 
 /** SSH target and remote port for a forward-mode pairing. */
@@ -335,6 +342,18 @@ export type PanelInstallHostInput = {
   hostname?: string
   user?: string
   port?: number
+}
+
+/** What the panel sends the hub to start one adapter install job. */
+export type AdapterInstallJobInput = {
+  kind: string
+  method: AdapterInstallMethod
+  pairingCode: string
+  host?: PanelInstallHostInput
+  container?: string
+  opencodeUrl?: string
+  harnessPath?: string
+  registryId?: string
 }
 
 export type AdapterInstallJobState = 'running' | 'succeeded' | 'failed' | 'cancelled'

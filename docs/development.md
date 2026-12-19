@@ -75,9 +75,8 @@ package). It includes dependents of a changed package.
 
 Edges the package manifests do not express are configured in `turbo.json`:
 `@clara/hub-server` builds after the hub panel and hashes `infra/relay/src`,
-`@clara/docs` hashes the root `docs/` tree, and `@clara/cli` and
-`@clara/desktop-host` use the `transit` task to hash the source-exported
-packages they bundle. `@clara/engine` also hashes the orchestration loader,
+`@clara/docs` hashes the root `docs/` tree, and `@clara/cli` uses the `transit`
+task to hash the source-exported packages it bundles. `@clara/engine` also hashes the orchestration loader,
 runtime, standard packages, default config, and bundled policy/sqlite sources,
 because tsup inlines them and copies the assets into `dist`. The cached CLI
 binary task hashes the same assets plus the engine, lab, and hub sources it
@@ -101,9 +100,8 @@ Turbo telemetry once per machine with `pnpm exec turbo telemetry disable`.
 `pnpm cli:build` builds the panel and web assets through the cache and compiles
 the binary with `--skip-assets`, so an unchanged binary is not rebuilt. Release
 workflows still call `build:binary` directly and always build fresh assets.
-`pnpm desktop:build` caches the web desktop bundle, the adapter-host sidecar, and
-the installers; `pnpm desktop:build:app` always runs Tauri but reuses the cached
-web and sidecar stages.
+`pnpm desktop:build` caches the web desktop bundle and the installers;
+`pnpm desktop:build:app` always runs Tauri but reuses the cached web stage.
 
 Cached tasks skip post-build validators such as `check-bundle.mjs`. A failing
 validator fails the task and is never cached.
@@ -161,19 +159,15 @@ pnpm task desktop docker --bundles deb --platform linux/amd64
 
 A Linux container cannot produce macOS or Windows installers; build those on
 their own hosts. AppImage bundling sets `NO_STRIP` and extract-and-run so
-linuxdeploy survives without FUSE. The adapter host is a Bun standalone, so its
-build also pins its RUNPATH to `$ORIGIN/../lib` with `patchelf`; otherwise
-linuxdeploy rewrites the sidecar and the AppImage fails to bundle. Host builds
-need `patchelf`. Set `CLARA_TAURI_VERBOSE=1` to surface the underlying bundle
-error, and narrow the bundle list if it still fails. See
+linuxdeploy survives without FUSE. Set `CLARA_TAURI_VERBOSE=1` to surface the
+underlying bundle error, and narrow the bundle list if it still fails. See
 [features/desktop.md](features/desktop.md).
 
 ### Desktop release builds
 
 `pnpm task desktop package` builds this platform's installers the way the
 release workflow does. It stamps the release version into the Tauri config and
-the web bundle, verifies the bundled adapter host, and writes
-`dist/desktop-release` with `SHA256SUMS`. Tauri cannot cross-compile the
+the web bundle and writes `dist/desktop-release` with `SHA256SUMS`. Tauri cannot cross-compile the
 bundles, so `.github/workflows/desktop-releases.yml` runs the script on macOS
 (arm64 and x64), Linux x64, and Windows x64 and publishes a `desktop-v*` tag's
 installers. Its `dry_run` dispatch input builds every platform without touching
@@ -422,9 +416,11 @@ web client, the hub panel, and the lab. Tailwind hosts import `theme.css`; the
 standalone lab imports the Tailwind theme and utilities layers plus `theme.css`
 without preflight.
 
-`apps/desktop/host` is the loopback adapter-host sidecar. It reuses
-`packages/adapters/install` for planning, target discovery, and jobs, and it
-remains the surface that runs local, SSH, and Docker adapter installs.
+`packages/adapters/install` owns install planning, target discovery, and jobs for
+hub-server's panel install API: local installs run on the hub machine, Docker
+installs use Docker there, and SSH installs use the hub machine's SSH config and
+agent. `apps/desktop` is only the Tauri shell and the web desktop bundle; it runs
+no install tooling of its own.
 
 ## Developer commands
 

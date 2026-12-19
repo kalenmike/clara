@@ -1,15 +1,21 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type {
+  AdapterInstallJob,
+  AdapterInstallJobInput,
   PanelInstallInfo,
   PanelInstallManifest,
   PanelInstallRegistryCandidate,
   PanelInstallRegistryEntry,
+  PanelInstallTargets,
   PanelRegistrySource,
 } from '@clara/shared-types'
 import {
   adapterRepairCommand,
   adapterUpdate,
+  cancelInstallJob,
   fetchInstallInfo,
+  fetchInstallJob,
+  fetchInstallTargets,
   installCandidate,
   installCandidates,
   installManifest,
@@ -19,6 +25,7 @@ import {
   registryCommand,
   registryError,
   repoCommand,
+  startInstallJob,
   supportedPlatforms,
 } from './install.ts'
 import { configurePanelApi } from './panel-api.ts'
@@ -148,6 +155,66 @@ describe('install panel helpers', () => {
     await fetchInstallInfo()
     await fetchInstallInfo({ refresh: true })
     expect(paths).toEqual(['/panel/api/v1/install', '/panel/api/v1/install?refresh=true'])
+  })
+
+  it('reads install targets and manages install jobs through the hub', async () => {
+    const requests: Array<{ method: string; path: string; body?: string }> = []
+    const targets: PanelInstallTargets = {
+      ssh: { available: true, hosts: [{ alias: 'build', hostname: 'build.example' }] },
+      docker: { available: false, reason: 'Docker is not running.', containers: [] },
+    }
+    const job: AdapterInstallJob = {
+      id: 'job-1',
+      kind: 'opencode',
+      method: 'local',
+      target: 'hub machine',
+      state: 'running',
+      startedAt: new Date(0).toISOString(),
+      lines: [],
+    }
+    const json = (value: unknown, status = 200): Response =>
+      new Response(JSON.stringify(value), {
+        status,
+        headers: { 'content-type': 'application/json' },
+      })
+    configurePanelApi(async (request) => {
+      requests.push({
+        method: request.method,
+        path: request.path,
+        ...(request.body !== undefined ? { body: request.body } : {}),
+      })
+      if (request.method === 'GET' && request.path === '/panel/api/v1/install/targets') {
+        return json(targets)
+      }
+      if (request.method === 'POST' && request.path === '/panel/api/v1/install/jobs') {
+        return json(job, 201)
+      }
+      if (request.method === 'GET' && request.path === '/panel/api/v1/install/jobs/job-1') {
+        return json({ ...job, state: 'succeeded' })
+      }
+      if (request.method === 'DELETE' && request.path === '/panel/api/v1/install/jobs/job-1') {
+        return json({ ok: true })
+      }
+      return new Response(null, { status: 404 })
+    })
+
+    await expect(fetchInstallTargets()).resolves.toEqual(targets)
+    const input: AdapterInstallJobInput = {
+      kind: 'opencode',
+      method: 'local',
+      pairingCode: 'code',
+      registryId: 'official',
+    }
+    await expect(startInstallJob(input)).resolves.toEqual(job)
+    await expect(fetchInstallJob('job-1')).resolves.toMatchObject({ state: 'succeeded' })
+    await expect(cancelInstallJob('job-1')).resolves.toBeUndefined()
+    expect(requests.map((request) => `${request.method} ${request.path}`)).toEqual([
+      'GET /panel/api/v1/install/targets',
+      'POST /panel/api/v1/install/jobs',
+      'GET /panel/api/v1/install/jobs/job-1',
+      'DELETE /panel/api/v1/install/jobs/job-1',
+    ])
+    expect(JSON.parse(requests[1]?.body ?? '')).toEqual(input)
   })
 
   it('reports the most recent registry check time', () => {

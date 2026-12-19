@@ -34,54 +34,61 @@ clara registry install clara/adapters/opencode --registry dev
 
 1. Open the hub panel's **Hosts** view and choose **Pair Harness**.
 2. Pick the harness card: OpenCode, Claude Code, or Pi. No harness is selected
-   by default. Then choose a **Target** in the filterable Local/Remote list.
-   Local shows **This machine** and running Docker containers when Clara Desktop
-   can run an install. Remote offers **BYO Network** for a manual install, SSH
-   hosts configured on this device, hub SSH links, and **SSH - Enter manually**.
-   Empty target sources are hidden; manual entry remains.
+   by default. Then choose a **Target** in the filterable Local/Remote list. The
+   target list comes from the hub machine, not from the browser or desktop
+   running the panel. Local shows **Hub machine** and the hub machine's Docker
+   containers. Remote offers **BYO Network** for a manual install, SSH hosts
+   configured on the hub machine's `~/.ssh/config`, hub SSH links, and
+   **SSH - Enter manually**. Empty target sources are hidden; manual entry
+   remains.
 3. Expand **Advanced** to choose a **Connection mode** and, when needed,
-   **WebSocket URL**. **Relay** is always available. **Direct**
-   appears when the target can reach a hub listener and is preferred for Local
-   and SSH targets. A local adapter on the hub machine uses loopback
-   automatically. Otherwise choose a detected hub address under **WebSocket
-   URL**, or **Enter manually** to enter a hostname or IP and port; the complete
-   address is shown below the fields. If the hub listens only on loopback,
-   non-local targets cannot use Direct. Open **Network → Local transport →
-   Listen on** to add a reachable listener. For an SSH target, **SSH reverse
-   forward** uses the hub’s SSH connection. Entering SSH details manually
-   creates a host link on first use; later pairings to the same host reuse that
-   link and its forwarding port. The link and its Start/Stop controls appear
-   under **Hosts**. Keys and passphrases stay with the operating system; an SSH
-   authentication error is reported for the hub or desktop that ran the
-   connection.
+   **WebSocket URL**. **Relay** is offered only when the hub has a configured,
+   effective relay; SSH targets default to Relay when usable and otherwise
+   **SSH reverse forward**. **Direct** appears when the target can reach a hub
+   listener. A local adapter on the hub machine uses loopback automatically.
+   Otherwise choose a detected hub address under **WebSocket URL**, or **Enter
+   manually** to enter a hostname or IP and port; the complete address is shown
+   below the fields. If the hub listens only on loopback, non-local targets
+   cannot use Direct. Open **Network → Local transport → Listen on** to add a
+   reachable listener. For an SSH target, **SSH reverse forward** uses the hub
+   machine's SSH connection and has a remote-port field (default 8788).
+   Entering SSH details manually creates a host link on first use; later
+   pairings to the same host reuse that link and its forwarding port. The link
+   and its Start/Stop controls appear under **Hosts**. Keys and passphrases stay
+   on the hub machine; the hub uses its SSH config and agent in batch mode, with
+   no password prompt, and accepts a new host key on first connection while
+   rejecting a changed key.
 4. **Harness Configuration**, also in **Advanced**, holds harness-specific settings. Pi
    accepts an optional binary path or command, and OpenCode accepts an optional
    server URL. Paths are interpreted on the target, so leave the Pi path blank
    to discover `pi` on its PATH.
-5. Choose **Pair Now** when Clara Desktop can run the install. It starts
-   automatically and shows **Installing via SSH**, **Installing on this
-   computer**, or **Installing in Docker** while it runs, with the streamed
-   install log below the button. The desktop app uses the local Docker socket
-   and its SSH agent for SSH installs; your keys never go to the hub. Unlock your
-   key in the keychain/agent first, because there is no password prompt. Choose
-   **BYO Network** to skip automatic installation and go straight to the code.
+5. For a hub target, start the install from the panel. The hub runs the install
+   as a job and shows **Installing via SSH**, **Installing in Docker**, or
+   **Installing on the hub machine** while it runs, with the streamed install
+   log below the button. You can cancel the job; it times out if it stalls, and
+   the hub cancels running jobs when it shuts down. The hub uses its own
+   machine's SSH config and agent for SSH installs and its own Docker socket for
+   containers; keys and passphrases never enter Clara or reach the browser or
+   desktop. Unlock the key in the hub machine's agent first, because there is no
+   password prompt. Choose **BYO Network** to skip automatic installation and go
+   straight to the code and command.
 6. Open **Pairing details** to copy the command, including when choosing
    **Generate Code** instead of an automatic install. Run it on the machine that
    hosts the harness. For a container, run it inside the container. The install
    command resolves the adapter from its registry source; the repository
    command works from a Clara checkout.
 7. If the code cannot be created, check the adapter's source in **Store**. A
-   hosted or Docker-hosted hub does not need SSH or Docker
-   access; the command runs where the harness is.
+   hub without SSH or Docker access can still pair **BYO Network** and run the
+   command where the harness is.
 8. The installer looks for the harness and starts a user service, or a
-   background process when systemd is not available. A panel install also starts
-   the adapter itself and waits for an authenticated link before it reports
-   success. Return to Clara: the pairing card changes to **Connected** when the
-   adapter registers. If the adapter cannot start or connect, the install card
-   shows the adapter state and log and the install fails instead of claiming
-   success. When it connects it appears in **Harness Adapters** and its traffic
-   counters start. If harness access is disabled, the page shows
-   **Off** instead of a live state.
+   background process when systemd is not available. A hub-machine, Docker, or
+   SSH install also starts the adapter itself and waits for an authenticated link
+   before it reports success. Return to Clara: the pairing card changes to
+   **Connected** when the adapter registers. If the adapter cannot start or
+   connect, the install card shows the adapter state and log and the install
+   fails instead of claiming success. When it connects it appears in **Harness
+   Adapters** and its traffic counters start. If harness access is disabled, the
+   page shows **Off** instead of a live state.
 
 The installer keeps its output short. It prints the download, then a short
 summary for the harness, pairing, plugin, and service. The full step trace is
@@ -97,7 +104,7 @@ code starts with `clara1_`.
 ### SSH reverse forwards
 
 A Forward pairing creates one reverse forward for its SSH host; later adapters
-on the same host reuse that forward and remote port. The forward appears inside
+on the same host reuse that forward and remote port (default 8788). The forward appears inside
 the host’s **Hosts** card. **Start forward** starts the forward and starts every
 adapter attached to that link; **Stop forward** stops those adapters and then
 closes the forward. Stopping one adapter from the host card leaves the forward
@@ -328,8 +335,8 @@ clara-adapter-pi install --pair <code>
 
 The installer finds `pi` on `PATH`, under `~/.pi/agent/bin`, or under
 `~/.local/bin`. Use `--pi-path` for another location. `--no-service` writes the
-config without installing a user service. In the panel, choose **Local** unless
-Pi itself runs inside the `clara` Docker network.
+config without installing a user service. In the panel, choose **Hub machine**
+unless Pi itself runs inside the `clara` Docker network.
 
 Pi harness sessions are shared: Clara lists the harness sessions already in Pi's
 session store, and threads you start in Clara appear in `pi --resume`. Renaming
@@ -368,7 +375,7 @@ always runs on the harness that owns its Location.
 
 ## Hosts
 
-The **Hosts** view has a **Hosts** card for each adapter host. A card names
+The **Hosts** view has a **Hosts** card for each host with an adapter. A card names
 the host and its connection type — **local**, **SSH**, or **Docker** — shows CPU,
 memory, and disk bars, and lists the adapter logos on that host. When an adapter
 on that host was paired over Forward, the card also holds the shared reverse
@@ -456,10 +463,12 @@ and offers only **Delete**, which removes it and its metadata permanently.
 - **Claude Code says it is not signed in** — sign in on the harness machine. The
   adapter does not store an API key.
 - **The code expired** — create a new code in the panel.
-- **The hub is hosted on another machine** — copy the command and run it on the
-  harness machine, or open the link with Clara Desktop. The hub never runs the
-  installer itself.
-- **The host is missing from the SSH list** — it is not in the laptop's
+- **The hub is hosted on another machine** — choose a hub target to install from
+  the hub machine, its Docker containers, or its SSH hosts, or copy the command
+  and run it on the harness machine, or open the link with Clara Desktop. The
+  hub runs only validated installs for its own machine, Docker, and SSH targets;
+  it does not run arbitrary commands.
+- **The host is missing from the SSH list** — it is not in the hub machine's
   `~/.ssh/config`. Choose **Enter manually** and type the user, host, and port.
 - **The install log says the container has no downloader** — the container has
   neither `curl` nor `wget`. Select a different container, or copy the code and
@@ -472,7 +481,7 @@ and offers only **Delete**, which removes it and its metadata permanently.
   adapter pulls and verifies the release itself. If the source it recorded was
   removed, add it again or reinstall the adapter from another source. If an
   update fails, run the repair command the panel shows on the harness machine.
-- **OpenCode needs a password over SSH** — the one-click install cannot prompt.
+- **OpenCode needs a password over SSH** — the automatic install cannot prompt.
   Set `OPENCODE_PASSWORD` on the target, or run the manual installer
   interactively.
 - **The Clara agent has no tools** — OpenCode has not loaded the Clara policy
@@ -526,3 +535,17 @@ For relay and container adapter installs, see
 [Configuration](self-hosting/configuration.md). Clara does not ship a Claude
 Code container image; install the adapter inside the container that runs Claude
 Code and give it the Claude config directory and directory mounts.
+
+## How installs run
+
+Adapter installs are run by the hub server from the hub panel or Clara Desktop.
+The hub resolves the adapter from a verified registry source and runs only
+validated installs: on the **Hub machine**, in Docker containers on the hub
+machine, or over SSH from the hub machine using the hub machine's own SSH config
+and agent. The browser or desktop never sends a shell command, manifest, or SSH
+key, and Clara Desktop is not required for Hub machine, Docker, or SSH installs.
+Install jobs stream their output, can be cancelled, and stop if they stall
+or the hub shuts down; an install waits for the adapter to connect before
+reporting success. For another machine or a manual container, use **BYO
+Network** and run the copied command on that machine. Local development registry
+sources on loopback HTTP work with panel installs too.

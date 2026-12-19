@@ -26,7 +26,6 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "externalBin": ["binaries/clara-adapter-host"],
     "category": "DeveloperTool",
     "shortDescription": "Clara desktop client",
     "longDescription": "Clarity and order, wherever you work. Clara connects to your hub over an end-to-end encrypted WebSocket.",

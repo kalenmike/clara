@@ -15,6 +15,7 @@ import {
   type PanelInstallRegistryCandidate,
   type PanelLocalAddress,
   type PanelSnapshot,
+  type PanelSshForwardTarget,
   type PanelSshLink,
 } from '@clara/shared-types'
 import {
@@ -34,16 +35,21 @@ import {
   type HarnessTransportMode,
 } from './harness-pairing.ts'
 import {
+  startInstallJob,
+  cancelInstallJob,
   createAdapterOffer,
   fetchInstallInfo,
+  fetchInstallJob,
+  fetchInstallTargets,
   installCandidate,
   installCandidates,
   installManifest,
   registryCommand,
   registryError,
 } from './install.ts'
+import { findFeature } from './feature-control.ts'
 import { deletePanel } from './panel-api.ts'
-import { usePanelAdapterHost, usePanelRuntime } from './runtime-context.ts'
+import { usePanelRuntime } from './runtime-context.ts'
 import { fetchSshLinks } from './ssh-links.ts'
 
 /** Sentinel select value: the complete direct URL comes from host and port inputs. */
@@ -70,12 +76,13 @@ export type HarnessPairingFlow = {
   infoLoading: boolean
   infoError?: string
   targetsError?: string
+  sshError?: string
+  dockerError?: string
   installAvailable: boolean
   registryCandidates: PanelInstallRegistryCandidate[]
   autoInstall: boolean
   canContinue: boolean
   canInstall: boolean
-  adapterHost: boolean
   directCandidates: PanelLocalAddress[]
   directImplicit: boolean
   showWebSocket: boolean
@@ -92,6 +99,7 @@ export type HarnessPairingFlow = {
   sshHostname: string
   sshUser: string
   sshPort: string
+  forwardPort: string
   opencodeUrl: string
   binaryPath: string
   pending?: HarnessPairingPending
@@ -102,6 +110,7 @@ export type HarnessPairingFlow = {
   setSshHostname: (value: string) => void
   setSshUser: (value: string) => void
   setSshPort: (value: string) => void
+  setForwardPort: (value: string) => void
   setOpencodeUrl: (value: string) => void
   setBinaryPath: (value: string) => void
   setWsChoice: (value: string) => void
@@ -137,12 +146,12 @@ export function useHarnessPairing({
   onClose?: () => void
   initialCode?: string
 }): HarnessPairingFlow {
-  const host = usePanelAdapterHost()
   const runtime = usePanelRuntime()
   const defaultTransport = runtime.defaultTransport ?? 'local'
   const containerUrl = snapshot.local.containerUrl
   const detectedAddresses = snapshot.local.addresses ?? []
   const defaultWsPort = snapshot.local.port
+  const relayUsable = snapshot.relay.configured && findFeature(snapshot.controls, 'relay').effective
 
   const [kind, setKindState] = useState('')
   const [targetId, setTargetIdState] = useState('')
@@ -159,12 +168,15 @@ export function useHarnessPairing({
   const [infoLoading, setInfoLoading] = useState(false)
   const [infoError, setInfoError] = useState<string>()
   const [targetsError, setTargetsError] = useState<string>()
+  const [sshError, setSshError] = useState<string>()
+  const [dockerError, setDockerError] = useState<string>()
   const [containers, setContainers] = useState<PanelInstallDockerContainer[]>([])
   const [deviceSshHosts, setDeviceSshHosts] = useState<PanelInstallSshHost[]>([])
   const [sshLinks, setSshLinks] = useState<PanelSshLink[]>([])
   const [sshHostname, setSshHostname] = useState('')
   const [sshUser, setSshUser] = useState('')
   const [sshPort, setSshPort] = useState('')
+  const [forwardPort, setForwardPort] = useState('')
   const [opencodeUrl, setOpencodeUrl] = useState('')
   const [binaryPath, setBinaryPath] = useState('')
   const [wsChoice, setWsChoiceState] = useState('')
@@ -201,6 +213,8 @@ export function useHarnessPairing({
     if (!open) return
     let active = true
     setTargetsError(undefined)
+    setSshError(undefined)
+    setDockerError(undefined)
     void fetchSshLinks()
       .then((value) => {
         if (active) setSshLinks(value.links)
@@ -208,16 +222,13 @@ export function useHarnessPairing({
       .catch(() => {
         // Manual SSH entry remains available when the hub link list cannot load.
       })
-    if (!host)
-      return () => {
-        active = false
-      }
-    void host
-      .targets()
+    void fetchInstallTargets()
       .then((value) => {
         if (!active) return
         setContainers(value.docker.containers)
         setDeviceSshHosts(value.ssh.hosts)
+        setSshError(value.ssh.available ? undefined : value.ssh.reason)
+        setDockerError(value.docker.available ? undefined : value.docker.reason)
       })
       .catch((cause: unknown) => {
         if (active) setTargetsError(cause instanceof Error ? cause.message : String(cause))
@@ -225,7 +236,7 @@ export function useHarnessPairing({
     return () => {
       active = false
     }
-  }, [host, open])
+  }, [open])
 
   const reset = useCallback(() => {
     setOffer(undefined)
@@ -241,8 +252,9 @@ export function useHarnessPairing({
     reset()
   }, [open, reset])
 
+  const installAvailable = info?.available === true
   const targetOptions = harnessTargetOptions({
-    hasAdapterHost: Boolean(host),
+    hasInstall: installAvailable,
     containers,
     deviceSshHosts,
     sshLinks,
@@ -278,18 +290,35 @@ export function useHarnessPairing({
     : target?.kind === 'ssh-device' || target?.kind === 'ssh-link'
       ? Boolean(target.alias || target.hostname)
       : false
+  const forwardPortText = forwardPort.trim()
+  const forwardPortValue = forwardPortText ? Number(forwardPortText) : undefined
+  const forwardPortValid =
+    forwardPortValue === undefined ||
+    (/^\d+$/.test(forwardPortText) &&
+      Number.isInteger(forwardPortValue) &&
+      forwardPortValue >= 1 &&
+      forwardPortValue <= 65_535)
+  const forwardPortNumber = forwardPortValid ? forwardPortValue : undefined
   const connectionModes = target
-    ? availableConnectionModes({ target, directAvailable })
-    : (['relay'] as HarnessConnectionMode[])
+    ? availableConnectionModes({ target, directAvailable, relayUsable })
+    : relayUsable
+      ? (['relay'] as HarnessConnectionMode[])
+      : []
   const defaultMode = target
     ? defaultHarnessConnectionMode({
         target,
         directAvailable,
         panelLocal: defaultTransport === 'local',
+        relayUsable,
       })
     : 'relay'
   const connectionMode =
-    connectionChoice && connectionModes.includes(connectionChoice) ? connectionChoice : defaultMode
+    connectionChoice && connectionModes.includes(connectionChoice)
+      ? connectionChoice
+      : connectionModes.includes(defaultMode)
+        ? defaultMode
+        : (connectionModes[0] ?? defaultMode)
+  const connectionModeValid = connectionModes.includes(connectionMode)
   const transport: HarnessTransportMode = target
     ? harnessConnectionTransport({ connectionMode, target })
     : 'relay'
@@ -298,6 +327,7 @@ export function useHarnessPairing({
     : undefined
 
   const sshForwardMode = connectionMode === 'forward'
+  const forwardPortInvalid = sshForwardMode && !forwardPortValid
   const directMode = connectionMode === 'direct'
   const targetReady =
     target === undefined
@@ -324,7 +354,6 @@ export function useHarnessPairing({
 
   const pairing = offer?.pairing
   const step: 1 | 2 = pairing ? 2 : 1
-  const installAvailable = info?.available === true
   const registryCandidates = installCandidates(info, kind)
 
   useEffect(() => {
@@ -342,7 +371,7 @@ export function useHarnessPairing({
 
   const manifest = installManifest(info, kind, registryId)
   const autoInstall =
-    Boolean(host && method && targetReady) && !snapshot.controls.stopped && Boolean(manifest)
+    Boolean(method && targetReady) && !snapshot.controls.stopped && Boolean(manifest)
 
   const canContinue =
     !snapshot.controls.stopped &&
@@ -351,11 +380,13 @@ export function useHarnessPairing({
     Boolean(target) &&
     targetReady &&
     Boolean(manifest) &&
+    connectionModeValid &&
     sshPortValid &&
+    !forwardPortInvalid &&
     wsReady
 
   const canInstall =
-    Boolean(host && offer?.manifest && pairing && method && targetReady) &&
+    Boolean(offer?.manifest && pairing && method && targetReady) &&
     !snapshot.controls.stopped &&
     job?.state !== 'running'
 
@@ -434,11 +465,10 @@ export function useHarnessPairing({
   const jobId = job?.id
   const running = job?.state === 'running'
   useEffect(() => {
-    if (!host || !jobId || !running) return
+    if (!jobId || !running) return
     let active = true
     const timer = window.setInterval(() => {
-      void host
-        .job(jobId)
+      void fetchInstallJob(jobId)
         .then((next) => {
           if (!active) return
           setJob(next)
@@ -452,7 +482,7 @@ export function useHarnessPairing({
       active = false
       window.clearInterval(timer)
     }
-  }, [host, jobId, running])
+  }, [jobId, running])
 
   const sshHostInput = (): PanelInstallHostInput | undefined => {
     if (!target) return undefined
@@ -477,13 +507,17 @@ export function useHarnessPairing({
     return undefined
   }
 
-  const forwardTarget = (): PanelInstallHostInput | undefined => {
+  const forwardTarget = (): PanelSshForwardTarget | undefined => {
     const input = sshHostInput()
-    return input
+    if (!input) return undefined
+    return {
+      ...input,
+      ...(forwardPortNumber !== undefined ? { remotePort: forwardPortNumber } : {}),
+    }
   }
 
   const startInstall = async (targetOffer: AdapterInstallOffer) => {
-    if (!host || snapshot.controls.stopped || !method) return
+    if (snapshot.controls.stopped || !method) return
     if (!targetOffer.manifest || !targetReady || job?.state === 'running') return
     setPending('install')
     setError(undefined)
@@ -492,11 +526,11 @@ export function useHarnessPairing({
       if (method === 'ssh' && !hostInput) {
         throw new Error('Choose an SSH host for the install.')
       }
-      const next = await host.start({
+      const sourceRegistryId = targetOffer.registryId ?? registryId
+      const next = await startInstallJob({
         kind: targetOffer.pairing.kind,
         method,
         pairingCode: targetOffer.pairing.code,
-        manifest: targetOffer.manifest,
         ...(hostInput ? { host: hostInput } : {}),
         ...(method === 'docker' && target?.container ? { container: target.container } : {}),
         ...(targetOffer.pairing.kind === 'opencode' && opencodeUrl.trim()
@@ -505,6 +539,7 @@ export function useHarnessPairing({
         ...(harnessBinaryConfig(targetOffer.pairing.kind) && binaryPath.trim()
           ? { harnessPath: binaryPath.trim() }
           : {}),
+        ...(sourceRegistryId ? { registryId: sourceRegistryId } : {}),
       })
       setJob(next)
       setConnection(undefined)
@@ -554,10 +589,10 @@ export function useHarnessPairing({
   }
 
   const cancelInstall = async () => {
-    if (!host || !job || job.state !== 'running') return
+    if (!job || job.state !== 'running') return
     setError(undefined)
     try {
-      await host.cancel(job.id)
+      await cancelInstallJob(job.id)
       setJob({ ...job, state: 'cancelled', lines: [...job.lines, 'Cancelling the install…'] })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
@@ -565,8 +600,8 @@ export function useHarnessPairing({
   }
 
   const dispose = async (): Promise<boolean> => {
-    if (host && job?.state === 'running') {
-      await host.cancel(job.id).catch(() => undefined)
+    if (job?.state === 'running') {
+      await cancelInstallJob(job.id).catch(() => undefined)
     }
     if (!pairing || connection) return true
     setPending('close')
@@ -590,6 +625,7 @@ export function useHarnessPairing({
     setSshHostname('')
     setSshUser('')
     setSshPort('')
+    setForwardPort('')
     setOpencodeUrl('')
     setBinaryPath('')
     setWsChoiceState('')
@@ -652,12 +688,13 @@ export function useHarnessPairing({
     infoLoading,
     ...(infoError ? { infoError } : {}),
     ...(targetsError ? { targetsError } : {}),
+    ...(sshError ? { sshError } : {}),
+    ...(dockerError ? { dockerError } : {}),
     installAvailable,
     registryCandidates,
     autoInstall,
     canContinue,
     canInstall,
-    adapterHost: Boolean(host),
     directCandidates,
     directImplicit,
     showWebSocket,
@@ -674,6 +711,7 @@ export function useHarnessPairing({
     sshHostname,
     sshUser,
     sshPort,
+    forwardPort,
     opencodeUrl,
     binaryPath,
     ...(pending ? { pending } : {}),
@@ -684,6 +722,7 @@ export function useHarnessPairing({
     setSshHostname,
     setSshUser,
     setSshPort,
+    setForwardPort,
     setOpencodeUrl,
     setBinaryPath,
     setWsChoice,
