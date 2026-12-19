@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import type { ClaraRunningHarness, ClaraRunningTool } from '@clara/api-contract'
+import { isSubagentThread } from '@clara/shared-types'
 import { ClockIcon, SpinnerIcon } from '@phosphor-icons/react'
 import { cn } from '@clara/ui/lib/utils'
 import {
@@ -9,6 +10,7 @@ import {
   runningToolStatusLabel,
 } from '@/features/running/running-tools'
 import { formatDuration } from '@/lib/format'
+import { RunningSubagentChip } from './running-subagent-chip'
 
 export function RunningToolRow({
   tool,
@@ -27,6 +29,7 @@ export function RunningToolRow({
   const path = runningThreadPath(tool)
   const title = tool.thread.title || 'Untitled thread'
   const statusLabel = runningToolStatusLabel(tool, live)
+  const subagent = isSubagentThread(tool.thread)
 
   return (
     <li className="flex items-start gap-3 px-4 py-3">
@@ -88,17 +91,20 @@ export function RunningToolRow({
             </>
           ) : null}
           <span aria-hidden="true">·</span>
-          {path ? (
-            <Link
-              to={path}
-              className="inline-flex min-w-0 max-w-full items-center gap-1 text-foreground underline-offset-2 hover:underline"
-              title={title}
-            >
+          <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+            {path ? (
+              <Link
+                to={path}
+                className="inline-flex min-w-0 max-w-full items-center gap-1 text-foreground underline-offset-2 hover:underline"
+                title={title}
+              >
+                <span className="truncate">{title}</span>
+              </Link>
+            ) : (
               <span className="truncate">{title}</span>
-            </Link>
-          ) : (
-            <span className="truncate">{title}</span>
-          )}
+            )}
+            {subagent ? <RunningSubagentChip /> : null}
+          </span>
           <span aria-hidden="true">·</span>
           <span className="truncate">{harnessLabel(harnesses, tool.harnessID)}</span>
         </div>

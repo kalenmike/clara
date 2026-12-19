@@ -7,7 +7,7 @@ import type {
   ClaraRunningTool,
   ClaraSpace,
 } from '@clara/api-contract'
-import type { RunningDevice } from '@/features/running/running-tools'
+import type { RunningDevice, RunningThreadItem } from '@/features/running/running-tools'
 import { RunningDeviceSection } from './running-device-section'
 
 const NOW = Date.parse('2026-12-06T10:00:30.000Z')
@@ -58,6 +58,7 @@ const device: RunningDevice = {
   harnesses: [harness],
   resources,
   isHubMachine: true,
+  isLocalMachine: false,
 }
 
 const tool: ClaraRunningTool = {
@@ -158,5 +159,65 @@ describe('RunningDeviceSection', () => {
 
     expect(html).toContain('Error')
     expect(html).toContain('An adapter is online but has not reported a resource sample.')
+  })
+
+  it('identifies the local machine card in combined scopes', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <RunningDeviceSection
+          device={{ ...device, isLocalMachine: true }}
+          tools={[]}
+          harnesses={[harness]}
+          spacesByID={spacesByID}
+          now={NOW}
+        />
+      </MemoryRouter>
+    )
+
+    expect(html).toContain('This machine')
+  })
+
+  it('renders running Thread rows with device and Space/Project context', () => {
+    const item: RunningThreadItem = {
+      harnessID: 'harness-a',
+      thread: tool.thread,
+      device,
+      isSubagent: false,
+    }
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <RunningDeviceSection
+          device={device}
+          threads={[item]}
+          harnesses={[harness]}
+          spacesByID={spacesByID}
+          now={NOW}
+        />
+      </MemoryRouter>
+    )
+
+    expect(html).toContain('Fix the build')
+    expect(html).toContain('build-box · Clara · Repo')
+    expect(html).toContain('href="/s/s1/t/thread-1"')
+    expect(html).toContain('Running')
+    expect(html).not.toContain('Subagent')
+  })
+
+  it('uses Thread-specific empty copy under a device card', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <RunningDeviceSection
+          device={device}
+          threads={[]}
+          harnesses={[harness]}
+          spacesByID={spacesByID}
+          now={NOW}
+          showEmptyText
+        />
+      </MemoryRouter>
+    )
+
+    expect(html).toContain('No running Threads on this device.')
+    expect(html).not.toContain('No running activity on this device.')
   })
 })

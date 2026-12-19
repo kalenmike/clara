@@ -3,13 +3,15 @@ import type {
   ClaraRunningTool,
   ClaraRunningToolsResponse,
   ClaraSpace,
+  ClaraThread,
 } from '@clara/api-contract'
-import { harnessHostSummary } from '@clara/shared-types'
+import { harnessHostSummary, isSubagentThread } from '@clara/shared-types'
 import { projectLabel } from '@/features/projects/project-locations'
 import { spaceLabel } from '@/features/spaces/space-list'
 import { hostnamesMatch, normalizeHostname } from './local-machine'
 
-export type RunningMachineScope = 'local' | 'remote'
+export type RunningMachineScope = 'local' | 'remote' | 'all'
+export type RunningView = 'commands' | 'tools' | 'threads'
 
 type RunningDeviceConnection = 'local' | 'ssh' | 'docker'
 type RunningDeviceStatus = 'online' | 'error'
@@ -28,19 +30,35 @@ export type RunningDevice = {
   /** The newest live sample reported by any adapter on this device. */
   resources?: RunningDeviceResources
   isHubMachine: boolean
+  isLocalMachine: boolean
+}
+
+export type RunningThreadItem = {
+  harnessID: string
+  thread: ClaraThread
+  device: RunningDevice
+  isSubagent: boolean
 }
 
 export type RunningToolsSelection = {
   scope: RunningMachineScope
-  /** Keep non-shell tool calls as well as commands. */
-  includeTools: boolean
+  view: RunningView
   /** Resolved local machine hostname; absent while loading or unavailable. */
   localHostname?: string
+}
+
+type RunningCounts = {
+  running: number
+  waiting: number
 }
 
 export type RunningToolsView = {
   active: ClaraRunningTool[]
   waiting: ClaraRunningTool[]
+  threads: RunningThreadItem[]
+  /** False when an older hub omitted `threads` from the response. */
+  threadsAvailable: boolean
+  counts: RunningCounts
   /** Devices in the selected scope, ordered for display. */
   devices: RunningDevice[]
   deviceByHarnessID: Map<string, RunningDevice>
@@ -84,10 +102,12 @@ export function countRunningCommands(
  */
 export function groupRunningDevices(
   harnesses: readonly ClaraRunningHarness[],
-  hubMachineHostname?: string
+  hubMachineHostname?: string,
+  localHostname?: string
 ): RunningDevice[] {
   const devices = new Map<string, RunningDevice>()
   const hub = normalizeHostname(hubMachineHostname)
+  const local = normalizeHostname(localHostname)
 
   for (const harness of harnesses) {
     if (!harness.online) continue
@@ -103,12 +123,14 @@ export function groupRunningDevices(
         ? rawHostname
         : (harnessHostSummary(hostInfo) ?? harness.host?.trim() ?? harness.label)
     const isHubMachine = Boolean(normalizedHostname && hub && normalizedHostname === hub)
+    const isLocalMachine = Boolean(normalizedHostname && local && normalizedHostname === local)
 
     const existing = devices.get(key)
     if (existing) {
       existing.harnesses.push(harness)
       offerResources(existing, harness.resources)
       existing.isHubMachine = existing.isHubMachine || isHubMachine
+      existing.isLocalMachine = existing.isLocalMachine || isLocalMachine
       continue
     }
 
@@ -120,6 +142,7 @@ export function groupRunningDevices(
       status: 'error',
       harnesses: [harness],
       isHubMachine,
+      isLocalMachine,
     }
     offerResources(device, harness.resources)
     devices.set(key, device)
@@ -133,10 +156,11 @@ export function groupRunningDevices(
 }
 
 /**
- * Select active and waiting tools for the chosen machine scope. Local keeps
- * only devices matching the resolved local hostname; Remote drops them and
- * orders the hub machine first, then devices by display name. Rows from
- * offline harnesses are always excluded.
+ * Select the rows for the chosen view and machine scope. Local keeps only
+ * devices matching the resolved local hostname; Remote drops them; All keeps
+ * both with the local machine first. Rows from offline harnesses are always
+ * excluded, and Threads view uses only the running Thread snapshots supplied by
+ * the hub.
  */
 export function selectRunningTools(
   response: ClaraRunningToolsResponse | undefined,
@@ -144,9 +168,12 @@ export function selectRunningTools(
 ): RunningToolsView {
   const devices = response
     ? devicesInScope(
-        groupRunningDevices(response.harnesses, response.hubMachine?.hostname),
-        selection.scope,
-        selection.localHostname
+        groupRunningDevices(
+          response.harnesses,
+          response.hubMachine?.hostname,
+          selection.localHostname
+        ),
+        selection.scope
       )
     : []
   const deviceByHarnessID = new Map<string, RunningDevice>()
@@ -158,20 +185,66 @@ export function selectRunningTools(
     }
   }
 
+  const waitingThreadIDs = new Map<string, Set<string>>()
+  for (const tool of response?.data ?? []) {
+    if (tool.status !== 'waiting') continue
+    const ids = waitingThreadIDs.get(tool.harnessID) ?? new Set<string>()
+    ids.add(tool.thread.id)
+    waitingThreadIDs.set(tool.harnessID, ids)
+  }
+
+  const threadsAvailable = response?.threads !== undefined
+  const threads: RunningThreadItem[] = []
+  for (const entry of response?.threads ?? []) {
+    if (!allowedHarnessIDs.has(entry.harnessID)) continue
+    if (entry.thread.signals?.awaitingInput) continue
+    if (waitingThreadIDs.get(entry.harnessID)?.has(entry.thread.id)) continue
+    const device = deviceByHarnessID.get(entry.harnessID)
+    if (!device) continue
+    threads.push({
+      harnessID: entry.harnessID,
+      thread: entry.thread,
+      device,
+      isSubagent: isSubagentThread(entry.thread),
+    })
+  }
+
   const active: ClaraRunningTool[] = []
   const waiting: ClaraRunningTool[] = []
   let hasNonShellTools = false
-  for (const tool of response?.data ?? []) {
-    if (!allowedHarnessIDs.has(tool.harnessID)) continue
-    if (tool.kind === 'tool') hasNonShellTools = true
-    if (!selection.includeTools && tool.kind !== 'command') continue
-    if (tool.status === 'waiting') waiting.push(tool)
-    else active.push(tool)
+  if (selection.view !== 'threads') {
+    for (const tool of response?.data ?? []) {
+      if (!allowedHarnessIDs.has(tool.harnessID)) continue
+      if (tool.kind === 'tool') hasNonShellTools = true
+      if (selection.view === 'commands' && tool.kind !== 'command') continue
+      if (tool.status === 'waiting') waiting.push(tool)
+      else active.push(tool)
+    }
+    active.sort(compareTools)
+    waiting.sort(
+      (left, right) => left.startedAt - right.startedAt || left.id.localeCompare(right.id)
+    )
   }
-  active.sort(compareTools)
-  waiting.sort((left, right) => left.startedAt - right.startedAt || left.id.localeCompare(right.id))
 
-  return { active, waiting, devices, deviceByHarnessID, hasNonShellTools }
+  const confirmed = confirmedHarnessIDs(response?.harnesses ?? [])
+  const counts: RunningCounts =
+    selection.view === 'threads'
+      ? { running: threadsAvailable ? threads.length : 0, waiting: 0 }
+      : {
+          running: active.filter((tool) => confirmed.has(tool.harnessID)).length,
+          waiting: waiting.length,
+        }
+
+  return {
+    active,
+    waiting,
+    threads,
+    threadsAvailable,
+    counts,
+    devices,
+    deviceByHarnessID,
+    hasNonShellTools,
+  }
 }
 
 export function runningToolStatusLabel(tool: ClaraRunningTool, live: boolean): string {
@@ -182,10 +255,30 @@ export function runningToolStatusLabel(tool: ClaraRunningTool, live: boolean): s
   return tool.status === 'starting' ? 'Starting' : 'Running'
 }
 
-export function runningThreadPath(tool: ClaraRunningTool): string | null {
-  const spaceID = tool.thread.spaceID
+export function runningThreadPathForThread(thread: ClaraThread): string | null {
+  const spaceID = thread.spaceID
   if (!spaceID) return null
-  return `/s/${encodeURIComponent(spaceID)}/t/${encodeURIComponent(tool.thread.id)}`
+  return `/s/${encodeURIComponent(spaceID)}/t/${encodeURIComponent(thread.id)}`
+}
+
+export function runningThreadPath(tool: ClaraRunningTool): string | null {
+  return runningThreadPathForThread(tool.thread)
+}
+
+export function runningThreadContext(
+  thread: ClaraThread,
+  spacesByID: ReadonlyMap<string, ClaraSpace>,
+  deviceName?: string
+): string | undefined {
+  const spaceID = thread.spaceID
+  const space = spaceID ? spacesByID.get(spaceID) : undefined
+  const project = space?.projects.find((item) => item.id === thread.projectID)
+  const parts = [
+    deviceName?.trim() || undefined,
+    space ? spaceLabel(space) : undefined,
+    project ? projectLabel(project) : undefined,
+  ].filter((part): part is string => Boolean(part))
+  return parts.length > 0 ? parts.join(' · ') : undefined
 }
 
 export function runningToolContext(
@@ -193,15 +286,7 @@ export function runningToolContext(
   spacesByID: ReadonlyMap<string, ClaraSpace>,
   deviceName?: string
 ): string | undefined {
-  const spaceID = tool.thread.spaceID
-  const space = spaceID ? spacesByID.get(spaceID) : undefined
-  const project = space?.projects.find((item) => item.id === tool.thread.projectID)
-  const parts = [
-    deviceName?.trim() || undefined,
-    space ? spaceLabel(space) : undefined,
-    project ? projectLabel(project) : undefined,
-  ].filter((part): part is string => Boolean(part))
-  return parts.length > 0 ? parts.join(' · ') : undefined
+  return runningThreadContext(tool.thread, spacesByID, deviceName)
 }
 
 export function harnessLabel(harnesses: readonly ClaraRunningHarness[], harnessID: string): string {
@@ -218,21 +303,25 @@ export function confirmedHarnessIDs(harnesses: readonly ClaraRunningHarness[]): 
 
 function devicesInScope(
   devices: readonly RunningDevice[],
-  scope: RunningMachineScope,
-  localHostname: string | undefined
+  scope: RunningMachineScope
 ): RunningDevice[] {
-  const local = normalizeHostname(localHostname)
   if (scope === 'local') {
-    if (!local) return []
-    return devices.filter((device) => device.normalizedHostname === local).sort(compareDeviceNames)
+    return devices.filter((device) => device.isLocalMachine).sort(compareDeviceNames)
   }
+  if (scope === 'remote') {
+    return devices.filter((device) => !device.isLocalMachine).sort(compareRemoteDevices)
+  }
+  return [...devices].sort(compareAllDevices)
+}
 
-  return devices
-    .filter((device) => !local || device.normalizedHostname !== local)
-    .sort((left, right) => {
-      if (left.isHubMachine !== right.isHubMachine) return left.isHubMachine ? -1 : 1
-      return compareDeviceNames(left, right)
-    })
+function compareAllDevices(left: RunningDevice, right: RunningDevice): number {
+  if (left.isLocalMachine !== right.isLocalMachine) return left.isLocalMachine ? -1 : 1
+  return compareRemoteDevices(left, right)
+}
+
+function compareRemoteDevices(left: RunningDevice, right: RunningDevice): number {
+  if (left.isHubMachine !== right.isHubMachine) return left.isHubMachine ? -1 : 1
+  return compareDeviceNames(left, right)
 }
 
 function compareDeviceNames(left: RunningDevice, right: RunningDevice): number {

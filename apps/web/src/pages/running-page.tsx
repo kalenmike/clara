@@ -3,10 +3,12 @@ import { Link } from 'react-router'
 import type { ClaraRunningHarness, ClaraRunningTool, ClaraSpace } from '@clara/api-contract'
 import { FullWindowShell } from '@/components/layout/full-window-shell'
 import { PageShell } from '@/components/layout/page-shell'
-import { RunningDeviceSection } from '@/components/running/running-device-section'
+import { RunningDeviceList } from '@/components/running/running-device-list'
 import {
   RunningLocalNoDevice,
   RunningLocalUnavailable,
+  RunningLocalUnavailableNotice,
+  RunningThreadsUnavailable,
 } from '@/components/running/running-machine-states'
 import { RunningToolRow } from '@/components/running/running-tool-row'
 import { Badge } from '@clara/ui/components/badge'
@@ -14,11 +16,20 @@ import { Button } from '@clara/ui/components/button'
 import { Card } from '@clara/ui/components/card'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import {
-  confirmedHarnessIDs,
+  runningEmptyCopy,
+  runningErrorTitle,
+  runningLoadingLabel,
+  runningNoDevicesCopy,
+  runningPageDescription,
+  runningPartialHarnessWarning,
+  runningRefreshErrorText,
+} from '@/features/running/running-copy'
+import {
   runningToolContext,
   selectRunningTools,
   type RunningDevice,
   type RunningMachineScope,
+  type RunningView,
 } from '@/features/running/running-tools'
 import { useLocalMachine } from '@/features/running/use-local-machine'
 import { useRunningTools } from '@/features/running/use-running-tools'
@@ -68,7 +79,7 @@ function RunningScreen() {
   const runningQuery = useRunningTools(pinnedSpaceIDs, spacesQuery.isSuccess)
   const localMachine = useLocalMachine(runningQuery.data)
   const [scope, setScope] = useState<RunningMachineScope>('local')
-  const [includeTools, setIncludeTools] = useState(false)
+  const [view, setView] = useState<RunningView>('commands')
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
@@ -88,28 +99,26 @@ function RunningScreen() {
     () =>
       selectRunningTools(response, {
         scope,
-        includeTools,
+        view,
         ...(localHostname ? { localHostname } : {}),
       }),
-    [includeTools, localHostname, response, scope]
+    [localHostname, response, scope, view]
   )
-  const live = useMemo(() => confirmedHarnessIDs(harnesses), [harnesses])
-  const visibleCommandCount = selection.active.filter(
-    (tool) => tool.kind === 'command' && live.has(tool.harnessID)
-  ).length
-  const hasHiddenTools = !includeTools && selection.hasNonShellTools
+  const hasHiddenTools = view === 'commands' && selection.hasNonShellTools
+  const visibleRowCount =
+    view === 'threads'
+      ? selection.threads.length
+      : selection.active.length + selection.waiting.length
+  const showCounts = !(view === 'threads' && !selection.threadsAvailable)
   const failingHarnesses = harnesses.filter(
     (harness) => harness.online && !harness.ok && harness.message
   )
   const pending = spacesQuery.isLoading || archivedQuery.isLoading
   const initialError = runningQuery.isError && tools.length === 0
-  const contentLoading =
-    localMachine.status === 'loading' || (runningQuery.isLoading && response === undefined)
+  const checkingLocal = localMachine.status === 'loading'
+  const contentLoading = checkingLocal || (runningQuery.isLoading && response === undefined)
 
-  const description =
-    scope === 'local'
-      ? 'Live commands and tool calls on this machine in your pinned Spaces.'
-      : 'Live commands and tool calls on remote devices in your pinned Spaces.'
+  const description = runningPageDescription(view, scope)
 
   return (
     <PageShell
@@ -139,6 +148,7 @@ function RunningScreen() {
         <NoSpaces />
       ) : initialError ? (
         <RunningError
+          title={runningErrorTitle(view, scope)}
           message={errorMessage(runningQuery.error)}
           onRetry={() => void runningQuery.refetch()}
         />
@@ -147,23 +157,25 @@ function RunningScreen() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <ScopeToggle scope={scope} onScope={setScope} />
-              <ToolToggle includeTools={includeTools} onTools={setIncludeTools} />
+              <ViewToggle view={view} onView={setView} />
             </div>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Badge variant="secondary" className="tabular-nums">
-                {visibleCommandCount} running
-              </Badge>
-              {selection.waiting.length > 0 ? (
-                <Badge variant="outline" className="tabular-nums">
-                  {selection.waiting.length} waiting
+            {showCounts ? (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Badge variant="secondary" className="tabular-nums">
+                  {selection.counts.running} running
                 </Badge>
-              ) : null}
-            </div>
+                {selection.counts.waiting > 0 ? (
+                  <Badge variant="outline" className="tabular-nums">
+                    {selection.counts.waiting} waiting
+                  </Badge>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           {runningQuery.isError && (
             <div className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
-              Could not refresh running activity. Showing the last result.{' '}
+              {runningRefreshErrorText(view)}{' '}
               <button className="underline" onClick={() => void runningQuery.refetch()}>
                 Retry
               </button>
@@ -172,64 +184,76 @@ function RunningScreen() {
 
           {failingHarnesses.length > 0 && (
             <div className="rounded-lg border border-dashed px-4 py-3 text-xs text-muted-foreground">
-              Some running activity could not be refreshed:{' '}
-              {failingHarnesses.map((harness) => harness.label).join(', ')}. Live events still
-              apply; rows from these harnesses may be incomplete.
+              {runningPartialHarnessWarning(
+                view,
+                failingHarnesses.map((harness) => harness.label)
+              )}
             </div>
           )}
 
           {contentLoading ? (
-            <RunningLoading
-              label={
-                localMachine.status === 'loading'
-                  ? 'Checking this machine…'
-                  : 'Loading running activity…'
-              }
-            />
+            <RunningLoading label={runningLoadingLabel(view, scope, checkingLocal)} />
           ) : scope === 'local' && localMachine.status === 'unavailable' ? (
             <RunningLocalUnavailable onShowRemote={() => setScope('remote')} />
           ) : (
             <>
-              {selection.waiting.length > 0 && (
+              {scope === 'all' && localMachine.status === 'unavailable' ? (
+                <RunningLocalUnavailableNotice />
+              ) : null}
+
+              {view !== 'threads' && selection.waiting.length > 0 && (
                 <WaitingSection
                   tools={selection.waiting}
                   harnesses={harnesses}
                   spacesByID={spacesByID}
                   deviceByHarnessID={selection.deviceByHarnessID}
-                  includeDeviceName={scope === 'remote'}
+                  includeDeviceName={scope !== 'local'}
                   now={now}
                 />
               )}
 
-              {scope === 'local' && localMachine.status === 'ready' ? (
-                <LocalRunning
-                  hostname={localMachine.hostname}
-                  devices={selection.devices}
-                  active={selection.active}
-                  deviceByHarnessID={selection.deviceByHarnessID}
-                  harnesses={harnesses}
-                  spacesByID={spacesByID}
-                  hasHiddenTools={hasHiddenTools}
-                  waiting={selection.waiting.length > 0}
-                  onShowTools={() => setIncludeTools(true)}
-                  onShowRemote={() => setScope('remote')}
-                  now={now}
-                />
+              {view === 'threads' && !selection.threadsAvailable ? (
+                <RunningThreadsUnavailable />
+              ) : selection.devices.length === 0 ? (
+                scope === 'local' ? (
+                  <RunningLocalNoDevice
+                    hostname={localMachine.status === 'ready' ? localMachine.hostname : ''}
+                    onShowRemote={() => setScope('remote')}
+                  />
+                ) : (
+                  <RunningEmpty
+                    scope={scope}
+                    view={view}
+                    hasHiddenTools={false}
+                    noDevices
+                    onShowTools={() => setView('tools')}
+                  />
+                )
               ) : (
-                <RemoteRunning
-                  devices={selection.devices}
-                  active={selection.active}
-                  deviceByHarnessID={selection.deviceByHarnessID}
-                  harnesses={harnesses}
-                  spacesByID={spacesByID}
-                  hasHiddenTools={hasHiddenTools}
-                  waiting={selection.waiting.length > 0}
-                  onShowTools={() => setIncludeTools(true)}
-                  now={now}
-                />
+                <>
+                  <RunningDeviceList
+                    view={view}
+                    devices={selection.devices}
+                    tools={selection.active}
+                    threads={selection.threads}
+                    deviceByHarnessID={selection.deviceByHarnessID}
+                    harnesses={harnesses}
+                    spacesByID={spacesByID}
+                    now={now}
+                    showEmptyText={selection.devices.length > 1}
+                  />
+                  {visibleRowCount === 0 ? (
+                    <RunningEmpty
+                      scope={scope}
+                      view={view}
+                      hasHiddenTools={hasHiddenTools}
+                      onShowTools={() => setView('tools')}
+                    />
+                  ) : null}
+                </>
               )}
 
-              {response && (selection.active.length > 0 || selection.waiting.length > 0) && (
+              {response && visibleRowCount > 0 && (
                 <p className="text-[11px] text-muted-foreground">
                   Updated {formatRelativeTime(runningQuery.dataUpdatedAt)}
                 </p>
@@ -252,6 +276,7 @@ function ScopeToggle({
   const options: Array<{ value: RunningMachineScope; label: string }> = [
     { value: 'local', label: 'Local' },
     { value: 'remote', label: 'Remote' },
+    { value: 'all', label: 'All' },
   ]
   return (
     <div role="group" aria-label="Running scope" className="inline-flex rounded-md border p-0.5">
@@ -272,140 +297,29 @@ function ScopeToggle({
   )
 }
 
-function ToolToggle({
-  includeTools,
-  onTools,
-}: {
-  includeTools: boolean
-  onTools: (include: boolean) => void
-}) {
+function ViewToggle({ view, onView }: { view: RunningView; onView: (view: RunningView) => void }) {
+  const options: Array<{ value: RunningView; label: string }> = [
+    { value: 'commands', label: 'Commands' },
+    { value: 'tools', label: 'All tools' },
+    { value: 'threads', label: 'Threads' },
+  ]
   return (
-    <div role="group" aria-label="Tool kind" className="inline-flex rounded-md border p-0.5">
-      <Button
-        type="button"
-        size="sm"
-        variant={!includeTools ? 'secondary' : 'ghost'}
-        className="h-7 px-2.5 text-xs"
-        aria-pressed={!includeTools}
-        onClick={() => onTools(false)}
-      >
-        Commands
-      </Button>
-      <Button
-        type="button"
-        size="sm"
-        variant={includeTools ? 'secondary' : 'ghost'}
-        className="h-7 px-2.5 text-xs"
-        aria-pressed={includeTools}
-        onClick={() => onTools(true)}
-      >
-        All tools
-      </Button>
-    </div>
-  )
-}
-
-function LocalRunning({
-  hostname,
-  devices,
-  active,
-  deviceByHarnessID,
-  harnesses,
-  spacesByID,
-  hasHiddenTools,
-  waiting,
-  onShowTools,
-  onShowRemote,
-  now,
-}: {
-  hostname: string
-  devices: readonly RunningDevice[]
-  active: readonly ClaraRunningTool[]
-  deviceByHarnessID: ReadonlyMap<string, RunningDevice>
-  harnesses: readonly ClaraRunningHarness[]
-  spacesByID: ReadonlyMap<string, ClaraSpace>
-  hasHiddenTools: boolean
-  waiting: boolean
-  onShowTools: () => void
-  onShowRemote: () => void
-  now: number
-}) {
-  if (devices.length === 0) {
-    return <RunningLocalNoDevice hostname={hostname} onShowRemote={onShowRemote} />
-  }
-
-  return (
-    <div className="space-y-4">
-      {devices.map((device) => (
-        <RunningDeviceSection
-          key={device.key}
-          device={device}
-          tools={toolsForDevice(active, deviceByHarnessID, device)}
-          harnesses={harnesses}
-          spacesByID={spacesByID}
-          now={now}
-        />
+    <div role="group" aria-label="Running view" className="inline-flex rounded-md border p-0.5">
+      {options.map((option) => (
+        <Button
+          key={option.value}
+          type="button"
+          size="sm"
+          variant={view === option.value ? 'secondary' : 'ghost'}
+          className="h-7 px-2.5 text-xs"
+          aria-pressed={view === option.value}
+          onClick={() => onView(option.value)}
+        >
+          {option.label}
+        </Button>
       ))}
-      {active.length === 0 && !waiting ? (
-        <RunningEmpty scope="local" hasHiddenTools={hasHiddenTools} onShowTools={onShowTools} />
-      ) : null}
     </div>
   )
-}
-
-function RemoteRunning({
-  devices,
-  active,
-  deviceByHarnessID,
-  harnesses,
-  spacesByID,
-  hasHiddenTools,
-  waiting,
-  onShowTools,
-  now,
-}: {
-  devices: readonly RunningDevice[]
-  active: readonly ClaraRunningTool[]
-  deviceByHarnessID: ReadonlyMap<string, RunningDevice>
-  harnesses: readonly ClaraRunningHarness[]
-  spacesByID: ReadonlyMap<string, ClaraSpace>
-  hasHiddenTools: boolean
-  waiting: boolean
-  onShowTools: () => void
-  now: number
-}) {
-  if (devices.length === 0) {
-    return (
-      <RunningEmpty scope="remote" hasHiddenTools={false} onShowTools={onShowTools} noDevices />
-    )
-  }
-
-  return (
-    <div className="space-y-5">
-      {devices.map((device) => (
-        <RunningDeviceSection
-          key={device.key}
-          device={device}
-          tools={toolsForDevice(active, deviceByHarnessID, device)}
-          harnesses={harnesses}
-          spacesByID={spacesByID}
-          now={now}
-          showEmptyText
-        />
-      ))}
-      {active.length === 0 && !waiting && hasHiddenTools ? (
-        <RunningEmpty scope="remote" hasHiddenTools onShowTools={onShowTools} />
-      ) : null}
-    </div>
-  )
-}
-
-function toolsForDevice(
-  tools: readonly ClaraRunningTool[],
-  deviceByHarnessID: ReadonlyMap<string, RunningDevice>,
-  device: RunningDevice
-): ClaraRunningTool[] {
-  return tools.filter((tool) => deviceByHarnessID.get(tool.harnessID)?.key === device.key)
 }
 
 function WaitingSection({
@@ -455,40 +369,26 @@ function WaitingSection({
 
 function RunningEmpty({
   scope,
+  view,
   hasHiddenTools,
   onShowTools,
   noDevices = false,
 }: {
   scope: RunningMachineScope
+  view: RunningView
   hasHiddenTools: boolean
   onShowTools: () => void
   noDevices?: boolean
 }) {
-  if (noDevices) {
-    return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
-        <TerminalWindowIcon className="size-6 text-muted-foreground" />
-        <h2 className="mt-3 text-sm font-semibold">No online remote devices</h2>
-        <p className="mt-1 max-w-md text-xs text-muted-foreground">
-          No adapters on other machines are online in your pinned Spaces. Remote devices appear here
-          when they connect.
-        </p>
-      </div>
-    )
-  }
-
-  const location = scope === 'local' ? 'this machine' : 'remote devices'
+  const copy =
+    noDevices && scope !== 'local'
+      ? runningNoDevicesCopy(scope)
+      : runningEmptyCopy(view, scope, hasHiddenTools)
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
       <TerminalWindowIcon className="size-6 text-muted-foreground" />
-      <h2 className="mt-3 text-sm font-semibold">
-        {hasHiddenTools ? 'No commands are running' : 'Nothing is running'}
-      </h2>
-      <p className="mt-1 max-w-md text-xs text-muted-foreground">
-        {hasHiddenTools
-          ? `Other tools are active on ${location} in your pinned Spaces.`
-          : `Commands and tool calls appear here while they run on ${location} in your pinned Spaces.`}
-      </p>
+      <h2 className="mt-3 text-sm font-semibold">{copy.title}</h2>
+      <p className="mt-1 max-w-md text-xs text-muted-foreground">{copy.description}</p>
       {hasHiddenTools ? (
         <Button size="sm" variant="outline" className="mt-4" onClick={onShowTools}>
           Show all tools
@@ -541,10 +441,18 @@ function RunningSkeleton() {
   )
 }
 
-function RunningError({ message, onRetry }: { message: string; onRetry: () => void }) {
+function RunningError({
+  title,
+  message,
+  onRetry,
+}: {
+  title: string
+  message: string
+  onRetry: () => void
+}) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
-      <h2 className="text-sm font-semibold">Running activity could not be loaded</h2>
+      <h2 className="text-sm font-semibold">{title}</h2>
       <p className="mt-1 max-w-md text-xs text-muted-foreground">{message}</p>
       <Button size="sm" variant="outline" className="mt-4" onClick={onRetry}>
         Retry

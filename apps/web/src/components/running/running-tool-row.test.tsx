@@ -87,4 +87,29 @@ describe('RunningToolRow', () => {
     const offline = render({ ...tool, status: 'running' }, { online: false })
     expect(offline).toContain('Last known running')
   })
+
+  it('labels rows owned by subagent Threads without labelling forks', () => {
+    const childThread = { ...tool.thread, parentID: 'parent-1' }
+    const command = render({ ...tool, thread: childThread })
+    expect(command).toContain('Subagent')
+
+    const toolCall = render({
+      ...tool,
+      kind: 'tool',
+      name: 'edit',
+      command: undefined,
+      summary: 'src/a.ts',
+      thread: childThread,
+    })
+    expect(toolCall).toContain('Subagent')
+
+    const fork = render({
+      ...tool,
+      thread: {
+        ...childThread,
+        fork: { threadID: 'parent-1', boundary: { type: 'before', messageID: 'm1' } },
+      },
+    })
+    expect(fork).not.toContain('Subagent')
+  })
 })
