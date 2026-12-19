@@ -37,15 +37,20 @@ It is also the setup surface for the owner account, browser pairing, adapters, a
    and connection cards put **Pair** top right; tiles open their view. **Go
    offline** sits at the far right of the served panel, **Sign out** inside Clara.
 7. The rail holds **Home**, **Hosts**, **Clients** | **Network**, **Logs** |
-   **Store**, **Threads**, with **Settings** in the footer; a separator follows
-   **Clients** and **Logs**. Views are hash links and keep scroll. Every card is
+   **Plugins**, **Store**, **Threads**, with **Settings** in the footer; a
+   separator follows **Clients** and **Logs**. **Plugins** sits in the workspace
+   group before **Store**. Views are hash links and keep scroll. Every card is
    always expanded: headers are not clickable and there is no caret. **Reveal
    sensitive data** in Settings unmasks ids, fingerprints, paths, endpoints, and
    connection ids for the tab; **Sign out** sits on the title bar and **Refresh**
    first in the status bar. In Clara, **Hub** shows the same views at `/hub` with
    the app header replacing the title bar, disabling tunnel-cutting controls,
    and polling every five seconds; **Fix** opens `/hub#notifications` (now **Logs**).
-8. Open **Store** to manage registry sources and read the verified catalog: one
+8. Open **Plugins** to manage **Orchestration** (with **Engine routing** embedded
+   inside it and shown only while orchestration is effective), **Case
+   management**, and **Retained thread history**. **Network** keeps the local
+   transport, relay, push, client sync, traffic, and storage cards.
+9. Open **Store** to manage registry sources and read the verified catalog: one
    winning row per coordinate across core, interfaces, adapters, themes, and
    plugins, with filters, search, versions, and update badges. Adapters install from **Hosts**.
 
@@ -77,14 +82,14 @@ It is also the setup surface for the owner account, browser pairing, adapters, a
 
 ## Read when
 
-| Document                                      | Read when…                                                  |
-| --------------------------------------------- | ----------------------------------------------------------- |
-| [controls.md](controls.md)                    | You need feature switches, offline, sync, or orchestration  |
-| [access.md](access.md)                        | You need clients, devices, pairing, or adapters             |
-| [store.md](store.md)                          | You need registry sources or the verified package catalog   |
-| [network.md](network.md)                      | You need the listener, relay, push, traffic, cases, storage |
-| [connection.md](../connection.md)             | You are connecting a client to a hub                        |
-| [harness-adapters.md](../harness-adapters.md) | You are working on adapter pairing or transport             |
+| Document                                      | Read when…                                                 |
+| --------------------------------------------- | ---------------------------------------------------------- |
+| [controls.md](controls.md)                    | You need feature switches, offline, sync, or orchestration |
+| [access.md](access.md)                        | You need clients, devices, pairing, or adapters            |
+| [store.md](store.md)                          | You need registry sources or the verified package catalog  |
+| [network.md](network.md)                      | You need the listener, relay, push, sync, traffic, storage |
+| [connection.md](../connection.md)             | You are connecting a client to a hub                       |
+| [harness-adapters.md](../harness-adapters.md) | You are working on adapter pairing or transport            |
 
 ## Edge cases
 

@@ -30,7 +30,7 @@ surface. Keep the choice on one device, or share it through the isolated
 
 ## Start the service
 
-From the hub panel, turn on **Network → Orchestration**. Or run:
+From the hub panel, turn on **Plugins → Orchestration**. Or run:
 
 ```bash
 clara services engine start
@@ -145,9 +145,10 @@ Clear a scope so the next layer applies again:
 clara services engine routing clear --scope workspace
 ```
 
-`--json` prints the same data for scripts. The panel's Connections view manages
-the workspace default with adapter, provider, and model pickers; the CLI handles
-per-step defaults.
+`--json` prints the same data for scripts. The **Engine routing** section inside
+**Plugins → Orchestration** manages the workspace default with adapter,
+provider, and model pickers; it appears only while orchestration is on. The CLI
+handles per-step defaults.
 
 The engine records the model the harness reports as actually used on each step
 attempt, so a run shows both what you asked for and what ran. If a step has no
