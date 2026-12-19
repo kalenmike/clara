@@ -21,9 +21,9 @@ state, and survives a hub restart.
    install actions are always offered from **Hosts** with **Pair Harness** and no setup switch.
 2. Toggle a feature. The panel posts the change, waits for the hub to apply it,
    then refreshes the snapshot. Every card is always expanded: headers are not
-   clickable and there is no caret. A feature that is off keeps its switch,
-   status chip, and card details visible; only its desired and effective states
-   change.
+   clickable and there is no caret. An off feature keeps its switch and status
+   chip; on-only configuration (Engine routing, Case settings, history policy)
+   appears when enabled.
 3. Read **Desired** and **Effective** on the switch and its card. Desired is the
    saved choice; effective also requires connections to be on and the transport
    to have started. A failed start shows an error instead of claiming success.
@@ -49,8 +49,8 @@ state, and survives a hub restart.
    their own management. **Engine routing** is embedded inside **Orchestration** and
    appears only while orchestration is effective; it edits the workspace default with
    adapter, provider, and model pickers while the CLI handles per-step defaults.
-   **Plugins** also holds the **Case management** card for the toggle, summarizer
-   target, and thresholds; see [cases.md](../cases.md).
+   **Plugins** also holds **Case management** for its toggle, target, and thresholds,
+   shown only while on; see [cases.md](../cases.md).
 9. Restart the hub at any time. Saved choices and the stopped-connections
    setting load before any transport starts.
 

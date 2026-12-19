@@ -24,6 +24,10 @@ describe('HistoryCard', () => {
     expect(html).toContain('aria-label="Retained thread history: off"')
     expect(html).toContain('records thread transcripts locally')
     expect(html).toContain('transcript reads come from')
+    expect(html).not.toContain('Seal archived after (days)')
+    expect(html).not.toContain('Retain history for (days)')
+    expect(html).not.toContain('Save policy')
+    expect(html).not.toContain('Clear all saved history')
   })
 
   it('shows the enabled state from the snapshot', () => {
