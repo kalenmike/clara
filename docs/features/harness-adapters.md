@@ -15,12 +15,18 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 
 ## User flow
 
-1. In **Harness**, choose **Pair Harness**, pick an OpenCode, Claude Code, or Pi
-   card, then choose an **SSH host** when Clara Desktop can install.
-2. **Advanced** holds **Harness location** and **Connection mode**, defaulting to **Remote host** over **Relay**. Choose **Local machine** for this computer or Docker, **Direct** for a reachable WebSocket address, and **Forward** for an SSH reverse forward. Connection mode is independent of the install method: an SSH install over Relay or Direct does not create a host link. A Forward pairing asks for an SSH target and remote port, auto-creates the host link for that target (or reuses it for a later adapter on the same host), and connects the adapter through `ws://127.0.0.1:<remotePort>`; the host's reverse forward is controlled from its card in **Hosts**.
-3. The hub returns a one-time code, install command, and `clara://adapter`
-   link in a collapsed **Pairing details**; it never runs the install. Clara
-   Desktop streams the log below the install button; a browser runs the command.
+1. In **Hosts**, choose **Pair Harness**, pick a harness card, then a **Target** in
+   the filterable Local/Remote list: This machine or Docker where Desktop can
+   install, BYO Network, hub SSH links, or manual SSH. Empty sources are hidden.
+2. **Connection mode** always offers Relay, adds Direct only when the target
+   reaches a hub listener, and SSH reverse forward only for an SSH target. Direct
+   chooses a detected address or manual host and port and shows the complete
+   URL. Manual SSH Forward creates or reuses one hub link and port, connects via
+   `ws://127.0.0.1:<remotePort>`, and is controlled in **Hosts**. **Advanced →
+   Harness Configuration** holds optional Pi path and OpenCode URL settings.
+3. The hub returns a one-time code, command, and `clara://adapter` link in a
+   collapsed **Pairing details**; it never runs the install. Clara Desktop
+   streams the log; a browser or BYO Network uses the generated command.
 4. The script verifies and installs the archive, runs the installer, starts the
    adapter, and waits for an authenticated hub link.
 5. The installer discovers the harness: OpenCode from flags/env/`service.json`,
