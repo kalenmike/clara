@@ -120,9 +120,10 @@ and a refresh icon under **Last seen**.
 
 The table has no status dot. An online adapter shows traffic in **Requests** and
 **Data transfer**. An offline adapter replaces those two columns with a single
-**Offline** cell, and an adapter that is connected but cannot reach its harness
-shows **Error** there instead. Rows are sorted online first, then error, then
-offline; a forgotten adapter stays at the bottom.
+**Offline** cell, an adapter that is connected but cannot reach its harness
+shows **Error** there instead, and a forgotten adapter shows **Forgotten**. Rows
+are sorted online first, then error, then offline, with forgotten adapters at
+the bottom.
 
 The refresh icon runs a health check against that adapter's harness. The
 settings icon opens the adapter details: identity, device and connection type,
