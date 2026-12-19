@@ -10,7 +10,7 @@ import type {
   PanelTransport,
 } from '@clara/shared-types'
 import type { SpaceStore } from '../spaces/store.ts'
-import type { HarnessMetadataStore, OverlaidThread } from './metadata.ts'
+import type { HarnessMetadataStore, OverlaidThread, ThreadHomeHint } from './metadata.ts'
 import type { EnrollAdapterInput, EnrollAdapterResult, HarnessStore } from './store.ts'
 import {
   HarnessOfflineError,
@@ -658,9 +658,10 @@ export class HarnessManager {
   overlayThread(
     harnessId: string,
     thread: ClaraThread,
-    scope?: { spaceID?: string; projectID?: string }
+    scope?: { spaceID?: string; projectID?: string },
+    hint?: ThreadHomeHint
   ): OverlaidThread {
-    return this.metadata.overlayThread(harnessId, thread, scope)
+    return this.metadata.overlayThread(harnessId, thread, scope, hint)
   }
 
   /**

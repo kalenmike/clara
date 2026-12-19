@@ -79,6 +79,8 @@ import { optionalBooleanQuery, optionalPositiveIntQuery } from '../query.ts'
 import { readHistoryContext, readHistoryMessagePage } from '../thread-history.ts'
 import { getSavedThread, listSavedThreads } from '../saved-threads.ts'
 import type { HistoryReadResult } from '../../history/service.ts'
+import type { HomedThreadRow } from '../../harness/metadata.ts'
+import type { ProjectLocationState, ProjectState } from '../../spaces/store.ts'
 
 const threadParam = z.object({ threadID: z.string().min(1) })
 const threadFormParam = z.object({
@@ -100,6 +102,10 @@ const createBody = z
     harnessID: z.string().min(1).optional(),
     /** Hub-owned routing hint; stripped before the request reaches the adapter. */
     spaceID: z.string().min(1).optional(),
+    /** Hub-owned Clara Project hint; stripped before the request reaches the adapter. */
+    projectID: z.string().min(1).optional(),
+    /** Hub-owned Clara Location hint; stripped before the request reaches the adapter. */
+    locationID: z.string().min(1).optional(),
     /** Hub-owned Case link; validated here and never sent to the harness. */
     caseID: z.string().min(1).optional(),
     parentID: z.string().optional(),
@@ -336,33 +342,83 @@ export function registerThreadRoutes(
     validator('json', createBody),
     async (c) => {
       const body = c.req.valid('json')
-      // `id` is a client-supplied public ID and never reaches the adapter; the
-      // harness still generates its own session ID.
+      // `id`, `projectID`, and `locationID` are hub-owned and never reach the
+      // adapter; the harness still generates its own session ID.
       const {
         harnessID: requestedHarnessID,
         spaceID,
+        projectID,
+        locationID,
         caseID,
         id: _publicID,
         parentID,
         ...rest
       } = body
       const parent = parentID ? resolveThreadTarget(deps, parentID) : undefined
+      let hintLocation: ProjectLocationState | undefined
+      if (locationID) {
+        hintLocation = deps.harness.spaces.location(locationID)
+        if (!hintLocation) {
+          throw new ApiRequestError(400, 'invalid_location', 'That location does not exist', {
+            locationID,
+          })
+        }
+      }
+      let hintProject: ProjectState | undefined
+      if (projectID) {
+        hintProject = deps.harness.spaces.projectState(projectID)
+        if (!hintProject) {
+          throw new ApiRequestError(400, 'invalid_project', 'That project does not exist', {
+            projectID,
+          })
+        }
+      } else if (hintLocation) {
+        hintProject = deps.harness.spaces.projectState(hintLocation.projectID)
+        if (!hintProject) {
+          throw new ApiRequestError(400, 'invalid_project', 'That project does not exist', {
+            projectID: hintLocation.projectID,
+          })
+        }
+      }
+      if (hintLocation && hintProject && hintLocation.projectID !== hintProject.id) {
+        throw new ApiRequestError(400, 'invalid_location', 'That location is not in this project', {
+          locationID,
+          projectID: hintProject.id,
+        })
+      }
+      if (spaceID && hintProject && hintProject.spaceID !== spaceID) {
+        throw new ApiRequestError(400, 'invalid_project', 'That project is not in this space', {
+          projectID: hintProject.id,
+          spaceID,
+        })
+      }
+      const effectiveSpaceID = hintProject?.spaceID ?? spaceID
       const harnessID = requestedHarnessID
         ? requireHarness(deps, requestedHarnessID)
         : body.location?.directory
           ? resolveHarnessForDirectory(deps, body.location.directory)
           : parent
             ? requireHarness(deps, parent.harnessID)
-            : requireHarnessContext(deps, undefined)
+            : hintLocation
+              ? requireHarness(deps, hintLocation.harnessID)
+              : requireHarnessContext(deps, undefined)
       if (parent && harnessID !== parent.harnessID) {
         throw parentHarnessMismatch(harnessID, parent)
+      }
+      if (hintLocation && hintLocation.harnessID !== harnessID) {
+        throw new ApiRequestError(
+          409,
+          'harness_mismatch',
+          'That location belongs to a different harness.',
+          { harnessID, locationHarnessID: hintLocation.harnessID }
+        )
       }
       const forward = parent ? { ...rest, parentID: parent.harnessThreadID } : rest
       // Validate the Case before the harness creates a thread so an invalid Case
       // never leaves an orphan thread behind.
       if (caseID) {
         const cases = requireCaseService()
-        await runCaseOperation(() => cases.assertAttachable(caseID, spaceID))
+        await runCaseOperation(() => cases.assertAttachable(caseID, effectiveSpaceID))
       }
       const thread = await forwardScopedDto(
         deps,
@@ -384,11 +440,25 @@ export function registerThreadRoutes(
             caseID,
             harnessID,
             threadID: thread.id,
-            ...(spaceID ? { spaceID } : {}),
+            ...(effectiveSpaceID ? { spaceID: effectiveSpaceID } : {}),
           })
         )
       }
-      const created = overlayThread(deps, harnessID, thread, spaceID ? { spaceID } : undefined)
+      const hint =
+        hintProject === undefined
+          ? undefined
+          : {
+              spaceID: hintProject.spaceID,
+              projectID: hintProject.id,
+              ...(hintLocation ? { locationID: hintLocation.id } : {}),
+            }
+      const created = overlayThread(
+        deps,
+        harnessID,
+        thread,
+        hint ? undefined : spaceID ? { spaceID } : undefined,
+        hint
+      )
       const record = deps.harness.metadata.threadForPublicId(created.id)
       if (record) {
         if (!deps.harness.metadata.signals(record.harnessID, record.threadID)) {
@@ -1476,7 +1546,19 @@ async function listScopedThreads(
     )
 
   let groups = await scopeGroups('probe')
-  if (groups.length === 0) throw unmappedProjectError(scope.projectID ?? scope.spaceID ?? '')
+  if (groups.length === 0) {
+    const explicit = await loadExplicitHomeThreads(
+      deps,
+      params,
+      scope,
+      signal,
+      harnessID,
+      groups,
+      []
+    )
+    if (explicit.length === 0) throw unmappedProjectError(scope.projectID ?? scope.spaceID ?? '')
+    return { data: explicit, cursor: { previous: null, next: null } }
+  }
 
   const merged = decodeMergedThreadCursor(params.cursor)
   const load = async (records: HarnessProjectGroup[]) => {
@@ -1517,17 +1599,134 @@ async function listScopedThreads(
       ? loads.map((load) => harnessStatus(deps, load))
       : undefined
 
+  const explicitHome = await loadExplicitHomeThreads(
+    deps,
+    params,
+    scope,
+    signal,
+    harnessID,
+    groups,
+    pages.flatMap((page) => page.data)
+  )
   const singlePage = totalRecords === 1 ? pages[0] : undefined
   if (singlePage) {
     return {
-      data: singlePage.data,
+      data: mergeExplicitThreads(singlePage.data, explicitHome, params.order),
       cursor: singlePage.cursor,
       ...(harnesses ? { harnesses } : {}),
     }
   }
 
   const mergedPages = mergeThreadPages(pages, params.order)
-  return { ...mergedPages, ...(harnesses ? { harnesses } : {}) }
+  return {
+    ...mergedPages,
+    data: mergeExplicitThreads(mergedPages.data, explicitHome, params.order),
+    ...(harnesses ? { harnesses } : {}),
+  }
+}
+
+/**
+ * Add explicitly homed threads whose harness record is global/missing/unlinked.
+ * Linked records are already covered by the harness project fan-out; only the
+ * first page is augmented so hub cursors keep advancing the harness records.
+ */
+async function loadExplicitHomeThreads(
+  deps: ApiDependencies,
+  params: ThreadListParams,
+  scope: SpaceProjectScope,
+  signal: AbortSignal,
+  harnessID: string | undefined,
+  groups: HarnessProjectGroup[],
+  existing: readonly ClaraThread[]
+): Promise<ClaraThread[]> {
+  if (params.cursor || params.parentID) return []
+  const rows: HomedThreadRow[] =
+    typeof deps.harness.metadata.homedThreads === 'function'
+      ? deps.harness.metadata.homedThreads(scope)
+      : []
+  if (rows.length === 0) return []
+  const linked = new Set<string>()
+  for (const group of groups) {
+    for (const projectID of group.projectIDs) linked.add(`${group.harnessID}:${projectID}`)
+  }
+  const seen = new Set(existing.map((thread) => thread.id))
+  const candidates = rows.filter((row) => {
+    if (!row.projectID) return false
+    if (harnessID && row.harnessID !== harnessID) return false
+    if (seen.has(row.publicID)) return false
+    if (
+      row.harnessProjectID &&
+      row.harnessProjectID !== 'global' &&
+      linked.has(`${row.harnessID}:${row.harnessProjectID}`)
+    ) {
+      return false
+    }
+    return true
+  })
+  if (candidates.length === 0) return []
+  const settled = await Promise.allSettled(
+    candidates.map(async (row) => {
+      const thread = await forwardDtoTo(
+        deps,
+        row.harnessID,
+        {
+          method: 'GET',
+          path: `/threads/${encodeURIComponent(row.threadID)}`,
+        },
+        signal,
+        parseClaraThread,
+        true
+      )
+      const hint = {
+        projectID: row.projectID!,
+        ...(row.spaceID ? { spaceID: row.spaceID } : {}),
+        ...(row.locationID ? { locationID: row.locationID } : {}),
+      }
+      return overlayThread(deps, row.harnessID, thread, scope, hint)
+    })
+  )
+  const threads: ClaraThread[] = []
+  for (const item of settled) {
+    if (item.status !== 'fulfilled') continue
+    if (!matchesExplicitListFilters(item.value, params)) continue
+    threads.push(item.value)
+  }
+  return threads
+}
+
+function matchesExplicitListFilters(thread: ClaraThread, params: ThreadListParams): boolean {
+  const search = params.search?.trim().toLowerCase()
+  if (search) {
+    const fields = [thread.title, thread.id, thread.harnessThreadID]
+    if (!fields.some((value) => value?.toLowerCase().includes(search))) return false
+  }
+  if (
+    params.directory &&
+    thread.location?.directory &&
+    thread.location.directory !== params.directory
+  ) {
+    return false
+  }
+  return true
+}
+
+function mergeExplicitThreads(
+  data: ClaraThread[],
+  explicit: readonly ClaraThread[],
+  order: 'asc' | 'desc' | undefined
+): ClaraThread[] {
+  if (explicit.length === 0) return data
+  const byID = new Map<string, ClaraThread>()
+  for (const thread of data) byID.set(thread.id, thread)
+  for (const thread of explicit) {
+    if (!byID.has(thread.id)) byID.set(thread.id, thread)
+  }
+  const direction = order === 'asc' ? 1 : -1
+  return [...byID.values()].sort((left, right) => {
+    const byTime = left.time.updated - right.time.updated
+    if (byTime !== 0) return direction * byTime
+    return left.id.localeCompare(right.id)
+  })
 }
 
 /** Whether a reconciled scope links a harness project record the old groups did not. */
@@ -1758,11 +1957,12 @@ function overlayThread(
   deps: ApiDependencies,
   harnessID: string,
   thread: ClaraThread,
-  scope?: { spaceID?: string; projectID?: string }
+  scope?: { spaceID?: string; projectID?: string },
+  hint?: { spaceID?: string; projectID: string; locationID?: string }
 ): ClaraThread {
   // The Case link and every hub-side lookup use the adapter's thread ID. Only
   // after that do we rewrite the response identity to the public ID.
-  const linked = withCaseLink(harnessID, deps.harness.overlayThread(harnessID, thread, scope))
+  const linked = withCaseLink(harnessID, deps.harness.overlayThread(harnessID, thread, scope, hint))
   const publicThread = deps.harness.publicThread(harnessID, linked)
   // Keep the saved-history copy of display/routing metadata current alongside
   // the hub registry, including title overrides and adapter titles.
