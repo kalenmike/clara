@@ -208,14 +208,22 @@ function setRunnerControlEnabled(ctx: Resolved, enabled: boolean): void {
   }
 }
 
-async function defaultStart(ctx: Resolved): Promise<RunnerOpOutcome> {
-  const reachable = await (ctx.deps.engineReachable ?? defaultEngineReachable)()
-  if (!reachable) {
-    return { ok: false, state: 'unreachable', error: 'The engine is not reachable.' }
+function supervisorRunning(ctx: Resolved): boolean {
+  return (ctx.deps.supervisorRunning ?? ((paths) => Boolean(liveServicesState(paths.stateFile))))(
+    ctx.paths
+  )
+}
+
+async function defaultStart(ctx: Resolved, scoped: boolean): Promise<RunnerOpOutcome> {
+  const supervisor = supervisorRunning(ctx)
+  // A live supervisor owns runner convergence and holds the hub consumer until
+  // the engine is healthy, so a global start must not gate on engine reachability.
+  if (scoped || !supervisor) {
+    const reachable = await (ctx.deps.engineReachable ?? defaultEngineReachable)()
+    if (!reachable) {
+      return { ok: false, state: 'unreachable', error: 'The engine is not reachable.' }
+    }
   }
-  const supervisor = (
-    ctx.deps.supervisorRunning ?? ((paths) => Boolean(liveServicesState(paths.stateFile)))
-  )(ctx.paths)
   const alreadyRunning = managerAlive(ctx.env) || runnerChildAlive(ctx.env)
   if (!supervisor && !alreadyRunning) {
     const started = await (ctx.deps.spawnManager ?? defaultSpawnManager)(ctx.paths, ctx.env)
@@ -275,7 +283,7 @@ export async function startRunners(options: RunnerLifecycleOptions): Promise<Lif
     const desired = scoped ? runnerDesired(composition, runner) : true
     const outcome = ctx.deps.performStart
       ? await ctx.deps.performStart(ctx.paths, ctx.env)
-      : await defaultStart(ctx)
+      : await defaultStart(ctx, scoped)
     if (!outcome.ok) {
       items.push({
         kind: 'runner',
@@ -372,7 +380,7 @@ export async function restartRunners(options: RunnerLifecycleOptions): Promise<L
     clearHubRunnerHold(ctx.paths, ctx.env)
     const started = ctx.deps.performStart
       ? await ctx.deps.performStart(ctx.paths, ctx.env)
-      : await defaultStart(ctx)
+      : await defaultStart(ctx, scoped)
     if (!started.ok) {
       items.push({
         kind: 'runner',

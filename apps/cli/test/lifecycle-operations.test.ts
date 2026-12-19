@@ -17,6 +17,7 @@ import {
 import {
   restartAll,
   startAdapters,
+  startAll,
   startRunners,
   startServices,
   stopAdapters,
@@ -212,6 +213,145 @@ describe('runner lifecycle', () => {
       desired: true,
     })
     expect(readComposition(paths, env).runners.hub).toBe(true)
+  })
+
+  it('global start with a live supervisor skips the engine gate and does not spawn a manager', async () => {
+    const { paths, env } = tempSetup()
+    updateComposition(
+      paths,
+      (current) => withServiceIntent(withRunnerIntent(current, 'hub', true), 'engine', false),
+      env
+    )
+    writeHubRunnerHold(paths, env)
+    let engineChecks = 0
+    let spawns = 0
+    const deps: RunnerLifecycleDeps = {
+      supervisorRunning: () => true,
+      engineReachable: async () => {
+        engineChecks += 1
+        return false
+      },
+      spawnManager: async () => {
+        spawns += 1
+        return { error: 'unexpected spawn' }
+      },
+    }
+    const result = await startRunners({ paths, env, deps })
+    expect(result.ok).toBe(true)
+    expect(result.items).toHaveLength(1)
+    expect(result.items[0]).toMatchObject({
+      kind: 'runner',
+      name: 'hub',
+      state: 'running',
+      desired: true,
+    })
+    const composition = readComposition(paths, env)
+    expect(composition.runners.hub).toBe(true)
+    expect(composition.services.engine).toBe(false)
+    expect(readHubRunnerControl(paths, env).enabled).toBe(true)
+    expect(hubRunnerHeld(paths, env)).toBe(false)
+    expect(engineChecks).toBe(0)
+    expect(spawns).toBe(0)
+  })
+
+  it('global start without a supervisor still requires a reachable engine', async () => {
+    const { paths, env } = tempSetup()
+    updateComposition(paths, (current) => withRunnerIntent(current, 'hub', true), env)
+    let spawns = 0
+    const deps: RunnerLifecycleDeps = {
+      supervisorRunning: () => false,
+      engineReachable: async () => false,
+      spawnManager: async () => {
+        spawns += 1
+        return { error: 'unexpected spawn' }
+      },
+    }
+    const result = await startRunners({ paths, env, deps })
+    expect(result.ok).toBe(false)
+    expect(result.items[0]).toMatchObject({
+      kind: 'runner',
+      name: 'hub',
+      state: 'unreachable',
+      desired: true,
+      error: 'The engine is not reachable.',
+    })
+    expect(readComposition(paths, env).runners.hub).toBe(true)
+    expect(spawns).toBe(0)
+  })
+
+  it('scoped start still requires a reachable engine while a supervisor is live', async () => {
+    const { paths, env } = tempSetup()
+    updateComposition(paths, (current) => withRunnerIntent(current, 'hub', true), env)
+    let engineChecks = 0
+    let spawns = 0
+    const deps: RunnerLifecycleDeps = {
+      supervisorRunning: () => true,
+      engineReachable: async () => {
+        engineChecks += 1
+        return false
+      },
+      spawnManager: async () => {
+        spawns += 1
+        return { error: 'unexpected spawn' }
+      },
+    }
+    const result = await startRunners({ paths, env, runners: ['hub'], deps })
+    expect(result.ok).toBe(false)
+    expect(engineChecks).toBe(1)
+    expect(spawns).toBe(0)
+    expect(result.items[0]).toMatchObject({
+      kind: 'runner',
+      name: 'hub',
+      state: 'unreachable',
+      desired: true,
+      error: 'The engine is not reachable.',
+    })
+    expect(readComposition(paths, env).runners.hub).toBe(true)
+  })
+
+  it('startAll succeeds with engine off and a live supervisor owning the hub runner', async () => {
+    const { paths, ports, env } = tempSetup()
+    updateComposition(
+      paths,
+      (current) => withServiceIntent(withRunnerIntent(current, 'hub', true), 'engine', false),
+      env
+    )
+    writeLiveStack(paths, ['hub'])
+    let engineChecks = 0
+    let spawns = 0
+    const result = await startAll({
+      paths,
+      ports,
+      env,
+      deps: {
+        services: {
+          liveState: () => undefined,
+          startStack: async () => 0,
+        },
+        runners: {
+          engineReachable: async () => {
+            engineChecks += 1
+            return false
+          },
+          spawnManager: async () => {
+            spawns += 1
+            return { error: 'unexpected spawn' }
+          },
+        },
+      },
+    })
+    expect(result.ok).toBe(true)
+    expect(result.items.find((item) => item.kind === 'runner')).toMatchObject({
+      name: 'hub',
+      state: 'running',
+      desired: true,
+    })
+    expect(engineChecks).toBe(0)
+    expect(spawns).toBe(0)
+    expect(readComposition(paths, env)).toMatchObject({
+      services: { engine: false },
+      runners: { hub: true },
+    })
   })
 
   it('scoped stop updates intent and disables the hub control', async () => {

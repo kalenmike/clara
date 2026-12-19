@@ -59,6 +59,28 @@ const saved = {
 }
 let dir: string
 
+type LifecycleFailure = {
+  kind: 'service' | 'adapter' | 'runner'
+  name: string
+  state: 'failed' | 'unreachable'
+  desired: boolean
+  already: boolean
+  error?: string
+}
+
+function failRestartWith(failures: readonly LifecycleFailure[]): void {
+  mocks.restartStack.mockImplementation(
+    async (
+      _paths: unknown,
+      _ports: unknown,
+      options?: { onFailure?: (items: readonly LifecycleFailure[]) => void }
+    ) => {
+      options?.onFailure?.(failures)
+      return 1
+    }
+  )
+}
+
 function coreCandidate(version = '0.2.0'): RegistryCandidate {
   const artifact = { url: 'https://example.test/clara.tar.gz', sha256: 'a'.repeat(64), size: 1 }
   return {
@@ -201,9 +223,11 @@ describe('clara upgrade core restart', () => {
     expect(mocks.refresh).toHaveBeenCalledWith(
       expect.objectContaining({ fallbackExecPath: BINARY, detach: true })
     )
-    expect(mocks.restartStack).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
-      binary: BINARY,
-    })
+    expect(mocks.restartStack).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ binary: BINARY })
+    )
     expect(output.logs.join('\n')).toContain('upgraded')
     expect(output.logs.join('\n')).not.toContain('All up to date.')
     expect(output.errors).toEqual([])
@@ -292,6 +316,61 @@ describe('clara upgrade core restart', () => {
     })
   })
 
+  it('surfaces failed lifecycle items when the restart fails', async () => {
+    failRestartWith([
+      {
+        kind: 'runner',
+        name: 'hub',
+        state: 'failed',
+        desired: true,
+        already: false,
+        error: 'The engine is not reachable.',
+      },
+    ])
+    const output = captureConsole()
+    let code: number
+    try {
+      code = await runUpgradeCommand([])
+    } finally {
+      output.restore()
+    }
+
+    expect(code).toBe(1)
+    const errors = output.errors.join('\n')
+    expect(errors).toContain('runner hub: The engine is not reachable.')
+    expect(errors).toContain('did not restart')
+    expect(errors).toContain('clara restart')
+  })
+
+  it('includes failed lifecycle items in a failed JSON report', async () => {
+    failRestartWith([
+      {
+        kind: 'runner',
+        name: 'hub',
+        state: 'failed',
+        desired: true,
+        already: false,
+        error: 'The engine is not reachable.',
+      },
+    ])
+    const output = captureConsole()
+    let code: number
+    try {
+      code = await runUpgradeCommand(['--json'])
+    } finally {
+      output.restore()
+    }
+
+    expect(code).toBe(1)
+    const report = JSON.parse(output.logs.join('\n')) as {
+      reports: Array<{ status: string; error?: string }>
+    }
+    expect(report.reports[0]).toMatchObject({
+      status: 'failed',
+      error: expect.stringContaining('runner hub: The engine is not reachable.'),
+    })
+  })
+
   it('installs the archive from --file with --version and respects --no-restart', async () => {
     const output = captureConsole()
     let code: number
@@ -330,9 +409,11 @@ describe('clara upgrade core restart', () => {
     expect(mocks.refresh).toHaveBeenCalledWith(
       expect.objectContaining({ fallbackExecPath: BINARY, detach: true })
     )
-    expect(mocks.restartStack).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
-      binary: BINARY,
-    })
+    expect(mocks.restartStack).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ binary: BINARY })
+    )
     expect(JSON.parse(output.logs.join('\n'))).toMatchObject({
       schemaVersion: 1,
       action: 'rollback',
@@ -402,5 +483,63 @@ describe('clara install core restart', () => {
     expect(code).toBe(1)
     const json = JSON.parse(output.logs.join('\n')) as { restarted?: boolean }
     expect(json.restarted).toBe(false)
+  })
+
+  it('surfaces failed lifecycle items when the core install restart fails', async () => {
+    failRestartWith([
+      {
+        kind: 'runner',
+        name: 'hub',
+        state: 'failed',
+        desired: true,
+        already: false,
+        error: 'The engine is not reachable.',
+      },
+    ])
+    const output = captureConsole()
+    let code: number
+    try {
+      code = await installCore(
+        coreCandidate(),
+        { flags: new Set(), options: new Map(), positionals: [] },
+        false
+      )
+    } finally {
+      output.restore()
+    }
+
+    expect(code).toBe(1)
+    const errors = output.errors.join('\n')
+    expect(errors).toContain('runner hub: The engine is not reachable.')
+    expect(errors).toContain('did not restart')
+  })
+
+  it('includes failed lifecycle items in a failed core install JSON result', async () => {
+    failRestartWith([
+      {
+        kind: 'runner',
+        name: 'hub',
+        state: 'failed',
+        desired: true,
+        already: false,
+        error: 'The engine is not reachable.',
+      },
+    ])
+    const output = captureConsole()
+    let code: number
+    try {
+      code = await installCore(
+        coreCandidate(),
+        { flags: new Set(), options: new Map(), positionals: [] },
+        true
+      )
+    } finally {
+      output.restore()
+    }
+
+    expect(code).toBe(1)
+    const json = JSON.parse(output.logs.join('\n')) as { restarted?: boolean; error?: string }
+    expect(json.restarted).toBe(false)
+    expect(json.error).toContain('runner hub: The engine is not reachable.')
   })
 })

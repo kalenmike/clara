@@ -4,7 +4,7 @@ import { failure, success, warn } from '../ui/index.ts'
 import { startSpinner } from '../ui/spinner.ts'
 import { renderTable } from '../ui/table.ts'
 import { liveState } from '../service/lifecycle.ts'
-import { restartInstalledStack } from '../service/restart.ts'
+import { restartInstalledStack, withRestartFailureDetail } from '../service/restart.ts'
 import { refreshLoginService } from '../service/login-service.ts'
 import { applyAdapterEntry, applyCoreEntry, applyInterfaceEntry } from '../upgrades/apply.ts'
 import {
@@ -415,13 +415,20 @@ async function finishCoreMaintenance(options: {
     refreshLoginService(options.paths, options.binary, restart)
   }
   if (!restart) return false
-  const code = await restartInstalledStack({
+  const outcome = await restartInstalledStack({
     paths: options.paths,
     ports: options.ports,
     binary: options.binary,
     ...(options.json ? { log: () => {}, error: () => {} } : {}),
   })
-  if (code !== 0) throw new Error('The stack did not restart after the core install.')
+  if (outcome.code !== 0) {
+    throw new Error(
+      withRestartFailureDetail(
+        'The stack did not restart after the core install.',
+        outcome.failures
+      )
+    )
+  }
   return true
 }
 

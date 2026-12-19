@@ -1,8 +1,13 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import type { LifecycleItemResult } from '../src/lifecycle/result.ts'
 import { resolvePaths } from '../src/paths.ts'
 import { resolvePorts } from '../src/ports.ts'
-import { supervisorEnv, supervisorInvocation } from '../src/service/lifecycle.ts'
+import {
+  supervisorEnv,
+  supervisorInvocation,
+  type RestartStackOptions,
+} from '../src/service/lifecycle.ts'
 import { restartInstalledStack } from '../src/service/restart.ts'
 import { selfCommand } from '../src/self.ts'
 
@@ -45,11 +50,11 @@ describe('supervisorEnv', () => {
 
 describe('restartInstalledStack', () => {
   it('restarts with the newly installed binary and reports success', async () => {
-    const calls: ({ binary?: string } | undefined)[] = []
+    const calls: (RestartStackOptions | string | undefined)[] = []
     const logs: string[] = []
     const binary = '/opt/clara/versions/0.2.0/clara'
 
-    const code = await restartInstalledStack({
+    const outcome = await restartInstalledStack({
       paths,
       ports,
       binary,
@@ -61,8 +66,8 @@ describe('restartInstalledStack', () => {
       error: () => undefined,
     })
 
-    expect(code).toBe(0)
-    expect(calls).toEqual([{ binary }])
+    expect(outcome).toEqual({ code: 0, failures: [] })
+    expect(calls).toEqual([{ binary, onFailure: expect.any(Function) }])
     expect(logs.join('\n')).toContain('Restarted the Clara stack.')
   })
 
@@ -70,7 +75,7 @@ describe('restartInstalledStack', () => {
     const logs: string[] = []
     const errors: string[] = []
 
-    const code = await restartInstalledStack({
+    const outcome = await restartInstalledStack({
       paths,
       ports,
       binary: '/opt/clara/versions/0.2.0/clara',
@@ -79,9 +84,60 @@ describe('restartInstalledStack', () => {
       error: (message) => errors.push(message),
     })
 
-    expect(code).toBe(1)
+    expect(outcome).toEqual({ code: 1, failures: [] })
     expect(logs.join('\n')).not.toContain('Restarted the Clara stack.')
     expect(errors.join('\n')).toContain('did not restart')
     expect(errors.join('\n')).toContain('clara restart')
+  })
+
+  it('prints each unique failed lifecycle item before the generic guidance', async () => {
+    const logs: string[] = []
+    const errors: string[] = []
+    const failures: LifecycleItemResult[] = [
+      {
+        kind: 'runner',
+        name: 'hub',
+        state: 'failed',
+        desired: true,
+        already: false,
+        error: 'The engine is not reachable.',
+      },
+      {
+        kind: 'runner',
+        name: 'hub',
+        state: 'failed',
+        desired: true,
+        already: false,
+        error: 'The engine is not reachable.',
+      },
+      {
+        kind: 'adapter',
+        name: 'opencode',
+        state: 'unreachable',
+        desired: true,
+        already: false,
+      },
+    ]
+
+    const outcome = await restartInstalledStack({
+      paths,
+      ports,
+      binary: '/opt/clara/versions/0.2.0/clara',
+      restart: async (_paths, _ports, options) => {
+        if (options && typeof options === 'object') options.onFailure?.(failures)
+        return 1
+      },
+      log: (message) => logs.push(message),
+      error: (message) => errors.push(message),
+    })
+
+    expect(outcome).toEqual({ code: 1, failures })
+    const output = errors.join('\n')
+    expect(output).toContain('runner hub: The engine is not reachable.')
+    expect(output).toContain('adapter opencode: unreachable')
+    expect(output).toContain('did not restart')
+    expect(output).toContain('clara restart')
+    expect(output.indexOf('runner hub:')).toBeLessThan(output.indexOf('did not restart'))
+    expect(output.match(/runner hub: The engine is not reachable\./g)).toHaveLength(1)
   })
 })
