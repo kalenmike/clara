@@ -122,6 +122,28 @@ export default defineConfig([
     },
   },
   {
+    files: [
+      'apps/hub/server/src/**/*.ts',
+      'apps/engine/src/**/*.ts',
+      'packages/lab-server/src/**/*.ts',
+      'packages/adapters/runner/src/**/*.ts',
+      'packages/adapters/binding/src/**/*.ts',
+      'apps/cli/src/supervisor/**/*.ts',
+      'apps/cli/src/serve/**/*.ts',
+    ],
+    ignores: [
+      // Command handlers and pairing output are user-facing, not diagnostics.
+      'apps/hub/server/src/main.ts',
+      'apps/hub/server/src/pairing.ts',
+      'apps/engine/src/index.ts',
+    ],
+    rules: {
+      // Runtime diagnostics go through @clara/logging so every line has a
+      // timestamp, level, and scope.
+      'no-console': 'error',
+    },
+  },
+  {
     files: ['apps/web/vite.config.ts', 'apps/hub/panel/vite.config.ts'],
     languageOptions: { globals: globals.node },
   },
