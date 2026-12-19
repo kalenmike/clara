@@ -3,7 +3,7 @@ import {
   type PanelInstallInfo,
   type PanelInstallManifest,
 } from '@clara/shared-types'
-import { quoteShellArgument } from '@clara/adapter-install'
+import { harnessPathFlag, quoteShellArgument } from '@clara/adapter-install'
 import type { ServerConfig } from '../config.ts'
 import type { RegistryService, ResolvedAdapterInstall } from '../registry/registry-service.ts'
 
@@ -85,8 +85,9 @@ export class InstallService {
     if (opencodeUrl) {
       harnessArgs.push(quoteShellArgument('--opencode-url'), quoteShellArgument(opencodeUrl))
     }
-    if (manifest.harness === 'pi' && harnessPath) {
-      harnessArgs.push(quoteShellArgument('--pi-path'), quoteShellArgument(harnessPath))
+    const harnessFlag = harnessPathFlag(manifest.harness)
+    if (harnessFlag && harnessPath) {
+      harnessArgs.push(quoteShellArgument(harnessFlag), quoteShellArgument(harnessPath))
     }
     const harnessUrl = harnessArgs.length ? ` ${harnessArgs.join(' ')}` : ''
     const registry = sourceUrl ? `CLARA_ADAPTER_REGISTRY_URL=${quoteShellArgument(sourceUrl)} ` : ''

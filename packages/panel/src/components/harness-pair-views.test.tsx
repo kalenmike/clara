@@ -89,6 +89,9 @@ describe('harness pairing wizard', () => {
     expect(html).toContain('OpenCode')
     expect(html).toContain('Claude Code')
     expect(html).toContain('Pi')
+    expect(html).toContain('Choose the agent harness that runs on the target machine')
+    expect(html).toContain('Choose the machine you are connecting the hub to')
+    expect(html).not.toContain('Choose the harness that runs on the target machine.')
     expect(html).toContain('Local')
     expect(html).toContain('Remote')
     expect(html).toContain('BYO Network (You set it up)')
@@ -124,11 +127,31 @@ describe('harness pairing wizard', () => {
     expect(html).toContain('Enter manually')
     expect(html).toContain('SSH connection')
     expect(html).toContain('OpenCode URL')
+    expect(html).toContain('(default)')
+    expect(html).not.toContain('Set this when the installer cannot discover OpenCode')
+    expect(html).not.toContain('Claude Code binary path')
     expect(html).not.toContain('Pi binary path')
     expect(html.indexOf('SSH connection')).toBeLessThan(html.indexOf('Advanced'))
     expect(html.indexOf('Advanced')).toBeLessThan(html.indexOf('Connection mode'))
     expect(html.indexOf('Connection mode')).toBeLessThan(html.indexOf('WebSocket URL'))
     expect(html.indexOf('WebSocket URL')).toBeLessThan(html.indexOf('Harness Configuration'))
+  })
+
+  it('shows every connection mode for manual SSH while the host fields are blank', () => {
+    const target = flow().targetOptions.find((option) => option.kind === 'ssh-manual')!
+    const html = render(
+      flow({
+        kind: 'opencode',
+        target,
+        targetId: target.id,
+        connectionModes: ['relay', 'direct', 'forward'],
+        connectionMode: 'relay',
+      })
+    )
+    expect(html).toContain('SSH connection')
+    expect(html).toContain('Relay')
+    expect(html).toContain('Direct')
+    expect(html).toContain('SSH reverse forward')
   })
 
   it('hides the URL for implicit loopback and shows Pi configuration', () => {
@@ -146,6 +169,21 @@ describe('harness pairing wizard', () => {
     expect(html).not.toContain('WebSocket URL')
     expect(html).not.toContain('SSH reverse forward')
     expect(html).toContain('Pi binary path')
+  })
+
+  it('shows a configurable binary path for Claude Code', () => {
+    const target = flow().targetOptions.find((option) => option.kind === 'local-host')!
+    const html = render(
+      flow({
+        kind: 'claude',
+        target,
+        targetId: target.id,
+        connectionModes: ['relay', 'direct'],
+      })
+    )
+    expect(html).toContain('Claude Code binary path')
+    expect(html).not.toContain('OpenCode URL')
+    expect(html).not.toContain('Pi binary path')
   })
 })
 

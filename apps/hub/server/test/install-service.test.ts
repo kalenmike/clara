@@ -129,7 +129,7 @@ describe('install service', () => {
     expect(install.deepLink('clara-harness1_code')).toBe('clara://adapter?code=clara-harness1_code')
   })
 
-  it('passes an optional Pi harness path only to the Pi command', () => {
+  it('passes an optional harness path with the flag for that installer', () => {
     const install = service()
     expect(
       install.command(
@@ -148,7 +148,18 @@ describe('install service', () => {
         'clara-harness1_code',
         undefined,
         REGISTRY,
-        '/opt/pi'
+        '/opt/My Tools/claude'
+      )
+    ).toBe(
+      `curl -fsSL ${manifest.install} | CLARA_ADAPTER_REGISTRY_URL='${REGISTRY}' sh -s -- --pair clara-harness1_code '--claude-path' '/opt/My Tools/claude'`
+    )
+    expect(
+      install.command(
+        { ...manifest, harness: 'opencode' },
+        'clara-harness1_code',
+        undefined,
+        REGISTRY,
+        '/opt/opencode'
       )
     ).toBe(
       `curl -fsSL ${manifest.install} | CLARA_ADAPTER_REGISTRY_URL='${REGISTRY}' sh -s -- --pair clara-harness1_code`

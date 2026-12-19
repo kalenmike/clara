@@ -29,7 +29,7 @@ export type InstallScriptInput = {
   installUrl: string
   pairingCode: string
   opencodeUrl?: string
-  /** Optional Pi binary path, passed as `--pi-path` only for the Pi installer. */
+  /** Optional harness binary path, passed with the installer flag for that kind. */
   harnessPath?: string
   /** Registry base recorded by the adapter for later self-updates. */
   registryUrl?: string
@@ -86,6 +86,13 @@ export function validateOpencodeUrl(value: unknown): string | undefined {
     )
   }
   return url.toString().replace(/\/+$/, '')
+}
+
+/** The installer flag that carries a harness binary path, when it has one. */
+export function harnessPathFlag(kind: string): '--claude-path' | '--pi-path' | undefined {
+  if (kind === 'pi') return '--pi-path'
+  if (kind === 'claude') return '--claude-path'
+  return undefined
 }
 
 export function validateHarnessPath(value: unknown): string | undefined {
@@ -185,7 +192,8 @@ export function adapterRegistryBase(installUrl: string): string | undefined {
 export function buildInstallScript(input: InstallScriptInput): string {
   const args = ['--pair', input.pairingCode]
   if (input.opencodeUrl) args.push('--opencode-url', input.opencodeUrl)
-  if (input.kind === 'pi' && input.harnessPath) args.push('--pi-path', input.harnessPath)
+  const harnessFlag = harnessPathFlag(input.kind)
+  if (harnessFlag && input.harnessPath) args.push(harnessFlag, input.harnessPath)
   const registryUrl = input.registryUrl ?? adapterRegistryBase(input.installUrl)
   const installer = `sh "$tmp" ${args.map(shellQuote).join(' ')}`
 

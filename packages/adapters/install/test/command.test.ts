@@ -86,7 +86,7 @@ describe('install command helpers', () => {
     expect(script).toContain('checksum did not match')
   })
 
-  it('adds a quoted Pi path only for the Pi installer', () => {
+  it('passes a harness path with the flag for that installer', () => {
     const piManifest = { ...manifest, harness: 'pi' }
     const script = buildInstallScript({
       kind: 'pi',
@@ -97,14 +97,23 @@ describe('install command helpers', () => {
     })
     expect(script).toContain(`'--pair' 'clara-harness1_code'`)
     expect(script).toContain(`'--pi-path' '/opt/My Pi'\\''s/bin/pi'`)
-    const other = buildInstallScript({
+    const claude = buildInstallScript({
       kind: 'claude',
       manifest: { ...manifest, harness: 'claude' },
       installUrl: manifest.install,
       pairingCode: 'code',
-      harnessPath: '/opt/pi',
+      harnessPath: '/opt/My Claude/claude',
     })
-    expect(other).not.toContain('--pi-path')
+    expect(claude).toContain(`'--claude-path' '/opt/My Claude/claude'`)
+    const opencode = buildInstallScript({
+      kind: 'opencode',
+      manifest,
+      installUrl: manifest.install,
+      pairingCode: 'code',
+      harnessPath: '/opt/opencode',
+    })
+    expect(opencode).not.toContain('--pi-path')
+    expect(opencode).not.toContain('--claude-path')
   })
 
   it('derives the registry base from the installer URL', () => {

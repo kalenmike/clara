@@ -177,12 +177,14 @@ export function availableConnectionModes(input: {
   target: HarnessTargetChoice
   directAvailable: boolean
 }): HarnessConnectionMode[] {
+  const ssh =
+    input.target.kind === 'ssh-device' ||
+    input.target.kind === 'ssh-link' ||
+    input.target.kind === 'ssh-manual'
   return [
     'relay',
     ...(input.directAvailable ? (['direct'] as const) : []),
-    ...(input.target.kind === 'ssh-link' || input.target.kind === 'ssh-manual'
-      ? (['forward'] as const)
-      : []),
+    ...(ssh ? (['forward'] as const) : []),
   ]
 }
 
@@ -209,6 +211,15 @@ export function harnessConnectionTransport(input: {
   if (input.connectionMode === 'forward') return 'forward'
   if (input.connectionMode === 'relay') return 'relay'
   return input.target.kind === 'container' ? 'docker' : 'local'
+}
+
+/** The binary path setting a harness installer accepts, when the harness has one. */
+export function harnessBinaryConfig(
+  kind: string
+): { label: string; placeholder: string } | undefined {
+  if (kind === 'pi') return { label: 'Pi', placeholder: 'pi' }
+  if (kind === 'claude') return { label: 'Claude Code', placeholder: 'claude' }
+  return undefined
 }
 
 export function harnessConnectionMethod(

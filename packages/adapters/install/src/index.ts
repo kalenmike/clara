@@ -4,6 +4,7 @@ export {
   buildInstallScript,
   dockerInvocation,
   INSTALL_KINDS,
+  harnessPathFlag,
   installLabel,
   isAdapterInstallMethod,
   quoteShellArgument,

@@ -199,18 +199,20 @@ function fakeInstall(): InstallService {
       provider: 'clara',
       sourceUrl: 'https://registry.test/v1',
       manifestUrl: 'https://registry.test/v1/providers/clara/adapters/opencode/index.json',
-      manifest: installManifestFixture,
+      manifest: { ...installManifestFixture, harness: kind },
       installUrl: installManifestFixture.install,
     }),
     command: (
-      _manifest: unknown,
+      manifest: { harness?: string },
       code: string,
       opencodeUrl?: string,
       _sourceUrl?: string,
       harnessPath?: string
     ) =>
       `install ${code}${opencodeUrl ? ` ${opencodeUrl}` : ''}${
-        harnessPath ? ` --pi-path ${harnessPath}` : ''
+        harnessPath
+          ? ` ${manifest.harness === 'claude' ? '--claude-path' : '--pi-path'} ${harnessPath}`
+          : ''
       }`,
     deepLink: (code: string, kind?: string) =>
       `clara://adapter?code=${code}${kind ? `&kind=${kind}` : ''}`,
@@ -1024,6 +1026,14 @@ it('adapter offers carry an explicit transport and direct address', async () => 
       harnessPath: '/opt/My Tools/pi',
     })
     expect(pi.command).toBe(`install ${pi.pairing.code} --pi-path /opt/My Tools/pi`)
+
+    const claude = await controller.createAdapterPairing({
+      kind: 'claude',
+      method: 'local',
+      transport: 'local',
+      harnessPath: '/opt/My Tools/claude',
+    })
+    expect(claude.command).toBe(`install ${claude.pairing.code} --claude-path /opt/My Tools/claude`)
 
     await expect(
       controller.createAdapterPairing({

@@ -6,6 +6,7 @@ import {
   defaultHarnessConnectionMode,
   directAddressCandidates,
   findHarnessPairingConnection,
+  harnessBinaryConfig,
   harnessConnectionMethod,
   harnessConnectionTransport,
   harnessPairingTransportLabel,
@@ -161,8 +162,14 @@ describe('connection modes', () => {
       availableConnectionModes({ target: target('ssh-manual'), directAvailable: false })
     ).toEqual(['relay', 'forward'])
     expect(
+      availableConnectionModes({ target: target('ssh-device'), directAvailable: false })
+    ).toEqual(['relay', 'forward'])
+    expect(
       availableConnectionModes({ target: target('ssh-device'), directAvailable: true })
-    ).toEqual(['relay', 'direct'])
+    ).toEqual(['relay', 'direct', 'forward'])
+    expect(availableConnectionModes({ target: target('ssh-link'), directAvailable: true })).toEqual(
+      ['relay', 'direct', 'forward']
+    )
   })
 
   it('prefers direct for local and SSH targets and relay for BYO', () => {
@@ -210,6 +217,12 @@ describe('connection modes', () => {
     expect(harnessConnectionMethod(target('ssh-device'))).toBe('ssh')
     expect(harnessConnectionMethod(target('ssh-manual'))).toBe('ssh')
     expect(harnessConnectionMethod(target('byo'))).toBeUndefined()
+    expect(harnessBinaryConfig('claude')).toEqual({
+      label: 'Claude Code',
+      placeholder: 'claude',
+    })
+    expect(harnessBinaryConfig('pi')).toEqual({ label: 'Pi', placeholder: 'pi' })
+    expect(harnessBinaryConfig('opencode')).toBeUndefined()
   })
 
   it('labels forward separately from direct and relay', () => {

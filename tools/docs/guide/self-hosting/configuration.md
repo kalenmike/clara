@@ -62,11 +62,14 @@ relay or its room can require adapters and devices to pair again.
    install, BYO Network for a manual command, an SSH host configured on this
    device or the hub, or manual SSH entry. Expand **Advanced** for **Connection
    mode** and **WebSocket URL** when Direct needs a non-loopback address. Relay
-   is always available; Direct and SSH reverse forward appear when the target
-   supports them. For SSH, the hub creates or reuses one host link and its
-   forwarding port. **Harness Configuration** holds optional Pi or OpenCode
-   settings. The hub returns a one-time code and command in **Pairing
-   details**.
+   is always available; Direct appears when the target can reach the hub, and
+   SSH reverse forward appears for every SSH target, including a device SSH
+   host, a hub link, or manual SSH. Manual SSH shows Forward even before a host
+   is entered, but needs a hostname before pairing. For SSH, the hub creates or
+   reuses one host link and its forwarding port. **Harness Configuration** holds
+   optional Claude Code or Pi binary paths and the OpenCode URL, which defaults
+   to `http://127.0.0.1:4096`. The hub returns a one-time code and command in
+   **Pairing details**.
 3. Clara Desktop starts the install automatically. Otherwise, run the copied
    command on the harness machine.
 4. The adapter connects out to the hub. **Harness Adapters** shows **Offline** in
