@@ -13,11 +13,11 @@ web client do not depend on any harness.
 
 The home-side installation is the **hub**. Three names cover it:
 
-| Name        | Meaning                                                                                                                                                                              |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Hub         | The Clara installation on the machine that runs the hub service: one process, one database, one panel, and at most one relay room.                                                   |
-| Hub service | The Node process that implements the hub (`apps/hub/server`, `clara start hub`, the `clara-server` container).                                                                       |
-| Hub panel   | The authenticated dashboard rendered by `@clara/panel`: served on loopback by the hub service, and bundled at `/hub` in the web and desktop clients over the paired E2EE connection. |
+| Name        | Meaning                                                                                                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hub         | The Clara installation on the machine that runs the hub service: one hub-server process, one database, an optional panel service, and at most one relay room.                                                                   |
+| Hub service | The Node process that implements the hub (`apps/hub/server`, `clara start`, the `clara-server` container). It owns state and control and exposes a private loopback panel backend.                                              |
+| Hub panel   | The authenticated dashboard rendered by `@clara/panel`: served on loopback by its own optional panel service process on `127.0.0.1:8790`, and bundled at `/hub` in the web and desktop clients over the paired E2EE connection. |
 
 The Clara data model has four nested nouns. [glossary.md](../glossary.md) is the
 canonical vocabulary and wins when a page disagrees.
@@ -120,8 +120,8 @@ apps/
   web/                 React SPA, deployed to Cloudflare Pages or the local stack
   registry/            Static registry site that generates the signed v1 tree
   hub/
-    server/            Node hub service, outbound relay client, local WS listener, /v1 API
-    panel/             Loopback dashboard and admin controls served by the hub service
+    server/            Node hub service, private panel backend, outbound relay client, local WS listener, /v1 API
+    panel/             Loopback dashboard and admin controls served by the optional panel service process
   engine/              Loopback engine service and CLI
   adapters/
     opencode/          OpenCode harness adapter, binding, and standalone bin
@@ -162,10 +162,10 @@ adapter ──outbound WSS──▶ hub ◀──outbound WSS── web / PWA / 
 
 Local mode: web ──WSS──▶ hub /v1 API ──▶ routed adapter ──▶ harness
 Local tools: MCP ──HTTP 127.0.0.1:8788──▶ hub /v1 API
-Panel: browser ──HTTP 127.0.0.1:8790──▶ hub (auth + setup + controls)
-Hub CLI: clara-server serve (hub + embedded panel) ──HTTP 127.0.0.1:<dynamic>──▶ panel in a browser
+Panel: browser ──HTTP 127.0.0.1:8790──▶ panel service ──token loopback 127.0.0.1:8792──▶ hub-server
+Hub CLI: clara-server serve (hub service + private panel backend, no public panel page)
 Harness: panel ──▶ SQLite harness identity/pairing ──▶ adapter connection (E2EE)
-Local stack: web client, hub, and engine as host processes; an optional harness can run in an adapter container
+Local stack: hub-server and optional panel, engine, Lab, and web client host processes; an optional harness can run in an adapter container
 ```
 
 The relay forwards opaque frames. It does not parse, store, or replay payloads.
@@ -259,9 +259,12 @@ ConnectionProvider
   event stream, retries the probe, and restarts the stream on recovery. Stream
   backoff only resets after the stream survives a stability window, so a
   head-then-error upstream keeps backing off instead of spinning.
-- The hub service serves `apps/hub/panel` on a second listener (default
-  `127.0.0.1:8790`). It requires a panel login, provides first-run owner
-  setup and harness configuration, reads one allowlisted runtime snapshot, exposes
+- The hub panel is its own optional service process with its own PID. Hub-server
+  owns state and control and exposes a token-authenticated private loopback panel
+  backend on `127.0.0.1:8792` (`CLARA_PANEL_BACKEND_PORT`); the panel process
+  serves public assets and proxies the panel API on `127.0.0.1:8790` by default
+  (`CLARA_PANEL_PORT`). It requires a panel login, provides first-run owner setup
+  and harness configuration, reads one allowlisted runtime snapshot, exposes
   guarded controls for the four external features, the Go offline control,
   monitoring, the client-sync gate and cadence, and the local orchestration
   service, and never returns device keys, adapter credentials, tokens, push
@@ -269,9 +272,18 @@ ConnectionProvider
   loopback setup screen and its two auth routes are served, and no transport or
   pairing starts until the owner account exists. After that, a dismissible setup
   modal chooses the connection path, pairs a harness and a client, and derives
-  its progress from the snapshot; it never auto-opens once complete. See
-  [panel/index.md](../features/panel/index.md) and
+  its progress from the snapshot; it never auto-opens once complete. When the
+  panel service is off or unavailable, web and desktop show an explicit
+  unavailable state. See [panel/index.md](../features/panel/index.md) and
   [panel/controls.md](../features/panel/controls.md).
+- Desired resource choices live in `composition.json` under the config directory:
+  engine, Lab, panel, and web are off by default on a fresh install, and scoped
+  service starts enable while scoped stops disable and stay off at boot. Top-level
+  stop stops all local resources (adapters, runner, services, hub-server last)
+  without changing intent; top-level start/restart starts hub-server plus the
+  desired resources. Global operations fail gracefully for unreachable remote
+  resources and retain intent. Moving orchestration fully into hub-server and
+  migrating the remaining panel backend handlers remain future work.
 - Harness adapters live in SQLite. Any number can be paired and online at once;
   one is **active**, the default backend for requests that name neither a
   thread nor a Project. Each adapter connects out to the hub over the same
@@ -423,10 +435,11 @@ guaranteed to be connected, so alerts still reach a closed app.
   database alone does not expose them. The harness URL and password stay in the
   adapter's `config.json` (mode `0600`) on the adapter host, not in the hub
   database. `vapid.json`, `subscriptions.json`, and the temporary
-  `admin-setup.txt` remain in `~/.config/clara` with the same mode. The hub
-  writes a `runtime.json` discovery file with the live local and panel ports;
-  the desktop client and local tools read it, and remote relay clients never
-  do.
+  `admin-setup.txt` remain in `~/.config/clara` with the same mode, next to the
+  `composition.json` desired resource choices and `config.json` registry
+  sources. The hub writes a `runtime.json` discovery file with the live local
+  port, and the panel service writes its own public registration; the desktop
+  client and local tools read them, and remote relay clients never do.
 - The relay sees metadata only; all payloads are E2EE. Web Push payloads use
   Web Push encryption to the browser subscription, not Clara's device envelope.
 - The web stores a non-extractable device key in IndexedDB; no raw connection
@@ -441,7 +454,8 @@ guaranteed to be connected, so alerts still reach a closed app.
   per-device grant for clients, so a paired client cannot impersonate the hub.
   Grants name one device, adapter, or enrollment and expire. The Worker also
   keeps its room and per-grant limits as an outer gate.
-- The hub panel requires a superadmin login and defaults to `127.0.0.1`. It
+- The hub panel service and its private hub backend are loopback-only by
+  default. The panel requires a superadmin login. It
   checks the socket address when remote access is not explicitly allowed, plus
   `Host`, `Origin`, and fetch metadata, and never returns device keys, adapter
   credentials, harness password, tokens, push endpoints, sync values, or file

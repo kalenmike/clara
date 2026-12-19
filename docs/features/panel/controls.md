@@ -8,8 +8,8 @@ sidebar_position: 2
 
 ## Summary
 
-The hub keeps its process, panel, and database alive while an admin switches its
-external connections on or off. The panel also starts and stops the local
+The hub-server and panel service keep their processes and the database alive
+while an admin switches the hub's external connections on or off. The panel also starts and stops the local
 orchestration service and owns the global gate and check cadence for client
 settings sync. Each control saves immediately, reports desired and effective
 state, and survives a hub restart.
@@ -60,9 +60,9 @@ state, and survives a hub restart.
 2. **Going offline does not change preferences.** It closes harness access, the
    local listener, the relay socket, and the push monitor but leaves every saved
    feature choice intact. Going online reapplies those choices.
-3. **The panel outlives the connections.** Go offline keeps the process, loopback
-   panel, and database alive. It is not the systemd stop action and never exits
-   the process.
+3. **The panel outlives the connections.** Go offline keeps hub-server, the loopback
+   panel service, and the database alive. It is not the systemd stop action and
+   never exits the process.
 4. **Failures are reported, not fatal.** A busy port, unavailable relay, or
    invalid push key saves the desired value and shows an error with effective
    false. The rest of the hub keeps running.

@@ -18,7 +18,7 @@ a run can explain where each value came from.
 4. An adapter claims the step and pins its worker session to that selection.
 5. The worker reports the model it actually used with its usage.
 6. The run and attempt show the requested and actual model.
-7. Read or change the defaults with `clara routing show|set|clear`.
+7. Read or change the defaults with `clara services engine routing show|set|clear`.
 8. The hub panel manages workspace defaults with provider and model pickers.
 
 ## Core business rules
@@ -92,10 +92,10 @@ PUT /v1/routing
 | `project`   | Project id, or `*`     |
 
 ```bash
-clara routing show [--json]
-clara routing set --scope workspace --adapter opencode --provider ollama --model model
-clara routing set --step <compiled-step-path> --provider ollama --model model
-clara routing clear --scope workspace
+clara services engine routing show [--json]
+clara services engine routing set --scope workspace --adapter opencode --provider ollama --model model
+clara services engine routing set --step <compiled-step-path> --provider ollama --model model
+clara services engine routing clear --scope workspace
 ```
 
 The effective values and their winning layer are in each compiled node's

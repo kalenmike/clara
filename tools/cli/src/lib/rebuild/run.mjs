@@ -709,7 +709,7 @@ async function restartWeb(state, options) {
   const web = state.web
   const root = state.installRoot ?? state.root
   logCommand('stopping the local web client')
-  const stop = await runCli(['web', 'stop'], {
+  const stop = await runCli(['services', 'web', 'stop'], {
     cwd: root,
     progress: options.progress ?? DEFAULT_PROGRESS,
     log: (text) => appendLog(process.env, text),
@@ -718,7 +718,7 @@ async function restartWeb(state, options) {
     throw new Error(`local web stop failed (exit ${stop.code ?? 'unknown'})`)
   }
   logCommand('starting the local web client')
-  const start = await runCli(['web', 'start'], {
+  const start = await runCli(['services', 'web', 'start'], {
     cwd: root,
     progress: options.progress ?? DEFAULT_PROGRESS,
     log: (text) => appendLog(process.env, text),
@@ -888,8 +888,8 @@ async function restartOrchestrator(state, options) {
   const url = new URL(orchestrator.url)
   env.CLARA_ENGINE_HOST = url.hostname
   env.CLARA_ENGINE_PORT = url.port || '8789'
-  await runCli(['engine', 'stop'], { cwd: root, env, progress: options.progress })
-  const start = await runCli(['engine', 'start'], {
+  await runCli(['services', 'engine', 'stop'], { cwd: root, env, progress: options.progress })
+  const start = await runCli(['services', 'engine', 'start'], {
     cwd: root,
     env,
     progress: options.progress,

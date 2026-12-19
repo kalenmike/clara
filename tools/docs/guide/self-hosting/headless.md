@@ -6,9 +6,12 @@ sidebar_position: 2.5
 
 # Run the hub headless
 
-The headless package contains the same hub service and embedded panel as the
-Hub CLI. Use it on a server or in CI. Build the package on the operating system
-you will run it on; the archive contains a compiled `clara-server` executable.
+The headless package contains the same hub service and private panel backend as
+the Hub CLI. The public hub panel is a separate optional service process in the
+packaged `clara` command; when it is off or unavailable, web and desktop clients
+show an explicit unavailable state. Use it on a server or in CI. Build the
+package on the operating system you will run it on; the archive contains a
+compiled `clara-server` executable.
 
 ## Build
 
@@ -40,9 +43,11 @@ Or run it in the foreground:
 
 ## First run
 
-The panel listens on `http://127.0.0.1:8790/`. Until the owner account exists,
-the hub starts only that panel. Create the account in the panel, or from the
-command line:
+The hub service starts its private panel backend on `127.0.0.1:8792`
+(`CLARA_PANEL_BACKEND_PORT`). The public panel service listens on
+`http://127.0.0.1:8790/` by default. Until the owner account exists, the hub
+starts no transports. Create the account in the panel while its service is
+running, or from the command line:
 
 ```bash
 ./clara-server setup --username admin --password-stdin
@@ -55,8 +60,8 @@ dismissed and resumed from **Settings → Setup**.
 For an unattended install, set `CLARA_ADMIN_USERNAME` and
 `CLARA_ADMIN_PASSWORD` or `CLARA_ADMIN_PASSWORD_FILE` before starting it.
 
-The panel stays on loopback. Do not publish it to the internet; use the relay
-for remote clients and pair devices from the panel.
+The panel and its private backend stay on loopback. Do not publish either to the
+internet; use the relay for remote clients and pair devices from the panel.
 
 ## Data
 

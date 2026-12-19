@@ -64,7 +64,7 @@ connection crypto is in [E2EE](e2ee.md). The browser-side client transport is in
   Logs view, which links to **Hosts**. The panel's **Update**
   action upgrades a connected adapter when its recorded registry source
   publishes a newer release; otherwise the operator runs
-  `clara adapter upgrade <kind>` on that harness machine.
+  `clara adapters upgrade <kind>` on that harness machine.
 - Offline reachability is separate from protocol compatibility. Each harness
   carries `notifyWhenOffline` (default true); turning it off marks the row
   **Expected offline** and suppresses web and panel reachability warnings without

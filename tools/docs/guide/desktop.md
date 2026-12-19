@@ -150,7 +150,7 @@ Clara Lab needs a lab service running next to the engine. Start it on the engine
 host:
 
 ```bash
-clara start lab
+clara services lab start
 ```
 
 The app reaches that service through your hub, so Clara Lab works with a remote

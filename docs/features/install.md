@@ -30,7 +30,7 @@ the other build target; see [desktop.md](desktop.md).
 
 ### Self-hosted web client
 
-Cloudflare Pages is optional: `clara start web --build` serves the same built
+Cloudflare Pages is optional: `clara services web start` serves the same built
 bundle on `http://127.0.0.1:8080`. Service lifecycle and ports belong to
 [hub-service.md](hub-service.md); `pnpm task checkout rebuild` restarts the local web client
 with a fresh build.

@@ -255,8 +255,8 @@ pnpm task tui smoke         # build and run the offline self-check
 build reports `<package version>-dev+<7-character commit>` unless
 `CLARA_VERSION` is set. The local installer writes the same
 `<data>/tui/versions/<version>/clara-tui` store and `tui.json` record as
-`clara tui install`, so `clara tui status`, `clara doctor`, and `clara uninstall`
-see it.
+`clara interfaces tui install`, so `clara interfaces tui status`,
+`clara doctor`, and `clara uninstall` see it.
 
 The registry publishes the terminal as `clara/interfaces/tui`.
 `.github/workflows/tui-releases.yml` builds raw `clara-tui-<platform>` binaries
@@ -360,7 +360,7 @@ pnpm build:adapters                       # write dist/adapters/<kind>/*.tar.gz
 pnpm dev:registry                         # build and serve http://127.0.0.1:8799/v1
 clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
 clara registry list
-clara install clara/adapters/opencode     # or the themes
+clara registry install clara/adapters/opencode # or the themes
 clara registry remove dev                 # when finished
 ```
 
@@ -372,9 +372,12 @@ and [features/registry.md](features/registry.md).
 
 ### Panel UI and adapter installs
 
-`packages/panel` (`@clara/panel`) owns the shared panel UI. The hub service serves
-it on the loopback panel listener, and the web and desktop clients render the
-same package at `/hub` over the paired E2EE connection. Hosts differ only in the API
+`packages/panel` (`@clara/panel`) owns the shared panel UI. The optional panel
+service process serves public assets and proxies the panel API on loopback to
+hub-server's token-authenticated private backend, while hub-server owns state
+and control; the web and desktop clients render the same package at `/hub` over
+the paired E2EE connection and show an explicit unavailable state when the panel
+service is off or unreachable. Hosts differ only in the API
 transport and capability set: the served panel keeps its HttpOnly panel login
 cookie, while a tunneled panel uses a panel login bearer token and disables controls
 that would cut its own connection.
@@ -398,9 +401,12 @@ remains the surface that runs local, SSH, and Docker adapter installs.
 
 Clara has four command surfaces:
 
-- The packaged `clara` command owns the installed stack: lifecycle, pairing,
-  adapters, registry, setup, login services, desktop, and updates. Run it from
-  source with `pnpm cli`, or install a build with `pnpm task cli install`.
+- The packaged `clara` command owns hub-server lifecycle, optional services,
+  devices, adapters, runners, registry, setup and the login service, interfaces,
+  and updates. Run it from source with `pnpm cli`, or install a build with
+  `pnpm task cli install`. This is a breaking command surface: the old top-level
+  `ps`, `logs`, `install`, `adapter`, `runner`, `routing`, `desktop`, `tui`, and
+  `service` commands are removed.
 - `pnpm task ...` owns checkout workflows: worktrees, deploy, release, desktop
   and CLI artifacts, the hub headless build, icons, and checkout maintenance.
 - `pnpm dev`, `pnpm dev:*`, and `pnpm docs` run source development servers.
@@ -526,37 +532,52 @@ pnpm docs:typecheck      # typecheck the documentation site
 
 ```bash
 # Lifecycle
-clara start|stop|restart|status|logs [hub|engine|web|lab]
-clara start hub --open
-clara status hub --open
+clara start|stop|restart|status [--json]
+clara log
+clara services status [--json]
+clara services <engine|lab|panel|web> start|stop|restart|status|log
+clara services panel|lab|web --open
+clara services engine routing show|set|clear
+clara devices status [--json]
 clara setup
 
 # Hub device runner
-clara runner start [--workspace <path>] [--foreground]
-clara runner stop [--workspace <path>]
-clara runner status [--workspace <path>] [--json]
-clara runner logs [--tail <n>] [--no-follow]
+clara runners start [--workspace <path>] [--foreground]
+clara runners stop [--workspace <path>]
+clara runners restart [--workspace <path>]
+clara runners status [--workspace <path>] [--json]
+clara runners log [--tail <n>] [--no-follow]
 
 # Adapters
-clara adapter search [--json]
-clara adapter list [--json]
-clara adapter install <kind>[@version] [--pair <code>] [--from <path>] [--reuse-pairing]
-clara adapter upgrade [kind] [--no-start]
-clara adapter verify <kind> [--directory <path>] [--write] [--json]
-clara adapter start|stop|status|logs <kind>
-clara adapter remove <kind> [--purge]
+clara adapters search [--json]
+clara adapters list [--json]
+clara adapters install <kind>[@version] [--pair <code>] [--from <path>] [--reuse-pairing]
+clara adapters upgrade [kind] [--no-start]
+clara adapters verify <kind> [--directory <path>] [--write] [--json]
+clara adapters start|stop|restart|status
+clara adapters start|stop|status|log|verify <kind>
+clara adapters remove <kind> [--purge]
 clara pair adapter --harness <kind> [--install]
 
 # Setup and maintenance
-clara service install|uninstall|status|print
-clara desktop install|status|uninstall
+clara interfaces desktop install|status|uninstall
+clara interfaces tui [args] | install|status|uninstall
 clara update [--check] [--rollback]
 clara doctor
 ```
 
-The packaged command supervises the installed stack and owns adapters,
-registry, desktop, and updates. It has no checkout-only rebuild, MCP-bridge, or
-Lab-check operations.
+The packaged command supervises hub-server and the desired resources and owns
+optional services, devices, adapters, runners, registry, interfaces, setup, and
+updates. Optional services (engine, Lab, panel, web) are off by default on a
+fresh install; desired choices for services, adapters, and the hub runner persist
+in `composition.json` under the config directory. Scoped `services` start enables
+and scoped stop disables so the choice stays off at boot; top-level stop stops
+every local resource without changing intent, and top-level start/restart starts
+hub-server plus the desired resources. Global operations report unreachable
+remote resources gracefully and retain intent. The panel is its own optional
+process with a private hub-server backend on port `8792`
+(`CLARA_PANEL_BACKEND_PORT`) and public assets/API proxy on port `8790`; it has
+no checkout-only rebuild, MCP-bridge, or Lab-check operations.
 
 ### Checkout maintenance
 
@@ -596,18 +617,18 @@ The bridge reads `CLARA_API_URL` (default `http://127.0.0.1:8788`) and
 pnpm build:adapters --kind opencode           # write dist/adapters/opencode archives
 pnpm dev:registry                             # serve the dev source on 127.0.0.1:8799
 clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
-pnpm cli install clara/adapters/opencode      # or: --from apps/adapters/opencode
+pnpm cli registry install clara/adapters/opencode # or: --from apps/adapters/opencode
 pnpm --filter @clara/adapter-opencode build   # rebuild before --from
 pnpm task checkout mcp install [--api]        # checkout-only MCP bridge
 ```
 
-`clara adapter list` shows every installed adapter and its runtime state.
-`clara adapter status <kind>` prints the hub link and harness health;
-`clara adapter verify <kind>` runs the native-store checks, with `--directory`
-and `--write` for a scratch harness session. `clara adapter install <kind>` issues a
+`clara adapters list` shows every installed adapter and its runtime state.
+`clara adapters status <kind>` prints the hub link and harness health;
+`clara adapters verify <kind>` runs the native-store checks, with `--directory`
+and `--write` for a scratch harness session. `clara adapters install <kind>` issues a
 fresh code from the hub when `--pair` is omitted. Pass `--from <package|dist>`
 to install a build from a checkout instead of a registry release; an existing
-pairing is reused unless `--pair` is also given. `clara adapter upgrade` reruns
+pairing is reused unless `--pair` is also given. `clara adapters upgrade` reruns
 the whole install with the saved pairing and replays the original install flags,
 so a rebuild refreshes the binding, service, and runner without a new code.
 `--mcp` registers the OpenCode MCP bridge during install; the bridge is a stdio
@@ -619,7 +640,7 @@ For adapter development, publish a local `dev` registry source:
 pnpm build:adapters --kind opencode
 pnpm dev:registry
 clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
-pnpm cli install clara/adapters/opencode
+pnpm cli registry install clara/adapters/opencode
 ```
 
 The local source is partial and unsigned; see
@@ -630,15 +651,15 @@ Or install the checkout's Node build directly:
 
 ```bash
 pnpm --filter @clara/adapter-opencode build
-pnpm cli adapter install opencode --from apps/adapters/opencode
-pnpm cli adapter upgrade opencode   # reruns install without a new pairing
+pnpm cli adapters install opencode --from apps/adapters/opencode
+pnpm cli adapters upgrade opencode   # reruns install without a new pairing
 ```
 
 `pnpm dev:lab` runs the standalone Lab workbench. The one-shot checks are
 `pnpm task checkout lab check`, `pnpm docs:check`, and `pnpm docs:typecheck`.
 The adapter daemon publishes a consumer to the machine's device runner, and
 `clara-adapter-<kind> runner start|stop|status` edits its control file from a
-checkout build. On the hub host, `clara runner start|stop|status|logs` manages
+checkout build. On the hub host, `clara runners start|stop|restart|status|log` manages
 the hub consumer and the machine-wide child; `start` requires a reachable engine
 and uses the live supervisor or a detached `clara __runner-manager`.
 
@@ -702,7 +723,7 @@ Pipeline authors work on the package files directly, then use Clara Lab to see
 what the compiler resolves:
 
 ```bash
-clara start lab                              # preview + probe in a browser
+clara services lab start                     # preview + probe in a browser
 pnpm dev:lab                                 # Vite on :5175, lab server on :8791
 pnpm task checkout lab check --target std:software/feature
 pnpm task checkout lab check --json          # CI-friendly diagnostics

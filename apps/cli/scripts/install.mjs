@@ -329,7 +329,7 @@ function install(options) {
     console.log('')
     console.log(`Kept Clara ${previous} for \`clara update --rollback\`.`)
     console.log(
-      'If a login service is installed, rerun `clara service install` to point it at this build.'
+      'If a login service is installed, rerun `clara setup` to point it at this build.'
     )
   }
 

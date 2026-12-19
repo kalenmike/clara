@@ -136,13 +136,13 @@ function claraManaged(): boolean {
  * the exact executable path otherwise.
  */
 export function adapterStartCommand(name: string, entry: string): string {
-  if (claraManaged() && !selfEntry()) return `clara adapter start ${name}`
+  if (claraManaged() && !selfEntry()) return `clara adapters start ${name}`
   return foregroundCommand(entry, 'start')
 }
 
 /** Pair an adapter, through `clara` when it owns the install. */
 export function adapterInstallCommand(name: string, entry: string, pair = '<code>'): string {
-  if (claraManaged() && !selfEntry()) return `clara adapter install ${name} --pair ${pair}`
+  if (claraManaged() && !selfEntry()) return `clara adapters install ${name} --pair ${pair}`
   return `${foregroundCommand(entry, 'install')} --pair ${pair}`
 }
 

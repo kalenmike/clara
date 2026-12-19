@@ -7,9 +7,13 @@ sidebar_position: 10.5
 # Hub CLI
 
 The Clara hub can run as a single command-line executable named `clara-server`.
-It contains the hub service and the authenticated panel. This is an alternative
-to running the stack from a checkout or a local Node install; the web client and
-desktop client are separate downloads.
+It contains the hub service, which owns state and control and exposes a private,
+token-authenticated loopback panel backend. The public hub panel is a separate
+optional service process in the packaged `clara` command: it serves the panel
+assets and proxies its API to the hub backend, so it has its own state and can be
+turned off independently. This is an alternative to running the stack from a
+checkout or a local Node install; the web client and desktop client are separate
+downloads.
 
 ## Build the executable
 
@@ -40,9 +44,15 @@ machine; a Linux machine cannot build the macOS or Windows executables.
 ./clara-server serve
 ```
 
-The panel listens on `http://127.0.0.1:8790/` by default. On first run the hub
-starts only the panel and no transports. Create the hub owner account in the
-panel, or from the command line:
+The hub service starts its private panel backend on `127.0.0.1:8792`
+(`CLARA_PANEL_BACKEND_PORT`). The public panel service serves the page and API
+proxy on `http://127.0.0.1:8790/` by default; in the packaged command start it
+with `clara services panel start`, and open it with `clara services panel
+--open`. When the panel service is off or unavailable, web and desktop clients
+show an explicit unavailable state instead of the dashboard.
+
+On first run the hub starts no transports. Create the hub owner account in the
+panel, or from the command line while the hub and panel service are running:
 
 ```bash
 ./clara-server setup --username admin --password-stdin
@@ -79,19 +89,23 @@ on the left of the status bar.
 
 ## Ports
 
-The hub chooses its panel and local ports instead of relying on fixed ones.
+The hub chooses its local WebSocket port instead of relying on a fixed one,
+while the panel has a public port and a private backend port.
 
-- The panel reuses its previous port when it can. If another program has that
-  port, the hub picks a free one.
+- The public panel prefers `127.0.0.1:8790`; if another program has that port,
+  the panel service picks a free one.
+- Hub-server's private panel backend uses `127.0.0.1:8792` by default
+  (`CLARA_PANEL_BACKEND_PORT`) and falls back to an ephemeral loopback port when
+  it is busy.
 - The local WebSocket port is reused across restarts. If it is busy, the hub
   chooses a free port and records it.
 - The desktop client reads the current local port and reconnects. Devices and
   adapters that use the local connection may need a new pairing after a port
   change. Devices connected through the Cloudflare relay are unaffected.
 
-The live panel URL is written to the hub runtime file. Use `clara status hub` to
-inspect it, including the version and protocol the running hub reports, or
-`clara status hub --open` to open it.
+The live public panel URL is written to the panel service registration. Use
+`clara services status` to inspect every service, including the version and
+protocol each reports, or `clara services panel --open` to open the panel.
 
 ## Remote clients
 
@@ -102,8 +116,9 @@ with the hub panel.
 ## Logs and troubleshooting
 
 The hub logs to its process output. Under a service manager, read the unit or
-container log. If the hub exits, the service manager or container restarts it;
-SQLite is checkpointed on shutdown.
+container log; with the packaged command, `clara log` follows the hub-server log
+and `clara services panel log` follows the panel service. If the hub exits, the
+service manager or container restarts it; SQLite is checkpointed on shutdown.
 
 A second start for the same data directory prints the running endpoints and
 exits instead of starting another hub.
