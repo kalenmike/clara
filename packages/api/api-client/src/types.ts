@@ -31,6 +31,7 @@ import type {
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
   ClaraActivityThreadsResponse,
+  ClaraHistoryThreadsResponse,
   ClaraServerInfo,
   ClaraThread,
   ClaraThreadActiveOutput,
@@ -158,6 +159,14 @@ export type ClaraActivityThreadsInput = {
   readonly space?: string
   /** Bypass the hub's activity caches for a manual refresh. */
   readonly refresh?: boolean
+}
+
+export type ClaraHistoryThreadsInput = {
+  /** Restrict to one capture state. */
+  readonly status?: 'pending' | 'ready' | 'incomplete'
+  readonly space?: string
+  readonly project?: string
+  readonly harnessID?: string
 }
 
 export type ClaraCaseListInput = ClaraCaseListQuery
@@ -359,6 +368,10 @@ export type ClaraMessageListInput = {
   readonly order?: 'asc' | 'desc'
   readonly cursor?: string
   readonly type?: ClaraThreadMessageType
+  /** `all` also returns superseded log records with `superseded` flags. */
+  readonly view?: 'current' | 'all'
+  /** Alias for `view: 'all'`. */
+  readonly includeSuperseded?: boolean
 }
 
 export type ClaraThreadFormListInput = {
@@ -467,6 +480,12 @@ export type ClaraClient = {
       input?: ClaraActivityThreadsInput,
       options?: RequestOptions
     ) => Promise<ClaraActivityThreadsResponse>
+  }
+  history: {
+    threads: (
+      input?: ClaraHistoryThreadsInput,
+      options?: RequestOptions
+    ) => Promise<ClaraHistoryThreadsResponse>
   }
   cases: {
     list: (input?: ClaraCaseListInput, options?: RequestOptions) => Promise<ClaraCasesResponse>

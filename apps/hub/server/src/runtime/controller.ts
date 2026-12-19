@@ -35,6 +35,8 @@ import type {
   PanelHarnessSetupMode,
   PanelHarnessTestResult,
   PanelHarnessUpdateResult,
+  PanelHistoryClearResponse,
+  PanelHistoryUpdate,
   PanelLocalAddress,
   PanelOrchestrationControl,
   PanelPushStorage,
@@ -630,12 +632,30 @@ export class RuntimeController {
       if (error) control.error = error
       return control
     })
+    const historyPolicy = this.options.settings.getHistoryPolicy()
+    const maintenance = this.historyService?.maintenanceStatus()
     return {
       stopped,
       features,
       monitoring: { enabled: settings.monitoring },
       sync: { ...settings.sync },
-      history: { enabled: settings.history },
+      history: {
+        enabled: settings.history,
+        archiveSealDays: historyPolicy.archiveSealDays,
+        retentionDays: historyPolicy.retentionDays,
+        ...(maintenance
+          ? {
+              maintenance: {
+                status: maintenance.status,
+                lastRunAt: maintenance.lastRunAt,
+                ...(maintenance.lastFinishedAt !== undefined
+                  ? { lastFinishedAt: maintenance.lastFinishedAt }
+                  : {}),
+                ...(maintenance.lastError ? { lastError: maintenance.lastError } : {}),
+              },
+            }
+          : {}),
+      },
       orchestration: this.orchestration,
     }
   }
@@ -764,16 +784,59 @@ export class RuntimeController {
     return this.controls()
   }
 
-  async setHistory(enabled: boolean): Promise<PanelControls> {
-    const previous = this.options.settings.getHistoryEnabled()
-    this.options.settings.setHistoryEnabled(enabled)
-    this.refreshHistory()
-    if (previous !== enabled) {
+  async setHistory(update: boolean | PanelHistoryUpdate): Promise<PanelControls> {
+    const patch: PanelHistoryUpdate = typeof update === 'boolean' ? { enabled: update } : update
+    const previousEnabled = this.options.settings.getHistoryEnabled()
+    const previousPolicy = this.options.settings.getHistoryPolicy()
+    if (patch.enabled !== undefined) {
+      this.options.settings.setHistoryEnabled(patch.enabled)
+    }
+    if (patch.archiveSealDays !== undefined || patch.retentionDays !== undefined) {
+      this.options.settings.setHistoryPolicy({
+        ...(patch.archiveSealDays !== undefined ? { archiveSealDays: patch.archiveSealDays } : {}),
+        ...(patch.retentionDays !== undefined ? { retentionDays: patch.retentionDays } : {}),
+      })
+    }
+    if (patch.enabled !== undefined) this.refreshHistory()
+    const nextPolicy = this.options.settings.getHistoryPolicy()
+    if (
+      nextPolicy.archiveSealDays !== previousPolicy.archiveSealDays ||
+      nextPolicy.retentionDays !== previousPolicy.retentionDays
+    ) {
+      this.options.log(
+        `retained history policy updated (seal ${nextPolicy.archiveSealDays}d, retain ${nextPolicy.retentionDays}d)`
+      )
+      this.historyService?.refreshMaintenance()
+    }
+    const enabled = this.options.settings.getHistoryEnabled()
+    if (previousEnabled !== enabled) {
       this.options.log(
         enabled ? 'retained thread history enabled' : 'retained thread history disabled'
       )
     }
     return this.controls()
+  }
+
+  /** Clear saved transcripts without deleting the live Clara threads. */
+  async clearHistory(threadID?: string): Promise<PanelHistoryClearResponse> {
+    if (!this.historyService) {
+      throw new PanelControlError(
+        503,
+        'history_unavailable',
+        'Retained thread history is unavailable on this hub.'
+      )
+    }
+    const cleared = threadID
+      ? (await this.historyService.clearThread(threadID))
+        ? 1
+        : 0
+      : await this.historyService.clearAll()
+    this.options.log(
+      threadID
+        ? `cleared retained history for thread ${threadID}`
+        : `cleared retained history (${cleared} thread(s))`
+    )
+    return { controls: this.controls(), cleared }
   }
 
   async setSync(update: PanelSyncUpdate): Promise<PanelControls> {

@@ -1,10 +1,20 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraSpace } from '@clara/api-contract'
+import { TooltipProvider } from '@clara/ui/components/tooltip'
 import { ActiveSpacesSection } from '@/components/spaces/active-spaces-section'
 
+const attentionState = vi.hoisted(() => ({
+  value: {
+    kind: null as 'error' | 'question' | 'plan' | 'review' | null,
+    counts: {} as Partial<Record<'error' | 'question' | 'plan' | 'review', number>>,
+    running: 0,
+    pending: false,
+  },
+}))
+
 vi.mock('@/features/spaces/use-space-attention', () => ({
-  useSpaceAttention: () => ({ kind: null, counts: {}, running: 0, pending: false }),
+  useSpaceAttention: () => attentionState.value,
 }))
 
 function makeSpace(overrides: Partial<ClaraSpace> = {}): ClaraSpace {
@@ -19,19 +29,25 @@ function makeSpace(overrides: Partial<ClaraSpace> = {}): ClaraSpace {
 
 function render(spaces: readonly ClaraSpace[], open = true) {
   return renderToStaticMarkup(
-    <ActiveSpacesSection
-      spaces={spaces}
-      activeSpaceID={null}
-      onActivate={vi.fn()}
-      onOpenSelector={vi.fn()}
-      onMove={vi.fn()}
-      open={open}
-      onOpenChange={vi.fn()}
-    />
+    <TooltipProvider>
+      <ActiveSpacesSection
+        spaces={spaces}
+        activeSpaceID={null}
+        onActivate={vi.fn()}
+        onOpenSelector={vi.fn()}
+        onMove={vi.fn()}
+        open={open}
+        onOpenChange={vi.fn()}
+      />
+    </TooltipProvider>
   )
 }
 
 describe('ActiveSpacesSection', () => {
+  beforeEach(() => {
+    attentionState.value = { kind: null, counts: {}, running: 0, pending: false }
+  })
+
   it('keeps the header and picker when there are no spaces', () => {
     const html = render([])
 
@@ -59,5 +75,39 @@ describe('ActiveSpacesSection', () => {
     expect(html).toContain('aria-keyshortcuts="Alt+1 Alt+ArrowUp Alt+ArrowDown"')
     expect(html).toContain('aria-keyshortcuts="Alt+2 Alt+ArrowUp Alt+ArrowDown"')
     expect(html.indexOf('>First<')).toBeLessThan(html.indexOf('>Second<'))
+  })
+
+  it('shows only the attention icon when one item needs attention', () => {
+    attentionState.value = {
+      kind: 'review',
+      counts: { review: 1 },
+      running: 0,
+      pending: false,
+    }
+
+    const html = render([makeSpace()])
+    const triggerIndex = html.indexOf('data-slot="tooltip-trigger"')
+
+    expect(triggerIndex).toBeGreaterThan(-1)
+    expect(html.indexOf('<svg', triggerIndex)).toBeGreaterThan(triggerIndex)
+    expect(html).not.toContain('>1<')
+  })
+
+  it('shows the attention count before the icon when multiple items need attention', () => {
+    attentionState.value = {
+      kind: 'review',
+      counts: { review: 3 },
+      running: 0,
+      pending: false,
+    }
+
+    const html = render([makeSpace()])
+    const triggerIndex = html.indexOf('data-slot="tooltip-trigger"')
+    const countIndex = html.indexOf('>3<')
+    const iconIndex = html.indexOf('<svg', triggerIndex)
+
+    expect(triggerIndex).toBeGreaterThan(-1)
+    expect(countIndex).toBeGreaterThan(triggerIndex)
+    expect(countIndex).toBeLessThan(iconIndex)
   })
 })

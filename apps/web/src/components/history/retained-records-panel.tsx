@@ -1,0 +1,254 @@
+import { useMemo } from 'react'
+import type { ClaraThreadMessage, ClaraThreadMessagesHistory } from '@clara/api-contract'
+import { Badge } from '@clara/ui/components/badge'
+import { Button } from '@clara/ui/components/button'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@clara/ui/components/sheet'
+import { Skeleton } from '@clara/ui/components/skeleton'
+import { cn } from '@clara/ui/lib/utils'
+import { HistoryStateNotice } from '@/components/chat/history-state-notice'
+import { historyNoticeFor } from '@/features/chat/history-state'
+import {
+  retainedRecordBody,
+  retainedRecordCounts,
+  retainedRecordRole,
+} from '@/features/history/retained-records'
+import { useRetainedRecords } from '@/features/history/use-retained-records'
+import { errorMessage } from '@/lib/errors'
+import { formatDateTime } from '@/lib/format'
+import { ArrowsClockwiseIcon, SpinnerIcon, WarningIcon } from '@phosphor-icons/react'
+
+/** Read-only log viewer for every retained record, including superseded ones. */
+export function RetainedRecordsPanel({
+  threadID,
+  open,
+  onOpenChange,
+}: {
+  threadID: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const query = useRetainedRecords(threadID, open)
+  const records = useMemo(
+    () => query.data?.pages.flatMap((page) => page.messages) ?? [],
+    [query.data]
+  )
+  const pages = query.data?.pages ?? []
+  const history =
+    pages.length > 0 ? (pages[pages.length - 1]?.history ?? pages[0]?.history) : undefined
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="gap-0 p-0 data-[side=right]:w-full sm:max-w-xl">
+        <SheetHeader className="border-b pr-12">
+          <div className="flex flex-wrap items-center gap-2">
+            <SheetTitle>Retained records</SheetTitle>
+            <Badge variant="outline" className="text-[10px]">
+              Read-only
+            </Badge>
+          </div>
+          <SheetDescription>
+            Every record the hub keeps for this thread, including superseded messages. This view
+            never changes the live conversation.
+          </SheetDescription>
+        </SheetHeader>
+        <RetainedRecordsList
+          records={records}
+          history={history}
+          loading={query.isPending}
+          error={query.isError ? errorMessage(query.error) : undefined}
+          refreshing={query.isFetching && !query.isFetchingNextPage}
+          hasMore={Boolean(query.hasNextPage)}
+          loadingMore={query.isFetchingNextPage}
+          onRefresh={() => void query.refetch()}
+          onLoadMore={() => void query.fetchNextPage()}
+        />
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+/** Presentational body shared by the panel and focused component tests. */
+export function RetainedRecordsList({
+  records,
+  history,
+  loading,
+  error,
+  refreshing,
+  hasMore = false,
+  loadingMore = false,
+  onRefresh,
+  onLoadMore,
+}: {
+  records: readonly ClaraThreadMessage[]
+  history?: ClaraThreadMessagesHistory
+  loading: boolean
+  error?: string
+  refreshing: boolean
+  hasMore?: boolean
+  loadingMore?: boolean
+  onRefresh: () => void
+  onLoadMore?: () => void
+}) {
+  const counts = retainedRecordCounts(records)
+  const notice = historyNoticeFor(history)
+  const recordLabel = counts.total === 1 ? 'record' : 'records'
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3 text-[11px] text-muted-foreground">
+        <Badge variant="outline" className="text-[10px]">
+          Read-only
+        </Badge>
+        <span>
+          {counts.total} {recordLabel}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>{counts.superseded} superseded</span>
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          className="ml-auto"
+          onClick={onRefresh}
+          disabled={refreshing}
+          title="Refresh retained records"
+        >
+          {refreshing ? (
+            <SpinnerIcon className="size-3 animate-spin" />
+          ) : (
+            <ArrowsClockwiseIcon className="size-3" />
+          )}
+          Refresh
+        </Button>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        {notice && records.length > 0 ? (
+          <HistoryStateNotice
+            history={history}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            className="mx-0 mt-0 mb-3"
+          />
+        ) : null}
+
+        {loading && records.length === 0 ? (
+          <div className="space-y-3" aria-label="Loading retained records">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton key={index} className="h-20 w-full" />
+            ))}
+          </div>
+        ) : error && records.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-8 text-center">
+            <WarningIcon className="size-7 text-muted-foreground" />
+            <p className="text-sm font-medium">Could not load retained records</p>
+            <p className="max-w-sm break-words text-xs text-muted-foreground">{error}</p>
+            <Button type="button" size="sm" variant="outline" onClick={onRefresh}>
+              Retry
+            </Button>
+          </div>
+        ) : records.length === 0 ? (
+          notice ? (
+            <div
+              className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-8 text-center"
+              data-history-state={notice.kind}
+            >
+              {notice.kind === 'pending' ? (
+                <SpinnerIcon className="size-6 animate-spin text-muted-foreground" />
+              ) : (
+                <WarningIcon className="size-6 text-amber-600 dark:text-amber-400" />
+              )}
+              <p className="text-sm font-medium">{notice.title}</p>
+              <p className="max-w-sm text-xs text-muted-foreground">{notice.description}</p>
+              {notice.gap ? (
+                <p className="text-[11px] text-muted-foreground">Gap: {notice.gap}</p>
+              ) : null}
+              {notice.error ? (
+                <p className="max-w-sm break-words text-[11px] text-amber-700 dark:text-amber-300">
+                  {notice.error}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-8 text-center">
+              <p className="text-sm font-medium">No retained records yet</p>
+              <p className="max-w-sm text-xs text-muted-foreground">
+                The hub has not saved any records for this thread.
+              </p>
+            </div>
+          )
+        ) : (
+          <div className="space-y-3">
+            {records.map((message, index) => (
+              <RetainedRecordRow key={`${index}:${message.id}`} message={message} />
+            ))}
+            {hasMore && onLoadMore ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={onLoadMore}
+                disabled={loadingMore}
+              >
+                {loadingMore ? (
+                  <>
+                    <SpinnerIcon className="size-3.5 animate-spin" />
+                    Loading…
+                  </>
+                ) : (
+                  'Load more records'
+                )}
+              </Button>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function RetainedRecordRow({ message }: { message: ClaraThreadMessage }) {
+  const superseded = message.superseded === true
+  const body = retainedRecordBody(message)
+
+  return (
+    <article
+      className={cn('rounded-lg border p-3', superseded && 'border-amber-500/40 bg-amber-500/5')}
+      data-superseded={superseded ? 'true' : undefined}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium">{retainedRecordRole(message)}</span>
+        <Badge
+          variant={superseded ? 'outline' : 'secondary'}
+          className={cn(
+            'text-[10px]',
+            superseded && 'border-amber-500/50 text-amber-700 dark:text-amber-300'
+          )}
+        >
+          {superseded ? 'Superseded' : 'Current'}
+        </Badge>
+        <time
+          className="ml-auto text-[10px] text-muted-foreground"
+          dateTime={new Date(message.time.created).toISOString()}
+        >
+          {formatDateTime(message.time.created)}
+        </time>
+      </div>
+      <p className="mt-2 whitespace-pre-wrap break-words text-sm">
+        {body || 'No displayable content.'}
+      </p>
+      {superseded ? (
+        <p className="mt-1 text-[10px] text-muted-foreground">
+          Kept in the hub log; not part of the current transcript.
+        </p>
+      ) : null}
+    </article>
+  )
+}

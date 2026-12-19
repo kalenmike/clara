@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
 import type {
+  ClaraHistoryThread,
   ClaraModelRef,
   ClaraProjectLocation,
   ClaraThread,
@@ -28,9 +29,14 @@ import { DraftStartPanel } from '@/components/chat/draft-start-panel'
 import { DraftThreadView } from '@/components/chat/draft-thread-view'
 import { EmptyThreadView } from '@/components/chat/empty-thread-view'
 import { FindHighlightProvider } from '@/components/chat/find-highlight'
+import {
+  HistoryConversationFallback,
+  HistoryStateNotice,
+} from '@/components/chat/history-state-notice'
 import { MessageList } from '@/components/chat/message-list'
 import { ThreadFindBar } from '@/components/chat/thread-find-bar'
 import { FileViewer } from '@/components/files/file-viewer'
+import { RetainedRecordsPanel } from '@/components/history/retained-records-panel'
 import type { FilesView } from '@/components/layout/files-panel'
 import { ThreadDock } from '@/components/layout/thread-dock'
 import { PermissionPanel } from '@/components/chat/permission-panel'
@@ -58,6 +64,7 @@ import {
   useThreadMessages,
 } from '@/features/chat/use-chat'
 import { stageVariant, stagedVariantMatchesModel } from '@/features/chat/composer-staging'
+import { historyNoticeFor } from '@/features/chat/history-state'
 import { threadModeOf } from '@/features/chat/thread-mode'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import {
@@ -74,6 +81,8 @@ import { isModelVisible } from '@/features/models/visibility'
 import { HarnessScopeProvider } from '@/features/harness/harness-scope'
 import { harnessSupports } from '@/features/harness/capabilities'
 import { useInboxMonitor } from '@/features/threads/inbox-monitor'
+import { threadFromHistory } from '@/features/history/history-threads'
+import { useHistoryThreadLookup } from '@/features/history/use-history-threads'
 import { resolveSpaceLocationTarget } from '@/features/projects/project-locations'
 import { useHarnesses, useSpace } from '@/features/spaces/use-spaces'
 import { discardEmptyDraft } from '@/features/threads/empty-draft'
@@ -107,6 +116,8 @@ import {
 import { useClaraConnection } from '@clara/sdk-react'
 import { describeConnectionError } from '@clara/sdk'
 import { ArrowLeftIcon, SpinnerIcon } from '@phosphor-icons/react'
+
+type ChatRouteState = ChatComposeState & { historyThread?: ClaraHistoryThread }
 
 const THREAD_FIND_YIELD_SELECTOR = [
   '[data-thread-find-owner]',
@@ -144,6 +155,24 @@ function ChatPageContent() {
   const owningSpace = space
   const threadQuery = useThread(threadId ?? null)
   const thread = threadQuery.data
+  const routeState = location.state as ChatRouteState | null
+  const routeHistoryThread = routeState?.historyThread
+  const routeHistoryEntry =
+    threadId && routeHistoryThread?.threadID === threadId ? routeHistoryThread : undefined
+  const historyLookup = useHistoryThreadLookup(
+    threadId ?? null,
+    threadQuery.isError && !routeHistoryEntry
+  )
+  const historyFallbackEntry = routeHistoryEntry ?? historyLookup.thread
+  const historyFallbackThread = useMemo(() => {
+    if (!threadQuery.isError || !historyFallbackEntry) return undefined
+    const directory = historyFallbackEntry.projectID
+      ? space?.projects.find((project) => project.id === historyFallbackEntry.projectID)
+          ?.locations[0]?.directory
+      : undefined
+    return threadFromHistory(historyFallbackEntry, directory)
+  }, [historyFallbackEntry, space, threadQuery.isError])
+  const activeThread = thread ?? historyFallbackThread
   const lastProjectID = space ? readLastProject(space.id) : null
   const lastLocationID = lastProjectID ? readLastLocation(lastProjectID) : null
   const locationTarget = useMemo(
@@ -265,6 +294,12 @@ function ChatPageContent() {
     () => timeline.flatMap((item) => (item.type === 'message' ? [item.message] : [])),
     [timeline]
   )
+  const historyNotice = historyNoticeFor(messagesQuery.data?.history)
+  const historyEmpty =
+    historyNotice !== undefined &&
+    allMessages.length === 0 &&
+    timeline.length === 0 &&
+    !snapshot.hasOlder
   /** The newest prompt is the only one that offers Undo beside its sender. */
   const latestUserMessageID = useMemo(() => {
     for (let index = allMessages.length - 1; index >= 0; index -= 1) {
@@ -372,6 +407,7 @@ function ChatPageContent() {
   const retract = useRetractMessage(threadId ?? '')
   const unretract = useUnretractMessage(threadId ?? '')
   const [pendingEdit, setPendingEdit] = useState<ClaraThreadMessageUser | null>(null)
+  const [recordsOpen, setRecordsOpen] = useState(false)
   const { mutate: forkThread, isPending: forkPending } = useForkThread({
     thread,
     spaceID: spaceId,
@@ -526,7 +562,7 @@ function ChatPageContent() {
     space: space ?? undefined,
     location: targetLocation,
   })
-  const composeState = location.state as ChatComposeState | null
+  const composeState = location.state as ChatRouteState | null
   const clearComposeState = useCallback(() => {
     navigate(location.pathname, { replace: true })
   }, [location.pathname, navigate])
@@ -734,9 +770,9 @@ function ChatPageContent() {
     <HarnessScopeProvider harnessID={harnessID} kind={harnessKind}>
       <ThreadDock
         aside={
-          thread && infoOpen && isDesktop ? (
+          activeThread && infoOpen && isDesktop ? (
             <SidePanel
-              thread={thread}
+              thread={activeThread}
               snapshot={snapshot}
               messages={allMessages}
               directory={directory}
@@ -755,11 +791,12 @@ function ChatPageContent() {
         }
       >
         <div className="relative flex min-h-0 flex-1 flex-col">
-          {threadQuery.isLoading ? (
+          {threadQuery.isLoading ||
+          (threadQuery.isError && !activeThread && !routeHistoryEntry && historyLookup.loading) ? (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               <SpinnerIcon className="mr-2 size-4 animate-spin" /> Loading thread…
             </div>
-          ) : threadQuery.isError || !thread ? (
+          ) : !activeThread ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
               <p className="text-sm font-medium">Thread not found</p>
               <p className="max-w-sm text-xs text-muted-foreground">
@@ -774,7 +811,7 @@ function ChatPageContent() {
           ) : (
             <>
               <ChatHeader
-                thread={thread}
+                thread={activeThread}
                 spaceID={spaceId}
                 infoOpen={infoOpen}
                 onToggleInfo={togglePanel}
@@ -782,6 +819,11 @@ function ChatPageContent() {
                 forkPending={forkPending}
                 onFind={handleOpenFind}
                 canFind={canFind}
+                onOpenRecords={
+                  messagesQuery.data?.history?.source === 'log'
+                    ? () => setRecordsOpen(true)
+                    : undefined
+                }
                 onDeleted={() => navigate(spaceHomeOrChatPath(spaceId))}
                 allCollapsed={allCollapsed}
                 canToggleAll={canToggleAll}
@@ -790,12 +832,19 @@ function ChatPageContent() {
                 onSetVerbosity={setVerbosityLevel}
               />
               <ThreadStatusBar
-                thread={thread}
+                thread={activeThread}
                 active={busy}
                 summary={activeSummary}
                 onStopped={handleStopped}
                 onModeChanged={() => threadId && setStagedMode(threadId, undefined)}
               />
+              {historyNotice && !historyEmpty ? (
+                <HistoryStateNotice
+                  history={messagesQuery.data?.history}
+                  refreshing={messagesQuery.isFetching}
+                  onRefresh={() => void messagesQuery.refetch()}
+                />
+              ) : null}
               {openFilePath && directory ? (
                 <>
                   <PermissionPanel
@@ -809,7 +858,7 @@ function ChatPageContent() {
                 </>
               ) : (
                 <>
-                  {draftCount > 0 && !busy && !isArchivedThread(thread) && (
+                  {draftCount > 0 && !busy && !isArchivedThread(activeThread) && (
                     <DraftStartPanel key={threadId} threadID={threadId} count={draftCount} />
                   )}
                   <PermissionPanel
@@ -838,6 +887,12 @@ function ChatPageContent() {
                         Retry
                       </Button>
                     </div>
+                  ) : historyEmpty ? (
+                    <HistoryConversationFallback
+                      history={messagesQuery.data?.history}
+                      refreshing={messagesQuery.isFetching}
+                      onRefresh={() => void messagesQuery.refetch()}
+                    />
                   ) : timeline.length === 0 && !snapshot.hasOlder ? (
                     isDraftThread ? (
                       <DraftThreadView hasDraft={hasLocalDraft} />
@@ -921,7 +976,7 @@ function ChatPageContent() {
         </div>
       </ThreadDock>
 
-      {thread && !isDesktop && (
+      {activeThread && !isDesktop && (
         <Sheet open={infoOpen} onOpenChange={setInfoOpen}>
           <SheetContent
             side="right"
@@ -933,7 +988,7 @@ function ChatPageContent() {
               Usage, plan, cost, files, git changes, and the pair terminal
             </SheetDescription>
             <SidePanel
-              thread={thread}
+              thread={activeThread}
               snapshot={snapshot}
               messages={allMessages}
               directory={directory}
@@ -954,6 +1009,8 @@ function ChatPageContent() {
           </SheetContent>
         </Sheet>
       )}
+
+      <RetainedRecordsPanel threadID={threadId} open={recordsOpen} onOpenChange={setRecordsOpen} />
 
       <Dialog
         open={pendingEdit !== null}

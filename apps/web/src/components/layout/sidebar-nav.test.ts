@@ -22,6 +22,11 @@ describe('sidebar navigation', () => {
     expect(SIDEBAR_NAV_ITEMS.find((item) => item.key === 'activity')?.to).toBe('/activity/cases')
   })
 
+  it('links History to the hub-backed saved-history route', () => {
+    expect(activeLabels('/history')).toEqual(['History'])
+    expect(SIDEBAR_NAV_ITEMS.find((item) => item.key === 'history')?.to).toBe('/history')
+  })
+
   it('keeps nested settings project routes in Settings', () => {
     expect(activeLabels('/settings/projects/abc')).toEqual(['Settings'])
     expect(activeLabels('/settings/projects/abc/edit')).toEqual(['Settings'])
