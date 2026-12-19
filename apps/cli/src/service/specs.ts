@@ -95,7 +95,9 @@ export const SPECS: Record<ServiceName, ServiceSpec> = {
 }
 
 export function isServiceName(value: string): value is ServiceName {
-  return value === 'hub' || value === 'panel' || value === 'engine' || value === 'web' || value === 'lab'
+  return (
+    value === 'hub' || value === 'panel' || value === 'engine' || value === 'web' || value === 'lab'
+  )
 }
 
 export function ordered(

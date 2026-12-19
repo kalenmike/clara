@@ -328,9 +328,7 @@ function install(options) {
   if (previous) {
     console.log('')
     console.log(`Kept Clara ${previous} for \`clara update --rollback\`.`)
-    console.log(
-      'If a login service is installed, rerun `clara setup` to point it at this build.'
-    )
+    console.log('If a login service is installed, rerun `clara setup` to point it at this build.')
   }
 
   if (!(process.env.PATH ?? '').split(windows ? ';' : ':').includes(paths.binDir)) {
