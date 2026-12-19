@@ -110,32 +110,43 @@ packages.
 - **official** — the hosted source at
   `https://registry.kalenmichael.com/v1`. It is always present and cannot
   be removed or disabled, though its priority and trust may change.
-- **dev** — an optional local source for development. Build and sign it from a
-  checkout with `pnpm task release test --serve` (host platform only,
-  prerelease versions, automatically configured in the shared source list with
-  its local signing key) or the legacy `pnpm build:adapters` and
-  `pnpm dev:registry` flow, then add it if needed:
+- **dev** — an optional local source for development. Add a source named `dev`
+  first. `pnpm task release test --serve` builds signed host-only prereleases
+  from a checkout into the dev store, uses that source's configured URL as the
+  store base URL and serve port, updates only that source's signing public key,
+  and takes no `--host` or `--port`. Before the first run, when no dev
+  server is listening yet, add it in the hub panel's **Store** or with:
 
   ```bash
-  clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
+  clara registry add dev http://<host-ip>:8799/v1 --priority 1000 --trusted --no-check
   ```
 
-  Test versions sort above the current live release and below the next stable
-  release. The test-release store is signed; the legacy local build is unsigned.
-  Never deploy it or point a normal install at it.
+  Once the server is serving, adding the source without `--no-check` (or running
+  `clara registry check dev`) checks it normally. A loopback URL serves on
+  loopback only; a concrete non-loopback URL (such as a LAN, Tailscale, or
+  WireGuard address) listens on all interfaces for that port so reachable
+  devices can connect, and startup warns that the server has no authentication.
+  Wildcard hosts such as `0.0.0.0` and `https://` URLs are rejected. Test
+  versions sort above the current live release and below the next stable
+  release. The legacy `pnpm build:adapters` and `pnpm dev:registry` flow remains
+  unsigned. Never deploy the dev store or point a normal install at it.
 
-Higher priority wins when two trusted sources publish the same package. An
-untrusted source cannot publish the `clara` provider, so its packages are
-ignored; a trusted source may shadow official. A source with a configured
-Ed25519 public key must carry valid signatures, and a source without one is
-reported as unsigned. See [Install the Clara command](../get-clara.md#registry-sources)
+Source URLs must use HTTPS, except HTTP is allowed for loopback and
+private/local network addresses; public HTTP addresses and non-local hostnames
+require HTTPS. Higher priority wins when two trusted sources publish
+the same package. An untrusted source cannot publish the `clara` provider, so
+its packages are ignored; a trusted source may shadow official. A source with a
+configured Ed25519 public key must carry valid signatures, and a source without
+one is reported as unsigned. See [Install the Clara command](../get-clara.md#registry-sources)
 for the commands.
 
 Adapter install actions are always offered from **Hosts**. The hub resolves each
 adapter manifest from the verified registry and runs validated install jobs for
 hub-machine, Docker, and SSH targets; it never accepts a manifest or shell
-command from the panel and never runs the adapter process itself. Dev/local
-registry sources over loopback HTTP are supported by installs.
+command from the panel and never runs the adapter process itself. Local
+development registry sources over HTTP on loopback or a private/local network
+are supported by installs; installer scripts allow HTTP for those dev stores and
+use HTTPS for official.
 
 Do not set `CLARA_ADAPTER_REGISTRY_URL`; add a `dev` source with
 `clara registry add` instead. The adapter installer records the resolved source

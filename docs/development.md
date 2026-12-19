@@ -350,29 +350,54 @@ publish artifacts only; build and deploy the registry locally, or dispatch
 The local `dev` source is a signed store under `dist/dev-registry`.
 `pnpm task release test` builds every release channel for the host platform
 only (or selected channels), signs the tree with a local Ed25519 key, refreshes
-the store, and configures the shared `dev` source with its public key:
+the store, and updates the existing shared `dev` source's signing public key:
 
 ```bash
+clara registry add dev http://<host-ip>:8799/v1 --priority 1000 --trusted --no-check # first time only
 pnpm task release test                         # all channels, host platform only
 pnpm task release test cli adapters            # selected channels
-pnpm task release test --serve                 # also serve on 127.0.0.1:8799
+pnpm task release test --serve                 # also serve at the configured dev URL
 clara update --registry dev                    # check the local test components
 clara upgrade --registry dev --force           # install them from a checkout and restart
 ```
 
+The shared registry config (`~/.config/clara/config.json` or
+`$CLARA_CONFIG_DIR/config.json`) must already contain a source named `dev`. The
+configured `dev` URL is the source of truth: `release test` bakes it into the
+store as its base URL, uses its port when serving, and leaves the source URL
+unchanged. If `dev` is missing or disabled, the task fails before building and
+points to the hub panel **Store** or to adding it with
+`clara registry add dev http://<host-ip>:8799/v1 --trusted --no-check`; use
+`--no-check` before the first `--serve` because the dev server is not running
+yet, and omit it once a server is running. `release test` does not accept
+`--host` or `--port`.
+
+`--serve` binds loopback for a loopback dev URL (`http://127.0.0.1:<port>/v1`,
+`localhost`, `::1`). A concrete non-loopback URL, such as a LAN
+`http://192.168.1.20:8799/v1`, Tailscale `http://100.x.y.z:8799/v1`, or a
+WireGuard private IP, binds `0.0.0.0` on that port so the host can use its own
+IP and other devices on reachable networks can connect. Wildcard hosts such as
+`0.0.0.0` and `https://` dev URLs are rejected: the task serves plain HTTP and
+does not handle a TLS proxy. Startup warns when serving beyond loopback because
+the server has no authentication and exposes dev binaries to attached networks.
+
 The signing key lives at `<config>/dev-signing-key.pem` with mode `0600`, outside
 the served tree, and is reused across test builds. Existing `dev` source
-priority, trust, and enabled settings are preserved; a new source defaults to
-priority `1000`, trusted, enabled. Each test build gets a prerelease version
+priority, trust, and enabled settings are preserved; the task updates only its
+public key. Each test build gets a prerelease version
 derived from the channel manifest and the newest stable live release, such as
 `0.1.6-dev.1797690600123`: it is newer than the current live version and older
 than the next stable `0.1.6`, so a real release remains clearly newer. The
 version is stamped into the built artifacts and local manifests. The store keeps
 the latest test build per channel and preserves unselected channels; `--serve`
-reuses a server already listening on the host and port, or starts one after the
-store refresh. Bare `clara update` and `clara upgrade` resolve configured sources,
-so a trusted `dev` source shadows `official`; `--registry <id>` restricts one
-command to a configured signed source, and loopback HTTP is allowed for local sources.
+reuses a server already serving the store at the configured address, or starts
+one after the store refresh. Bare `clara update` and `clara upgrade` resolve
+configured sources, so a trusted `dev` source at priority `1000` shadows
+`official`; `--registry <id>` restricts one command to a configured signed
+source. Registry HTTP URLs are allowed for loopback and private/local IP
+literals (RFC1918, Tailscale/CGNAT `100.64.0.0/10`, link-local, and IPv6
+ULA/link-local), while public HTTP and ordinary non-local HTTP hostnames require
+HTTPS.
 
 The legacy adapter-only flow remains unsigned, builds a partial tree from
 `dist/adapters` plus themes, and is useful for adapter iterations:
@@ -388,7 +413,7 @@ clara registry remove dev                 # when finished
 
 Use `--adapters <dir>`, `--themes <dir>`, `--out <dir>`, `--host`, `--port`, and
 `--build-only` to override the registry command's inputs for that flow. Because
-`dev` defaults to priority `1000` and is trusted, its packages win over
+`dev` is added at priority `1000` and is trusted, its packages win over
 `official` while you test. Never deploy the dev tree. See
 [architecture/registry.md](architecture/registry.md) and
 [features/registry.md](features/registry.md).

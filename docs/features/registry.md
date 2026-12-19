@@ -12,17 +12,16 @@ The official source keeps every published version, so a coordinate may pin
 
 1. Run `clara registry list` to see every source, its priority, trust, status,
    and counts.
-2. Add a local source with
-   `clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted`.
-   The command checks it before saving and warns when it publishes `clara`.
+2. For a local development store, add a source named `dev` first, in **Store** or
+   with `clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted`
+   (pass `--no-check` when no dev server is running yet).
 3. Use `clara registry check`, `enable`, `disable`, `set-priority`, and `remove`
    to manage one source. Official cannot be removed or disabled.
 4. Install a package with `clara registry install [<registry>/]<provider>/<section>/<product>[@<version>]`, for example `clara registry install clara/adapters/opencode` or `clara registry install themes/aurora`; `clara adapters install <kind>` and `clara interfaces tui install` remain shortcuts. Append `@<version>` to pin any listed adapter, interface, or theme version. `clara update` checks installed components across the same configured sources, `clara upgrade` installs newer releases, and `clara interfaces desktop|tui upgrade` upgrades one installed interface.
 5. In the hub panel's **Store**, manage the same sources and read the same
    badges, plus a read-only catalog: one winning row per coordinate across core,
-   interfaces, adapters, themes, and plugins. **All**, **Core**, **Interfaces**,
-   **Adapters**, **Themes**, and **Plugins** filters, name and description search,
-   latest and current versions, and update badges on core and adapters.
+   interfaces, adapters, themes, and plugins, with filters, search, latest and
+   current versions, and update badges on core and adapters.
 6. In **Settings → Appearance → Browse themes**, filter by source and provider,
    preview a theme, and import it. A shadowed theme is shown but not importable.
 7. With **Theme** sync on, imported themes and the selection reach other paired
@@ -63,10 +62,12 @@ The official source keeps every published version, so a coordinate may pin
   source, or remove it.
 - **Source unsigned** — the hash chain verified but no key is configured. This
   is expected for hand-built or legacy local sources; `pnpm task release test`
-  signs the dev store and configures its key automatically.
+  signs the dev store and updates the existing `dev` source's public key.
+- **Dev source missing or disabled** — `pnpm task release test` fails before
+  building; add a `dev` source in **Store** or with
+  `clara registry add dev http://<host-ip>:8799/v1 --trusted --no-check`, then retry.
 - **Untrusted `clara` packages** — listed as ignored with
-  `untrusted-provider-owner`. Re-add the source with `--trusted` only if you
-  trust it.
+  `untrusted-provider-owner`; re-add with `--trusted` only if you trust it.
 - **Shadowed package** — a higher-priority trusted source wins. Raise this
   source's priority or remove the other source.
 - **Ambiguous bare product** — name the provider and section, or pass
@@ -76,9 +77,8 @@ The official source keeps every published version, so a coordinate may pin
 - **Older core version requested** — the registry lists it, but core installs
   follow the newest stable `core/install.json` projection. Use
   `clara upgrade --rollback` or pin the desktop or terminal interface version.
-- **Theme gallery empty or blocked** — no verified theme is available, or the hub
-  is unreachable. Add a source in **Store**, choose **Refresh**, or import a
-  theme file instead.
+- **Theme gallery empty or blocked** — no verified theme is available or the hub
+  is unreachable; add a source in **Store**, choose **Refresh**, or import a file.
 
 ## Out of scope
 
@@ -106,18 +106,17 @@ clara upgrade [--registry <id>] [--json] [--no-restart] [--force]
 clara upgrade --rollback | --file <archive> --version <v> [--no-restart]
 ```
 
-From a checkout, `pnpm task release test [--serve]` builds signed host-only test
-builds into the local `dev` store as prereleases above current live and below the
-next stable release; `pnpm build:adapters` + `pnpm dev:registry` remain legacy.
-`clara upgrade --registry dev` installs the signed test command (pass `--force`
-from an unpackaged checkout); official build, check, and deploy remain `pnpm build:registry`, `pnpm check:registry`, and `pnpm task deploy registry`.
+From a checkout, `pnpm task release test [channels...] [--serve]` builds signed host-only test builds into the local `dev` store as prereleases above current live and below the next stable release.
+It requires an existing `dev` source whose URL becomes the store base URL and serve port and stays unchanged, updates only the source's public key, and takes no `--host` or `--port`; add `--no-check` to `clara registry add dev` before its first server is running.
+`--serve` binds loopback for a loopback URL or `0.0.0.0` on that port for a concrete non-loopback URL, rejects wildcard hosts and `https://`, and warns when serving beyond loopback.
+`pnpm build:adapters` + `pnpm dev:registry` remain legacy. `clara upgrade --registry dev` installs the signed test command (pass `--force` from an unpackaged checkout); official build, check, and deploy remain `pnpm build:registry`, `pnpm check:registry`, and `pnpm task deploy registry`.
 
 Run `pnpm task release status` to compare published artifacts with `origin/main`
 and check the registry; `--json`, `--check`, and `--offline` adjust the report.
 
 Release a channel with `pnpm task release <channel> <major|minor|patch>` or
-`--version <semver>`; `adapters` bumps only the selected kinds. Add `--registry`
-to dispatch the registry rebuild. The registry lists every published version;
+`--version <semver>`; `adapters` bumps only the selected kinds, and `--registry`
+dispatches the registry rebuild. The registry lists every published version;
 `latest` follows the newest stable release.
 
 A bare product searches every enabled source. An ambiguous match or a missing
@@ -141,8 +140,7 @@ and otherwise the cache. Adapter manifests:
 `GET /v1/themes/:registryId/:provider/:product/:version/:file`; the browser
 reads them through `@clara/api-client`.
 
-Cache: the CLI and hub cache verified documents in memory and on disk; the hub
-may serve an expired cache as `stale`. Removing a source does not uninstall.
+Cache: the CLI and hub cache verified documents in memory and on disk; the hub may serve an expired cache as `stale`, and removing a source does not uninstall.
 
 Related: [registry architecture](../architecture/registry.md),
 [harness adapters](harness-adapters.md), [theme](theme.md), [settings](settings.md), [panel](panel/index.md).

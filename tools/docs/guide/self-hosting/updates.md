@@ -50,10 +50,13 @@ shim. The order is hub and CLI first, then every adapter.
 ## Test a development registry
 
 To build a signed host-only test release from this checkout into the local `dev`
-store instead of deploying anything:
+store instead of deploying anything, add a source named `dev` first. Before the
+first run, when no dev server is listening yet, add it in the hub panel's
+**Store** or with `--no-check`:
 
 ```bash
-pnpm task release test --serve    # build, sign, refresh, and serve the dev store
+clara registry add dev http://<host-ip>:8799/v1 --priority 1000 --trusted --no-check
+pnpm task release test --serve    # build, sign, refresh, and serve at the dev URL
 clara update --registry dev       # check test components in the dev store
 clara upgrade --registry dev      # install newer test components and restart
 clara registry install clara/adapters/opencode
@@ -62,12 +65,18 @@ clara registry remove dev         # when finished
 
 `pnpm task release test` builds all channels for the host platform by default
 (or pass a subset such as `cli adapters`), signs the store with a local dev key
-at `<config>/dev-signing-key.pem`, and configures the `dev` source with its
-public key. It stamps monotonic prerelease versions such as
+at `<config>/dev-signing-key.pem`, and updates only the existing `dev` source's
+public key while preserving its URL, priority, trust, and enabled settings. If
+`dev` is missing or disabled, the task fails before building. Its configured URL
+is the source of truth for the store base URL and serve port, and the task takes
+no `--host` or `--port`. It stamps monotonic prerelease versions such as
 `0.1.6-dev.<timestamp>` that update over the current live release and stay below
 the next stable live release, so a real release remains clearly newer. `--serve`
-starts the local server when it is not already running, and the server reads the
-refreshed store without a restart.
+reuses a running server at that address or starts one, and the server reads the
+refreshed store without a restart. A loopback URL serves on loopback only; a
+concrete non-loopback URL (such as a LAN, Tailscale, or WireGuard address)
+listens on all interfaces for that port and warns that it has no authentication.
+Wildcard hosts such as `0.0.0.0` and `https://` URLs are rejected.
 
 The legacy adapter-only flow is still available and stays unsigned:
 
@@ -76,7 +85,7 @@ pnpm build:adapters
 pnpm dev:registry                 # build and serve http://127.0.0.1:8799/v1
 ```
 
-`dev` defaults to priority `1000` and is trusted, so a package it publishes wins
+A trusted `dev` source added at priority `1000` lets a package it publishes win
 over `official` while you test. It is never deployed. `clara update` and
 `clara upgrade` resolve your enabled trusted sources, so the `dev` source shadows
 `official` while enabled; `--registry dev` restricts one check or upgrade to the

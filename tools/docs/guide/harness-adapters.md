@@ -548,4 +548,6 @@ Install jobs stream their output, can be cancelled, and stop if they stall
 or the hub shuts down; an install waits for the adapter to connect before
 reporting success. For another machine or a manual container, use **BYO
 Network** and run the copied command on that machine. Local development registry
-sources on loopback HTTP work with panel installs too.
+sources over HTTP on loopback or a private/local network work with panel installs
+too; installer scripts allow HTTP for those dev stores and use HTTPS for
+official.
