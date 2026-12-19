@@ -5,10 +5,12 @@ import { fileURLToPath } from 'node:url'
 import { officialRegistryUrl } from '@clara/registry'
 import { buildRegistry } from './build.ts'
 import { checkRegistry } from './check.ts'
+import { configureDevRegistrySource, ensureDevSigningKey, readDevSigningKey } from './dev-key.ts'
 import { buildDevStore } from './dev-store.ts'
 import { createFixtureReleaseHistory } from './fixtures.ts'
 import { assembleReleaseHistory } from './history.ts'
 import { buildLocalRegistry } from './local.ts'
+import { publicKeyBase64 } from './write.ts'
 import {
   ADAPTER_TAG_PREFIX,
   DESKTOP_TAG_PREFIX,
@@ -177,19 +179,46 @@ function runDevStore(args: Args): void {
   const outDir = pathArg(args.out, resolve(APP_ROOT, '../../dist/dev-registry'))
   const baseUrl = stringArg(args['base-url']) ?? 'http://127.0.0.1:8799/v1'
   const themesDir = pathArg(args.themes, resolve(APP_ROOT, 'themes/clara'))
+  const signingKeyPath = stringArg(args['signing-key'])
+  const useDevKey = Boolean(args['dev-key'])
+  const configureDev = Boolean(args['configure-dev'])
+  if (signingKeyPath && useDevKey) {
+    throw new Error('dev-store accepts either --signing-key or --dev-key, not both.')
+  }
+  if (configureDev && !signingKeyPath && !useDevKey) {
+    throw new Error('dev-store --configure-dev requires --dev-key or --signing-key.')
+  }
+
+  let signingKey: KeyObject | undefined
+  let publicKey: string | undefined
+  if (useDevKey) {
+    const ensured = ensureDevSigningKey()
+    signingKey = ensured.key
+    publicKey = ensured.publicKey
+  } else if (signingKeyPath) {
+    signingKey = readDevSigningKey(resolve(process.cwd(), signingKeyPath))
+    publicKey = publicKeyBase64(signingKey)
+  }
+
   const result = buildDevStore({
     inputPath: resolve(process.cwd(), input),
     outDir,
     baseUrl,
     themesDir,
     templatesDir: resolve(APP_ROOT, 'templates'),
+    ...(signingKey ? { signingKey } : {}),
   })
+  if (configureDev) {
+    if (!publicKey) throw new Error('Signing is required to configure the dev source.')
+    const configured = configureDevRegistrySource({ url: baseUrl, publicKey })
+    console.log(`Configured dev source in ${configured.path}`)
+  }
   const versionCount = result.result.packages.reduce(
     (total, entry) => total + (entry.versions?.length ?? 1),
     0
   )
   console.log(
-    `Dev store: ${result.outDir} (${result.result.packages.length} packages, ${versionCount} versions, ${result.themeCount} themes, unsigned)`
+    `Dev store: ${result.outDir} (${result.result.packages.length} packages, ${versionCount} versions, ${result.themeCount} themes, ${result.signed ? 'signed' : 'unsigned'})`
   )
 }
 
@@ -286,6 +315,7 @@ function printHelp(): void {
                  [--host 127.0.0.1] [--port 8799] [--build-only]
   registry dev-store --input <jsonPath> [--out ../../dist/dev-registry]
                      [--base-url http://127.0.0.1:8799/v1] [--themes themes/clara]
+                     [--signing-key <pem> | --dev-key] [--configure-dev]
   registry serve [--dir dist] [--host 127.0.0.1] [--port 8799]
 
 Without tag overrides, every published release is discovered and its full
@@ -294,7 +324,9 @@ history is published. A supplied tag (other than latest) pins one channel;
 
 Set CLARA_RELEASE_SIGNING_KEY for a signed deployment. --fixtures builds a
 deterministic signed registry with no network access. dev-store keeps the
-latest unsigned test release per channel and preserves channels not supplied.
+latest test release per channel and preserves channels not supplied; --dev-key
+creates or reuses the local dev signing key and --configure-dev sets the dev
+source URL and public key in the shared config.
 `)
 }
 

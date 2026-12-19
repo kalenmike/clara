@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { randomUUID, type KeyObject } from 'node:crypto'
 import {
   existsSync,
   mkdirSync,
@@ -20,6 +20,7 @@ import {
 } from '@clara/registry'
 import { buildRegistry } from './build.ts'
 import { loadThemes } from './themes.ts'
+import { publicKeyBase64 } from './write.ts'
 import type {
   AdapterKind,
   AdapterRelease,
@@ -76,6 +77,7 @@ export type DevStoreOptions = {
   baseUrl: string
   themesDir: string
   templatesDir: string
+  signingKey?: KeyObject
   now?: Date
 }
 
@@ -85,13 +87,17 @@ export type DevStoreResult = {
   state: DevStoreState
   result: BuildRegistryResult
   themeCount: number
+  signed: boolean
+  publicKey?: string
 }
 
 /**
- * Build or update an unsigned local test store. Each supplied channel replaces
- * its previous latest release; channels absent from the input keep their
- * previous release and artifact files. State lives outside `v1` in
- * `dev-store.json`, and the old store is swapped out only after staging builds.
+ * Build or update a local test store. Each supplied channel replaces its
+ * previous latest release; channels absent from the input keep their previous
+ * release and artifact files. With a signing key the tree is signed and
+ * publishes `core/install.json`; without one it stays unsigned. State lives
+ * outside `v1` in `dev-store.json`, and the old store is swapped out only after
+ * staging builds.
  */
 export function buildDevStore(options: DevStoreOptions): DevStoreResult {
   const inputPath = resolve(options.inputPath)
@@ -166,6 +172,7 @@ export function buildDevStore(options: DevStoreOptions): DevStoreResult {
       ...(tui ? { tui } : {}),
       ...(adapters ? { adapters } : {}),
       themes,
+      ...(options.signingKey ? { signingKey: options.signingKey } : {}),
       allowUnsigned: true,
       full: false,
       sections: DEV_SECTIONS,
@@ -199,6 +206,8 @@ export function buildDevStore(options: DevStoreOptions): DevStoreResult {
       state: nextState,
       result,
       themeCount: themes.length,
+      signed: Boolean(options.signingKey),
+      ...(options.signingKey ? { publicKey: publicKeyBase64(options.signingKey) } : {}),
     }
   } finally {
     if (!swapped && existsSync(stagingDir)) {

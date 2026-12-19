@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, generateKeyPairSync } from 'node:crypto'
 import {
   existsSync,
   mkdirSync,
@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest'
 import { checkRegistry } from '../src/check.ts'
 import { buildDevStore, type DevStoreState } from '../src/dev-store.ts'
 import { TEMPLATES_DIR, THEMES_DIR } from './helpers.ts'
-import type { RegistryArtifact } from '@clara/registry'
+import { verifyDetachedSignature, type RegistryArtifact } from '@clara/registry'
 
 const BASE_URL = 'http://127.0.0.1:8799/v1'
 
@@ -364,6 +364,46 @@ describe('dev store', () => {
       ).toBe(false)
       expect(checkedLocal(fx.outDir)).toEqual([])
       expectTempClean(fx.root)
+    } finally {
+      fx.cleanup()
+    }
+  })
+
+  it('signs the store and publishes the signed core installer projection', () => {
+    const fx = fixture()
+    try {
+      const { input } = fullInput(fx)
+      const keys = generateKeyPairSync('ed25519')
+      const result = buildDevStore({
+        inputPath: fx.writeInput('signed.json', input),
+        outDir: fx.outDir,
+        baseUrl: BASE_URL,
+        themesDir: THEMES_DIR,
+        templatesDir: TEMPLATES_DIR,
+        signingKey: keys.privateKey,
+      })
+      expect(result.signed).toBe(true)
+      expect(result.publicKey).toBeTruthy()
+      expect(readFileSync(join(fx.outDir, 'v1/public-key.txt'), 'utf8').trim()).toBe(
+        result.publicKey
+      )
+
+      const masterBytes = readFileSync(join(fx.outDir, 'v1/index.json'))
+      const masterSig = readFileSync(join(fx.outDir, 'v1/index.json.sig'), 'utf8').trim()
+      expect(verifyDetachedSignature(masterBytes, masterSig, result.publicKey!)).toBe(true)
+
+      const projectionBytes = readFileSync(join(fx.outDir, 'v1/core/install.json'))
+      const projectionSig = readFileSync(join(fx.outDir, 'v1/core/install.json.sig'), 'utf8').trim()
+      expect(verifyDetachedSignature(projectionBytes, projectionSig, result.publicKey!)).toBe(true)
+      const projection = JSON.parse(projectionBytes.toString('utf8')) as {
+        version: string
+        artifacts: Record<string, RegistryArtifact>
+      }
+      expect(projection.version).toBe('0.1.6-dev.123')
+      expect(projection.artifacts['linux-x64']?.url).toBe(
+        `${BASE_URL}/artifacts/core/clara-0.1.6-dev.123-linux-x64.tar.gz`
+      )
+      expect(checkedLocal(fx.outDir)).toEqual([])
     } finally {
       fx.cleanup()
     }
