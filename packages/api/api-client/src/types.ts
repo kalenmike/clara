@@ -31,6 +31,7 @@ import type {
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
   ClaraActivityThreadsResponse,
+  ClaraRunningToolsResponse,
   ClaraHistoryThreadsResponse,
   ClaraServerInfo,
   ClaraThread,
@@ -158,6 +159,13 @@ export type ClaraActivityThreadsInput = {
   /** Restrict the result to one Clara space. */
   readonly space?: string
   /** Bypass the hub's activity caches for a manual refresh. */
+  readonly refresh?: boolean
+}
+
+export type ClaraRunningToolsInput = {
+  /** Restrict the result to these Clara spaces. Omit for every paired harness. */
+  readonly spaces?: readonly string[]
+  /** Reconcile with the harnesses instead of using the snapshot cache. */
   readonly refresh?: boolean
 }
 
@@ -480,6 +488,10 @@ export type ClaraClient = {
       input?: ClaraActivityThreadsInput,
       options?: RequestOptions
     ) => Promise<ClaraActivityThreadsResponse>
+    runningTools: (
+      input?: ClaraRunningToolsInput,
+      options?: RequestOptions
+    ) => Promise<ClaraRunningToolsResponse>
   }
   history: {
     threads: (

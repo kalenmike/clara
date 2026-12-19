@@ -1,0 +1,708 @@
+import type {
+  ClaraEvent,
+  ClaraJsonValue,
+  ClaraPermissionRequest,
+  ClaraRunningHarness,
+  ClaraRunningTool,
+  ClaraRunningToolKind,
+  ClaraRunningToolsResponse,
+  ClaraThread,
+  ClaraThreadMessage,
+} from '@clara/api-contract'
+import { harnessHostSummary } from '@clara/shared-types'
+import { ApiRequestError, type ApiDependencies } from '../api/context.ts'
+import {
+  forwardDtoTo,
+  parseClaraPermissionRequests,
+  parseClaraThread,
+  parseClaraThreadActive,
+  parseClaraThreadMessagesResponse,
+} from '../api/dto.ts'
+import { query } from '../api/harness.ts'
+import type { HarnessEvent } from '../harness/events.ts'
+import type { HarnessConnection } from '../harness/types.ts'
+import { isAutomationThread } from '../cases/hygiene.ts'
+
+/** The snapshot catches missed events; live tool events keep the view current between syncs. */
+const SNAPSHOT_TTL_MS = 10_000
+const HARNESS_TIMEOUT_MS = 10_000
+const MESSAGE_PAGE_SIZE = 20
+const MAX_SUMMARY_LENGTH = 180
+const SHELL_TOOLS = new Set(['bash', 'shell', 'terminal'])
+const SUMMARY_KEYS = ['path', 'filePath', 'pattern', 'query', 'url', 'description', 'command']
+
+type StoredTool = {
+  key: string
+  harnessID: string
+  threadID: string
+  assistantMessageID: string
+  id: string
+  name: string
+  kind: ClaraRunningToolKind
+  command?: string
+  summary?: string
+  inputKnown: boolean
+  startedAt: number
+  updatedAt: number
+}
+
+type SnapshotTool = {
+  assistantMessageID: string
+  id: string
+  name: string
+  kind: ClaraRunningToolKind
+  command?: string
+  summary?: string
+  inputKnown: boolean
+  startedAt: number
+}
+
+type ThreadSnapshot = {
+  threadKey: string
+  tools?: SnapshotTool[]
+}
+
+export type RunningToolsOptions = {
+  /** Clara spaces to include. Omit to include every paired harness. */
+  spaceIDs?: readonly string[]
+  /** Reconcile with harnesses now instead of using the snapshot cache. */
+  refresh?: boolean
+}
+
+/**
+ * In-memory view of in-flight harness tool calls. The hub event stream supplies
+ * live changes; a bounded snapshot per harness reconciles calls that started
+ * before the hub subscribed and repairs gaps after a reconnect. Nothing here is
+ * persisted or retained after a call finishes.
+ */
+export class RunningActivityService {
+  private readonly deps: ApiDependencies
+  private readonly tools = new Map<string, StoredTool>()
+  private readonly threads = new Map<string, ClaraThread>()
+  private readonly waiting = new Set<string>()
+  private readonly waitingAt = new Map<string, number>()
+  private readonly permissionKeys = new Map<string, string>()
+  private readonly syncAt = new Map<string, number>()
+  private readonly syncStatus = new Map<string, { ok: boolean; code?: string; message?: string }>()
+  private readonly syncing = new Map<string, Promise<void>>()
+  private unsubscribe?: () => void
+
+  constructor(deps: ApiDependencies) {
+    this.deps = deps
+  }
+
+  /** Subscribe once the shared harness event hub exists. */
+  start(): void {
+    if (this.unsubscribe) return
+    const events = this.deps.events?.()
+    if (!events) return
+    this.unsubscribe = events.subscribe((frame) => this.handleEvent(frame))
+  }
+
+  stop(): void {
+    this.unsubscribe?.()
+    this.unsubscribe = undefined
+  }
+
+  async load(
+    options: RunningToolsOptions = {},
+    signal?: AbortSignal
+  ): Promise<ClaraRunningToolsResponse> {
+    this.start()
+    if (!this.deps.canAccess()) {
+      throw new ApiRequestError(403, 'disabled', 'Harness access is disabled by an admin setting')
+    }
+
+    const spaceIDs = options.spaceIDs?.length ? new Set(options.spaceIDs) : undefined
+    const connections = this.connectionsFor(spaceIDs)
+    const online = connections.filter((connection) => connection.online)
+    await Promise.all(
+      online.map((connection) => this.ensureSnapshot(connection, options.refresh === true))
+    )
+
+    const selectedHarnessIDs = new Set(connections.map((connection) => connection.harnessId))
+    const candidates = [...this.tools.values()].filter((tool) =>
+      selectedHarnessIDs.has(tool.harnessID)
+    )
+    await this.resolveMissingThreads(candidates, signal)
+
+    const data: ClaraRunningTool[] = []
+    for (const tool of candidates) {
+      const thread = this.threads.get(threadKey(tool.harnessID, tool.threadID))
+      if (!thread) continue
+      if (spaceIDs && (!thread.spaceID || !spaceIDs.has(thread.spaceID))) continue
+      const waiting = this.waiting.has(tool.key)
+      data.push({
+        id: tool.id,
+        harnessID: tool.harnessID,
+        thread,
+        name: tool.name || (tool.kind === 'command' ? 'shell' : 'tool'),
+        kind: tool.kind,
+        status: waiting ? 'waiting' : tool.inputKnown ? 'running' : 'starting',
+        ...(tool.command ? { command: tool.command } : {}),
+        ...(tool.summary ? { summary: tool.summary } : {}),
+        startedAt: tool.startedAt,
+        updatedAt: tool.updatedAt,
+      })
+    }
+    data.sort(compareRunningTools)
+
+    const harnesses = connections.map((connection) => this.harnessStatus(connection))
+    return { data, harnesses }
+  }
+
+  /** Apply one harness event to the live tool map. Exposed for deterministic tests. */
+  handleEvent(frame: HarnessEvent): void {
+    try {
+      this.applyEvent(frame.harnessID, frame.event)
+    } catch (cause) {
+      this.deps.log('running activity event failed', cause)
+    }
+  }
+
+  private applyEvent(harnessID: string, event: ClaraEvent): void {
+    switch (event.type) {
+      case 'thread.tool.input.started': {
+        const data = event.data
+        const key = toolKey(harnessID, data.threadID, data.assistantMessageID, data.id)
+        const existing = this.tools.get(key)
+        const input = existing && existing.inputKnown ? this.inputFromTool(existing) : undefined
+        const described = describeTool(data.name, input)
+        const receivedAt = Date.now()
+        this.tools.set(key, {
+          key,
+          harnessID,
+          threadID: data.threadID,
+          assistantMessageID: data.assistantMessageID,
+          id: data.id,
+          ...described,
+          name: data.name,
+          inputKnown: existing?.inputKnown ?? false,
+          startedAt: existing?.startedAt ?? event.created,
+          updatedAt: receivedAt,
+        })
+        return
+      }
+
+      case 'thread.tool.called': {
+        const data = event.data
+        const key = toolKey(harnessID, data.threadID, data.assistantMessageID, data.id)
+        const existing = this.tools.get(key)
+        const described = describeTool(existing?.name ?? '', data.input)
+        const receivedAt = Date.now()
+        this.tools.set(key, {
+          key,
+          harnessID,
+          threadID: data.threadID,
+          assistantMessageID: data.assistantMessageID,
+          id: data.id,
+          ...described,
+          name: existing?.name || described.name || '',
+          inputKnown: true,
+          startedAt: existing?.startedAt ?? event.created,
+          updatedAt: receivedAt,
+        })
+        return
+      }
+
+      case 'thread.tool.progress': {
+        const data = event.data
+        const tool = this.tools.get(
+          toolKey(harnessID, data.threadID, data.assistantMessageID, data.id)
+        )
+        if (tool) tool.updatedAt = Date.now()
+        return
+      }
+
+      case 'thread.tool.success':
+      case 'thread.tool.failed': {
+        const data = event.data
+        this.removeTool(toolKey(harnessID, data.threadID, data.assistantMessageID, data.id))
+        return
+      }
+
+      case 'thread.shell.started': {
+        const shell = event.data.shell
+        const key = toolKey(harnessID, event.data.threadID, `shell:${shell.id}`, shell.id)
+        this.tools.set(key, {
+          key,
+          harnessID,
+          threadID: event.data.threadID,
+          assistantMessageID: `shell:${shell.id}`,
+          id: shell.id,
+          name: 'shell',
+          kind: 'command',
+          command: shell.command,
+          inputKnown: true,
+          startedAt: shell.time.started,
+          updatedAt: Date.now(),
+        })
+        return
+      }
+
+      case 'thread.shell.ended': {
+        const shell = event.data.shell
+        this.removeTool(toolKey(harnessID, event.data.threadID, `shell:${shell.id}`, shell.id))
+        return
+      }
+
+      case 'thread.idle':
+      case 'thread.execution.succeeded':
+      case 'thread.execution.failed':
+      case 'thread.execution.interrupted': {
+        this.clearThread(harnessID, event.data.threadID)
+        return
+      }
+
+      case 'thread.deleted': {
+        this.clearThread(harnessID, event.data.threadID)
+        this.threads.delete(threadKey(harnessID, event.data.threadID))
+        return
+      }
+
+      case 'permission.asked': {
+        const request = event.data
+        if (!request.source) return
+        const key = toolKey(
+          harnessID,
+          request.threadID,
+          request.source.messageID,
+          request.source.id
+        )
+        this.waiting.add(key)
+        this.waitingAt.set(key, Date.now())
+        this.permissionKeys.set(`${harnessID}:${request.id}`, key)
+        return
+      }
+
+      case 'permission.replied': {
+        const data = event.data
+        const permissionKey = `${harnessID}:${data.requestID}`
+        const key = this.permissionKeys.get(permissionKey)
+        this.permissionKeys.delete(permissionKey)
+        if (!key) return
+        this.waiting.delete(key)
+        this.waitingAt.delete(key)
+        if (data.reply === 'reject') this.removeTool(key)
+        return
+      }
+
+      default:
+        return
+    }
+  }
+
+  private inputFromTool(tool: StoredTool): Record<string, ClaraJsonValue> {
+    return {
+      ...(tool.command ? { command: tool.command } : {}),
+      ...(tool.summary ? { description: tool.summary } : {}),
+    }
+  }
+
+  private removeTool(key: string): void {
+    this.tools.delete(key)
+    this.waiting.delete(key)
+    this.waitingAt.delete(key)
+    for (const [permissionKey, value] of this.permissionKeys) {
+      if (value === key) this.permissionKeys.delete(permissionKey)
+    }
+  }
+
+  private clearThread(harnessID: string, threadID: string): void {
+    for (const [key, tool] of this.tools) {
+      if (tool.harnessID === harnessID && tool.threadID === threadID) this.removeTool(key)
+    }
+  }
+
+  private connectionsFor(spaceIDs: Set<string> | undefined): HarnessConnection[] {
+    const connections = [...this.deps.harness.list()].sort(
+      (left, right) =>
+        left.createdAt - right.createdAt || left.harnessId.localeCompare(right.harnessId)
+    )
+    if (!spaceIDs) return connections
+
+    const harnessIDs = new Set<string>()
+    for (const spaceID of spaceIDs) {
+      const space = this.deps.harness.spaces.get(spaceID)
+      if (!space) continue
+      for (const project of space.projects) {
+        for (const location of project.locations) harnessIDs.add(location.harnessID)
+      }
+    }
+    return connections.filter((connection) => harnessIDs.has(connection.harnessId))
+  }
+
+  private harnessStatus(connection: HarnessConnection): ClaraRunningHarness {
+    const status = this.syncStatus.get(connection.harnessId)
+    const host = harnessHostSummary(connection.host)
+    if (!connection.online) {
+      return {
+        harnessID: connection.harnessId,
+        kind: connection.kind,
+        label: connection.label,
+        ...(host ? { host } : {}),
+        online: false,
+        ok: false,
+        code: 'offline',
+        message: 'The harness adapter is offline',
+        createdAt: connection.createdAt,
+      }
+    }
+    return {
+      harnessID: connection.harnessId,
+      kind: connection.kind,
+      label: connection.label,
+      ...(host ? { host } : {}),
+      online: true,
+      ok: status?.ok ?? false,
+      ...(status?.code ? { code: status.code } : {}),
+      ...(status?.message ? { message: status.message } : {}),
+      createdAt: connection.createdAt,
+    }
+  }
+
+  private ensureSnapshot(connection: HarnessConnection, refresh: boolean): Promise<void> {
+    if (!refresh && Date.now() - (this.syncAt.get(connection.harnessId) ?? 0) < SNAPSHOT_TTL_MS) {
+      return Promise.resolve()
+    }
+    const existing = this.syncing.get(connection.harnessId)
+    if (existing) return existing
+    if (connection.harnessReachable === false) {
+      this.syncAt.set(connection.harnessId, Date.now())
+      this.syncStatus.set(connection.harnessId, {
+        ok: false,
+        code: 'unreachable',
+        message: connection.harnessError ?? 'The harness is not reachable',
+      })
+      return Promise.resolve()
+    }
+    const task = this.snapshotHarness(connection)
+      .catch((cause) => {
+        this.syncStatus.set(connection.harnessId, {
+          ok: false,
+          code:
+            cause instanceof Error && cause.name === 'TimeoutError' ? 'timeout' : 'upstream_error',
+          message: cause instanceof Error ? cause.message : String(cause),
+        })
+      })
+      .finally(() => {
+        this.syncAt.set(connection.harnessId, Date.now())
+        this.syncing.delete(connection.harnessId)
+      })
+    this.syncing.set(connection.harnessId, task)
+    return task
+  }
+
+  private async snapshotHarness(connection: HarnessConnection): Promise<void> {
+    const harnessID = connection.harnessId
+    const startedAt = Date.now()
+    const signal = AbortSignal.timeout(HARNESS_TIMEOUT_MS)
+
+    const active = await forwardDtoTo(
+      this.deps,
+      harnessID,
+      { method: 'GET', path: '/threads/active' },
+      signal,
+      parseClaraThreadActive,
+      true
+    )
+    const activeIDs = Object.entries(active)
+      .filter(([, state]) => state.type === 'running')
+      .map(([threadID]) => threadID)
+
+    const permissionsPromise = forwardDtoTo(
+      this.deps,
+      harnessID,
+      { method: 'GET', path: '/permissions' },
+      signal,
+      parseClaraPermissionRequests
+    ).then(
+      (result) => result.data,
+      () => undefined
+    )
+
+    const threadSnapshots = await Promise.all(
+      activeIDs.map((threadID) => this.snapshotThread(connection, threadID, signal))
+    )
+    const permissions = await permissionsPromise
+
+    const activeThreadKeys = new Set(activeIDs.map((threadID) => threadKey(harnessID, threadID)))
+    for (const [key, tool] of this.tools) {
+      if (tool.harnessID !== harnessID) continue
+      if (
+        !activeThreadKeys.has(threadKey(harnessID, tool.threadID)) &&
+        tool.updatedAt <= startedAt
+      ) {
+        this.removeTool(key)
+      }
+    }
+
+    let partial = false
+    for (const snapshot of threadSnapshots) {
+      if (!snapshot) continue
+      if (!snapshot.tools) {
+        partial = true
+        continue
+      }
+      this.reconcileThread(harnessID, snapshot, startedAt)
+    }
+
+    if (permissions) this.reconcilePermissions(harnessID, permissions, startedAt)
+
+    this.syncStatus.set(harnessID, {
+      ok: !partial,
+      ...(partial
+        ? {
+            code: 'partial',
+            message: 'Some running threads could not be read; live events still apply',
+          }
+        : {}),
+    })
+  }
+
+  private async snapshotThread(
+    connection: HarnessConnection,
+    threadID: string,
+    signal: AbortSignal
+  ): Promise<ThreadSnapshot | undefined> {
+    const harnessID = connection.harnessId
+    let raw: ClaraThread
+    try {
+      raw = await forwardDtoTo(
+        this.deps,
+        harnessID,
+        { method: 'GET', path: `/threads/${encodeURIComponent(threadID)}` },
+        signal,
+        parseClaraThread
+      )
+    } catch {
+      return { threadKey: threadKey(harnessID, threadID) }
+    }
+    const overlaid = this.deps.harness.overlayThread(harnessID, raw)
+    if (isAutomationThread(overlaid)) return undefined
+    const thread = this.deps.harness.publicThread(harnessID, overlaid)
+    this.threads.set(threadKey(harnessID, threadID), thread)
+
+    try {
+      const page = await forwardDtoTo(
+        this.deps,
+        harnessID,
+        {
+          method: 'GET',
+          path: `/threads/${encodeURIComponent(threadID)}/messages`,
+          search: query({ order: 'desc', limit: MESSAGE_PAGE_SIZE, type: 'assistant' }),
+        },
+        signal,
+        parseClaraThreadMessagesResponse
+      )
+      return {
+        threadKey: threadKey(harnessID, threadID),
+        tools: extractRunningTools(page.data),
+      }
+    } catch {
+      return { threadKey: threadKey(harnessID, threadID) }
+    }
+  }
+
+  private reconcileThread(
+    harnessID: string,
+    snapshot: ThreadSnapshot,
+    snapshotStartedAt: number
+  ): void {
+    const threadID = threadIdFromKey(snapshot.threadKey)
+    const fromSnapshot = new Map<string, StoredTool>()
+    for (const item of snapshot.tools ?? []) {
+      const key = toolKey(harnessID, threadID, item.assistantMessageID, item.id)
+      fromSnapshot.set(key, {
+        key,
+        harnessID,
+        threadID,
+        assistantMessageID: item.assistantMessageID,
+        id: item.id,
+        name: item.name,
+        kind: item.kind,
+        ...(item.command ? { command: item.command } : {}),
+        ...(item.summary ? { summary: item.summary } : {}),
+        inputKnown: item.inputKnown,
+        startedAt: item.startedAt,
+        updatedAt: snapshotStartedAt,
+      })
+    }
+
+    for (const [key, tool] of this.tools) {
+      if (tool.harnessID !== harnessID) continue
+      if (threadKey(harnessID, tool.threadID) !== snapshot.threadKey) continue
+      if (tool.updatedAt > snapshotStartedAt) continue
+      if (!fromSnapshot.has(key)) this.removeTool(key)
+    }
+    for (const [key, tool] of fromSnapshot) {
+      const existing = this.tools.get(key)
+      if (!existing || existing.updatedAt <= snapshotStartedAt) this.tools.set(key, tool)
+    }
+  }
+
+  private reconcilePermissions(
+    harnessID: string,
+    permissions: readonly ClaraPermissionRequest[],
+    snapshotStartedAt: number
+  ): void {
+    const current = new Set<string>()
+    for (const request of permissions) {
+      if (!request.source) continue
+      const key = toolKey(harnessID, request.threadID, request.source.messageID, request.source.id)
+      current.add(key)
+      if (!this.waiting.has(key) || (this.waitingAt.get(key) ?? 0) <= snapshotStartedAt) {
+        this.waiting.add(key)
+        this.waitingAt.set(key, snapshotStartedAt)
+      }
+      this.permissionKeys.set(`${harnessID}:${request.id}`, key)
+    }
+    for (const [key, at] of this.waitingAt) {
+      const tool = this.tools.get(key)
+      if (tool?.harnessID !== harnessID) continue
+      if (at <= snapshotStartedAt && !current.has(key)) {
+        this.waiting.delete(key)
+        this.waitingAt.delete(key)
+      }
+    }
+  }
+
+  private async resolveMissingThreads(
+    tools: readonly StoredTool[],
+    signal?: AbortSignal
+  ): Promise<void> {
+    const missing = new Map<string, { harnessID: string; threadID: string }>()
+    for (const tool of tools) {
+      const key = threadKey(tool.harnessID, tool.threadID)
+      if (!this.threads.has(key))
+        missing.set(key, { harnessID: tool.harnessID, threadID: tool.threadID })
+    }
+    if (missing.size === 0) return
+    const timeout = AbortSignal.timeout(HARNESS_TIMEOUT_MS)
+    const bounded = signal ? AbortSignal.any([signal, timeout]) : timeout
+    await Promise.all(
+      [...missing].map(async ([key, target]) => {
+        try {
+          const raw = await forwardDtoTo(
+            this.deps,
+            target.harnessID,
+            { method: 'GET', path: `/threads/${encodeURIComponent(target.threadID)}` },
+            bounded,
+            parseClaraThread
+          )
+          const overlaid = this.deps.harness.overlayThread(target.harnessID, raw)
+          if (isAutomationThread(overlaid)) return
+          this.threads.set(key, this.deps.harness.publicThread(target.harnessID, overlaid))
+        } catch {
+          // The next snapshot or event-driven lookup can retry.
+        }
+      })
+    )
+  }
+}
+
+function extractRunningTools(messages: readonly ClaraThreadMessage[]): SnapshotTool[] {
+  const result = new Map<string, SnapshotTool>()
+  for (const message of messages) {
+    if (message.type !== 'assistant') continue
+    for (const part of message.content) {
+      if (part.type !== 'tool') continue
+      if (part.state.status !== 'running' && part.state.status !== 'streaming') continue
+      const key = `${message.id}\0${part.id}`
+      if (result.has(key)) continue
+      const input = part.state.status === 'running' ? part.state.input : undefined
+      const described = describeTool(part.name, input)
+      result.set(key, {
+        assistantMessageID: message.id,
+        id: part.id,
+        name: described.name ?? part.name,
+        kind: described.kind,
+        ...(described.command ? { command: described.command } : {}),
+        ...(described.summary ? { summary: described.summary } : {}),
+        inputKnown: part.state.status === 'running',
+        startedAt:
+          part.state.status === 'running'
+            ? (part.time.ran ?? part.time.created)
+            : part.time.created,
+      })
+    }
+  }
+  return [...result.values()]
+}
+
+function describeTool(
+  name: string,
+  input: Record<string, ClaraJsonValue> | undefined
+): {
+  name?: string
+  kind: ClaraRunningToolKind
+  command?: string
+  summary?: string
+} {
+  const command = inputString(input, 'command')
+  const kind: ClaraRunningToolKind =
+    SHELL_TOOLS.has(name.toLowerCase()) || command ? 'command' : 'tool'
+  if (kind === 'command') {
+    return { ...(name ? { name } : {}), kind, ...(command ? { command } : {}) }
+  }
+  const summary = firstInputSummary(input)
+  return {
+    ...(name ? { name } : {}),
+    kind,
+    ...(summary ? { summary } : {}),
+  }
+}
+
+function inputString(
+  input: Record<string, ClaraJsonValue> | undefined,
+  key: string
+): string | undefined {
+  const value = input?.[key]
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined
+}
+
+function firstInputSummary(input: Record<string, ClaraJsonValue> | undefined): string | undefined {
+  if (!input) return undefined
+  for (const key of SUMMARY_KEYS) {
+    const value = inputString(input, key)
+    if (value) return summarize(value)
+  }
+  for (const value of Object.values(input)) {
+    if (typeof value === 'string' && value.trim().length > 0) return summarize(value.trim())
+  }
+  return undefined
+}
+
+function summarize(value: string): string {
+  const line =
+    value
+      .split('\n')
+      .find((item) => item.trim().length > 0)
+      ?.trim() ?? value
+  return line.length > MAX_SUMMARY_LENGTH ? `${line.slice(0, MAX_SUMMARY_LENGTH - 1)}…` : line
+}
+
+function compareRunningTools(left: ClaraRunningTool, right: ClaraRunningTool): number {
+  return (
+    Number(right.kind === 'command') - Number(left.kind === 'command') ||
+    left.startedAt - right.startedAt ||
+    left.id.localeCompare(right.id)
+  )
+}
+
+function toolKey(
+  harnessID: string,
+  threadID: string,
+  assistantMessageID: string,
+  id: string
+): string {
+  return `${harnessID}\0${threadID}\0${assistantMessageID}\0${id}`
+}
+
+function threadKey(harnessID: string, threadID: string): string {
+  return `${harnessID}\0${threadID}`
+}
+
+function threadIdFromKey(key: string): string {
+  return key.slice(key.indexOf('\0') + 1)
+}

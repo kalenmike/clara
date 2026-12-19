@@ -22,6 +22,7 @@ import type {
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
   ClaraActivityThreadsResponse,
+  ClaraRunningToolsResponse,
   ClaraServerInfo,
   ClaraThread,
   ClaraThreadActiveOutput,
@@ -110,6 +111,14 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
       threads: (input, requestOptions) =>
         request<ClaraActivityThreadsResponse>('GET', '/v1/activity/threads', {
           query: { space: input?.space, refresh: input?.refresh },
+          options: requestOptions,
+        }),
+      runningTools: (input, requestOptions) =>
+        request<ClaraRunningToolsResponse>('GET', '/v1/activity/running-tools', {
+          query: {
+            spaces: input?.spaces?.length ? input.spaces.join(',') : undefined,
+            refresh: input?.refresh,
+          },
           options: requestOptions,
         }),
     },

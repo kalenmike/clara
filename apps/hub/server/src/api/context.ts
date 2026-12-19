@@ -6,6 +6,7 @@ import type {
   PanelThemeCatalog,
 } from '@clara/shared-types'
 import type { HarnessEventHub } from '../harness/events.ts'
+import type { RunningActivityService } from '../activity/running.ts'
 import type { HistoryService } from '../history/service.ts'
 import type { HarnessManager } from '../harness/manager.ts'
 import type { CaseRouteService } from './routes/cases.ts'
@@ -66,6 +67,8 @@ export type ApiDependencies = {
   cases?: () => CaseRouteService | undefined
   /** Resolved lazily; the runtime builds the shared event hub after the API app. */
   events?: () => HarnessEventHub | undefined
+  /** Resolved lazily; the runtime tracks running tools after the API app is built. */
+  running?: () => RunningActivityService | undefined
   /** Resolved lazily; the runtime builds the history coordinator after the API app. */
   history?: () => HistoryService | undefined
   log: (message: string, detail?: unknown) => void

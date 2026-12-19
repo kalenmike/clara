@@ -97,6 +97,7 @@ export function invalidateForEvent(
         invalidateSoon(`mailbox:${threadID}`, queryKeys.threadMailbox(threadID))
       }
       invalidateSoon('activity', queryKeys.activityThreads)
+      invalidateSoon('running-tools', queryKeys.runningToolsRoot)
       return
 
     case 'thread.compaction.started':
@@ -142,9 +143,21 @@ export function invalidateForEvent(
       void queryClient.invalidateQueries({ queryKey: queryKeys.activeThreads })
       return
 
+    case 'thread.tool.input.started':
+    case 'thread.tool.input.ended':
+    case 'thread.tool.called':
+    case 'thread.tool.progress':
+    case 'thread.tool.success':
+    case 'thread.tool.failed':
+    case 'thread.shell.started':
+    case 'thread.shell.ended':
+      invalidateSoon('running-tools', queryKeys.runningToolsRoot)
+      return
+
     case 'thread.execution.started':
       void queryClient.invalidateQueries({ queryKey: queryKeys.activeThreads })
       invalidateSoon('activity', queryKeys.activityThreads)
+      invalidateSoon('running-tools', queryKeys.runningToolsRoot)
       if (threadID) {
         invalidateSoon(`mailbox:${threadID}`, queryKeys.threadMailbox(threadID))
       }
@@ -186,6 +199,7 @@ export function invalidateForEvent(
     case 'permission.asked':
     case 'permission.replied':
       void queryClient.invalidateQueries({ queryKey: queryKeys.permissions })
+      invalidateSoon('running-tools', queryKeys.runningToolsRoot)
       return
 
     case 'vcs.branch.updated':
