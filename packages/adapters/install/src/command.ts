@@ -172,14 +172,21 @@ export function validateDockerTarget(value: unknown): DockerInstallTarget {
 const START_TIMEOUT_SECONDS = 60
 
 /**
- * The registry base that serves a manifest's installer. Installers live at
- * `<registry>/<kind>/v<version>-install.sh`.
+ * The registry base that serves a manifest's installer. v1 installers live at
+ * `<registry>/providers/<provider>/adapters/<kind>/<version>/install.sh`; the
+ * older `<registry>/<kind>/v<version>-install.sh` layout remains supported.
  */
 export function adapterRegistryBase(installUrl: string): string | undefined {
   try {
     const url = new URL(installUrl)
-    url.pathname = url.pathname.replace(/\/[^/]+\/?$/, '')
-    url.pathname = url.pathname.replace(/\/[^/]+\/?$/, '')
+    const segments = url.pathname.split('/')
+    const providers = segments.indexOf('providers')
+    if (providers > 0) {
+      url.pathname = segments.slice(0, providers).join('/') || '/'
+    } else {
+      url.pathname = url.pathname.replace(/\/[^/]+\/?$/, '')
+      url.pathname = url.pathname.replace(/\/[^/]+\/?$/, '')
+    }
     url.search = ''
     url.hash = ''
     if (!url.pathname || url.pathname === '/') return undefined
@@ -201,7 +208,11 @@ export function buildInstallScript(input: InstallScriptInput): string {
     'set -eu',
     'download() {',
     '  if command -v curl >/dev/null 2>&1; then',
-    '    curl -fsSL --proto "=https" --tlsv1.2 --connect-timeout 10 --max-time 300 "$1" -o "$2"',
+    '    proto="=https"',
+    '    case "$1" in',
+    '      http://127.0.0.1:* | http://localhost:* | http://\\[::1\\]:*) proto="=https,http" ;;',
+    '    esac',
+    '    curl -fsSL --proto "$proto" --tlsv1.2 --connect-timeout 10 --max-time 300 "$1" -o "$2"',
     '  elif command -v wget >/dev/null 2>&1; then',
     '    wget -qO "$2" "$1"',
     '  else',
@@ -310,6 +321,7 @@ export function buildInstallPlan(input: InstallPlanInput): InstallPlan {
     pairingCode: input.pairingCode,
     ...(input.opencodeUrl ? { opencodeUrl: input.opencodeUrl } : {}),
     ...(input.harnessPath ? { harnessPath: input.harnessPath } : {}),
+    ...(input.registryUrl ? { registryUrl: input.registryUrl } : {}),
   })
 
   if (input.method === 'local') {

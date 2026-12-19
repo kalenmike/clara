@@ -77,7 +77,8 @@ describe('install command helpers', () => {
       opencodeUrl: 'http://127.0.0.1:4096',
     })
     expect(script).toContain('mktemp')
-    expect(script).toContain('--proto "=https"')
+    expect(script).toContain('--proto "$proto"')
+    expect(script).toContain('proto="=https"')
     expect(script).toContain(`expected='${'a'.repeat(64)}'`)
     expect(script).toContain(`'--pair' 'clara-harness1_code'`)
     expect(script).not.toContain("'--no-runner'")
@@ -117,10 +118,28 @@ describe('install command helpers', () => {
   })
 
   it('derives the registry base from the installer URL', () => {
+    expect(
+      adapterRegistryBase(
+        'https://clara.example/v1/providers/clara/adapters/opencode/0.1.0/install.sh'
+      )
+    ).toBe('https://clara.example/v1')
     expect(adapterRegistryBase('https://clara.example/adapters/opencode/v1-install.sh')).toBe(
       'https://clara.example/adapters'
     )
     expect(adapterRegistryBase('not a url')).toBeUndefined()
+  })
+
+  it('allows loopback HTTP registries and records the resolved registry URL', () => {
+    const script = buildInstallPlan({
+      kind: 'opencode',
+      method: 'local',
+      manifest: { ...manifest, install: 'http://127.0.0.1:8799/v1/install.sh' },
+      pairingCode: 'code',
+      registryUrl: 'http://127.0.0.1:8799/v1',
+    }).script
+    expect(script).toContain('http://127.0.0.1:8799/v1/install.sh')
+    expect(script).toContain('proto="=https,http"')
+    expect(script).toContain("CLARA_ADAPTER_REGISTRY_URL='http://127.0.0.1:8799/v1'")
   })
 
   it('starts the adapter and waits for an authenticated hub link', () => {
