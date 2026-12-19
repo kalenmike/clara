@@ -7,7 +7,47 @@ function event(type: string, data: Record<string, unknown>): ClaraEvent {
   return { id: 'evt', created: 1, type, data } as unknown as ClaraEvent
 }
 
+const THREAD_REFRESH_EVENTS: Array<[string, Record<string, unknown>]> = [
+  ['thread.execution.started', { threadID: 'thr_1' }],
+  ['thread.inbox.delivered', { threadID: 'thr_1', inboxID: 'inbox_1' }],
+  ['form.created', { form: { id: 'form_1', threadID: 'thr_1' } }],
+  ['form.replied', { id: 'form_1', threadID: 'thr_1', answer: {} }],
+  ['form.cancelled', { id: 'form_1', threadID: 'thr_1' }],
+  ['thread.execution.succeeded', { threadID: 'thr_1' }],
+  ['thread.execution.failed', { threadID: 'thr_1', error: { message: 'boom' } }],
+  ['thread.execution.interrupted', { threadID: 'thr_1', reason: 'user' }],
+  ['thread.idle', { threadID: 'thr_1' }],
+]
+
+const NON_SUMMARY_EVENTS: Array<[string, Record<string, unknown>]> = [
+  ['thread.text.delta', { threadID: 'thr_1', delta: 'a' }],
+  ['thread.reasoning.delta', { threadID: 'thr_1', delta: 'a' }],
+  ['thread.tool.input.delta', { threadID: 'thr_1', delta: 'a' }],
+  ['thread.tool.progress', { threadID: 'thr_1' }],
+  ['thread.usage.updated', { threadID: 'thr_1' }],
+]
+
 describe('invalidateForEvent', () => {
+  it.each(THREAD_REFRESH_EVENTS)('refreshes thread lists on %s', (type, data) => {
+    const queryClient = new QueryClient()
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+    invalidateForEvent(event(type, data), queryClient, vi.fn())
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['threads'] })
+  })
+
+  it.each(NON_SUMMARY_EVENTS)('does not refresh thread lists on %s', (type, data) => {
+    const queryClient = new QueryClient()
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    const soon = vi.fn()
+
+    invalidateForEvent(event(type, data), queryClient, soon)
+
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['threads'] })
+    expect(soon).not.toHaveBeenCalledWith('activity', ['activity', 'threads'])
+  })
+
   it('invalidates thread lists when a thread is created', () => {
     const queryClient = new QueryClient()
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')

@@ -8,7 +8,11 @@ import type { ApiDependencies } from '../src/api/context.ts'
 import type { HarnessEvent } from '../src/harness/events.ts'
 import { HarnessMetadataStore } from '../src/harness/metadata.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
-import type { HarnessConnection, HarnessRequestInput } from '../src/harness/types.ts'
+import {
+  HarnessOfflineError,
+  type HarnessConnection,
+  type HarnessRequestInput,
+} from '../src/harness/types.ts'
 import { HistoryService, type HistoryEventSource } from '../src/history/service.ts'
 import { SpaceStore } from '../src/spaces/store.ts'
 import { closeDatabase, openDatabase } from '../src/store/database.ts'
@@ -93,6 +97,7 @@ class FakeHarness {
   }
 
   async requestFor(harnessID: string, input: HarnessRequestInput): Promise<Response> {
+    if (!this.online) throw new HarnessOfflineError()
     const method = input.method
     this.requests.push({
       harnessID,
@@ -125,6 +130,7 @@ function createFixture(options: { history?: boolean; historyAvailable?: boolean 
   const metadata = new HarnessMetadataStore(db, spaces)
   const fake = new FakeHarness(metadata)
   const service = new HistoryService({
+    backfillOnStart: true,
     db,
     harness: fake.manager,
     settings,
@@ -181,10 +187,27 @@ describe('history capture refresh route', () => {
     )
     expect(before.status).toBe(200)
     const beforeBody = messagePage(await before.json())
-    expect(beforeBody.data).toEqual([])
-    expect(beforeBody.history).toEqual({ source: 'log', status: 'pending' })
-    expect(fixture.fake.requests).toHaveLength(0)
+    expect(beforeBody.data).toEqual([...messages].reverse())
+    expect(beforeBody.history).toBeUndefined()
+    expect(fixture.fake.requests).toHaveLength(1)
+    expect(fixture.fake.requests[0]).toMatchObject({
+      harnessID: HARNESS,
+      method: 'GET',
+      path: '/threads/ses_refresh/messages',
+    })
 
+    fixture.fake.online = false
+    const pending = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(publicID)}/messages?order=asc`)
+    )
+    expect(pending.status).toBe(200)
+    const pendingBody = messagePage(await pending.json())
+    expect(pendingBody.data).toEqual([])
+    expect(pendingBody.history).toEqual({ source: 'log', status: 'pending' })
+    expect(fixture.fake.requests).toHaveLength(1)
+
+    fixture.fake.online = true
+    fixture.fake.requests.length = 0
     const capture = await fixture.api.fetch(
       request(`/v1/history/threads/${encodeURIComponent(publicID)}/capture`, { method: 'POST' })
     )
@@ -197,6 +220,7 @@ describe('history capture refresh route', () => {
       path: '/threads/ses_refresh/messages',
     })
 
+    fixture.fake.online = false
     const after = await fixture.api.fetch(
       request(`/v1/threads/${encodeURIComponent(publicID)}/messages?order=asc`)
     )

@@ -66,8 +66,8 @@ across Projects; only a Case page changes Case state.
    steer, interrupt, or delete a thread. Closing, reopening, and deleting belong
    to a Case page.
 7. A Space harness that is offline or fails its lookup is reported on the page
-   without hiding results from other Space harnesses. A thread whose mailbox
-   signals fail is still shown and marked as a partial harness failure.
+   without hiding results from other Space harnesses. A thread whose transcript
+   cannot be read is still shown and marked as a partial harness failure.
 8. **Headless threads never appear.** The hub marks its hidden summary threads
    locally on every adapter and creates them in Plan mode with deny-all
    permissions; Plan and deny-all are enforced where supported, and the prompt
@@ -136,8 +136,9 @@ across Projects; only a Case page changes Case state.
   `findPlanTodos` in `@clara/api-contract`.
 - The hub resolves the Space's Projects and Locations, asks only those harnesses
   for active threads, pending permissions, and every page of non-archived
-  threads, overlays Clara metadata, then keeps the requested Space. Plans and
-  signals are cached per harness and thread; `?refresh=true` bypasses both.
+  threads, overlays Clara metadata, then keeps the requested Space. Mailbox
+  signals come inline from the hub's persisted thread summary; plans are cached
+  per harness and thread and `?refresh=true` bypasses the plan cache.
 - Related: [threads](index.md), [thread panel](../thread-panel.md),
   [chat](../chat/index.md).
 

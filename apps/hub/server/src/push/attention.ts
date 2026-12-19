@@ -26,7 +26,7 @@ export function isSnoozedThread(thread: ClaraThread): boolean {
  * The hub mirrors the web's mailbox signals so a push and the sidebar agree
  * on why a thread needs the person.
  */
-export async function loadThreadSignals(
+async function loadThreadSignals(
   client: HarnessRequest,
   threadID: string
 ): Promise<ThreadMailboxSignals> {

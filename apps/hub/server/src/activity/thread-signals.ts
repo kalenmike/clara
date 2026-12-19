@@ -1,26 +1,15 @@
-import type { ThreadMailboxSignals } from '@clara/shared-types'
+import {
+  assistantHasFailed,
+  isFinishedPlanReply,
+  type ThreadMailboxSignals,
+} from '@clara/shared-types'
+import type { ClaraThreadMessage } from '@clara/api-contract'
 import type { ApiDependencies } from '../api/context.ts'
-import type { HarnessRequest } from '../harness/types.ts'
-import { loadThreadSignals } from '../push/attention.ts'
-
-/** Match the activity cache: a thread's signals stay valid until it changes. */
-const SIGNAL_CACHE_MS = 5 * 60_000
-/** Enough parallel harness reads to fill a sidebar without swamping an adapter. */
-const SIGNAL_WORKERS = 6
-/** One slow harness must not hold the whole batch past this. */
-const SIGNAL_TIMEOUT_MS = 2_500
-/** Expired entries are swept at most once a minute. */
-const SWEEP_INTERVAL_MS = 60_000
-
-type CacheEntry = {
-  at: number
-  updated: number
-  signals: ThreadMailboxSignals
-}
+import type { HarnessMetadataStore } from '../harness/metadata.ts'
 
 export type ThreadSignalRequest = {
   threadID: string
-  /** The thread's `time.updated`, which invalidates its cached signals. */
+  /** Retained for wire compatibility; signals are stored with the thread metadata. */
   updated: number
 }
 
@@ -29,155 +18,86 @@ export type ThreadSignalEntry = {
   signals: ThreadMailboxSignals
 }
 
-export type ThreadSignalsOptions = {
-  /** Ignore every cached entry, as the activity view's manual refresh does. */
-  refresh?: boolean
-}
-
 /**
- * Read mailbox signals for many threads in one call. The browser used to ask
- * three times per listed thread, which queued behind the relay's per-device
- * frame budget; the hub now fans out locally, shares one cache with the
- * activity view, and answers the sidebar in one request.
+ * Answer sidebar mailbox signals from the hub's persisted summary. Thread
+ * list requests never read harness messages or forms; live harness events and
+ * the recent page loaded on open keep this summary current.
  */
 export class ThreadSignalsService {
   private readonly deps: ApiDependencies
-  private readonly cache = new Map<string, CacheEntry>()
-  private readonly inflight = new Map<string, Promise<ThreadMailboxSignals>>()
-  private sweptAt = 0
 
   constructor(deps: ApiDependencies) {
     this.deps = deps
   }
 
-  /** Signals for the requested threads. Unresolvable threads are omitted. */
-  async load(
-    requests: readonly ThreadSignalRequest[],
-    signal: AbortSignal,
-    options: ThreadSignalsOptions = {}
-  ): Promise<ThreadSignalEntry[]> {
-    this.sweep(Date.now())
-
-    let failures = 0
-    let firstFailure: unknown
-    const entries = await mapLimit(requests, SIGNAL_WORKERS, signal, async (request) => {
-      const target = this.deps.harness.metadata.threadForPublicId(request.threadID)
-      if (!target || !this.deps.harness.connection(target.harnessID)) return null
-      try {
-        const signals = await this.forThread(
-          target.harnessID,
-          target.threadID,
-          request.updated,
-          options
-        )
-        return { threadID: request.threadID, signals } satisfies ThreadSignalEntry
-      } catch (cause) {
-        failures += 1
-        if (firstFailure === undefined) firstFailure = cause
-        return null
-      }
+  async load(requests: readonly ThreadSignalRequest[]): Promise<ThreadSignalEntry[]> {
+    return requests.flatMap((request) => {
+      const signals = this.deps.harness.metadata.signalsForPublicId(request.threadID)
+      return signals ? [{ threadID: request.threadID, signals }] : []
     })
-
-    if (firstFailure !== undefined) {
-      this.deps.log(
-        `${failures} thread ${failures === 1 ? 'signal' : 'signals'} could not be loaded`,
-        firstFailure
-      )
-    }
-
-    return entries.filter((entry): entry is ThreadSignalEntry => entry !== null)
-  }
-
-  /**
-   * Signals for one thread that the caller already listed. The updated stamp
-   * is part of the cache key, so a changed thread is re-read while its
-   * neighbours stay cached.
-   */
-  forThread(
-    harnessID: string,
-    threadID: string,
-    updated: number,
-    options: ThreadSignalsOptions = {}
-  ): Promise<ThreadMailboxSignals> {
-    const key = `${harnessID}:${threadID}`
-    const now = Date.now()
-    if (!options.refresh) {
-      const cached = this.cache.get(key)
-      if (cached && cached.updated === updated && now - cached.at < SIGNAL_CACHE_MS) {
-        return Promise.resolve(cached.signals)
-      }
-    }
-
-    const inflightKey = `${key}:${updated}`
-    const existing = this.inflight.get(inflightKey)
-    if (existing) return existing
-
-    const client: HarnessRequest = {
-      request: (input, requestSignal) =>
-        this.deps.harness.requestFor(harnessID, input, requestSignal),
-    }
-    const task = withDeadline(loadThreadSignals(client, threadID), SIGNAL_TIMEOUT_MS)
-      .then((signals) => {
-        this.cache.set(key, { at: Date.now(), updated, signals })
-        return signals
-      })
-      .finally(() => {
-        this.inflight.delete(inflightKey)
-      })
-    this.inflight.set(inflightKey, task)
-    return task
-  }
-
-  /** Drop cached signals for threads the caller no longer lists. */
-  prune(harnessID: string, threadIDs: readonly string[]): void {
-    const prefix = `${harnessID}:`
-    const keep = new Set(threadIDs.map((threadID) => `${prefix}${threadID}`))
-    for (const key of this.cache.keys()) {
-      if (key.startsWith(prefix) && !keep.has(key)) this.cache.delete(key)
-    }
-  }
-
-  private sweep(now: number): void {
-    if (now - this.sweptAt < SWEEP_INTERVAL_MS) return
-    this.sweptAt = now
-    for (const [key, entry] of this.cache) {
-      if (now - entry.at >= SIGNAL_CACHE_MS) this.cache.delete(key)
-    }
   }
 }
 
-function withDeadline<T>(task: Promise<T>, timeoutMs: number): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Thread signals timed out')), timeoutMs)
-    task.then(
-      (value) => {
-        clearTimeout(timer)
-        resolve(value)
-      },
-      (cause) => {
-        clearTimeout(timer)
-        reject(cause)
-      }
-    )
+export function markNewThread(
+  metadata: HarnessMetadataStore,
+  harnessID: string,
+  threadID: string
+): void {
+  metadata.setSignals(harnessID, threadID, {
+    last: 'none',
+    awaitingInput: false,
+    lastError: false,
+    planReply: false,
   })
 }
 
-async function mapLimit<T, R>(
-  items: readonly T[],
-  limit: number,
-  signal: AbortSignal,
-  run: (item: T) => Promise<R>
-): Promise<R[]> {
-  const results = new Array<R>(items.length)
-  let next = 0
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (!signal.aborted) {
-      const index = next
-      next += 1
-      if (index >= items.length) return
-      results[index] = await run(items[index]!)
-    }
+export function markUserPrompt(
+  metadata: HarnessMetadataStore,
+  harnessID: string,
+  threadID: string
+): void {
+  metadata.setSignals(harnessID, threadID, {
+    last: 'user',
+    awaitingInput: false,
+    lastError: false,
+    planReply: false,
   })
-  await Promise.all(workers)
-  return results
+}
+
+/**
+ * Refresh a thread's mailbox summary from the recent page loaded on open. Only
+ * the newest page should call this so older cursor pages cannot overwrite it.
+ */
+export function recordMessagePageSignals(
+  metadata: HarnessMetadataStore,
+  harnessID: string,
+  threadID: string,
+  messages: readonly ClaraThreadMessage[]
+): void {
+  let latestUser: ClaraThreadMessage | undefined
+  let latestAssistant: ClaraThreadMessage | undefined
+  for (const message of messages) {
+    if (message.type === 'user') {
+      if (!latestUser || message.time.created > latestUser.time.created) latestUser = message
+      continue
+    }
+    if (message.type === 'assistant') {
+      if (!latestAssistant || message.time.created > latestAssistant.time.created) {
+        latestAssistant = message
+      }
+    }
+  }
+  if (!latestUser && !latestAssistant) return
+  const assistantMessage = latestAssistant?.type === 'assistant' ? latestAssistant : undefined
+  const assistantLast = Boolean(
+    assistantMessage && (!latestUser || assistantMessage.time.created >= latestUser.time.created)
+  )
+  const current = metadata.signals(harnessID, threadID)
+  const assistant = assistantLast ? assistantMessage : undefined
+  metadata.setSignals(harnessID, threadID, {
+    last: assistantLast ? 'assistant' : 'user',
+    awaitingInput: current?.awaitingInput ?? false,
+    lastError: Boolean(assistant && assistantHasFailed(assistant)),
+    planReply: Boolean(assistant && isFinishedPlanReply(assistant)),
+  })
 }

@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 37
+export const SCHEMA_VERSION = 38
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1654,6 +1654,25 @@ const MIGRATIONS: Migration[] = [
     ]
     for (const [name, definition] of columns) {
       if (!existing.has(name)) db.exec(`ALTER TABLE history_threads ADD COLUMN ${definition}`)
+    }
+  },
+  /**
+   * Hub-maintained mailbox summary for sidebar grouping. This is derived from
+   * live harness events and the recent page read when a thread opens; it never
+   * requires loading transcript history during a list request.
+   */
+  (db) => {
+    const exists = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'clara_threads'")
+      .get()
+    if (!exists) return
+    const columns = new Set(
+      (db.prepare('PRAGMA table_info(clara_threads)').all() as Array<{ name: string }>).map(
+        (column) => column.name
+      )
+    )
+    if (!columns.has('signals_json')) {
+      db.exec("ALTER TABLE clara_threads ADD COLUMN signals_json TEXT NOT NULL DEFAULT '{}'")
     }
   },
 ]

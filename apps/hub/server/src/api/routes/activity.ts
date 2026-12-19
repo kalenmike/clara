@@ -7,7 +7,6 @@ import {
 } from '@clara/api-contract'
 import { RunningActivityService } from '../../activity/running.ts'
 import { ActivityThreadsService } from '../../activity/threads.ts'
-import type { ThreadSignalsService } from '../../activity/thread-signals.ts'
 import type { ApiDependencies, ApiVariables } from '../context.ts'
 import { optionalBooleanQuery } from '../query.ts'
 import { jsonResponse, responses } from '../schemas.ts'
@@ -15,10 +14,9 @@ import { jsonResponse, responses } from '../schemas.ts'
 export function registerActivityRoutes(
   app: Hono<{ Variables: ApiVariables }>,
   deps: ApiDependencies,
-  signals: ThreadSignalsService,
   running: () => RunningActivityService
 ): void {
-  const service = new ActivityThreadsService(deps, signals)
+  const service = new ActivityThreadsService(deps)
 
   app.get(
     '/v1/activity/threads',

@@ -1,8 +1,6 @@
 import { isFinishedPlanReply } from '@clara/shared-types'
 import type { ClaraThreadMessageAssistant, ClaraThreadMessage } from '@clara/api-contract'
 
-export { isFinishedPlanReply }
-
 /**
  * Find a finished Plan reply that is waiting for the person to start work.
  * Persisted history usually ends with an `idle` note, so only the newest user or

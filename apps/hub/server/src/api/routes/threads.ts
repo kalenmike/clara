@@ -25,7 +25,13 @@ import {
 import { ApiRequestError, type ApiDependencies, type ApiVariables } from '../context.ts'
 import { getCaseService } from '../../cases/registry.ts'
 import { CaseOperationError } from '../../cases/service.ts'
-import { ThreadSignalsService, type ThreadSignalRequest } from '../../activity/thread-signals.ts'
+import {
+  markNewThread,
+  markUserPrompt,
+  recordMessagePageSignals,
+  ThreadSignalsService,
+  type ThreadSignalRequest,
+} from '../../activity/thread-signals.ts'
 import {
   applyArchiveState,
   collectArchiveDescendants,
@@ -250,15 +256,7 @@ export function registerThreadRoutes(
       // session IDs, so translate before forwarding.
       const parent = params.parentID ? resolveThreadTarget(deps, params.parentID) : undefined
       const forwardFilters = parent ? { ...filters, parentID: parent.harnessThreadID } : filters
-      const saved = listSavedThreads(deps, {
-        ...(space ? { spaceID: space } : {}),
-        ...(project ? { projectID: project } : {}),
-        ...(harnessID ? { harnessID } : {}),
-        ...(params.search ? { search: params.search } : {}),
-        ...(params.archived !== undefined ? { archived: params.archived } : {}),
-        ...(params.cursor ? { cursor: params.cursor } : {}),
-        ...(params.parentID ? { parentID: params.parentID } : {}),
-      })
+      let saved: ClaraThread[] = []
       let result: ClaraThreadsResponse | undefined
       try {
         if (space || project) {
@@ -306,10 +304,19 @@ export function registerThreadRoutes(
           )
         }
       } catch (cause) {
+        saved = listSavedThreads(deps, {
+          ...(space ? { spaceID: space } : {}),
+          ...(project ? { projectID: project } : {}),
+          ...(harnessID ? { harnessID } : {}),
+          ...(params.search ? { search: params.search } : {}),
+          ...(params.archived !== undefined ? { archived: params.archived } : {}),
+          ...(params.cursor ? { cursor: params.cursor } : {}),
+          ...(params.parentID ? { parentID: params.parentID } : {}),
+        })
         if (saved.length === 0) throw cause
         result = { data: [], cursor: { previous: null, next: null } }
       }
-      const merged = mergeThreadListResults(result, saved, params)
+      const merged = saved.length > 0 ? mergeThreadListResults(result, saved, params) : result
       const data =
         params.archived === undefined
           ? merged.data
@@ -381,7 +388,16 @@ export function registerThreadRoutes(
           })
         )
       }
-      return c.json(overlayThread(deps, harnessID, thread, spaceID ? { spaceID } : undefined))
+      const created = overlayThread(deps, harnessID, thread, spaceID ? { spaceID } : undefined)
+      const record = deps.harness.metadata.threadForPublicId(created.id)
+      if (record) {
+        if (!deps.harness.metadata.signals(record.harnessID, record.threadID)) {
+          markNewThread(deps.harness.metadata, record.harnessID, record.threadID)
+        }
+        const signals = deps.harness.metadata.signals(record.harnessID, record.threadID)
+        return c.json({ ...created, ...(signals ? { signals } : {}) })
+      }
+      return c.json(created)
     }
   )
 
@@ -448,8 +464,9 @@ export function registerThreadRoutes(
       summary: 'Read mailbox signals for many threads at once',
       description:
         'Pass `threads` as a comma-separated list of `threadID@updated` pairs, ' +
-        'where `updated` is the value from the thread `time.updated`. Unknown ' +
-        'or offline threads are omitted.',
+        'where `updated` is the value from the thread `time.updated`. Answers from ' +
+        'the persisted live-event summary; threads without a stored summary are omitted ' +
+        'without reading harness messages.',
       responses: responses(
         jsonResponse(resolver(claraThreadSignalsResponseSchema), 'Thread mailbox signals')
       ),
@@ -465,7 +482,7 @@ export function registerThreadRoutes(
       return c.json({
         // A sidebar refetches one thread at a time after an event, so the
         // batch reads fresh signals instead of risking a stale form state.
-        data: await signals.load(requests, c.req.raw.signal, { refresh: true }),
+        data: await signals.load(requests),
       })
     }
   )
@@ -789,6 +806,7 @@ export function registerThreadRoutes(
         parseClaraThreadInboxUser,
         true
       )
+      markUserPrompt(deps.harness.metadata, target.harnessID, target.harnessThreadID)
       return c.json(result)
     }
   )
@@ -1167,12 +1185,48 @@ export function registerThreadRoutes(
     async (c) => {
       const { threadID } = c.req.valid('param')
       const params = c.req.valid('query')
+      const { includeSuperseded, ...rest } = params
+      const requestedView: 'current' | 'all' | undefined =
+        rest.view ??
+        (includeSuperseded === undefined ? undefined : includeSuperseded ? 'all' : 'current')
+      if (requestedView === 'all') {
+        const history = readHistoryThread(deps, threadID)
+        if (history) {
+          return c.json(readHistoryMessagePage(history, { ...rest, view: 'all' }))
+        }
+      }
+      const { view: _view, includeSuperseded: _includeSuperseded, ...forwardParams } = params
+      const targetInfo = deps.harness.metadata.threadForPublicId(threadID)
+      const connection = targetInfo ? deps.harness.connection(targetInfo.harnessID) : undefined
+      if (targetInfo && connection?.online) {
+        try {
+          const target = resolveThreadTarget(deps, threadID)
+          const result = await forwardScopedDto(
+            deps,
+            target.harnessID,
+            {
+              method: 'GET',
+              path: `/threads/${encodeURIComponent(target.harnessThreadID)}/messages`,
+              search: query(forwardParams),
+            },
+            c.req.raw.signal,
+            parseClaraThreadMessagesResponse
+          )
+          if (!params.cursor && (params.order ?? 'desc') === 'desc') {
+            recordMessagePageSignals(
+              deps.harness.metadata,
+              target.harnessID,
+              target.harnessThreadID,
+              result.data
+            )
+          }
+          return c.json(result)
+        } catch (cause) {
+          if (!isMessageHistoryFallback(cause)) throw cause
+        }
+      }
       const history = readHistoryThread(deps, threadID)
       if (history) {
-        const { includeSuperseded, ...rest } = params
-        const requestedView: 'current' | 'all' | undefined =
-          rest.view ??
-          (includeSuperseded === undefined ? undefined : includeSuperseded ? 'all' : 'current')
         return c.json(
           readHistoryMessagePage(history, {
             ...rest,
@@ -1180,20 +1234,9 @@ export function registerThreadRoutes(
           })
         )
       }
-      const { view: _view, includeSuperseded: _includeSuperseded, ...forwardParams } = params
-      const target = resolveThreadTarget(deps, threadID)
-      const result = await forwardScopedDto(
-        deps,
-        target.harnessID,
-        {
-          method: 'GET',
-          path: `/threads/${encodeURIComponent(target.harnessThreadID)}/messages`,
-          search: query(forwardParams),
-        },
-        c.req.raw.signal,
-        parseClaraThreadMessagesResponse
-      )
-      return c.json(result)
+      throw new ApiRequestError(404, 'thread_unknown', 'That thread is not known to this hub.', {
+        threadID,
+      })
     }
   )
 
@@ -1747,6 +1790,11 @@ function mergeThreadListResults(
   const limited =
     params.limit !== undefined && data.length > params.limit ? data.slice(0, params.limit) : data
   return { ...result, data: limited }
+}
+
+function isMessageHistoryFallback(cause: unknown): boolean {
+  if (cause instanceof ApiRequestError && cause.status === 404) return true
+  return isSavedFallbackError(cause)
 }
 
 function isSavedFallbackError(cause: unknown): boolean {

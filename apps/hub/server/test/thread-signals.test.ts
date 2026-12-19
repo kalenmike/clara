@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ClaraForm, ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
-import { ThreadSignalsService } from '../src/activity/thread-signals.ts'
+import type { ThreadMailboxSignals } from '@clara/shared-types'
 import type { HarnessManager } from '../src/harness/manager.ts'
 import type { HarnessRequest } from '../src/harness/types.ts'
 import { loadThreadAttention } from '../src/push/attention.ts'
@@ -84,6 +84,8 @@ function fakeHarness(options: HarnessOptions = {}) {
   const forms = options.forms ?? {}
   const fail = options.fail ?? new Set<string>()
   const identities = createThreadIdentities()
+  const signalStore = new Map<string, ThreadMailboxSignals>()
+  const signalKey = (harnessID: string, threadID: string) => `${harnessID}:${threadID}`
 
   const harness = {
     configured: true,
@@ -96,6 +98,16 @@ function fakeHarness(options: HarnessOptions = {}) {
       ensureThread: identities.ensureThread,
       publicIdForThread: identities.publicIdForThread,
       threadForPublicId: identities.threadForPublicId,
+      signals: (harnessID: string, threadID: string) =>
+        signalStore.get(signalKey(harnessID, threadID)),
+      signalsForPublicId: (publicID: string) => {
+        const target = identities.threadForPublicId(publicID)
+        return target ? signalStore.get(signalKey(target.harnessID, target.threadID)) : undefined
+      },
+      setSignals: (harnessID: string, threadID: string, signals: ThreadMailboxSignals) => {
+        signalStore.set(signalKey(harnessID, threadID), signals)
+      },
+      mode: () => 'act',
     },
     requestFor: async (harnessID: string, input: { path: string; search?: string }) => {
       calls.push(`${harnessID}:${input.path}`)
@@ -121,7 +133,13 @@ function fakeHarness(options: HarnessOptions = {}) {
     },
   } as unknown as HarnessManager
 
-  return { harness, calls, publicID: identities.publicID }
+  return {
+    harness,
+    calls,
+    publicID: identities.publicID,
+    setSignals: (harnessID: string, threadID: string, signals: ThreadMailboxSignals) =>
+      signalStore.set(signalKey(harnessID, threadID), signals),
+  }
 }
 
 function harnessClient(harness: HarnessManager, harnessID: string): HarnessRequest {
@@ -152,19 +170,26 @@ function request(path: string): Request {
 }
 
 describe('thread signals', () => {
-  it('answers many threads in one request and omits unknown or offline owners', async () => {
-    const fake = fakeHarness({
-      owners: { s1: 'harness-a', s2: 'harness-a', offline: 'harness-b' },
-      online: ['harness-a'],
-      forms: { s1: [form('s1')] },
-    })
-    const api = createTestApi(fake.harness)
+  it('answers mailbox signals from stored metadata without reading harness messages', async () => {
+    const fake = fakeHarness({ owners: { s1: 'harness-a', s2: 'harness-a' } })
     const s1 = fake.publicID('harness-a', 's1')
     const s2 = fake.publicID('harness-a', 's2')
-    const offline = fake.publicID('harness-b', 'offline')
+    fake.setSignals('harness-a', 's1', {
+      last: 'assistant',
+      awaitingInput: true,
+      lastError: false,
+      planReply: false,
+    })
+    fake.setSignals('harness-a', 's2', {
+      last: 'user',
+      awaitingInput: false,
+      lastError: false,
+      planReply: false,
+    })
+    const api = createTestApi(fake.harness)
 
     const response = await api.fetch(
-      request(`/v1/threads/signals?threads=${s1}@10,${s2}@20,unknown@30,${offline}@40`)
+      request(`/v1/threads/signals?threads=${s1}@10,${s2}@20,unknown@30`)
     )
     expect(response.status).toBe(200)
     const body = (await response.json()) as SignalBody
@@ -174,57 +199,27 @@ describe('thread signals', () => {
       last: 'assistant',
       awaitingInput: true,
       lastError: false,
-      planReply: true,
+      planReply: false,
     })
     expect(body.data[1]?.signals).toEqual({
-      last: 'assistant',
+      last: 'user',
       awaitingInput: false,
       lastError: false,
-      planReply: true,
+      planReply: false,
     })
-    // Three harness reads per resolved thread, never one per unknown thread.
-    expect(fake.calls.filter((call) => call.startsWith('harness-a:'))).toHaveLength(6)
+    expect(fake.calls).toEqual([])
   })
 
-  it('reuses cached signals until the thread updated stamp changes', async () => {
-    const fake = fakeHarness()
-    const signals = new ThreadSignalsService(testDependencies(fake.harness))
-
-    await signals.forThread('harness-a', 's1', 10)
-    expect(fake.calls).toHaveLength(3)
-
-    await signals.forThread('harness-a', 's1', 10)
-    expect(fake.calls).toHaveLength(3)
-
-    await signals.forThread('harness-a', 's1', 11)
-    expect(fake.calls).toHaveLength(6)
-  })
-
-  it('coalesces concurrent reads for the same thread', async () => {
+  it('omits threads with no stored summary rather than reading their history', async () => {
     const fake = fakeHarness({ owners: { s1: 'harness-a' } })
-    const api = createTestApi(fake.harness)
     const s1 = fake.publicID('harness-a', 's1')
-
-    const [first, second] = await Promise.all([
-      api.fetch(request(`/v1/threads/signals?threads=${s1}@10`)),
-      api.fetch(request(`/v1/threads/signals?threads=${s1}@10`)),
-    ])
-
-    expect(first.status).toBe(200)
-    expect(second.status).toBe(200)
-    expect(fake.calls).toHaveLength(3)
-  })
-
-  it('keeps the rest of a batch when one thread fails', async () => {
-    const fake = fakeHarness({ fail: new Set(['s2']) })
     const api = createTestApi(fake.harness)
-    const s1 = fake.publicID('harness-a', 's1')
-    const s2 = fake.publicID('harness-a', 's2')
 
-    const response = await api.fetch(request(`/v1/threads/signals?threads=${s1}@10,${s2}@20`))
+    const response = await api.fetch(request(`/v1/threads/signals?threads=${s1}@10`))
     expect(response.status).toBe(200)
     const body = (await response.json()) as SignalBody
-    expect(body.data.map((entry) => entry.threadID)).toEqual([s1])
+    expect(body.data).toEqual([])
+    expect(fake.calls).toEqual([])
   })
 
   it('rejects a malformed or oversized batch', async () => {

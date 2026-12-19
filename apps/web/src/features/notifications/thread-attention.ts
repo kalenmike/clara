@@ -5,7 +5,6 @@ import { queryKeys } from '@clara/sdk'
 import { isSubagentThread } from '@clara/shared-types'
 import { isArchivedThread } from '@/features/threads/thread-archive'
 import { getThreadInfo } from '@/features/threads/thread-cache'
-import { loadThreadMailboxSignals } from '@/features/threads/thread-mailbox-signals'
 import { isSnoozedThread } from '@/features/threads/thread-snooze'
 import { threadModeOf } from '@/features/chat/thread-mode'
 import { resolveAttentionKind, type AttentionKind } from './attention'
@@ -16,8 +15,8 @@ export type ThreadAttention = {
 }
 
 /**
- * Re-read the mailbox signals for a thread that just finished. Live events are
- * the trigger; this decides which of the four Inbox states the thread is in.
+ * Read the inline mailbox summary for a thread that just finished. Live events
+ * update the hub summary; no transcript lookup is needed to decide attention.
  */
 export async function loadThreadAttention(
   client: ClaraClient,
@@ -27,8 +26,7 @@ export async function loadThreadAttention(
   const thread = await getThreadInfo(client, queryClient, threadID)
   if (isArchivedThread(thread) || isSnoozedThread(thread)) return null
 
-  const signals = await loadThreadMailboxSignals(client, threadID, thread.time.updated)
-  const kind = resolveAttentionKind(signals ?? undefined, threadModeOf(thread).kind, false)
+  const kind = resolveAttentionKind(thread.signals, threadModeOf(thread).kind, false)
   return kind ? { kind, thread } : null
 }
 

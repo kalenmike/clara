@@ -143,6 +143,11 @@ squeezing the others; when the list is taller than the window, one scrollbar
 moves through all five. When Inbox is empty, it says **Nothing to review** and
 hides its count.
 
+The sidebar keeps each thread's mailbox section current from live agent activity
+and from the newest messages loaded when you open the thread. A thread with no
+saved mailbox summary yet stays in Inbox until you open it or new activity
+arrives; Clara does not load its messages just to sort the sidebar.
+
 The filter beside the sidebar search also has a **Group by project** switch.
 Turn it on and every section splits into project headings in your Space's
 order, named with the Project's label or, when it has none, its folder name;
@@ -268,17 +273,18 @@ The switch reports how many agents are working in the Space's Outbox.
 ## Keep thread history on the hub
 
 In the hub panel, open **Plugins** and turn on **Retained thread
-history**. The hub then saves settled messages from your threads on the hub
-itself, and transcript reads come from that saved copy, so already captured
-history opens even when a harness adapter is offline. Threads captured after
-enabling show their saved history.
+history**. The hub then saves messages from your threads on the hub itself.
+Normal threads still read from their harness adapter first; while the setting is
+on, the saved copy supplies **Retained records…**, context reads, and the
+fallback transcript when an adapter is offline or cannot answer.
 
 The setting is off by default and applies to the whole hub. Its archive-sealing,
 retention, and clear controls appear only while it is on. Turning it off stops
-new captures and returns transcript reads to the harness adapters; existing
-saved transcripts stay on disk. Capture begins with known online threads and
-continues as threads receive messages. If the adapter is offline, the hub keeps
-the last saved transcript and catches up after reconnecting.
+new captures and returns every transcript read to the harness adapters; existing
+saved transcripts stay on disk. The hub captures activity as threads are created
+and receive messages; it does not backfill every known thread when it starts.
+If the adapter is offline, the hub keeps the last saved transcript and catches
+up from later activity or a manual **Refresh**.
 
 The history controls also let you set how many days after archiving the hub
 seals a thread's saved transcript into compressed older segments (30 days by
@@ -289,17 +295,20 @@ for all threads or one thread removes only the hub's saved copy and metadata;
 the live Clara thread stays intact. Existing saved transcripts remain when you
 turn history off, unless you configure retention or clear them explicitly.
 
-When retained history is on and an adapter is offline or removed, saved threads
-stay in the normal Space and Project thread lists with a **Saved** flag. Each
-saved row uses the user title override, the latest adapter title, or a readable
-title from the first user message when neither exists; Clara does not invent a
-title when no message is available. Opening a saved row goes to the normal
-thread view and reads its transcript from the hub log, where pending imports and
-incomplete captures show their existing states. There is no separate History
-page or sidebar destination; old `/history` links return to the workspace, and
-archive sealing, retention, and clear controls stay in the hub panel's **Plugins** view.
+When retained history is on and a thread list cannot be read from its adapters
+(for example an adapter is offline or removed), saved threads appear in the
+normal Space and Project thread lists with a **Saved** flag. The sidebar draws
+these rows from hub metadata without loading saved transcripts. Each saved row
+uses the user title override, the latest adapter title, or a readable title from
+the first user message when neither exists; Clara does not invent a title when no
+message is available. Opening a saved row goes to the normal thread view; while
+its adapter is unreachable the transcript is read from the hub log, where
+pending imports and incomplete captures show their existing states. There is no
+separate History page or sidebar destination; old `/history` links return to the
+workspace, and archive sealing, retention, and clear controls stay in the hub
+panel's **Plugins** view.
 
-While a thread is being captured for the first time, its transcript says
+When a log-backed transcript is waiting for the thread's first capture, it says
 **Importing saved history** instead of showing an empty conversation. Clara
 checks briefly while importing, then offers **Refresh** to ask the hub to
 capture the thread again. If a capture is incomplete or has a gap or error, the

@@ -10,10 +10,10 @@ sidebar_position: 1
 
 The sidebar keeps up to five Spaces close and sorts every thread into five
 mailbox sections so waiting, running, draft, and closed work stay apart. Spaces
-sit above a separator and the search row; their header holds the picker, always
+sit above a separator and the search row; its header holds the picker, always
 collapses, and supports drag reordering. A project filter beside the search
-narrows threads, section counts, and New targets, and its popover groups every
-section by Project. Monitor Inbox walks a person through what needs them. A thread is a **Thread** by default.
+narrows threads, counts, and New targets, and groups sections by Project. Rows are
+metadata-only: adapters plus inline mailbox signals, never fetched messages.
 
 ## User flow
 
@@ -39,19 +39,18 @@ section by Project. Monitor Inbox walks a person through what needs them. A thre
 1. **Inbox** holds threads that need the person: a pending approval or question,
    or an idle thread whose latest conversational message is from the agent.
    **Outbox** holds threads where the agent still owes a reply, including every
-   running thread. Inbox and Outbox read the latest `user` or `assistant`
-   message with live run state; once idle, the latest author decides. Internal
-   messages such as `idle`, `system`, and model switches are ignored, while a
-   follow-up queued during a run is a pending Inbox item. An unread Inbox or
-   Outbox turn fills its dot until the thread is opened.
-2. **Drafts** holds threads with no projected user or assistant message that are
-   not running, including a first message saved with the harness's no-reply mode.
-   A saved draft is shown in the chat and can be started from the Start panel.
-   **Snoozed** holds `metadata.snoozed` threads, and **Archived** holds threads
-   with a server `archived` timestamp. Archived wins when both apply; title text,
-   including a legacy `[DONE]` suffix, never moves a thread between sections.
-   Archiving a thread also archives its non-fork sub-agent descendants, and
-   reopening it restores them.
+   running thread. Inbox and Outbox read each thread's inline hub summary (last
+   speaker, awaiting input, last error, plan reply) and live run state. A thread
+   without a summary stays in Inbox until opened or observed; the sidebar never
+   loads messages or forms to group it. Internal `idle`, `system`, and model-switch
+   messages are ignored; a queued follow-up stays a pending Inbox item. An unread
+   Inbox or Outbox turn fills its dot until the thread opens.
+2. **Drafts** holds threads whose summary reports no projected user or assistant
+   message and that are not running, including a first message saved with the
+   harness's no-reply mode. A thread without a summary stays in Inbox until opened.
+   **Snoozed** holds `metadata.snoozed` threads, and **Archived** holds threads with
+   a server `archived` timestamp; archived wins. Title text, including legacy
+   `[DONE]`, never moves a thread; archiving also archives non-fork descendants.
 3. Search matches titles and opens every collapsible section without overwriting
    saved collapse state, while Inbox stays expanded. Counts stay visible, except
    an empty Inbox hides its count.
@@ -103,9 +102,9 @@ section by Project. Monitor Inbox walks a person through what needs them. A thre
 - **Open Space outside the selection** — added automatically; full drops the first.
 - **No threads or search misses** — the list says so and keeps the query.
 - **Monitoring or refresh trouble** — the switch, view, and last list stay put.
-- **Mailbox signals still loading** — a thread awaiting its own signals stays
-  hidden until they settle; resolved rows keep rendering. A non-fork child is
-  never a mailbox row, so no harness catalog and no failed lookup can admit one.
+- **Thread without a mailbox summary** — it stays in Inbox until opened or a live
+  event writes its summary, with no message fetch on load. Non-fork children never
+  become mailbox rows regardless of catalog or lookup failures.
 
 ## Out of scope
 
@@ -126,15 +125,17 @@ section by Project. Monitor Inbox walks a person through what needs them. A thre
 - Routes: see the [routing table](../../architecture/overview.md#routing).
 - List: `client.thread.list({ space, project, search, archived, limit })`; active
   reads 50 and archived pages read 20 with a cursor and **Load more**.
-- Mailbox signals load in one batched request per screen: each thread's latest
-  `user` and `assistant` message plus pending forms, keyed by `time.updated`.
+- Mailbox signals arrive inline as optional `signals`, persisted and updated from
+  turn/form events, prompts, and the newest opened message page. Grouping makes no
+  message request; missing signals keep the Inbox fallback. `GET /v1/threads/signals`
+  stays as a compatibility summary read. `/v1/events` invalidates the list on turn,
+  form, and metadata events only, not token, delta, or tool-progress events.
 - Section state: `clara.sidebarSections`; Inbox never stores a collapsed state;
   monitor `clara.monitorInbox`.
-- Active Spaces: `clara.activeSpaces` (max five); drag or
-  `Alt+ArrowUp`/`Alt+ArrowDown` rewrites the order without switching, and
-  `Alt+1` through `Alt+5` open that rendered slot
-  (`src/features/spaces/use-space-shortcuts.ts`). Inactive probes read the newest
-  12 threads and share the `threads` invalidation root.
+- Active Spaces: `clara.activeSpaces` (max five); drag or `Alt+ArrowUp`/`Alt+ArrowDown`
+  rewrites the order without switching, and `Alt+1` through `Alt+5` open that rendered
+  slot (`src/features/spaces/use-space-shortcuts.ts`); inactive probes read the newest 12
+  threads and share the `threads` invalidation root.
 - Project filter: `clara.projectFilter:<spaceID>` holds selected Project IDs, or
   nothing when all are visible. `src/lib/project-filter.ts` normalizes,
   `src/features/spaces/project-filter.ts` toggles and scopes threads,
@@ -143,8 +144,7 @@ section by Project. Monitor Inbox walks a person through what needs them. A thre
   `src/features/threads/empty-draft.ts`. Project grouping stores `clara.groupThreadsByProject` (`on`/`off`) in `src/lib/storage.ts` and collapsed headings at `clara.collapsedProjectGroups` (`src/features/threads/collapsed-project-groups.ts`); `src/features/threads/thread-project-groups.ts` emits only populated Projects plus unresolved **Other** threads, and `SidebarProjectGroup` draws the collapsible heading, count, and Inbox **+**.
 - Inbox monitor: `src/features/threads/inbox-monitor.tsx`, `use-inbox-threads.ts`.
 - Unread: `isThreadUnread` honors `time.unread`, then compares `time.idle` with
-  `time.viewed`; `useMarkThreadViewed` reports the newest idle watermark,
-  clearing the marker. The row menu writes `client.thread.update({ unread: true })`.
+  `time.viewed`; `useMarkThreadViewed` reports the newest idle watermark and clears it. The row menu writes `client.thread.update({ unread: true })`.
 - Related: [lifecycle](lifecycle.md), [spaces](spaces.md), [history](history.md), [activity](activity.md), [chat](../chat/index.md).
 
 </details>

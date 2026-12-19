@@ -192,6 +192,7 @@ class FakeHarness {
 function createContext(
   options: {
     history?: boolean
+    backfillOnStart?: boolean
     maxSnapshotPages?: number
     scheduler?: HistoryScheduler
     log?: (message: string, detail?: unknown) => void
@@ -211,6 +212,7 @@ function createContext(
   const rootDir = join(dir, 'history')
   const createService = () =>
     new HistoryService({
+      backfillOnStart: options.backfillOnStart ?? true,
       db,
       harness: fake.manager,
       settings,
@@ -1320,5 +1322,16 @@ describe('history capture service', () => {
       gap: 'capture_failed',
     })
     expect(logs.some((message) => message.includes('thread history capture failed'))).toBe(true)
+  })
+  it('does not backfill every known thread on startup unless explicitly opted in', async () => {
+    const context = createContext({ history: true, backfillOnStart: false })
+    const publicID = context.metadata.ensureThread(HARNESS, 'ses_1')
+    context.fake.setMessages('ses_1', [user('m1', 1, 'hello')])
+    context.service.start()
+    await context.service.flush()
+
+    expect(context.fake.requests).toEqual([])
+    expect(existsSync(join(context.rootDir, 'threads', publicID, 'manifest.json'))).toBe(false)
+    expect(context.store().get(publicID)).toBeUndefined()
   })
 })

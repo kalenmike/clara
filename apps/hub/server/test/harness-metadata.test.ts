@@ -150,6 +150,44 @@ describe('harness thread metadata', () => {
     expect(spaces.threadLocation('harness-a', 's1')?.projectID).toBe(firstLocation.projectID)
   })
 
+  it('persists and overlays the lightweight mailbox summary', () => {
+    metadata.ensureThread('harness-a', 's1')
+    metadata.setSignals('harness-a', 's1', {
+      last: 'assistant',
+      awaitingInput: true,
+      lastError: false,
+      planReply: true,
+    })
+    expect(metadata.signals('harness-a', 's1')).toEqual({
+      last: 'assistant',
+      awaitingInput: true,
+      lastError: false,
+      planReply: true,
+    })
+    const overlaid = metadata.overlayThread('harness-a', thread())
+    expect(overlaid.signals).toEqual({
+      last: 'assistant',
+      awaitingInput: true,
+      lastError: false,
+      planReply: true,
+    })
+    expect(metadata.threadInfoForPublicId(overlaid.publicID!)).toMatchObject({
+      signals: {
+        last: 'assistant',
+        awaitingInput: true,
+        lastError: false,
+        planReply: true,
+      },
+    })
+    metadata.setSignals('harness-a', 's1', {
+      last: 'user',
+      awaitingInput: false,
+      lastError: false,
+      planReply: false,
+    })
+    expect(metadata.signals('harness-a', 's1')?.last).toBe('user')
+  })
+
   it('persists the latest adapter title without clobbering a user override', () => {
     const spaces = new SpaceStore(db)
     const store = new HarnessMetadataStore(db, spaces)

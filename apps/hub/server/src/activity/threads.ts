@@ -18,7 +18,6 @@ import { query } from '../api/harness.ts'
 import { isAutomationThread } from '../cases/hygiene.ts'
 import type { HarnessConnection } from '../harness/types.ts'
 import { ThreadPlanService } from './thread-plan.ts'
-import type { ThreadSignalsService } from './thread-signals.ts'
 
 const HARNESS_TIMEOUT_MS = 30_000
 const THREAD_PAGE_LIMIT = 100
@@ -46,16 +45,10 @@ type ActivityOptions = {
  */
 export class ActivityThreadsService {
   private readonly deps: ApiDependencies
-  private readonly signals: ThreadSignalsService
   private readonly plans: ThreadPlanService
 
-  constructor(
-    deps: ApiDependencies,
-    signals: ThreadSignalsService,
-    plans = new ThreadPlanService(deps)
-  ) {
+  constructor(deps: ApiDependencies, plans = new ThreadPlanService(deps)) {
     this.deps = deps
-    this.signals = signals
     this.plans = plans
   }
 
@@ -173,25 +166,20 @@ export class ActivityThreadsService {
           thread.metadata?.snoozed !== true &&
           !isAutomationThread(thread)
       )
-    if (!options.runningOnly) this.pruneCaches(connection.harnessId, visible)
+    if (!options.runningOnly)
+      this.plans.prune(
+        connection.harnessId,
+        visible.map((thread) => thread.id)
+      )
     const scoped = options.spaceID
       ? visible.filter((thread) => thread.spaceID === options.spaceID)
       : visible
     const candidates = scoped.filter((thread) => !options.runningOnly || running.has(thread.id))
 
-    let failures = 0
-    let firstFailure: unknown
-    const items = await mapLimit(candidates, THREAD_WORKERS, async (thread) => {
-      const isRunning = running.has(thread.id)
-      let signals: ThreadMailboxSignals | undefined
-      try {
-        signals = await this.loadSignals(connection, thread, options)
-      } catch (cause) {
-        failures += 1
-        if (firstFailure === undefined) firstFailure = cause
-      }
+    const items = candidates.map((thread) => {
+      const signals: ThreadMailboxSignals | undefined = thread.signals
       const mailbox = resolveThreadMailbox(signals, {
-        running: isRunning,
+        running: running.has(thread.id),
         awaitingInput: awaitingInput.has(thread.id),
       })
       if (mailbox === 'draft') return null
@@ -231,36 +219,10 @@ export class ActivityThreadsService {
       thread: this.deps.harness.publicThread(connection.harnessId, item.thread),
     }))
     publicData.sort(compareActivityThreads)
-    if (firstFailure !== undefined) {
-      this.deps.log(
-        `${failures} activity ${failures === 1 ? 'thread' : 'threads'} could not be classified`,
-        firstFailure
-      )
-    }
-
     return {
       data: publicData,
-      status:
-        failures === 0
-          ? status
-          : {
-              ...status,
-              ok: false,
-              code: 'partial',
-              message: `${failures} ${failures === 1 ? 'thread' : 'threads'} could not be classified`,
-            },
+      status,
     }
-  }
-
-  private pruneCaches(harnessID: string, threads: readonly ClaraThread[]): void {
-    this.signals.prune(
-      harnessID,
-      threads.map((thread) => thread.id)
-    )
-    this.plans.prune(
-      harnessID,
-      threads.map((thread) => thread.id)
-    )
   }
 
   private async listThreads(
@@ -302,14 +264,6 @@ export class ActivityThreadsService {
     }
 
     return threads
-  }
-
-  private loadSignals(
-    connection: HarnessConnection,
-    thread: ClaraThread,
-    options: { refresh?: boolean }
-  ): Promise<ThreadMailboxSignals> {
-    return this.signals.forThread(connection.harnessId, thread.id, thread.time.updated, options)
   }
 }
 
