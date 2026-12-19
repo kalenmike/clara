@@ -6,7 +6,7 @@ import type { ClaraPaths } from '../paths.ts'
 import type { ServiceName } from '../ports.ts'
 import { START_ORDER } from '../service/specs.ts'
 
-export const COMPOSITION_SCHEMA_VERSION = 1
+const COMPOSITION_SCHEMA_VERSION = 1
 
 export type OptionalServiceName = Exclude<ServiceName, 'hub'>
 export type RunnerName = 'hub'

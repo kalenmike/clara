@@ -28,7 +28,7 @@ import {
 } from './composition.ts'
 import { lifecycleResult, type LifecycleItemResult, type LifecycleResult } from './result.ts'
 
-export type AdapterOpOutcome = {
+type AdapterOpOutcome = {
   ok: boolean
   already?: boolean
   error?: string

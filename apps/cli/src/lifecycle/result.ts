@@ -1,6 +1,6 @@
 export type LifecycleAction = 'start' | 'stop' | 'restart'
 export type LifecycleScope = 'all' | 'services' | 'adapters' | 'runners'
-export type LifecycleResourceKind = 'service' | 'adapter' | 'runner'
+type LifecycleResourceKind = 'service' | 'adapter' | 'runner'
 export type LifecycleResourceState = 'running' | 'stopped' | 'failed' | 'unreachable'
 
 /** One resource outcome from a lifecycle operation. */
@@ -26,7 +26,7 @@ export type LifecycleResult = {
   survivors: string[]
 }
 
-export function isFailure(item: LifecycleItemResult): boolean {
+function isFailure(item: LifecycleItemResult): boolean {
   return item.state === 'failed' || item.state === 'unreachable'
 }
 

@@ -141,7 +141,7 @@ export function clearHubManagerPid(env: NodeJS.ProcessEnv = process.env): void {
 }
 
 /** A transient hold keeps the supervisor from reviving the runner during stop-all. */
-export function hubRunnerHoldPath(paths: ClaraPaths, env: NodeJS.ProcessEnv = process.env): string {
+function hubRunnerHoldPath(paths: ClaraPaths, env: NodeJS.ProcessEnv = process.env): string {
   const pinned = env.CLARA_DATA_DIR?.trim() ? env : { ...env, CLARA_DATA_DIR: paths.dataDir }
   return join(deviceRunnerDir(pinned), 'hold')
 }

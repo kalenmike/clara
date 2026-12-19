@@ -51,7 +51,7 @@ const STOP_REQUEST_POLL_MS = 250
 const RESTART_WINDOW_MS = 60_000
 const MAX_RESTARTS = 3
 
-export type SupervisorHooks = {
+type SupervisorHooks = {
   spawnService?: (name: ServiceName, env: NodeJS.ProcessEnv) => ChildProcess
   healthy?: (name: ServiceName) => Promise<boolean>
   convergeAdapters?: (paths: ClaraPaths, env: NodeJS.ProcessEnv) => Promise<unknown>

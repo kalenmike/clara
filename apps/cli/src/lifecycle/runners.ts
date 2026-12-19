@@ -47,7 +47,7 @@ import {
 const STOP_WAIT_MS = 5_000
 const KILL_WAIT_MS = 1_000
 
-export type RunnerOpOutcome = {
+type RunnerOpOutcome = {
   ok: boolean
   already?: boolean
   state?: LifecycleResourceState

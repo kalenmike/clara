@@ -5,7 +5,7 @@ import { clearRunnerHold, startRunners, stopRunners, type RunnerLifecycleDeps } 
 import { startServices, stopServices, type ServicesLifecycleDeps } from './services.ts'
 import { combineResults, type LifecycleResult } from './result.ts'
 
-export type LifecycleDeps = {
+type LifecycleDeps = {
   services?: ServicesLifecycleDeps
   adapters?: AdapterLifecycleDeps
   runners?: RunnerLifecycleDeps
