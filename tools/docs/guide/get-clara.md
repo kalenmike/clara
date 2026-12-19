@@ -102,7 +102,10 @@ clara registry remove dev
 ```
 
 When no local dev server is listening yet, add `dev` with `--no-check` (or from
-the hub panel's **Store**); once it is serving, the normal check works.
+the hub panel's **Store**); once it is serving, the normal check works. Source
+commands use the running hub when it is up and fall back to the same local
+config file when it is not; package installs, `clara update`, and `clara upgrade`
+always work without a running hub.
 `pnpm task release test` requires an existing `dev` source and uses its URL and
 port, taking no `--host` or `--port`.
 

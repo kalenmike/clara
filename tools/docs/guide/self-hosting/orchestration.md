@@ -156,6 +156,9 @@ Clear a scope so the next layer applies again:
 clara services engine routing clear --scope workspace
 ```
 
+These commands talk to the running hub control plane, which manages the engine
+token and forwards the request; start the hub first.
+
 `--json` prints the same data for scripts. The **Engine routing** section inside
 **Plugins → Orchestration** manages the workspace default with adapter,
 provider, and model pickers; it appears only while orchestration is on. The CLI

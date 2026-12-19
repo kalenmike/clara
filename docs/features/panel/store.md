@@ -93,13 +93,16 @@ available without installing anything from the panel.
 <details>
 <summary>Routes, data, and references</summary>
 
-- The catalog is `GET /panel/api/v1/store?refresh=true`; without `refresh` it
-  returns the cached catalog. It reads the enabled sources from
-  `~/.config/clara/config.json` and returns one winning entry per coordinate with
-  its latest version, shadowed count, trust, signature, and stale state.
-- Source management stays on `GET|POST /panel/api/v1/registries`,
-  `GET|PATCH|DELETE /panel/api/v1/registries/:id`, and
-  `POST /panel/api/v1/registries/:id/check`.
+- The canonical catalog is `GET /v1/registry/catalog?refresh=true`; without
+  `refresh` it returns the cached catalog. The panel compatibility endpoint
+  `GET /panel/api/v1/store?refresh=true` delegates to the same hub registry
+  service. It reads the enabled sources from `~/.config/clara/config.json` and
+  returns one winning entry per coordinate with its latest version, shadowed
+  count, trust, signature, and stale state.
+- Source management is canonical on `GET|POST /v1/registry-sources`,
+  `GET|PATCH|DELETE /v1/registry-sources/:id`, and
+  `POST /v1/registry-sources/:id/check`. The panel compatibility routes under
+  `/panel/api/v1/registries` delegate to the same service.
 - Current versions are joined from the hub version for core and from the newest
   paired adapter per kind for adapters. Interfaces, themes, and plugins have no
   installed-version source and render **—**.
