@@ -46,7 +46,7 @@ command -v awk >/dev/null 2>&1 || fail "Clara needs awk to read the installer pr
 
 proto='=https'
 case "$BASE_URL" in
-  http://127.0.0.1:* | http://localhost:* | http://\[::1\]:*) proto='=https,http' ;;
+  http://*) proto='=https,http' ;;
 esac
 
 download() {

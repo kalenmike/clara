@@ -1,4 +1,4 @@
-import { loopbackHost } from '@clara/registry'
+import { allowsInsecureHttpHost } from '@clara/registry'
 import { officialRegistryUrl } from '@clara/registry/defaults'
 import { releasePublicKey as bakedReleasePublicKey } from '@clara/registry/release-key'
 import { verifyDetachedSignature } from '@clara/registry/verify'
@@ -172,7 +172,7 @@ function isAllowedUrl(value: string, allowInsecure: boolean | undefined): boolea
     const url = new URL(value)
     if (url.protocol === 'https:') return true
     if (url.protocol !== 'http:') return false
-    return allowInsecure === true || loopbackHost(url.hostname)
+    return allowInsecure === true || allowsInsecureHttpHost(url.hostname)
   } catch {
     return false
   }

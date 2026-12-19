@@ -79,6 +79,7 @@ describe('install command helpers', () => {
     expect(script).toContain('mktemp')
     expect(script).toContain('--proto "$proto"')
     expect(script).toContain('proto="=https"')
+    expect(script).not.toContain('proto="=https,http"')
     expect(script).toContain(`expected='${'a'.repeat(64)}'`)
     expect(script).toContain(`'--pair' 'clara-harness1_code'`)
     expect(script).not.toContain("'--no-runner'")
@@ -140,6 +141,18 @@ describe('install command helpers', () => {
     expect(script).toContain('http://127.0.0.1:8799/v1/install.sh')
     expect(script).toContain('proto="=https,http"')
     expect(script).toContain("CLARA_ADAPTER_REGISTRY_URL='http://127.0.0.1:8799/v1'")
+  })
+
+  it('allows HTTP install URLs on a private-network registry', () => {
+    const script = buildInstallPlan({
+      kind: 'opencode',
+      method: 'local',
+      manifest: { ...manifest, install: 'http://192.168.1.40:8799/v1/install.sh' },
+      pairingCode: 'code',
+      registryUrl: 'http://100.64.0.5:8799/v1',
+    }).script
+    expect(script).toContain('proto="=https,http"')
+    expect(script).toContain("CLARA_ADAPTER_REGISTRY_URL='http://100.64.0.5:8799/v1'")
   })
 
   it('starts the adapter and waits for an authenticated hub link', () => {
