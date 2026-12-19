@@ -209,7 +209,7 @@ const SUBSYSTEM_COMMANDS: Command[] = [
   {
     name: 'clients',
     group: 'subsystem',
-    summary: 'Show live paired client connections',
+    summary: 'Show paired client devices and connections',
     usage: 'status [--json]',
     options: [{ flags: '--json', description: 'machine-readable output' }],
     help: renderClientsHelp,

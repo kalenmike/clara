@@ -4,7 +4,7 @@ import { renderClientsReport } from '../status/client-view.ts'
 
 const CLIENTS_HELP = `${bold('Clara clients')}
 
-Show live paired client connections from the hub.
+Show paired client devices and their connections.
 
 Usage:
   clara clients status [--json]

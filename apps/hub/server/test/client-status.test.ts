@@ -129,10 +129,35 @@ describe('client status snapshot', () => {
     const snapshot = buildClientStatusSnapshot(
       source({
         devices: [
-          device({ id: 'dev-1', label: 'Desk', alias: 'Studio' }),
-          device({ id: 'dev-2', label: 'Phone' }),
-          device({ id: 'dev-3', label: 'Tablet' }),
-          device({ id: 'dev-revoked', label: 'Revoked', revokedAt: NOW - 50_000 }),
+          device({
+            id: 'dev-1',
+            label: 'Desk',
+            alias: 'Studio',
+            lastDeviceClass: 'desktop',
+            lastTransport: 'local',
+            lastSeenAt: NOW - 5_000,
+          }),
+          device({
+            id: 'dev-2',
+            label: 'Phone',
+            lastDeviceClass: 'mobile',
+            lastTransport: 'relay',
+            lastSeenAt: NOW - 5_000,
+          }),
+          device({
+            id: 'dev-3',
+            label: 'Tablet',
+            lastDeviceClass: 'mobile',
+            lastTransport: 'local',
+            lastSeenAt: NOW - 30_000,
+          }),
+          device({
+            id: 'dev-revoked',
+            label: 'Revoked',
+            lastTransport: 'relay',
+            lastSeenAt: NOW - 50_000,
+            revokedAt: NOW - 40_000,
+          }),
         ],
         traffic: true,
         local: [
@@ -291,6 +316,40 @@ describe('client status snapshot', () => {
         lastSeenAt: new Date(NOW - 200).toISOString(),
         idleMs: 200,
         holdPhone: true,
+      },
+    ])
+    expect(snapshot.devices).toEqual([
+      {
+        id: 'dev-2',
+        label: 'Phone',
+        deviceClass: 'mobile',
+        lastTransport: 'relay',
+        lastSeenAt: new Date(NOW - 250).toISOString(),
+        state: 'online',
+      },
+      {
+        id: 'dev-1',
+        label: 'Desk',
+        alias: 'Studio',
+        deviceClass: 'desktop',
+        lastTransport: 'local',
+        lastSeenAt: new Date(NOW - 500).toISOString(),
+        state: 'online',
+      },
+      {
+        id: 'dev-3',
+        label: 'Tablet',
+        deviceClass: 'mobile',
+        lastTransport: 'local',
+        lastSeenAt: new Date(NOW - 30_000).toISOString(),
+        state: 'offline',
+      },
+      {
+        id: 'dev-revoked',
+        label: 'Revoked',
+        lastTransport: 'relay',
+        lastSeenAt: new Date(NOW - 50_000).toISOString(),
+        state: 'forgotten',
       },
     ])
     const serialized = JSON.stringify(snapshot)

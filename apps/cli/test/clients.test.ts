@@ -10,12 +10,15 @@ import {
   writeClientStatusHandoff,
   writeRuntimeState,
 } from '@clara/runtime-state'
-import type {
-  ClientStatusConnection,
-  ClientStatusPairing,
-  ClientStatusReport,
-  ClientStatusSnapshot,
-  PanelConnectionTransport,
+import {
+  CLIENT_STATUS_SCHEMA_VERSION,
+  type ClientStatusConnection,
+  type ClientStatusDevice,
+  type ClientStatusDeviceState,
+  type ClientStatusPairing,
+  type ClientStatusReport,
+  type ClientStatusSnapshot,
+  type PanelConnectionTransport,
 } from '@clara/shared-types'
 import { commands, renderHelp } from '../src/cli.ts'
 import { renderClientsHelp, runClientsCommand } from '../src/commands/clients.ts'
@@ -138,9 +141,54 @@ function pairing(overrides: Partial<ClientStatusPairing> = {}): ClientStatusPair
   }
 }
 
+function device(
+  overrides: Partial<ClientStatusDevice> & { id: string; label: string }
+): ClientStatusDevice {
+  return {
+    state: 'online',
+    ...overrides,
+  }
+}
+
+function defaultDevices(): ClientStatusDevice[] {
+  return [
+    device({
+      id: 'device-alice',
+      label: 'Enrolled Alice',
+      alias: 'Alice',
+      deviceClass: 'desktop',
+      lastTransport: 'local',
+      state: 'online',
+    }),
+    device({
+      id: 'device-bob',
+      label: 'Bob Desktop',
+      deviceClass: 'desktop',
+      lastTransport: 'relay',
+      state: 'online',
+    }),
+    device({
+      id: 'device-carol',
+      label: 'Carol Tablet',
+      deviceClass: 'mobile',
+      lastTransport: 'local',
+      lastSeenAt: '2026-12-19T11:30:00.000Z',
+      state: 'offline',
+    }),
+    device({
+      id: 'device-dave',
+      label: 'Old Phone',
+      deviceClass: 'mobile',
+      lastTransport: 'relay',
+      lastSeenAt: '2026-12-18T12:00:00.000Z',
+      state: 'forgotten',
+    }),
+  ]
+}
+
 function snapshotFixture(overrides: Partial<ClientStatusSnapshot> = {}): ClientStatusSnapshot {
   return {
-    schemaVersion: 1,
+    schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
     generatedAt: NOW_ISO,
     activePairedDevices: 3,
     connectedPairedDevices: 2,
@@ -156,6 +204,7 @@ function snapshotFixture(overrides: Partial<ClientStatusSnapshot> = {}): ClientS
         transport: 'relay',
       }),
     ],
+    devices: defaultDevices(),
     pairing: [pairing()],
     ...overrides,
   }
@@ -165,7 +214,7 @@ function reportFixture(
   overrides: Partial<Extract<ClientStatusReport, { available: true }>> = {}
 ): ClientStatusReport {
   return {
-    schemaVersion: 1,
+    schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
     generatedAt: NOW_ISO,
     available: true,
     pairedDevices: 3,
@@ -182,6 +231,7 @@ function reportFixture(
         transport: 'relay',
       }),
     ],
+    devices: defaultDevices(),
     pairing: [pairing()],
     ...overrides,
   }
@@ -313,7 +363,7 @@ describe('client status bridge helper', () => {
       now: NOW_MS,
     })
     expect(report).toEqual({
-      schemaVersion: 1,
+      schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
       generatedAt: NOW_ISO,
       available: false,
       reason: 'hub_down',
@@ -336,7 +386,7 @@ describe('client status bridge helper', () => {
     const fetchImpl = vi.fn<typeof fetch>()
     const report = await fetchClientStatusReport({ env, fetchImpl, now: NOW_MS })
     expect(report).toEqual({
-      schemaVersion: 1,
+      schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
       generatedAt: NOW_ISO,
       available: false,
       reason: 'unsupported',
@@ -358,7 +408,7 @@ describe('client status bridge helper', () => {
         token: bridge.token,
       })
       expect(report).toMatchObject({
-        schemaVersion: 1,
+        schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
         generatedAt: NOW_ISO,
         available: true,
         pairedDevices: 3,
@@ -391,7 +441,7 @@ describe('client status bridge helper', () => {
       now: NOW_MS,
     })
     expect(report).toEqual({
-      schemaVersion: 1,
+      schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
       generatedAt: NOW_ISO,
       available: false,
       reason: 'unreachable',
@@ -446,7 +496,10 @@ describe('client status bridge helper', () => {
   })
 
   it.each([
-    ['wrong schema version', { ...snapshotFixture(), schemaVersion: 2 }],
+    [
+      'wrong schema version',
+      { ...snapshotFixture(), schemaVersion: CLIENT_STATUS_SCHEMA_VERSION + 1 },
+    ],
     ['negative count', { ...snapshotFixture(), connectedPairedDevices: -1 }],
     ['unknown traffic mode', { ...snapshotFixture(), traffic: 'on' }],
     ['non-array clients', { ...snapshotFixture(), clients: {} }],
@@ -466,6 +519,21 @@ describe('client status bridge helper', () => {
       'invalid pairing transport',
       { ...snapshotFixture(), pairing: [{ ...pairing(), transport: 'invalid' }] },
     ],
+    ['non-array devices', { ...snapshotFixture(), devices: {} }],
+    [
+      'invalid device state',
+      {
+        ...snapshotFixture(),
+        devices: [{ ...device({ id: 'd', label: 'D' }), state: 'removed' }],
+      },
+    ],
+    [
+      'invalid last known transport',
+      {
+        ...snapshotFixture(),
+        devices: [{ ...device({ id: 'd', label: 'D' }), lastTransport: 'ssh' }],
+      },
+    ],
     ['empty generatedAt', { ...snapshotFixture(), generatedAt: '' }],
   ])('rejects malformed snapshots: %s', async (_label, payload) => {
     const env = makeEnv()
@@ -484,7 +552,7 @@ describe('client status bridge helper', () => {
       now: NOW_MS,
     })
     expect(report).toEqual({
-      schemaVersion: 1,
+      schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
       generatedAt: NOW_ISO,
       available: false,
       reason: 'unreachable',
@@ -497,7 +565,10 @@ describe('client status bridge helper', () => {
       ...snapshotFixture(),
       extra: 'ignored',
     })
-    expect(parsed).toMatchObject({ schemaVersion: 1, activePairedDevices: 3 })
+    expect(parsed).toMatchObject({
+      schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
+      activePairedDevices: 3,
+    })
     expect(parsed).not.toHaveProperty('extra')
   })
 })
@@ -751,21 +822,86 @@ describe('clients status human report', () => {
     expect(output).toContain('none')
   })
 
-  it('handles an available report with no live clients', () => {
+  it('handles an available report with no paired clients', () => {
     const output = renderClientsReport(
       reportFixture({
         pairedDevices: 3,
         connectedDevices: 0,
         clients: [],
+        devices: [],
         pairing: [],
       }),
       { now: NOW_MS }
     )
     expect(output).toContain('0/3 connected')
     expect(output).toContain('0 active connections')
-    expect(output).toContain('No paired clients are connected.')
+    expect(output).toContain('No paired clients are registered.')
     expect(output).toContain('Transport: none')
     expect(output).toContain('Class: none')
+  })
+
+  it('lists online, offline, and forgotten devices in that order with state colors', () => {
+    applyColorChoice('always')
+    const report = reportFixture({
+      pairedDevices: 4,
+      connectedDevices: 1,
+      clients: [
+        connection({
+          deviceId: 'device-alice',
+          deviceAlias: 'Alice Phone',
+          deviceLabel: 'Enrolled iPhone',
+          transport: 'local',
+        }),
+      ],
+      devices: [
+        device({
+          id: 'device-dave',
+          label: 'Old Phone',
+          state: 'forgotten',
+          lastTransport: 'relay',
+          lastSeenAt: '2026-12-18T12:00:00.000Z',
+        }),
+        device({
+          id: 'device-carol',
+          label: 'Carol Tablet',
+          state: 'offline',
+          lastTransport: 'local',
+          lastSeenAt: '2026-12-19T11:30:00.000Z',
+        }),
+        device({
+          id: 'device-alice',
+          label: 'Enrolled iPhone',
+          alias: 'Alice Phone',
+          state: 'online',
+          lastTransport: 'local',
+        }),
+      ],
+      pairing: [],
+    })
+    const colored = renderClientsReport(report, { now: NOW_MS })
+    expect(colored).toContain('\u001b[32m●')
+    expect(colored).toContain('\u001b[32monline')
+    expect(colored).toContain('\u001b[31m●')
+    expect(colored).toContain('\u001b[31moffline')
+    expect(colored).toContain('\u001b[32m● local')
+    expect(colored).toContain('\u001b[31m● local')
+    expect(colored).toContain('\u001b[2m○')
+    expect(colored).toContain('\u001b[2mforgotten')
+
+    applyColorChoice('never')
+    const plain = renderClientsReport(report, { now: NOW_MS })
+    expect(plain).toContain('1/4 connected · 1 active connection · 1 offline · 1 forgotten')
+    expect(plain).toContain('State: online 1, offline 1, forgotten 1')
+    expect(plain).toContain('Alice Phone')
+    expect(plain).toContain('Carol Tablet')
+    expect(plain).toContain('Old Phone')
+    const alice = plain.indexOf('Alice Phone')
+    const carol = plain.indexOf('Carol Tablet')
+    const oldPhone = plain.indexOf('Old Phone')
+    expect(alice).toBeLessThan(carol)
+    expect(carol).toBeLessThan(oldPhone)
+    expect(plain).toContain('30m 0s')
+    expect(plain).toContain('1d 0h')
   })
 
   it.each([
@@ -823,7 +959,7 @@ describe('clients command and help', () => {
       expect(await runClientsCommand(['status', '--json'])).toBe(0)
       const report = JSON.parse(captured.logs.join('\n')) as Record<string, unknown>
       expect(report).toMatchObject({
-        schemaVersion: 1,
+        schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
         generatedAt: NOW_ISO,
         available: true,
         pairedDevices: 3,
@@ -831,10 +967,11 @@ describe('clients command and help', () => {
         traffic: 'available',
       })
       expect(Array.isArray(report.clients)).toBe(true)
+      expect(Array.isArray(report.devices)).toBe(true)
       expect(Array.isArray(report.pairing)).toBe(true)
       expect(report).not.toHaveProperty('services')
-      expect(report).not.toHaveProperty('devices')
       expect(report).not.toHaveProperty('summary')
+      expect(report).not.toHaveProperty('engineRunners')
       expect(bridge.requests).toHaveLength(1)
     } finally {
       captured.restore()
@@ -849,7 +986,7 @@ describe('clients command and help', () => {
     try {
       expect(await runClientsCommand(['status', '--json'])).toBe(0)
       expect(JSON.parse(captured.logs.join('\n'))).toEqual({
-        schemaVersion: 1,
+        schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
         generatedAt: expect.any(String),
         available: false,
         reason: 'hub_down',
