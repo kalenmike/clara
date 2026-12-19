@@ -14,7 +14,7 @@ import type { ClaraEvent, ClaraThreadMessage } from '@clara/api-contract'
 import type { HarnessEvent } from '../src/harness/events.ts'
 import { HarnessMetadataStore } from '../src/harness/metadata.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
-import type { HarnessConnection } from '../src/harness/types.ts'
+import { HarnessOfflineError, type HarnessConnection } from '../src/harness/types.ts'
 import {
   cleanupDeletedTranscriptLogs,
   deleteTranscriptLog,
@@ -152,6 +152,7 @@ class FakeHarness {
       path: input.path,
       ...(input.search ? { search: input.search } : {}),
     })
+    if (!this.online) throw new HarnessOfflineError()
     if (this.delayMs > 0) {
       this.active += 1
       this.maxActive = Math.max(this.maxActive, this.active)
@@ -161,6 +162,7 @@ class FakeHarness {
     if (this.holding) {
       await new Promise<void>((resolve) => this.blocked.push(resolve))
     }
+    if (!this.online) throw new HarnessOfflineError()
     if (this.fail) return new Response('{"error":{"message":"fake failure"}}', { status: 502 })
     const match = /^\/threads\/([^/]+)\/messages$/.exec(input.path)
     if (!match || input.method !== 'GET') return new Response('{}', { status: 404 })
@@ -188,7 +190,12 @@ class FakeHarness {
 }
 
 function createContext(
-  options: { history?: boolean; maxSnapshotPages?: number; scheduler?: HistoryScheduler } = {}
+  options: {
+    history?: boolean
+    maxSnapshotPages?: number
+    scheduler?: HistoryScheduler
+    log?: (message: string, detail?: unknown) => void
+  } = {}
 ) {
   const dir = mkdtempSync(join(tmpdir(), 'clara-history-capture-'))
   const db = openDatabase(join(dir, 'clara.db'))
@@ -210,7 +217,7 @@ function createContext(
       events,
       dataDir: dir,
       canAccess: () => true,
-      log: () => undefined,
+      log: options.log ?? (() => undefined),
       ...(options.maxSnapshotPages !== undefined
         ? { maxSnapshotPages: options.maxSnapshotPages }
         : {}),
@@ -316,13 +323,25 @@ describe('history capture service', () => {
       'message',
     ])
     const row = context.store().get(publicID)
-    expect(row).toMatchObject({ status: 'ready', harnessID: HARNESS, harnessThreadID: 'ses_1' })
-    expect(JSON.stringify(row)).not.toContain('hello')
+    expect(row).toMatchObject({
+      status: 'ready',
+      harnessID: HARNESS,
+      harnessThreadID: 'ses_1',
+      fallbackTitle: 'hello',
+      latestMessage: { preview: 'hi', author: 'build' },
+      projectionPresent: true,
+    })
     expect(context.store().get(publicID)?.snapshotDigest).toMatch(/^sha256:/)
     const dbRow = context.db
       .prepare('SELECT * FROM history_threads WHERE thread_id = ?')
       .get(publicID) as Record<string, unknown>
-    expect(JSON.stringify(dbRow)).not.toContain('hello')
+    expect(dbRow).toMatchObject({
+      fallback_title: 'hello',
+      latest_message_preview: 'hi',
+      latest_message_author: 'build',
+    })
+    expect(Object.keys(dbRow)).not.toContain('message_json')
+    expect(Object.keys(dbRow)).not.toContain('message_body')
 
     context.fake.fail = true
     const requestsBefore = context.fake.requests.length
@@ -1180,5 +1199,126 @@ describe('history capture service', () => {
     expect(
       logRead(context.service.readThread(forkID)).messages.map((message) => message.message)
     ).toEqual([user('f1', 1, 'fork')])
+  })
+
+  it('persists list projections for full snapshots, incremental captures, and seeded forks', async () => {
+    const context = createContext({ history: true })
+    const parentID = context.metadata.ensureThread(HARNESS, 'ses_projection_parent')
+    context.fake.setMessages('ses_projection_parent', [
+      user('m1', 1, 'First prompt\nmore detail'),
+      assistant('m2', 2, 'first reply'),
+    ])
+    context.service.start()
+    await context.service.flush()
+    expect(context.store().get(parentID)).toMatchObject({
+      fallbackTitle: 'First prompt',
+      latestMessage: { preview: 'first reply', author: 'build' },
+      projectionPresent: true,
+    })
+
+    context.fake.setMessages('ses_projection_parent', [
+      user('m1', 1, 'First prompt\nmore detail'),
+      assistant('m2', 2, 'first reply'),
+      user('m3', 3, 'follow up'),
+    ])
+    context.events.emit(HARNESS, event('thread.step.ended', 'ses_projection_parent'))
+    await context.service.flush()
+    expect(context.store().get(parentID)).toMatchObject({
+      fallbackTitle: 'First prompt',
+      latestMessage: { preview: 'follow up', author: 'user' },
+    })
+
+    const childID = context.metadata.ensureThread(HARNESS, 'ses_projection_child')
+    expect(
+      await context.service.seedForkedThread({
+        parentThreadID: parentID,
+        childThreadID: childID,
+        harnessID: HARNESS,
+        harnessThreadID: 'ses_projection_child',
+        before: 'm3',
+      })
+    ).toBe(true)
+    expect(context.store().get(childID)).toMatchObject({
+      fallbackTitle: 'First prompt',
+      latestMessage: { preview: 'first reply', author: 'build' },
+      projectionPresent: true,
+    })
+  })
+
+  it('deduplicates concurrent reconcileHarness backfills per harness', async () => {
+    const context = createContext({ history: true })
+    context.fake.online = false
+    context.service.start()
+    for (const suffix of ['one', 'two']) {
+      const publicID = context.metadata.ensureThread(HARNESS, `ses_dedup_${suffix}`)
+      context.fake.setMessages(`ses_dedup_${suffix}`, [user(`${suffix}-u1`, 1, `prompt ${suffix}`)])
+      expect(publicID).toBeTruthy()
+    }
+    context.fake.requests.length = 0
+    context.fake.delayMs = 10
+    context.fake.online = true
+
+    const first = context.service.reconcileHarness(HARNESS)
+    const second = context.service.reconcileHarness(HARNESS)
+    expect(second).toBe(first)
+    await Promise.all([first, second])
+
+    const paths = context.fake.requests.map((request) => request.path).sort()
+    expect(paths).toEqual(['/threads/ses_dedup_one/messages', '/threads/ses_dedup_two/messages'])
+    expect(
+      context
+        .store()
+        .list()
+        .map((row) => row.status)
+    ).toEqual(['ready', 'ready'])
+  })
+
+  it('leaves threads pending without capture failures when the adapter goes offline mid-backfill', async () => {
+    const logs: string[] = []
+    const context = createContext({
+      history: true,
+      log: (message) => logs.push(message),
+    })
+    context.fake.holding = true
+    const firstID = context.metadata.ensureThread(HARNESS, 'ses_offline_one')
+    const secondID = context.metadata.ensureThread(HARNESS, 'ses_offline_two')
+    context.fake.setMessages('ses_offline_one', [user('o1', 1, 'offline one')])
+    context.fake.setMessages('ses_offline_two', [user('o2', 1, 'offline two')])
+
+    context.service.start()
+    await waitFor(() => context.fake.blocked.length === 2)
+    context.fake.online = false
+    context.fake.holding = false
+    while (context.fake.blocked.length > 0) context.fake.blocked.shift()?.()
+    await context.service.flush()
+
+    for (const threadID of [firstID, secondID]) {
+      const row = context.store().get(threadID)
+      expect(row?.status).toBe('pending')
+      expect(row?.gap).toBeUndefined()
+      expect(row?.lastError).toBeUndefined()
+    }
+    expect(logs.some((message) => message.includes('thread history capture failed'))).toBe(false)
+  })
+
+  it('still marks real capture failures incomplete and logs them', async () => {
+    const logs: string[] = []
+    const context = createContext({
+      history: true,
+      log: (message) => logs.push(message),
+    })
+    const publicID = context.metadata.ensureThread(HARNESS, 'ses_real_failure')
+    context.fake.setMessages('ses_real_failure', [user('r1', 1, 'real failure')])
+    context.service.start()
+    await context.service.flush()
+
+    context.fake.fail = true
+    await context.service.captureThread(publicID)
+
+    expect(context.store().get(publicID)).toMatchObject({
+      status: 'incomplete',
+      gap: 'capture_failed',
+    })
+    expect(logs.some((message) => message.includes('thread history capture failed'))).toBe(true)
   })
 })

@@ -79,51 +79,53 @@ export function HistoryCard({
           deleting existing transcripts.
         </p>
 
-        <form
-          className="mt-2 flex flex-wrap items-end gap-3 rounded-lg border border-border px-2.5 py-2"
-          onSubmit={submitPolicy}
-        >
-          <label className="min-w-32 flex-1 space-y-1 text-xs">
-            <span className="block font-medium text-foreground">Seal archived after (days)</span>
-            <Input
-              name="archiveSealDays"
-              type="number"
-              min={0}
-              step={1}
-              defaultValue={policy.archiveSealDays}
-              aria-label="Seal archived history after days"
-              disabled={pending}
-            />
-            <span className="block text-[11px] text-muted-foreground">0 disables sealing.</span>
-          </label>
-          <label className="min-w-32 flex-1 space-y-1 text-xs">
-            <span className="block font-medium text-foreground">Retain history for (days)</span>
-            <Input
-              name="retentionDays"
-              type="number"
-              min={0}
-              step={1}
-              defaultValue={policy.retentionDays}
-              aria-label="Retain saved history for days"
-              disabled={pending}
-            />
-            <span className="block text-[11px] text-muted-foreground">0 keeps history.</span>
-          </label>
-          <div className="flex items-center gap-2">
-            <Button type="submit" size="sm" variant="outline" disabled={pending}>
-              {policyState.pending === 'save' ? 'Saving…' : 'Save policy'}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={pending}
-              onClick={policyState.clearAll}
-            >
-              {policyState.pending === 'clear' ? 'Clearing…' : 'Clear all saved history'}
-            </Button>
-          </div>
-        </form>
+        {history.enabled ? (
+          <form
+            className="mt-2 flex flex-wrap items-end gap-3 rounded-lg border border-border px-2.5 py-2"
+            onSubmit={submitPolicy}
+          >
+            <label className="min-w-32 flex-1 space-y-1 text-xs">
+              <span className="block font-medium text-foreground">Seal archived after (days)</span>
+              <Input
+                name="archiveSealDays"
+                type="number"
+                min={0}
+                step={1}
+                defaultValue={policy.archiveSealDays}
+                aria-label="Seal archived history after days"
+                disabled={pending}
+              />
+              <span className="block text-[11px] text-muted-foreground">0 disables sealing.</span>
+            </label>
+            <label className="min-w-32 flex-1 space-y-1 text-xs">
+              <span className="block font-medium text-foreground">Retain history for (days)</span>
+              <Input
+                name="retentionDays"
+                type="number"
+                min={0}
+                step={1}
+                defaultValue={policy.retentionDays}
+                aria-label="Retain saved history for days"
+                disabled={pending}
+              />
+              <span className="block text-[11px] text-muted-foreground">0 keeps history.</span>
+            </label>
+            <div className="flex items-center gap-2">
+              <Button type="submit" size="sm" variant="outline" disabled={pending}>
+                {policyState.pending === 'save' ? 'Saving…' : 'Save policy'}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={pending}
+                onClick={policyState.clearAll}
+              >
+                {policyState.pending === 'clear' ? 'Clearing…' : 'Clear all saved history'}
+              </Button>
+            </div>
+          </form>
+        ) : null}
       </CardBody>
     </PanelCard>
   )

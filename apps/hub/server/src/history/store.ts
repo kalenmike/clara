@@ -2,6 +2,14 @@ import type { ClaraDatabase } from '../store/database.ts'
 
 export type HistoryCaptureStatus = 'pending' | 'ready' | 'incomplete'
 
+type HistoryMessagePreview = { preview: string; author?: string }
+
+/** Small persisted list projection derived from a complete transcript view. */
+export type HistoryThreadProjection = {
+  fallbackTitle?: string
+  latestMessage?: HistoryMessagePreview
+}
+
 /** Capture coordination metadata only; message bodies live in the log core. */
 export type HistoryThreadMetadata = {
   threadID: string
@@ -31,6 +39,10 @@ export type HistoryThreadMetadata = {
   viewedAt?: number
   unreadAt?: number
   metadata?: Record<string, unknown>
+  fallbackTitle?: string
+  latestMessage?: HistoryMessagePreview
+  /** False for legacy rows captured before the list projection columns existed. */
+  projectionPresent: boolean
 }
 
 /** Display/routing snapshot copied from the hub thread registry; never message bodies. */
@@ -66,6 +78,8 @@ export type HistoryReadyInput = {
   snapshotDigest: string
   revision: number
   messageCount: number
+  /** Persisted list projection for this complete view; omitted preserves an older one. */
+  projection?: HistoryThreadProjection
 }
 
 export type HistoryIncompleteInput = {
@@ -106,6 +120,9 @@ type HistoryThreadRow = {
   viewed_at: number | null
   unread_at: number | null
   thread_metadata_json: string
+  fallback_title: string | null
+  latest_message_preview: string | null
+  latest_message_author: string | null
 }
 
 const COLUMNS = `
@@ -114,7 +131,7 @@ const COLUMNS = `
   created_at, updated_at, space_id, project_id, location_id, location_directory,
   harness_project_id, adapter_title, title_override, thread_created_at,
   thread_updated_at, archived_at, snoozed_at, viewed_at, unread_at,
-  thread_metadata_json
+  thread_metadata_json, fallback_title, latest_message_preview, latest_message_author
 `
 
 function statusValue(value: string): HistoryCaptureStatus {
@@ -122,6 +139,17 @@ function statusValue(value: string): HistoryCaptureStatus {
 }
 
 function fromRow(row: HistoryThreadRow): HistoryThreadMetadata {
+  const latestMessage =
+    row.latest_message_preview !== null && row.latest_message_preview.length > 0
+      ? {
+          preview: row.latest_message_preview,
+          ...(row.latest_message_author ? { author: row.latest_message_author } : {}),
+        }
+      : undefined
+  const projectionPresent =
+    row.fallback_title !== null ||
+    row.latest_message_preview !== null ||
+    row.latest_message_author !== null
   return {
     threadID: row.thread_id,
     ...(row.harness_id ? { harnessID: row.harness_id } : {}),
@@ -150,6 +178,9 @@ function fromRow(row: HistoryThreadRow): HistoryThreadMetadata {
     ...(row.viewed_at !== null ? { viewedAt: row.viewed_at } : {}),
     ...(row.unread_at !== null ? { unreadAt: row.unread_at } : {}),
     metadata: parseMetadata(row.thread_metadata_json),
+    ...(row.fallback_title ? { fallbackTitle: row.fallback_title } : {}),
+    ...(latestMessage ? { latestMessage } : {}),
+    projectionPresent,
   }
 }
 
@@ -254,13 +285,18 @@ export class HistoryMetadataStore {
   }
 
   markReady(input: HistoryReadyInput): void {
+    const projection = input.projection
+    const fallbackTitle = projection ? (projection.fallbackTitle ?? '') : null
+    const latestPreview = projection ? (projection.latestMessage?.preview ?? '') : null
+    const latestAuthor = projection ? (projection.latestMessage?.author ?? '') : null
     this.db
       .prepare(
         `INSERT INTO history_threads
            (thread_id, harness_id, harness_thread_id, status, last_capture_at,
             last_error, gap, snapshot_digest, revision, message_count,
-            deleting, created_at, updated_at)
-         VALUES (?, ?, ?, 'ready', ?, NULL, NULL, ?, ?, ?, 0, ?, ?)
+            deleting, created_at, updated_at,
+            fallback_title, latest_message_preview, latest_message_author)
+         VALUES (?, ?, ?, 'ready', ?, NULL, NULL, ?, ?, ?, 0, ?, ?, ?, ?, ?)
          ON CONFLICT(thread_id) DO UPDATE SET
            harness_id = excluded.harness_id,
            harness_thread_id = excluded.harness_thread_id,
@@ -271,7 +307,16 @@ export class HistoryMetadataStore {
            snapshot_digest = excluded.snapshot_digest,
            revision = excluded.revision,
            message_count = excluded.message_count,
-           updated_at = excluded.updated_at
+           updated_at = excluded.updated_at,
+           fallback_title = COALESCE(excluded.fallback_title, history_threads.fallback_title),
+           latest_message_preview = COALESCE(
+             excluded.latest_message_preview,
+             history_threads.latest_message_preview
+           ),
+           latest_message_author = COALESCE(
+             excluded.latest_message_author,
+             history_threads.latest_message_author
+           )
          WHERE history_threads.deleting = 0`
       )
       .run(
@@ -283,7 +328,10 @@ export class HistoryMetadataStore {
         input.revision,
         input.messageCount,
         input.capturedAt,
-        input.capturedAt
+        input.capturedAt,
+        fallbackTitle,
+        latestPreview,
+        latestAuthor
       )
   }
 

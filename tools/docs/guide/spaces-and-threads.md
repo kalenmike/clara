@@ -273,7 +273,8 @@ itself, and transcript reads come from that saved copy, so already captured
 history opens even when a harness adapter is offline. Threads captured after
 enabling show their saved history.
 
-The setting is off by default and applies to the whole hub. Turning it off stops
+The setting is off by default and applies to the whole hub. Its archive-sealing,
+retention, and clear controls appear only while it is on. Turning it off stops
 new captures and returns transcript reads to the harness adapters; existing
 saved transcripts stay on disk. Capture begins with known online threads and
 continues as threads receive messages. If the adapter is offline, the hub keeps
