@@ -81,6 +81,7 @@ Clara works; the guide describes how to use it.
 | [registry.md](features/registry.md)                       | You are working on registry sources, installs, or the theme gallery     |
 | [thread-panel.md](features/thread-panel.md)               | You are working on the Info, Git, Terminal, or Plan side panel          |
 | [cases.md](features/cases.md)                             | You are working on Case tracking, summaries, or the Activity Cases view |
+| [running.md](features/running.md)                         | You are working on the Running view or live in-flight tool tracking     |
 | [chat/index.md](features/chat/index.md)                   | You are working on chat, approvals, the composer, or fork/forward       |
 | [threads/index.md](features/threads/index.md)             | You are working on the Space browser or thread lifecycle                |
 | [panel/index.md](features/panel/index.md)                 | You are working on the hub panel, its controls, or its network view     |
