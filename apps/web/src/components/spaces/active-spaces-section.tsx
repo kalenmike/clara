@@ -294,8 +294,8 @@ function ActiveSpaceRow({
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="flex shrink-0 items-center gap-1">
-                <Icon className={cn('size-3.5', ATTENTION_TONE[kind].text)} aria-hidden="true" />
                 {count > 1 && <span className="text-[10px] tabular-nums">{count}</span>}
+                <Icon className={cn('size-3.5', ATTENTION_TONE[kind].text)} aria-hidden="true" />
                 <span className="sr-only">{ATTENTION_LABELS[kind]}</span>
               </span>
             </TooltipTrigger>
