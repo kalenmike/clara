@@ -1,3 +1,4 @@
+import { loopbackHost } from '@clara/registry'
 import { officialRegistryUrl } from '@clara/registry/defaults'
 import { releasePublicKey as bakedReleasePublicKey } from '@clara/registry/release-key'
 import { verifyDetachedSignature } from '@clara/registry/verify'
@@ -169,7 +170,9 @@ export async function fetchCoreRelease(options: {
 function isAllowedUrl(value: string, allowInsecure: boolean | undefined): boolean {
   try {
     const url = new URL(value)
-    return url.protocol === 'https:' || (allowInsecure === true && url.protocol === 'http:')
+    if (url.protocol === 'https:') return true
+    if (url.protocol !== 'http:') return false
+    return allowInsecure === true || loopbackHost(url.hostname)
   } catch {
     return false
   }

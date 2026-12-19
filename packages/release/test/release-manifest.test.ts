@@ -68,6 +68,33 @@ describe('core release manifest', () => {
     ).not.toThrow()
   })
 
+  it('accepts HTTP artifact URLs only on loopback hosts', () => {
+    for (const host of ['127.0.0.1', 'localhost', '[::1]']) {
+      expect(
+        parse(
+          wire({
+            artifacts: {
+              'linux-x64': {
+                url: `http://${host}:8799/v1/artifacts/core/clara-linux-x64.tar.gz`,
+                sha256: 'a'.repeat(64),
+                size: 10,
+              },
+            },
+          })
+        ).artifacts['linux-x64']?.url
+      ).toContain(host)
+    }
+    expect(() =>
+      parse(
+        wire({
+          artifacts: {
+            'linux-x64': { url: 'http://example.test/a', sha256: 'a'.repeat(64), size: 10 },
+          },
+        })
+      )
+    ).toThrow(/must use https/)
+  })
+
   it('rejects an empty artifact list and bad sizes', () => {
     expect(() => parse(wire({ artifacts: {} }))).toThrow()
     expect(() =>
@@ -113,6 +140,37 @@ describe('core release manifest', () => {
     })
     expect(fetched.manifest.version).toBe('0.2.0')
     expect(fetched.bytes).toEqual(bytes)
+  })
+
+  it('fetches a signed projection over loopback HTTP without an insecure override', async () => {
+    const bytes = Buffer.from(
+      JSON.stringify(
+        wire({
+          artifacts: {
+            'linux-x64': {
+              url: 'http://127.0.0.1:8799/v1/artifacts/core/clara-linux-x64.tar.gz',
+              sha256: 'a'.repeat(64),
+              size: 10,
+            },
+          },
+        })
+      )
+    )
+    const signature = sign(null, bytes, privateKey)
+    const fetchImpl = (async (input: string | URL | Request) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+      if (url.endsWith('/core/install.json.sig')) {
+        return new Response(signature.toString('base64'), { status: 200 })
+      }
+      return new Response(bytes, { status: 200 })
+    }) as typeof fetch
+    const fetched = await fetchCoreRelease({
+      baseUrl: 'http://127.0.0.1:8799/v1',
+      publicKey: publicSpki,
+      fetchImpl,
+    })
+    expect(fetched.manifest.version).toBe('0.2.0')
   })
 
   it('rejects a bad signature and requires a public key', async () => {
