@@ -54,6 +54,28 @@ describe('SidebarThreadRow', () => {
     expect(html).toContain('this minute')
   })
 
+  it('shows the tinted Act icon before the relative time for Act threads', () => {
+    const act = {
+      ...THREAD,
+      mode: { kind: 'act', label: 'Act', optionID: 'build', planAvailable: true },
+    } as ClaraThread
+    const html = render(undefined, act)
+
+    expect(html).toContain('title="Act mode"')
+    expect(html).toContain('text-primary/80')
+    expect(html.indexOf('Act mode')).toBeLessThan(html.indexOf('this minute'))
+  })
+
+  it('omits the Act icon for Plan threads', () => {
+    const plan = {
+      ...THREAD,
+      mode: { kind: 'plan', label: 'Plan', optionID: 'plan', planAvailable: true },
+    } as ClaraThread
+    const html = render(undefined, plan)
+
+    expect(html).not.toContain('Act mode')
+  })
+
   it('marks a hub-saved offline row without inventing running state', () => {
     const saved = {
       ...THREAD,
