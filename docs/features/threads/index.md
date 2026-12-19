@@ -70,7 +70,7 @@ metadata-only: adapters plus inline mailbox signals, never fetched messages.
    Filled means unread and a hollow ring means seen, for every state; blocked,
    running, and sub-agent marks pulse. The subtitle adds the thread's Project
    when the Space has more than one Project: the Location label when one is set,
-   otherwise the Project folder. Act threads also show a small tinted lightning icon before the relative update time; Plan and custom modes leave it plain. A worktree
+   otherwise the Project folder. Every row also shows a small mode icon before the relative update time: muted for read-only Plan, theme-highlighted for Act and custom modes. A worktree
    thread keeps naming its Project, not the branch-named folder. Hovering on a pointer device previews its status
    label and mark, harness, provider, model, agent or variant, active branch,
    worktree folder, cost, and an archive or reopen shortcut.

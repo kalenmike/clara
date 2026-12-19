@@ -24,7 +24,7 @@ full-width, left-aligned row carries a small avatar, sender, and timestamp.
    the title, menus, and side-panel toggle; a docked right panel continues its
    left border through the header so the more menu stays in its column while the
    panel toggle stays at the header's right edge. A subthread adds a parent link
-   and a linked thread adds a Case icon while Cases are on. The status bar names the Plan/Act mode with a tinted lightning icon for Act and shows the thread's state: thinking, idle, waiting on you, or waiting on sub-agents. Its mode control switches immediately; composer choices apply on send.
+   and a linked thread adds a Case icon while Cases are on. The status bar names the Plan/Act mode, muting read-only Plan and tinting Act and custom modes, and shows the thread's state: thinking, idle, waiting on you, or waiting on sub-agents. Its mode control switches immediately; composer choices apply on send.
 2. Clara opens the thread at its newest output; sending or the step arrows move it. New output never moves it.
 3. Type in the composer and press Enter. The prompt appears immediately and the
    status bar switches to the live thinking summary with a stop button after it.

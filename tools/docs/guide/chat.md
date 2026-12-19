@@ -29,11 +29,11 @@ When Case management is on and the thread is linked to a Case, a small Case icon
 beside the title opens that Case. The agent's avatar is that harness's own mark.
 On a phone the thread header drops the Clara logo and
 stream-health dot; the health dot moves into the navigation drawer beside its
-logo, while the thread controls stay at the right of the header. The status bar below the header names the effective Plan or Act mode, using a
-tinted lightning icon for Act, and says whether it is
+logo, while the thread controls stay at the right of the header. The status bar
+below the header names the effective mode, keeping read-only Plan muted and
+tinting Act and custom modes with the theme highlight, and says whether it is
 thinking, idle, waiting on you, or waiting on its sub-agents. Select the mode to
-switch immediately; when the harness cannot enforce Plan, it is dimmed and stays
-on Act.
+switch immediately; when the harness cannot enforce Plan, it is dimmed and stays on Act.
 The arrows in the composer header, just left of the pin, step through messages;
 a press first brings the top of the message at the top edge into view, including
 the newest message when you are at the bottom. Double-press to jump to the

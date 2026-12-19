@@ -115,8 +115,9 @@ you can switch both the harness and model. After that the harness stays fixed an
 later changes only switch the model. A live thread stays on its harness. The
 icon-only settings gear opens the harness's own choices: modes and agents for
 OpenCode, permission modes for Claude Code, and model variants or read-only
-subagents where the harness has them. The **Plan/Act** pill beside the gear uses
-a tinted lightning icon for Act and stages the opposite mode for the next send. Attach is on the left. On the right, the
+subagents where the harness has them. The **Plan/Act** pill beside the gear mutes
+read-only Plan, tints Act and custom mode icons, and stages the opposite mode for
+the next send. Attach is on the left. On the right, the
 model, settings gear, and Plan/Act pill sit together as the settings group, and a
 thin divider separates them from **Skip** when needed, Send, and the send-options
 chevron. Model and harness changes apply to the thread immediately; mode, agent,
