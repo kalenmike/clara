@@ -499,9 +499,9 @@ describe('history-backed message routes', () => {
     await fixture.service.flush()
 
     const pendingID = fixture.metadata.ensureThread(HARNESS, 'ses_pending_list')
+    fixture.fake.online = false
     fixture.events.emit(HARNESS, event('thread.created', 'ses_pending_list'))
     await fixture.service.flush()
-    fixture.fake.online = false
     fixture.fake.requests.length = 0
 
     const response = await fixture.api.fetch(request('/v1/history/threads'))
@@ -670,5 +670,25 @@ describe('history-backed message routes', () => {
     expect(await all.json()).toEqual({ cleared: 1 })
     expect(existsSync(join(fixture.service.logRoot, 'threads', secondID))).toBe(false)
     expect(fixture.metadata.threadForPublicId(secondID)).toBeDefined()
+  })
+
+  it('backfills a newly created thread that already has copied messages', async () => {
+    const fixture = createFixture({ history: true })
+    const threadID = fixture.metadata.ensureThread(HARNESS, 'ses_forked')
+    fixture.fake.setMessages('ses_forked', [user('f1', 1, 'copied prompt')])
+    fixture.service.start()
+    fixture.events.emit(HARNESS, event('thread.created', 'ses_forked'))
+    await fixture.service.flush()
+    fixture.fake.online = false
+    fixture.fake.requests.length = 0
+
+    const response = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(threadID)}/messages`)
+    )
+    expect(response.status).toBe(200)
+    const body = messagePage(await response.json())
+    expect(body.history).toMatchObject({ source: 'log', status: 'ready' })
+    expect(body.data).toMatchObject([{ id: 'f1', type: 'user' }])
+    expect(fixture.fake.requests).toHaveLength(0)
   })
 })

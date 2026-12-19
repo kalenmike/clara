@@ -640,7 +640,14 @@ export function registerThreadRoutes(
         parseClaraThread,
         true
       )
-      return c.json(overlayThread(deps, target.harnessID, thread))
+      const forked = overlayThread(deps, target.harnessID, thread)
+      // A fork already has messages. Queue the log capture from the action so
+      // log-backed reads do not wait for a message event that may never come.
+      void deps
+        .history?.()
+        ?.captureHarnessThread(target.harnessID, thread.id)
+        .catch((cause) => deps.log(`history capture failed for fork ${forked.id}`, cause))
+      return c.json(forked)
     }
   )
 
