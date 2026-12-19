@@ -59,13 +59,14 @@ relay or its room can require adapters and devices to pair again.
 1. Start the hub and open the panel.
 2. Open **Hosts** and choose **Pair Harness**. Pick a harness card and a
    **Target**: This machine or a Docker container when Clara Desktop can
-   install, BYO Network for a manual command, an SSH host known to the hub, or
-   manual SSH entry. **Connection mode** always offers Relay and adds Direct or
-   SSH reverse forward when the target supports them. Direct asks for a
-   reachable hub address when loopback is not implicit. For SSH, the hub creates
-   or reuses one host link and its forwarding port. **Advanced → Harness
-   Configuration** holds optional Pi or OpenCode settings. The hub returns a
-   one-time code and command in **Pairing details**.
+   install, BYO Network for a manual command, an SSH host configured on this
+   device or the hub, or manual SSH entry. Expand **Advanced** for **Connection
+   mode** and **WebSocket URL** when Direct needs a non-loopback address. Relay
+   is always available; Direct and SSH reverse forward appear when the target
+   supports them. For SSH, the hub creates or reuses one host link and its
+   forwarding port. **Harness Configuration** holds optional Pi or OpenCode
+   settings. The hub returns a one-time code and command in **Pairing
+   details**.
 3. Clara Desktop starts the install automatically. Otherwise, run the copied
    command on the harness machine.
 4. The adapter connects out to the hub. **Harness Adapters** shows **Offline** in

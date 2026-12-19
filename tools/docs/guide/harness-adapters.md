@@ -37,9 +37,10 @@ clara registry install clara/adapters/opencode --registry dev
    by default. Then choose a **Target** in the filterable Local/Remote list.
    Local shows **This machine** and running Docker containers when Clara Desktop
    can run an install. Remote offers **BYO Network** for a manual install, SSH
-   hosts known to the hub, and **SSH - Enter manually**. Empty target sources are
-   hidden; manual entry remains when no host link exists.
-3. Choose a **Connection mode**. **Relay** is always available. **Direct**
+   hosts configured on this device, hub SSH links, and **SSH - Enter manually**.
+   Empty target sources are hidden; manual entry remains.
+3. Expand **Advanced** to choose a **Connection mode** and, when needed,
+   **WebSocket URL**. **Relay** is always available. **Direct**
    appears when the target can reach a hub listener and is preferred for Local
    and SSH targets. A local adapter on the hub machine uses loopback
    automatically. Otherwise choose a detected hub address under **WebSocket
@@ -53,7 +54,7 @@ clara registry install clara/adapters/opencode --registry dev
    under **Hosts**. Keys and passphrases stay with the operating system; an SSH
    authentication error is reported for the hub or desktop that ran the
    connection.
-4. **Advanced → Harness Configuration** holds harness-specific settings. Pi
+4. **Harness Configuration**, also in **Advanced**, holds harness-specific settings. Pi
    accepts an optional binary path or command, and OpenCode accepts an optional
    server URL. Paths are interpreted on the target, so leave the Pi path blank
    to discover `pi` on its PATH.
