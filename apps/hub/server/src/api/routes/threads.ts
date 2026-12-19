@@ -255,6 +255,7 @@ export function registerThreadRoutes(
         ...(project ? { projectID: project } : {}),
         ...(harnessID ? { harnessID } : {}),
         ...(params.search ? { search: params.search } : {}),
+        ...(params.archived !== undefined ? { archived: params.archived } : {}),
         ...(params.cursor ? { cursor: params.cursor } : {}),
         ...(params.parentID ? { parentID: params.parentID } : {}),
       })

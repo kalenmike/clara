@@ -32,6 +32,8 @@ export function listSavedThreads(
     ...(options.harnessID ? { harnessID: options.harnessID } : {}),
     ...(options.spaceID ? { spaceID: options.spaceID } : {}),
     ...(options.projectID ? { projectID: options.projectID } : {}),
+    ...(options.archived !== undefined ? { archived: options.archived } : {}),
+    ...(options.search?.trim() ? { search: options.search } : {}),
   })
   const search = options.search?.trim().toLowerCase()
   const results: ClaraThread[] = []

@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClaraEvent, ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies } from '../src/api/context.ts'
@@ -14,6 +14,8 @@ import {
   type HarnessRequestInput,
 } from '../src/harness/types.ts'
 import { HistoryService, type HistoryEventSource } from '../src/history/service.ts'
+import { TranscriptLogReader } from '../src/history/log/index.ts'
+import { HistoryMetadataStore } from '../src/history/store.ts'
 import { SpaceStore } from '../src/spaces/store.ts'
 import { closeDatabase, openDatabase } from '../src/store/database.ts'
 import { SettingsStore } from '../src/store/settings.ts'
@@ -24,6 +26,7 @@ const cleanups: Array<() => Promise<void> | void> = []
 
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup()
+  vi.restoreAllMocks()
 })
 
 function user(id: string, created: number, text = id): ClaraThreadMessage {
@@ -524,5 +527,164 @@ describe('hub-owned normal thread list with retained history', () => {
     expect(body.data).toHaveLength(1)
     expect(body.data[0]?.id).toBe(saved.publicID)
     expect(body.data[0]?.saved).toBeUndefined()
+  })
+
+  it('lists saved threads from metadata without folding logs or writing history rows', async () => {
+    const fixture = createFixture({ history: true })
+    const first = addSpaceThread(fixture, {
+      id: 'ses_perf_one',
+      thread: { title: 'Planning notes' },
+      messages: [user('u1', 1, 'Planning prompt'), assistant('a1', 2, 'Planning reply')],
+    })
+    const secondPublicID = fixture.metadata.ensureThread(
+      HARNESS,
+      'ses_perf_two',
+      first.space.id,
+      first.location.projectID,
+      first.location.id,
+      {
+        adapterTitle: 'Second title',
+        harnessProjectID: 'hp-demo',
+        createdAt: 100,
+        updatedAt: 200,
+      }
+    )
+    fixture.fake.setMessages('ses_perf_two', [
+      user('u2', 1, 'Second prompt'),
+      assistant('a2', 2, 'Second reply'),
+    ])
+    const other = addSpaceThread(fixture, {
+      id: 'ses_perf_other',
+      thread: { title: 'Other space' },
+      messages: [user('o1', 1, 'Other prompt')],
+    })
+    fixture.service.start()
+    await fixture.service.flush()
+    fixture.fake.online = false
+    fixture.fake.requests.length = 0
+
+    // Make live display metadata differ; the old read path mirrored it into
+    // history_threads while listing.
+    fixture.db
+      .prepare('UPDATE clara_threads SET archived_at = ? WHERE id = ?')
+      .run(1234, first.publicID)
+    const beforeRows = fixture.db.prepare('SELECT * FROM history_threads ORDER BY thread_id').all()
+
+    const readSpy = vi.spyOn(TranscriptLogReader.prototype, 'read')
+    const listSpy = vi.spyOn(TranscriptLogReader.prototype, 'listThreads')
+    const manifestSpy = vi.spyOn(TranscriptLogReader.prototype, 'readManifest')
+    const writeSpy = vi.spyOn(HistoryMetadataStore.prototype, 'setDisplayMetadata')
+
+    const response = await fixture.api.fetch(
+      request(`/v1/threads?space=${encodeURIComponent(first.space.id)}&search=Planning&limit=50`)
+    )
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { data: ClaraThread[] }
+    expect(body.data.map((thread) => thread.id)).toEqual([first.publicID])
+    expect(readSpy).not.toHaveBeenCalled()
+    expect(listSpy).not.toHaveBeenCalled()
+    expect(writeSpy).not.toHaveBeenCalled()
+    expect(manifestSpy.mock.calls.map(([threadID]) => threadID)).toEqual([first.publicID])
+    expect(fixture.db.prepare('SELECT * FROM history_threads ORDER BY thread_id').all()).toEqual(
+      beforeRows
+    )
+
+    manifestSpy.mockClear()
+    const allInSpace = await fixture.api.fetch(
+      request(`/v1/threads?space=${encodeURIComponent(first.space.id)}&limit=50`)
+    )
+    expect(allInSpace.status).toBe(200)
+    const spaceBody = (await allInSpace.json()) as { data: ClaraThread[] }
+    expect(spaceBody.data.map((thread) => thread.id).sort()).toEqual(
+      [first.publicID, secondPublicID].sort()
+    )
+    expect(readSpy).not.toHaveBeenCalled()
+    expect(writeSpy).not.toHaveBeenCalled()
+    expect(manifestSpy.mock.calls.map(([threadID]) => threadID).sort()).toEqual(
+      [first.publicID, secondPublicID].sort()
+    )
+    expect(fixture.db.prepare('SELECT * FROM history_threads ORDER BY thread_id').all()).toEqual(
+      beforeRows
+    )
+
+    // A scoped list whose metadata filter matches nothing does no manifest work.
+    manifestSpy.mockClear()
+    readSpy.mockClear()
+    expect(fixture.service.listCapturedThreads({ spaceID: 'missing-space' })).toEqual([])
+    expect(manifestSpy).not.toHaveBeenCalled()
+    expect(readSpy).not.toHaveBeenCalled()
+
+    const otherResponse = await fixture.api.fetch(
+      request(`/v1/threads?space=${encodeURIComponent(other.space.id)}&limit=50`)
+    )
+    expect(otherResponse.status).toBe(200)
+    expect(manifestSpy.mock.calls.map(([threadID]) => threadID)).toEqual([other.publicID])
+    expect(readSpy).not.toHaveBeenCalled()
+    expect(writeSpy).not.toHaveBeenCalled()
+    expect(fixture.db.prepare('SELECT * FROM history_threads ORDER BY thread_id').all()).toEqual(
+      beforeRows
+    )
+  })
+
+  it('derives legacy list projections only on single-thread detail reads', async () => {
+    const fixture = createFixture({ history: true })
+    const legacy = addSpaceThread(fixture, {
+      id: 'ses_legacy_detail',
+      messages: [
+        user('u1', 1, 'Legacy prompt\nwith more detail'),
+        assistant('a1', 2, 'Legacy reply'),
+      ],
+    })
+    const projected = addSpaceThread(fixture, {
+      id: 'ses_projected_detail',
+      messages: [user('n1', 1, 'Projected prompt'), assistant('n2', 2, 'Projected reply')],
+    })
+    fixture.service.start()
+    await fixture.service.flush()
+    fixture.fake.online = false
+    fixture.fake.requests.length = 0
+
+    const listSpy = vi.spyOn(TranscriptLogReader.prototype, 'listThreads')
+    const readSpy = vi.spyOn(TranscriptLogReader.prototype, 'read')
+    const manifestSpy = vi.spyOn(TranscriptLogReader.prototype, 'readManifest')
+
+    expect(fixture.service.getCapturedThread(projected.publicID)).toMatchObject({
+      title: 'Projected prompt',
+      latestMessage: { preview: 'Projected reply', author: 'build' },
+    })
+    expect(listSpy).not.toHaveBeenCalled()
+    expect(readSpy).not.toHaveBeenCalled()
+    expect(manifestSpy.mock.calls.map(([threadID]) => threadID)).toEqual([projected.publicID])
+
+    fixture.db
+      .prepare(
+        `UPDATE history_threads
+            SET fallback_title = NULL,
+                latest_message_preview = NULL,
+                latest_message_author = NULL
+          WHERE thread_id = ?`
+      )
+      .run(legacy.publicID)
+    manifestSpy.mockClear()
+    readSpy.mockClear()
+
+    expect(fixture.service.getCapturedThread(legacy.publicID)).toMatchObject({
+      title: 'Legacy prompt',
+      latestMessage: { preview: 'Legacy reply', author: 'build' },
+    })
+    expect(listSpy).not.toHaveBeenCalled()
+    expect(manifestSpy.mock.calls.length).toBeGreaterThanOrEqual(1)
+    expect(manifestSpy.mock.calls.every(([threadID]) => threadID === legacy.publicID)).toBe(true)
+
+    const detail = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(legacy.publicID)}`)
+    )
+    expect(detail.status).toBe(200)
+    expect(await detail.json()).toMatchObject({
+      id: legacy.publicID,
+      title: 'Legacy prompt',
+      saved: true,
+    })
+    expect(fixture.fake.requests).toHaveLength(0)
   })
 })

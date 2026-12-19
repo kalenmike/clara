@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 36
+export const SCHEMA_VERSION = 37
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1629,6 +1629,31 @@ const MIGRATIONS: Migration[] = [
     }>
     if (!columns.some((column) => column.name === 'transport')) {
       db.exec('ALTER TABLE harness_pairings ADD COLUMN transport TEXT')
+    }
+  },
+  /**
+   * Persisted list projection for retained history: the fallback title from the
+   * first user message plus the latest message preview/author. Cached beside
+   * capture metadata so saved-thread lists never fold transcript logs. Legacy
+   * rows keep NULL columns and derive on single-thread detail reads.
+   */
+  (db) => {
+    const exists = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'history_threads'")
+      .get()
+    if (!exists) return
+    const existing = new Set(
+      (db.prepare('PRAGMA table_info(history_threads)').all() as Array<{ name: string }>).map(
+        (column) => column.name
+      )
+    )
+    const columns: Array<[string, string]> = [
+      ['fallback_title', 'fallback_title TEXT'],
+      ['latest_message_preview', 'latest_message_preview TEXT'],
+      ['latest_message_author', 'latest_message_author TEXT'],
+    ]
+    for (const [name, definition] of columns) {
+      if (!existing.has(name)) db.exec(`ALTER TABLE history_threads ADD COLUMN ${definition}`)
     }
   },
 ]
