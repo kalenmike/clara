@@ -36,6 +36,7 @@ import { usePruneEmptyDrafts } from '@/features/chat/use-prune-empty-drafts'
 import { threadModeOf } from '@/features/chat/thread-mode'
 import { resolveAttentionKind } from '@/features/notifications/attention'
 import { countRunningCommands } from '@/features/running/running-tools'
+import { useLocalMachine } from '@/features/running/use-local-machine'
 import { useRunningTools } from '@/features/running/use-running-tools'
 import { addActiveSpace } from '@/features/spaces/active-spaces'
 import { resolveActiveSpace, resolveRouteSpace } from '@/features/spaces/active-space'
@@ -335,7 +336,11 @@ export function SidebarContent({
     })
   }, [displayedSpaceIDs, spaceOptions, selectedSpace])
   const runningQuery = useRunningTools(displayedSpaceIDs, spacesQuery.isSuccess)
-  const runningCommandCount = countRunningCommands(runningQuery.data)
+  const localMachine = useLocalMachine(runningQuery.data)
+  const runningCommandCount =
+    localMachine.status === 'ready'
+      ? countRunningCommands(runningQuery.data, localMachine.hostname)
+      : 0
   const selectorSpaces = useMemo(() => {
     const byID = new Map(visibleSpaceOptions.map((space) => [space.id, space] as const))
     if (selectedSpace) byID.set(selectedSpace.id, selectedSpace)
