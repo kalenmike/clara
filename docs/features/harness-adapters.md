@@ -20,10 +20,10 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    install), BYO Network, device SSH hosts, hub links, or manual SSH. Empty sources are hidden.
 2. **Advanced** holds **Connection mode**, the conditional **WebSocket URL**,
    and **Harness Configuration**. Relay is always offered; Direct needs a hub
-   listener and chooses a detected or manual host and port; SSH reverse forward
-   is only for hub SSH links and manual SSH. Manual SSH Forward creates or reuses
-   one hub link and port, connects via `ws://127.0.0.1:<remotePort>`, and is
-   controlled in **Hosts**. Pi path and OpenCode URL settings are optional.
+   listener and host/port; SSH reverse forward is offered for every SSH target
+   (device hosts, hub links, manual SSH). Manual SSH Forward creates or reuses
+   one hub link and port (`ws://127.0.0.1:<remotePort>`), controlled in **Hosts**.
+   Claude Code and Pi binary paths and the OpenCode URL (default `http://127.0.0.1:4096`) are optional.
 3. The hub returns a one-time code, command, and `clara://adapter` link in a
    collapsed **Pairing details**; it never runs the install. Clara Desktop
    streams the log; a browser or BYO Network uses the generated command.
