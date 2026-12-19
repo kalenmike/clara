@@ -121,7 +121,7 @@ export function useSendPrompt(threadID: string) {
       resume?: boolean
     }) => {
       await clearThreadMailboxOnEngage(client!, queryClient, threadID)
-      return withLocationRecovery({ client: client!, queryClient, threadID }, () =>
+      const sent = await withLocationRecovery({ client: client!, queryClient, threadID }, () =>
         client!.thread.prompt({
           threadID,
           text: input.text,
@@ -130,6 +130,10 @@ export function useSendPrompt(threadID: string) {
           resume: input.resume,
         })
       )
+      // Show the prompt before the capture log catches up. The transcript
+      // replaces this pending entry once the harness assigns the same ID.
+      chatStore.deliverUser(threadID, sent)
+      return sent
     },
     onSuccess: () => {
       window.setTimeout(() => {
