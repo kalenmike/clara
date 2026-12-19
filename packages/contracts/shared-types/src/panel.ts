@@ -318,7 +318,7 @@ export type AdapterInstallOfferInput = {
   /** A direct WebSocket URL; ignored for relay and forward transport. */
   wsUrl?: string
   opencodeUrl?: string
-  /** Optional Pi binary path; passed to the Pi installer as `--pi-path`. */
+  /** Optional harness binary path; passed as `--claude-path` or `--pi-path`. */
   harnessPath?: string
   /** Choose a specific resolved registry source instead of the winner. */
   registryId?: string

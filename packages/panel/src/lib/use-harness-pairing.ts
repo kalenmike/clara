@@ -24,6 +24,7 @@ import {
   defaultHarnessConnectionMode,
   directAddressCandidates,
   findHarnessPairingConnection,
+  harnessBinaryConfig,
   harnessConnectionMethod,
   harnessConnectionTransport,
   harnessTargetOptions,
@@ -119,7 +120,7 @@ export type HarnessPairingFlow = {
  * Drives the harness pairing modal. A target describes where the adapter runs;
  * the connection mode decides how it reaches the hub. Relay is always present,
  * Direct appears when the target can reach a hub listener, and SSH reverse
- * forward is available only for SSH targets managed by the hub.
+ * forward is available for every SSH target.
  */
 export function useHarnessPairing({
   open,
@@ -278,9 +279,7 @@ export function useHarnessPairing({
       ? Boolean(target.alias || target.hostname)
       : false
   const connectionModes = target
-    ? availableConnectionModes({ target, directAvailable }).filter(
-        (mode) => mode !== 'forward' || !manualSsh || sshHostReady
-      )
+    ? availableConnectionModes({ target, directAvailable })
     : (['relay'] as HarnessConnectionMode[])
   const defaultMode = target
     ? defaultHarnessConnectionMode({
@@ -503,7 +502,7 @@ export function useHarnessPairing({
         ...(targetOffer.pairing.kind === 'opencode' && opencodeUrl.trim()
           ? { opencodeUrl: opencodeUrl.trim() }
           : {}),
-        ...(targetOffer.pairing.kind === 'pi' && binaryPath.trim()
+        ...(harnessBinaryConfig(targetOffer.pairing.kind) && binaryPath.trim()
           ? { harnessPath: binaryPath.trim() }
           : {}),
       })
@@ -532,7 +531,9 @@ export function useHarnessPairing({
         ...(directMode && !directImplicit && wsUrl ? { wsUrl } : {}),
         ...(forward ? { forward } : {}),
         ...(kind === 'opencode' && opencodeUrl.trim() ? { opencodeUrl: opencodeUrl.trim() } : {}),
-        ...(kind === 'pi' && binaryPath.trim() ? { harnessPath: binaryPath.trim() } : {}),
+        ...(harnessBinaryConfig(kind) && binaryPath.trim()
+          ? { harnessPath: binaryPath.trim() }
+          : {}),
       })
       setImported(false)
       setOffer(next)

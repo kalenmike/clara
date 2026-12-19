@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   ArrowsLeftRightIcon,
   ArrowSquareOutIcon,
+  CaretRightIcon,
   CheckIcon,
   CircleNotchIcon,
   GlobeIcon,
@@ -19,6 +20,7 @@ import {
 } from '@clara/shared-types'
 import {
   HARNESS_KINDS,
+  harnessBinaryConfig,
   harnessPairingTransportLabel,
   type HarnessConnectionMode,
   type HarnessTargetChoice,
@@ -94,10 +96,12 @@ function SetupStep({ flow }: { flow: HarnessPairingFlow }) {
 }
 
 function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
-  const selected = HARNESS_KINDS.find((item) => item.kind === flow.kind)
   return (
     <div>
       <p className="text-[11px] font-medium text-foreground">Harness</p>
+      <p className="mt-0.5 text-[10px] text-muted-foreground">
+        Choose the agent harness that runs on the target machine
+      </p>
       <div role="radiogroup" aria-label="Harness" className="mt-2 grid gap-2 sm:grid-cols-3">
         {HARNESS_KINDS.map((item) => {
           const active = flow.kind === item.kind
@@ -125,18 +129,13 @@ function HarnessCards({ flow }: { flow: HarnessPairingFlow }) {
           )
         })}
       </div>
-      {selected ? null : (
-        <span className="mt-1.5 block text-[10px] text-muted-foreground">
-          Choose the harness that runs on the target machine.
-        </span>
-      )}
     </div>
   )
 }
 
 function TargetFields({ flow }: { flow: HarnessPairingFlow }) {
   return (
-    <FieldGroup label="Target">
+    <FieldGroup label="Target" description="Choose the machine you are connecting the hub to">
       <HarnessTargetPicker
         options={flow.targetOptions}
         value={flow.targetId}
@@ -322,10 +321,20 @@ function candidateLabel(candidate: PanelLocalAddress): string {
 }
 
 function AdvancedFields({ flow }: { flow: HarnessPairingFlow }) {
+  const [open, setOpen] = useState(false)
   return (
-    <details className="rounded-lg border border-border px-3 py-2.5">
-      <summary className="flex cursor-pointer items-center justify-between gap-2 text-[11px] font-medium text-foreground">
-        <span>Advanced</span>
+    <details
+      className="rounded-lg border border-border px-3 py-2.5"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-[11px] font-medium text-foreground [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-1.5">
+          <CaretRightIcon
+            className={`size-3 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-90' : ''}`}
+            aria-hidden="true"
+          />
+          <span>Advanced</span>
+        </span>
         {flow.target ? (
           <span className="font-normal text-muted-foreground">
             {connectionModeLabel(flow.connectionMode)}
@@ -348,31 +357,28 @@ function connectionModeLabel(mode: HarnessConnectionMode): string {
 }
 
 function HarnessConfigurationFields({ flow }: { flow: HarnessPairingFlow }) {
+  const binary = harnessBinaryConfig(flow.kind)
   return (
     <div className="space-y-3">
       <p className="text-[11px] font-medium text-foreground">Harness Configuration</p>
-      {flow.kind === 'pi' ? (
+      {binary ? (
         <label className="grid gap-1 text-[11px] font-medium text-foreground">
-          Pi binary path <span className="font-normal text-muted-foreground">(optional)</span>
+          {binary.label} binary path{' '}
+          <span className="font-normal text-muted-foreground">(optional)</span>
           <Input
             value={flow.binaryPath}
             onChange={(event) => flow.setBinaryPath(event.target.value)}
-            placeholder="pi"
+            placeholder={binary.placeholder}
             spellCheck={false}
             className="font-mono text-xs"
           />
           <span className="text-[10px] font-normal text-muted-foreground">
-            Leave blank to find Pi on the target’s PATH. Enter a command or a path valid on the
-            target platform to override it.
+            Leave blank to use the default for this harness. Enter a command or a path valid on the
+            target machine to override it.
           </span>
         </label>
       ) : null}
       {flow.kind === 'opencode' ? <OpenCodeUrlField flow={flow} /> : null}
-      {flow.kind === 'claude' ? (
-        <p className="text-[10px] text-muted-foreground">
-          Claude Code uses the adapter’s bundled SDK; there are no additional settings.
-        </p>
-      ) : null}
       {flow.kind === '' ? (
         <p className="text-[10px] text-muted-foreground">
           Choose a harness to see its configuration.
@@ -385,7 +391,7 @@ function HarnessConfigurationFields({ flow }: { flow: HarnessPairingFlow }) {
 function OpenCodeUrlField({ flow }: { flow: HarnessPairingFlow }) {
   return (
     <label className="grid gap-1 text-[11px] font-medium text-foreground">
-      OpenCode URL <span className="font-normal text-muted-foreground">(optional)</span>
+      OpenCode URL <span className="font-normal text-muted-foreground">(default)</span>
       <Input
         value={flow.opencodeUrl}
         onChange={(event) => flow.setOpencodeUrl(event.target.value)}
@@ -393,17 +399,25 @@ function OpenCodeUrlField({ flow }: { flow: HarnessPairingFlow }) {
         spellCheck={false}
         className="font-mono text-xs"
       />
-      <span className="text-[10px] font-normal text-muted-foreground">
-        Set this when the installer cannot discover OpenCode on the harness machine.
-      </span>
     </label>
   )
 }
 
-function FieldGroup({ label, children }: { label: string; children: ReactNode }) {
+function FieldGroup({
+  label,
+  description,
+  children,
+}: {
+  label: string
+  description?: string
+  children: ReactNode
+}) {
   return (
     <div>
       <p className="text-[11px] font-medium text-foreground">{label}</p>
+      {description ? (
+        <p className="mt-0.5 text-[10px] text-muted-foreground">{description}</p>
+      ) : null}
       <div className="mt-2">{children}</div>
     </div>
   )
