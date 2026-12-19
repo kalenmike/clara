@@ -37,7 +37,7 @@ async function main() {
 
   const root = mkdtempSync(join(tmpdir(), 'clara-smoke-'))
   const dataDir = makeDir(join(root, 'data'))
-  const [panelPort, localPort, enginePort, webPort, labPort] = await freePorts(5)
+  const [panelPort, panelBackendPort, localPort, enginePort, webPort, labPort] = await freePorts(6)
   const env = {
     ...process.env,
     CLARA_CONFIG_DIR: makeDir(join(root, 'config')),
@@ -45,6 +45,7 @@ async function main() {
     CLARA_CACHE_DIR: makeDir(join(root, 'cache')),
     CLARA_RUNTIME_FILE: join(root, 'runtime.json'),
     CLARA_PANEL_PORT: String(panelPort),
+    CLARA_PANEL_BACKEND_PORT: String(panelBackendPort),
     CLARA_LOCAL_PORT: String(localPort),
     CLARA_ENGINE_PORT: String(enginePort),
     CLARA_WEB_PORT: String(webPort),
@@ -63,6 +64,10 @@ async function main() {
     started = true
     const start = cli(env, ['start'])
     if (start.status !== 0) throw failure(`clara start exited ${start.status}`, env, start)
+    const startServices = cli(env, ['services', 'start'])
+    if (startServices.status !== 0) {
+      throw failure(`clara services start exited ${startServices.status}`, env, startServices)
+    }
     console.log('Stack started.')
 
     const engine = await getJson(`http://127.0.0.1:${enginePort}/health`)
@@ -73,10 +78,18 @@ async function main() {
     )
     expectVersionMatch(engine, 'engine', expectedVersion)
 
-    const hub = await getJson(`http://127.0.0.1:${panelPort}/health`)
+    const hub = await getJson(`http://127.0.0.1:${panelBackendPort}/health`)
     expect(hub.ok === true, 'the hub health endpoint did not report ok')
     expect(hub.service === 'clara-server', `the hub health endpoint reported ${hub.service}`)
     expectVersionMatch(hub, 'hub', expectedVersion)
+
+    const panelHealth = await getJson(`http://127.0.0.1:${panelPort}/health`)
+    expect(panelHealth.ok === true, 'the panel health endpoint did not report ok')
+    expect(
+      panelHealth.service === 'clara-panel',
+      `the panel health endpoint reported ${panelHealth.service}`
+    )
+    expectVersionMatch(panelHealth, 'panel', expectedVersion)
 
     const web = await getJson(`http://127.0.0.1:${webPort}/healthz`)
     expect(web.ok === true, 'the web health endpoint did not report ok')
@@ -171,9 +184,11 @@ function expectStopped(env) {
   if (result.status !== 0) throw failure(`clara status --json exited ${result.status}`, env, result)
   const report = parseJson(result.stdout, 'clara status --json')
   expect(Array.isArray(report.services), 'the status report has no services')
+  const expected = ['hub', 'engine', 'lab', 'panel', 'web']
+  const listed = report.services.map((service) => service.name)
   expect(
-    report.services.length === 4,
-    `the status report listed ${report.services.length} services`
+    listed.length === expected.length && expected.every((name) => listed.includes(name)),
+    `the status report listed ${listed.length} services (${listed.join(', ')})`
   )
   for (const service of report.services) {
     expect(service.state === 'stopped', `${service.name} is ${service.state} before start`)
@@ -302,7 +317,7 @@ function failure(message, env, result) {
   const lines = [message]
   if (result?.stdout?.trim()) lines.push(result.stdout.trimEnd())
   if (result?.stderr?.trim()) lines.push(result.stderr.trimEnd())
-  for (const service of ['engine', 'hub', 'web']) {
+  for (const service of ['engine', 'hub', 'panel', 'web', 'lab']) {
     const tail = readTail(join(env.CLARA_DATA_DIR, 'logs', `${service}.log`))
     if (tail) lines.push(`--- ${service} ---`, tail)
   }
