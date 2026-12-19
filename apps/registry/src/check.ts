@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import {
   REGISTRY_SECTIONS,
+  assertSafeRelativeFile,
   isProviderSection,
   isValidPublicKey,
   loopbackHost,
@@ -14,6 +15,7 @@ import {
   resolveDownloadUrl,
   verifyDetachedSignature,
   verifySha256,
+  type RegistryArtifact,
   type RegistryDocumentRef,
   type RegistrySection,
   type RegistryVersionManifest,
@@ -95,9 +97,7 @@ class RegistryChecker {
   private checkRequiredSections(
     sections: Partial<Record<RegistrySection, RegistryDocumentRef>>
   ): void {
-    const required: RegistrySection[] = this.local
-      ? ['core', 'adapters', 'themes']
-      : [...REGISTRY_SECTIONS]
+    const required: RegistrySection[] = this.local ? ['core'] : [...REGISTRY_SECTIONS]
     for (const section of required) {
       if (!sections[section]) this.problem(`master index is missing ${section}`)
     }
@@ -145,9 +145,7 @@ class RegistryChecker {
     ) {
       this.problem(`${rel} provider public key does not match public-key.txt`)
     }
-    const required = this.local
-      ? (['adapters', 'themes'] as const)
-      : (['interfaces', 'adapters', 'plugins', 'themes'] as const)
+    const required = this.local ? [] : (['interfaces', 'adapters', 'plugins', 'themes'] as const)
     for (const requiredSection of required) {
       if (!provider.sections[requiredSection]) {
         this.problem(`${rel} is missing ${requiredSection}`)
@@ -239,7 +237,7 @@ class RegistryChecker {
 
     this.checkTargets(rel, manifest, section, product)
     for (const artifact of Object.values(manifest.artifacts ?? {})) {
-      this.checkArtifact(rel, artifact.url)
+      this.checkArtifact(rel, artifact)
     }
     for (const theme of manifest.themes ?? []) this.checkThemeFile(rel, theme)
     for (const plugin of manifest.plugins ?? []) this.checkPluginFile(rel, plugin)
@@ -257,9 +255,13 @@ class RegistryChecker {
     section: RegistrySection,
     product: string
   ): void {
-    if (this.local && section === 'adapters') {
-      if (Object.keys(manifest.artifacts ?? {}).length === 0) {
-        this.problem(`${rel} has no adapter artifacts`)
+    if (this.local) {
+      if (
+        (section === 'core' || section === 'interfaces' || section === 'adapters') &&
+        Object.keys(manifest.artifacts ?? {}).length === 0
+      ) {
+        const label = section === 'adapters' ? 'adapter' : section
+        this.problem(`${rel} has no ${label} artifacts`)
       }
       return
     }
@@ -278,18 +280,50 @@ class RegistryChecker {
     }
   }
 
-  private checkArtifact(parentRel: string, url: string): void {
+  private checkArtifact(parentRel: string, artifact: RegistryArtifact): void {
+    let resolved: URL
     try {
-      const resolved = new URL(url, `https://registry.invalid/v1/${parentRel}`)
+      resolved = new URL(artifact.url, `https://registry.invalid/v1/${parentRel}`)
       if (
         resolved.protocol !== 'https:' &&
         !(this.local && resolved.protocol === 'http:' && loopbackHost(resolved.hostname))
       ) {
-        this.problem(`${parentRel} artifact ${url} is not HTTPS`)
+        this.problem(`${parentRel} artifact ${artifact.url} is not HTTPS`)
       }
     } catch {
-      this.problem(`${parentRel} artifact URL is invalid: ${url}`)
+      this.problem(`${parentRel} artifact URL is invalid: ${artifact.url}`)
+      return
     }
+    if (!this.local) return
+    const rel = this.localArtifactRel(resolved)
+    if (!rel) return
+    const bytes = this.readFile(rel)
+    if (!bytes) return
+    if (!this.verifyHash(rel, bytes, artifact)) return
+    if (artifact.size !== bytes.length) {
+      this.problem(`${rel} size does not match the manifest`)
+    }
+  }
+
+  private localArtifactRel(url: URL): string | undefined {
+    let pathname: string
+    try {
+      pathname = decodeURIComponent(url.pathname)
+    } catch {
+      this.problem(`artifact URL ${url.toString()} has an invalid path`)
+      return undefined
+    }
+    const marker = '/v1/artifacts/'
+    const index = pathname.indexOf(marker)
+    if (index < 0) return undefined
+    const rel = `artifacts/${pathname.slice(index + marker.length)}`
+    try {
+      assertSafeRelativeFile(rel, 'local artifact path')
+    } catch (cause) {
+      this.problem(`${url.toString()} artifact path is invalid: ${errorMessage(cause)}`)
+      return undefined
+    }
+    return rel
   }
 
   private checkThemeFile(
