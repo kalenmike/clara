@@ -8,11 +8,10 @@ sidebar_position: 2
 
 ## Summary
 
-The hub-server and panel service keep their processes and the database alive
-while an admin switches the hub's external connections on or off. The panel also starts and stops the local
-orchestration service and owns the global gate and check cadence for client
-settings sync. Each control saves immediately, reports desired and effective
-state, and survives a hub restart.
+The hub-server and panel service keep their processes and the database alive while an admin
+switches the hub's external connections on or off. The panel also starts and stops the local
+orchestration service and owns the global gate and check cadence for client settings sync.
+Each control saves immediately, reports desired and effective state, and survives a hub restart.
 
 ## User flow
 
@@ -43,14 +42,15 @@ state, and survives a hub restart.
    connections are off.
 7. Choose **Go online** in the same place to restore every saved on/off choice,
    including features that were off before the stop.
-8. In **Plugins**, use the **Orchestration** switch. Turning it on starts a detached
-   local instance and waits for `/health`; turning it off stops only a local instance
-   started from this data directory. External instances are detected and left under
-   their own management. **Engine routing** is embedded inside **Orchestration** and
-   appears only while orchestration is effective; it edits the workspace default with
-   adapter, provider, and model pickers while the CLI handles per-step defaults.
-   **Plugins** also holds **Case management** for its toggle, target, and thresholds,
-   shown only while on; see [cases.md](../cases.md).
+8. In **Plugins**, use the **Orchestration** switch. It asks a live local supervisor
+   (through the shared service-control mailbox) to start or stop the local engine, falls
+   back to direct local-checkout start or stop without one, and reports an actionable
+   unavailable message when neither exists. It saves only `orchestration.enabled` in the
+   hub database, never rewrites `composition.json`, and leaves container and external
+   instances alone. **Engine routing** is embedded inside **Orchestration** and appears
+   only while orchestration is effective; it edits the workspace default with adapter,
+   provider, and model pickers while the CLI handles per-step defaults. **Plugins** also
+   holds **Case management** for its toggle, target, and thresholds, shown only while on; see [cases.md](../cases.md).
 9. Restart the hub at any time. Saved choices and the stopped-connections
    setting load before any transport starts.
 
@@ -76,8 +76,8 @@ state, and survives a hub restart.
    interval stays editable while the global gate is off, so the cadence can be
    prepared first.
 7. **Choices are durable.** Feature choices, the stopped flag, monitoring, sync,
-   and orchestration live in the hub database and load before any transport
-   starts.
+   and orchestration live in the hub database and load before any transport starts;
+   the Orchestration switch never rewrites `composition.json`.
 8. **Sync is global with immediate local pushes.** One gate and one interval
    apply to every paired client and every new pairing. A local edit still pushes
    immediately; clients pull only when the server revision changes.
@@ -106,8 +106,8 @@ state, and survives a hub restart.
   one and the hub keeps its connections. A database that cannot open fails
   startup with an error naming its path; the hub does not fall back to defaults.
 - **Orchestration change fails** — the error stays on the Orchestration card in
-  **Plugins**, a failed local start does not stop the rest of the hub, and an
-  externally managed instance cannot be stopped from the panel.
+  **Plugins**; a failed start does not stop the hub, an external instance cannot be
+  stopped from the panel, startup never blocks hub health, and status refreshes on settle.
 
 ## Out of scope
 

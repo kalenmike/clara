@@ -278,6 +278,12 @@ worker sessions are unavailable. The host can start it from **Plugins →
 Orchestration** in the hub panel or with `clara services engine start`. See
 [Orchestration](self-hosting/orchestration.md).
 
+If the panel's Orchestration switch reports that the engine is unavailable, no
+supervisor is running and this hub has no local engine it can start. Run
+`clara services engine start` on the host, or start the Clara stack there with
+`clara start`, then refresh the panel. Container or externally managed engines
+are started and stopped where they were installed.
+
 ## A service keeps restarting
 
 `clara start` waits for each service health endpoint and prints the recent log

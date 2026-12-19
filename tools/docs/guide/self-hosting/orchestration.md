@@ -37,7 +37,18 @@ clara services engine start
 ```
 
 The optional engine service is off on a fresh install; `clara services engine
-start` enables and starts it. It listens on `127.0.0.1:8789`. Check it with:
+start` enables and starts it. The panel's Orchestration switch is its own setting
+and does not change which services start at boot.
+
+When Clara runs as a supervised stack, the panel asks that supervisor to start or
+stop the engine, and the supervisor still follows engine health and maintains the
+hub device runner beside it. When no supervisor is running (for example, a hub
+started on its own), the hub can start a local engine directly instead. A
+standalone hub with no supervisor and no local engine to start says so in the
+panel and points you to `clara services engine start` or starting the Clara
+stack. Container or externally managed engines stay where they were started.
+
+It listens on `127.0.0.1:8789`. Check it with:
 
 ```bash
 clara services engine status --json

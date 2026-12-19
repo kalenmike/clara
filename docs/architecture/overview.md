@@ -271,7 +271,14 @@ ConnectionProvider
   guarded controls for the four external features, the Go offline control,
   monitoring, the client-sync gate and cadence, and the local orchestration
   service, and never returns device keys, adapter credentials, tokens, push
-  endpoints, sync values, or file contents. First run is a blocker: only the
+  endpoints, sync values, or file contents. For orchestration, a live local
+  supervisor is asked through the shared service-control mailbox to start or stop
+  the engine; without one the hub falls back to direct local-checkout start or
+  stop, and a standalone hub with neither reports an actionable unavailable
+  message. The switch persists only `orchestration.enabled` in the hub database
+  and does not rewrite `composition.json`; container and external engines stay
+  managed where they started, and hub startup does not block hub health on
+  supervisor control. First run is a blocker: only the
   loopback setup screen and its two auth routes are served, and no transport or
   pairing starts until the owner account exists. After that, a dismissible setup
   modal chooses the connection path, pairs a harness and a client, and derives

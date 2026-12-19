@@ -18,8 +18,8 @@ process. `CLARA_ORCHESTRATION_*` is a compatibility name for one release.
 
 ## User flow
 
-1. Start the service from the hub panel's **Orchestration** switch, with
-   `clara services engine start`, or let the MCP bridge start it on first use.
+1. Start the service from the hub panel's **Orchestration** switch (which asks
+   a live local supervisor), with `clara services engine start`, or via MCP.
 2. Install the adapter from the hub panel or with
    `clara adapters install opencode --pair <code>`; it resolves the engine
    endpoint after authentication ([endpoints.md](endpoints.md)) and publishes a
@@ -64,12 +64,15 @@ adapter probes direct URLs and otherwise uses the sealed hub proxy. See
 4. **Strict enforcement needs a live adapter.** `enforcement: strict` fails
    closed with `enforcement_unavailable` unless a registered adapter holds the
    required capabilities. MCP alone cannot enforce native tool policy.
-5. **One conversation, one local instance.** The root run records its origin
-   thread, workspace, and machine; script claims from another known machine
-   are refused. Worker threads stay hidden automation. The panel's
-   Orchestration switch keeps `orchestration.enabled` in the hub database and
-   controls a local engine only; one started from the CLI or MCP bridge is
-   detected and left alone.
+5. **One conversation, one local instance.** The root run records its origin thread,
+   workspace, and machine; script claims from another known machine are refused.
+   Worker threads stay hidden automation. The panel's Orchestration switch persists
+   only `orchestration.enabled` in the hub database and never rewrites
+   `composition.json`: a live local supervisor is asked through the shared
+   service-control mailbox to start or stop the local engine; without one the hub
+   falls back to direct local-checkout start or stop, and a standalone hub with
+   neither reports an actionable unavailable message naming `clara services engine start`
+   or the Clara stack. Container and external engines stay under their own management.
 
 ## Read next
 
