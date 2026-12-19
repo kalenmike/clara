@@ -101,6 +101,21 @@ describe('lab server', () => {
     expect(value.sources.some((source) => source.kind === 'pipeline')).toBe(true)
   })
 
+  it('reports the last connection error in its health response', async () => {
+    runtime.state.setConnection(false, 'engine refused the token')
+    try {
+      const health = await get('/api/health')
+      expect(health.response.status).toBe(200)
+      expect(health.value).toMatchObject({
+        service: 'clara-lab',
+        connected: false,
+        lastError: 'engine refused the token',
+      })
+    } finally {
+      runtime.state.setConnection(true)
+    }
+  })
+
   it('requires the lab header for mutations', async () => {
     const response = await fetch(`${base}/api/heartbeat`, {
       method: 'POST',

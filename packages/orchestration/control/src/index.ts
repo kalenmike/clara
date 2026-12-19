@@ -1,3 +1,7 @@
 export * from './config.ts'
 export * from './lifecycle.ts'
 export * from './shutdown.ts'
+export * from './services.ts'
+export * from './mailbox.ts'
+export * from './control.ts'
+export * from './composition.ts'

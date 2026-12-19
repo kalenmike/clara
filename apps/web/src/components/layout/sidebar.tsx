@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useClaraConnection } from '@clara/sdk-react'
 import type { ClaraProject, ClaraProjectLocation, ClaraThread } from '@clara/api-contract'
 import { toast } from 'sonner'
 import { Button } from '@clara/ui/components/button'
@@ -102,6 +103,7 @@ import { useStartThread } from '@/features/threads/use-start-thread'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { errorMessage } from '@/lib/errors'
+import { labEngineReachable } from '@/lib/desktop-lab'
 import { isTextEntryTarget } from '@/lib/keyboard'
 import { isDesktop } from '@/lib/runtime'
 import { spaceHomeOrChatPath, spaceHomePath } from '@/lib/routes'
@@ -205,7 +207,9 @@ export function SidebarContent({
 }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const navItems = visibleSidebarNavItems(isDesktop)
+  const { relayStatus } = useClaraConnection()
+  const engineReachable = labEngineReachable(relayStatus)
+  const navItems = visibleSidebarNavItems(isDesktop, engineReachable)
   const params = useParams<{ spaceId: string; threadId?: string }>()
   const spacesQuery = useSpaces()
   const archivedSpacesQuery = useArchivedSpaces()

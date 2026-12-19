@@ -243,6 +243,26 @@ describe('Clara API client', () => {
     await expect(client.thread.get({ threadID: 's1' })).rejects.toBeInstanceOf(ClaraApiError)
   })
 
+  it('reads the Lab service status and sends start and restart controls', async () => {
+    const status = {
+      state: 'running',
+      controllable: true,
+      health: { ok: true, service: 'clara-lab', connected: true, tokenPresent: true },
+    }
+    const fake = fakeFetch(() => json(status))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await expect(client.lab.service()).resolves.toEqual(status)
+    await expect(client.lab.startService()).resolves.toEqual(status)
+    await expect(client.lab.restartService()).resolves.toEqual(status)
+
+    expect(fake.requests.map((item) => [item.method, item.url])).toEqual([
+      ['GET', 'http://clara.api/v1/lab/service'],
+      ['POST', 'http://clara.api/v1/lab/service/start'],
+      ['POST', 'http://clara.api/v1/lab/service/restart'],
+    ])
+  })
+
   it('reads hub status from the info endpoint', async () => {
     const fake = fakeFetch(() => json({ api: { version: 'v1' } }))
     const client = createClaraClient({ fetch: fake.fetch })

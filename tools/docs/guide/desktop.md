@@ -144,12 +144,20 @@ package's steps, prompts, policy, and source files, and it lets you drive a run
 by hand. It is for people writing custom pipelines, not for everyday chat. It
 follows Clara's theme and mode, so it matches the window around it.
 
-Clara Lab needs a lab service running next to the engine. Start it on the engine
-host:
+Clara Lab needs a lab service running next to the engine; the **Lab** link in
+the sidebar appears only while your hub reports the engine service reachable.
+Start the lab on the engine host:
 
 ```bash
 clara services lab start
 ```
+
+When you open **Lab** and the service is stopped, the page says it must be
+started. If your hub manages a local Lab service, use **Start Lab** there;
+otherwise run the command above on the engine host. If the Lab is running but
+reports an engine or token error, the page shows that error and offers **Restart
+Lab** when the hub can control the local service, or shows `clara services lab
+restart` for a remote Lab or standalone hub.
 
 The app reaches that service through your hub, so Clara Lab works with a remote
 hub and a remote engine as long as the hub can reach the lab service. When the

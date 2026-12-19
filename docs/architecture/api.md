@@ -40,7 +40,7 @@ thread's owner, the Location that holds the directory, an explicit
 | Worktrees   | `GET /v1/worktrees`, `POST /v1/worktrees/refresh`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Clara       | `GET /v1/git/log`, `GET /v1/events`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Themes      | `GET /v1/themes`, `GET /v1/themes/:registryId/:provider/:product/:version/:file`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Lab         | `ALL /v1/lab/*` (authenticated bridge to the lab service next to the engine)                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Lab         | `GET /v1/lab/service`, `POST /v1/lab/service/start`, `POST /v1/lab/service/restart`, `ALL /v1/lab/*` (lab service status/control and authenticated bridge to the lab service next to the engine)                                                                                                                                                                                                                                                                                                                                                        |
 
 `GET /v1/events` streams one harness and requires `?harnessID=`. A client that
 needs every harness opens one stream per online harness. The wire payloads are typed as the Clara `ClaraEvent` union from
@@ -128,8 +128,24 @@ nor holds the engine token.
   `content-type`, `cache-control`, `allow`, and `retry-after`.
 - **Configuration.** `CLARA_LAB_URL` points the hub at the service (default
   `http://127.0.0.1:8791`); `off` disables the bridge. `CLARA_LAB_TOKEN` is the
-  shared bridge token and must match the lab service. An unreachable service
-  returns `503 lab_unavailable`.
+  shared bridge token and must match the lab service. An unreachable or disabled
+  service returns `503 lab_unavailable` with a readable message naming which case
+  applies.
+- **Service status and control.** `GET /v1/lab/service` probes the configured
+  lab health endpoint and returns `{ state, error?, health?, controllable }`
+  with `state` one of `running`, `stopped`, `disabled`, `unreachable`,
+  `unauthorized`, or `error`. A reachable lab whose health reports
+  `connected: false` or `lastError` stays `running` with `error` set.
+  `POST /v1/lab/service/start` and `POST /v1/lab/service/restart` are hub-owned
+  routes registered before the tunnel. When the configured lab endpoint is
+  loopback, the hub is not containerized, and a live local `clara` supervisor is
+  recorded, they persist `services.lab = true` in `composition.json`, send the
+  matching supervisor control request, wait for the lab health endpoint, and
+  return the fresh status. Otherwise they return `409 lab_control_unavailable`;
+  supervisor failures return `503 lab_control_failed`. Remote labs and standalone
+  `clara-server` hubs report `controllable: false`, and the desktop shows the
+  `clara services lab start` or `clara services lab restart` command instead of
+  a button.
 
 ### Harness routing
 
@@ -411,7 +427,8 @@ Common codes are `unauthorized`, `read_only`, `disabled`,
 `harness_unconfigured`, `harness_offline`, `harness_auth`, `harness_missing`,
 `harness_ambiguous`, `upstream_error`, `upstream_invalid`, `project_unmapped`,
 `space_exists`, `project_exists`, `project_conflict`, `invalid_project`,
-`lab_unavailable`, `invalid_path`, `case_not_found`, `case_busy`,
+`lab_unavailable`, `lab_control_unavailable`, `lab_control_failed`,
+`invalid_path`, `case_not_found`, `case_busy`,
 `case_partial_failure`, `cases_unavailable`, `invalid_step`, `thread_not_linked`,
 and `not_found`.
 `harness_ambiguous` includes the candidate

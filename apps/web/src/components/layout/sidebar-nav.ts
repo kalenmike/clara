@@ -62,8 +62,15 @@ export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
   },
 ]
 
-export function visibleSidebarNavItems(desktop: boolean): SidebarNavItem[] {
-  return SIDEBAR_NAV_ITEMS.filter((item) => !item.desktopOnly || desktop)
+/**
+ * Bottom-bar destinations. Lab is routed only where the desktop surface exists
+ * and the hub reports the engine service reachable.
+ */
+export function visibleSidebarNavItems(
+  desktop: boolean,
+  engineReachable: boolean
+): SidebarNavItem[] {
+  return SIDEBAR_NAV_ITEMS.filter((item) => !item.desktopOnly || (desktop && engineReachable))
 }
 
 export function isSidebarNavItemActive(item: SidebarNavItem, pathname: string): boolean {

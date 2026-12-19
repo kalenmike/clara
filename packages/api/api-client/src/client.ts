@@ -51,6 +51,7 @@ import type {
   ClaraVcsSummaryOutput,
   ClaraWorktree,
   GitCommit,
+  LabServiceStatus,
 } from '@clara/api-contract'
 import { ClaraApiError } from './errors.ts'
 import { queryString } from './query.ts'
@@ -220,6 +221,18 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
         request<ClaraThemeCatalog>('GET', '/v1/themes', { options: requestOptions }),
       file: (input, requestOptions) =>
         request<ClaraThemeFile>('GET', themeFilePath(input), { options: requestOptions }),
+    },
+    lab: {
+      service: (requestOptions) =>
+        request<LabServiceStatus>('GET', '/v1/lab/service', { options: requestOptions }),
+      startService: (requestOptions) =>
+        request<LabServiceStatus>('POST', '/v1/lab/service/start', {
+          options: requestOptions,
+        }),
+      restartService: (requestOptions) =>
+        request<LabServiceStatus>('POST', '/v1/lab/service/restart', {
+          options: requestOptions,
+        }),
     },
     space: {
       list: (input, requestOptions) =>

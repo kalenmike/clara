@@ -38,10 +38,12 @@ describe('sidebar navigation', () => {
     expect(activeLabels('/settings/projects/abc/edit')).toEqual(['Settings'])
   })
 
-  it('marks Lab only where the surface exists', () => {
+  it('shows Lab only on desktop while the engine is reachable', () => {
     expect(activeLabels('/lab')).toEqual(['Lab'])
-    expect(visibleSidebarNavItems(true).map((item) => item.label)).toContain('Lab')
-    expect(visibleSidebarNavItems(false).map((item) => item.label)).not.toContain('Lab')
+    expect(visibleSidebarNavItems(true, true).map((item) => item.label)).toContain('Lab')
+    expect(visibleSidebarNavItems(true, false).map((item) => item.label)).not.toContain('Lab')
+    expect(visibleSidebarNavItems(false, true).map((item) => item.label)).not.toContain('Lab')
+    expect(visibleSidebarNavItems(false, false).map((item) => item.label)).not.toContain('Lab')
   })
 
   it('produces no active footer item for chat paths', () => {
