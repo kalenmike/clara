@@ -58,7 +58,7 @@ export function SidebarThreadRow({
   supportsHover?: boolean
 }) {
   const saved = thread.saved === true
-  const actMode = threadModeOf(thread).kind === 'act'
+  const mode = threadModeOf(thread)
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0) return
 
@@ -116,16 +116,14 @@ export function SidebarThreadRow({
               <span aria-hidden="true">·</span>
             </>
           )}
-          {actMode ? (
-            <span
-              role="img"
-              aria-label="Act mode"
-              title="Act mode"
-              className="inline-flex shrink-0"
-            >
-              <ThreadModeIcon kind="act" className="size-3 md:size-2.5" />
-            </span>
-          ) : null}
+          <span
+            role="img"
+            aria-label={`${mode.label} mode`}
+            title={`${mode.label} mode`}
+            className="inline-flex shrink-0"
+          >
+            <ThreadModeIcon kind={mode.kind} className="size-3 md:size-2.5" />
+          </span>
           <span className="shrink-0">{formatRelativeTime(thread.time.updated)}</span>
           {saved && (
             <>

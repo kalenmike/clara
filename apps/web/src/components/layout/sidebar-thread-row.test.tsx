@@ -54,26 +54,36 @@ describe('SidebarThreadRow', () => {
     expect(html).toContain('this minute')
   })
 
-  it('shows the tinted Act icon before the relative time for Act threads', () => {
-    const act = {
-      ...THREAD,
-      mode: { kind: 'act', label: 'Act', optionID: 'build', planAvailable: true },
-    } as ClaraThread
-    const html = render(undefined, act)
-
-    expect(html).toContain('title="Act mode"')
-    expect(html).toContain('text-primary/80')
-    expect(html.indexOf('Act mode')).toBeLessThan(html.indexOf('this minute'))
-  })
-
-  it('omits the Act icon for Plan threads', () => {
+  it('shows every mode icon before the relative time', () => {
     const plan = {
       ...THREAD,
       mode: { kind: 'plan', label: 'Plan', optionID: 'plan', planAvailable: true },
     } as ClaraThread
-    const html = render(undefined, plan)
+    const planHtml = render(undefined, plan)
 
-    expect(html).not.toContain('Act mode')
+    expect(planHtml).toContain('title="Plan mode"')
+    expect(planHtml).not.toContain('text-primary/80')
+    expect(planHtml.indexOf('Plan mode')).toBeLessThan(planHtml.indexOf('this minute'))
+
+    const act = {
+      ...THREAD,
+      mode: { kind: 'act', label: 'Act', optionID: 'build', planAvailable: true },
+    } as ClaraThread
+    const actHtml = render(undefined, act)
+
+    expect(actHtml).toContain('title="Act mode"')
+    expect(actHtml).toContain('text-primary/80')
+    expect(actHtml.indexOf('Act mode')).toBeLessThan(actHtml.indexOf('this minute'))
+
+    const custom = {
+      ...THREAD,
+      mode: { kind: 'custom', label: 'Auto', optionID: 'auto', planAvailable: true },
+    } as ClaraThread
+    const customHtml = render(undefined, custom)
+
+    expect(customHtml).toContain('title="Auto mode"')
+    expect(customHtml).toContain('text-primary/80')
+    expect(customHtml.indexOf('Auto mode')).toBeLessThan(customHtml.indexOf('this minute'))
   })
 
   it('marks a hub-saved offline row without inventing running state', () => {

@@ -65,7 +65,7 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    toolbar groups the model, icon-only gear, and ghost Plan/Act pill, then a
    divider before Skip, Send, and send options. The gear opens the harness-specific
    mode and agent list, the current model's variants, and read-only subagents. The
-   pill uses a tinted lightning bolt for Act and stages the opposite Plan/Act choice. Mode, agent,
+   pill stages the opposite Plan/Act choice; its mode icons mute read-only Plan and tint Act and custom modes. Mode, agent,
    and variant choices wait for the next send, which applies them in order; Start
    work applies the variant but switches Plan to Act. Tab inside the message box
    stages the next Plan/Act choice, `ctrl+t` the next variant, the status bar's
