@@ -30,6 +30,7 @@ import {
   type ServerConfig,
 } from './config.ts'
 import { labEndpoint } from './lab/service.ts'
+import { startClientStatusBridge, type ClientStatusBridge } from './client-status.ts'
 import { loadCloudflareDeploymentFeature } from './features/cloudflare-deployment/loader.ts'
 import { HarnessManager } from './harness/manager.ts'
 import { HarnessMetadataStore } from './harness/metadata.ts'
@@ -432,6 +433,7 @@ async function runServe(
   if (!setupRequired) await startHub()
 
   let panelBackend: PanelBackendServer | undefined
+  let clientStatus: ClientStatusBridge | undefined
   if (panelEnabled) {
     const threadMonitor = new ThreadMonitor({
       harness,
@@ -511,6 +513,21 @@ async function runServe(
     }
   }
 
+  try {
+    clientStatus = await startClientStatusBridge({
+      source: {
+        localSessions: (now) => controller.agent.getSnapshot(now),
+        relaySessions: (now) => controller.relay?.getSnapshot(now) ?? [],
+        devices: () => controller.devices(),
+        trafficEnabled: () => controller.traffic.enabled,
+      },
+      log,
+    })
+    log(`client status at ${clientStatus.url}`)
+  } catch (cause) {
+    log('client status bridge unavailable', cause)
+  }
+
   publishRuntime()
 
   log(`database at ${config.dbPath}`)
@@ -540,6 +557,7 @@ async function runServe(
     install.close()
     await controller.close()
     cloudflare?.close()
+    await clientStatus?.close()
     await panelBackend?.close()
     closeDatabase(database)
     finalize()
