@@ -513,6 +513,29 @@ export async function resolveTestChannelVersions({
   }
 }
 
+/** Resolve the official release key for a test CLI build, falling back offline. */
+export async function resolveOfficialPublicKey({
+  env = process.env,
+  registryUrl = DEFAULT_REGISTRY_URL,
+  fetchImpl = fetch,
+  timeoutMs = TEST_RELEASE_LIVE_TIMEOUT_MS,
+} = {}) {
+  const configured = env.CLARA_RELEASE_PUBLIC_KEY?.trim()
+  if (configured) return configured
+  const base = String(registryUrl).replace(/\/+$/, '')
+  try {
+    const response = await fetchImpl(`${base}/public-key.txt`, {
+      headers: { accept: 'text/plain', 'user-agent': 'clara-release-test' },
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    if (!response.ok) return undefined
+    const text = (await response.text()).trim()
+    return text || undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** Filter channels for the host, warning/skipping desktop on implicit runs. */
 export function selectTestTargetsForHost({ channels, explicitDesktop = false, target } = {}) {
   const normalized = normalizeTestChannels(channels)
@@ -574,6 +597,7 @@ export function createTestReleasePlan({
   publishedAt,
   explicitDesktop,
   desktopBuild = { mode: 'host' },
+  officialPublicKey,
 } = {}) {
   if (!root) throw new Error('A repository root is required.')
   if (!stageDir) throw new Error('A staging directory is required.')
@@ -631,7 +655,12 @@ export function createTestReleasePlan({
         binary,
       ],
       cwd: root,
-      env: { CLARA_VERSION: version },
+      env: {
+        CLARA_VERSION: version,
+        ...(officialPublicKey?.trim()
+          ? { CLARA_RELEASE_PUBLIC_KEY: officialPublicKey.trim() }
+          : {}),
+      },
     })
 
     if (String(target).startsWith('win32-')) {
@@ -817,6 +846,8 @@ export function createDevStoreArgs({ inputPath, storeDir, baseUrl, themesDir }) 
     baseUrl,
     '--themes',
     themesDir,
+    '--dev-key',
+    '--configure-dev',
   ]
 }
 
@@ -914,10 +945,16 @@ export function renderTestReleaseSummary({ plan, entries, storeDir, baseUrl, ser
   lines.push('', `Stage:  ${plan.stageDir}`)
   lines.push(`Store:  ${storeDir}`)
   lines.push(`URL:    ${baseUrl}`)
-  lines.push('', 'Use the unsigned dev source:')
-  lines.push(`  clara registry add dev ${baseUrl} --priority 1000 --trusted`)
+  lines.push(
+    '',
+    'The dev source is configured in the shared CLI config with its local signing key.'
+  )
+  if (entries.cli) {
+    lines.push('', 'Install the test command:')
+    lines.push('  clara update --registry dev')
+  }
   if (!serve) {
-    lines.push('Serve the store with `pnpm task release test --serve`.')
+    lines.push('', 'Serve the store with `pnpm task release test --serve`.')
   }
   return lines.join('\n')
 }

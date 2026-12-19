@@ -28,6 +28,7 @@ import {
   parseTestReleaseArgs,
   probeDevRegistry,
   renderTestReleaseSummary,
+  resolveOfficialPublicKey,
   resolveTestChannelVersions,
   resolveTestVersion,
   resolveTestVersions,
@@ -314,6 +315,36 @@ it('treats 404 and malformed manifests as missing live versions without failing'
   expect(malformed.warnings[0]).toMatch(/no versions map/)
 })
 
+it('resolves the official public key from env or the registry before falling back', async () => {
+  expect(await resolveOfficialPublicKey({ env: { CLARA_RELEASE_PUBLIC_KEY: ' env-key ' } })).toBe(
+    'env-key'
+  )
+  expect(
+    await resolveOfficialPublicKey({
+      env: {},
+      registryUrl: 'https://registry.test/v1',
+      fetchImpl: async (url) => {
+        expect(url).toBe('https://registry.test/v1/public-key.txt')
+        return { ok: true, status: 200, text: async () => ' fetched-key\n' }
+      },
+    })
+  ).toBe('fetched-key')
+  expect(
+    await resolveOfficialPublicKey({
+      env: {},
+      fetchImpl: async () => ({ ok: false, status: 404 }),
+    })
+  ).toBeUndefined()
+  expect(
+    await resolveOfficialPublicKey({
+      env: {},
+      fetchImpl: async () => {
+        throw new Error('offline')
+      },
+    })
+  ).toBeUndefined()
+})
+
 it('uses injected live versions without fetching', () => {
   const result = resolveTestVersions({
     targets: ['cli', 'claude'],
@@ -348,6 +379,20 @@ it('plans host-only build commands, versions, artifacts, and the store input', (
     join(STAGE, 'core', 'clara'),
   ])
   expect(steps['cli-build'].env).toEqual({ CLARA_VERSION: VERSIONS.cli })
+  const keyedPlan = createTestReleasePlan({
+    root: ROOT,
+    stageDir: STAGE,
+    target: 'linux-x64',
+    channels: ['cli'],
+    versions: VERSIONS,
+    now: NOW,
+    publishedAt: PUBLISHED_AT,
+    officialPublicKey: ' official-key ',
+  })
+  expect(spawnSteps(keyedPlan).find((step) => step.id === 'cli-build').env).toEqual({
+    CLARA_VERSION: VERSIONS.cli,
+    CLARA_RELEASE_PUBLIC_KEY: 'official-key',
+  })
   expect(steps['cli-package'].args).toEqual([
     '-czf',
     join(STAGE, 'core', 'clara-linux-x64.tar.gz'),
@@ -614,6 +659,8 @@ it('builds the dev-store command arguments for the local registry interface', ()
     paths.baseUrl,
     '--themes',
     paths.themesDir,
+    '--dev-key',
+    '--configure-dev',
   ])
   expect(createServeArgs({ storeDir: paths.storeDir, host: '127.0.0.1', port: 8799 })).toEqual([
     '--filter',
@@ -702,7 +749,8 @@ it('renders a summary with target, versions, store, URL, and dev-source hints', 
   expect(summary).toContain('local 0.1.0, live 0.2.0')
   expect(summary).toContain(join(ROOT, 'dist/dev-registry'))
   expect(summary).toContain('http://127.0.0.1:8799/v1')
-  expect(summary).toContain('clara registry add dev http://127.0.0.1:8799/v1')
+  expect(summary).toContain('configured in the shared CLI config')
+  expect(summary).toContain('clara update --registry dev')
   expect(summary).toContain('--serve')
   expect(summary).toContain('Warning: Desktop test releases are not supported')
 })

@@ -16,6 +16,7 @@ import {
   parseTestReleaseArgs,
   probeDevRegistry,
   renderTestReleaseSummary,
+  resolveOfficialPublicKey,
   resolveTestChannelVersions,
   selectDesktopBuildMode,
   selectDesktopInstaller,
@@ -83,6 +84,16 @@ async function runReleaseTest(args) {
     failTestError(error)
   }
 
+  let officialPublicKey
+  if (selection.channels.includes('cli')) {
+    officialPublicKey = await resolveOfficialPublicKey()
+    if (!officialPublicKey) {
+      resolved.warnings.push(
+        'Could not resolve the official release public key; the test CLI will not verify bare official updates.'
+      )
+    }
+  }
+
   const stageDir = stageDirectory(root, { now })
   let plan
   try {
@@ -96,6 +107,7 @@ async function runReleaseTest(args) {
       publishedAt: new Date(now).toISOString(),
       explicitDesktop: options.explicitDesktop,
       ...(desktopBuild ? { desktopBuild } : {}),
+      ...(officialPublicKey ? { officialPublicKey } : {}),
     })
   } catch (error) {
     failTestError(error)
@@ -235,7 +247,7 @@ function failTestError(error) {
 
 export const releaseTestCommand = {
   name: 'test',
-  summary: 'Build host-platform test releases into the unsigned local dev store',
+  summary: 'Build host-platform test releases into the signed local dev store',
   usage: '[channels...] [--serve] [--host <host>] [--port <port>]',
   options: [
     {
@@ -262,7 +274,8 @@ export const releaseTestCommand = {
     'Builds only the host target into dist/test-release and refreshes dist/dev-registry without bumping manifests, committing, tagging, or dispatching workflows.',
     'Test versions bump the patch of the newer local or live stable version and append -dev.<timestamp>[+<sha>], so a real release remains newer.',
     'On Linux, the desktop build uses Docker when the host Tauri packages are unavailable.',
-    'The dev store is unsigned and local-only; never deploy it. `--serve` reuses an existing registry on the host and port or starts one.',
+    'The dev store is signed with a local dev key and the dev source is configured to trust it; `clara update --registry dev` installs the test command.',
+    'The dev store is local-only; never deploy it. `--serve` reuses an existing registry on the host and port or starts one.',
   ],
   run: (args) => runReleaseTest(args),
 }
