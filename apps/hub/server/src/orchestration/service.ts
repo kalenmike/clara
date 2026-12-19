@@ -5,17 +5,23 @@ import type { PanelOrchestrationControl } from '@clara/shared-types'
 import {
   baseURL,
   collectStatus,
+  controlServices,
+  liveServicesState,
   runnerWorkspace,
   startLocalService,
   stopService,
+  type ControlResult,
   type StatusReport,
 } from '@clara/service-control'
+import type { LocalServiceControl } from '../api/context.ts'
 import { PanelControlError } from '../panel/controls.ts'
 
+/** The hub waits as long as the CLI does for one supervisor control request. */
+const CONTROL_TIMEOUT_MS = 90_000
+
 /** Resolve the built engine, or its source in a development checkout. */
-function orchestrationCommand(): string[] | undefined {
-  const configured =
-    process.env.CLARA_ENGINE_ENTRY?.trim() || process.env.CLARA_ORCHESTRATOR_ENTRY?.trim()
+function orchestrationCommand(env: NodeJS.ProcessEnv = process.env): string[] | undefined {
+  const configured = env.CLARA_ENGINE_ENTRY?.trim() || env.CLARA_ORCHESTRATOR_ENTRY?.trim()
   if (configured) return commandFor(configured)
 
   const root = findRepositoryRoot(dirname(fileURLToPath(import.meta.url)))
@@ -82,16 +88,19 @@ export async function readOrchestrationControl(
 }
 
 /**
- * Start a local service when nothing else is answering. The panel only drives
- * the engine: the CLI supervisor (or the detached hub manager) watches engine
- * health and the `hub.json` control, so it starts the hub runner on its own.
+ * Start a local service when nothing else is answering. A live local
+ * supervisor owns the stack in packaged installs, so the hub asks it through
+ * the shared mailbox instead of spawning a second engine. A checkout without
+ * a supervisor keeps the direct detached-engine fallback.
  */
-export async function startOrchestration(): Promise<void> {
-  if (isContainerized()) {
-    const report = await collectStatus()
-    if (report.state === 'local' || report.state === 'container' || report.state === 'external') {
-      return
-    }
+export async function startOrchestration(control?: LocalServiceControl): Promise<void> {
+  const report = await collectStatus()
+  if (report.state === 'local' || report.state === 'container' || report.state === 'external') {
+    return
+  }
+
+  const containerized = isContainerized(control)
+  if (containerized) {
     throw new PanelControlError(
       409,
       'orchestrator_container',
@@ -99,12 +108,101 @@ export async function startOrchestration(): Promise<void> {
     )
   }
 
-  const command = orchestrationCommand()
+  const supervisor = liveControlTarget(control, containerized)
+  if (supervisor) {
+    await startThroughSupervisor(supervisor)
+    return
+  }
+
+  await startFromCheckout(control)
+}
+
+/**
+ * Stop only a local instance started from this data directory. Once health
+ * drops the supervisor stops the hub runner too; the panel does not.
+ */
+export async function stopOrchestration(control?: LocalServiceControl): Promise<void> {
+  const containerized = isContainerized(control)
+  const supervisor = liveControlTarget(control, containerized)
+  if (supervisor) {
+    let result: ControlResult
+    try {
+      result = await controlServices(supervisor.paths, 'stop', ['engine'], {
+        timeoutMs: CONTROL_TIMEOUT_MS,
+        requestedBy: `hub ${process.pid}`,
+      })
+    } catch (cause) {
+      const message = errorMessage(cause)
+      if (isStackNotRunning(message)) {
+        await stopFromCheckout()
+        return
+      }
+      throw new PanelControlError(
+        503,
+        'orchestrator_stop_failed',
+        message || 'The Clara supervisor could not stop the engine.'
+      )
+    }
+
+    const engine = result.services.find((service) => service.name === 'engine')
+    if (!result.ok || !engine || engine.error || engine.state !== 'stopped') {
+      throw new PanelControlError(
+        503,
+        'orchestrator_stop_failed',
+        controlFailure(result, 'The Clara supervisor could not stop the engine.')
+      )
+    }
+
+    // A live supervisor that never owned the engine answers "already stopped"
+    // even when a detached engine still answers on the port. Fall back to the
+    // direct pid stop so those local instances are stopped too.
+    if (engine.already) {
+      const report = await collectStatus()
+      if (report.state !== 'stopped') await stopFromCheckout()
+    }
+    return
+  }
+
+  await stopFromCheckout()
+}
+
+async function startThroughSupervisor(control: LocalServiceControl): Promise<void> {
+  let result: ControlResult
+  try {
+    result = await controlServices(control.paths, 'start', ['engine'], {
+      timeoutMs: CONTROL_TIMEOUT_MS,
+      requestedBy: `hub ${process.pid}`,
+    })
+  } catch (cause) {
+    const message = errorMessage(cause)
+    if (isStackNotRunning(message)) {
+      throw new PanelControlError(409, 'orchestrator_unavailable', message)
+    }
+    throw new PanelControlError(
+      503,
+      'orchestrator_unhealthy',
+      message || 'The Clara supervisor could not start the engine.'
+    )
+  }
+
+  const engine = result.services.find((service) => service.name === 'engine')
+  if (!result.ok || !engine || engine.error || engine.state !== 'running') {
+    throw new PanelControlError(
+      503,
+      'orchestrator_unhealthy',
+      controlFailure(result, 'The Clara supervisor could not start the engine.')
+    )
+  }
+}
+
+async function startFromCheckout(control?: LocalServiceControl): Promise<void> {
+  const env = control?.env ?? process.env
+  const command = orchestrationCommand(env)
   if (!command) {
     throw new PanelControlError(
       503,
-      'orchestrator_missing',
-      'The engine is not built. Run `pnpm build` and try again.'
+      'orchestrator_unavailable',
+      'The hub cannot start the local engine from this installation. Run `clara services engine start` where the Clara stack is running.'
     )
   }
 
@@ -112,7 +210,7 @@ export async function startOrchestration(): Promise<void> {
   // the runner beside it use the same project.
   const result = await startLocalService({
     command,
-    env: { ...process.env, CLARA_ENGINE_WORKSPACE: runnerWorkspace(process.env) },
+    env: { ...env, CLARA_ENGINE_WORKSPACE: runnerWorkspace(env) },
   })
   if (result.kind === 'started' || result.kind === 'already-running') return
   if (result.kind === 'unresponsive') {
@@ -136,11 +234,7 @@ export async function startOrchestration(): Promise<void> {
   )
 }
 
-/**
- * Stop only a local instance started from this data directory. Once health
- * drops the supervisor stops the hub runner too; the panel does not.
- */
-export async function stopOrchestration(): Promise<void> {
+async function stopFromCheckout(): Promise<void> {
   const result = await stopService()
   if (result.kind === 'stopped' || result.kind === 'already-stopped') return
   if (result.kind === 'container') {
@@ -177,7 +271,37 @@ export async function stopOrchestration(): Promise<void> {
   throw new PanelControlError(503, 'orchestrator_stop_failed', 'Could not stop the engine')
 }
 
-function isContainerized(): boolean {
+function liveControlTarget(
+  control: LocalServiceControl | undefined,
+  containerized: boolean
+): LocalServiceControl | undefined {
+  if (!control || containerized) return undefined
+  const state = liveServicesState(control.paths.stateFile)
+  if (!state || state.supervisor.state === 'stopping') return undefined
+  return control
+}
+
+function isContainerized(control?: LocalServiceControl): boolean {
+  if (control?.containerized !== undefined) return control.containerized
   const value = process.env.CLARA_SERVER_CONTAINER?.trim().toLowerCase()
   return value === '1' || value === 'true' || value === 'yes'
+}
+
+function isStackNotRunning(message: string): boolean {
+  return (
+    message === 'The Clara stack is not running.' ||
+    message === 'The Clara stack stopped before it applied the request.'
+  )
+}
+
+function controlFailure(result: ControlResult, fallback: string): string {
+  const details = result.services
+    .map((service) => service.error?.trim())
+    .filter((error): error is string => Boolean(error))
+    .join('; ')
+  return details || fallback
+}
+
+function errorMessage(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause)
 }

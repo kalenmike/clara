@@ -22,6 +22,7 @@ import { hasRelayCredentials } from '../src/store/relay.ts'
 import type { SecretKeyInfo } from '../src/store/secret-key.ts'
 import { SettingsStore } from '../src/store/settings.ts'
 import type { PanelOrchestrationControl } from '@clara/shared-types'
+import type { LocalServiceControl } from '../src/api/context.ts'
 
 const orchestration = vi.hoisted(() => ({
   read: vi.fn(),
@@ -101,6 +102,7 @@ async function createController(
     relay?: ServerConfig['relay']
     install?: InstallService
     sshLinks?: (config: ServerConfig) => SshLinkService
+    labService?: () => LocalServiceControl | undefined
   } = {}
 ): Promise<{
   controller: RuntimeController
@@ -154,6 +156,7 @@ async function createController(
     secretKey: secretKeyInfo,
     ...(options.push ? { push: options.push } : {}),
     ...(options.install ? { install: options.install } : {}),
+    ...(options.labService ? { labService: options.labService } : {}),
     ...(sshLinks ? { sshLinks } : {}),
     log: () => undefined,
   })
@@ -454,6 +457,48 @@ describe('RuntimeController', () => {
       expect(settings.getOrchestration()).toBe(false)
       expect(info.orchestration).toBe(false)
       expect(stopped.orchestration).toMatchObject({ desired: false, effective: false })
+    } finally {
+      await close()
+    }
+  })
+
+  it('does not block startup on orchestration and surfaces a background failure', async () => {
+    let rejectStart: ((cause: unknown) => void) | undefined
+    orchestration.start.mockImplementation(
+      () =>
+        new Promise<void>((_, reject) => {
+          rejectStart = reject
+        })
+    )
+    orchestration.read.mockImplementation(async (desired: boolean, error?: string) =>
+      stoppedControl(desired, error)
+    )
+    const localControl: LocalServiceControl = {
+      paths: {
+        configDir: '/tmp/clara-test/config',
+        dataDir: '/tmp/clara-test/data',
+        stateFile: '/tmp/clara-test/data/services.json',
+        controlRequestFile: '/tmp/clara-test/data/control.request',
+        controlResultFile: '/tmp/clara-test/data/control.result',
+      },
+      env: {},
+      containerized: false,
+    }
+    const { controller, settings, close } = await createController(0, {
+      labService: () => localControl,
+    })
+    settings.setOrchestration(true)
+    try {
+      await controller.start()
+      expect(orchestration.start).toHaveBeenCalledWith(localControl)
+      expect(controller.controls().orchestration).toMatchObject({ desired: true, effective: false })
+
+      if (!rejectStart) throw new Error('orchestration start was not invoked')
+      rejectStart(new Error('engine failed'))
+      await vi.waitFor(() => {
+        expect(controller.controls().orchestration.error).toBe('engine failed')
+      })
+      expect(orchestration.read).toHaveBeenLastCalledWith(true, 'engine failed')
     } finally {
       await close()
     }

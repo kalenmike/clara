@@ -1,6 +1,6 @@
 import { labHealthSchema, type LabHealth, type LabServiceStatus } from '@clara/api-contract'
 import { liveServicesState } from '@clara/service-control'
-import type { ApiDependencies, LabEndpoint, LabServiceControl } from '../api/context.ts'
+import type { ApiDependencies, LabEndpoint, LocalServiceControl } from '../api/context.ts'
 
 const HEALTH_TIMEOUT_MS = 1_500
 
@@ -103,8 +103,8 @@ export async function readLabServiceStatus(
  */
 export function labControlTarget(
   endpoint: LabEndpoint | undefined,
-  control: LabServiceControl | undefined
-): LabServiceControl | undefined {
+  control: LocalServiceControl | undefined
+): LocalServiceControl | undefined {
   if (!endpoint || !control) return undefined
   if (!isLoopbackLabEndpoint(endpoint)) return undefined
   if (control.containerized) return undefined
@@ -115,7 +115,7 @@ export function labControlTarget(
 
 export function canControlLabService(
   endpoint: LabEndpoint | undefined,
-  control: LabServiceControl | undefined
+  control: LocalServiceControl | undefined
 ): boolean {
   return labControlTarget(endpoint, control) !== undefined
 }

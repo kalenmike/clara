@@ -65,7 +65,7 @@ import type {
   ApiApp,
   ApiDependencies,
   LabEndpoint,
-  LabServiceControl,
+  LocalServiceControl,
   PanelEndpoint,
 } from '../api/context.ts'
 import { CaseService } from '../cases/service.ts'
@@ -155,8 +155,8 @@ export type ControllerOptions = {
   panel?: () => PanelEndpoint | undefined
   /** The lab service that runs next to the engine. */
   lab?: () => LabEndpoint | undefined
-  /** Local supervisor control and composition paths for the lab service. */
-  labService?: () => LabServiceControl | undefined
+  /** Local supervisor control and composition paths shared by Lab and orchestration. */
+  labService?: () => LocalServiceControl | undefined
   /** Hub-owned SSH reverse-forward host links. */
   sshLinks?: SshLinkService
   /** A panel edit replaced the target, so a managed deployment is now stale. */
@@ -236,6 +236,7 @@ export class RuntimeController {
   private pushMonitorRunning = false
   private readonly errors = new Map<FeatureName, string>()
   private readonly trafficMeter: TrafficMeter
+  private readonly serviceControl: () => LocalServiceControl | undefined
   private orchestration: PanelOrchestrationControl = {
     desired: false,
     effective: false,
@@ -250,6 +251,20 @@ export class RuntimeController {
     this.options = options
     this.sshLinks = options.sshLinks
     const { config } = options
+    const serviceControl: () => LocalServiceControl | undefined =
+      options.labService ??
+      (() => ({
+        paths: serviceControlPaths({
+          configDir: config.configDir,
+          dataDir: config.dataDir,
+        }),
+        env: process.env,
+        containerized:
+          isContainerized() ||
+          lowerIsTrue(process.env.CLARA_ENGINE_CONTAINER) ||
+          lowerIsTrue(process.env.CLARA_ORCHESTRATION_CONTAINER),
+      }))
+    this.serviceControl = serviceControl
     this.trafficMeter = new TrafficMeter({ enabled: options.settings.getMonitoring() })
     const sync = options.settings.getSync()
     options.info.syncEnabled = sync.enabled
@@ -274,19 +289,7 @@ export class RuntimeController {
         : {}),
       ...(options.panel ? { panel: options.panel } : {}),
       ...(options.lab ? { lab: options.lab } : {}),
-      labService:
-        options.labService ??
-        (() => ({
-          paths: serviceControlPaths({
-            configDir: config.configDir,
-            dataDir: config.dataDir,
-          }),
-          env: process.env,
-          containerized:
-            isContainerized() ||
-            lowerIsTrue(process.env.CLARA_ENGINE_CONTAINER) ||
-            lowerIsTrue(process.env.CLARA_ORCHESTRATION_CONTAINER),
-        })),
+      labService: serviceControl,
       events: () => this.harnessEvents,
       running: () => this.runningActivity,
       history: () => this.historyService,
@@ -705,14 +708,6 @@ export class RuntimeController {
 
   async start(): Promise<void> {
     const settings = this.options.settings.get()
-    if (settings.orchestration) {
-      try {
-        await startOrchestration()
-      } catch (cause) {
-        this.orchestrationError = errorMessage(cause)
-        this.options.log('could not start orchestration', cause)
-      }
-    }
     await this.refreshOrchestration()
     this.orchestrationTimer = setInterval(() => {
       void this.refreshOrchestration().catch((cause) => {
@@ -720,6 +715,7 @@ export class RuntimeController {
       })
     }, 15_000)
     this.orchestrationTimer.unref?.()
+    if (settings.orchestration) void this.startOrchestrationAtBoot()
 
     if (settings.stopped) {
       this.options.log(
@@ -731,6 +727,25 @@ export class RuntimeController {
     // Start after the local listener has a port: a forward points at the live
     // hub port, including the ephemeral fallback.
     await this.sshLinks?.start()
+  }
+
+  /**
+   * The supervisor queues control requests until its own startup loop finishes,
+   * and that loop waits for the hub to become healthy. Keep the boot-time
+   * orchestration request off the hub-ready path so the two cannot deadlock.
+   */
+  private async startOrchestrationAtBoot(): Promise<void> {
+    try {
+      await startOrchestration(this.serviceControl())
+    } catch (cause) {
+      this.orchestrationError = errorMessage(cause)
+      this.options.log('could not start orchestration', cause)
+    }
+    try {
+      await this.refreshOrchestration()
+    } catch (cause) {
+      this.options.log('could not read the orchestration status', cause)
+    }
   }
 
   async setFeature(feature: FeatureName, enabled: boolean): Promise<PanelControls> {
@@ -807,9 +822,9 @@ export class RuntimeController {
     try {
       if (enabled) {
         this.options.settings.setOrchestration(true)
-        await startOrchestration()
+        await startOrchestration(this.serviceControl())
       } else {
-        await stopOrchestration()
+        await stopOrchestration(this.serviceControl())
         this.options.settings.setOrchestration(false)
       }
     } catch (cause) {

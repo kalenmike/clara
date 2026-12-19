@@ -26,7 +26,7 @@ export type LabEndpoint = {
 }
 
 /** The local supervisor state and composition files the hub can control. */
-export type LabServiceControl = {
+export type LocalServiceControl = {
   paths: ServiceControlPaths
   env?: NodeJS.ProcessEnv
   /** The hub runs inside a container and cannot control a host supervisor. */
@@ -75,8 +75,8 @@ export type ApiDependencies = {
   panel?: () => PanelEndpoint | undefined
   /** Resolved lazily; the lab service may be started after the hub. */
   lab?: () => LabEndpoint | undefined
-  /** Local supervisor control and composition paths for the lab service. */
-  labService?: () => LabServiceControl | undefined
+  /** Local supervisor control and composition paths shared by Lab and orchestration. */
+  labService?: () => LocalServiceControl | undefined
   /** Resolved lazily; the runtime controller builds the Case service after the API. */
   cases?: () => CaseRouteService | undefined
   /** Resolved lazily; the runtime builds the shared event hub after the API app. */

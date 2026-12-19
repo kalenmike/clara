@@ -20,7 +20,7 @@ import {
   type ControlResult,
 } from '@clara/service-control'
 import { createApiApp } from '../src/api/app.ts'
-import type { ApiDependencies, LabEndpoint, LabServiceControl } from '../src/api/context.ts'
+import type { ApiDependencies, LabEndpoint, LocalServiceControl } from '../src/api/context.ts'
 import { canControlLabService, readLabServiceStatus } from '../src/lab/status.ts'
 
 const servers: Server[] = []
@@ -100,7 +100,7 @@ function fakeFetch(
 
 function liveControl(
   options: { live?: boolean; containerized?: boolean; env?: NodeJS.ProcessEnv } = {}
-): LabServiceControl {
+): LocalServiceControl {
   const root = tempDir()
   const paths = serviceControlPaths({
     configDir: join(root, 'config'),
@@ -136,7 +136,7 @@ function liveControl(
 function createApi(
   options: {
     lab?: () => LabEndpoint | undefined
-    labService?: () => LabServiceControl | undefined
+    labService?: () => LocalServiceControl | undefined
   } = {}
 ) {
   const deps = {
@@ -376,7 +376,7 @@ describe('lab service control', () => {
     const root = tempDir()
     const compositionFile = join(root, 'custom-composition.json')
     const base = liveControl()
-    const control: LabServiceControl = {
+    const control: LocalServiceControl = {
       ...base,
       env: {
         ...base.env,
