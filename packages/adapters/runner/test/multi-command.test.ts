@@ -33,7 +33,7 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
 })
 
-const quiet = { log: () => {}, warn: () => {}, error: () => {} }
+const quiet = { info: () => {}, warn: () => {}, error: () => {} }
 
 describe('parseWorkspaces', () => {
   it('accepts both the wrapped and bare shapes', () => {

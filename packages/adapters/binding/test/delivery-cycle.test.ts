@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { createDeliveryCycle } from '../src/delivery-cycle.ts'
 import type { DeliveryAlert, DeliveryRun, DeliveryState } from '../src/delivery.ts'
 
@@ -247,4 +247,31 @@ it('releases the claim when the prompt rejects so another cycle retries', async 
   expect(attempts).toBe(2)
   expect(released).toBe(1)
   expect([...state.runs]).toEqual([21])
+})
+
+it('logs a delivery failure through the adapter logger when no onError is given', async () => {
+  const lines: string[] = []
+  const write = vi
+    .spyOn(process.stderr, 'write')
+    .mockImplementation((chunk: string | Uint8Array) => {
+      lines.push(typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8'))
+      return true
+    })
+  try {
+    const cycle = createDeliveryCycle({
+      load: async () => ({ runs: [run()], alerts: [] }),
+      usableOrigin: async () => true,
+      deliver: async () => {
+        throw new Error('provider unavailable')
+      },
+      state: emptyState(),
+      persist: () => {},
+    })
+    await cycle()
+  } finally {
+    write.mockRestore()
+  }
+  expect(lines.join('')).toMatch(
+    /ERROR \[adapter\] delivery to the origin thread failed: provider unavailable/
+  )
 })

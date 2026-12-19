@@ -1,4 +1,5 @@
 import { hostname } from 'node:os'
+import { createLogger } from '@clara/logging'
 import { resolve } from 'node:path'
 import {
   DeviceRunnerManager,
@@ -34,6 +35,7 @@ export type AdapterRunnerConsumerOptions = {
   paths: AdapterPaths
   env?: NodeJS.ProcessEnv
   log?: (message: string) => void
+  errorLog?: (message: string) => void
   /** Wrapper refresh interval. Defaults to 10s. */
   intervalMs?: number
   /** Test seam for the device manager (spawnChild, intervalMs, now, dataDir). */
@@ -58,6 +60,7 @@ export class AdapterRunnerConsumer {
   private readonly paths: AdapterPaths
   private readonly env: NodeJS.ProcessEnv
   private readonly log: (message: string) => void
+  private readonly errorLog: (message: string) => void
   private readonly intervalMs: number
   private readonly consumerId: string
   private readonly manager: DeviceRunnerManager
@@ -74,7 +77,9 @@ export class AdapterRunnerConsumer {
     const baseEnv = options.env ?? process.env
     const dataDir = managerOptions.dataDir ?? claraDataDir(baseEnv)
     this.env = { ...baseEnv, CLARA_DATA_DIR: dataDir }
-    this.log = options.log ?? (() => {})
+    const logger = createLogger('adapter')
+    this.log = options.log ?? ((message) => logger.info(message))
+    this.errorLog = options.errorLog ?? options.log ?? ((message) => logger.error(message))
     this.intervalMs = options.intervalMs ?? REFRESH_MS
     this.consumerId = `adapter:${options.name}:${process.pid}`
     this.manager = new DeviceRunnerManager({
@@ -228,7 +233,7 @@ export class AdapterRunnerConsumer {
   }
 
   private logError(error: unknown): void {
-    this.log(
+    this.errorLog(
       `the runner consumer failed: ${error instanceof Error ? error.message : String(error)}`
     )
   }

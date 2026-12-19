@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { hostname } from 'node:os'
 import { resolve } from 'node:path'
+import { createLogger } from '@clara/logging'
 import { createRunner, type Runner } from './loop.ts'
 import type {
   MultiRunnerStatus,
@@ -69,7 +70,7 @@ export function createMultiRunner(config: MultiRunnerConfig): MultiRunner {
     ...runnerConfig
   } = config
   const runnerId = config.runnerId ?? config.id ?? `clara-runner-${hostname()}-${process.pid}`
-  const logger = config.logger ?? console
+  const logger = config.logger ?? createLogger('runner')
   const entries = new Map<string, Entry>()
   let started = false
   let stopped = false
@@ -92,7 +93,7 @@ export function createMultiRunner(config: MultiRunnerConfig): MultiRunner {
       await entry.runner.stop()
     } catch (error) {
       logger.warn(
-        `[clara-runner] could not stop ${entry.config.path}: ${
+        `could not stop ${entry.config.path}: ${
           error instanceof Error ? error.message : String(error)
         }`
       )
@@ -105,7 +106,7 @@ export function createMultiRunner(config: MultiRunnerConfig): MultiRunner {
     for (const entry of workspaces) {
       const normalized = normalize(entry)
       if (!existsSync(normalized.path)) {
-        logger.warn(`[clara-runner] skipping missing workspace ${normalized.path}`)
+        logger.warn(`skipping missing workspace ${normalized.path}`)
         continue
       }
       desired.set(normalized.path, normalized)
@@ -120,7 +121,7 @@ export function createMultiRunner(config: MultiRunnerConfig): MultiRunner {
     }
 
     for (const entry of stopping) {
-      logger.log(`[clara-runner] dropping ${entry.config.path}`)
+      logger.info(`dropping ${entry.config.path}`)
       await stopEntry(entry)
     }
 
@@ -132,9 +133,7 @@ export function createMultiRunner(config: MultiRunnerConfig): MultiRunner {
       starting.push(
         runner.start().catch((error: unknown) => {
           logger.warn(
-            `[clara-runner] could not start ${path}: ${
-              error instanceof Error ? error.message : String(error)
-            }`
+            `could not start ${path}: ${error instanceof Error ? error.message : String(error)}`
           )
         })
       )

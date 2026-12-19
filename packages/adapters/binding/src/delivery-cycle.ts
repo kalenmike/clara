@@ -7,6 +7,7 @@
 // interrupted cycle cannot re-send them, and rolled back if the prompt fails so
 // a transient error never suppresses a completion notification.
 
+import { createLogger } from '@clara/logging'
 import {
   planDeliveries,
   rememberDelivery,
@@ -16,6 +17,8 @@ import {
   type DeliveryRun,
   type DeliveryState,
 } from './delivery.ts'
+
+const logger = createLogger('adapter')
 
 export interface DeliveryCycleInput {
   load: () => Promise<{ runs: DeliveryRun[]; alerts: DeliveryAlert[] }>
@@ -40,7 +43,7 @@ export function createDeliveryCycle(input: DeliveryCycleInput): () => Promise<vo
   const report = (error: unknown): void => {
     const text = error instanceof Error ? error.message : String(error)
     if (input.onError) input.onError(text)
-    else console.error(`[clara-policy] delivery to the origin thread failed: ${text}`)
+    else logger.error('delivery to the origin thread failed', text)
   }
   return async () => {
     if (running) return

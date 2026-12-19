@@ -1,3 +1,5 @@
+import type { Logger } from '@clara/logging'
+
 /** Options for one embedded or standalone Clara script runner. */
 export interface RunnerConfig {
   /** Engine base URL, for example http://127.0.0.1:8789. */
@@ -43,11 +45,7 @@ export interface RunnerConfig {
   logger?: RunnerLogger
 }
 
-export interface RunnerLogger {
-  log(message: string): void
-  warn(message: string): void
-  error(message: string): void
-}
+export type RunnerLogger = Pick<Logger, 'info' | 'warn' | 'error'>
 
 /** One workspace a multi-workspace runner process serves. */
 export interface RunnerWorkspace {

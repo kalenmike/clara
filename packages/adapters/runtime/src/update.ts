@@ -27,6 +27,7 @@ import {
   type RegistrySource,
 } from '@clara/registry'
 import { isAdapterUpdateAvailable } from '@clara/shared-types'
+import { createLogger } from '@clara/logging'
 import {
   adapterBinaryName,
   archiveFormat,
@@ -52,6 +53,8 @@ import {
 } from './service.ts'
 import { readState } from './state.ts'
 import type { AdapterPaths } from './types.ts'
+
+const logger = createLogger('adapter')
 
 const RESTART_DELAY_MS = 750
 const STOP_TIMEOUT_MS = 10_000
@@ -521,11 +524,11 @@ export async function applyAdapterUpdate(
       ...(error ? { error } : {}),
     })
 
-  console.log(`Clara adapter update ${plan.from} -> ${plan.to}`)
+  logger.info(`Clara adapter update ${plan.from} -> ${plan.to}`)
   write('restarting')
   const snapshot = snapshotAdapterService(plan.kind)
   try {
-    for (const action of stopAdapter(plan.kind, definition.paths)) console.log(action)
+    for (const action of stopAdapter(plan.kind, definition.paths)) logger.info(action)
     await waitForExit(plan.pid, STOP_TIMEOUT_MS)
     if (adapterProcessAlive(plan.pid)) {
       try {
@@ -564,7 +567,7 @@ export async function applyAdapterUpdate(
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause)
     write('failed', message)
-    console.error(message)
+    logger.error(message)
   }
 }
 
@@ -575,8 +578,8 @@ async function rollback(
   write: (state: AdapterUpdateState, error?: string) => void,
   reason: string
 ): Promise<void> {
-  console.error(reason)
-  for (const action of stopAdapter(definition.kind, definition.paths)) console.log(action)
+  logger.error(reason)
+  for (const action of stopAdapter(definition.kind, definition.paths)) logger.info(action)
   if (snapshot.kind === 'none') {
     for (const action of removeAdapterService({
       name: definition.kind,
@@ -584,10 +587,10 @@ async function rollback(
       entry: selfEntry(),
       paths: definition.paths,
     })) {
-      console.log(action)
+      logger.info(action)
     }
   } else {
-    for (const action of restoreAdapterService(definition.kind, snapshot)) console.log(action)
+    for (const action of restoreAdapterService(definition.kind, snapshot)) logger.info(action)
   }
   const oldBinary = join(plan.oldRoot, adapterBinaryName(plan.kind, plan.platform))
   run(oldBinary, ['start'], process.env)
@@ -631,7 +634,7 @@ function startUpdateSupervisor(paths: AdapterPaths, planPath: string, kind: stri
         { stdio: 'ignore', env: process.env, windowsHide: true, timeout: 10_000 }
       )
       if (result.status === 0) return
-      console.error('systemd-run could not start the update supervisor; falling back')
+      logger.error('systemd-run could not start the update supervisor; falling back')
     }
     const child = spawn(process.execPath, args, {
       detached: true,
@@ -723,7 +726,7 @@ function run(
   args: readonly string[],
   env: NodeJS.ProcessEnv = process.env
 ): ReturnType<typeof spawnSync> {
-  console.log(`$ ${command} ${args.join(' ')}`)
+  logger.info(`$ ${command} ${args.join(' ')}`)
   return spawnSync(command, [...args], { stdio: 'inherit', env, windowsHide: true })
 }
 

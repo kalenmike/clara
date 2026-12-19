@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { createLogger } from '@clara/logging'
 import type {
   ClaraEvent,
   ClaraJsonValue,
@@ -144,6 +145,7 @@ function deferred<T>(): Deferred<T> {
  * translation from Agent SDK events to Clara events.
  */
 export class ClaudeRuntime {
+  private readonly logger = createLogger('adapter')
   private readonly claude: ClaudeGateway
   private readonly threads: ThreadService
   private readonly bus: EventBus
@@ -584,7 +586,7 @@ export class ClaudeRuntime {
         onPermission: (request) => this.onPermission(active, request),
         onPermissionMode: (mode) => this.observedPermissionMode(active, mode),
         onStderr: (chunk) => {
-          if (process.env.CLARA_ADAPTER_DEBUG === '1') console.error(`[claude] ${chunk}`)
+          this.logger.debug(chunk.trimEnd())
         },
       })
       active.turn = turn

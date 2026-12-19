@@ -1,3 +1,4 @@
+import { createLogger } from '@clara/logging'
 import type { OpenCodeConfig } from './config.ts'
 import { findOpenCodeBinary } from './discover.ts'
 import { AdapterError } from './errors.ts'
@@ -5,6 +6,7 @@ import { OpenCodeGateway, type OpenCodeAccess, type OpenCodeProbe } from './open
 import { ManagedOpenCodeServer } from './server.ts'
 import { openCodeVersionWarning } from './version.ts'
 
+const logger = createLogger('adapter')
 const DEFAULT_RESTART_DELAY_MS = 1_000
 const DEFAULT_RESTART_MAX_DELAY_MS = 30_000
 
@@ -52,7 +54,7 @@ export class OpenCodeService implements OpenCodeAccess {
   constructor(config: OpenCodeConfig, options: OpenCodeServiceOptions = {}) {
     this.config = config
     this.options = options
-    this.log = options.log ?? ((message) => console.error(`[adapter] ${message}`))
+    this.log = options.log ?? ((message) => logger.error(message))
     this.mode = config.url ? 'primary' : 'managed'
     this.primary = config.url
       ? this.makeGateway(config.url, config.username, config.password)

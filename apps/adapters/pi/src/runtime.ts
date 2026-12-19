@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { createLogger } from '@clara/logging'
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -120,6 +121,7 @@ type PendingForm = {
  * extension UI dialogs Pi surfaces through RPC mode.
  */
 export class PiRuntime {
+  private readonly logger = createLogger('adapter')
   private readonly config: PiConfig
   private readonly threads: ThreadService
   private readonly bus: EventBus
@@ -364,7 +366,7 @@ export class PiRuntime {
         id: pending.requestID,
         confirmed: false,
       })
-      if (message) console.error(`[pi] extension confirmation rejected: ${message}`)
+      if (message) this.logger.error('extension confirmation rejected', message)
       return
     }
     this.handleFor(threadID)?.client.respond({ id: pending.requestID, confirmed: true })
@@ -707,8 +709,8 @@ export class PiRuntime {
         }
         return
       case 'extension_error':
-        console.error(
-          `[pi] extension error (${String(event.event ?? 'unknown')}): ${String(event.error ?? '')}`
+        this.logger.error(
+          `extension error (${String(event.event ?? 'unknown')}): ${String(event.error ?? '')}`
         )
         return
       default:
@@ -1212,7 +1214,7 @@ export class PiRuntime {
       this.pendingPermissions.delete(id)
       this.handleFor(threadID)?.client.respond({ id: pending.requestID, cancelled: true })
       this.emit('permission.replied', { threadID, requestID: id, reply: 'reject' })
-      console.error(`[pi] cancelled extension confirmation: ${reason}`)
+      this.logger.error('cancelled extension confirmation', reason)
     }
     for (const [id, pending] of this.pendingForms) {
       if (pending.threadID !== threadID) continue
@@ -1226,8 +1228,9 @@ export class PiRuntime {
   private afterSettle(action: () => Promise<void>): void {
     const timer = setTimeout(() => {
       void action().catch((cause: unknown) => {
-        console.error(
-          `[pi] deferred compaction failed: ${cause instanceof Error ? cause.message : String(cause)}`
+        this.logger.error(
+          'deferred compaction failed',
+          cause instanceof Error ? cause.message : String(cause)
         )
       })
     }, 0)

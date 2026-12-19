@@ -26,7 +26,7 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true })
 })
 
-const quiet = { log: () => {}, warn: () => {}, error: () => {} }
+const quiet = { info: () => {}, warn: () => {}, error: () => {} }
 
 class FakeRunner implements Runner {
   readonly id: string

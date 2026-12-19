@@ -1,4 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { createLogger } from '@clara/logging'
 import type { PiThinkingLevel, PiTrust } from '../config.ts'
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000
@@ -105,6 +106,7 @@ export class PiRpcClient {
   private exitSignal: string | null = null
 
   private constructor(child: ChildProcessWithoutNullStreams, requestTimeoutMs: number) {
+    const logger = createLogger('adapter')
     this.child = child
     this.requestTimeoutMs = requestTimeoutMs
     child.stdout.setEncoding('utf8')
@@ -112,7 +114,7 @@ export class PiRpcClient {
     child.stderr.setEncoding('utf8')
     child.stderr.on('data', (chunk: string) => {
       this.stderr = (this.stderr + chunk).slice(-STDERR_TAIL_BYTES)
-      if (process.env.CLARA_ADAPTER_DEBUG === '1') console.error(`[pi] ${chunk}`)
+      logger.debug(chunk.trimEnd())
     })
     child.on('error', (cause) => this.failAll(cause))
     child.on('exit', (code, signal) => {

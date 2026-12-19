@@ -9,6 +9,7 @@
 // The MCP bridge remains the generic surface for other harnesses.
 
 import { existsSync } from 'node:fs'
+import { createLogger } from '@clara/logging'
 import { hostname } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
@@ -42,6 +43,8 @@ import {
   ownsWorkspace,
   resolveWorkspace,
 } from './workspace.ts'
+
+const logger = createLogger('adapter')
 
 const CAPABILITIES = [
   'agent',
@@ -335,9 +338,7 @@ export default {
         )
         pruneRun(response.run)
       } catch (error) {
-        console.error(
-          `[clara-policy] failed to report a missing control call: ${(error as Error).message}`
-        )
+        logger.error(`failed to report a missing control call: ${(error as Error).message}`)
       }
       finish(work.session, true)
     }
@@ -366,11 +367,9 @@ export default {
           }
         )
         pruneRun(response.run)
-        console.warn(`[clara-policy] completed ${work.step_path} from the final answer`)
+        logger.warn(`completed ${work.step_path} from the final answer`)
       } catch (error) {
-        console.error(
-          `[clara-policy] failed to complete ${work.step_path}: ${(error as Error).message}`
-        )
+        logger.error(`failed to complete ${work.step_path}: ${(error as Error).message}`)
       }
       finish(work.session, true)
     }
@@ -429,8 +428,8 @@ export default {
         const probe = await call(config, 'GET', '/v1/catalog').catch((error: unknown) => error)
         serviceNeedsWorkspace = needsExplicitWorkspace(probe)
         if (serviceNeedsWorkspace) {
-          console.warn(
-            '[clara-policy] orchestrator requires an explicit workspace; restart it with the current service build'
+          logger.warn(
+            'orchestrator requires an explicit workspace; restart it with the current service build'
           )
         }
         const registered = await call<{ id: string }>(config, 'POST', '/v1/adapters/register', {
@@ -441,9 +440,9 @@ export default {
           capabilities: CAPABILITIES,
         })
         adapterID = registered.id
-        console.log(`[clara-policy] adapter ${adapterID} registered for ${workspace}`)
+        logger.info(`adapter ${adapterID} registered for ${workspace}`)
       } catch (error) {
-        console.error(`[clara-policy] adapter registration failed: ${(error as Error).message}`)
+        logger.error(`adapter registration failed: ${(error as Error).message}`)
       }
     }
 
@@ -510,7 +509,7 @@ export default {
             active.delete(session)
             lastTurn.delete(session)
             unmanagedSessions.add(session)
-            console.warn(`[clara-policy] releasing ${entry.step_path}: ${error.message}`)
+            logger.warn(`releasing ${entry.step_path}: ${error.message}`)
             // A fallback binding shares the human's session. Never interrupt it;
             // only a managed worker belongs to the attempt that lost the lease.
             if (entry.managed) void stop(session)
@@ -556,9 +555,7 @@ export default {
       if (pending) return pending
       const promise = recoverWork(session)
         .catch((error: unknown) => {
-          console.warn(
-            `[clara-policy] could not recover work for ${session}: ${(error as Error).message}`
-          )
+          logger.warn(`could not recover work for ${session}: ${(error as Error).message}`)
           return undefined
         })
         .finally(() => recovering.delete(session))
@@ -595,13 +592,11 @@ export default {
         const mode =
           info && typeof info === 'object' ? (info as { mode?: unknown }).mode : undefined
         if (info && mode !== 'subagent') return requested
-        console.warn(
-          `[clara-policy] worker agent ${requested} is not a primary agent; using ${DEFAULT_WORKER_AGENT}`
+        logger.warn(
+          `worker agent ${requested} is not a primary agent; using ${DEFAULT_WORKER_AGENT}`
         )
       } catch {
-        console.warn(
-          `[clara-policy] worker agent ${requested} is unavailable; using ${DEFAULT_WORKER_AGENT}`
-        )
+        logger.warn(`worker agent ${requested} is unavailable; using ${DEFAULT_WORKER_AGENT}`)
       }
       return DEFAULT_WORKER_AGENT
     }
@@ -621,10 +616,8 @@ export default {
         )
         pruneRun(response.run)
       } catch (cause) {
-        console.error(
-          `[clara-policy] could not report dispatch failure for ${work.step_path}: ${
-            (cause as Error).message
-          }`
+        logger.error(
+          `could not report dispatch failure for ${work.step_path}: ${(cause as Error).message}`
         )
       }
     }
@@ -639,8 +632,8 @@ export default {
         (typeof work?.model === 'string' && work.model && !model) ||
         (typeof work?.provider === 'string' && work.provider && !model)
       ) {
-        console.error(
-          `[clara-policy] ${work.step_path} has an incomplete model reference (provider=${work.provider ?? '-'} model=${work.model ?? '-'}); using the harness default`
+        logger.error(
+          `${work.step_path} has an incomplete model reference (provider=${work.provider ?? '-'} model=${work.model ?? '-'}); using the harness default`
         )
       }
       let createdID: string | undefined
@@ -711,9 +704,7 @@ export default {
         return { status: 'managed' }
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : String(cause)
-        console.error(
-          `[clara-policy] dispatch failed for ${work.step_path} (run ${work.run_id}): ${message}`
-        )
+        logger.error(`dispatch failed for ${work.step_path} (run ${work.run_id}): ${message}`)
         // The managed session could not be verified or prompted. Do not leave
         // it running with a heartbeat and do not bind the human session: the
         // order was not executed, and Clara must not report it as started.
@@ -790,9 +781,9 @@ export default {
           adopted += 1
         }
         if (!hadDeliveryState) writeDeliveryState(deliveryFile(), delivery)
-        if (adopted) console.log(`[clara-policy] adopted ${adopted} active run(s)`)
+        if (adopted) logger.info(`adopted ${adopted} active run(s)`)
       } catch (error) {
-        console.error(`[clara-policy] run adoption failed: ${(error as Error).message}`)
+        logger.error(`run adoption failed: ${(error as Error).message}`)
       }
     }
 
@@ -864,7 +855,7 @@ export default {
           state: delivery,
           persist: () => writeDeliveryState(deliveryFile(), delivery),
           interfaceAgent: INTERFACE_AGENT,
-          onError: (message) => console.error(`[clara-policy] delivery failed: ${message}`),
+          onError: (message) => logger.error(`delivery failed: ${message}`),
         })
       : async (): Promise<void> => {}
 
@@ -1012,7 +1003,7 @@ export default {
           await subscription.catch(() => {})
         }
       } catch (error) {
-        console.error(`[clara-policy] event subscription unavailable: ${(error as Error).message}`)
+        logger.error(`event subscription unavailable: ${(error as Error).message}`)
       }
     }
 
@@ -1502,7 +1493,7 @@ export default {
       )
     })
 
-    console.log('[clara-policy] strict adapter ready')
+    logger.info('strict adapter ready')
 
     return () => {
       clearInterval(registration)

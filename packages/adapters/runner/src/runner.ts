@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util'
 import { resolve } from 'node:path'
+import { createLogger } from '@clara/logging'
 import { createRunner } from './loop.ts'
 import { engineToken, engineURL, readRunnerConfig, runnerConfigPath } from './config.ts'
 
@@ -66,6 +67,7 @@ export async function runRunner(argv: string[]): Promise<void> {
   // re-resolve it per request: a restarting adapter daemon republishes the
   // gateway with a new port and token, and the runner must follow.
   const dynamicEndpoint = !options.url && !saved?.url
+  const logger = createLogger('runner')
   const runner = createRunner({
     url,
     token,
@@ -84,22 +86,20 @@ export async function runRunner(argv: string[]): Promise<void> {
     concurrency,
     labels,
     ...(options.id ? { id: options.id } : {}),
-    logger: console,
+    logger,
   })
 
   if (options.once) {
     const claimed = await runner.once()
-    console.log(`[clara-runner] ${claimed} step(s) claimed; ${JSON.stringify(runner.status())}`)
+    logger.info(`${claimed} step(s) claimed; ${JSON.stringify(runner.status())}`)
     return
   }
 
   await runner.start()
   const status = runner.status()
-  console.log(
-    `[clara-runner] ${status.id} watching ${status.workspace} (concurrency ${concurrency})`
-  )
+  logger.info(`${status.id} watching ${status.workspace} (concurrency ${concurrency})`)
   const stop = async (signal: string): Promise<void> => {
-    console.log(`[clara-runner] ${signal}; stopping`)
+    logger.info(`${signal}; stopping`)
     await runner.stop()
     process.exit(0)
   }

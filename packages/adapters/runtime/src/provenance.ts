@@ -10,7 +10,10 @@ import {
   writeAdapterProvenance,
   type AdapterInstallProvenance,
 } from '@clara/adapter-artifact'
+import { createLogger } from '@clara/logging'
 import { selfEntry } from './service.ts'
+
+const logger = createLogger('adapter')
 
 /**
  * The directory that holds this adapter's executable and install record.
@@ -90,10 +93,9 @@ export function recordInstallProvenance(input: InstallProvenanceInput): void {
   try {
     writeAdapterProvenance(root, provenance)
   } catch (cause) {
-    console.error(
-      `warn could not record the adapter install record: ${
-        cause instanceof Error ? cause.message : String(cause)
-      }`
+    logger.warn(
+      'could not record the adapter install record',
+      cause instanceof Error ? cause.message : String(cause)
     )
   }
 }

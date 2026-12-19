@@ -3,6 +3,7 @@ import { stdin, stdout } from 'node:process'
 import { createInterface } from 'node:readline/promises'
 import type { Hono } from 'hono'
 import { HARNESS_PROTOCOL_VERSION } from '@clara/harness-protocol'
+import { createLogger } from '@clara/logging'
 import {
   parseHarnessPairingInput,
   type AgentInfo,
@@ -313,6 +314,7 @@ async function serve<THarness>(
       )}`
     )
   }
+  const logger = createLogger('adapter')
   const probe = await definition.probe(config, 3_000)
   writeAdapterPid(definition.paths)
   process.once('exit', () => clearAdapterPid(definition.paths))
@@ -321,7 +323,7 @@ async function serve<THarness>(
     version: definition.version,
     paired: true,
   })
-  if (recorded?.warning) console.error(`[adapter] ${recorded.warning}`)
+  if (recorded?.warning) logger.warn(recorded.warning)
   const provenance = readInstallProvenance()
   const info: AdapterInfo = {
     protocol: HARNESS_PROTOCOL_VERSION,
@@ -381,8 +383,12 @@ async function serve<THarness>(
     }
     writeLive()
     void orchestratorRef.current?.update(info.engine).catch((cause) => {
-      console.error(`[adapter] could not resolve the engine endpoint: ${describeError(cause)}`)
+      logger.error('could not resolve the engine endpoint', describeError(cause))
     })
+  }
+  const logDetail = (message: string, detail?: unknown): void => {
+    logger.error(message)
+    if (detail !== undefined) logger.debug('detail', detail)
   }
   const transport = new AdapterTransport({
     wsUrl,
@@ -400,21 +406,11 @@ async function serve<THarness>(
     handler: async (request) => app.fetch(request),
     onRelayGrant: persistGrant,
     onHubInfo: rememberHubInfo,
-    log: (message, detail) => {
-      console.error(`[adapter] ${message}`)
-      if (process.env.CLARA_ADAPTER_DEBUG === '1' && detail !== undefined) {
-        console.error(detail)
-      }
-    },
+    log: logDetail,
   })
   orchestratorRef.current = new EngineOrchestrator({
     transport,
-    log: (message, detail) => {
-      console.error(`[adapter] ${message}`)
-      if (process.env.CLARA_ADAPTER_DEBUG === '1' && detail !== undefined) {
-        console.error(detail)
-      }
-    },
+    log: logDetail,
   })
   const startedAt = Date.now()
   let current = probe
@@ -423,7 +419,8 @@ async function serve<THarness>(
   const runnerConsumer = new AdapterRunnerConsumer({
     name: definition.name,
     paths: definition.paths,
-    log: (message) => console.error(`[adapter] ${message}`),
+    log: (message) => logger.info(message),
+    errorLog: (message) => logger.error(message),
   })
   writeLive = () => {
     const status = transport.status
@@ -456,7 +453,7 @@ async function serve<THarness>(
     try {
       writeState(definition.paths.statePath, state)
     } catch (cause) {
-      console.error(`[adapter] could not write status: ${describeError(cause)}`)
+      logger.error('could not write status', describeError(cause))
     }
   }
 
@@ -468,7 +465,7 @@ async function serve<THarness>(
   // transport observes its own deferreds, but a future gap must not turn into
   // a silent daemon exit: log it and keep the reconnect loop alive.
   process.on('unhandledRejection', (reason) => {
-    console.error(`[adapter] unhandled rejection: ${describeError(reason)}`)
+    logger.error('unhandled rejection', describeError(reason))
   })
   // The adapter is a long-running service. This timer stays referenced so a
   // disconnected hub cannot empty the event loop and exit the process; the
@@ -490,7 +487,7 @@ async function serve<THarness>(
   }, 10_000)
   healthTimer.unref()
 
-  console.log(
+  logger.info(
     `Clara ${definition.label} adapter ${definition.version} connecting to ${wsUrl} as ${config.harnessId}`
   )
   const stop = () => {

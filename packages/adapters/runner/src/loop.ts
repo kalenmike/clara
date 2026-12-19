@@ -1,4 +1,5 @@
 import { hostname } from 'node:os'
+import { createLogger } from '@clara/logging'
 import { RunnerClient } from './client.ts'
 import { executeScript } from './execute.ts'
 import type { RunnerConfig, RunnerStatus, ScriptWorkOrder } from './types.ts'
@@ -36,7 +37,7 @@ export function createRunner(config: RunnerConfig): Runner {
   const pollMs = config.pollMs ?? DEFAULT_POLL_MS
   const idlePollMs = config.idlePollMs ?? pollMs
   const adapterHeartbeatMs = config.adapterHeartbeatMs ?? DEFAULT_ADAPTER_HEARTBEAT_MS
-  const logger = config.logger ?? console
+  const logger = config.logger ?? createLogger('runner')
   const client = new RunnerClient(config)
 
   let registered = false
@@ -68,7 +69,7 @@ export function createRunner(config: RunnerConfig): Runner {
     } catch (error) {
       registered = false
       lastError = error instanceof Error ? error.message : String(error)
-      logger.warn(`[clara-runner] registration failed: ${lastError}`)
+      logger.warn(`registration failed: ${lastError}`)
     }
   }
 
@@ -82,7 +83,7 @@ export function createRunner(config: RunnerConfig): Runner {
     } catch (error) {
       registered = false
       lastError = error instanceof Error ? error.message : String(error)
-      logger.warn(`[clara-runner] registration heartbeat failed: ${lastError}`)
+      logger.warn(`registration heartbeat failed: ${lastError}`)
     }
   }
 
@@ -95,7 +96,7 @@ export function createRunner(config: RunnerConfig): Runner {
         } else if (!outcome.lostLease) {
           failed += 1
           lastError = outcome.reason
-          logger.warn(`[clara-runner] ${order.step_path} failed: ${outcome.reason}`)
+          logger.warn(`${order.step_path} failed: ${outcome.reason}`)
         }
       })
       .finally(() => {
@@ -120,7 +121,7 @@ export function createRunner(config: RunnerConfig): Runner {
       return orders.length
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error)
-      logger.warn(`[clara-runner] claim failed: ${lastError}`)
+      logger.warn(`claim failed: ${lastError}`)
       return 0
     } finally {
       polling = false

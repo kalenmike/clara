@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { hostname } from 'node:os'
 import { resolve } from 'node:path'
+import { createLogger } from '@clara/logging'
 import { engineToken, engineURL } from './config.ts'
 import { createRunner, type Runner } from './loop.ts'
 import { createMultiRunner, type MultiRunner, type MultiRunnerConfig } from './multi.ts'
@@ -167,17 +168,15 @@ function createStopInstaller(options: {
       const once = (): void => {
         if (stopping) return
         stopping = true
-        logger.log(`[clara-runner] ${id} stopping`)
+        logger.info(`${id} stopping`)
         void stop()
           .catch((error: unknown) => {
             logger.warn(
-              `[clara-runner] ${id} stop failed: ${
-                error instanceof Error ? error.message : String(error)
-              }`
+              `${id} stop failed: ${error instanceof Error ? error.message : String(error)}`
             )
           })
           .then(() => {
-            logger.log(`[clara-runner] ${id} stopped`)
+            logger.info(`${id} stopped`)
             resolveDone()
             exit(0)
           })
@@ -202,18 +201,14 @@ async function startMultiRunner(
     ...(options.createRunner ? { createRunner: options.createRunner } : {}),
   })
   await runner.start()
-  base.logger.log(
-    `[clara-runner] ${runner.id} serving ${runner.status().workspaces.length} workspace(s)`
-  )
+  base.logger.info(`${runner.id} serving ${runner.status().workspaces.length} workspace(s)`)
   let applying: Promise<void> = Promise.resolve()
   const timer = setInterval(() => {
     applying = applying
       .then(() => runner.setWorkspaces(read(file)))
       .catch((error: unknown) => {
         base.logger.warn(
-          `[clara-runner] could not update workspaces: ${
-            error instanceof Error ? error.message : String(error)
-          }`
+          `could not update workspaces: ${error instanceof Error ? error.message : String(error)}`
         )
       })
   }, options.pollMs ?? WORKSPACES_POLL_MS)
@@ -234,7 +229,7 @@ async function startSingleRunner(
   const factory = options.createRunner ?? createRunner
   const runner = factory({ ...base, workspace: target })
   await runner.start()
-  base.logger.log(`[clara-runner] ${runner.id} serving ${target}`)
+  base.logger.info(`${runner.id} serving ${target}`)
   return installStop(runner.id, () => runner.stop())
 }
 
@@ -253,7 +248,7 @@ export async function runMultiRunnerCommand(
 ): Promise<void> {
   const parsed = parseMultiRunnerArgs(argv)
   const env = options.env ?? process.env
-  const logger = options.logger ?? console
+  const logger = options.logger ?? createLogger('runner')
   const exit = options.exit ?? ((code: number) => process.exit(code))
   const onSignal =
     options.onSignal ??
