@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { generateSpecs } from 'hono-openapi'
 import { swaggerUI } from '@hono/swagger-ui'
 import { SERVER_VERSION } from '../version.ts'
+import { RunningActivityService } from '../activity/running.ts'
 import { ThreadSignalsService } from '../activity/thread-signals.ts'
 import { ApiRequestError, type ApiApp, type ApiDependencies, type ApiVariables } from './context.ts'
 import { registerActivityRoutes } from './routes/activity.ts'
@@ -61,7 +62,8 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerMetaRoutes(app, deps)
   registerHarnessRoutes(app, deps)
   const threadSignals = new ThreadSignalsService(deps)
-  registerActivityRoutes(app, deps, threadSignals)
+  const fallbackRunning = new RunningActivityService(deps)
+  registerActivityRoutes(app, deps, threadSignals, () => deps.running?.() ?? fallbackRunning)
   registerSpaceRoutes(app, deps)
   registerThreadRoutes(app, deps, threadSignals)
   registerHistoryRoutes(app, deps)

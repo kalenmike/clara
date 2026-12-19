@@ -56,7 +56,14 @@ import { HubAccessGate } from '../access/gate.ts'
 import { readAccessLimits } from '../access/limits.ts'
 import { Agent } from '../agent.ts'
 import { createApiApp } from '../api/app.ts'
-import type { AdapterManifestResult, ApiApp, LabEndpoint, PanelEndpoint } from '../api/context.ts'
+import { RunningActivityService } from '../activity/running.ts'
+import type {
+  AdapterManifestResult,
+  ApiApp,
+  ApiDependencies,
+  LabEndpoint,
+  PanelEndpoint,
+} from '../api/context.ts'
 import { CaseService } from '../cases/service.ts'
 import { setCaseService } from '../cases/registry.ts'
 import type { ClaraDatabase } from '../store/database.ts'
@@ -207,6 +214,7 @@ export class RuntimeController {
   private readonly localTransport: LocalTransport
   private readonly localCandidates: { docker: string[]; lan: string[] }
   private readonly harnessEvents: HarnessEventHub
+  private readonly runningActivity: RunningActivityService
   private readonly caseService?: CaseService
   private readonly historyService?: HistoryService
   private readonly pushMonitor?: PushMonitor
@@ -234,29 +242,28 @@ export class RuntimeController {
     options.info.orchestration = false
     options.info.casesEnabled = options.settings.getCases().enabled
 
-    this.api = createApiApp(
-      {
-        harness: options.harness,
-        info: options.info,
-        startedAt: options.startedAt,
-        canAccess: () => this.canProxy(),
-        sessionCount: () => this.localAgent.sessionCount,
-        createAdapterPairing: (input) => this.createAdapterPairing(input),
-        adapterManifest: (kind, registryId) => this.adapterManifest(kind, registryId),
-        ...(options.registry
-          ? {
-              themeCatalog: () => options.registry!.themeCatalog(),
-              themeFile: (input) => options.registry!.themeFile(input),
-            }
-          : {}),
-        ...(options.panel ? { panel: options.panel } : {}),
-        ...(options.lab ? { lab: options.lab } : {}),
-        events: () => this.harnessEvents,
-        history: () => this.historyService,
-        log: options.log,
-      },
-      { token: options.apiToken }
-    )
+    const apiDeps: ApiDependencies = {
+      harness: options.harness,
+      info: options.info,
+      startedAt: options.startedAt,
+      canAccess: () => this.canProxy(),
+      sessionCount: () => this.localAgent.sessionCount,
+      createAdapterPairing: (input) => this.createAdapterPairing(input),
+      adapterManifest: (kind, registryId) => this.adapterManifest(kind, registryId),
+      ...(options.registry
+        ? {
+            themeCatalog: () => options.registry!.themeCatalog(),
+            themeFile: (input) => options.registry!.themeFile(input),
+          }
+        : {}),
+      ...(options.panel ? { panel: options.panel } : {}),
+      ...(options.lab ? { lab: options.lab } : {}),
+      events: () => this.harnessEvents,
+      running: () => this.runningActivity,
+      history: () => this.historyService,
+      log: options.log,
+    }
+    this.api = createApiApp(apiDeps, { token: options.apiToken })
 
     this.adapterSessions = adapterSessions(options.harness)
     this.access = new HubAccessGate({
@@ -314,6 +321,8 @@ export class RuntimeController {
       harness: options.harness,
       log: options.log,
     })
+    this.runningActivity = new RunningActivityService(apiDeps)
+    this.runningActivity.start()
     if (options.database) {
       this.historyService = new HistoryService({
         db: options.database,
@@ -1721,10 +1730,12 @@ export class RuntimeController {
   private startEventHub(): void {
     if (this.options.settings.getStopped()) return
     this.harnessEvents.start()
+    this.runningActivity.start()
   }
 
   private stopEventHub(): void {
     this.harnessEvents.stop()
+    this.runningActivity.stop()
   }
 
   private async applyFeature(feature: FeatureName, enabled: boolean): Promise<void> {
