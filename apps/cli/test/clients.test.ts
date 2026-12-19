@@ -14,7 +14,6 @@ import {
   CLIENT_STATUS_SCHEMA_VERSION,
   type ClientStatusConnection,
   type ClientStatusDevice,
-  type ClientStatusDeviceState,
   type ClientStatusPairing,
   type ClientStatusReport,
   type ClientStatusSnapshot,
