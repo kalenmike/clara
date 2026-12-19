@@ -28,9 +28,7 @@ install sidecar. Adapter installs run through hub-server.
    same flow. See [harness-adapters.md](harness-adapters.md).
 7. Open **Hub** from the connected app to use the hub panel in this window over
    the encrypted connection, without opening its loopback page.
-8. Open **Clara Lab** from the sidebar to preview packages and drive a run by
-   hand. It needs a lab service on the engine host and reaches it through the
-   hub bridge, so hub and engine can both be remote.
+8. Open **Clara Lab** from the sidebar to preview packages and drive a run by hand. The **Lab** link appears only while the hub reports the engine service reachable; a stopped lab offers **Start Lab** and a running error offers **Restart Lab** when the hub supervises a local lab, otherwise it shows the matching `clara services lab` command.
 
 ## Core business rules
 
@@ -61,10 +59,7 @@ install sidecar. Adapter installs run through hub-server.
    panel's HttpOnly cookie nor harness credentials. The bundled panel hides its
    title bar under the app header, hides **Go offline** and shows **Sign out** in
    its place, and disables the controls that would cut its own connection while keeping the rest; see [panel/index.md](panel/index.md).
-9. The lab is a route, not a sidecar. `/lab` renders `@clara/lab` and calls the
-   hub bridge under `/v1/lab`. The app runs no lab process and holds no engine
-   token; the lab service lives next to the engine. See
-   [orchestration/lab.md](orchestration/lab.md).
+9. The lab is a route, not a sidecar. `/lab` renders `@clara/lab`, calls `/v1/lab`, and uses hub-owned `/v1/lab/service` for status and start/restart decisions; the app runs no lab process and holds no engine token. See [orchestration/lab.md](orchestration/lab.md).
 10. Notifications are native. The shell registers `tauri-plugin-notification`;
     Web Audio keeps the per-state sounds, and a click focuses the window and
     opens the thread. Web Push is not part of the app.
@@ -89,9 +84,13 @@ install sidecar. Adapter installs run through hub-server.
 - A panel login can expire while chat stays connected; the panel asks for
   owner credentials again, and a hub whose panel service is off or unavailable
   shows an explicit unavailable state at `/hub`.
-- Clara Lab reports the lab service unavailable when the hub cannot reach
-  `CLARA_LAB_URL` or the shared token differs. A bookmarked `/lab` opened in a
-  browser or PWA shows nothing, because the route is not registered there.
+- When the hub reports the engine service off, the sidebar **Lab** link is
+  hidden and `/lab` says Lab needs the engine. A stopped or unreachable Lab says
+  it must be started and offers **Start Lab** only for a local supervised Lab
+  (`controllable: true`); a running Lab with an engine/token error shows the
+  readable error and **Restart Lab**, or the `clara services lab` command when
+  the hub is standalone or the Lab is remote. A bookmarked `/lab` in a browser or
+  PWA shows nothing because the route is not registered there.
 
 ## Out of scope
 
@@ -135,8 +134,9 @@ install sidecar. Adapter installs run through hub-server.
   uncached, for Running's local match; browsers never read hostnames.
 - `/hub` renders `@clara/panel` and calls `/v1/hub-panel`; the bridge adds no
   listener. `/lab` renders `@clara/lab` and calls `/v1/lab`, which forwards to
-  the lab service's `/api/*`. Both routes are registered only when
-  `CLARA_DESKTOP` is set.
+  the lab service's `/api/*`; hub-owned `/v1/lab/service` status and
+  start/restart routes sit before that tunnel. Both routes are registered only
+  when `CLARA_DESKTOP` is set.
 - Adapter installs are hub-server install jobs. The shell's `clara://adapter`
   watcher receives a link and forwards its code to the web client's pairing
   flow.

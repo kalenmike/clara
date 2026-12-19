@@ -166,7 +166,13 @@ clara services lab start
 ```
 
 Once enabled, top-level `clara start` starts the Lab service with the rest of
-your desired resources.
+your desired resources. In Clara Desktop the **Lab** link appears only while
+your hub reports the engine service reachable. If the Lab is stopped, the page
+explains that it must be started and offers **Start Lab** when your hub
+supervises the local Lab service; if it is running with an engine or token
+error, it shows the error and offers **Restart Lab**. Otherwise it shows the
+matching `clara services lab start` or `clara services lab restart` command to
+run on the host that manages the Lab.
 
 By default the service listens on `127.0.0.1:8791` and owns the workspace, the
 engine token, and the engine's standard packages. The desktop app opens the UI and

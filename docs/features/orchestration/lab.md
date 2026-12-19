@@ -14,7 +14,7 @@ It is for people writing custom pipelines, not an end-user surface.
 
 ## User flow
 
-1. `clara services lab start` enables and starts the optional lab service; once enabled, top-level `clara start` supervises it with the desired resources. In Clara Desktop, open **Lab** from the sidebar footer; it opens full-window and closes back to chat. Run `pnpm dev:lab` for the standalone workbench on `127.0.0.1:8791`.
+1. `clara services lab start` enables and starts the optional lab service; once enabled, top-level `clara start` supervises it with the desired resources. In Clara Desktop, **Lab** appears in the sidebar footer only while the hub reports the engine service reachable; it opens full-window and closes back to chat. If the Lab service is stopped, the screen explains that it must be started and offers **Start Lab** when the hub supervises a local Lab (otherwise it shows the command). If the Lab is running with an error, it shows the readable error and offers **Restart Lab** when controllable. Run `pnpm dev:lab` for the standalone workbench on `127.0.0.1:8791`.
 2. In **Settings**, choose **Files on this machine** and pick the repository as
    the lab sees it. The engine's reported workspace is shown read-only beside it,
    and **Run setup check** reports whether the host path compiles, whether the
@@ -54,7 +54,12 @@ The lab has three parts, and only the first is a window:
    service's `/api/*`, with the shared `CLARA_LAB_TOKEN`. It holds no engine
    token. Point it with `CLARA_LAB_URL` (default `http://127.0.0.1:8791`), bind
    the service with `CLARA_LAB_HOST`, and set `CLARA_LAB_ALLOW_REMOTE=1` when the
-   hub is remote. Keep the service on a private network or loopback.
+   hub is remote. Keep the service on a private network or loopback. Hub-owned
+   `GET /v1/lab/service` classifies the lab as running, stopped, disabled,
+   unreachable, unauthorized, or error (with a running lab's `lastError`), and
+   `POST /v1/lab/service/start|restart` persist `services.lab = true` and use a
+   live local `clara` supervisor only for a loopback lab on a non-containerized
+   hub; otherwise `controllable` is false and the desktop shows the command.
 
 The preview uses the engine's own standard packages: the lab caches the exact
 std/default bundle by hash from `GET /v1/packages/assets` and resolves the same config order (explicit, workspace `orchestration/index.yml`, bundled).
@@ -82,11 +87,12 @@ std/default bundle by hash from `GET /v1/packages/assets` and resolves the same 
    snapshot as a node graph with prompt, result, inputs, policy, and usage in its
    pinned bottom panel, showing only the route or recovery branch it executed.
    Debug runs stay behind **Show debug runs**; **Cancel run** and **Kill all runs** stay on the header.
+6. **Service control belongs to the hub host.** The desktop never starts a Lab
+   process itself; **Start Lab** and **Restart Lab** appear only when `controllable: true`, and every other case shows the exact `clara services lab start|restart` command.
 
 ## Edge cases
 
-- The engine is offline: preview still works, Settings shows "Waiting for the
-  engine…", and run actions retry once it reports a workspace.
+- The engine service is off: Clara Desktop hides the sidebar **Lab** link and `/lab` says Lab needs the engine. A running Lab with the engine offline still previews, shows "Waiting for the engine…", and retries run actions once it reports a workspace.
 - The host path compiles but the engine reports a path it cannot read: Settings
   shows "Engine workspace: Needs attention"; set `CLARA_ENGINE_WORKSPACE` on the
   service to its mounted workspace.
@@ -96,8 +102,8 @@ std/default bundle by hash from `GET /v1/packages/assets` and resolves the same 
   compile, but the run may use a different bundle until the token is fixed.
 - A lab service restarts: in-memory work tokens are lost and the watchdog retries
   the step after the stall threshold.
-- The hub cannot reach the lab service: the desktop reports it unavailable;
-  check `CLARA_LAB_URL`, the shared token, and `CLARA_LAB_HOST`.
+- The Lab is stopped or unreachable: the desktop says it must be started, never showing JSON, and offers **Start Lab** only for a controllable local lab; disabled, remote, standalone, or token-mismatch cases show the cause and `clara services lab start` guidance.
+- The Lab is running with an engine or token error: the desktop shows the readable error (from health `lastError` or the bridge) and offers **Restart Lab** when controllable, or `clara services lab restart` otherwise.
 - A file changes during a run: the pinned snapshot stays authoritative and the
   comparison view shows the difference.
 
@@ -132,10 +138,8 @@ std/default bundle by hash from `GET /v1/packages/assets` and resolves the same 
   `CLARA_LAB_ALLOW_REMOTE`, `CLARA_ENGINE_URL`, `CLARA_ENGINE_TOKEN`,
   `CLARA_ENGINE_TOKEN_FILE`, `CLARA_ENGINE_WORKSPACE`, `CLARA_ENGINE_CONFIG`.
 - Hub environment: `CLARA_LAB_URL` and `CLARA_LAB_TOKEN` (must match).
-- Service routes: `GET /api/health`, `GET /api/state`, `GET /api/stream`,
-  `POST /api/preview`, `POST /api/preflight`, `POST /api/diff`, `GET /api/runs`,
-  `GET /api/runs/:id/snapshot`, `POST /api/runs/cancel-all`, `GET /api/inbox`,
-  `GET /api/source`, `POST /api/heartbeat`.
+- Service routes: `GET /api/health` (with `lastError` for a running Lab's engine/token error), `GET /api/state`, `GET /api/stream`, `POST /api/preview`, `POST /api/preflight`, `POST /api/diff`, `GET /api/runs`, `GET /api/runs/:id/snapshot`, `POST /api/runs/cancel-all`, `GET /api/inbox`, `GET /api/source`, `POST /api/heartbeat`.
+- Hub Lab routes: `GET /v1/lab/service`, `POST /v1/lab/service/start`, `POST /v1/lab/service/restart`, then `ALL /v1/lab/*` tunnel to the Lab `/api/*`.
 - Assets: `GET /v1/packages/assets` returns `{ hash, version, files }`; the lab
   caches it under `CLARA_CACHE_DIR/lab/assets/<hash>`.
 - Packages: UI `@clara/lab`, service `@clara/lab-server`, preview SDK
