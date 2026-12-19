@@ -84,8 +84,8 @@ pnpm tui:binary     # Build the Bun `clara-tui` binary for the host
 pnpm tui:test       # Terminal client tests
 pnpm task tui build|install|uninstall|smoke|reinstall # Manage the terminal build
 pnpm task release tui <major|minor|patch> # Bump, tag, and push a terminal release
-clara tui           # Launch the installed terminal client
-clara tui install|status|uninstall # Install or manage the terminal client
+clara interfaces tui           # Launch the installed terminal client
+clara interfaces tui install|status|uninstall # Install or manage the terminal client
 pnpm dev:panel      # Hub panel only
 pnpm dev:lab        # Clara Lab (Vite :5175, lab server :8791)
 pnpm dev:server     # Hub service only
@@ -100,29 +100,29 @@ pnpm task cli install   # Install that build for the current user
 pnpm task cli smoke     # Build and smoke the packaged binary
 pnpm task cli uninstall # Remove the installed command
 pnpm task cli reinstall # Build, stop, install, and start the command
-clara start|stop|restart|status|ps|logs [hub|engine|web|lab] # Packaged stack lifecycle
+clara start|stop|restart|status [--json] # Packaged hub-server lifecycle; global ops use the persisted desired composition
+clara log           # Follow the hub-server log (singular; hub-server only)
+clara services status [--json] # Full service table
+clara services <engine|lab|panel|web> start|stop|restart|status|log # Scoped service lifecycle; scoped start enables and scoped stop disables at boot
+clara services engine routing show|set|clear # Manage engine adapter, provider, and model defaults
+clara services panel --open # Open the panel service (panel|lab|web support --open)
+clara devices status [--json] # Full observed device table
 clara setup         # Create the owner account, start, and optionally add a login service
 clara update        # Verify and install a signed release (--check, --rollback)
-clara adapter search|install|list|upgrade|verify|remove # Pull and manage harness adapters
-clara adapter install <kind> --from <path> # Install a checkout adapter build
+clara adapters search|install|list|upgrade|verify|remove # Pull and manage harness adapters
+clara adapters start|stop|restart|status # Global adapter lifecycle
+clara adapters start|stop|status|log|verify <kind> # Kind-scoped adapter lifecycle
+clara adapters install <kind> --from <path> # Install a checkout adapter build
 clara registry add|list|remove|check|enable|disable|set-priority # Manage registry sources
-clara install [<registry>/]<provider>/<section>/<product>[@<version>] # Install from the registry
+clara registry install [<registry>/]<provider>/<section>/<product>[@<version>] # Install from the registry
 clara pair hub      # Print a browser pairing code
-clara service       # install|uninstall|status|print the per-user login service
 clara doctor|uninstall|version
-clara desktop install|status|uninstall # Install or manage the desktop app
-clara start [default|hub|web|engine] [--build] # Start the core stack or one service
-clara stop [default|hub|web|engine] # Stop the core stack or one service
-clara restart [default|hub|web|engine] [--build] # Restart
-clara status [default|hub|web|engine] [--json] # Probe the core services
-clara logs [default|hub|web|engine] # Follow service logs
-clara start hub --open # Start the hub and open the panel
-clara status hub --open # Open the running panel
+clara interfaces desktop install|status|uninstall # Install or manage the desktop app
 pnpm task checkout mcp install [--api] # Checkout-only MCP bridge
-clara runner start [--workspace <path>] # Enable the hub device runner
-clara runner stop # Disable the hub device runner
-clara runner status [--workspace <path>] [--json] # Inspect the device runner and consumers
-clara routing show|set|clear # Manage engine adapter, provider, and model defaults
+clara runners start [--workspace <path>] # Enable the hub device runner
+clara runners stop [--workspace <path>] # Disable the hub device runner
+clara runners status [--workspace <path>] [--json] # Inspect the device runner and consumers
+clara runners log [--tail <n>] [--no-follow] # Follow the device runner log
 pnpm task checkout lab check [--target <ref>] # Validate a package target for CI
 pnpm docs           # Start the documentation site on :5176
 pnpm docs:check     # Check guide and internal doc indexes and links

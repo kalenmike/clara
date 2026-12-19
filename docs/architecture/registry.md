@@ -227,7 +227,7 @@ packages resolve at any version listed in their package manifest.
 
 ## Install and update flow
 
-`clara install [<registry>/]<provider>/<section>/<product>[@<version>]` resolves
+`clara registry install [<registry>/]<provider>/<section>/<product>[@<version>]` resolves
 the coordinate through `RegistrySet` and then installs by section:
 
 - **adapters** delegate to the adapter installer with `--registry <source>`, so
@@ -274,7 +274,7 @@ pnpm build:adapters                       # write dist/adapters/<kind>/*.tar.gz
 pnpm dev:registry                         # build and serve http://127.0.0.1:8799/v1
 clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
 clara registry list
-clara install clara/themes/aurora         # themes install through the hub panel too
+clara registry install clara/themes/aurora # themes install through the hub panel too
 ```
 
 `dev:registry` accepts `--adapters <dir>`, `--themes <dir>`, `--out <dir>`,

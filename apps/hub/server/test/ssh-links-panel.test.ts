@@ -11,14 +11,14 @@ import {
 import { PanelAuth } from '../src/panel/auth.ts'
 import { hashPassword } from '../src/panel/password.ts'
 import type { PanelDataSource } from '../src/panel/runtime.ts'
-import { startPanelServer, type PanelServer } from '../src/panel/server.ts'
 import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
 import { PanelUserStore } from '../src/store/panel-users.ts'
+import { startPanelStack, type PanelStack } from './support/panel-stack.ts'
 
 const tempDirs: string[] = []
-const servers: PanelServer[] = []
+const servers: PanelStack[] = []
 const databases: ClaraDatabase[] = []
-const cookies = new WeakMap<PanelServer, string>()
+const cookies = new WeakMap<PanelStack, string>()
 
 function tempDir(): string {
   const dir = mkdtempSync(join(tmpdir(), 'clara-ssh-panel-'))
@@ -120,7 +120,7 @@ function fakeSshLinks(link = sampleLink()): FakeSshLinks {
   }
 }
 
-async function start(sshLinks?: PanelSshLinkControl): Promise<PanelServer> {
+async function start(sshLinks?: PanelSshLinkControl): Promise<PanelStack> {
   const dir = tempDir()
   const db = openDatabase(join(dir, 'clara.db'))
   const users = new PanelUserStore(db)
@@ -130,11 +130,13 @@ async function start(sshLinks?: PanelSshLinkControl): Promise<PanelServer> {
   const controls = {
     ...(sshLinks ? { sshLinks } : {}),
   } as unknown as PanelControlService
-  const server = await startPanelServer({
-    source: source(),
-    controls,
-    auth,
-    port: 0,
+  const server = await startPanelStack({
+    dir,
+    backend: {
+      source: source(),
+      controls,
+      auth,
+    },
   })
   servers.push(server)
   databases.push(db)
@@ -143,7 +145,7 @@ async function start(sshLinks?: PanelSshLinkControl): Promise<PanelServer> {
 }
 
 function request(
-  server: PanelServer,
+  server: PanelStack,
   method: string,
   path: string,
   body?: unknown,

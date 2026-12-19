@@ -11,27 +11,28 @@ import {
   type RunnerConsumer,
   type RunnerSnapshot,
 } from '@clara/runner'
-import type { AdapterListEntry } from './adapters.ts'
+import type { AdapterListEntry } from './adapter-list.ts'
 import type { ClaraPaths } from '../paths.ts'
 import { readHubRunnerControl, type HubRunnerControl } from '../runner/hub-control.ts'
 import type { EngineRunnerReport } from '../state/runner.ts'
-import { version } from '../version.ts'
-import { bold, dim } from '../ui/color.ts'
-import { formatDuration, stateLabel } from '../ui/index.ts'
-import { renderTable, type Column } from '../ui/table.ts'
-import { formatVersion, runnerStateCell, type RunnerStateKind } from '../service/status-view.ts'
+import type { RunnerStateKind } from '../service/status-view.ts'
 
 type AdapterState = 'running' | 'stopped' | 'unknown'
 
-type AdapterStatusRow = {
+export type AdapterStatusRow = {
   key: string
   kind: string
+  device: string
   version: string
+  expectedVersion?: string
   platform: string
   runtime: string
   state: AdapterState
+  running: boolean
   pid?: number
   uptimeMs?: number
+  protocolVersion?: number
+  outdated?: boolean
 }
 
 export type DeviceStatusRow = {
@@ -39,6 +40,7 @@ export type DeviceStatusRow = {
   device: string
   runtime: string
   runner?: RunnerStateKind
+  connected: boolean
   workspaces?: number
   version?: string
   platform?: string
@@ -98,15 +100,21 @@ export function adapterStatusRows(
       (entry) => entry.kind === adapter.kind && sameHost(entry, adapter.host, localHost)
     )
     const live = match?.state === 'running' ? match.live : undefined
+    const state = adapter.online ? 'running' : 'stopped'
     return {
       key: adapter.id,
       kind: adapter.kind,
+      device: pairedDeviceName(adapter.host, localHost),
       version: adapter.version ?? match?.version ?? '-',
+      ...(match?.version ? { expectedVersion: match.version } : {}),
       platform: platformLabel(adapter.host) ?? match?.platform ?? '-',
       runtime: pairedRuntime(adapter.host, localHost),
-      state: adapter.online ? 'running' : 'stopped',
+      state,
+      running: state === 'running',
       ...(live?.pid ? { pid: live.pid } : {}),
       ...(live?.startedAt ? { uptimeMs: Math.max(0, nowMs - live.startedAt) } : {}),
+      ...(match?.protocolVersion !== undefined ? { protocolVersion: match.protocolVersion } : {}),
+      ...(match?.outdated ? { outdated: true } : {}),
     }
   })
 
@@ -120,12 +128,17 @@ export function adapterStatusRows(
     rows.push({
       key: `local-${entry.kind}`,
       kind: entry.kind,
+      device: entry.container ? entry.container.name : localHost,
       version: entry.version,
+      expectedVersion: entry.version,
       platform: entry.platform,
       runtime: entry.container ? `container (${entry.container.name})` : 'host',
       state: entry.state,
+      running: entry.state === 'running',
       ...(live?.pid ? { pid: live.pid } : {}),
       ...(live?.startedAt ? { uptimeMs: Math.max(0, nowMs - live.startedAt) } : {}),
+      ...(entry.protocolVersion !== undefined ? { protocolVersion: entry.protocolVersion } : {}),
+      ...(entry.outdated ? { outdated: true } : {}),
     })
   }
 
@@ -177,11 +190,14 @@ function addRunnerRows(
     const displayVersion = display.version ?? fallback?.version
     const displayPlatform = display.platform ?? platformLabel(fallback?.host)
     const uptimeMs = Math.max(...runners.map((runner) => runner.uptimeMs ?? 0))
+    const runnerReporting = runners.some((runner) => runner.live)
+    const adapterOnline = [...matched, ...hostAdapters].some((adapter) => adapter.online)
     rows.set(device, {
       key: device,
       device,
       runtime: runnerRuntime(machine, localHost, runtimeAdapter),
-      runner: runners.some((runner) => runner.live) ? 'live' : 'stale',
+      runner: runnerReporting ? 'live' : 'stale',
+      connected: runnerReporting || adapterOnline,
       workspaces: new Set(runners.map((runner) => runner.workspace)).size,
       ...(displayVersion ? { version: displayVersion } : {}),
       ...(displayPlatform ? { platform: displayPlatform } : {}),
@@ -209,14 +225,18 @@ function addLocalRow(
     localAdapters.some((adapter) => adapter.online)
   const managed = local.managed
   const runner: RunnerStateKind | undefined = managed ? 'live' : active ? 'stopped' : undefined
-  const localVersion = display?.version ?? fallback?.version ?? version()
+  const localVersion = display?.version ?? fallback?.version
   const localPlatform =
     display?.platform ?? platformLabel(fallback?.host) ?? `${process.platform}-${process.arch}`
+  const adapterOnline =
+    localAdapters.some((adapter) => adapter.online) ||
+    local.consumers.some((consumer) => consumer.kind === 'adapter')
   rows.set(local.host, {
     key: local.host,
     device: local.host,
     runtime: 'host',
     ...(runner ? { runner } : {}),
+    connected: Boolean(managed) || adapterOnline,
     ...(managed
       ? {
           workspaces:
@@ -225,12 +245,8 @@ function addLocalRow(
               : managed.workspaces.length,
         }
       : {}),
-    ...(runner === 'live'
-      ? {
-          ...(localVersion ? { version: localVersion } : {}),
-          ...(localPlatform ? { platform: localPlatform } : {}),
-        }
-      : {}),
+    ...(localVersion ? { version: localVersion } : {}),
+    ...(runner === 'live' && localPlatform ? { platform: localPlatform } : {}),
     ...(managed ? { pid: managed.pid } : {}),
     ...(managed && managed.startedAt > 0
       ? { uptimeMs: Math.max(0, nowMs - managed.startedAt) }
@@ -254,76 +270,17 @@ function addAdapterRows(
     const primary = deviceAdapters.find((entry) => entry.online) ?? deviceAdapters[0]
     if (!primary) continue
     const platform = platformLabel(primary.host)
+    const online = deviceAdapters.some((entry) => entry.online)
     rows.set(key, {
       key,
       device: primary.host?.hostname ?? 'unknown',
       runtime: runnerRuntime(primary.host?.hostname ?? null, localHost, primary),
-      ...(deviceAdapters.some((entry) => entry.online) ? { runner: 'stopped' as const } : {}),
+      ...(online ? { runner: 'stopped' as const } : {}),
+      connected: online,
       ...(primary.version ? { version: primary.version } : {}),
       ...(platform ? { platform } : {}),
     })
   }
-}
-
-export function printStatusExtras(
-  localAdapters: readonly AdapterListEntry[],
-  pairedAdapters: readonly PairedAdapterStatus[],
-  engine: EngineRunnerReport,
-  local: LocalDeviceStatus,
-  nowMs = Date.now()
-): void {
-  console.log('')
-  console.log(renderTable(deviceStatusRows(engine, pairedAdapters, local, nowMs), deviceColumns()))
-
-  const adapters = adapterStatusRows(localAdapters, pairedAdapters, local.host, nowMs)
-  console.log('')
-  if (adapters.length === 0) {
-    console.log(dim('  adapters  none installed'))
-  } else {
-    console.log(renderTable(adapters, adapterColumns()))
-  }
-
-  if (!engine.reachable) {
-    console.log(
-      dim(`  runner registrations could not be read (${engine.error ?? 'engine unreachable'})`)
-    )
-  }
-}
-
-function deviceColumns(): Column<DeviceStatusRow>[] {
-  return [
-    { header: 'DEVICE', value: (row) => bold(row.device) },
-    { header: 'RUNTIME', value: (row) => row.runtime },
-    { header: 'RUNNER', value: (row) => runnerStateCell(row.runner) },
-    {
-      header: 'WORKSPACES',
-      value: (row) => (row.workspaces === undefined ? '-' : String(row.workspaces)),
-      align: 'right',
-    },
-    { header: 'VERSION', value: (row) => formatVersion(row.version, version()) },
-    { header: 'PLATFORM', value: (row) => row.platform ?? '-' },
-    { header: 'PID', value: (row) => pidCell(row.pid), align: 'right' },
-    { header: 'UPTIME', value: (row) => uptimeCell(row.uptimeMs), align: 'right' },
-  ]
-}
-
-function adapterColumns(): Column<AdapterStatusRow>[] {
-  return [
-    { header: 'ADAPTER', value: (row) => bold(row.kind) },
-    {
-      header: 'STATE',
-      value: (row) => (row.state === 'unknown' ? dim('unknown') : stateLabel(row.state)),
-    },
-    { header: 'RUNTIME', value: (row) => row.runtime },
-    { header: 'VERSION', value: (row) => formatVersion(row.version, version()) },
-    { header: 'PLATFORM', value: (row) => row.platform },
-    { header: 'PID', value: (row) => pidCell(row.pid), align: 'right' },
-    {
-      header: 'UPTIME',
-      value: (row) => uptimeCell(row.uptimeMs),
-      align: 'right',
-    },
-  ]
 }
 
 function groupRunnersByMachine(runners: readonly RunnerSnapshot[]): Map<string, RunnerSnapshot[]> {
@@ -386,6 +343,12 @@ function pairedRuntime(host: PairedAdapterStatus['host'], localHost: string): st
   return 'host'
 }
 
+function pairedDeviceName(host: PairedAdapterStatus['host'], localHost: string): string {
+  if (host?.hostname) return host.hostname
+  if (host?.container) return `container (${host.container})`
+  return host ? 'unknown' : localHost
+}
+
 function platformLabel(host: PairedAdapterStatus['host']): string | undefined {
   const value = [host?.platform, host?.arch].filter(Boolean).join('-')
   return value || undefined
@@ -398,14 +361,6 @@ function pairedDeviceKey(adapter: PairedAdapterStatus): string {
 function runnerPid(id: string): number | undefined {
   const match = /-(\d+)$/.exec(id)
   return match ? Number(match[1]) : undefined
-}
-
-function pidCell(pid: number | undefined): string {
-  return pid === undefined ? '-' : String(pid)
-}
-
-function uptimeCell(uptimeMs: number | undefined): string {
-  return uptimeMs === undefined ? '-' : formatDuration(uptimeMs)
 }
 
 function sameHost(

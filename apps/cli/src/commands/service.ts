@@ -1,110 +1,169 @@
-import { PROTOCOL_VERSION } from '@clara/shared-types/protocol'
-import { hostname as osHostname } from 'node:os'
-import { isAlive, liveConsumers, readManagedRunner } from '@clara/runner'
 import { resolvePaths } from '../paths.ts'
-import { resolvePorts, type Ports } from '../ports.ts'
+import { resolvePorts } from '../ports.ts'
 import type { ServiceName } from '../ports.ts'
 import {
-  defaultServices,
-  liveState,
-  logTail,
-  resolveServices,
-  restartStack,
-  startStack,
-  statusStack,
-  type ServiceStatus,
-  type StatusReport,
-} from '../service/lifecycle.ts'
-import { stopStack, waitForStackStop } from '../service/stop.ts'
-import { controlServices } from '../service/control.ts'
+  OPTIONAL_SERVICES,
+  restartAll,
+  restartServices,
+  startAll,
+  startServices,
+  stopAll,
+  stopServices,
+  type OptionalServiceName,
+} from '../lifecycle/index.ts'
 import { followLogs } from '../service/logs.ts'
 import { isServiceName, SPECS } from '../service/specs.ts'
-import { readServicesState } from '../state/services.ts'
-import type { ControlResult } from '../state/control.ts'
-import { endpointNote, statusColumns, versionNote } from '../service/status-view.ts'
-import { adapterListReport } from './adapters.ts'
-import { printStatusExtras, statusDeviceJson, type LocalDeviceStatus } from './status-extras.ts'
-import { readHubRunnerControl } from '../runner/hub-control.ts'
-import { readPairedAdapters, type PairedAdapterStatus } from '@clara/hub-server/status'
-import { adapterHubLinks, type AdapterHubLink } from '../adapters/hubs.ts'
-import { detectRole, roleLabel, type ClaraRole } from '../state/role.ts'
+import { collectStatusSnapshot } from '../status/collect.ts'
+import { printServicesDetail, serviceEndpoint } from '../status/details.ts'
+import { renderStatusOverview } from '../status/summary.ts'
+import type { StatusSnapshot } from '../status/snapshot.ts'
+import { detectRole, roleLabel } from '../state/role.ts'
 import { logsGuard, stackGuard } from './role-guard.ts'
-import { engineRunnerReport, type EngineRunnerReport } from '../state/runner.ts'
+import { runRoutingCommand, renderRoutingHelp } from './routing.ts'
 import { version } from '../version.ts'
 import { bold, cyan, dim, green, red, yellow } from '../ui/color.ts'
-import { formatDuration, success, warn } from '../ui/index.ts'
+import { warn } from '../ui/index.ts'
 import { startSpinner } from '../ui/spinner.ts'
-import { renderTable } from '../ui/table.ts'
+import { printLifecycleResult } from './lifecycle-output.ts'
 import { openUrl } from './open.ts'
 
-type Parsed = {
-  services: ServiceName[]
-  explicit: boolean
+const SERVICES_HELP = `${bold('Clara services')}
+
+Manage optional hub-host services and engine routing. hub-server itself is
+managed by \`clara start|stop|restart\` and is not an optional service.
+
+Usage:
+  clara services status [--json]
+  clara services start|stop|restart
+  clara services <engine|lab|panel|web> [start|stop|restart|status|log] [options]
+  clara services panel --open
+  clara services lab --open
+  clara services web --open
+  clara services engine routing show|set|clear [options]
+
+Services:
+  engine, lab, panel, web
+
+Options:
+  --json       machine-readable snapshot (status)
+  --open       open panel, lab, or web in a browser (not engine)
+  --tail <n>   number of log lines to print first (default 80)
+  --no-follow  print the log tail and exit`
+
+export function renderServicesHelp(args: readonly string[] = []): string {
+  if (args[0] === 'engine' && args[1] === 'routing') return renderRoutingHelp()
+  const service = args.find((arg) => isServiceName(arg) && arg !== 'hub')
+  if (service) {
+    const open = service === 'engine' ? '' : ' [--open]'
+    const options = [
+      `  clara services ${service} start [--foreground]${open}`,
+      `  clara services ${service} stop`,
+      `  clara services ${service} restart`,
+      `  clara services ${service} status [--json]${open}`,
+      `  clara services ${service} log [--tail <n>] [--no-follow]`,
+      ...(service === 'engine' ? [] : [`  clara services ${service} --open`]),
+    ]
+    return [
+      `${bold(`Clara ${service} service`)}`,
+      '',
+      'Usage:',
+      ...options,
+      '',
+      'Options:',
+      '  --json       machine-readable snapshot (status)',
+      ...(service === 'engine' ? [] : ['  --open       open the service in a browser']),
+      '  --tail <n>   number of log lines to print first (default 80)',
+      '  --no-follow  print the log tail and exit',
+    ].join('\n')
+  }
+  return SERVICES_HELP
+}
+
+type ParsedServiceArgs = {
+  positionals: string[]
   flags: Set<string>
   options: Map<string, string>
 }
 
-const SERVICE_FLAGS = new Set([
-  '--foreground',
-  '--open',
-  '--json',
-  '--follow',
-  '--no-follow',
-  '--force',
-])
+const SERVICE_FLAGS = new Set(['--json', '--open', '--no-follow', '--foreground'])
 
-function parse(args: readonly string[]): Parsed {
-  const services: string[] = []
+function parseServiceArgs(args: readonly string[]): ParsedServiceArgs {
+  const positionals: string[] = []
   const flags = new Set<string>()
   const options = new Map<string, string>()
-
   for (let index = 0; index < args.length; index++) {
     const arg = args[index]
     if (!arg.startsWith('-')) {
-      services.push(
-        ...arg
-          .split(',')
-          .map((value) => value.trim())
-          .filter(Boolean)
-      )
+      positionals.push(arg)
       continue
     }
-    if (arg === '--tail' || arg === '--lines') {
+    if (arg === '--tail') {
       const value = args[++index]
-      if (!value) throw new Error(`${arg} needs a number`)
+      if (!value) throw new Error('--tail needs a number')
       options.set('tail', value)
       continue
     }
-    if (arg.startsWith('--tail=') || arg.startsWith('--lines=')) {
-      options.set('tail', arg.slice(arg.indexOf('=') + 1))
+    if (arg.startsWith('--tail=')) {
+      options.set('tail', arg.slice('--tail='.length))
       continue
     }
     if (!SERVICE_FLAGS.has(arg)) throw new Error(`unknown option: ${arg}`)
     flags.add(arg)
   }
+  return { positionals, flags, options }
+}
 
-  const names: ServiceName[] = []
-  for (const value of services) {
-    if (value === 'default' || value === 'all') {
-      names.push(...defaultServices())
+function parsePositiveLines(value: string | undefined): number {
+  const parsed = Number.parseInt(value ?? '80', 10)
+  if (!Number.isInteger(parsed) || parsed <= 0) throw new Error(`invalid line count: ${value}`)
+  return parsed
+}
+
+function parseCommandFlags(
+  args: readonly string[],
+  command: string,
+  allowed: readonly string[]
+): Set<string> {
+  const allowedSet = new Set(allowed)
+  const flags = new Set<string>()
+  for (const arg of args) {
+    if (arg.startsWith('-')) {
+      if (!allowedSet.has(arg)) throw new Error(`unknown option: ${arg}`)
+      flags.add(arg)
       continue
     }
-    if (!isServiceName(value)) {
-      throw new Error(`unknown target: ${value} (expected hub, engine, lab, web, or default)`)
-    }
-    names.push(value)
+    throw new Error(`${command} does not accept targets: ${arg}`)
   }
+  return flags
+}
 
-  return {
-    services: resolveServices(names),
-    explicit: names.length > 0,
-    flags,
-    options,
+function parseLogArgs(args: readonly string[]): { lines: number; follow: boolean } {
+  let linesValue: string | undefined
+  let follow = true
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index]
+    if (arg === '--no-follow') {
+      follow = false
+      continue
+    }
+    if (arg === '--tail') {
+      const value = args[++index]
+      if (!value) throw new Error('--tail needs a number')
+      linesValue = value
+      continue
+    }
+    if (arg.startsWith('--tail=')) {
+      linesValue = arg.slice('--tail='.length)
+      continue
+    }
+    if (arg.startsWith('-')) throw new Error(`unknown option: ${arg}`)
+    throw new Error(`log does not accept targets: ${arg}`)
   }
+  return { lines: parsePositiveLines(linesValue), follow }
 }
 
 export async function runStart(args: readonly string[]): Promise<number> {
-  const parsed = parse(args)
+  const flags = parseCommandFlags(args, 'start', ['--foreground'])
   const paths = resolvePaths()
   const guard = stackGuard(detectRole(paths), 'start')
   if (guard) {
@@ -112,146 +171,51 @@ export async function runStart(args: readonly string[]): Promise<number> {
     return 1
   }
   const ports = resolvePorts()
-  const services = parsed.explicit ? parsed.services : defaultServices()
-
-  let running = liveState(paths)
-  if (running?.supervisor.state === 'stopping') {
-    console.log(dim('The previous stack is still stopping…'))
-    await waitForStackStop(paths)
-    running = liveState(paths)
-  }
-  if (running) {
-    if (parsed.flags.has('--foreground')) {
-      console.error(
-        warn('The Clara stack is already running. Stop it before starting in the foreground.')
-      )
-      return 1
-    }
-    // A live supervisor owns the service set, so add or start the requested
-    // services through it instead of replacing the whole stack.
-    const label = parsed.explicit ? services.join(', ') : 'the full stack'
-    const spinner = startSpinner(`Starting ${label}`)
-    try {
-      const result = await controlServices(paths, 'start', services)
-      if (!result.services.every((item) => item.error === undefined)) {
-        spinner.fail('Some services did not start.')
-        printControlDetails(paths, result)
-        return 1
-      }
-      spinner.succeed('Clara is running')
-      printControlDetails(paths, result)
-      const report = await statusStack(paths, ports, services)
-      printSummary(report.services)
-      if (parsed.flags.has('--open')) openUrl(panelUrl(report))
-      return 0
-    } catch (cause) {
-      spinner.fail('The Clara stack did not start.')
-      throw cause
-    }
-  }
-
-  const foreground = parsed.flags.has('--foreground')
-  const spinner = foreground ? undefined : startSpinner(`Starting ${services.join(', ')}`)
+  const foreground = flags.has('--foreground')
+  const spin = foreground ? undefined : startSpinner('Starting Clara')
   try {
-    const code = await startStack({
+    const result = await startAll({
       paths,
       ports,
-      services,
       foreground,
-      ...(spinner ? { onProgress: (message: string) => spinner.update(message) } : {}),
+      ...(spin ? { onProgress: (message: string) => spin.update(message) } : {}),
     })
-    if (code !== 0) {
-      spinner?.fail('The Clara stack did not start.')
-      console.error(red('The Clara stack did not start.'))
-      for (const name of services) {
-        const tail = logTail(paths, name, 15)
-        if (tail) console.error(dim(`--- ${name} ---\n${tail}`))
-      }
-      return code
-    }
-    spinner?.succeed('Clara is running')
-
-    const report = await statusStack(paths, ports, services)
-    printSummary(report.services)
-    if (parsed.flags.has('--open')) openUrl(panelUrl(report))
-    return 0
+    if (result.ok) spin?.succeed('Clara is running')
+    else spin?.fail('The Clara stack did not start.')
+    return printLifecycleResult(result, paths)
   } catch (cause) {
-    spinner?.fail('The Clara stack did not start.')
+    spin?.fail('The Clara stack did not start.')
     throw cause
   }
 }
 
 export async function runStop(args: readonly string[]): Promise<number> {
-  const parsed = parse(args)
+  parseCommandFlags(args, 'stop', [])
   const paths = resolvePaths()
   const guard = stackGuard(detectRole(paths), 'stop')
   if (guard) {
     console.error(guard)
     return 1
   }
-
-  if (parsed.explicit) {
-    let running = liveState(paths)
-    if (running?.supervisor.state === 'stopping') {
-      console.log(dim('The previous stack is still stopping…'))
-      await waitForStackStop(paths)
-      running = liveState(paths)
-    }
-    if (!running) {
-      if (readServicesState(paths.stateFile)) {
-        console.log(
-          warn('The Clara stack is not running; leftovers will be cleaned on the next start.')
-        )
-      } else {
-        console.log(dim('The Clara stack is not running.'))
-      }
-      return 0
-    }
-
-    const label = parsed.services.join(', ')
-    const spinner = startSpinner(`Stopping ${label}`)
-    try {
-      const result = await controlServices(paths, 'stop', parsed.services)
-      if (!result.services.every((item) => item.error === undefined)) {
-        spinner.fail('Some services did not stop.')
-        printControlDetails(paths, result)
-        return 1
-      }
-      spinner.succeed(
-        parsed.services.length === 1 ? `Stopped ${label}.` : 'Stopped the selected services.'
-      )
-      printControlDetails(paths, result)
-      return 0
-    } catch (cause) {
-      spinner.fail('The Clara stack did not stop.')
-      throw cause
-    }
-  }
-
-  const spinner = startSpinner('Stopping the Clara stack')
+  const ports = resolvePorts()
+  const spin = startSpinner('Stopping Clara')
   try {
-    const result = await stopStack(paths, {
-      onProgress: (message) => spinner.update(message),
+    const result = await stopAll({
+      paths,
+      ports,
+      onProgress: (message: string) => spin.update(message),
     })
-    if (result.code === 0) {
-      spinner.succeed('Stopped the Clara stack.')
-      if (result.cleaned.length > 0) {
-        console.log(dim(`Cleaned up ${result.cleaned.join(', ')} after the supervisor exited.`))
-      }
-      return 0
-    }
-    spinner.fail(`Could not stop ${result.survivors.join(', ')}.`)
-    console.error(warn(`Still running: ${result.survivors.join(', ')}.`))
-    console.error(dim('The state is kept so `clara stop` can try again.'))
-    return result.code
+    if (result.ok) spin.succeed('Stopped the Clara stack.')
+    else spin.fail('The Clara stack did not stop.')
+    return printLifecycleResult(result, paths)
   } catch (cause) {
-    spinner.fail('The Clara stack did not stop.')
+    spin.fail('The Clara stack did not stop.')
     throw cause
   }
 }
 
 export async function runRestart(args: readonly string[]): Promise<number> {
-  const parsed = parse(args)
+  const flags = parseCommandFlags(args, 'restart', ['--foreground'])
   const paths = resolvePaths()
   const guard = stackGuard(detectRole(paths), 'restart')
   if (guard) {
@@ -259,198 +223,253 @@ export async function runRestart(args: readonly string[]): Promise<number> {
     return 1
   }
   const ports = resolvePorts()
-
-  if (parsed.explicit) {
-    let running = liveState(paths)
-    if (running?.supervisor.state === 'stopping') {
-      console.log(dim('The previous stack is still stopping…'))
-      await waitForStackStop(paths)
-      running = liveState(paths)
-    }
-    const label = parsed.services.join(', ')
-
-    if (running) {
-      const spinner = startSpinner(`Restarting ${label}`)
-      try {
-        const result = await controlServices(paths, 'restart', parsed.services)
-        if (!result.services.every((item) => item.error === undefined)) {
-          spinner.fail('Some services did not restart.')
-          printControlDetails(paths, result)
-          return 1
-        }
-        spinner.succeed(`Restarted ${label}.`)
-        printControlDetails(paths, result)
-      } catch (cause) {
-        spinner.fail('The Clara stack did not restart.')
-        throw cause
-      }
-    } else {
-      const code = await startStack({
-        paths,
-        ports,
-        services: parsed.services,
-        foreground: false,
-      })
-      if (code !== 0) {
-        console.error(red('The Clara stack did not restart.'))
-        for (const name of parsed.services) {
-          const tail = logTail(paths, name, 15)
-          if (tail) console.error(dim(`--- ${name} ---\n${tail}`))
-        }
-        return code
-      }
-    }
-
-    const report = await statusStack(paths, ports, parsed.services)
-    printSummary(report.services)
-    if (parsed.flags.has('--open')) openUrl(panelUrl(report))
-    return 0
+  const foreground = flags.has('--foreground')
+  const spin = foreground ? undefined : startSpinner('Restarting Clara')
+  try {
+    const result = await restartAll({
+      paths,
+      ports,
+      foreground,
+      ...(spin ? { onProgress: (message: string) => spin.update(message) } : {}),
+    })
+    if (result.ok) spin?.succeed('Clara is running')
+    else spin?.fail('The Clara stack did not restart.')
+    return printLifecycleResult(result, paths)
+  } catch (cause) {
+    spin?.fail('The Clara stack did not restart.')
+    throw cause
   }
-
-  const code = await restartStack(paths, ports)
-  if (code !== 0) {
-    console.error(red('The Clara stack did not restart.'))
-    return code
-  }
-  const supervised = readServicesState(paths.stateFile)?.supervisor.services ?? defaultServices()
-  const report = await statusStack(paths, ports, supervised)
-  printSummary(report.services)
-  if (parsed.flags.has('--open')) openUrl(panelUrl(report))
-  return 0
 }
 
 export async function runStatus(args: readonly string[]): Promise<number> {
-  const parsed = parse(args)
-  const paths = resolvePaths()
-  const ports = resolvePorts()
-  const role = detectRole(paths)
-  const adapters = adapterListReport(paths)
-  const pairedAdapters = readPairedAdapters(paths.dataDir)
-  const hubs = adapterHubLinks(adapters)
-  const engineRunners = await engineRunnerReport()
-
-  if (role === 'adapter') {
-    const local = localDeviceStatus(engineRunners.reachable, false)
-    if (parsed.flags.has('--json')) {
-      console.log(
-        JSON.stringify(
-          {
-            version: version(),
-            role,
-            supervisorPid: null,
-            services: [],
-            hubs,
-            adapters,
-            pairedAdapters,
-            engineRunners,
-            ...statusDeviceJson(engineRunners, pairedAdapters, local, paths, process.env),
-          },
-          null,
-          2
-        )
-      )
-      return 0
-    }
-    printRemoteStatus(hubs, adapters, pairedAdapters, engineRunners, local)
-    if (parsed.flags.has('--open')) {
-      const web = hubs.find((hub) => hub.endpoints.web && !isLoopbackUrl(hub.endpoints.web))
-        ?.endpoints.web
-      if (web) openUrl(web)
-      else console.log(warn('No adapter has reported a reachable hub web endpoint yet.'))
-    }
+  const flags = parseCommandFlags(args, 'status', ['--json'])
+  const snapshot = await collectStatusSnapshot()
+  if (flags.has('--json')) {
+    console.log(JSON.stringify(snapshot, null, 2))
     return 0
   }
-
-  const services = parsed.explicit ? parsed.services : defaultServices()
-  const report = await statusStack(paths, ports, services)
-  const local = localDeviceStatus(engineRunners.reachable, readHubRunnerControl(paths).enabled)
-
-  if (parsed.flags.has('--json')) {
-    console.log(
-      JSON.stringify(
-        {
-          ...report,
-          role,
-          hubs,
-          adapters,
-          pairedAdapters,
-          engineRunners,
-          ...statusDeviceJson(engineRunners, pairedAdapters, local, paths, process.env),
-        },
-        null,
-        2
-      )
-    )
+  if (snapshot.role === 'adapter') {
+    printRemoteStatus(snapshot)
     return 0
   }
-
-  await printStatus(paths, ports, services, true, report, role)
-  printStatusExtras(adapters, pairedAdapters, engineRunners, local)
-  if (parsed.flags.has('--open')) openUrl(panelUrl(report))
+  console.log(renderStatusOverview(snapshot))
   return 0
 }
 
-export async function runLogs(args: readonly string[]): Promise<number> {
-  const parsed = parse(args)
+export async function runLog(args: readonly string[]): Promise<number> {
+  const parsed = parseLogArgs(args)
   const paths = resolvePaths()
   const guard = logsGuard(detectRole(paths))
   if (guard) {
     console.error(guard)
     return 1
   }
-  const services = parsed.explicit ? parsed.services : defaultServices()
-  const tail = Number.parseInt(parsed.options.get('tail') ?? '80', 10)
+  return followLogs({
+    paths,
+    services: ['hub'],
+    lines: parsed.lines,
+    follow: parsed.follow,
+  })
+}
+
+export async function runServicesCommand(args: readonly string[]): Promise<number> {
+  if (args.length === 0 || args[0] === 'help' || args[0] === '--help' || args[0] === '-h') {
+    console.log(renderServicesHelp(args.slice(1)))
+    return 0
+  }
+  if (args[0] === 'engine' && args[1] === 'routing') {
+    return runRoutingCommand(args.slice(2))
+  }
+  const parsed = parseServiceArgs(args)
+  if (parsed.positionals.length === 0) {
+    console.log(renderServicesHelp())
+    return 0
+  }
+
+  const first = parsed.positionals[0]
+  const actions = new Set(['start', 'stop', 'restart', 'status', 'log'])
+  if (actions.has(first)) {
+    if (first !== 'log' && parsed.positionals.length > 1) {
+      throw new Error(`unknown service target: ${parsed.positionals[1]}`)
+    }
+    if (parsed.flags.has('--open')) {
+      console.error('--open needs a service name: panel, lab, or web.')
+      return 2
+    }
+    if (parsed.flags.has('--foreground') && first !== 'start') {
+      throw new Error('--foreground is only valid with start')
+    }
+    if (first === 'log') {
+      return runGlobalServiceLog(parsed)
+    }
+    if (parsed.flags.has('--json') && first !== 'status') {
+      throw new Error('--json is only valid with status')
+    }
+    if (first === 'status') {
+      const snapshot = await collectStatusSnapshot()
+      if (parsed.flags.has('--json')) console.log(JSON.stringify(snapshot, null, 2))
+      else printServicesDetail(snapshot)
+      return 0
+    }
+    return runAllOptionalServices(first as 'start' | 'stop' | 'restart', parsed)
+  }
+
+  if (!isServiceName(first) || first === 'hub') {
+    throw new Error(`unknown service: ${first} (expected engine, lab, panel, web)`)
+  }
+  const service = first as OptionalServiceName
+  const maybeAction = parsed.positionals[1]
+  if (parsed.positionals.length > 2) {
+    throw new Error(`unknown service action: ${parsed.positionals[2]}`)
+  }
+  const action = maybeAction ?? (parsed.flags.has('--open') ? undefined : 'status')
+  if (action !== undefined && !actions.has(action)) {
+    throw new Error(`unknown service action: ${action}`)
+  }
+  if (parsed.flags.has('--open') && service === 'engine') {
+    console.error('--open is not supported for engine.')
+    return 2
+  }
+  if (parsed.flags.has('--json') && action !== 'status') {
+    throw new Error('--json is only valid with status')
+  }
+  if (parsed.flags.has('--tail') || parsed.options.has('tail') || parsed.flags.has('--no-follow')) {
+    if (action !== 'log') throw new Error('--tail and --no-follow are only valid with log')
+  }
+  if (parsed.flags.has('--foreground') && action !== 'start') {
+    throw new Error('--foreground is only valid with start')
+  }
+
+  if (action === undefined) {
+    await openService(service)
+    return 0
+  }
+  if (action === 'log') {
+    const paths = resolvePaths()
+    const guard = logsGuard(detectRole(paths))
+    if (guard) {
+      console.error(guard)
+      return 1
+    }
+    return followLogs({
+      paths,
+      services: [service],
+      lines: parsePositiveLines(parsed.options.get('tail')),
+      follow: !parsed.flags.has('--no-follow'),
+    })
+  }
+  if (action === 'status') {
+    const snapshot = await collectStatusSnapshot()
+    if (parsed.flags.has('--json')) console.log(JSON.stringify(snapshot, null, 2))
+    else printServicesDetail(snapshot, [service])
+    if (parsed.flags.has('--open')) await openService(service, snapshot)
+    return 0
+  }
+  const paths = resolvePaths()
+  const ports = resolvePorts()
+  const guard = stackGuard(detectRole(paths), `services ${service} ${action}`)
+  if (guard) {
+    console.error(guard)
+    return 1
+  }
+  const spin = startSpinner(`${action} ${service}`)
+  try {
+    const result =
+      action === 'start'
+        ? await startServices({
+            paths,
+            ports,
+            services: [service],
+            foreground: parsed.flags.has('--foreground'),
+          })
+        : action === 'stop'
+          ? await stopServices({ paths, ports, services: [service] })
+          : await restartServices({ paths, ports, services: [service] })
+    if (result.ok) spin.succeed(`${service} ${action} complete.`)
+    else spin.fail(`${service} did not ${action}.`)
+    const code = printLifecycleResult(result, paths)
+    if (code === 0 && parsed.flags.has('--open')) await openService(service)
+    return code
+  } catch (cause) {
+    spin.fail(`${service} did not ${action}.`)
+    throw cause
+  }
+}
+
+function runGlobalServiceLog(parsed: ParsedServiceArgs): Promise<number> {
+  const paths = resolvePaths()
+  const guard = logsGuard(detectRole(paths))
+  if (guard) {
+    console.error(guard)
+    return Promise.resolve(1)
+  }
+  const selected = parsed.positionals.slice(1)
+  const services: ServiceName[] =
+    selected.length > 0 ? selected.map((name) => name as ServiceName) : [...OPTIONAL_SERVICES]
+  for (const name of services) {
+    if (!isServiceName(name) || name === 'hub') {
+      throw new Error(`unknown service: ${name} (expected engine, lab, panel, web)`)
+    }
+  }
   return followLogs({
     paths,
     services,
-    lines: Number.isInteger(tail) && tail > 0 ? tail : 80,
+    lines: parsePositiveLines(parsed.options.get('tail')),
     follow: !parsed.flags.has('--no-follow'),
   })
 }
 
-async function printStatus(
-  paths: ReturnType<typeof resolvePaths>,
-  ports: Ports,
-  services: readonly ServiceName[],
-  header: boolean,
-  known?: StatusReport,
-  role: ClaraRole = 'hub'
-): Promise<void> {
-  const list = known?.services ?? (await statusStack(paths, ports, services)).services
-  if (header) {
-    const uptime = Math.max(0, ...list.map((service) => service.uptimeMs ?? 0))
-    const suffix = uptime > 0 ? ` · up ${formatDuration(uptime)}` : ''
-    console.log(bold(`Clara ${version()} · ${role === 'hub' ? 'hub host' : 'local'}${suffix}`))
-    console.log('')
+async function runAllOptionalServices(
+  action: 'start' | 'stop' | 'restart',
+  parsed: ParsedServiceArgs
+): Promise<number> {
+  const paths = resolvePaths()
+  const ports = resolvePorts()
+  const guard = stackGuard(detectRole(paths), `services ${action}`)
+  if (guard) {
+    console.error(guard)
+    return 1
   }
-  const expected = { version: known?.version ?? version(), protocol: PROTOCOL_VERSION }
-  console.log(renderTable(list, statusColumns(expected)))
-  const notes = [endpointNote(list), versionNote(list, expected.version)].filter(
-    (note): note is string => note !== undefined
-  )
-  if (notes.length > 0) {
-    console.log('')
-    for (const note of notes) console.log(`  ${note}`)
+  const options = {
+    paths,
+    ports,
+    services: [...OPTIONAL_SERVICES],
+    ...(action === 'start' ? { foreground: parsed.flags.has('--foreground') } : {}),
+  }
+  const spin = startSpinner(`${action} optional services`)
+  try {
+    const result =
+      action === 'start'
+        ? await startServices(options)
+        : action === 'stop'
+          ? await stopServices(options)
+          : await restartServices(options)
+    if (result.ok) spin.succeed(`${action} complete.`)
+    else spin.fail(`Some services did not ${action}.`)
+    return printLifecycleResult(result, paths)
+  } catch (cause) {
+    spin.fail(`${action} failed.`)
+    throw cause
   }
 }
 
-function printRemoteStatus(
-  hubs: readonly AdapterHubLink[],
-  adapters: readonly ReturnType<typeof adapterListReport>[number][],
-  pairedAdapters: readonly PairedAdapterStatus[],
-  engineRunners: EngineRunnerReport,
-  local: LocalDeviceStatus
-): void {
+async function openService(service: OptionalServiceName, snapshot?: StatusSnapshot): Promise<void> {
+  const current = snapshot ?? (await collectStatusSnapshot())
+  const entry = current.services.find((item) => item.name === service)
+  const url = entry && entry.reachable ? serviceEndpoint(entry) : SPECS[service].url(resolvePorts())
+  openUrl(url)
+}
+
+function printRemoteStatus(snapshot: StatusSnapshot): void {
   console.log(bold(`Clara ${version()} · ${roleLabel('adapter')}`))
   console.log('')
   console.log(dim('This machine runs adapters. The Clara services run on the hub host.'))
-  if (hubs.length === 0) {
+  if (snapshot.hubs.length === 0) {
     console.log('')
     console.log(warn('No adapter has reported a hub connection yet.'))
-    console.log(dim('Start one with `clara adapter start <kind>`.'))
+    console.log(dim('Start one with `clara adapters start <kind>`.'))
   }
-
-  for (const hub of hubs) {
+  for (const hub of snapshot.hubs) {
     console.log('')
     console.log(bold('HUB HOST'))
     console.log(`  ${'link'.padEnd(9)} ${cyan(hub.url)} ${linkState(hub)}`)
@@ -472,29 +491,21 @@ function printRemoteStatus(
     }
     console.log(`  ${'adapters'.padEnd(9)} ${hub.adapters.join(', ')}`)
   }
-  printStatusExtras(adapters, pairedAdapters, engineRunners, local)
-}
-
-function localDeviceStatus(engineReachable: boolean, hubEnabled: boolean): LocalDeviceStatus {
-  const managed = readManagedRunner(process.env)
-  return {
-    host: osHostname(),
-    ...(managed && isAlive(managed.pid)
-      ? {
-          managed: {
-            pid: managed.pid,
-            startedAt: managed.startedAt,
-            workspaces: managed.workspaces,
-          },
-        }
-      : {}),
-    consumers: liveConsumers(process.env),
-    hubEnabled,
-    engineReachable,
+  console.log('')
+  console.log(bold('ADAPTERS'))
+  for (const adapter of snapshot.adapters) {
+    console.log(
+      `  ${adapter.kind.padEnd(10)} ${adapter.state.padEnd(8)} ${adapter.device}${adapter.runtime ? `  ${adapter.runtime}` : ''}`
+    )
+  }
+  console.log('')
+  console.log(bold('DEVICES'))
+  for (const device of snapshot.devices) {
+    console.log(`  ${device.device.padEnd(10)} ${device.runtime}`)
   }
 }
 
-function linkState(hub: AdapterHubLink): string {
+function linkState(hub: StatusSnapshot['hubs'][number]): string {
   if (hub.authenticated) return green('connected')
   if (hub.status === 'connected') return yellow('handshaking')
   if (hub.status === 'connecting') return yellow('connecting')
@@ -513,45 +524,4 @@ function isLoopbackUrl(url: string): boolean {
   } catch {
     return false
   }
-}
-
-function printControlDetails(paths: ReturnType<typeof resolvePaths>, result: ControlResult): void {
-  for (const item of result.services) {
-    if (item.error !== undefined) {
-      console.error(red(`${item.name}: ${item.error}`))
-      const tail = logTail(paths, item.name, 15)
-      if (tail) console.error(dim(`--- ${item.name} ---\n${tail}`))
-      continue
-    }
-    if (result.action === 'stop') {
-      console.log(dim(item.already ? `${item.name} was already stopped.` : `Stopped ${item.name}.`))
-    } else if (result.action === 'start' && item.already) {
-      console.log(dim(`${item.name} was already running.`))
-    } else if (result.action === 'restart') {
-      console.log(dim(`Restarted ${item.name}.`))
-    }
-  }
-}
-
-function printSummary(services: readonly ServiceStatus[]): void {
-  const hub = services.find((service) => service.name === 'hub')
-  const web = services.find((service) => service.name === 'web')
-  const engine = services.find((service) => service.name === 'engine')
-  const lab = services.find((service) => service.name === 'lab')
-  console.log('')
-  console.log(success(`Clara ${version()} is running`))
-  console.log('')
-  if (hub) console.log(`  panel   ${cyan(hub.url)}`)
-  if (web) console.log(`  web     ${cyan(web.url)}`)
-  if (engine) console.log(`  engine  ${cyan(engine.url)}`)
-  if (lab) console.log(`  lab     ${cyan(lab.url)}`)
-  console.log('')
-  console.log(dim('  logs   clara logs -f'))
-  console.log(dim('  pair   clara pair hub'))
-  console.log(dim('  stop   clara stop'))
-}
-
-function panelUrl(report: { services: ServiceStatus[] }): string {
-  const hub = report.services.find((service) => service.name === 'hub')
-  return hub ? `${hub.url}/` : `http://127.0.0.1:${SPECS.hub.port(resolvePorts())}/`
 }

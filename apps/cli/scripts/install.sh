@@ -200,10 +200,10 @@ say "Linked $BIN_DIR/clara"
 
 if [ "$DESKTOP_MODE" = 'yes' ]; then
   say "Installing the Clara desktop app"
-  if "$BIN_DIR/clara" desktop install --optional; then
+  if "$BIN_DIR/clara" interfaces desktop install --optional; then
     :
   else
-    say "warning: the desktop app was not installed. Run \`clara desktop install\` later."
+    say "warning: the desktop app was not installed. Run \`clara interfaces desktop install\` later."
   fi
 fi
 

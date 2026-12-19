@@ -8,6 +8,8 @@ import {
 } from '../adapters/container.ts'
 import { adapterCommand, adapterEntryPath, runAdapterCommand } from '../adapters/install.ts'
 import { readAdapterRecords, type AdapterInstallRecord } from '../adapters/state.ts'
+import { disableAdapterLoginService } from '../lifecycle/adapters.ts'
+import { setAdapterIntent } from '../lifecycle/composition.ts'
 import { resolvePaths } from '../paths.ts'
 import { parseKindSpec } from './adapter-args.ts'
 
@@ -23,16 +25,21 @@ export async function runAdapterControl(
 ): Promise<number> {
   const index = args.findIndex((arg) => !arg.startsWith('-'))
   const value = index >= 0 ? args[index] : undefined
-  if (!value) throw new Error(`usage: clara adapter ${action} <kind>`)
+  if (!value) throw new Error(`usage: clara adapters <kind> ${action}`)
   const spec = parseKindSpec(value)
   const extra = args.filter((_, position) => position !== index)
 
-  const record = readAdapterRecords(resolvePaths()).adapters[spec.kind]
+  const paths = resolvePaths()
+  const record = readAdapterRecords(paths).adapters[spec.kind]
   if (!record) {
     throw new Error(
-      `${spec.kind} adapter is not installed. Run: clara adapter install ${spec.kind}`
+      `${spec.kind} adapter is not installed. Run: clara adapters install ${spec.kind}`
     )
   }
+  if (action === 'start' || action === 'stop') {
+    setAdapterIntent(paths, spec.kind, action === 'start')
+  }
+  if (action === 'stop' && !record.container) disableAdapterLoginService(spec.kind)
   if (record.container) return runContainerControl(action, record, extra)
   if (!existsSync(adapterEntryPath(record))) {
     throw new Error(
@@ -40,7 +47,7 @@ export async function runAdapterControl(
     )
   }
   const result = await runAdapterCommand(
-    { paths: resolvePaths() },
+    { paths },
     adapterCommand(record),
     [action, ...extra],
     spec.kind
@@ -71,7 +78,7 @@ function runContainerControl(
   const info = inspectContainer(container.name)
   if (!info.running) {
     throw new Error(
-      `Container ${container.name} is stopped. Start it with: clara adapter start ${record.kind}`
+      `Container ${container.name} is stopped. Start it with: clara adapters ${record.kind} start`
     )
   }
   return report(

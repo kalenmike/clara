@@ -178,11 +178,12 @@ choices; the hub stores the shared values.
 
 | Variable                                                   | Purpose                                                        |
 | ---------------------------------------------------------- | -------------------------------------------------------------- |
-| `CLARA_PANEL_PORT`                                         | Hub panel port (default `8790`)                                |
-| `CLARA_PANEL_BIND_HOST`                                    | Panel listener (default `127.0.0.1`)                           |
+| `CLARA_PANEL_PORT`                                         | Public hub panel port (default `8790`)                         |
+| `CLARA_PANEL_BACKEND_PORT`                                 | Hub-server private panel backend port (default `8792`)         |
+| `CLARA_PANEL_BIND_HOST`                                    | Panel service listener (default `127.0.0.1`)                   |
 | `CLARA_PANEL_ALLOW_REMOTE`                                 | Permit a container bridge source; auth is still required       |
 | `CLARA_PANEL_SECURE_COOKIE`                                | Use a secure cookie behind a loopback-preserving HTTPS proxy   |
-| `CLARA_PANEL_DISABLED`                                     | Disable the panel                                              |
+| `CLARA_PANEL_DISABLED`                                     | Disable the hub-server private panel backend                   |
 | `CLARA_LOCAL_ACCESS`                                       | Direct access: `loopback`, `docker`, `lan`, or `custom`        |
 | `CLARA_LOCAL_BIND_HOST`                                    | Bind address for custom direct access                          |
 | `CLARA_LOCAL_HOST`                                         | Advertised local host in pairing links                         |
@@ -214,6 +215,7 @@ panel has saved it, so startup warns instead of blocking.
 - `secrets.key` (or `CLARA_SECRET_KEY`).
 - `server.json` and `vapid.json`.
 - `config.json` (registry sources).
+- `composition.json` (desired services, adapters, and runner).
 - `relay-credentials.json` when the relay is configured in the panel.
 - `subscriptions.json`.
 

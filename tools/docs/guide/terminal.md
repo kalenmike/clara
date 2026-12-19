@@ -15,13 +15,14 @@ app, and streams replies without opening a browser.
 Install the terminal client from the signed registry:
 
 ```bash
-clara tui install
-clara tui
+clara interfaces tui install
+clara interfaces tui
 ```
 
-`clara install clara/interfaces/tui` resolves the same package across your
-registry sources. `clara tui status` shows the installed version, and
-`clara tui uninstall` removes it. Pass `--version <v>` to pin a release.
+`clara registry install clara/interfaces/tui` resolves the same package across
+your registry sources. `clara interfaces tui status` shows the installed version,
+and `clara interfaces tui uninstall` removes it. Pass `--version <v>` to pin a
+release.
 
 From a Clara checkout, run the source client directly:
 
@@ -147,7 +148,7 @@ the oldest slot that is not active. The active Space cannot be removed.
 - **Pairing fails** — pairing codes expire and work once. Print a new one with
   `clara pair hub`.
 - **A harness is offline** — its rows are disabled until its adapter connects.
-  Check the hub panel or `clara adapter status`.
+  Check the hub panel or `clara adapters status`.
 - **Alt shortcuts do nothing** — some terminals send plain digits for Alt
   combinations. Use `Ctrl+Left` / `Ctrl+Right` or `/spaces` instead.
 - **The mouse wheel does not scroll** — the terminal may not report SGR mouse

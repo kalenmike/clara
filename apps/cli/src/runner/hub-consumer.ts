@@ -15,6 +15,7 @@ import type { ClaraPaths } from '../paths.ts'
 import { selfCommand } from '../self.ts'
 import {
   ensureHubRunnerControl,
+  hubRunnerHeld,
   hubRunnerWorkspace,
   readHubRunnerControl,
   stopLegacyCliRunner,
@@ -146,7 +147,7 @@ export class HubRunnerController {
 
   private async reconcileOnce(): Promise<void> {
     const control = readHubRunnerControl(this.paths, this.env)
-    if (!control.enabled) {
+    if (!control.enabled || hubRunnerHeld(this.paths, this.env)) {
       await this.release()
       return
     }

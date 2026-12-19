@@ -4,6 +4,11 @@ import { dirname, join } from 'node:path'
 
 const SCHEMA = 1
 const LOCK_SUFFIX = '.lock'
+const PANEL_BACKEND_FILENAME = 'panel-backend.json'
+const PANEL_REGISTRATION_FILENAME = 'panel.json'
+
+/** Header carrying the hub core's per-launch panel backend token. */
+export const PANEL_BACKEND_TOKEN_HEADER = 'x-clara-panel-backend-token'
 
 /**
  * Resolve the discovery file. The hub, CLI, MCP, and desktop shells must all
@@ -98,6 +103,82 @@ export function isRuntimeLive(state) {
   return Boolean(state && state.state === 'running' && isProcessAlive(state.pid))
 }
 
+/** The hub core <-> panel process private handoff lives under the data dir. */
+export function panelBackendPath(dataDir) {
+  return join(dataDir, PANEL_BACKEND_FILENAME)
+}
+
+/** The public panel process publishes its live endpoint here for the bridge. */
+export function panelRegistrationPath(dataDir) {
+  return join(dataDir, PANEL_REGISTRATION_FILENAME)
+}
+
+export function panelBackendFile(env = process.env) {
+  const configured = env.CLARA_PANEL_BACKEND_FILE?.trim()
+  if (configured) return configured
+  return panelBackendPath(claraDataDir(env))
+}
+
+export function panelRegistrationFile(env = process.env) {
+  const configured = env.CLARA_PANEL_REGISTRATION_FILE?.trim()
+  if (configured) return configured
+  return panelRegistrationPath(claraDataDir(env))
+}
+
+export function readPanelBackendHandoff(file = panelBackendFile()) {
+  return readJsonFile(file, validatePanelBackendHandoff)
+}
+
+export function writePanelBackendHandoff(handoff, file = panelBackendFile()) {
+  const next = validatePanelBackendHandoff(handoff)
+  if (!next) throw new Error('Invalid panel backend handoff')
+  writePrivateJsonFile(file, next)
+  return file
+}
+
+export function clearPanelBackendHandoff(pid, file = panelBackendFile()) {
+  clearPidFile(file, pid)
+}
+
+export function isPanelBackendHandoffLive(handoff) {
+  return Boolean(handoff && validatePanelBackendHandoff(handoff) && isProcessAlive(handoff.pid))
+}
+
+export function livePanelBackendHandoff(file = panelBackendFile()) {
+  const handoff = readPanelBackendHandoff(file)
+  if (isPanelBackendHandoffLive(handoff)) return handoff
+  if (handoff) clearPanelBackendHandoff(handoff.pid, file)
+  return undefined
+}
+
+export function readPanelRegistration(file = panelRegistrationFile()) {
+  return readJsonFile(file, validatePanelRegistration)
+}
+
+export function writePanelRegistration(registration, file = panelRegistrationFile()) {
+  const next = validatePanelRegistration(registration)
+  if (!next) throw new Error('Invalid panel registration')
+  writePrivateJsonFile(file, next)
+  return file
+}
+
+export function clearPanelRegistration(pid, file = panelRegistrationFile()) {
+  clearPidFile(file, pid)
+}
+
+export function isPanelRegistrationLive(registration) {
+  return Boolean(
+    registration && validatePanelRegistration(registration) && isProcessAlive(registration.pid)
+  )
+}
+
+export function livePanelRegistration(file = panelRegistrationFile()) {
+  const registration = readPanelRegistration(file)
+  if (isPanelRegistrationLive(registration)) return registration
+  if (registration) clearPanelRegistration(registration.pid, file)
+  return undefined
+}
+
 /**
  * A single hub owns one runtime file. The lock directory is atomic on every
  * platform; a dead PID is treated as stale and removed.
@@ -166,6 +247,86 @@ function validate(value) {
     ...(local ? { local } : {}),
     ...(panel ? { panel } : {}),
   }
+}
+
+function claraDataDir(env) {
+  const configured = env.CLARA_DATA_DIR?.trim()
+  if (configured) return configured
+  const dataHome = env.XDG_DATA_HOME?.trim() || join(homedir(), '.local', 'share')
+  return join(dataHome, 'clara')
+}
+
+function readJsonFile(file, validate) {
+  try {
+    if (!existsSync(file)) return undefined
+    return validate(JSON.parse(readFileSync(file, 'utf8')))
+  } catch {
+    return undefined
+  }
+}
+
+function writePrivateJsonFile(file, value) {
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
+  const temp = `${file}.${process.pid}.tmp`
+  writeFileSync(temp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 })
+  try {
+    renameSync(temp, file)
+  } catch (cause) {
+    rmSync(temp, { force: true })
+    throw cause
+  }
+}
+
+function clearPidFile(file, pid) {
+  if (pid !== undefined) {
+    const current = readJsonFile(file, (value) => value)
+    if (current && typeof current === 'object' && current.pid !== pid) return
+  }
+  try {
+    rmSync(file, { force: true })
+  } catch {
+    // A missing or unwritable handoff file must not fail shutdown.
+  }
+}
+
+function panelEndpoint(value) {
+  if (!isRecord(value)) return undefined
+  const host = typeof value.host === 'string' ? value.host.trim() : ''
+  const port = Number(value.port)
+  const url = typeof value.url === 'string' ? value.url.trim() : ''
+  if (!host || !Number.isInteger(port) || port < 1 || port > 65_535 || !url) return undefined
+  return { host, port, url }
+}
+
+function panelIdentity(value) {
+  if (!isRecord(value) || value.schema !== SCHEMA) return undefined
+  if (!Number.isInteger(value.pid) || value.pid <= 0) return undefined
+  if (typeof value.startedAt !== 'string' || typeof value.version !== 'string') return undefined
+  const endpoint = panelEndpoint(value)
+  if (!endpoint) return undefined
+  return {
+    schema: SCHEMA,
+    pid: value.pid,
+    startedAt: value.startedAt,
+    version: value.version,
+    ...endpoint,
+  }
+}
+
+function validatePanelBackendHandoff(value) {
+  const identity = panelIdentity(value)
+  if (!identity || !isRecord(value)) return undefined
+  const token = typeof value.token === 'string' ? value.token.trim() : ''
+  if (!token) return undefined
+  return { ...identity, token }
+}
+
+function validatePanelRegistration(value) {
+  return panelIdentity(value)
+}
+
+function isRecord(value) {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value))
 }
 
 function endpoint(value, websocket) {

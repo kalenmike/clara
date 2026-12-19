@@ -21,10 +21,11 @@ import { dim } from '../ui/color.ts'
 import { success, warn } from '../ui/index.ts'
 import { renderTable } from '../ui/table.ts'
 import { parseFlags } from './flags.ts'
+import { runInstallCommand } from './install.ts'
 
 const DEFAULT_PRIORITY = 1_000
 
-const REGISTRY_HELP = `Clara registry sources
+const REGISTRY_HELP = `Clara registry sources and package installs
 
 Usage:
   clara registry list [--json]
@@ -34,10 +35,24 @@ Usage:
   clara registry enable <id> [--json]
   clara registry disable <id> [--json]
   clara registry set-priority <id> <n> [--json]
+  clara registry install [<registry>/]<provider>/<section>/<product>[@<version>] [options]
+
+Install options:
+  --registry <id>      registry source
+  --provider <id>      provider id, usually clara
+  --section <section>  core, interfaces, adapters, plugins, or themes
+  --target <target>    platform target such as linux-x64
+  --version <version>  exact version or range
+  --all                list every matching candidate and exit
+  --json               machine-readable output where supported
 
 Sources are stored in ~/.config/clara/config.json (or CLARA_CONFIG_DIR).
 The built-in official source is always present and cannot be removed or disabled.
 Higher priority wins when two trusted sources publish the same package.`
+
+export function renderRegistryHelp(): string {
+  return REGISTRY_HELP
+}
 
 type SourceStatus = {
   id: string
@@ -67,6 +82,7 @@ export async function runRegistryCommand(args: readonly string[]): Promise<numbe
   if (sub === 'enable') return setEnabled(rest, true)
   if (sub === 'disable') return setEnabled(rest, false)
   if (sub === 'set-priority') return setPriority(rest)
+  if (sub === 'install') return runInstallCommand(rest)
   throw new Error(`unknown registry command: ${sub} (try \`clara registry --help\`)`)
 }
 

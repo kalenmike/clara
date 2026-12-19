@@ -15,7 +15,7 @@ import {
   stackGuard,
 } from '../src/commands/role-guard.ts'
 import { runRunnerStart } from '../src/commands/runner.ts'
-import { runLogs, runRestart, runStart, runStatus, runStop } from '../src/commands/service.ts'
+import { runLog, runRestart, runStart, runStatus, runStop } from '../src/commands/service.ts'
 
 const dirs: string[] = []
 const original = {
@@ -53,7 +53,7 @@ describe('adapter-host guards', () => {
     expect(stackGuard('adapter', 'start')).toContain('hub host')
     expect(stackGuard('adapter', 'start')).toContain('clara setup')
     expect(stackGuard('hub', 'start')).toBeUndefined()
-    expect(logsGuard('adapter')).toContain('adapter logs')
+    expect(logsGuard('adapter')).toContain('clara adapters log')
     expect(pairingGuard('adapter', 'hub')).toContain('clara pair hub')
     expect(pairingGuard('adapter', 'adapter')).toContain('clara pair adapter')
     expect(adapterInstallGuard('adapter', 'opencode')).toContain('--pair <code>')
@@ -72,7 +72,7 @@ describe('adapter-host guards', () => {
       await expect(runStart([])).resolves.toBe(1)
       await expect(runStop([])).resolves.toBe(1)
       await expect(runRestart([])).resolves.toBe(1)
-      await expect(runLogs([])).resolves.toBe(1)
+      await expect(runLog([])).resolves.toBe(1)
       await expect(runPair(['hub'])).resolves.toBe(1)
       await expect(runPair(['adapter', '--harness', 'opencode'])).resolves.toBe(1)
       await expect(runAdapterInstall(['opencode'])).resolves.toBe(1)

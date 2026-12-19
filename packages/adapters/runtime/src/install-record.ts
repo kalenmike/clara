@@ -40,7 +40,7 @@ export type AdapterRecordResult = {
 }
 
 /**
- * Write the same `adapters.json` record `clara adapter install` writes, and
+ * Write the same `adapters.json` record `clara adapters install` writes, and
  * point a user command at the installed binary. Best-effort: a read-only home
  * directory must not fail an otherwise successful install.
  */

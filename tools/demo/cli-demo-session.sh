@@ -36,10 +36,10 @@ run_command() {
 clear
 run_command 'clara status' "$clara" status
 sleep 4
-run_command 'clara adapter verify opencode' "$clara" adapter verify opencode
+run_command 'clara adapters verify opencode' "$clara" adapters verify opencode
 sleep 4
-run_command 'clara adapter search' "$clara" adapter search
+run_command 'clara adapters search' "$clara" adapters search
 sleep 3
-run_command 'clara install clara/adapters/opencode --all' \
-  "$clara" install clara/adapters/opencode --all
+run_command 'clara registry install clara/adapters/opencode --all' \
+  "$clara" registry install clara/adapters/opencode --all
 sleep 3

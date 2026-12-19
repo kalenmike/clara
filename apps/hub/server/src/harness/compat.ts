@@ -19,7 +19,7 @@ export function assertHarnessProtocolSupported(connection: HarnessProtocolIdenti
   throw new ApiRequestError(
     409,
     'adapter_outdated',
-    `Adapter ${identity} reports harness protocol ${reported}; Clara requires protocol ${HARNESS_PROTOCOL_VERSION}. Run \`clara adapter upgrade ${connection.kind}\` to update it.`,
+    `Adapter ${identity} reports harness protocol ${reported}; Clara requires protocol ${HARNESS_PROTOCOL_VERSION}. Run \`clara adapters upgrade ${connection.kind}\` to update it.`,
     {
       kind: connection.kind,
       protocolVersion: connection.protocolVersion,

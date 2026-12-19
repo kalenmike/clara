@@ -1,14 +1,26 @@
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   acquireRuntimeLock,
   clearDeadRuntimeState,
+  clearPanelBackendHandoff,
+  clearPanelRegistration,
   isRuntimeLive,
+  livePanelBackendHandoff,
+  livePanelRegistration,
+  panelBackendFile,
+  panelBackendPath,
+  panelRegistrationFile,
+  panelRegistrationPath,
+  readPanelBackendHandoff,
+  readPanelRegistration,
   readRuntimeState,
   runtimeFile,
   stopRuntimeState,
+  writePanelBackendHandoff,
+  writePanelRegistration,
   writeRuntimeState,
 } from '../src/index.mjs'
 
@@ -57,6 +69,102 @@ function deadPid() {
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
   delete process.env.CLARA_RUNTIME_FILE
+})
+
+describe('panel handoff and registration', () => {
+  it('resolves panel files under the data directory with overrides', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'clara-panel-state-'))
+    dirs.push(dir)
+    expect(panelBackendPath(dir)).toBe(join(dir, 'panel-backend.json'))
+    expect(panelRegistrationPath(dir)).toBe(join(dir, 'panel.json'))
+    expect(panelBackendFile({ CLARA_DATA_DIR: dir })).toBe(panelBackendPath(dir))
+    expect(panelRegistrationFile({ CLARA_DATA_DIR: dir })).toBe(panelRegistrationPath(dir))
+    expect(panelBackendFile({ CLARA_PANEL_BACKEND_FILE: '/tmp/custom.json' })).toBe(
+      '/tmp/custom.json'
+    )
+    expect(panelRegistrationFile({ CLARA_PANEL_REGISTRATION_FILE: '/tmp/reg.json' })).toBe(
+      '/tmp/reg.json'
+    )
+  })
+
+  it('writes a private backend handoff and clears a stale one', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'clara-panel-state-'))
+    dirs.push(dir)
+    const file = join(dir, 'panel-backend.json')
+    const startedAt = new Date().toISOString()
+    writePanelBackendHandoff(
+      {
+        schema: 1,
+        pid: process.pid,
+        host: '127.0.0.1',
+        port: 8792,
+        url: 'http://127.0.0.1:8792/',
+        token: 'launch-token',
+        startedAt,
+        version: '1.0.0',
+      },
+      file
+    )
+
+    expect(statSync(file).mode & 0o777).toBe(0o600)
+    expect(readPanelBackendHandoff(file)).toMatchObject({
+      pid: process.pid,
+      port: 8792,
+      token: 'launch-token',
+    })
+    expect(livePanelBackendHandoff(file)?.port).toBe(8792)
+
+    clearPanelBackendHandoff(process.pid + 1, file)
+    expect(existsSync(file)).toBe(true)
+    clearPanelBackendHandoff(process.pid, file)
+    expect(existsSync(file)).toBe(false)
+
+    writePanelBackendHandoff(
+      {
+        schema: 1,
+        pid: deadPid(),
+        host: '127.0.0.1',
+        port: 8792,
+        url: 'http://127.0.0.1:8792/',
+        token: 'stale-token',
+        startedAt,
+        version: '1.0.0',
+      },
+      file
+    )
+    expect(livePanelBackendHandoff(file)).toBeUndefined()
+    expect(existsSync(file)).toBe(false)
+  })
+
+  it('reads, expires, and clears panel registration by pid', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'clara-panel-state-'))
+    dirs.push(dir)
+    const file = join(dir, 'panel.json')
+    const startedAt = new Date().toISOString()
+    const registration = {
+      schema: 1,
+      pid: process.pid,
+      host: '127.0.0.1',
+      port: 8790,
+      url: 'http://127.0.0.1:8790/',
+      startedAt,
+      version: '1.0.0',
+    }
+    writePanelRegistration(registration, file)
+    expect(statSync(file).mode & 0o777).toBe(0o600)
+    expect(readPanelRegistration(file)).toEqual(registration)
+    expect(livePanelRegistration(file)).toEqual(registration)
+
+    clearPanelRegistration(process.pid + 1, file)
+    expect(existsSync(file)).toBe(true)
+
+    writePanelRegistration({ ...registration, pid: deadPid() }, file)
+    expect(livePanelRegistration(file)).toBeUndefined()
+    expect(existsSync(file)).toBe(false)
+
+    clearPanelRegistration(undefined, file)
+    expect(existsSync(file)).toBe(false)
+  })
 })
 
 describe('runtime state', () => {

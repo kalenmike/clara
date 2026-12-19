@@ -73,7 +73,7 @@ describe('adapter protocol enforcement', () => {
     expect(apiError.message).toContain('OpenCode (opencode)')
     expect(apiError.message).toContain(version === undefined ? 'unknown' : String(version))
     expect(apiError.message).toContain(`Clara requires protocol ${HARNESS_PROTOCOL_VERSION}`)
-    expect(apiError.message).toContain('clara adapter upgrade opencode')
+    expect(apiError.message).toContain('clara adapters upgrade opencode')
   })
 
   it.each([1, HARNESS_PROTOCOL_VERSION])('allows protocol %s through the shim', (version) => {

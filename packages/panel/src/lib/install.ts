@@ -188,7 +188,7 @@ function shellQuote(value: string): string {
 }
 
 export function repoCommand(kind: string, code: string): string {
-  return `clara adapter install ${kind} --pair ${code}`
+  return `clara adapters install ${kind} --pair ${code}`
 }
 
 export function supportedPlatforms(manifest: PanelInstallManifest | undefined): string[] {

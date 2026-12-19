@@ -16,6 +16,19 @@ export class PanelApiError extends Error {
   }
 }
 
+export const PANEL_UNAVAILABLE_MESSAGE = 'Hub panel is turned off or unavailable.'
+
+export function isPanelUnavailable(cause: unknown): boolean {
+  return (
+    cause instanceof PanelApiError && cause.status === 503 && cause.code === 'panel_unavailable'
+  )
+}
+
+export function panelErrorMessage(cause: unknown): string {
+  if (isPanelUnavailable(cause)) return PANEL_UNAVAILABLE_MESSAGE
+  return cause instanceof Error ? cause.message : String(cause)
+}
+
 /** A single panel API request, described so a host can carry it over another transport. */
 export type PanelApiRequest = {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'

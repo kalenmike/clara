@@ -33,7 +33,7 @@ export interface StaticFiles {
 }
 
 /**
- * The standalone app runs the server from source through `clara start lab` and
+ * The standalone app runs the server from source through `clara services lab start` and
  * from the bundle through `pnpm build`. Vite always emits to
  * `tools/lab/dist/web`, so the source layout needs one more parent hop than the
  * bundle layout. The desktop sidecar passes no roots and serves no UI.

@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { PanelAuthStatus, PanelAuthInfo } from '@clara/shared-types'
-import { deletePanel, getPanel, PanelApiError, postPanel } from './panel-api.ts'
+import {
+  deletePanel,
+  getPanel,
+  isPanelUnavailable,
+  PanelApiError,
+  panelErrorMessage,
+  postPanel,
+} from './panel-api.ts'
 import { clearPanelLoginToken, rememberLoginToken, type PanelLoginResponse } from './panel-login.ts'
 
 type LoginResponse = PanelLoginResponse & { user: PanelAuthInfo }
@@ -17,22 +24,30 @@ export type LoginState = {
   status?: PanelAuthStatus
   loading: boolean
   error?: string
+  unavailable?: boolean
 }
 
 export function useLogin() {
   const [state, setState] = useState<LoginState>({ loading: true })
 
   const refresh = useCallback(async () => {
-    setState((previous) => ({ ...previous, loading: true, error: undefined }))
+    setState((previous) => ({
+      ...previous,
+      loading: true,
+      error: undefined,
+      unavailable: false,
+    }))
     try {
       const status = await getPanel<PanelAuthStatus>('/panel/api/v1/login')
       setState({ status, loading: false })
     } catch (cause) {
       // A rejected login token is dead; the next sign-in issues a new one.
       if (cause instanceof PanelApiError && cause.status === 401) clearPanelLoginToken()
+      const unavailable = isPanelUnavailable(cause)
       setState({
         loading: false,
-        error: cause instanceof Error ? cause.message : String(cause),
+        ...(unavailable ? { unavailable: true } : {}),
+        error: panelErrorMessage(cause),
       })
     }
   }, [])

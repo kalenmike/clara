@@ -143,7 +143,7 @@ VITE_CLARA_WS_URL=wss://relay.example pnpm --filter @clara/web build
 ```
 
 The value is baked into the web build, so rebuild the web package and restart
-the local web client with `clara restart web --build` after changing it.
+the local web client with `clara services web restart` after changing it.
 
 ## Configure the hub
 
@@ -165,7 +165,7 @@ Environment variables are the fallback for CI or headless bootstrap:
 ```bash
 CLARA_RELAY_URL=wss://relay.example \
 CLARA_AGENT_TOKEN=... \
-clara start hub
+clara start
 ```
 
 Each variable wins over the matching panel value when it is set. Values supplied
@@ -253,8 +253,9 @@ address that only works on the same machine or network.
   the connection that opened it. A leaked grant can open sockets and add traffic
   within the room limits until it expires, but it cannot read or act without the
   device key. Grants last thirty days and are refreshed on each connect.
-- The hub panel is loopback-only. Use an SSH tunnel if you need to reach it
-  remotely; do not expose it to the internet.
+- The hub panel service and its private backend are loopback-only. Use an SSH
+  tunnel if you need to reach the panel remotely; do not expose it to the
+  internet.
 - Enter the Cloudflare API token only in the hub panel over loopback or HTTPS.
   The hub uses it for the deployment and never returns it to the browser. Saving
   it is optional and encrypted with the hub secret key.

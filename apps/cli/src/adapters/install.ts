@@ -99,7 +99,7 @@ export type InstallRequest = {
   installArgs?: string[]
   /** Restrict resolution to one registry source. */
   registryId?: string
-  /** A candidate already resolved by `clara install`. */
+  /** A candidate already resolved by `clara registry install`. */
   candidate?: RegistryCandidate
 }
 
@@ -190,7 +190,7 @@ export async function installAdapter(
     if (supported === false) {
       throw new Error(
         `The ${request.kind} adapter ${record.version} cannot reinstall from its saved pairing. ` +
-          `Install it with a new pairing code: clara adapter install ${request.kind} --pair <code>`
+          `Install it with a new pairing code: clara adapters install ${request.kind} --pair <code>`
       )
     }
   }
@@ -284,7 +284,7 @@ async function installContainerAdapter(
     if (!info.running) {
       throw new Error(
         `Container ${name} is stopped. Pair it with the container's install command, then ` +
-          `record it with: clara adapter install ${request.kind} --container ${name}`
+          `record it with: clara adapters install ${request.kind} --container ${name}`
       )
     }
     deps.onPhase?.('pairing')
@@ -562,7 +562,7 @@ export async function upgradeAdapter(
     throw new Error(
       `The registry source${recordedSource ? ` "${recordedSource}"` : ''} does not publish ` +
         `${kind}${target ? ` for ${target}` : ''}. ` +
-        `Run \`clara adapter install ${kind} --registry official\` to switch sources.`
+        `Run \`clara adapters install ${kind} --registry official\` to switch sources.`
     )
   }
   if (existsSync(adapterEntryPath(record))) {
@@ -604,14 +604,14 @@ function assertRecordedSource(
     throw new Error(
       `The ${kind} adapter was installed from registry source "${registryId}", which is disabled. ` +
         `Run \`clara registry enable ${registryId}\`, add the source again, or run ` +
-        `\`clara adapter upgrade ${kind} --registry official\` to switch sources.`
+        `\`clara adapters upgrade ${kind} --registry official\` to switch sources.`
     )
   }
   if (!registry.sourceIds.includes(registryId)) {
     throw new Error(
       `The ${kind} adapter was installed from registry source "${registryId}", which is no longer ` +
         `configured. Add the source again with \`clara registry add ${registryId} <url>\`, or run ` +
-        `\`clara adapter upgrade ${kind} --registry official\` to switch sources.`
+        `\`clara adapters upgrade ${kind} --registry official\` to switch sources.`
     )
   }
 }

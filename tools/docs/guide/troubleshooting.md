@@ -135,16 +135,11 @@ you ran. The stack is usually still running the previous build.
 
 1. Run `clara restart`. If the services still show an old version, run
    `clara stop`, then `clara start`.
-2. If a login service was installed before the update, reinstall it once so it
-   points at the active install:
+2. If a login service was installed before the update, run `clara setup` again
+   (it is idempotent) so the login service points at the active install.
 
-   ```bash
-   clara service uninstall
-   clara service install
-   ```
-
-3. Run `clara status` again. The command and every service should report the
-   same version with no `*`.
+3. Run `clara status` again. The command and every active service should report
+   the same version with no `*`.
 
 ## An update will not install
 
@@ -225,7 +220,7 @@ sessions for that harness can fail while the rest of Clara keeps working.
 1. Update the adapter on the machine or container that hosts it:
 
    ```bash
-   clara adapter upgrade <kind>
+   clara adapters upgrade <kind>
    ```
 
    Or use **Update** on the adapter's row in **Harness Adapters** when its
@@ -280,7 +275,7 @@ clara registry remove dev
 
 Orchestration is optional. If the service is stopped, orchestration runs and
 worker sessions are unavailable. The host can start it from the hub panel or
-with `clara start engine`. See
+with `clara services engine start`. See
 [Orchestration](self-hosting/orchestration.md).
 
 ## A service keeps restarting
@@ -288,8 +283,8 @@ with `clara start engine`. See
 `clara start` waits for each service health endpoint and prints the recent log
 lines when one does not become healthy. If a service still keeps restarting:
 
-- Read the printed log tail, or run `clara logs hub`, `clara logs web`, or
-  `clara logs engine`.
+- Read the printed log tail, or run `clara log` for hub-server,
+  `clara services web log`, or `clara services engine log`.
 - A `CLARA_RELAY_URL` without `CLARA_AGENT_TOKEN` stops the hub at startup only
   when the panel has not saved the token. Startup warns about the gap.
 - Check that any directory override (`CLARA_CONFIG_DIR`, `CLARA_DATA_DIR`,
@@ -306,9 +301,10 @@ exit, so the supervisor kept restarting in a loop.
    on Linux.
 3. Run `clara status` to confirm every service is healthy.
 
-A current command starts the default stack when the login service names no
-services. If the host cannot update, reinstall the login service from a current
-command or add `--services=engine,lab,hub,web` to its command.
+A current command starts the persisted desired composition — hub-server plus
+whatever optional services, adapters, and runner you set to start — when the
+login service names no services. If the host cannot update, repair the login
+service with `clara setup --no-start`.
 
 ## A service stops with EACCES
 

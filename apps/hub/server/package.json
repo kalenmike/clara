@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./main": "./src/main.ts",
+    "./panel-proxy": "./src/panel/proxy.ts",
     "./status": "./src/status.ts"
   },
   "bin": {

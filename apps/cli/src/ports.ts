@@ -1,18 +1,27 @@
-export type ServiceName = 'hub' | 'engine' | 'web' | 'lab'
+export type ServiceName = 'hub' | 'panel' | 'engine' | 'web' | 'lab'
 
 export type Ports = {
   hubPanel: number
+  panelBackend: number
   hubLocal: number
   engine: number
   web: number
   lab: number
 }
 
-const DEFAULTS: Ports = { hubPanel: 8790, hubLocal: 8788, engine: 8789, web: 8080, lab: 8791 }
+const DEFAULTS: Ports = {
+  hubPanel: 8790,
+  panelBackend: 8792,
+  hubLocal: 8788,
+  engine: 8789,
+  web: 8080,
+  lab: 8791,
+}
 
 export function resolvePorts(env: NodeJS.ProcessEnv = process.env): Ports {
   return {
     hubPanel: positive(env.CLARA_PANEL_PORT, DEFAULTS.hubPanel),
+    panelBackend: positive(env.CLARA_PANEL_BACKEND_PORT, DEFAULTS.panelBackend),
     hubLocal: positive(env.CLARA_LOCAL_PORT, DEFAULTS.hubLocal),
     engine: positive(env.CLARA_ENGINE_PORT, DEFAULTS.engine),
     web: positive(env.CLARA_WEB_PORT, DEFAULTS.web),
@@ -21,7 +30,8 @@ export function resolvePorts(env: NodeJS.ProcessEnv = process.env): Ports {
 }
 
 export function portFor(service: ServiceName, ports: Ports): number {
-  if (service === 'hub') return ports.hubPanel
+  if (service === 'hub') return ports.panelBackend
+  if (service === 'panel') return ports.hubPanel
   if (service === 'engine') return ports.engine
   if (service === 'lab') return ports.lab
   return ports.web

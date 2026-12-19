@@ -23,7 +23,7 @@ import { startSpinner } from '../ui/spinner.ts'
 import { parseFlags, type Flags } from './flags.ts'
 import { overrideSource } from './registry-override.ts'
 
-/** Install a terminal candidate that `clara install` already resolved. */
+/** Install a terminal candidate that `clara registry install` already resolved. */
 export async function installTuiCandidate(
   candidate: RegistryCandidate,
   options: {
@@ -161,7 +161,7 @@ function launchTui(args: readonly string[]): number {
   const paths = resolvePaths()
   const info = readTuiInstallInfo(paths.configDir)
   if (!info) {
-    console.error(failure('Clara Terminal is not installed. Run `clara tui install`.'))
+    console.error(failure('Clara Terminal is not installed. Run `clara interfaces tui install`.'))
     return 1
   }
   const result = spawnSync(info.path, [...args], { stdio: 'inherit', env: process.env })
