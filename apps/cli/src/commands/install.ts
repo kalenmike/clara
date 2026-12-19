@@ -15,7 +15,7 @@ import { parseThemeFile, THEME_SCHEMA_VERSION } from '@clara/theme'
 import { resolvePaths, type ClaraPaths } from '../paths.ts'
 import { resolvePorts } from '../ports.ts'
 import { liveState } from '../service/lifecycle.ts'
-import { restartInstalledStack } from '../service/restart.ts'
+import { restartInstalledStack, withRestartFailureDetail } from '../service/restart.ts'
 import { refreshInstalledLoginService } from '../service-manager/refresh.ts'
 import { createRegistrySet } from '../registry/set.ts'
 import { dim, green } from '../ui/color.ts'
@@ -308,17 +308,32 @@ export async function installCore(
   if (!json) console.log(success(`Installed Clara ${result.version}.`))
   refreshLoginService(paths, result.binary, wasRunning)
   let restarted = true
+  let restartError: string | undefined
   if (wasRunning) {
-    const code = await restartInstalledStack({
+    const outcome = await restartInstalledStack({
       paths,
       ports: resolvePorts(),
       binary: result.binary,
       ...(json ? { log: () => {}, error: () => {} } : {}),
     })
-    restarted = code === 0
+    restarted = outcome.code === 0
+    if (!restarted && outcome.failures.length > 0) {
+      restartError = withRestartFailureDetail(
+        'Clara was installed, but the stack did not restart.',
+        outcome.failures
+      )
+    }
   }
   if (json) {
-    console.log(JSON.stringify(wasRunning ? { ...result, restarted } : result, null, 2))
+    console.log(
+      JSON.stringify(
+        wasRunning
+          ? { ...result, restarted, ...(restartError ? { error: restartError } : {}) }
+          : result,
+        null,
+        2
+      )
+    )
   }
   return restarted ? 0 : 1
 }

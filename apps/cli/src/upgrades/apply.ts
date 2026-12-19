@@ -6,7 +6,7 @@ import type { ClaraPaths } from '../paths.ts'
 import type { Ports } from '../ports.ts'
 import { installInterfaceCandidate, type InterfaceKind } from '../release/interfaces.ts'
 import { refreshLoginService } from '../service/login-service.ts'
-import { restartInstalledStack } from '../service/restart.ts'
+import { restartInstalledStack, withRestartFailureDetail } from '../service/restart.ts'
 import { publicCheck, type UpgradeEntry, type UpgradeReport } from './types.ts'
 
 export type CoreApplyResult = {
@@ -39,14 +39,19 @@ export async function applyCoreEntry(
   refreshLoginService(options.paths, update.binary, restart, options.onWarning)
   let restarted = false
   if (restart) {
-    const code = await restartInstalledStack({
+    const outcome = await restartInstalledStack({
       paths: options.paths,
       ports: options.ports,
       binary: update.binary,
       ...(options.quiet ? { log: () => {}, error: () => {} } : {}),
     })
-    if (code !== 0) {
-      throw new Error(`Clara ${update.version} was installed, but the stack did not restart.`)
+    if (outcome.code !== 0) {
+      throw new Error(
+        withRestartFailureDetail(
+          `Clara ${update.version} was installed, but the stack did not restart.`,
+          outcome.failures
+        )
+      )
     }
     restarted = true
   }

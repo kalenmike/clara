@@ -10,6 +10,7 @@ import { probe, waitFor } from './probe.ts'
 import { preferredEndpoint } from './endpoint.ts'
 import { isServiceName, SPECS, START_ORDER, ordered } from './specs.ts'
 import { clearStaleStack } from './stop.ts'
+import type { LifecycleItemResult } from '../lifecycle/result.ts'
 import { version } from '../version.ts'
 
 export type ServiceStatus = {
@@ -241,7 +242,10 @@ export async function startStack(options: {
   return names.every((name) => finalState?.services[name]?.state === 'running') ? 0 : 1
 }
 
-export type RestartStackOptions = { binary?: string }
+export type RestartStackOptions = {
+  binary?: string
+  onFailure?: (failures: LifecycleItemResult[]) => void
+}
 
 export async function restartStack(
   paths: ClaraPaths,
@@ -249,12 +253,16 @@ export async function restartStack(
   options: RestartStackOptions | string = {}
 ): Promise<number> {
   const binary = typeof options === 'string' ? options : options.binary
+  const onFailure = typeof options === 'string' ? undefined : options.onFailure
   const { restartAll } = await import('../lifecycle/index.ts')
   const result = await restartAll({
     paths,
     ports,
     ...(binary ? { binary } : {}),
   })
+  if (result.code !== 0 || result.failures.length > 0) {
+    onFailure?.(result.failures)
+  }
   return result.code
 }
 
