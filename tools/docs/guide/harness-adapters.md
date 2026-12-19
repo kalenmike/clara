@@ -63,16 +63,18 @@ clara registry install clara/adapters/opencode --registry dev
    accepts an optional server URL. Paths are interpreted on the target, so leave
    a path blank to discover `pi` or `opencode` on its PATH. If no OpenCode
    server answers, the adapter starts its own local server from that command.
-5. For a hub target, start the install from the panel. The hub runs the install
-   as a job and shows **Installing via SSH**, **Installing in Docker**, or
-   **Installing on the hub machine** while it runs, with the streamed install
-   log below the button. You can cancel the job; it times out if it stalls, and
-   the hub cancels running jobs when it shuts down. The hub uses its own
-   machine's SSH config and agent for SSH installs and its own Docker socket for
-   containers; keys and passphrases never enter Clara or reach the browser or
-   desktop. Unlock the key in the hub machine's agent first, because there is no
-   password prompt. Choose **BYO Network** to skip automatic installation and go
-   straight to the code and command.
+5. For a hub target, start the install from the panel. When the target uses
+   **SSH reverse forward**, Clara first waits for the forward to connect; if it
+   cannot connect, the panel shows the error and starts no install. The hub runs
+   the install as a job and shows **Installing via SSH**, **Installing in
+   Docker**, or **Installing on the hub machine** while it runs, with the
+   streamed install log below the button. You can cancel the job; it times out
+   if it stalls, and the hub cancels running jobs when it shuts down. The hub
+   uses its own machine's SSH config and agent for SSH installs and its own
+   Docker socket for containers; keys and passphrases never enter Clara or reach
+   the browser or desktop. Unlock the key in the hub machine's agent first,
+   because there is no password prompt. Choose **BYO Network** to skip automatic
+   installation and go straight to the code and command.
 6. Open **Pairing details** to copy the command, including when choosing
    **Generate Code** instead of an automatic install. Run it on the machine that
    hosts the harness. For a container, run it inside the container. The install
@@ -105,16 +107,26 @@ code starts with `clara1_`.
 ### SSH reverse forwards
 
 A Forward pairing creates one reverse forward for its SSH host; later adapters
-on the same host reuse that forward and remote port (default 8788). The forward appears inside
-the host’s **Hosts** card. **Start forward** starts the forward and starts every
-adapter attached to that link; **Stop forward** stops those adapters and then
-closes the forward. Stopping one adapter from the host card leaves the forward
-open, which is shown as **Open**; **Running** means an adapter is running on the
-host and connected to the hub. If the host cannot be reached, the link shows
-**Not reachable** and keeps the last known adapter state. **Logs** shows the SSH
-connection output and bounded adapter log tails; the last fetched adapter log
-stays visible if the host becomes unreachable. Installing over SSH with Relay
-or Direct does not create a forward.
+on the same host reuse that forward and remote port (default 8788). Before
+issuing a pairing code or starting an SSH install, Clara waits for the reverse
+forward to connect. The link shows **Connecting** while SSH authenticates and
+the remote host confirms the forward; **Connecting** is not reported as **Not
+reachable**. If the forward cannot be established, the pairing stops with an
+explicit error in the panel and no pairing code or install is created. Check
+that the host is reachable and your SSH key or agent is unlocked on the hub
+machine, then choose **Start forward** on the host link when it is shown or
+retry the pairing; a failed forward keeps retrying while it is desired up.
+
+The forward appears inside the host’s **Hosts** card. **Start forward** opens
+the forward, waits for it to become ready, and then starts every adapter
+attached to that link; **Stop forward** stops those adapters and then closes the
+forward. Stopping one adapter from the host card leaves the forward open, which
+is shown as **Open**; **Running** means an adapter is running on the host and
+connected to the hub. If an attempt exits early, fails, or times out, the link
+shows the error and retries while desired up. **Logs** shows the SSH connection
+output and bounded adapter log tails; the last fetched adapter log stays visible
+if the host becomes unreachable. Installing over SSH with Relay or Direct does
+not create a forward.
 
 ### The Harness Adapters table
 
