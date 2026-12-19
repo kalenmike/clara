@@ -23,7 +23,8 @@ all collapsed it expands them again, and its icon shows which action comes next.
 
 The header shows the thread title and thread controls. When the right panel is
 open beside the thread on a wide screen, a divider continues its edge up through
-the header so the ellipsis menu and panel toggle stay with the thread column.
+the header so the ellipsis menu stays with the thread column while the panel
+toggle remains at the header's right edge above the panel.
 When Case management is on and the thread is linked to a Case, a small Case icon
 beside the title opens that Case. The agent's avatar is that harness's own mark.
 On a phone the thread header drops the Clara logo and

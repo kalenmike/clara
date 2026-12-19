@@ -7,6 +7,8 @@ type AppHeaderSlotContextValue = {
   setNode: (node: HTMLDivElement | null) => void
   actionsNode: HTMLDivElement | null
   setActionsNode: (node: HTMLDivElement | null) => void
+  panelActionsNode: HTMLDivElement | null
+  setPanelActionsNode: (node: HTMLDivElement | null) => void
 }
 
 const AppHeaderSlotContext = createContext<AppHeaderSlotContextValue | null>(null)
@@ -19,8 +21,11 @@ const AppHeaderSlotContext = createContext<AppHeaderSlotContextValue | null>(nul
 export function AppHeaderSlotProvider({ children }: { children: ReactNode }) {
   const [node, setNode] = useState<HTMLDivElement | null>(null)
   const [actionsNode, setActionsNode] = useState<HTMLDivElement | null>(null)
+  const [panelActionsNode, setPanelActionsNode] = useState<HTMLDivElement | null>(null)
   return (
-    <AppHeaderSlotContext.Provider value={{ node, setNode, actionsNode, setActionsNode }}>
+    <AppHeaderSlotContext.Provider
+      value={{ node, setNode, actionsNode, setActionsNode, panelActionsNode, setPanelActionsNode }}
+    >
       {children}
     </AppHeaderSlotContext.Provider>
   )
@@ -38,6 +43,12 @@ export function AppHeaderSlot({ className }: { className?: string }) {
 export function AppHeaderActionsSlot({ className }: { className?: string }) {
   const context = useContext(AppHeaderSlotContext)
   return <div ref={context?.setActionsNode} className={cn('flex items-center', className)} />
+}
+
+/** Right-panel controls at the far right of a docked thread header. */
+export function AppHeaderPanelActionsSlot({ className }: { className?: string }) {
+  const context = useContext(AppHeaderSlotContext)
+  return <div ref={context?.setPanelActionsNode} className={cn('flex items-center', className)} />
 }
 
 export function useAppHeaderSlot() {
