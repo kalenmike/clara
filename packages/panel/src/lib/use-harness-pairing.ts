@@ -9,27 +9,28 @@ import {
   type PanelHarness,
   type PanelHarnessPairing,
   type PanelInstallDockerContainer,
+  type PanelInstallHostInput,
   type PanelInstallInfo,
   type PanelInstallRegistryCandidate,
-  type PanelInstallSshHost,
   type PanelLocalAddress,
   type PanelSnapshot,
+  type PanelSshLink,
 } from '@clara/shared-types'
 import {
   HARNESS_KINDS,
+  availableConnectionModes,
+  buildDirectSocketUrl,
   defaultHarnessConnectionMode,
-  defaultHarnessTarget,
+  directAddressCandidates,
   findHarnessPairingConnection,
   harnessConnectionMethod,
   harnessConnectionTransport,
-  harnessNeedsAddress,
-  isLoopbackSocketUrl,
+  harnessTargetOptions,
+  implicitLoopbackDirect,
   type HarnessConnectionMode,
-  type HarnessMachine,
-  type HarnessTarget,
+  type HarnessTargetChoice,
   type HarnessTransportMode,
 } from './harness-pairing.ts'
-import { findFeature } from './feature-control.ts'
 import {
   createAdapterOffer,
   fetchInstallInfo,
@@ -41,20 +42,21 @@ import {
 } from './install.ts'
 import { deletePanel } from './panel-api.ts'
 import { usePanelAdapterHost, usePanelRuntime } from './runtime-context.ts'
+import { fetchSshLinks } from './ssh-links.ts'
 
-/** The panel uses a sentinel because an SSH alias is a free-text select value. */
-export const MANUAL_SSH_HOST = '__manual__'
+/** Sentinel select value: the complete direct URL comes from host and port inputs. */
+export const MANUAL_WS_URL = '__manual__'
 
 type HarnessPairingPending = 'create' | 'install' | 'close'
 
 export type HarnessPairingFlow = {
   kind: string
-  machine: HarnessMachine
-  target: HarnessTarget
+  targetOptions: HarnessTargetChoice[]
+  target?: HarnessTargetChoice
+  targetId: string
   transport: HarnessTransportMode
-  defaultTransport: 'local' | 'relay'
   connectionMode: HarnessConnectionMode
-  relayUsable: boolean
+  connectionModes: HarnessConnectionMode[]
   pairing?: AdapterInstallOffer['pairing']
   offer?: AdapterInstallOffer
   connection?: PanelHarness
@@ -66,46 +68,43 @@ export type HarnessPairingFlow = {
   infoLoading: boolean
   infoError?: string
   targetsError?: string
-  sshError?: string
-  dockerError?: string
   installAvailable: boolean
-  registryId?: string
   registryCandidates: PanelInstallRegistryCandidate[]
   autoInstall: boolean
   canContinue: boolean
   canInstall: boolean
   adapterHost: boolean
-  needsAddress: boolean
-  addressCandidates: PanelLocalAddress[]
+  directCandidates: PanelLocalAddress[]
+  directImplicit: boolean
+  showWebSocket: boolean
+  wsChoice: string
+  wsHost: string
+  wsPort: string
+  wsUrl: string
+  defaultWsPort: number
+  manualWebSocket: boolean
   containerUrl?: string
   notice?: string
-  transportNotice?: string
-  sshHosts: PanelInstallSshHost[]
   containers: PanelInstallDockerContainer[]
-  sshHost: string
+  sshLinks: PanelSshLink[]
   sshHostname: string
   sshUser: string
   sshPort: string
-  forwardPort: string
-  container: string
   opencodeUrl: string
-  wsUrl: string
-  defaultWsUrl: string
+  binaryPath: string
   pending?: HarnessPairingPending
   error?: string
-  setMachine: (machine: HarnessMachine) => void
-  setTarget: (target: HarnessTarget) => void
   setKind: (kind: string) => void
-  setRegistryId: (registryId: string) => void
+  setTargetId: (id: string) => void
   setConnectionMode: (mode: HarnessConnectionMode) => void
-  setSshHost: (host: string) => void
   setSshHostname: (value: string) => void
   setSshUser: (value: string) => void
   setSshPort: (value: string) => void
-  setForwardPort: (value: string) => void
-  setContainer: (value: string) => void
   setOpencodeUrl: (value: string) => void
-  setWsUrl: (value: string) => void
+  setBinaryPath: (value: string) => void
+  setWsChoice: (value: string) => void
+  setWsHost: (value: string) => void
+  setWsPort: (value: string) => void
   refreshInfo: () => Promise<void>
   begin: () => Promise<void>
   install: () => Promise<void>
@@ -116,10 +115,10 @@ export type HarnessPairingFlow = {
 }
 
 /**
- * Drives the harness pairing modal. The person chooses where the adapter will
- * run and, when the client shell supplies an adapter host, the panel can run
- * the install itself. The hub-served panel has no adapter host, so it shows the
- * code and command for the person to run.
+ * Drives the harness pairing modal. A target describes where the adapter runs;
+ * the connection mode decides how it reaches the hub. Relay is always present,
+ * Direct appears when the target can reach a hub listener, and SSH reverse
+ * forward is available only for SSH targets managed by the hub.
  */
 export function useHarnessPairing({
   open,
@@ -138,29 +137,15 @@ export function useHarnessPairing({
 }): HarnessPairingFlow {
   const host = usePanelAdapterHost()
   const runtime = usePanelRuntime()
-  const relayUsable = snapshot.relay.configured && findFeature(snapshot.controls, 'relay').effective
-  const localUsable = findFeature(snapshot.controls, 'local').effective
-  const containerized = snapshot.agent.container
   const defaultTransport = runtime.defaultTransport ?? 'local'
   const containerUrl = snapshot.local.containerUrl
   const detectedAddresses = snapshot.local.addresses ?? []
+  const defaultWsPort = snapshot.local.port
 
-  const initialTarget = defaultHarnessTarget(containerized)
-  const [machine, setMachineState] = useState<HarnessMachine>('remote')
-  const [target, setTarget] = useState<HarnessTarget>(initialTarget)
-  const [kind, setKind] = useState<string>(HARNESS_KINDS[0].kind)
+  const [kind, setKindState] = useState('')
+  const [targetId, setTargetIdState] = useState('')
+  const [connectionChoice, setConnectionChoice] = useState<HarnessConnectionMode>()
   const [registryId, setRegistryIdState] = useState<string>()
-  const [connectionMode, setConnectionModeState] = useState<HarnessConnectionMode>(() =>
-    defaultHarnessConnectionMode({
-      machine: 'remote',
-      target: initialTarget,
-      containerized,
-      relayUsable,
-      defaultTransport,
-      ...(containerUrl ? { containerUrl } : {}),
-    })
-  )
-  const [modeTouched, setModeTouched] = useState(false)
   const [offer, setOffer] = useState<AdapterInstallOffer>()
   const [connection, setConnection] = useState<PanelHarness>()
   const [job, setJob] = useState<AdapterInstallJob>()
@@ -172,18 +157,16 @@ export function useHarnessPairing({
   const [infoLoading, setInfoLoading] = useState(false)
   const [infoError, setInfoError] = useState<string>()
   const [targetsError, setTargetsError] = useState<string>()
-  const [sshError, setSshError] = useState<string>()
-  const [dockerError, setDockerError] = useState<string>()
-  const [sshHosts, setSshHosts] = useState<PanelInstallSshHost[]>([])
   const [containers, setContainers] = useState<PanelInstallDockerContainer[]>([])
-  const [sshHost, setSshHost] = useState('')
+  const [sshLinks, setSshLinks] = useState<PanelSshLink[]>([])
   const [sshHostname, setSshHostname] = useState('')
   const [sshUser, setSshUser] = useState('')
   const [sshPort, setSshPort] = useState('')
-  const [forwardPort, setForwardPort] = useState('8788')
-  const [container, setContainer] = useState('')
   const [opencodeUrl, setOpencodeUrl] = useState('')
-  const [wsUrl, setWsUrl] = useState('')
+  const [binaryPath, setBinaryPath] = useState('')
+  const [wsChoice, setWsChoiceState] = useState('')
+  const [wsHost, setWsHost] = useState('')
+  const [wsPort, setWsPortState] = useState('')
 
   const onChangedRef = useRef(onChanged)
   useEffect(() => {
@@ -212,24 +195,24 @@ export function useHarnessPairing({
   }, [loadInfo, open])
 
   useEffect(() => {
-    if (!open || host) return
-    setSshHost(MANUAL_SSH_HOST)
-  }, [host, open])
-
-  useEffect(() => {
-    if (!open || !host) return
+    if (!open) return
     let active = true
     setTargetsError(undefined)
-    setSshError(undefined)
-    setDockerError(undefined)
+    void fetchSshLinks()
+      .then((value) => {
+        if (active) setSshLinks(value.links)
+      })
+      .catch(() => {
+        // Manual SSH entry remains available when the hub link list cannot load.
+      })
+    if (!host)
+      return () => {
+        active = false
+      }
     void host
       .targets()
       .then((value) => {
-        if (!active) return
-        setSshHosts(value.ssh.hosts)
-        setContainers(value.docker.containers)
-        setSshError(value.ssh.available ? undefined : value.ssh.reason)
-        setDockerError(value.docker.available ? undefined : value.docker.reason)
+        if (active) setContainers(value.docker.containers)
       })
       .catch((cause: unknown) => {
         if (active) setTargetsError(cause instanceof Error ? cause.message : String(cause))
@@ -253,82 +236,87 @@ export function useHarnessPairing({
     reset()
   }, [open, reset])
 
-  useEffect(() => {
-    if (open) return
-    setMachineState('remote')
-    setTarget(defaultHarnessTarget(containerized))
-  }, [containerized, open])
+  const targetOptions = harnessTargetOptions({
+    hasAdapterHost: Boolean(host),
+    containers,
+    sshLinks,
+  })
+  const target = targetOptions.find((option) => option.id === targetId)
+
+  const directCandidates = target
+    ? directAddressCandidates({
+        targetKind: target.kind,
+        detected: detectedAddresses,
+        containers,
+        ...(target.container ? { container: target.container } : {}),
+        port: defaultWsPort,
+        dockerReachable: (snapshot.local.access ?? 'loopback') !== 'loopback',
+      })
+    : []
+  const directImplicit = target
+    ? implicitLoopbackDirect({
+        targetKind: target.kind,
+        panelLocal: defaultTransport === 'local',
+        hubUrl: snapshot.local.url,
+      })
+    : false
+  const directAvailable = Boolean(target) && (directImplicit || directCandidates.length > 0)
+  const manualSsh = target?.kind === 'ssh-manual'
+  const sshPortText = sshPort.trim()
+  const sshPortNumber = sshPortText ? Number(sshPortText) : undefined
+  const sshPortValid =
+    sshPortNumber === undefined ||
+    (Number.isInteger(sshPortNumber) && sshPortNumber >= 1 && sshPortNumber <= 65_535)
+  const sshHostReady = manualSsh
+    ? sshHostname.trim().length > 0 && sshPortValid
+    : target?.kind === 'ssh-link'
+      ? Boolean(target.alias || target.hostname)
+      : false
+  const connectionModes = target
+    ? availableConnectionModes({ target, directAvailable }).filter(
+        (mode) => mode !== 'forward' || !manualSsh || sshHostReady
+      )
+    : (['relay'] as HarnessConnectionMode[])
+  const defaultMode = target
+    ? defaultHarnessConnectionMode({
+        target,
+        directAvailable,
+        panelLocal: defaultTransport === 'local',
+      })
+    : 'relay'
+  const connectionMode =
+    connectionChoice && connectionModes.includes(connectionChoice) ? connectionChoice : defaultMode
+  const transport: HarnessTransportMode = target
+    ? harnessConnectionTransport({ connectionMode, target })
+    : 'relay'
+  const method: AdapterInstallMethod | undefined = target
+    ? harnessConnectionMethod(target)
+    : undefined
 
   const sshForwardMode = connectionMode === 'forward'
   const directMode = connectionMode === 'direct'
-  const directUrl = wsUrl.trim()
-  const selectedTarget: HarnessTarget = machine === 'remote' ? 'host' : target
-  const transport: HarnessTransportMode = harnessConnectionTransport({
-    connectionMode,
-    target: selectedTarget,
-    containerized,
-  })
-  const method: AdapterInstallMethod = harnessConnectionMethod({
-    connectionMode,
-    machine,
-    target: selectedTarget,
-  })
+  const targetReady =
+    target === undefined
+      ? false
+      : target.kind === 'container'
+        ? Boolean(target.container)
+        : target.kind === 'ssh-link' || target.kind === 'ssh-manual'
+          ? sshHostReady
+          : true
 
-  useEffect(() => {
-    if (!open) {
-      setModeTouched(false)
-      return
-    }
-    if (modeTouched) return
-    setConnectionModeState(
-      defaultHarnessConnectionMode({
-        machine,
-        target: selectedTarget,
-        containerized,
-        relayUsable,
-        defaultTransport,
-        ...(containerUrl ? { containerUrl } : {}),
-      })
-    )
-  }, [
-    open,
-    modeTouched,
-    machine,
-    selectedTarget,
-    containerized,
-    relayUsable,
-    defaultTransport,
-    containerUrl,
-  ])
-
-  const setConnectionMode = (mode: HarnessConnectionMode) => {
-    setModeTouched(true)
-    setConnectionModeState(mode)
-    if (mode === 'forward') setMachineState('remote')
-  }
-
-  const setMachine = (next: HarnessMachine) => {
-    setMachineState(next)
-    if (next === 'local' && connectionMode === 'forward') {
-      setModeTouched(false)
-    }
-  }
-
-  useEffect(() => {
-    if (open && connectionMode === 'forward' && machine !== 'remote') {
-      setMachineState('remote')
-    }
-  }, [connectionMode, machine, open])
-
-  const addressCandidates = containerCandidates({
-    machine,
-    target: selectedTarget,
-    container,
-    containers,
-    detected: detectedAddresses,
-    port: snapshot.local.port,
-    dockerReachable: (snapshot.local.access ?? 'loopback') !== 'loopback',
-  })
+  const selectedDetectedUrl =
+    directCandidates.find((candidate) => candidate.url === wsChoice)?.url ??
+    directCandidates[0]?.url ??
+    ''
+  const manualWebSocket = wsChoice === MANUAL_WS_URL
+  const wsUrl = directImplicit
+    ? snapshot.local.url
+    : manualWebSocket
+      ? (buildDirectSocketUrl(wsHost, wsPort || String(defaultWsPort), snapshot.local.url) ?? '')
+      : selectedDetectedUrl
+  const showWebSocket =
+    Boolean(target) && directMode && !directImplicit && directCandidates.length > 0
+  const wsReady = !directMode || directImplicit || (showWebSocket && wsUrl.length > 0)
 
   const pairing = offer?.pairing
   const step: 1 | 2 = pairing ? 2 : 1
@@ -336,7 +324,7 @@ export function useHarnessPairing({
   const registryCandidates = installCandidates(info, kind)
 
   useEffect(() => {
-    if (!open) return
+    if (!open || !kind) return
     const candidates = installCandidates(info, kind)
     setRegistryIdState((current) => {
       if (current && candidates.some((candidate) => candidate.registryId === current)) {
@@ -348,101 +336,32 @@ export function useHarnessPairing({
     })
   }, [info, kind, open])
 
-  const setRegistryId = (next: string) => setRegistryIdState(next)
   const manifest = installManifest(info, kind, registryId)
-  const transportUsable = directMode ? localUsable : sshForwardMode ? true : relayUsable
-  const directProtocolInvalid = directMode && directUrl.length > 0 && !/^ws:\/\//i.test(directUrl)
-  const directLoopback =
-    directMode &&
-    isLoopbackSocketUrl(wsUrl) &&
-    (machine === 'remote' || (selectedTarget === 'container' && !containerized))
-  const needsAddress = directMode
-    ? harnessNeedsAddress({
-        machine,
-        target: selectedTarget,
-        containerized,
-        relayUsable,
-        ...(containerUrl ? { containerUrl } : {}),
-        direct: directUrl.length > 0,
-      })
-    : sshForwardMode
-      ? false
-      : !relayUsable
-  const manualSsh = sshHost === MANUAL_SSH_HOST || sshHosts.length === 0
-  const forwardPortText = forwardPort.trim()
-  const forwardPortNumber = /^\d+$/.test(forwardPortText) ? Number(forwardPortText) : Number.NaN
-  const forwardPortReady =
-    !sshForwardMode ||
-    (Number.isInteger(forwardPortNumber) && forwardPortNumber >= 1 && forwardPortNumber <= 65_535)
-  const hostReady = manualSsh ? sshHostname.trim().length > 0 : Boolean(sshHost)
-  const targetReady = sshForwardMode
-    ? hostReady && forwardPortReady
-    : method === 'ssh'
-      ? hostReady
-      : method === 'docker'
-        ? Boolean(container)
-        : true
-  const targetCheck = sshForwardMode ? targetReady : !host || targetReady
+  const autoInstall =
+    Boolean(host && method && targetReady) && !snapshot.controls.stopped && Boolean(manifest)
+
   const canContinue =
     !snapshot.controls.stopped &&
     installAvailable &&
+    Boolean(kind) &&
+    Boolean(target) &&
+    targetReady &&
     Boolean(manifest) &&
-    !needsAddress &&
-    !directProtocolInvalid &&
-    transportUsable &&
-    targetCheck
+    sshPortValid &&
+    wsReady
 
   const canInstall =
-    Boolean(host && offer?.manifest && pairing) &&
+    Boolean(host && offer?.manifest && pairing && method && targetReady) &&
     !snapshot.controls.stopped &&
-    targetReady &&
     job?.state !== 'running'
-
-  // Creating the code also starts the install when this surface can run it.
-  const autoInstall = Boolean(host && manifest) && !snapshot.controls.stopped && targetReady
 
   const notice = snapshot.controls.stopped
     ? 'External connections are off. Turn them on from Overview before pairing an adapter.'
     : info && !info.available
       ? info.reason
-      : !transportUsable
-        ? directMode
-          ? 'Local transport is off. Turn it on from Network before pairing a direct adapter.'
-          : 'Relay pairing is unavailable. Configure the relay from Network or choose Direct.'
-        : sshForwardMode && !hostReady
-          ? 'Choose an SSH host for the reverse forward.'
-          : sshForwardMode && !forwardPortReady
-            ? 'The remote forward port must be between 1 and 65535.'
-            : needsAddress
-              ? machine === 'remote'
-                ? 'Enter the hub WebSocket URL the remote machine can reach, or configure the relay from Network.'
-                : 'Enter the hub WebSocket URL the container can reach, or allow Docker access from Network.'
-              : directProtocolInvalid
-                ? 'A direct WebSocket URL must start with ws://. Use the relay for a wss:// pairing.'
-                : directLoopback
-                  ? 'This address is loopback. A remote or container adapter can only use it through an SSH or port-forwarding tunnel.'
-                  : info && !manifest
-                    ? (registryError(info, kind) ??
-                      'No adapter release is published for this harness.')
-                    : undefined
-
-  const transportNotice = directMode
-    ? directUrl
-      ? 'The adapter will use the WebSocket URL you entered.'
-      : machine === 'local' && selectedTarget === 'container' && !containerized
-        ? containerUrl
-          ? `The adapter will connect through ${containerUrl}.`
-          : 'Enter a WebSocket URL the container can reach, or allow Docker access from Network.'
-        : machine === 'remote'
-          ? 'Enter the WebSocket URL the remote machine can reach, or choose Relay.'
-          : 'The adapter will use the hub default address for this target.'
-    : sshForwardMode
-      ? hostReady
-        ? `The adapter will connect through an SSH reverse forward to ${manualSsh ? sshHostname.trim() : sshHost}.`
-        : 'Enter the SSH host the hub forwards through.'
-      : relayUsable
-        ? 'The adapter will connect through the relay.'
-        : 'Configure the relay from Network, or choose Direct.'
+      : kind && info && !manifest
+        ? (registryError(info, kind) ?? 'No adapter release is published for this harness.')
+        : undefined
 
   const expiresAt = pairing ? Date.parse(pairing.expiresAt) : Number.NaN
   const expired =
@@ -492,7 +411,7 @@ export function useHarnessPairing({
       createdAt: new Date().toISOString(),
     }
 
-    setKind(payload.kind)
+    setKindState(payload.kind)
     setImported(true)
     setOffer({
       pairing: importedPairing,
@@ -531,26 +450,41 @@ export function useHarnessPairing({
     }
   }, [host, jobId, running])
 
+  const sshHostInput = (): PanelInstallHostInput | undefined => {
+    if (!target) return undefined
+    if (target.kind === 'ssh-link') {
+      if (target.alias) return { alias: target.alias }
+      if (!target.hostname) return undefined
+      return {
+        hostname: target.hostname,
+        ...(target.user ? { user: target.user } : {}),
+        ...(target.port !== undefined ? { port: target.port } : {}),
+      }
+    }
+    if (target.kind === 'ssh-manual') {
+      const hostname = sshHostname.trim()
+      if (!hostname) return undefined
+      return {
+        hostname,
+        ...(sshUser.trim() ? { user: sshUser.trim() } : {}),
+        ...(sshPortNumber !== undefined ? { port: sshPortNumber } : {}),
+      }
+    }
+    return undefined
+  }
+
+  const forwardTarget = (): PanelInstallHostInput | undefined => {
+    const input = sshHostInput()
+    return input
+  }
+
   const startInstall = async (targetOffer: AdapterInstallOffer) => {
-    if (!host || snapshot.controls.stopped) return
+    if (!host || snapshot.controls.stopped || !method) return
     if (!targetOffer.manifest || !targetReady || job?.state === 'running') return
     setPending('install')
     setError(undefined)
     try {
-      const port = method === 'ssh' && sshPort.trim() ? Number(sshPort.trim()) : undefined
-      if (port !== undefined && (!Number.isInteger(port) || port < 1 || port > 65_535)) {
-        throw new Error('The SSH port must be between 1 and 65535.')
-      }
-      const hostInput =
-        method === 'ssh'
-          ? manualSsh
-            ? {
-                hostname: sshHostname.trim(),
-                ...(sshUser.trim() ? { user: sshUser.trim() } : {}),
-                ...(port !== undefined ? { port } : {}),
-              }
-            : { alias: sshHost }
-          : undefined
+      const hostInput = method === 'ssh' ? sshHostInput() : undefined
       if (method === 'ssh' && !hostInput) {
         throw new Error('Choose an SSH host for the install.')
       }
@@ -560,9 +494,12 @@ export function useHarnessPairing({
         pairingCode: targetOffer.pairing.code,
         manifest: targetOffer.manifest,
         ...(hostInput ? { host: hostInput } : {}),
-        ...(method === 'docker' ? { container } : {}),
+        ...(method === 'docker' && target?.container ? { container: target.container } : {}),
         ...(targetOffer.pairing.kind === 'opencode' && opencodeUrl.trim()
           ? { opencodeUrl: opencodeUrl.trim() }
+          : {}),
+        ...(targetOffer.pairing.kind === 'pi' && binaryPath.trim()
+          ? { harnessPath: binaryPath.trim() }
           : {}),
       })
       setJob(next)
@@ -576,39 +513,21 @@ export function useHarnessPairing({
   }
 
   const begin = async () => {
-    if (pending || !canContinue) return
-    if (directMode && directUrl && !/^ws:\/\//i.test(directUrl)) {
-      setError('A direct WebSocket URL must start with ws://.')
-      return
-    }
+    if (pending || !canContinue || !target) return
     setPending('create')
     setError(undefined)
     try {
       const selected = installCandidate(info, kind, registryId)
-      const port = method === 'ssh' && sshPort.trim() ? Number(sshPort.trim()) : undefined
-      if (port !== undefined && (!Number.isInteger(port) || port < 1 || port > 65_535)) {
-        throw new Error('The SSH port must be between 1 and 65535.')
-      }
-      const forward = sshForwardMode
-        ? {
-            ...(manualSsh
-              ? {
-                  hostname: sshHostname.trim(),
-                  ...(sshUser.trim() ? { user: sshUser.trim() } : {}),
-                  ...(port !== undefined ? { port } : {}),
-                }
-              : { alias: sshHost }),
-            remotePort: forwardPortNumber,
-          }
-        : undefined
+      const forward = sshForwardMode ? forwardTarget() : undefined
       const next = await createAdapterOffer({
         kind,
-        method,
+        ...(method ? { method } : {}),
         transport,
         ...(selected ? { registryId: selected.registryId } : {}),
-        ...(directMode && directUrl ? { wsUrl: directUrl } : {}),
+        ...(directMode && !directImplicit && wsUrl ? { wsUrl } : {}),
         ...(forward ? { forward } : {}),
         ...(kind === 'opencode' && opencodeUrl.trim() ? { opencodeUrl: opencodeUrl.trim() } : {}),
+        ...(kind === 'pi' && binaryPath.trim() ? { harnessPath: binaryPath.trim() } : {}),
       })
       setImported(false)
       setOffer(next)
@@ -657,10 +576,26 @@ export function useHarnessPairing({
     }
   }
 
+  const clearSelection = () => {
+    setKindState('')
+    setTargetIdState('')
+    setConnectionChoice(undefined)
+    setRegistryIdState(undefined)
+    setSshHostname('')
+    setSshUser('')
+    setSshPort('')
+    setOpencodeUrl('')
+    setBinaryPath('')
+    setWsChoiceState('')
+    setWsHost('')
+    setWsPortState('')
+  }
+
   const close = async () => {
     if (pending) return
     if (!(await dispose())) return
     reset()
+    clearSelection()
     onClose?.()
   }
 
@@ -670,14 +605,36 @@ export function useHarnessPairing({
     reset()
   }
 
+  const setTargetId = (id: string) => {
+    setTargetIdState(id)
+    setConnectionChoice(undefined)
+    setWsChoiceState('')
+    setWsHost('')
+    setWsPortState('')
+    setError(undefined)
+  }
+
+  const setKind = (next: string) => {
+    setKindState(next)
+    setRegistryIdState(undefined)
+    setError(undefined)
+  }
+
+  const setWsChoice = (value: string) => {
+    setWsChoiceState(value)
+    if (value === MANUAL_WS_URL) {
+      setWsPortState((current) => current || String(defaultWsPort))
+    }
+  }
+
   return {
     kind,
-    machine,
-    target,
+    targetOptions,
+    ...(target ? { target } : {}),
+    targetId,
     transport,
-    defaultTransport,
     connectionMode,
-    relayUsable,
+    connectionModes,
     ...(pairing ? { pairing } : {}),
     ...(offer ? { offer } : {}),
     ...(connection ? { connection } : {}),
@@ -689,49 +646,43 @@ export function useHarnessPairing({
     infoLoading,
     ...(infoError ? { infoError } : {}),
     ...(targetsError ? { targetsError } : {}),
-    ...(sshError ? { sshError } : {}),
-    ...(dockerError ? { dockerError } : {}),
     installAvailable,
-    ...(registryId ? { registryId } : {}),
     registryCandidates,
     autoInstall,
     canContinue,
     canInstall,
     adapterHost: Boolean(host),
-    needsAddress,
-    addressCandidates,
+    directCandidates,
+    directImplicit,
+    showWebSocket,
+    wsChoice,
+    wsHost,
+    wsPort,
+    wsUrl,
+    defaultWsPort,
+    manualWebSocket,
     ...(containerUrl ? { containerUrl } : {}),
     ...(notice ? { notice } : {}),
-    ...(transportNotice ? { transportNotice } : {}),
-    sshHosts,
     containers,
-    sshHost,
+    sshLinks,
     sshHostname,
     sshUser,
     sshPort,
-    forwardPort,
-    container,
     opencodeUrl,
-    wsUrl,
-    defaultWsUrl:
-      selectedTarget === 'container' && !containerized && containerUrl
-        ? containerUrl
-        : snapshot.local.url,
+    binaryPath,
     ...(pending ? { pending } : {}),
     ...(error ? { error } : {}),
-    setMachine,
-    setTarget,
     setKind,
-    setRegistryId,
-    setConnectionMode,
-    setSshHost,
+    setTargetId,
+    setConnectionMode: setConnectionChoice,
     setSshHostname,
     setSshUser,
     setSshPort,
-    setForwardPort,
-    setContainer,
     setOpencodeUrl,
-    setWsUrl,
+    setBinaryPath,
+    setWsChoice,
+    setWsHost,
+    setWsPort: setWsPortState,
     refreshInfo: loadInfo,
     begin,
     install,
@@ -740,47 +691,4 @@ export function useHarnessPairing({
     startOver,
     reportError: setError,
   }
-}
-
-/**
- * Address suggestions for the pairing modal. The hub contributes its bound
- * addresses; a selected local container adds its own Docker gateway, which is
- * the one address the container can definitely route to.
- */
-function containerCandidates(input: {
-  machine: HarnessMachine
-  target: HarnessTarget
-  container: string
-  containers: PanelInstallDockerContainer[]
-  detected: PanelLocalAddress[]
-  port: number
-  dockerReachable: boolean
-}): PanelLocalAddress[] {
-  const candidates = new Map<string, PanelLocalAddress>()
-  const add = (address: PanelLocalAddress) => {
-    if (!candidates.has(address.url)) candidates.set(address.url, address)
-  }
-  for (const address of input.detected) add(address)
-  if (
-    input.machine !== 'local' ||
-    input.target !== 'container' ||
-    !input.container ||
-    !input.dockerReachable
-  ) {
-    return [...candidates.values()]
-  }
-  const selected = input.containers.find((item) => item.name === input.container)
-  for (const gateway of selected?.gateways ?? []) {
-    add({
-      scope: 'docker',
-      host: gateway,
-      url: `ws://${gateway}:${input.port}/ws`,
-    })
-  }
-  add({
-    scope: 'docker',
-    host: 'host.docker.internal',
-    url: `ws://host.docker.internal:${input.port}/ws`,
-  })
-  return [...candidates.values()]
 }

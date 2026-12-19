@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import type { PanelHarness } from '@clara/shared-types'
+import type { PanelHarness, PanelInstallDockerContainer, PanelSshLink } from '@clara/shared-types'
 import {
+  availableConnectionModes,
+  buildDirectSocketUrl,
   defaultHarnessConnectionMode,
-  defaultHarnessTarget,
-  directHarnessTransport,
+  directAddressCandidates,
   findHarnessPairingConnection,
   harnessConnectionMethod,
   harnessConnectionTransport,
-  harnessNeedsAddress,
   harnessPairingTransportLabel,
+  harnessTargetOptions,
+  implicitLoopbackDirect,
   isLoopbackSocketUrl,
   isPairingRegistered,
-  resolveHarnessTransport,
+  type HarnessTargetChoice,
 } from './harness-pairing.ts'
 
 function harness(overrides: Partial<PanelHarness> = {}): PanelHarness {
@@ -25,6 +27,37 @@ function harness(overrides: Partial<PanelHarness> = {}): PanelHarness {
     requiredProtocolVersion: 2,
     outdated: false,
     credentialConfigured: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
+function target(kind: HarnessTargetChoice['kind']): HarnessTargetChoice {
+  return {
+    id: kind,
+    group: kind === 'local-host' || kind === 'container' ? 'local' : 'remote',
+    kind,
+    label: kind,
+  }
+}
+
+function container(
+  overrides: Partial<PanelInstallDockerContainer> = {}
+): PanelInstallDockerContainer {
+  return { id: 'c1', name: 'dev', image: 'node:22', state: 'running', ...overrides }
+}
+
+function link(overrides: Partial<PanelSshLink> = {}): PanelSshLink {
+  return {
+    id: 'link-1',
+    name: 'build box',
+    alias: 'build',
+    remotePort: 8788,
+    desired: 'down',
+    state: 'stopped',
+    reachable: false,
+    adapters: [],
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
@@ -49,130 +82,100 @@ describe('findHarnessPairingConnection', () => {
   })
 })
 
-describe('resolveHarnessTransport', () => {
-  it('sends remote harnesses through the relay', () => {
-    expect(
-      resolveHarnessTransport({
-        machine: 'remote',
-        target: 'host',
-        containerized: false,
-        defaultTransport: 'local',
-      })
-    ).toBe('relay')
+describe('harness targets', () => {
+  it('offers local targets only with an adapter host', () => {
+    const withoutHost = harnessTargetOptions({
+      hasAdapterHost: false,
+      containers: [],
+      sshLinks: [],
+    })
+    expect(withoutHost.map((option) => option.id)).toEqual(['byo', 'ssh-manual'])
+    const withHost = harnessTargetOptions({
+      hasAdapterHost: true,
+      containers: [container()],
+      sshLinks: [link()],
+    })
+    expect(withHost.map((option) => option.id)).toEqual([
+      'local-host',
+      'container:dev',
+      'byo',
+      'ssh-link:link-1',
+      'ssh-manual',
+    ])
   })
 
-  it('uses the Docker network for a local container whenever one is available', () => {
-    expect(
-      resolveHarnessTransport({
-        machine: 'local',
-        target: 'container',
-        containerized: true,
-        defaultTransport: 'local',
-      })
-    ).toBe('docker')
-    expect(
-      resolveHarnessTransport({
-        machine: 'local',
-        target: 'container',
-        containerized: false,
-        defaultTransport: 'local',
-      })
-    ).toBe('docker')
-  })
-
-  it('keeps a relay-connected client on the relay for a local container', () => {
-    expect(
-      resolveHarnessTransport({
-        machine: 'local',
-        target: 'container',
-        containerized: false,
-        defaultTransport: 'relay',
-      })
-    ).toBe('relay')
-  })
-
-  it('keeps a relay-connected client on the relay for a local host', () => {
-    expect(
-      resolveHarnessTransport({
-        machine: 'local',
-        target: 'host',
-        containerized: true,
-        defaultTransport: 'relay',
-      })
-    ).toBe('relay')
-  })
-
-  it('uses a direct address for host and container targets', () => {
-    expect(directHarnessTransport({ target: 'host', containerized: true })).toBe('local')
-    expect(directHarnessTransport({ target: 'container', containerized: true })).toBe('docker')
-    expect(directHarnessTransport({ target: 'container', containerized: false })).toBe('docker')
-  })
-
-  it('starts a local target on the hub shape', () => {
-    expect(defaultHarnessTarget(true)).toBe('container')
-    expect(defaultHarnessTarget(false)).toBe('host')
+  it('keeps SSH identity from a hub host link', () => {
+    const options = harnessTargetOptions({
+      hasAdapterHost: false,
+      containers: [],
+      sshLinks: [link({ hostname: 'box.example', alias: undefined, user: 'jet', port: 2222 })],
+    })
+    expect(options.find((option) => option.kind === 'ssh-link')).toMatchObject({
+      hostname: 'box.example',
+      user: 'jet',
+      port: 2222,
+    })
   })
 })
 
-describe('harness connection transport and method', () => {
-  it('maps connection modes to transports', () => {
+describe('connection modes', () => {
+  it('always includes relay and adds direct and forward only when available', () => {
     expect(
-      harnessConnectionTransport({
-        connectionMode: 'forward',
-        target: 'host',
-        containerized: false,
-      })
-    ).toBe('forward')
+      availableConnectionModes({ target: target('local-host'), directAvailable: false })
+    ).toEqual(['relay'])
     expect(
-      harnessConnectionTransport({
-        connectionMode: 'relay',
-        target: 'host',
-        containerized: false,
-      })
+      availableConnectionModes({ target: target('container'), directAvailable: true })
+    ).toEqual(['relay', 'direct'])
+    expect(availableConnectionModes({ target: target('byo'), directAvailable: true })).toEqual([
+      'relay',
+      'direct',
+    ])
+    expect(
+      availableConnectionModes({ target: target('ssh-manual'), directAvailable: false })
+    ).toEqual(['relay', 'forward'])
+  })
+
+  it('prefers direct for local and SSH targets and relay for BYO', () => {
+    for (const kind of ['local-host', 'container', 'ssh-link', 'ssh-manual'] as const) {
+      expect(defaultHarnessConnectionMode({ target: target(kind), directAvailable: true })).toBe(
+        'direct'
+      )
+    }
+    expect(defaultHarnessConnectionMode({ target: target('byo'), directAvailable: true })).toBe(
+      'relay'
+    )
+    expect(
+      defaultHarnessConnectionMode({ target: target('container'), directAvailable: false })
     ).toBe('relay')
     expect(
-      harnessConnectionTransport({
-        connectionMode: 'direct',
-        target: 'container',
-        containerized: false,
+      defaultHarnessConnectionMode({
+        target: target('container'),
+        directAvailable: true,
+        panelLocal: false,
       })
-    ).toBe('docker')
-    expect(
-      harnessConnectionTransport({
-        connectionMode: 'direct',
-        target: 'host',
-        containerized: false,
-      })
-    ).toBe('local')
+    ).toBe('relay')
   })
 
-  it('follows the install location for every connection mode', () => {
+  it('maps modes and install methods', () => {
     expect(
-      harnessConnectionMethod({
-        connectionMode: 'forward',
-        machine: 'remote',
-        target: 'host',
-      })
-    ).toBe('ssh')
+      harnessConnectionTransport({ connectionMode: 'forward', target: target('ssh-manual') })
+    ).toBe('forward')
     expect(
-      harnessConnectionMethod({
-        connectionMode: 'forward',
-        machine: 'local',
-        target: 'host',
-      })
-    ).toBe('local')
+      harnessConnectionTransport({ connectionMode: 'relay', target: target('ssh-manual') })
+    ).toBe('relay')
     expect(
-      harnessConnectionMethod({ connectionMode: 'relay', machine: 'remote', target: 'host' })
-    ).toBe('ssh')
-    expect(
-      harnessConnectionMethod({ connectionMode: 'relay', machine: 'local', target: 'container' })
+      harnessConnectionTransport({ connectionMode: 'direct', target: target('container') })
     ).toBe('docker')
     expect(
-      harnessConnectionMethod({ connectionMode: 'direct', machine: 'local', target: 'host' })
+      harnessConnectionTransport({ connectionMode: 'direct', target: target('local-host') })
     ).toBe('local')
+    expect(harnessConnectionMethod(target('local-host'))).toBe('local')
+    expect(harnessConnectionMethod(target('container'))).toBe('docker')
+    expect(harnessConnectionMethod(target('ssh-manual'))).toBe('ssh')
+    expect(harnessConnectionMethod(target('byo'))).toBeUndefined()
   })
 
-  it('never labels a forward pairing as Direct or Relay', () => {
+  it('labels forward separately from direct and relay', () => {
     expect(harnessPairingTransportLabel('forward')).toBe('Forward')
     expect(harnessPairingTransportLabel('relay')).toBe('Relay')
     expect(harnessPairingTransportLabel('local')).toBe('Direct')
@@ -180,39 +183,92 @@ describe('harness connection transport and method', () => {
   })
 })
 
-describe('harnessNeedsAddress', () => {
-  const base = {
-    machine: 'local' as const,
-    target: 'host' as const,
-    containerized: false,
-    relayUsable: false,
-    direct: false,
-  }
+describe('direct addresses', () => {
+  const detected = [
+    { scope: 'loopback' as const, host: '127.0.0.1', url: 'ws://127.0.0.1:8788/ws' },
+    { scope: 'lan' as const, host: '192.168.1.20', url: 'ws://192.168.1.20:8788/ws' },
+    { scope: 'docker' as const, host: '172.17.0.1', url: 'ws://172.17.0.1:8788/ws' },
+  ]
 
-  it('does not need an address for a local host or a relay pairing', () => {
-    expect(harnessNeedsAddress(base)).toBe(false)
-    expect(harnessNeedsAddress({ ...base, machine: 'remote', relayUsable: true })).toBe(false)
-  })
-
-  it('needs an address for a remote machine without a relay', () => {
-    expect(harnessNeedsAddress({ ...base, machine: 'remote' })).toBe(true)
-    expect(harnessNeedsAddress({ ...base, machine: 'remote', direct: true })).toBe(false)
-  })
-
-  it('needs an address for a container without a known container URL', () => {
-    expect(harnessNeedsAddress({ ...base, target: 'container' })).toBe(true)
+  it('filters addresses by what the target can reach', () => {
     expect(
-      harnessNeedsAddress({
-        ...base,
-        target: 'container',
-        containerUrl: 'ws://172.17.0.1:8788/ws',
+      directAddressCandidates({
+        targetKind: 'byo',
+        detected,
+        containers: [],
+        port: 8788,
+        dockerReachable: true,
+      }).map((address) => address.url)
+    ).toEqual(['ws://192.168.1.20:8788/ws'])
+    expect(
+      directAddressCandidates({
+        targetKind: 'local-host',
+        detected,
+        containers: [],
+        port: 8788,
+        dockerReachable: true,
+      }).map((address) => address.url)
+    ).toEqual(['ws://192.168.1.20:8788/ws', 'ws://172.17.0.1:8788/ws'])
+  })
+
+  it('adds container gateways only when Docker access allows it', () => {
+    const withDocker = directAddressCandidates({
+      targetKind: 'container',
+      detected: [detected[1]!],
+      containers: [container({ gateways: ['172.18.0.1'] })],
+      container: 'dev',
+      port: 8788,
+      dockerReachable: true,
+    }).map((address) => address.url)
+    expect(withDocker).toContain('ws://172.18.0.1:8788/ws')
+    expect(withDocker).toContain('ws://host.docker.internal:8788/ws')
+    const withoutDocker = directAddressCandidates({
+      targetKind: 'container',
+      detected: [detected[1]!],
+      containers: [container({ gateways: ['172.18.0.1'] })],
+      container: 'dev',
+      port: 8788,
+      dockerReachable: false,
+    }).map((address) => address.url)
+    expect(withoutDocker).toEqual(['ws://192.168.1.20:8788/ws'])
+  })
+
+  it('uses loopback implicitly only for a local host on a local hub', () => {
+    expect(
+      implicitLoopbackDirect({
+        targetKind: 'local-host',
+        panelLocal: true,
+        hubUrl: 'ws://127.0.0.1:8788/ws',
+      })
+    ).toBe(true)
+    expect(
+      implicitLoopbackDirect({
+        targetKind: 'local-host',
+        panelLocal: false,
+        hubUrl: 'ws://127.0.0.1:8788/ws',
       })
     ).toBe(false)
-    expect(harnessNeedsAddress({ ...base, target: 'container', containerized: true })).toBe(false)
+    expect(
+      implicitLoopbackDirect({
+        targetKind: 'container',
+        panelLocal: true,
+        hubUrl: 'ws://127.0.0.1:8788/ws',
+      })
+    ).toBe(false)
   })
-})
 
-describe('isLoopbackSocketUrl', () => {
+  it('builds complete manual URLs and rejects invalid input', () => {
+    expect(buildDirectSocketUrl('10.0.0.5', '8788', 'ws://127.0.0.1:8788/ws')).toBe(
+      'ws://10.0.0.5:8788/ws'
+    )
+    expect(buildDirectSocketUrl('fd00::5', 8788, 'ws://127.0.0.1:8788/ws')).toBe(
+      'ws://[fd00::5]:8788/ws'
+    )
+    expect(buildDirectSocketUrl('', '8788', 'ws://127.0.0.1:8788/ws')).toBeUndefined()
+    expect(buildDirectSocketUrl('host', '99999', 'ws://127.0.0.1:8788/ws')).toBeUndefined()
+    expect(buildDirectSocketUrl('ws://host', '8788', 'ws://127.0.0.1:8788/ws')).toBeUndefined()
+  })
+
   it('recognizes loopback addresses', () => {
     expect(isLoopbackSocketUrl('ws://127.0.0.1:8788/ws')).toBe(true)
     expect(isLoopbackSocketUrl('ws://localhost:8788/ws')).toBe(true)
@@ -220,35 +276,5 @@ describe('isLoopbackSocketUrl', () => {
     expect(isLoopbackSocketUrl('ws://192.168.1.20:8788/ws')).toBe(false)
     expect(isLoopbackSocketUrl('wss://relay.example/room')).toBe(false)
     expect(isLoopbackSocketUrl('not a url')).toBe(false)
-  })
-})
-
-describe('defaultHarnessConnectionMode', () => {
-  const base = {
-    machine: 'local' as const,
-    target: 'host' as const,
-    containerized: false,
-    relayUsable: true,
-    defaultTransport: 'local' as const,
-  }
-
-  it('uses direct when the relay is unavailable', () => {
-    expect(defaultHarnessConnectionMode({ ...base, relayUsable: false })).toBe('direct')
-  })
-
-  it('uses relay for a remote or relay-connected client', () => {
-    expect(defaultHarnessConnectionMode({ ...base, machine: 'remote' })).toBe('relay')
-    expect(defaultHarnessConnectionMode({ ...base, defaultTransport: 'relay' })).toBe('relay')
-  })
-
-  it('uses relay for a container without a known container URL', () => {
-    expect(defaultHarnessConnectionMode({ ...base, target: 'container' })).toBe('relay')
-    expect(
-      defaultHarnessConnectionMode({
-        ...base,
-        target: 'container',
-        containerUrl: 'ws://172.17.0.1:8788/ws',
-      })
-    ).toBe('direct')
   })
 })

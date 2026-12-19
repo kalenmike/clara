@@ -3,90 +3,201 @@ import type {
   PanelHarness,
   PanelHarnessPairing,
   PanelHarnessSetupMode,
+  PanelInstallDockerContainer,
+  PanelLocalAddress,
+  PanelSshLink,
 } from '@clara/shared-types'
 
 /** The adapters this release can install, in the order the modal offers them. */
 export { HARNESS_KINDS } from '@clara/shared-types'
 
-/** Where the harness runs, as the person installing the adapter sees it. */
-export type HarnessMachine = 'remote' | 'local'
-
 /** The address family the adapter uses to reach the hub. */
 export type HarnessTransportMode = 'relay' | 'docker' | 'local' | 'forward'
-
-/** Where a local harness runs, as the person installing the adapter sees it. */
-export type HarnessTarget = 'host' | 'container'
 
 /** The ways an adapter can reach the hub. */
 export type HarnessConnectionMode = 'relay' | 'direct' | 'forward'
 
-/**
- * The connection mode the modal starts on. Relay leads when it is configured
- * and the target cannot use the hub's loopback listener; otherwise Direct is
- * the least surprising default. The person can always switch.
- */
-export function defaultHarnessConnectionMode(input: {
-  machine: HarnessMachine
-  target: HarnessTarget
-  containerized: boolean
-  relayUsable: boolean
-  defaultTransport: 'local' | 'relay'
-  containerUrl?: string
-}): HarnessConnectionMode {
-  if (!input.relayUsable) return 'direct'
-  if (resolveHarnessTransport(input) === 'relay') return 'relay'
-  if (input.target === 'container' && !input.containerized && !input.containerUrl) return 'relay'
-  return 'direct'
+export type HarnessTargetKind = 'local-host' | 'container' | 'byo' | 'ssh-link' | 'ssh-manual'
+
+export type HarnessTargetChoice = {
+  id: string
+  group: 'local' | 'remote'
+  kind: HarnessTargetKind
+  label: string
+  description?: string
+  container?: string
+  alias?: string
+  hostname?: string
+  user?: string
+  port?: number
 }
 
 /**
- * The transport follows from the machine choice, the local target, and the
- * connection carrying the panel. A remote adapter cannot reach the hub's
- * loopback listener, and a client already on the relay should not hand out a
- * hub-local address it cannot reach. A local container uses the Docker network
- * whenever one is available; the address is resolved separately.
+ * The targets the wizard can offer. SSH entries come from the hub's host links
+ * and manual entry, never from the machine showing the panel.
  */
-export function resolveHarnessTransport(input: {
-  machine: HarnessMachine
-  target: HarnessTarget
-  containerized: boolean
-  defaultTransport: 'local' | 'relay'
-}): HarnessTransportMode {
-  if (input.machine === 'remote') return 'relay'
-  if (input.target === 'container') {
-    if (input.defaultTransport === 'relay') return 'relay'
-    return 'docker'
+export function harnessTargetOptions(input: {
+  hasAdapterHost: boolean
+  containers: PanelInstallDockerContainer[]
+  sshLinks: PanelSshLink[]
+}): HarnessTargetChoice[] {
+  const options: HarnessTargetChoice[] = []
+  if (input.hasAdapterHost) {
+    options.push({
+      id: 'local-host',
+      group: 'local',
+      kind: 'local-host',
+      label: 'This machine',
+      description: 'The machine running this panel’s adapter host',
+    })
+    for (const container of input.containers) {
+      options.push({
+        id: `container:${container.name}`,
+        group: 'local',
+        kind: 'container',
+        label: container.name,
+        description: container.image,
+        container: container.name,
+      })
+    }
   }
-  return input.defaultTransport
+  options.push({
+    id: 'byo',
+    group: 'remote',
+    kind: 'byo',
+    label: 'BYO Network (You set it up)',
+    description: 'No automatic install; use the generated install command',
+  })
+  for (const link of input.sshLinks) {
+    const target = linkTarget(link)
+    options.push({
+      id: `ssh-link:${link.id}`,
+      group: 'remote',
+      kind: 'ssh-link',
+      label: link.name,
+      description: `SSH ${target}`,
+      ...(link.alias ? { alias: link.alias } : {}),
+      ...(link.hostname ? { hostname: link.hostname } : {}),
+      ...(link.user ? { user: link.user } : {}),
+      ...(link.port !== undefined ? { port: link.port } : {}),
+    })
+  }
+  options.push({
+    id: 'ssh-manual',
+    group: 'remote',
+    kind: 'ssh-manual',
+    label: 'SSH - Enter manually',
+    description: 'Hub-managed SSH connection to a host',
+  })
+  return options
 }
 
-/** The transport a direct WebSocket URL uses. */
-export function directHarnessTransport(input: {
-  target: HarnessTarget
-  containerized: boolean
-}): HarnessTransportMode {
-  return input.target === 'container' ? 'docker' : 'local'
+function linkTarget(link: PanelSshLink): string {
+  if (link.alias) return link.alias
+  const host = link.hostname || 'unknown host'
+  const user = link.user ? `${link.user}@` : ''
+  const port = link.port !== undefined ? `:${link.port}` : ''
+  return `${user}${host}${port}`
 }
 
-/** The transport offered by the selected connection mode. */
+/**
+ * Direct addresses that make sense for one target. Loopback never appears:
+ * a local hub uses it implicitly only when the adapter runs on the same machine.
+ */
+export function directAddressCandidates(input: {
+  targetKind: HarnessTargetKind
+  detected: PanelLocalAddress[]
+  containers: PanelInstallDockerContainer[]
+  container?: string
+  port: number
+  dockerReachable: boolean
+}): PanelLocalAddress[] {
+  const candidates = new Map<string, PanelLocalAddress>()
+  const add = (address: PanelLocalAddress) => {
+    if (!candidates.has(address.url)) candidates.set(address.url, address)
+  }
+
+  if (input.targetKind === 'container' && input.dockerReachable) {
+    const selected = input.containers.find((item) => item.name === input.container)
+    for (const gateway of selected?.gateways ?? []) {
+      const url = buildDirectSocketUrl(gateway, input.port, 'ws://127.0.0.1/ws')
+      if (url) add({ scope: 'docker', host: gateway, url })
+    }
+    const internal = buildDirectSocketUrl('host.docker.internal', input.port, 'ws://127.0.0.1/ws')
+    if (internal) {
+      add({ scope: 'docker', host: 'host.docker.internal', url: internal })
+    }
+  }
+
+  for (const address of input.detected) {
+    if (address.scope === 'loopback') continue
+    if (
+      input.targetKind !== 'local-host' &&
+      input.targetKind !== 'container' &&
+      address.scope === 'docker'
+    ) {
+      continue
+    }
+    add(address)
+  }
+
+  return [...candidates.values()].filter((address) => address.url.length > 0)
+}
+
+/** The loopback URL a local target on the hub's own machine can use silently. */
+export function implicitLoopbackDirect(input: {
+  targetKind: HarnessTargetKind
+  panelLocal: boolean
+  hubUrl: string
+}): boolean {
+  return input.targetKind === 'local-host' && input.panelLocal && isLoopbackSocketUrl(input.hubUrl)
+}
+
+export function availableConnectionModes(input: {
+  target: HarnessTargetChoice
+  directAvailable: boolean
+}): HarnessConnectionMode[] {
+  return [
+    'relay',
+    ...(input.directAvailable ? (['direct'] as const) : []),
+    ...(input.target.kind === 'ssh-link' || input.target.kind === 'ssh-manual'
+      ? (['forward'] as const)
+      : []),
+  ]
+}
+
+/** Relay is always present; Direct leads when the hub and target can share a network. */
+export function defaultHarnessConnectionMode(input: {
+  target: HarnessTargetChoice
+  directAvailable: boolean
+  panelLocal?: boolean
+}): HarnessConnectionMode {
+  if (input.target.kind === 'byo') return 'relay'
+  if (
+    input.panelLocal === false &&
+    (input.target.kind === 'local-host' || input.target.kind === 'container')
+  ) {
+    return 'relay'
+  }
+  return input.directAvailable ? 'direct' : 'relay'
+}
+
 export function harnessConnectionTransport(input: {
   connectionMode: HarnessConnectionMode
-  target: HarnessTarget
-  containerized: boolean
+  target: HarnessTargetChoice
 }): HarnessTransportMode {
   if (input.connectionMode === 'forward') return 'forward'
   if (input.connectionMode === 'relay') return 'relay'
-  return directHarnessTransport({ target: input.target, containerized: input.containerized })
+  return input.target.kind === 'container' ? 'docker' : 'local'
 }
 
-/** Where the installer runs for a connection mode and location. */
-export function harnessConnectionMethod(input: {
-  connectionMode: HarnessConnectionMode
-  machine: HarnessMachine
-  target: HarnessTarget
-}): AdapterInstallMethod {
-  if (input.machine === 'remote') return 'ssh'
-  return input.target === 'container' ? 'docker' : 'local'
+export function harnessConnectionMethod(
+  target: HarnessTargetChoice
+): AdapterInstallMethod | undefined {
+  if (target.kind === 'local-host') return 'local'
+  if (target.kind === 'container') return 'docker'
+  if (target.kind === 'ssh-link' || target.kind === 'ssh-manual') return 'ssh'
+  return undefined
 }
 
 /** A pairing offer's transport, without calling a forward link Direct or Relay. */
@@ -98,7 +209,7 @@ export function harnessPairingTransportLabel(transport: PanelHarnessSetupMode): 
 
 /**
  * Whether a direct URL points at the hub's own loopback. A remote or container
- * adapter can only use it through a tunnel; the panel warns but does not block.
+ * adapter cannot use it through the network.
  */
 export function isLoopbackSocketUrl(url: string): boolean {
   const value = url.trim()
@@ -112,38 +223,32 @@ export function isLoopbackSocketUrl(url: string): boolean {
 }
 
 /**
- * Whether the selected target needs a typed direct address. A remote machine
- * without a relay, or a local container on a host-process hub without a known
- * container address, cannot use the hub's default loopback URL.
+ * Build the complete direct URL for a manually entered host and port, using
+ * the hub's URL shape for the protocol, path, and default port format.
  */
-export function harnessNeedsAddress(input: {
-  machine: HarnessMachine
-  target: HarnessTarget
-  containerized: boolean
-  relayUsable: boolean
-  containerUrl?: string
-  direct: boolean
-}): boolean {
-  if (input.direct) return false
-  if (input.machine === 'remote') return !input.relayUsable
-  if (input.target !== 'container') return false
-  if (input.containerized) return false
-  return !input.containerUrl
-}
-
-/**
- * The target a local harness starts on. A containerized hub is usually paired
- * with a harness container, and a host-process hub with an adapter on the host.
- */
-export function defaultHarnessTarget(containerized: boolean): HarnessTarget {
-  return containerized ? 'container' : 'host'
+export function buildDirectSocketUrl(
+  host: string,
+  port: string | number,
+  baseUrl: string
+): string | undefined {
+  const hostname = host.trim().replace(/^\[(.*)\]$/, '$1')
+  if (!hostname || /[\s/?#@]/.test(hostname) || /^[a-z]+:\/\//i.test(hostname)) return undefined
+  const numericPort = typeof port === 'number' ? port : Number(port.trim())
+  if (!Number.isInteger(numericPort) || numericPort < 1 || numericPort > 65_535) return undefined
+  try {
+    const base = new URL(baseUrl)
+    const authority = hostname.includes(':') ? `[${hostname}]` : hostname
+    const path = base.pathname && base.pathname !== '/' ? base.pathname : '/ws'
+    const url = new URL(`${base.protocol}//${authority}:${numericPort}${path}`)
+    return url.toString()
+  } catch {
+    return undefined
+  }
 }
 
 /**
  * A pending adapter pairing is done once a harness of the same kind reports a
- * connection created or seen after the code was issued. The snapshot only
- * carries harness connections, not pairing records, so this is the signal the
- * panel can observe without another request.
+ * connection created or seen after the code was issued.
  */
 export function findHarnessPairingConnection(
   pairing: Pick<PanelHarnessPairing, 'kind' | 'createdAt'>,
