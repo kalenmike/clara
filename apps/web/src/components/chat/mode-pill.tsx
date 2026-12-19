@@ -9,12 +9,8 @@ import {
   threadModeOf,
 } from '@/features/chat/thread-mode'
 import { cn } from '@clara/ui/lib/utils'
-import {
-  LockKeyIcon,
-  ClipboardTextIcon,
-  PencilIcon,
-  SlidersHorizontalIcon,
-} from '@phosphor-icons/react'
+import { ThreadModeIcon } from '@/components/threads/thread-mode-icon'
+import { LockKeyIcon } from '@phosphor-icons/react'
 
 /**
  * The composer's staged Plan/Act pill. Clicking it, or pressing Tab inside the
@@ -33,8 +29,6 @@ export function ModePill({
   const mode = threadModeOf(thread)
   const staged = modeIsStaged(mode, stagedMode)
   const kind = modeKind(mode, stagedMode)
-  const Icon =
-    kind === 'plan' ? ClipboardTextIcon : kind === 'act' ? PencilIcon : SlidersHorizontalIcon
   const label = modePillLabel(mode, stagedMode)
 
   const cycle = () => {
@@ -57,7 +51,7 @@ export function ModePill({
         !mode.planAvailable && 'cursor-not-allowed opacity-50'
       )}
     >
-      <Icon className="size-4 sm:size-3.5" aria-hidden="true" />
+      <ThreadModeIcon kind={kind} className="size-4 sm:size-3.5" />
       <span>{label}</span>
       {!mode.planAvailable ? (
         <LockKeyIcon className="size-3 opacity-70" aria-hidden="true" />

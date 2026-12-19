@@ -1,9 +1,6 @@
-import {
-  ClipboardTextIcon,
-  ClockCounterClockwiseIcon,
-  PencilIcon,
-  SparkleIcon,
-} from '@phosphor-icons/react'
+import type { ClaraThreadModeKind } from '@clara/api-contract'
+import { ClockCounterClockwiseIcon, SparkleIcon } from '@phosphor-icons/react'
+import { ThreadModeIcon } from '@/components/threads/thread-mode-icon'
 import {
   Card,
   CardContent,
@@ -26,7 +23,8 @@ const CHOICES: Array<{
   value: DefaultModeChoice
   label: string
   description: string
-  icon: typeof SparkleIcon
+  icon?: typeof SparkleIcon
+  modeKind?: ClaraThreadModeKind
 }> = [
   {
     value: 'last',
@@ -38,13 +36,13 @@ const CHOICES: Array<{
     value: 'plan',
     label: 'Plan',
     description: 'Start in Plan where the harness supports it.',
-    icon: ClipboardTextIcon,
+    modeKind: 'plan',
   },
   {
     value: 'act',
     label: 'Act',
     description: 'Start with write access.',
-    icon: PencilIcon,
+    modeKind: 'act',
   },
   {
     value: 'default',
@@ -62,7 +60,7 @@ export function ModeCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-sm">
-          <ClipboardTextIcon className="size-4" /> Default mode
+          <ThreadModeIcon kind="plan" className="size-4" /> Default mode
         </CardTitle>
         <CardDescription>
           Choose how a new thread starts. Existing threads keep their mode. Plan is used only where
@@ -84,7 +82,14 @@ export function ModeCard() {
                 const Icon = choice.icon
                 return (
                   <SelectItem key={choice.value} value={choice.value}>
-                    <Icon className="size-3.5 text-muted-foreground" />
+                    {choice.modeKind ? (
+                      <ThreadModeIcon
+                        kind={choice.modeKind}
+                        className="size-3.5 text-muted-foreground"
+                      />
+                    ) : Icon ? (
+                      <Icon className="size-3.5 text-muted-foreground" />
+                    ) : null}
                     <span className="flex min-w-0 flex-col items-start">
                       <span>{choice.label}</span>
                       <span className="text-[10px] text-muted-foreground">

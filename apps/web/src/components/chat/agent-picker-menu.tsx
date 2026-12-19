@@ -5,13 +5,12 @@ import {
   DropdownMenuSeparator,
 } from '@clara/ui/components/dropdown-menu'
 import type { AgentPickerStatus } from '@/features/agents/agent-picker-status'
+import { ThreadModeIcon } from '@/components/threads/thread-mode-icon'
 import {
   RobotIcon,
   CheckIcon,
   SpinnerIcon,
   ArrowsClockwiseIcon,
-  ClipboardTextIcon,
-  PencilIcon,
   SlidersHorizontalIcon,
 } from '@phosphor-icons/react'
 
@@ -53,32 +52,24 @@ export function AgentPickerMenu({
         <>
           <DropdownMenuLabel>{groupLabel}</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {modes.map((option) => {
-            const Icon =
-              option.kind === 'plan'
-                ? ClipboardTextIcon
-                : option.kind === 'act'
-                  ? PencilIcon
-                  : SlidersHorizontalIcon
-            return (
-              <DropdownMenuItem
-                key={option.id}
-                onSelect={() => onSelectMode(option)}
-                className="gap-2"
-              >
-                <Icon className="size-3.5 text-muted-foreground" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs">{option.label}</span>
-                  {option.description && (
-                    <span className="block truncate text-[10px] text-muted-foreground">
-                      {option.description}
-                    </span>
-                  )}
-                </span>
-                {option.id === selectedModeID && <CheckIcon className="size-3.5" />}
-              </DropdownMenuItem>
-            )
-          })}
+          {modes.map((option) => (
+            <DropdownMenuItem
+              key={option.id}
+              onSelect={() => onSelectMode(option)}
+              className="gap-2"
+            >
+              <ThreadModeIcon kind={option.kind} className="size-3.5 text-muted-foreground" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs">{option.label}</span>
+                {option.description && (
+                  <span className="block truncate text-[10px] text-muted-foreground">
+                    {option.description}
+                  </span>
+                )}
+              </span>
+              {option.id === selectedModeID && <CheckIcon className="size-3.5" />}
+            </DropdownMenuItem>
+          ))}
         </>
       )}
       {primary.length > 0 && (

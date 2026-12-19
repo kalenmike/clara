@@ -28,6 +28,7 @@ describe('ModePill', () => {
     expect(html).toContain('Act')
     expect(html).toContain('Thread mode: Act')
     expect(html).toContain('data-variant="ghost"')
+    expect(html).toContain('text-primary/80')
   })
 
   it('shows a staged custom label with a pending mark', () => {
