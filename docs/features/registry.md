@@ -103,10 +103,10 @@ clara interfaces tui install [--registry <id>] [--version <v>]
 clara registry install clara/interfaces/tui
 ```
 
-From a checkout, build and serve a local source with `pnpm build:adapters` and
-`pnpm dev:registry`; build, verify, and deploy the official tree with
-`pnpm build:registry`, `pnpm check:registry`, and `pnpm task deploy registry`,
-which reruns the build and check before it deploys.
+From a checkout, `pnpm task release test [--serve]` builds host-only test builds
+into the local `dev` store as prereleases above current live and below the next
+stable release; `pnpm build:adapters` + `pnpm dev:registry` remain legacy.
+Official: `pnpm build:registry`, `pnpm check:registry`, `pnpm task deploy registry`.
 
 Run `pnpm task release status` to compare published artifacts with `origin/main`
 and check the registry; `--json`, `--check`, and `--offline` adjust the report.

@@ -1,5 +1,5 @@
 import type { KeyObject } from 'node:crypto'
-import type { RegistryArtifact, RegistrySection } from '@clara/registry'
+import type { ProviderRegistrySection, RegistryArtifact, RegistrySection } from '@clara/registry'
 
 /** One GitHub release asset, as much as the registry needs. */
 export type ReleaseAsset = {
@@ -114,6 +114,12 @@ export type BuildRegistryOptions = {
   allowUnsigned?: boolean
   /** Full deployments include every required section. */
   full?: boolean
+  /**
+   * Explicit provider sections to emit. Core is always emitted. Supplying this
+   * skips the full-deployment completeness checks so partial trees can include
+   * interfaces alongside adapters and themes.
+   */
+  sections?: readonly ProviderRegistrySection[]
   now?: Date
   templatesDir: string
 }

@@ -186,16 +186,24 @@ the ignored list, so a user can see why a package resolved the way it did.
 every published release and carries the full core, interfaces, adapter, plugin,
 and theme sections.
 
-`dev` is a local, partial, unsigned source built from a checkout:
+`dev` is a local, unsigned source built from a checkout:
 
-- it omits `interfaces`;
-- it includes an empty `core` section because the master schema requires it;
-- it publishes adapters from `dist/adapters` and themes from the checkout;
-- local adapter archives are copied under `v1/artifacts` and referenced with
-  loopback URLs.
+- `pnpm task release test` builds every channel for the host platform only and
+  refreshes a persistent dev store under `dist/dev-registry`;
+- test versions are monotonic prereleases of the next patch, such as
+  `0.1.6-dev.<timestamp>`, so they update over the current live release while a
+  real `0.1.6` or later live release remains newer;
+- the store publishes core, interfaces, adapters, and themes with only the host
+  target artifacts; a partial run preserves previously stored channels;
+- the legacy `pnpm dev:registry` path can still build a partial adapter-and-theme
+  tree from `dist/adapters` plus themes, with an empty core section;
+- local artifacts are copied under `v1/artifacts` and referenced with loopback
+  URLs.
 
-The dev source is for development only. Never deploy it or point a normal user
-at it.
+The dev source is for development only and remains unsigned, so core
+self-updates continue to use the signed official source. Never deploy it or
+point a normal user at it. Remove it with `clara registry remove dev` when
+finished; while enabled, its default priority `1000` shadows official packages.
 
 ## Versions and releases
 
@@ -270,20 +278,28 @@ verified package, so `clara registry` and the panel are two views of one file.
 ## Dev registry workflow
 
 ```bash
-pnpm build:adapters                       # write dist/adapters/<kind>/*.tar.gz
-pnpm dev:registry                         # build and serve http://127.0.0.1:8799/v1
+pnpm task release test --serve            # build host artifacts, refresh and serve the dev store
 clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
 clara registry list
 clara registry install clara/themes/aurora # themes install through the hub panel too
 ```
 
-`dev:registry` accepts `--adapters <dir>`, `--themes <dir>`, `--out <dir>`,
-`--host`, `--port`, and `--build-only`. Because `dev` defaults to priority `1000`
-and the workflow marks it trusted, a package it publishes wins over `official`
-while you test. Remove it with `clara registry remove dev` when you are done.
-Build the signed official tree with `pnpm build:registry`, verify it with
-`pnpm check:registry`, and deploy it with `pnpm task deploy registry`, which
-reruns the build and check before it uploads.
+`pnpm task release test` builds all release channels for the host platform by
+default, or pass a subset such as `cli adapters`. It stamps versions like
+`0.1.6-dev.<timestamp>`, which are newer than the current live build and older
+than the next stable live release, and writes the unsigned tree to
+`dist/dev-registry`. `--serve` starts the local server when it is not
+already listening on the host and port. The legacy adapter-only flow remains
+`pnpm build:adapters` followed by `pnpm dev:registry`, which accepts
+`--adapters <dir>`, `--themes <dir>`, `--out <dir>`, `--host`, `--port`, and
+`--build-only`.
+
+Because `dev` defaults to priority `1000` and the workflow marks it trusted, a
+package it publishes wins over `official` while you test. Remove it with
+`clara registry remove dev` when you are done. Build the signed official tree
+with `pnpm build:registry`, verify it with `pnpm check:registry`, and deploy it
+with `pnpm task deploy registry`, which reruns the build and check before it
+uploads.
 
 ## Install URLs
 
