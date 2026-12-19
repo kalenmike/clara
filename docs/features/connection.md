@@ -142,7 +142,7 @@ paths, transport choices, and adapter failure modes.
   `localStorage` holds non-secret metadata only.
 - Hub data: `devices` and `device_keys` (encrypted with `secrets.key`),
   `pairing_tokens` for unused codes, and per-device entries in
-  `subscriptions.json`.
+  `subscriptions.json`; the CLI reads live clients through its private loopback bridge.
 - Related: [harness adapters](harness-adapters.md), [hub service](hub-service.md),
   [panel](panel/index.md), [architecture overview](../architecture/overview.md),
   [relay](../architecture/relay.md), [E2EE](../architecture/e2ee.md)
