@@ -110,12 +110,6 @@ export function SidebarThreadRow({
           />
         </span>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground md:text-[10px]">
-          {projectLabel && (
-            <>
-              <span className="min-w-0 truncate">{projectLabel}</span>
-              <span aria-hidden="true">·</span>
-            </>
-          )}
           <span
             role="img"
             aria-label={`${mode.label} mode`}
@@ -124,6 +118,13 @@ export function SidebarThreadRow({
           >
             <ThreadModeIcon kind={mode.kind} className="size-3 md:size-2.5" />
           </span>
+          {projectLabel && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="min-w-0 truncate">{projectLabel}</span>
+              <span aria-hidden="true">·</span>
+            </>
+          )}
           <span className="shrink-0">{formatRelativeTime(thread.time.updated)}</span>
           {saved && (
             <>
