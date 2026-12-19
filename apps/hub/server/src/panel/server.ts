@@ -1,7 +1,12 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import { readFileSync, realpathSync, statSync } from 'node:fs'
-import { extname, join, resolve, sep } from 'node:path'
 import type { Server } from 'node:http'
+import {
+  clearPanelBackendHandoff,
+  PANEL_BACKEND_TOKEN_HEADER,
+  panelBackendFile,
+  writePanelBackendHandoff,
+} from '@clara/runtime-state'
 import { isAdapterInstallMethod, validateKind, validateOpencodeUrl } from '@clara/adapter-install'
 import {
   isSyncIntervalMs,
@@ -33,7 +38,7 @@ import {
   type PanelRoutingControl,
   type PanelSshLinkLogQuery,
 } from './controls.ts'
-import { checkPanelRequest } from './security.ts'
+import { isLoopbackAddress, PANEL_SECURITY_HEADERS } from './security.ts'
 import { validateLinkId, validateSshLinkCreate, validateSshLinkUpdate } from '../ssh/validation.ts'
 import type { PanelDataSource } from './runtime.ts'
 import type { PanelFeature } from './feature.ts'
@@ -66,37 +71,13 @@ const INSTALL_PATH = '/panel/api/v1/install'
 const REGISTRIES_PATH = '/panel/api/v1/registries'
 const STORE_PATH = '/panel/api/v1/store'
 const HEALTH_PATH = '/health'
-const ASSETS_PREFIX = '/assets/'
 const PANEL_HEADER = 'x-clara-panel'
 const TUNNEL_HEADER = 'x-clara-panel-transport'
 const MAX_BODY_BYTES = 8 * 1024
 const FEATURE_NAMES: PanelFeatureName[] = ['opencode', 'local', 'relay', 'push']
+const LOOPBACK_BIND_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]'])
 
-const CONTENT_TYPES: Record<string, string> = {
-  '.css': 'text/css; charset=utf-8',
-  '.html': 'text/html; charset=utf-8',
-  '.ico': 'image/x-icon',
-  '.js': 'text/javascript; charset=utf-8',
-  '.png': 'image/png',
-  '.svg': 'image/svg+xml',
-  '.webp': 'image/webp',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-}
-
-const SECURITY_HEADERS: Record<string, string> = {
-  'content-security-policy':
-    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'",
-  'cross-origin-opener-policy': 'same-origin',
-  'cross-origin-resource-policy': 'same-origin',
-  'referrer-policy': 'no-referrer',
-  'x-content-type-options': 'nosniff',
-  'x-dns-prefetch-control': 'off',
-  'x-frame-options': 'DENY',
-  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
-}
-
-export type PanelServerOptions = {
+export type PanelBackendServerOptions = {
   source: PanelDataSource
   controls?: PanelControlService
   /** Optional hub-owned Case settings and catalog, supplied when available. */
@@ -108,25 +89,33 @@ export type PanelServerOptions = {
   feature?: PanelFeature
   auth: PanelAuth
   port: number
+  /** The private panel channel is always loopback-only. */
   host?: string
-  allowRemote?: boolean
-  assetsDir?: string
+  /** The 0600 handoff file carrying this launch's token and endpoint. */
+  handoffFile?: string
   /** Starts the hub transports after the first owner account is created. */
   onSetupComplete?: () => Promise<void> | void
   log?: (message: string, detail?: unknown) => void
 }
 
-export type PanelServer = {
+export type PanelBackendServer = {
   url: string
   port: number
+  host: string
+  token: string
+  handoffFile: string
   close: () => Promise<void>
 }
 
-export async function startPanelServer(options: PanelServerOptions): Promise<PanelServer> {
-  const assetsRoot = resolveAssetsRoot(options.assetsDir)
-  const indexHtml = readIndexHtml(assetsRoot)
-  let port = options.port
+export async function startPanelBackendServer(
+  options: PanelBackendServerOptions
+): Promise<PanelBackendServer> {
   const host = options.host ?? '127.0.0.1'
+  if (!LOOPBACK_BIND_HOSTS.has(host)) {
+    throw new Error(`The hub panel backend only binds loopback, not ${host}`)
+  }
+  const token = randomBytes(32).toString('base64url')
+  const handoffFile = options.handoffFile ?? panelBackendFile(process.env)
 
   // Cookies are host-scoped, so unrelated apps on 127.0.0.1 can share a jar
   // larger than Node's 16k default.
@@ -140,20 +129,17 @@ export async function startPanelServer(options: PanelServerOptions): Promise<Pan
       registry: options.registry,
       feature: options.feature,
       auth: options.auth,
-      port,
       host,
-      allowRemote: options.allowRemote === true,
-      assetsRoot,
-      indexHtml,
+      token,
       onSetupComplete: options.onSetupComplete,
       log: options.log,
     }).catch((cause) => {
-      options.log?.('panel request failed', cause)
-      if (!response.headersSent) {
+      options.log?.('panel backend request failed', cause)
+      if (!response.headersSent && !response.destroyed) {
         sendJson(response, request.method, 500, {
           error: { code: 'internal', message: 'The hub panel could not complete the request' },
         })
-      } else {
+      } else if (!response.destroyed) {
         response.end()
       }
     })
@@ -167,7 +153,7 @@ export async function startPanelServer(options: PanelServerOptions): Promise<Pan
       cause instanceof Error &&
       (cause as NodeJS.ErrnoException).code === 'EADDRINUSE'
     ) {
-      options.log?.(`panel port ${options.port} is busy; choosing an ephemeral port`)
+      options.log?.(`panel backend port ${options.port} is busy; choosing an ephemeral port`)
       await listen(server, host, 0)
     } else {
       await closeServer(server)
@@ -177,15 +163,44 @@ export async function startPanelServer(options: PanelServerOptions): Promise<Pan
   const address = server.address()
   if (!address || typeof address === 'string') {
     await closeServer(server)
-    throw new Error('The panel server did not report a TCP address')
+    throw new Error('The panel backend server did not report a TCP address')
   }
-  port = address.port
-
-  const advertisedHost = isUnspecifiedHost(host) ? '127.0.0.1' : host
+  const port = address.port
+  const url = `http://${formatHost(host)}:${port}/`
+  try {
+    writePanelBackendHandoff(
+      {
+        schema: 1,
+        pid: process.pid,
+        host,
+        port,
+        url,
+        token,
+        startedAt: new Date().toISOString(),
+        version: SERVER_VERSION,
+      },
+      handoffFile
+    )
+  } catch (cause) {
+    await closeServer(server)
+    throw cause
+  }
+  const onExit = (): void => clearPanelBackendHandoff(process.pid, handoffFile)
+  process.once('exit', onExit)
+  let closed = false
   return {
-    url: `http://${formatHost(advertisedHost)}:${port}/`,
+    url,
     port,
-    close: () => closeServer(server),
+    host,
+    token,
+    handoffFile,
+    close: async () => {
+      if (closed) return
+      closed = true
+      process.off('exit', onExit)
+      clearPanelBackendHandoff(process.pid, handoffFile)
+      await closeServer(server)
+    },
   }
 }
 
@@ -198,11 +213,8 @@ type RequestContext = {
   registry?: RegistryService
   feature?: PanelFeature
   auth: PanelAuth
-  port: number
   host: string
-  allowRemote: boolean
-  assetsRoot: string | undefined
-  indexHtml: Buffer | undefined
+  token: string
   onSetupComplete?: () => Promise<void> | void
   log?: (message: string, detail?: unknown) => void
 }
@@ -212,19 +224,17 @@ async function handleRequest(
   response: ServerResponse,
   context: RequestContext
 ): Promise<void> {
-  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+  for (const [name, value] of Object.entries(PANEL_SECURITY_HEADERS)) {
     response.setHeader(name, value)
   }
 
-  const check = checkPanelRequest(request, context.port, { allowRemote: context.allowRemote })
-  if (!check.ok) {
-    sendJson(response, request.method, check.status, {
-      error: { code: 'forbidden', message: check.message },
+  const method = request.method ?? 'GET'
+  if (!isLoopbackAddress(request.socket.remoteAddress)) {
+    sendJson(response, method, 403, {
+      error: { code: 'forbidden', message: 'The hub panel backend is only available on loopback' },
     })
     return
   }
-
-  const method = request.method ?? 'GET'
 
   let pathname: string
   try {
@@ -244,23 +254,41 @@ async function handleRequest(
       protocol: PROTOCOL_VERSION,
       mode: isContainerized() ? 'container' : 'local',
       host: context.host,
+      bindHost: context.host,
       setupRequired: !context.auth.configured(),
       setupTokenRequired: context.auth.requiresSetupToken(),
     })
     return
   }
 
-  if (pathname === LOGIN_PATH) {
-    await handleLogin(request, response, context, method)
-    return
-  }
+  if (pathname === '/panel/api' || pathname.startsWith('/panel/api/')) {
+    if (!backendTokenMatches(request, context.token)) {
+      sendJson(response, method, 401, {
+        error: {
+          code: 'backend_unauthorized',
+          message: 'The panel backend requires its launch token',
+        },
+      })
+      return
+    }
 
-  if (pathname === SETUP_PATH) {
-    await handleSetup(request, response, context, method)
-    return
-  }
+    if (pathname === '/panel/api') {
+      sendJson(response, method, 404, {
+        error: { code: 'not_found', message: 'Unknown panel endpoint' },
+      })
+      return
+    }
 
-  if (pathname.startsWith('/panel/api/')) {
+    if (pathname === LOGIN_PATH) {
+      await handleLogin(request, response, context, method)
+      return
+    }
+
+    if (pathname === SETUP_PATH) {
+      await handleSetup(request, response, context, method)
+      return
+    }
+
     if (!context.auth.configured()) {
       sendJson(response, method, 503, {
         error: {
@@ -390,63 +418,9 @@ async function handleRequest(
     return
   }
 
-  if (method !== 'GET' && method !== 'HEAD') {
-    response.setHeader('allow', 'GET, HEAD')
-    sendJson(response, method, 405, {
-      error: { code: 'method_not_allowed', message: 'The hub panel is read-only' },
-    })
-    return
-  }
-
-  if (pathname === '/' || pathname === '/index.html') {
-    if (!context.indexHtml) {
-      sendText(
-        response,
-        method,
-        503,
-        'text/plain; charset=utf-8',
-        'The Clara hub panel is not built. Run `pnpm build` in the repository, then restart the hub service.\n'
-      )
-      return
-    }
-    sendBuffer(response, method, 200, 'text/html; charset=utf-8', context.indexHtml, 'no-store')
-    return
-  }
-
-  const assetPath =
-    pathname === '/favicon.svg'
-      ? pathname
-      : pathname.startsWith(ASSETS_PREFIX)
-        ? pathname
-        : undefined
-  if (!assetPath) {
-    sendJson(response, method, 404, {
-      error: { code: 'not_found', message: 'Not found' },
-    })
-    return
-  }
-
-  const file = resolveAsset(context.assetsRoot, assetPath)
-  const contentType = file ? CONTENT_TYPES[extname(file)] : undefined
-  if (!file || !contentType) {
-    sendJson(response, method, 404, {
-      error: { code: 'not_found', message: 'Not found' },
-    })
-    return
-  }
-
-  try {
-    const body = readFileSync(file)
-    const cache = pathname.startsWith(ASSETS_PREFIX)
-      ? 'public, max-age=31536000, immutable'
-      : 'no-store'
-    sendBuffer(response, method, 200, contentType, body, cache)
-  } catch (cause) {
-    context.log?.('could not read a panel asset', cause)
-    sendJson(response, method, 500, {
-      error: { code: 'asset_failed', message: 'Could not read the panel asset' },
-    })
-  }
+  sendJson(response, method, 404, {
+    error: { code: 'not_found', message: 'Not found' },
+  })
 }
 
 async function handleThreads(
@@ -2490,43 +2464,12 @@ function decodeSegment(value: string): string | undefined {
   }
 }
 
-function resolveAssetsRoot(assetsDir: string | undefined): string | undefined {
-  if (!assetsDir) return undefined
-  try {
-    return realpathSync(assetsDir)
-  } catch {
-    return undefined
-  }
-}
-
-function readIndexHtml(assetsRoot: string | undefined): Buffer | undefined {
-  if (!assetsRoot) return undefined
-  try {
-    return readFileSync(join(assetsRoot, 'index.html'))
-  } catch {
-    return undefined
-  }
-}
-
-function resolveAsset(assetsRoot: string | undefined, requestPath: string): string | undefined {
-  if (!assetsRoot) return undefined
-
-  let decoded: string
-  try {
-    decoded = decodeURIComponent(requestPath)
-  } catch {
-    return undefined
-  }
-  if (decoded.includes('\0') || decoded.includes('\\')) return undefined
-  if (decoded.split('/').some((segment) => segment === '..' || segment === '.')) return undefined
-
-  try {
-    const target = realpathSync(resolve(assetsRoot, `.${decoded}`))
-    if (target !== assetsRoot && !target.startsWith(`${assetsRoot}${sep}`)) return undefined
-    return statSync(target).isFile() ? target : undefined
-  } catch {
-    return undefined
-  }
+function backendTokenMatches(request: IncomingMessage, expected: string): boolean {
+  const supplied = request.headers[PANEL_BACKEND_TOKEN_HEADER]
+  if (typeof supplied !== 'string' || !supplied) return false
+  const actual = Buffer.from(supplied)
+  const wanted = Buffer.from(expected)
+  return actual.length === wanted.length && timingSafeEqual(actual, wanted)
 }
 
 function sendJson(
@@ -2543,31 +2486,6 @@ function sendJson(
   response.setHeader('content-length', Buffer.byteLength(text))
   for (const [name, value] of Object.entries(headers ?? {})) response.setHeader(name, value)
   response.end(method === 'HEAD' ? undefined : text)
-}
-
-function sendText(
-  response: ServerResponse,
-  method: string | undefined,
-  status: number,
-  contentType: string,
-  text: string
-): void {
-  sendBuffer(response, method, status, contentType, Buffer.from(text), 'no-store')
-}
-
-function sendBuffer(
-  response: ServerResponse,
-  method: string | undefined,
-  status: number,
-  contentType: string,
-  body: Buffer,
-  cacheControl: string
-): void {
-  response.statusCode = status
-  response.setHeader('content-type', contentType)
-  response.setHeader('cache-control', cacheControl)
-  response.setHeader('content-length', body.byteLength)
-  response.end(method === 'HEAD' ? undefined : body)
 }
 
 function listen(server: Server, host: string, port: number): Promise<void> {
@@ -2595,10 +2513,6 @@ function closeServer(server: Server): Promise<void> {
 
 function formatHost(host: string): string {
   return host.includes(':') && !host.startsWith('[') ? `[${host}]` : host
-}
-
-function isUnspecifiedHost(host: string): boolean {
-  return host === '0.0.0.0' || host === '::' || host === '[::]'
 }
 
 function isContainerized(): boolean {

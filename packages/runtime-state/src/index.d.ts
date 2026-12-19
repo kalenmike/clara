@@ -46,3 +46,34 @@ export function clearDeadRuntimeState(file?: string): void
 export function isProcessAlive(pid: number): boolean
 export function isRuntimeLive(state: RuntimeState | undefined): boolean
 export function acquireRuntimeLock(file?: string): RuntimeLock
+
+export const PANEL_BACKEND_TOKEN_HEADER: 'x-clara-panel-backend-token'
+
+export type PanelRegistration = {
+  schema: 1
+  pid: number
+  host: string
+  port: number
+  url: string
+  startedAt: string
+  version: string
+}
+
+export type PanelBackendHandoff = PanelRegistration & {
+  token: string
+}
+
+export function panelBackendPath(dataDir: string): string
+export function panelRegistrationPath(dataDir: string): string
+export function panelBackendFile(env?: NodeJS.ProcessEnv): string
+export function panelRegistrationFile(env?: NodeJS.ProcessEnv): string
+export function readPanelBackendHandoff(file?: string): PanelBackendHandoff | undefined
+export function writePanelBackendHandoff(handoff: PanelBackendHandoff, file?: string): string
+export function clearPanelBackendHandoff(pid?: number, file?: string): void
+export function isPanelBackendHandoffLive(handoff: PanelBackendHandoff | undefined): boolean
+export function livePanelBackendHandoff(file?: string): PanelBackendHandoff | undefined
+export function readPanelRegistration(file?: string): PanelRegistration | undefined
+export function writePanelRegistration(registration: PanelRegistration, file?: string): string
+export function clearPanelRegistration(pid?: number, file?: string): void
+export function isPanelRegistrationLive(registration: PanelRegistration | undefined): boolean
+export function livePanelRegistration(file?: string): PanelRegistration | undefined

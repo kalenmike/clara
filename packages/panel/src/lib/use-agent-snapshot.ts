@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PANEL_API_VERSION, type PanelSnapshot } from '@clara/shared-types'
-import { getPanel, PanelApiError } from './panel-api.ts'
+import { getPanel, PanelApiError, panelErrorMessage } from './panel-api.ts'
 
 const POLL_MS = 5_000
 
@@ -67,7 +67,7 @@ export function useAgentSnapshot({
         ...previous,
         loading: false,
         refreshing: false,
-        error: cause instanceof Error ? cause.message : String(cause),
+        error: panelErrorMessage(cause),
       }))
     } finally {
       if (inFlight.current === controller) inFlight.current = null

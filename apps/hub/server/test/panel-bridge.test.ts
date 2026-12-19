@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { livePanelRegistration, writePanelRegistration } from '@clara/runtime-state'
 import { PANEL_API_VERSION, type PanelControls, type PanelSnapshot } from '@clara/shared-types'
 import { createApiApp } from '../src/api/app.ts'
 import type { ApiDependencies, PanelEndpoint } from '../src/api/context.ts'
@@ -10,18 +11,30 @@ import type { PanelControlService } from '../src/panel/controls.ts'
 import { PanelAuth } from '../src/panel/auth.ts'
 import { hashPassword } from '../src/panel/password.ts'
 import type { PanelDataSource } from '../src/panel/runtime.ts'
-import { startPanelServer, type PanelServer } from '../src/panel/server.ts'
 import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
 import { PanelUserStore } from '../src/store/panel-users.ts'
+import { startPanelStack, type PanelStack } from './support/panel-stack.ts'
 
 const tempDirs: string[] = []
-const servers: PanelServer[] = []
+const servers: PanelStack[] = []
 const databases: ClaraDatabase[] = []
 
 type PanelFixture = {
-  server: PanelServer
+  server: PanelStack
   token: string
   endpoint: PanelEndpoint
+  registrationFile: string
+}
+
+function deadPid(): number {
+  for (let pid = 900_000; pid < 901_000; pid += 1) {
+    try {
+      process.kill(pid, 0)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ESRCH') return pid
+    }
+  }
+  throw new Error('could not find a free pid')
 }
 
 function tempDir(): string {
@@ -82,11 +95,13 @@ async function startPanel(controls?: PanelControlService): Promise<PanelFixture>
   users.create('admin', await hashPassword('test-password'))
   const auth = new PanelAuth({ users, configDir: dir })
   const login = await auth.login('admin', 'test-password', 'test')
-  const server = await startPanelServer({
-    source: source(),
-    controls,
-    auth,
-    port: 0,
+  const server = await startPanelStack({
+    dir,
+    backend: {
+      source: source(),
+      controls,
+      auth,
+    },
   })
   servers.push(server)
   databases.push(db)
@@ -94,6 +109,7 @@ async function startPanel(controls?: PanelControlService): Promise<PanelFixture>
     server,
     token: login.token,
     endpoint: { host: '127.0.0.1', port: server.port },
+    registrationFile: join(dir, 'panel.json'),
   }
 }
 
@@ -262,6 +278,49 @@ describe('panel tunnel bridge', () => {
 
     const disabled = createApi()
     expect((await disabled.fetch(tunnel('/status'))).status).toBe(503)
+  })
+
+  it('resolves a live panel registration and rejects a stale one with 503', async () => {
+    const panel = await startPanel()
+    const live = createApi(() => {
+      const registration = livePanelRegistration(panel.registrationFile)
+      return registration ? { host: registration.host, port: registration.port } : undefined
+    })
+    const status = await live.fetch(
+      tunnel('/status', { headers: { authorization: `Bearer ${panel.token}` } })
+    )
+    expect(status.status).toBe(200)
+
+    await panel.server.close()
+    const stale = createApi(() => {
+      const registration = livePanelRegistration(panel.registrationFile)
+      return registration ? { host: registration.host, port: registration.port } : undefined
+    })
+    expect((await stale.fetch(tunnel('/status'))).status).toBe(503)
+
+    const dir = tempDir()
+    const file = join(dir, 'panel.json')
+    writePanelRegistration(
+      {
+        schema: 1,
+        pid: deadPid(),
+        host: '127.0.0.1',
+        port: 8790,
+        url: 'http://127.0.0.1:8790/',
+        startedAt: new Date().toISOString(),
+        version: '1.0.0',
+      },
+      file
+    )
+    const dead = createApi(() => {
+      const registration = livePanelRegistration(file)
+      return registration ? { host: registration.host, port: registration.port } : undefined
+    })
+    const response = await dead.fetch(tunnel('/status'))
+    expect(response.status).toBe(503)
+    expect(((await response.json()) as { error: { code: string } }).error.code).toBe(
+      'panel_unavailable'
+    )
   })
 
   it('rejects Go offline through the tunnel and forwards Go online', async () => {

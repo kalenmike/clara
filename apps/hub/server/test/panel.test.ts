@@ -38,15 +38,15 @@ import type { InstallService } from '../src/panel/install-service.ts'
 import { PanelAuth } from '../src/panel/auth.ts'
 import { hashPassword } from '../src/panel/password.ts'
 import type { PanelDataSource } from '../src/panel/runtime.ts'
-import { startPanelServer, type PanelServer } from '../src/panel/server.ts'
 import type { RegistryService } from '../src/registry/registry-service.ts'
 import { closeDatabase, openDatabase, type ClaraDatabase } from '../src/store/database.ts'
 import { PanelUserStore } from '../src/store/panel-users.ts'
+import { startPanelStack, type PanelStack } from './support/panel-stack.ts'
 
 const tempDirs: string[] = []
-const servers: PanelServer[] = []
+const servers: PanelStack[] = []
 const databases: ClaraDatabase[] = []
-const cookies = new WeakMap<PanelServer, string>()
+const cookies = new WeakMap<PanelStack, string>()
 
 function tempDir(): string {
   const dir = mkdtempSync(join(tmpdir(), 'clara-panel-'))
@@ -600,23 +600,25 @@ async function start(
   registry?: RegistryService,
   cases?: PanelCaseControl,
   routing?: PanelRoutingControlService
-): Promise<PanelServer> {
+): Promise<PanelStack> {
   const dir = tempDir()
   const db = openDatabase(join(dir, 'clara.db'))
   const users = new PanelUserStore(db)
   users.create('admin', await hashPassword('test-password'))
   const auth = new PanelAuth({ users, configDir: dir })
   const login = await auth.login('admin', 'test-password', 'test')
-  const server = await startPanelServer({
-    source: sourceOverride ?? source(),
-    controls,
-    install,
-    ...(registry ? { registry } : {}),
-    ...(cases ? { cases } : {}),
-    ...(routing ? { routing } : {}),
-    auth,
-    port: 0,
-    assetsDir,
+  const server = await startPanelStack({
+    dir,
+    backend: {
+      source: sourceOverride ?? source(),
+      controls,
+      install,
+      ...(registry ? { registry } : {}),
+      ...(cases ? { cases } : {}),
+      ...(routing ? { routing } : {}),
+      auth,
+    },
+    proxy: assetsDir ? { assetsDir } : {},
   })
   servers.push(server)
   databases.push(db)
@@ -624,22 +626,24 @@ async function start(
   return server
 }
 
-async function startSetup(onSetupComplete?: () => void): Promise<PanelServer> {
+async function startSetup(onSetupComplete?: () => void): Promise<PanelStack> {
   const dir = tempDir()
   const db = openDatabase(join(dir, 'clara.db'))
   const auth = new PanelAuth({ users: new PanelUserStore(db), configDir: dir })
-  const server = await startPanelServer({
-    source: source(),
-    auth,
-    port: 0,
-    onSetupComplete,
+  const server = await startPanelStack({
+    dir,
+    backend: {
+      source: source(),
+      auth,
+      onSetupComplete,
+    },
   })
   servers.push(server)
   databases.push(db)
   return server
 }
 
-function get(server: PanelServer, path: string, init: RequestInit = {}): Promise<Response> {
+function get(server: PanelStack, path: string, init: RequestInit = {}): Promise<Response> {
   return fetch(`${server.url}${path}`, {
     ...init,
     headers: {
@@ -649,12 +653,12 @@ function get(server: PanelServer, path: string, init: RequestInit = {}): Promise
   })
 }
 
-function fetchPanel(server: PanelServer, path: string, init: RequestInit = {}): Promise<Response> {
+function fetchPanel(server: PanelStack, path: string, init: RequestInit = {}): Promise<Response> {
   return get(server, path, init)
 }
 
 function post(
-  server: PanelServer,
+  server: PanelStack,
   path: string,
   body: unknown,
   headers: Record<string, string> = {}
@@ -672,7 +676,7 @@ function post(
 }
 
 function put(
-  server: PanelServer,
+  server: PanelStack,
   path: string,
   body: unknown,
   headers: Record<string, string> = {}
@@ -703,9 +707,18 @@ describe('panel server', () => {
     expect(health.status).toBe(200)
     expect(await health.json()).toMatchObject({
       ok: true,
+      service: 'clara-panel',
+      pid: process.pid,
+      version: expect.any(String),
+    })
+    const backendHealth = await fetch(`${server.backendUrl}health`)
+    expect(backendHealth.status).toBe(200)
+    expect(await backendHealth.json()).toMatchObject({
+      ok: true,
       service: 'clara-server',
       version: expect.any(String),
       protocol: PROTOCOL_VERSION,
+      bindHost: '127.0.0.1',
     })
 
     const anonymous = await fetch(`${server.url}panel/api/v1/status`)
@@ -761,7 +774,7 @@ describe('panel server', () => {
       started += 1
     })
 
-    const health = await fetch(`${server.url}health`)
+    const health = await fetch(`${server.backendUrl}health`)
     expect(await health.json()).toMatchObject({ setupRequired: true, setupTokenRequired: false })
 
     const blocked = await fetch(`${server.url}panel/api/v1/status`)
