@@ -177,6 +177,10 @@ export type ClaraHistoryThreadsInput = {
   readonly harnessID?: string
 }
 
+export type ClaraHistoryCaptureInput = {
+  readonly threadID: string
+}
+
 export type ClaraCaseListInput = ClaraCaseListQuery
 
 export type ClaraCaseCreateInput = ClaraCaseCreateBody
@@ -498,6 +502,7 @@ export type ClaraClient = {
       input?: ClaraHistoryThreadsInput,
       options?: RequestOptions
     ) => Promise<ClaraHistoryThreadsResponse>
+    capture: (input: ClaraHistoryCaptureInput, options?: RequestOptions) => Promise<void>
   }
   cases: {
     list: (input?: ClaraCaseListInput, options?: RequestOptions) => Promise<ClaraCasesResponse>

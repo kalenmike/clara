@@ -58,6 +58,25 @@ export function registerHistoryRoutes(
     }
   )
 
+  app.post(
+    '/v1/history/threads/:threadID/capture',
+    describeRoute({
+      tags: ['history'],
+      operationId: 'captureHistoryThread',
+      summary: 'Capture one thread into the hub transcript log',
+      description:
+        'Requests an immediate adapter snapshot for one Clara thread and waits for ' +
+        'the capture attempt to finish. The call is idempotent: unknown threads, ' +
+        'disabled history, deleted logs, and offline adapters complete without error.',
+      responses: statusResponses(204, emptyResponse()),
+    }),
+    validator('param', z.object({ threadID: z.string().min(1) })),
+    async (c) => {
+      await historyService(deps).captureThread(c.req.valid('param').threadID)
+      return c.body(null, 204)
+    }
+  )
+
   app.delete(
     '/v1/history/threads/:threadID',
     describeRoute({

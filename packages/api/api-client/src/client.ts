@@ -133,6 +133,10 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
           },
           options: requestOptions,
         }),
+      capture: (input, requestOptions) =>
+        request<void>('POST', `/v1/history/threads/${encodeURIComponent(input.threadID)}/capture`, {
+          options: requestOptions,
+        }),
     },
     cases: {
       list: (input, requestOptions) =>

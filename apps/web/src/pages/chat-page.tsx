@@ -64,7 +64,7 @@ import {
   useThreadMessages,
 } from '@/features/chat/use-chat'
 import { stageVariant, stagedVariantMatchesModel } from '@/features/chat/composer-staging'
-import { historyNoticeFor } from '@/features/chat/history-state'
+import { historyNoticeFor, useThreadHistoryRefresh } from '@/features/chat/history-state'
 import { threadModeOf } from '@/features/chat/thread-mode'
 import { isSyntheticMessage } from '@/features/chat/message-attribution'
 import {
@@ -207,6 +207,8 @@ function ChatPageContent() {
   useActiveThreadStatus(threadId ?? '')
   const messagesQuery = useThreadMessages(threadId ?? '')
   const inboxQuery = useThreadInbox(threadId ?? '')
+  const historyRefresh = useThreadHistoryRefresh(client, threadId, () => messagesQuery.refetch())
+  const historyRefreshing = historyRefresh.refreshing || messagesQuery.isFetching
   const busy = snapshot.status.type !== 'idle'
   const { verbosity, setLevel: setVerbosityLevel } = useVerbosity()
   const [scrollToEndRequest, setScrollToEndRequest] = useState(0)
@@ -841,8 +843,8 @@ function ChatPageContent() {
               {historyNotice && !historyEmpty ? (
                 <HistoryStateNotice
                   history={messagesQuery.data?.history}
-                  refreshing={messagesQuery.isFetching}
-                  onRefresh={() => void messagesQuery.refetch()}
+                  refreshing={historyRefreshing}
+                  onRefresh={historyRefresh.refresh}
                 />
               ) : null}
               {openFilePath && directory ? (
@@ -890,8 +892,8 @@ function ChatPageContent() {
                   ) : historyEmpty ? (
                     <HistoryConversationFallback
                       history={messagesQuery.data?.history}
-                      refreshing={messagesQuery.isFetching}
-                      onRefresh={() => void messagesQuery.refetch()}
+                      refreshing={historyRefreshing}
+                      onRefresh={historyRefresh.refresh}
                     />
                   ) : timeline.length === 0 && !snapshot.hasOlder ? (
                     isDraftThread ? (

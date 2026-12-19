@@ -98,6 +98,15 @@ describe('Clara API client', () => {
     )
   })
 
+  it('triggers a hub history capture for one thread', async () => {
+    const fake = fakeFetch(() => new Response(null, { status: 204 }))
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await expect(client.history.capture({ threadID: 's/1' })).resolves.toBeUndefined()
+    expect(fake.requests[0]?.method).toBe('POST')
+    expect(fake.requests[0]?.url).toBe('http://clara.api/v1/history/threads/s%2F1/capture')
+  })
+
   it('sends a prompt to the thread endpoint', async () => {
     const fake = fakeFetch(() => json({ id: 'inbox-1' }))
     const client = createClaraClient({ fetch: fake.fetch })

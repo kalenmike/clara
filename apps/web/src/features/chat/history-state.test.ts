@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import type { ClaraClient } from '@clara/sdk'
 import type { ClaraThreadMessagesHistory } from '@clara/api-contract'
 import {
   HISTORY_PENDING_REFRESH_LIMIT,
   HISTORY_PENDING_REFRESH_MS,
   historyNoticeFor,
   historyRefetchInterval,
+  refreshThreadHistory,
 } from './history-state'
 
 function history(overrides: Partial<ClaraThreadMessagesHistory> = {}): ClaraThreadMessagesHistory {
@@ -26,6 +28,58 @@ describe('historyRefetchInterval', () => {
     expect(historyRefetchInterval(history(), 1)).toBe(false)
     expect(historyRefetchInterval(history({ status: 'incomplete' }), 1)).toBe(false)
     expect(historyRefetchInterval(undefined, 1)).toBe(false)
+  })
+})
+
+describe('refreshThreadHistory', () => {
+  function historyClient(
+    capture: (input: { threadID: string }) => Promise<void>
+  ): Pick<ClaraClient, 'history'> {
+    return { history: { capture } } as unknown as Pick<ClaraClient, 'history'>
+  }
+
+  it('requests a hub capture before refetching messages', async () => {
+    const order: string[] = []
+    const capture = vi.fn(async ({ threadID }: { threadID: string }) => {
+      order.push(`capture:${threadID}`)
+    })
+    const refetch = vi.fn(async () => {
+      order.push('refetch')
+    })
+
+    await refreshThreadHistory(historyClient(capture), 'thread-1', refetch)
+
+    expect(capture).toHaveBeenCalledWith({ threadID: 'thread-1' })
+    expect(refetch).toHaveBeenCalledOnce()
+    expect(order).toEqual(['capture:thread-1', 'refetch'])
+  })
+
+  it('still refetches when the capture request fails or has no client', async () => {
+    const capture = vi.fn(async () => {
+      throw new Error('history_unavailable')
+    })
+    const refetch = vi.fn(async () => undefined)
+
+    await expect(
+      refreshThreadHistory(historyClient(capture), 'thread-1', refetch)
+    ).resolves.toBeUndefined()
+    expect(refetch).toHaveBeenCalledOnce()
+
+    await expect(refreshThreadHistory(undefined, 'thread-1', refetch)).resolves.toBeUndefined()
+    expect(refetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('propagates a failed refetch after the capture attempt', async () => {
+    const capture = vi.fn(async () => undefined)
+    const refetch = vi.fn(async () => {
+      throw new Error('read failed')
+    })
+
+    await expect(refreshThreadHistory(historyClient(capture), 'thread-1', refetch)).rejects.toThrow(
+      'read failed'
+    )
+    expect(capture).toHaveBeenCalledWith({ threadID: 'thread-1' })
+    expect(refetch).toHaveBeenCalledOnce()
   })
 })
 

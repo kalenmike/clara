@@ -11,8 +11,9 @@ import {
 } from '@clara/ui/components/sheet'
 import { Skeleton } from '@clara/ui/components/skeleton'
 import { cn } from '@clara/ui/lib/utils'
+import { useClaraConnection } from '@clara/sdk-react'
 import { HistoryStateNotice } from '@/components/chat/history-state-notice'
-import { historyNoticeFor } from '@/features/chat/history-state'
+import { historyNoticeFor, useThreadHistoryRefresh } from '@/features/chat/history-state'
 import {
   retainedRecordBody,
   retainedRecordCounts,
@@ -33,7 +34,10 @@ export function RetainedRecordsPanel({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { client } = useClaraConnection()
   const query = useRetainedRecords(threadID, open)
+  const historyRefresh = useThreadHistoryRefresh(client, threadID, () => query.refetch())
+  const refreshing = historyRefresh.refreshing || (query.isFetching && !query.isFetchingNextPage)
   const records = useMemo(
     () => query.data?.pages.flatMap((page) => page.messages) ?? [],
     [query.data]
@@ -62,10 +66,10 @@ export function RetainedRecordsPanel({
           history={history}
           loading={query.isPending}
           error={query.isError ? errorMessage(query.error) : undefined}
-          refreshing={query.isFetching && !query.isFetchingNextPage}
+          refreshing={refreshing}
           hasMore={Boolean(query.hasNextPage)}
           loadingMore={query.isFetchingNextPage}
-          onRefresh={() => void query.refetch()}
+          onRefresh={historyRefresh.refresh}
           onLoadMore={() => void query.fetchNextPage()}
         />
       </SheetContent>
