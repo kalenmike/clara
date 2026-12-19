@@ -50,10 +50,7 @@ export type ClientStatusSnapshot = {
   pairing: ClientStatusPairing[]
 }
 
-export type ClientStatusUnavailableReason =
-  | 'hub_down'
-  | 'unsupported'
-  | 'unreachable'
+export type ClientStatusUnavailableReason = 'hub_down' | 'unsupported' | 'unreachable'
 
 /** CLI-facing report, including why live state could not be read. */
 export type ClientStatusReport =

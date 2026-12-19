@@ -213,9 +213,7 @@ export function clearClientStatusHandoff(pid, file = clientStatusFile()) {
 }
 
 export function isClientStatusHandoffLive(handoff) {
-  return Boolean(
-    handoff && validateClientStatusHandoff(handoff) && isProcessAlive(handoff.pid)
-  )
+  return Boolean(handoff && validateClientStatusHandoff(handoff) && isProcessAlive(handoff.pid))
 }
 
 export function liveClientStatusHandoff(file = clientStatusFile()) {
