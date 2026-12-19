@@ -37,6 +37,9 @@ export type DesktopInstallInfo = {
   installedAt: string
   path: string
   type: DesktopArtifactType
+  /** Registry source that provided the artifact, when installed from one. */
+  registryId?: string
+  registryUrl?: string
 }
 
 export type DesktopStatus = {
@@ -66,6 +69,8 @@ export type DesktopInstallOptions = {
   dataDir: string
   configDir: string
   binDir: string
+  registryId?: string
+  registryUrl?: string
   appsDir?: string
   homeDir?: string
   platform?: string
@@ -175,6 +180,8 @@ export async function installDesktop(options: DesktopInstallOptions): Promise<De
       installedAt: new Date().toISOString(),
       path,
       type: artifact.type,
+      ...(options.registryId ? { registryId: options.registryId } : {}),
+      ...(options.registryUrl ? { registryUrl: options.registryUrl } : {}),
     }
     writeDesktopInfo(options.configDir, info)
     return info

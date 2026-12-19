@@ -64,6 +64,8 @@ describe('terminal release', () => {
       dataDir,
       configDir,
       binDir,
+      registryId: 'dev',
+      registryUrl: 'https://dev.example.test/v1',
       platform: { platform: 'linux', arch: 'x64', isMusl: () => false },
       fetchImpl: (async () =>
         new Response(bytes, {
@@ -74,10 +76,16 @@ describe('terminal release', () => {
 
     expect(info.version).toBe('0.2.0')
     expect(info.platform).toBe('linux-x64')
+    expect(info.registryId).toBe('dev')
+    expect(info.registryUrl).toBe('https://dev.example.test/v1')
     expect(existsSync(info.path)).toBe(true)
     expect(readFileSync(info.path)).toEqual(bytes)
     expect(existsSync(join(binDir, 'clara-tui'))).toBe(true)
-    expect(readTuiInstallInfo(configDir)).toMatchObject({ version: '0.2.0' })
+    expect(readTuiInstallInfo(configDir)).toMatchObject({
+      version: '0.2.0',
+      registryId: 'dev',
+      registryUrl: 'https://dev.example.test/v1',
+    })
     expect(tuiStatus(configDir)).toMatchObject({ installed: true, version: '0.2.0' })
 
     expect(uninstallTui({ configDir, dataDir, binDir })).toBe(true)

@@ -74,6 +74,8 @@ describe('desktop release', () => {
       binDir,
       homeDir: home,
       platform: 'linux-x64',
+      registryId: 'dev',
+      registryUrl: 'https://dev.example.test/v1',
       fetchImpl: (async () =>
         new Response(bytes, {
           status: 200,
@@ -84,6 +86,12 @@ describe('desktop release', () => {
 
     expect(info.version).toBe('0.2.0')
     expect(info.type).toBe('appimage')
+    expect(info.registryId).toBe('dev')
+    expect(info.registryUrl).toBe('https://dev.example.test/v1')
+    expect(readDesktopInstallInfo(configDir)).toMatchObject({
+      registryId: 'dev',
+      registryUrl: 'https://dev.example.test/v1',
+    })
     expect(existsSync(join(binDir, 'clara-desktop'))).toBe(true)
     expect(existsSync(join(home, '.local', 'share', 'applications', 'clara.desktop'))).toBe(true)
     expect(

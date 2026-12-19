@@ -19,6 +19,7 @@ import { createRegistrySet } from '../registry/set.ts'
 import { detectRole } from '../state/role.ts'
 import { runRunnerStart } from './runner.ts'
 import { adapterInstallGuard } from './role-guard.ts'
+import { assertRegistrySelection } from '../upgrades/registry.ts'
 import { dim, green } from '../ui/color.ts'
 import { formatBytes, muted, success, warn } from '../ui/index.ts'
 import { startSpinner, type Spinner } from '../ui/spinner.ts'
@@ -117,6 +118,9 @@ export async function runAdapterInstall(args: readonly string[]): Promise<number
 export async function runAdapterUpgrade(args: readonly string[]): Promise<number> {
   const parsed = parseAdapterArgs(args)
   const json = parsed.flags.has('--json')
+  if (parsed.options.has('--registry')) {
+    assertRegistrySelection(parsed.options.get('--registry'))
+  }
   const paths = resolvePaths()
   const state = readAdapterRecords(paths)
   const requested = parsed.values.length

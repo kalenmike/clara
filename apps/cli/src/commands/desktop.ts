@@ -1,70 +1,38 @@
-import {
-  resolveDownloadUrl,
-  selectTargetArtifact,
-  type RegistryCandidate,
-  type RegistrySet,
-} from '@clara/registry'
 import { resolvePaths } from '../paths.ts'
 import {
   DesktopUnavailableError,
-  desktopPlatformKey,
   desktopStatus,
-  installDesktop,
   readDesktopInstallInfo,
   uninstallDesktop,
-  type DesktopInstallInfo,
 } from '../release/desktop.ts'
+import { installDesktopCandidate, resolveInterfaceCandidate } from '../release/interfaces.ts'
 import { defaultBinDir } from '@clara/release'
-import { createRegistrySet } from '../registry/set.ts'
 import { dim } from '../ui/color.ts'
 import { failure, success, warn } from '../ui/index.ts'
 import { startSpinner } from '../ui/spinner.ts'
 import { parseFlags } from './flags.ts'
-import { overrideSource } from './registry-override.ts'
-
-/** Install a desktop candidate that `clara registry install` already resolved. */
-export async function installDesktopCandidate(
-  candidate: RegistryCandidate,
-  options: {
-    binDir: string
-    onProgress?: (received: number, total: number) => void
-    log?: (line: string) => void
-  }
-): Promise<DesktopInstallInfo> {
-  const platform = desktopPlatformKey()
-  if (!platform) throw new DesktopUnavailableError('This machine has no desktop build.')
-  const artifact = selectTargetArtifact(candidate.artifacts, platform)
-  if (!artifact) {
-    throw new DesktopUnavailableError(`The release has no Clara Desktop build for ${platform}.`)
-  }
-  const absolute = {
-    ...artifact,
-    url: resolveDownloadUrl(artifact.url, candidate.manifestUrl, 'desktop artifact URL'),
-  }
-  const paths = resolvePaths()
-  return installDesktop({
-    version: candidate.version,
-    artifact: absolute,
-    cacheDir: paths.cacheDir,
-    dataDir: paths.dataDir,
-    configDir: paths.configDir,
-    binDir: options.binDir,
-    onProgress: options.onProgress ?? (() => undefined),
-    ...(options.log ? { log: options.log } : {}),
-  })
-}
+import { runInterfaceUpgrade } from './upgrade.ts'
 
 export async function runDesktopCommand(args: readonly string[]): Promise<number> {
   const parsed = parseFlags(args)
   const action = parsed.positionals[0] ?? 'status'
   const paths = resolvePaths()
 
+  if (action === 'upgrade') return runInterfaceUpgrade('desktop', parsed)
+
   if (action === 'install') {
     const binDir = parsed.options.get('bin-dir') ?? defaultBinDir()
     const optional = parsed.flags.has('optional')
     const spinner = startSpinner('Reading the Clara registry')
     try {
-      const resolution = await resolveDesktopCandidate(parsed)
+      const registryId = parsed.options.get('registry')
+      const baseUrl = parsed.options.get('base-url')
+      const version = parsed.options.get('version')
+      const resolution = await resolveInterfaceCandidate('desktop', {
+        ...(registryId ? { registryId } : {}),
+        ...(baseUrl ? { baseUrl } : {}),
+        ...(version ? { version } : {}),
+      })
       spinner.update(`Downloading Clara Desktop ${resolution.candidate.version}`)
       const result = await installDesktopCandidate(resolution.candidate, {
         binDir,
@@ -130,40 +98,6 @@ export async function runDesktopCommand(args: readonly string[]): Promise<number
   }
 
   console.error(failure(`unknown desktop action: ${action}`))
-  console.log(dim('Use `clara interfaces desktop install|status|uninstall`.'))
+  console.log(dim('Use `clara interfaces desktop install|upgrade|status|uninstall`.'))
   return 2
-}
-
-async function resolveDesktopCandidate(parsed: ReturnType<typeof parseFlags>): Promise<{
-  candidate: RegistryCandidate
-  set: RegistrySet
-}> {
-  const baseUrl = parsed.options.get('base-url')
-  const registryId = parsed.options.get('registry')
-  if (baseUrl && registryId) throw new Error('--base-url and --registry cannot be combined.')
-  const platform = desktopPlatformKey()
-  if (!platform) throw new DesktopUnavailableError('This machine has no desktop build.')
-  const set = baseUrl
-    ? createRegistrySet({ sources: [overrideSource(baseUrl)] })
-    : createRegistrySet()
-  const resolution = await set.resolve(
-    {
-      ...(registryId ? { registry: registryId } : {}),
-      provider: 'clara',
-      section: 'interfaces',
-      product: 'desktop',
-    },
-    {
-      target: platform,
-      ...(parsed.options.has('version') ? { version: parsed.options.get('version')! } : {}),
-    }
-  )
-  const candidate = resolution.candidate
-  if (!candidate) {
-    throw new DesktopUnavailableError(
-      `The registry has no Clara Desktop build for ${platform}` +
-        `${parsed.options.get('version') ? ` at ${parsed.options.get('version')}` : ''}.`
-    )
-  }
-  return { candidate, set }
 }

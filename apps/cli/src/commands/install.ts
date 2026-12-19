@@ -17,15 +17,14 @@ import { resolvePorts } from '../ports.ts'
 import { liveState } from '../service/lifecycle.ts'
 import { restartInstalledStack } from '../service/restart.ts'
 import { refreshInstalledLoginService } from '../service-manager/refresh.ts'
-import { officialRegistrySource, readCliRegistryConfig } from '../registry/config.ts'
 import { createRegistrySet } from '../registry/set.ts'
 import { dim, green } from '../ui/color.ts'
 import { failure, muted, success, warn } from '../ui/index.ts'
 import { renderTable } from '../ui/table.ts'
 import { parseFlags, type Flags } from './flags.ts'
 import { runAdapterInstall } from './adapter-install.ts'
-import { installDesktopCandidate } from './desktop.ts'
-import { installTuiCandidate } from './tui.ts'
+import { installDesktopCandidate, installTuiCandidate } from '../release/interfaces.ts'
+import { coreSourceForCandidate } from '../upgrades/registry.ts'
 
 const INSTALL_HELP = `Install a Clara package from the registry
 
@@ -274,22 +273,21 @@ export async function installCore(
   _parsed: Flags,
   json: boolean
 ): Promise<number> {
-  const config = readCliRegistryConfig()
-  const official = officialRegistrySource(config)
   const paths = resolvePaths()
   const wasRunning = Boolean(liveState(paths))
   let result
   try {
+    const source = coreSourceForCandidate(candidate.source)
     const check = await checkForUpdate({
       paths,
-      baseUrl: official.url,
-      ...(official.publicKey ? { publicKey: official.publicKey } : {}),
+      baseUrl: source.url,
+      ...(source.publicKey ? { publicKey: source.publicKey } : {}),
     })
     if (candidate.version && check.manifest.version !== candidate.version) {
       console.error(
         failure(
-          `The official core manifest publishes ${check.manifest.version}, not ${candidate.version}. ` +
-            'Run `clara update` to install the latest core release.'
+          `The ${source.id} core manifest publishes ${check.manifest.version}, not ${candidate.version}. ` +
+            'Run `clara upgrade` to install the latest core release.'
         )
       )
       return 1
@@ -297,8 +295,10 @@ export async function installCore(
     result = await installLatest({
       paths,
       binDir: defaultBinDir(),
-      baseUrl: official.url,
-      ...(official.publicKey ? { publicKey: official.publicKey } : {}),
+      baseUrl: source.url,
+      registryId: candidate.source,
+      registryUrl: source.url,
+      ...(source.publicKey ? { publicKey: source.publicKey } : {}),
     })
   } catch (cause) {
     if (json) console.log(JSON.stringify({ error: errorText(cause) }, null, 2))
@@ -308,8 +308,8 @@ export async function installCore(
   if (candidate.version && result.version !== candidate.version) {
     console.error(
       failure(
-        `The official core registry resolved ${candidate.version}, but this machine runs ` +
-          `${result.version}. Run \`clara update --check\` to inspect the published version.`
+        `The ${candidate.source} core registry resolved ${candidate.version}, but this machine runs ` +
+          `${result.version}. Run \`clara update\` to inspect the published version.`
       )
     )
     return 1
