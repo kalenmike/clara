@@ -36,13 +36,19 @@ function serviceRows(snapshot: StatusSnapshot): SummaryRow[] {
 function deviceRows(snapshot: StatusSnapshot): SummaryRow[] {
   return snapshot.devices
     .filter((device) => device.connected)
-    .map((device) => ({ label: device.device, value: device.runtime }))
+    .map((device) => ({
+      label: device.device,
+      value: `${green(symbols.dot)} ${green(device.runtime)}`,
+    }))
 }
 
 function adapterRows(snapshot: StatusSnapshot): SummaryRow[] {
   return snapshot.adapters
     .filter((adapter) => adapter.running)
-    .map((adapter) => ({ label: adapter.kind, value: adapter.device }))
+    .map((adapter) => ({
+      label: adapter.kind,
+      value: `${green(symbols.dot)} ${green(adapter.device)}`,
+    }))
 }
 
 function driftValue(count: number): string {
@@ -75,9 +81,7 @@ export function renderStatusOverview(snapshot: StatusSnapshot): string {
     hubUp && hub.uptimeMs !== undefined && hub.uptimeMs > 0
       ? ` ${formatDuration(hub.uptimeMs)}`
       : ''
-  const hubState = hubUp
-    ? `${green(symbols.dot)} ${green(`hub-server up${uptime}`)}`
-    : `${red(symbols.dot)} ${red('hub-server down')}`
+  const hubState = hubUp ? green(`up${uptime}`) : red('down')
   const head = `${bold(`Clara ${snapshot.version}`)} · hub host · ${hubState}`
   const summary = snapshot.summary
   const services = serviceRows(snapshot)

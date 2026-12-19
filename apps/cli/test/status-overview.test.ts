@@ -137,7 +137,7 @@ describe('status snapshot drift and summary', () => {
     expect(snapshot.adapters[0]?.actualVersion).toBe('1.2.3')
 
     const overview = renderStatusOverview(snapshot)
-    expect(overview).toContain('hub-server up')
+    expect(overview.split('\n')[0]).toContain('hub host · up')
     expect(overview).toContain('Clara 1.2.3')
     expect(overview).toContain('hub host')
     expect(overview).toContain('SERVICES 4/4 running')
@@ -269,8 +269,8 @@ describe('status overview formatting', () => {
       adapters: [],
     })
     const overview = renderStatusOverview(snapshot)
-    expect(overview).toContain('hub-server down')
-    expect(overview).not.toContain('hub-server up')
+    expect(overview.split('\n')[0]).toContain('hub host · down')
+    expect(overview).not.toContain(' hub host · up')
     expect(overview).toContain('SERVICES 0/4 running')
     expect(overview).toContain('DEVICES 0/1 connected')
     expect(overview).toContain('ADAPTERS 0/0 running')
