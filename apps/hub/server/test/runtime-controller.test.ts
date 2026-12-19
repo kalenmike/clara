@@ -1088,8 +1088,8 @@ it('auto-creates and reuses one SSH host link for forward pairings', async () =>
     })
     expect(offer.pairing.transport).toBe('forward')
     expect(offer.pairing.installMethod).toBe('ssh')
-    expect(offer.pairing.wsUrl).toBe('ws://127.0.0.1:9123')
-    expect(decodeHarnessPairingCode(offer.pairing.code)?.wsUrl).toBe('ws://127.0.0.1:9123')
+    expect(offer.pairing.wsUrl).toBe('ws://127.0.0.1:9123/ws')
+    expect(decodeHarnessPairingCode(offer.pairing.code)?.wsUrl).toBe('ws://127.0.0.1:9123/ws')
     expect(decodeHarnessPairingCode(offer.pairing.code)?.room).toBe('local')
     expect(offer.command).toBe(`install ${offer.pairing.code}`)
     expect(spawned).toHaveLength(1)
@@ -1112,7 +1112,7 @@ it('auto-creates and reuses one SSH host link for forward pairings', async () =>
       forward: { alias: 'build-box', remotePort: 9300 },
     })
     expect(second.pairing.transport).toBe('forward')
-    expect(second.pairing.wsUrl).toBe('ws://127.0.0.1:9123')
+    expect(second.pairing.wsUrl).toBe('ws://127.0.0.1:9123/ws')
     const piForward = await controller.createAdapterPairing({
       kind: 'pi',
       method: 'ssh',
@@ -1140,9 +1140,21 @@ it('auto-creates and reuses one SSH host link for forward pairings', async () =>
         method: 'ssh',
         transport: 'forward',
         forward: { alias: 'build-box', remotePort: 9123 },
-        wsUrl: 'ws://127.0.0.1:9999/ws',
+        wsUrl: 'ws://127.0.0.1:9123',
       })
-    ).rejects.toMatchObject({ status: 400, code: 'ws_url_fixed' })
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'ws_url_fixed',
+      message: expect.stringContaining('ws://127.0.0.1:9123/ws'),
+    })
+    const explicit = await controller.createAdapterPairing({
+      kind: 'opencode',
+      method: 'ssh',
+      transport: 'forward',
+      forward: { alias: 'build-box', remotePort: 9123 },
+      wsUrl: 'ws://127.0.0.1:9123/ws',
+    })
+    expect(explicit.pairing.wsUrl).toBe('ws://127.0.0.1:9123/ws')
     await expect(
       controller.createAdapterPairing({
         kind: 'opencode',

@@ -1423,7 +1423,7 @@ export class RuntimeController {
       remotePort,
     })
     const opened = await sshLinks.ensureOpen(resolved.link.id)
-    const expectedWsUrl = `ws://127.0.0.1:${opened.link.remotePort}`
+    const expectedWsUrl = `ws://127.0.0.1:${opened.link.remotePort}/ws`
     const requestedWsUrl = input.wsUrl?.trim()
     if (requestedWsUrl && requestedWsUrl !== expectedWsUrl) {
       throw new PanelControlError(

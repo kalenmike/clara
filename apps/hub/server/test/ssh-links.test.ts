@@ -11,7 +11,11 @@ import {
   type SshForwardSpawnInput,
   type SshLinkConnection,
 } from '../src/ssh/service.ts'
-import { adapterServiceCommand, buildForwardArgs } from '../src/ssh/commands.ts'
+import {
+  adapterServiceCommand,
+  buildForwardArgs,
+  buildRemoteCommandArgs,
+} from '../src/ssh/commands.ts'
 import { boundAdapterLines } from '../src/ssh/logs.ts'
 
 const tempDirs: string[] = []
@@ -340,6 +344,8 @@ describe('SshLinkService', () => {
       '-o',
       'BatchMode=yes',
       '-o',
+      'StrictHostKeyChecking=accept-new',
+      '-o',
       'ExitOnForwardFailure=yes',
       '-o',
       'ServerAliveInterval=30',
@@ -397,6 +403,8 @@ describe('SshLinkService', () => {
       '-T',
       '-o',
       'BatchMode=yes',
+      '-o',
+      'StrictHostKeyChecking=accept-new',
       '-o',
       'ExitOnForwardFailure=yes',
       '-o',
@@ -615,6 +623,22 @@ describe('SshLinkService', () => {
         9000
       )
     ).toContain('127.0.0.1:8788:127.0.0.1:9000')
+    expect(
+      buildRemoteCommandArgs(
+        { destination: 'build-box', label: 'build-box', targetKey: 'build-box' },
+        'service start --json'
+      )
+    ).toEqual([
+      '-T',
+      '-o',
+      'BatchMode=yes',
+      '-o',
+      'StrictHostKeyChecking=accept-new',
+      '-o',
+      'ConnectTimeout=10',
+      'build-box',
+      'service start --json',
+    ])
   })
 
   it('tails adapter logs with fixed --json commands, caches them, and bounds results', async () => {
