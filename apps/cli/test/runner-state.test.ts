@@ -32,6 +32,22 @@ describe('runner logs', () => {
     expect(lines).toEqual(['two', 'three'])
   })
 
+  it('prints stored timestamped lines unchanged', async () => {
+    const path = tempLogPath()
+    const standard = '2026-12-19T14:22:08.431Z INFO  [runner] connected'
+    writeFileSync(path, `${standard}\nlegacy line\n`)
+    const lines: string[] = []
+    const original = console.log
+    console.log = (...parts: unknown[]) => lines.push(parts.map(String).join(' '))
+    try {
+      const code = await followRunnerLog({ path, lines: 10, follow: false })
+      expect(code).toBe(0)
+    } finally {
+      console.log = original
+    }
+    expect(lines).toEqual([standard, 'legacy line'])
+  })
+
   it('reports a missing log', async () => {
     const path = tempLogPath()
     const errors: string[] = []

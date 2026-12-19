@@ -5,6 +5,19 @@ import { cyan, dim, green, magenta, yellow } from '../ui/color.ts'
 
 type LogFile = { name: ServiceName; path: string; offset: number; partial: string }
 
+const STANDARD_LOG_LINE =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z (?:DEBUG|INFO |WARN |ERROR) \[[^\]\r\n]+\] /
+
+/** Whether a line is already a standardized timestamp/level/scope log line. */
+export function isStandardLogLine(line: string): boolean {
+  return STANDARD_LOG_LINE.test(line)
+}
+
+/** Format a followed log line, prefixing only legacy untimestamped lines. */
+export function formatFollowedLogLine(name: ServiceName, line: string): string {
+  return isStandardLogLine(line) ? line : `${prefix(name)} ${line}`
+}
+
 export async function followLogs(options: {
   paths: ClaraPaths
   services: readonly ServiceName[]
@@ -25,7 +38,7 @@ export async function followLogs(options: {
 
   for (const file of existing) {
     const tail = readTail(file.path, options.lines)
-    for (const line of tail) process.stdout.write(`${prefix(file.name)} ${line}\n`)
+    for (const line of tail) process.stdout.write(`${formatFollowedLogLine(file.name, line)}\n`)
     file.offset = file.path ? size(file.path) : 0
   }
   if (!options.follow) return 0
@@ -63,7 +76,7 @@ function pump(files: LogFile[]): void {
     const text = file.partial + buffer.toString('utf8')
     const parts = text.split('\n')
     file.partial = parts.pop() ?? ''
-    for (const line of parts) process.stdout.write(`${prefix(file.name)} ${line}\n`)
+    for (const line of parts) process.stdout.write(`${formatFollowedLogLine(file.name, line)}\n`)
   }
 }
 
