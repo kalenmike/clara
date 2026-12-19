@@ -75,7 +75,7 @@ and composer; closing it returns to the live thread.
     completed commands, strips ANSI, keeps the last 400 lines, and pauses
     following on scroll.
 11. **Sub-agents are delegated child threads.** The dock lists every direct
-    non-fork child, newest first, with sidebar status marks; a row opens it.
+    non-fork child newest first with status marks; a row opens it, and the open child's header returns to its parent.
 
 ## Edge cases
 

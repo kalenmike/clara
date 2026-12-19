@@ -35,6 +35,8 @@ import type {
   PanelHarnessSetupMode,
   PanelHarnessTestResult,
   PanelHarnessUpdateResult,
+  PanelHistoryClearResponse,
+  PanelHistoryUpdate,
   PanelLocalAddress,
   PanelOrchestrationControl,
   PanelPushStorage,
@@ -54,7 +56,14 @@ import { HubAccessGate } from '../access/gate.ts'
 import { readAccessLimits } from '../access/limits.ts'
 import { Agent } from '../agent.ts'
 import { createApiApp } from '../api/app.ts'
-import type { AdapterManifestResult, ApiApp, LabEndpoint, PanelEndpoint } from '../api/context.ts'
+import { RunningActivityService } from '../activity/running.ts'
+import type {
+  AdapterManifestResult,
+  ApiApp,
+  ApiDependencies,
+  LabEndpoint,
+  PanelEndpoint,
+} from '../api/context.ts'
 import { CaseService } from '../cases/service.ts'
 import { setCaseService } from '../cases/registry.ts'
 import type { ClaraDatabase } from '../store/database.ts'
@@ -205,6 +214,7 @@ export class RuntimeController {
   private readonly localTransport: LocalTransport
   private readonly localCandidates: { docker: string[]; lan: string[] }
   private readonly harnessEvents: HarnessEventHub
+  private readonly runningActivity: RunningActivityService
   private readonly caseService?: CaseService
   private readonly historyService?: HistoryService
   private readonly pushMonitor?: PushMonitor
@@ -232,29 +242,28 @@ export class RuntimeController {
     options.info.orchestration = false
     options.info.casesEnabled = options.settings.getCases().enabled
 
-    this.api = createApiApp(
-      {
-        harness: options.harness,
-        info: options.info,
-        startedAt: options.startedAt,
-        canAccess: () => this.canProxy(),
-        sessionCount: () => this.localAgent.sessionCount,
-        createAdapterPairing: (input) => this.createAdapterPairing(input),
-        adapterManifest: (kind, registryId) => this.adapterManifest(kind, registryId),
-        ...(options.registry
-          ? {
-              themeCatalog: () => options.registry!.themeCatalog(),
-              themeFile: (input) => options.registry!.themeFile(input),
-            }
-          : {}),
-        ...(options.panel ? { panel: options.panel } : {}),
-        ...(options.lab ? { lab: options.lab } : {}),
-        events: () => this.harnessEvents,
-        history: () => this.historyService,
-        log: options.log,
-      },
-      { token: options.apiToken }
-    )
+    const apiDeps: ApiDependencies = {
+      harness: options.harness,
+      info: options.info,
+      startedAt: options.startedAt,
+      canAccess: () => this.canProxy(),
+      sessionCount: () => this.localAgent.sessionCount,
+      createAdapterPairing: (input) => this.createAdapterPairing(input),
+      adapterManifest: (kind, registryId) => this.adapterManifest(kind, registryId),
+      ...(options.registry
+        ? {
+            themeCatalog: () => options.registry!.themeCatalog(),
+            themeFile: (input) => options.registry!.themeFile(input),
+          }
+        : {}),
+      ...(options.panel ? { panel: options.panel } : {}),
+      ...(options.lab ? { lab: options.lab } : {}),
+      events: () => this.harnessEvents,
+      running: () => this.runningActivity,
+      history: () => this.historyService,
+      log: options.log,
+    }
+    this.api = createApiApp(apiDeps, { token: options.apiToken })
 
     this.adapterSessions = adapterSessions(options.harness)
     this.access = new HubAccessGate({
@@ -312,6 +321,8 @@ export class RuntimeController {
       harness: options.harness,
       log: options.log,
     })
+    this.runningActivity = new RunningActivityService(apiDeps)
+    this.runningActivity.start()
     if (options.database) {
       this.historyService = new HistoryService({
         db: options.database,
@@ -630,12 +641,30 @@ export class RuntimeController {
       if (error) control.error = error
       return control
     })
+    const historyPolicy = this.options.settings.getHistoryPolicy()
+    const maintenance = this.historyService?.maintenanceStatus()
     return {
       stopped,
       features,
       monitoring: { enabled: settings.monitoring },
       sync: { ...settings.sync },
-      history: { enabled: settings.history },
+      history: {
+        enabled: settings.history,
+        archiveSealDays: historyPolicy.archiveSealDays,
+        retentionDays: historyPolicy.retentionDays,
+        ...(maintenance
+          ? {
+              maintenance: {
+                status: maintenance.status,
+                lastRunAt: maintenance.lastRunAt,
+                ...(maintenance.lastFinishedAt !== undefined
+                  ? { lastFinishedAt: maintenance.lastFinishedAt }
+                  : {}),
+                ...(maintenance.lastError ? { lastError: maintenance.lastError } : {}),
+              },
+            }
+          : {}),
+      },
       orchestration: this.orchestration,
     }
   }
@@ -764,16 +793,59 @@ export class RuntimeController {
     return this.controls()
   }
 
-  async setHistory(enabled: boolean): Promise<PanelControls> {
-    const previous = this.options.settings.getHistoryEnabled()
-    this.options.settings.setHistoryEnabled(enabled)
-    this.refreshHistory()
-    if (previous !== enabled) {
+  async setHistory(update: boolean | PanelHistoryUpdate): Promise<PanelControls> {
+    const patch: PanelHistoryUpdate = typeof update === 'boolean' ? { enabled: update } : update
+    const previousEnabled = this.options.settings.getHistoryEnabled()
+    const previousPolicy = this.options.settings.getHistoryPolicy()
+    if (patch.enabled !== undefined) {
+      this.options.settings.setHistoryEnabled(patch.enabled)
+    }
+    if (patch.archiveSealDays !== undefined || patch.retentionDays !== undefined) {
+      this.options.settings.setHistoryPolicy({
+        ...(patch.archiveSealDays !== undefined ? { archiveSealDays: patch.archiveSealDays } : {}),
+        ...(patch.retentionDays !== undefined ? { retentionDays: patch.retentionDays } : {}),
+      })
+    }
+    if (patch.enabled !== undefined) this.refreshHistory()
+    const nextPolicy = this.options.settings.getHistoryPolicy()
+    if (
+      nextPolicy.archiveSealDays !== previousPolicy.archiveSealDays ||
+      nextPolicy.retentionDays !== previousPolicy.retentionDays
+    ) {
+      this.options.log(
+        `retained history policy updated (seal ${nextPolicy.archiveSealDays}d, retain ${nextPolicy.retentionDays}d)`
+      )
+      this.historyService?.refreshMaintenance()
+    }
+    const enabled = this.options.settings.getHistoryEnabled()
+    if (previousEnabled !== enabled) {
       this.options.log(
         enabled ? 'retained thread history enabled' : 'retained thread history disabled'
       )
     }
     return this.controls()
+  }
+
+  /** Clear saved transcripts without deleting the live Clara threads. */
+  async clearHistory(threadID?: string): Promise<PanelHistoryClearResponse> {
+    if (!this.historyService) {
+      throw new PanelControlError(
+        503,
+        'history_unavailable',
+        'Retained thread history is unavailable on this hub.'
+      )
+    }
+    const cleared = threadID
+      ? (await this.historyService.clearThread(threadID))
+        ? 1
+        : 0
+      : await this.historyService.clearAll()
+    this.options.log(
+      threadID
+        ? `cleared retained history for thread ${threadID}`
+        : `cleared retained history (${cleared} thread(s))`
+    )
+    return { controls: this.controls(), cleared }
   }
 
   async setSync(update: PanelSyncUpdate): Promise<PanelControls> {
@@ -1658,10 +1730,12 @@ export class RuntimeController {
   private startEventHub(): void {
     if (this.options.settings.getStopped()) return
     this.harnessEvents.start()
+    this.runningActivity.start()
   }
 
   private stopEventHub(): void {
     this.harnessEvents.stop()
+    this.runningActivity.stop()
   }
 
   private async applyFeature(feature: FeatureName, enabled: boolean): Promise<void> {

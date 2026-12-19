@@ -8,6 +8,7 @@ import type {
   ClaraFileListOutput,
   ClaraFileReadOutput,
   ClaraForm,
+  ClaraHistoryThreadsResponse,
   ClaraAdapterInstallManifestResponse,
   ClaraHarnessConnection,
   ClaraHarnessPairingResponse,
@@ -21,6 +22,7 @@ import type {
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
   ClaraActivityThreadsResponse,
+  ClaraRunningToolsResponse,
   ClaraServerInfo,
   ClaraThread,
   ClaraThreadActiveOutput,
@@ -109,6 +111,26 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
       threads: (input, requestOptions) =>
         request<ClaraActivityThreadsResponse>('GET', '/v1/activity/threads', {
           query: { space: input?.space, refresh: input?.refresh },
+          options: requestOptions,
+        }),
+      runningTools: (input, requestOptions) =>
+        request<ClaraRunningToolsResponse>('GET', '/v1/activity/running-tools', {
+          query: {
+            spaces: input?.spaces?.length ? input.spaces.join(',') : undefined,
+            refresh: input?.refresh,
+          },
+          options: requestOptions,
+        }),
+    },
+    history: {
+      threads: (input, requestOptions) =>
+        request<ClaraHistoryThreadsResponse>('GET', '/v1/history/threads', {
+          query: {
+            status: input?.status,
+            space: input?.space,
+            project: input?.project,
+            harnessID: input?.harnessID,
+          },
           options: requestOptions,
         }),
     },
@@ -503,6 +525,8 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
               limit: query.limit,
               cursor: query.cursor,
               type: query.type,
+              view: query.view,
+              includeSuperseded: query.includeSuperseded,
             },
             options: requestOptions,
           }

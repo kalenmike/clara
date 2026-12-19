@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { ClaraThreadMessage } from '@clara/api-contract'
+import { claraThreadMessageSchema, type ClaraThreadMessage } from '@clara/api-contract'
 import type { HarnessEvent } from '../harness/events.ts'
 import type { HarnessManager } from '../harness/manager.ts'
 import type { ClaraDatabase } from '../store/database.ts'
@@ -8,10 +8,13 @@ import { loadThreadMessageSnapshot, loadThreadMessageSuffix } from './harness.ts
 import {
   cleanupDeletedTranscriptLogs,
   deleteTranscriptLog,
+  hasTranscriptLog,
   hashMessageContent,
+  listTranscriptThreadIDs,
   ThreadNotFoundError,
   TranscriptLogReader,
   TranscriptLogWriter,
+  type ThreadSummary,
   type TranscriptMessage,
   type TranscriptSnapshot,
 } from './log/index.ts'
@@ -22,12 +25,22 @@ import {
   type DesiredMessageRecord,
   type MessageAnchor,
 } from './reconcile.ts'
-import { HistoryMetadataStore, type HistoryCaptureStatus } from './store.ts'
+import {
+  EMPTY_MAINTENANCE_DETAILS,
+  HistoryMaintenanceStore,
+  HistoryMetadataStore,
+  type HistoryCaptureStatus,
+  type HistoryMaintenanceDetails,
+  type HistoryMaintenanceStatus,
+  type HistoryThreadMetadata,
+} from './store.ts'
 
 const REQUEST_TIMEOUT_MS = 60_000
 const MAX_CAPTURES = 4
 const SETTLE_DEBOUNCE_MS = 250
 const LIVE_DEBOUNCE_MS = 600
+const DAY_MS = 24 * 60 * 60 * 1000
+const HISTORY_MAINTENANCE_INTERVAL_MS = DAY_MS
 
 export type HistoryScheduler = {
   now: () => number
@@ -66,6 +79,8 @@ export type HistoryServiceOptions = {
   maxSnapshotPages?: number
   /** Newest-page bound before an incremental capture escalates to a full snapshot. */
   maxIncrementalPages?: number
+  /** Delay between scheduled archive-sealing and retention passes. */
+  maintenanceIntervalMs?: number
 }
 
 export type HistoryCaptureReason = 'settle' | 'live' | 'backfill' | 'full' | 'manual'
@@ -97,6 +112,29 @@ export type HistoryReadResult =
       snapshotDigest?: string
     }
 
+export type HistoryThreadListOptions = {
+  harnessID?: string
+  spaceID?: string
+  projectID?: string
+  status?: HistoryCaptureStatus
+}
+
+/** One captured thread listed from hub metadata and logs without an adapter. */
+export type HistoryThreadListing = {
+  threadID: string
+  title?: string
+  spaceID?: string
+  projectID?: string
+  status: HistoryCaptureStatus
+  createdAt: number
+  updatedAt: number
+  lastCaptureAt?: number
+  lastError?: string
+  gap?: string
+  messageCount: number
+  latestMessage?: { preview: string; author?: string }
+}
+
 type CaptureRequest = {
   threadID: string
   harnessID: string
@@ -127,6 +165,7 @@ function errorMessage(cause: unknown): string {
 export class HistoryService {
   private readonly options: HistoryServiceOptions
   private readonly store: HistoryMetadataStore
+  private readonly maintenanceStore: HistoryMaintenanceStore
   private readonly reader: TranscriptLogReader
   private readonly rootDir: string
   private readonly scheduler: HistoryScheduler
@@ -138,12 +177,15 @@ export class HistoryService {
   private online = new Set<string>()
   private enabledState = false
   private running = false
+  private maintenanceTimer?: unknown
+  private maintenanceRun?: Promise<HistoryMaintenanceStatus>
   private unsubscribeEvents?: () => void
   private unsubscribeHarness?: () => void
 
   constructor(options: HistoryServiceOptions) {
     this.options = options
     this.store = new HistoryMetadataStore(options.db)
+    this.maintenanceStore = new HistoryMaintenanceStore(options.db)
     this.rootDir = options.rootDir ?? join(options.dataDir, 'history')
     this.reader = new TranscriptLogReader(this.rootDir)
     this.scheduler = options.scheduler ?? systemScheduler
@@ -169,6 +211,7 @@ export class HistoryService {
     )
     this.unsubscribeHarness = this.options.harness.subscribe(() => this.sync())
     this.refresh()
+    this.scheduleMaintenance(true)
   }
 
   async stop(): Promise<void> {
@@ -176,12 +219,19 @@ export class HistoryService {
     this.running = false
     this.enabledState = false
     this.online.clear()
+    if (this.maintenanceTimer !== undefined) {
+      this.scheduler.clearTimeout(this.maintenanceTimer)
+      this.maintenanceTimer = undefined
+    }
     this.unsubscribeEvents?.()
     this.unsubscribeEvents = undefined
     this.unsubscribeHarness?.()
     this.unsubscribeHarness = undefined
     this.clearPending()
-    await Promise.allSettled([...this.chains.values()])
+    await Promise.allSettled([
+      ...this.chains.values(),
+      ...(this.maintenanceRun ? [this.maintenanceRun.catch(() => undefined)] : []),
+    ])
   }
 
   /** Re-read the setting gate and reconcile enabled captures. */
@@ -305,39 +355,84 @@ export class HistoryService {
       if (!(cause instanceof ThreadNotFoundError)) logError = errorMessage(cause)
     }
 
-    let status: HistoryCaptureStatus
-    let gap = metadata?.gap
-    let lastError = metadata?.lastError
-    if (logError) {
-      status = 'incomplete'
-      gap ??= 'log_error'
-      lastError ??= logError
-    } else if (snapshot?.status === 'incomplete' || metadata?.status === 'incomplete') {
-      status = 'incomplete'
-    } else if (snapshot) {
-      status = 'ready'
-    } else if (metadata?.status === 'ready') {
-      status = 'incomplete'
-      gap ??= 'log_missing'
-      lastError ??= 'The captured transcript log is missing from disk.'
-    } else {
-      status = 'pending'
-    }
+    const state = resolveCaptureState(metadata, snapshot, logError)
 
     const messages = snapshot ? currentMessages(snapshot) : []
     return {
       enabled: true,
       source: 'log',
       threadID,
-      status,
+      status: state.status,
       snapshot,
       messages,
       unresolvedRefs: snapshot?.unresolvedRefs ?? [],
       ...(metadata?.lastCaptureAt !== undefined ? { lastCaptureAt: metadata.lastCaptureAt } : {}),
-      ...(lastError ? { lastError } : {}),
-      ...(gap ? { gap } : {}),
+      ...(state.lastError ? { lastError: state.lastError } : {}),
+      ...(state.gap ? { gap: state.gap } : {}),
       ...(metadata?.snapshotDigest ? { snapshotDigest: metadata.snapshotDigest } : {}),
     }
+  }
+
+  /**
+   * List every captured thread from SQLite metadata, clara_threads ownership,
+   * and the on-disk log. Adapters are never contacted, so offline harnesses
+   * stay discoverable.
+   */
+  listCapturedThreads(options: HistoryThreadListOptions = {}): HistoryThreadListing[] {
+    const metadataByID = new Map<string, HistoryThreadMetadata>()
+    for (const metadata of this.store.list()) {
+      if (!metadata.deleting) metadataByID.set(metadata.threadID, metadata)
+    }
+    const summaries = new Map<string, ThreadSummary>()
+    try {
+      for (const summary of this.reader.listThreads()) summaries.set(summary.threadID, summary)
+    } catch (cause) {
+      this.options.log?.('could not list transcript manifests', cause)
+    }
+
+    const results: HistoryThreadListing[] = []
+    for (const threadID of new Set([...metadataByID.keys(), ...summaries.keys()])) {
+      const metadata = metadataByID.get(threadID)
+      const summary = summaries.get(threadID)
+      const info = this.options.harness.metadata.threadInfoForPublicId(threadID)
+      const harnessID = info?.harnessID ?? metadata?.harnessID
+      if (options.harnessID && harnessID !== options.harnessID) continue
+      if (options.spaceID && info?.spaceID !== options.spaceID) continue
+      if (options.projectID && info?.projectID !== options.projectID) continue
+
+      let snapshot: TranscriptSnapshot | null = null
+      let logError: string | undefined
+      try {
+        snapshot = this.reader.read(threadID)
+      } catch (cause) {
+        if (!(cause instanceof ThreadNotFoundError)) logError = errorMessage(cause)
+      }
+      const state = resolveCaptureState(metadata, snapshot, logError)
+      if (options.status && state.status !== options.status) continue
+      const current = snapshot ? currentMessages(snapshot) : []
+      const latestMessage = latestMessagePreview(current)
+      const createdAt = metadata?.createdAt ?? summary?.createdAt ?? 0
+      const updatedAt = metadata?.updatedAt ?? summary?.updatedAt ?? createdAt
+      const lastCaptureAt = metadata?.lastCaptureAt ?? (summary ? summary.updatedAt : undefined)
+      results.push({
+        threadID,
+        ...(info?.title ? { title: info.title } : {}),
+        ...(info?.spaceID ? { spaceID: info.spaceID } : {}),
+        ...(info?.projectID ? { projectID: info.projectID } : {}),
+        status: state.status,
+        createdAt,
+        updatedAt,
+        ...(lastCaptureAt !== undefined ? { lastCaptureAt } : {}),
+        ...(state.lastError ? { lastError: state.lastError } : {}),
+        ...(state.gap ? { gap: state.gap } : {}),
+        messageCount: snapshot ? current.length : (metadata?.messageCount ?? 0),
+        ...(latestMessage ? { latestMessage } : {}),
+      })
+    }
+    return results.sort(
+      (left, right) =>
+        right.updatedAt - left.updatedAt || left.threadID.localeCompare(right.threadID)
+    )
   }
 
   /**
@@ -350,11 +445,7 @@ export class HistoryService {
     target?: { harnessID?: string; harnessThreadID?: string }
   ): Promise<void> {
     this.deletedThreads.add(threadID)
-    const scheduled = this.pending.get(threadID)
-    if (scheduled) {
-      this.scheduler.clearTimeout(scheduled.handle)
-      this.pending.delete(threadID)
-    }
+    this.cancelPendingCapture(threadID)
     await this.runExclusive(threadID, async () => {
       const found = target ? undefined : this.options.harness.metadata.threadForPublicId(threadID)
       const mapping = target
@@ -373,6 +464,78 @@ export class HistoryService {
     const publicID = this.options.harness.metadata.publicIdForThread(harnessID, harnessThreadID)
     if (!publicID) return
     await this.deleteThread(publicID, { harnessID, harnessThreadID })
+  }
+
+  /**
+   * Clear one thread's saved transcript and metadata without touching the live
+   * Clara thread. The existing tombstone is written first and the log is moved
+   * into hidden trash before removal, so a crash finishes on the next start.
+   */
+  async clearThread(threadID: string): Promise<boolean> {
+    this.cancelPendingCapture(threadID)
+    let cleared = false
+    await this.runExclusive(threadID, async () => {
+      const metadata = this.store.get(threadID)
+      if (!metadata && !hasTranscriptLog(this.rootDir, threadID)) return
+      const mapping = metadata ? mappingFromMetadata(metadata) : undefined
+      if (this.markAndRemoveThread(threadID, mapping)) cleared = true
+    })
+    return cleared
+  }
+
+  /** Clear every saved transcript and metadata row, leaving live threads alone. */
+  async clearAll(): Promise<number> {
+    this.clearPending()
+    await Promise.allSettled([...this.chains.values()])
+    const ids = new Set<string>()
+    for (const metadata of this.store.list()) ids.add(metadata.threadID)
+    for (const threadID of listTranscriptThreadIDs(this.rootDir)) ids.add(threadID)
+    let cleared = 0
+    for (const threadID of ids) {
+      await this.runExclusive(threadID, async () => {
+        this.cancelPendingCapture(threadID)
+        const metadata = this.store.get(threadID)
+        if (!metadata && !hasTranscriptLog(this.rootDir, threadID)) return
+        const mapping = metadata ? mappingFromMetadata(metadata) : undefined
+        if (this.markAndRemoveThread(threadID, mapping)) cleared += 1
+      })
+    }
+    cleanupDeletedTranscriptLogs(this.rootDir)
+    return cleared
+  }
+
+  /** Last persisted archive-sealing and retention pass, without message bodies. */
+  maintenanceStatus(): HistoryMaintenanceStatus | undefined {
+    try {
+      return this.maintenanceStore.get()
+    } catch {
+      return undefined
+    }
+  }
+
+  /**
+   * Seal active segments on old archived threads and remove history older than
+   * the retention age. Both policies are idempotent and independent of the
+   * capture switch; zero disables the corresponding step.
+   */
+  async runMaintenance(options: { now?: number } = {}): Promise<HistoryMaintenanceStatus> {
+    if (this.maintenanceRun) return this.maintenanceRun
+    const run = this.executeMaintenance(options.now)
+    const tracked = run.finally(() => {
+      if (this.maintenanceRun === tracked) this.maintenanceRun = undefined
+    })
+    this.maintenanceRun = tracked
+    return tracked
+  }
+
+  /** Run a fresh maintenance pass now, for example after a policy edit. */
+  refreshMaintenance(): void {
+    if (!this.running) return
+    if (this.maintenanceTimer !== undefined) {
+      this.scheduler.clearTimeout(this.maintenanceTimer)
+      this.maintenanceTimer = undefined
+    }
+    this.scheduleMaintenance(true)
   }
 
   /** Run pending debounces and wait for every capture/delete to finish. */
@@ -747,17 +910,162 @@ export class HistoryService {
   private markAndRemoveThread(
     threadID: string,
     mapping?: { harnessID?: string; harnessThreadID?: string }
-  ): void {
-    this.store.markDeleting({
-      threadID,
-      ...(mapping?.harnessID ? { harnessID: mapping.harnessID } : {}),
-      ...(mapping?.harnessThreadID ? { harnessThreadID: mapping.harnessThreadID } : {}),
-    })
+  ): boolean {
     try {
+      this.store.markDeleting({
+        threadID,
+        ...(mapping?.harnessID ? { harnessID: mapping.harnessID } : {}),
+        ...(mapping?.harnessThreadID ? { harnessThreadID: mapping.harnessThreadID } : {}),
+      })
       deleteTranscriptLog(this.rootDir, threadID)
       this.store.remove(threadID)
+      return true
     } catch (cause) {
       this.options.log?.(`could not delete history for thread ${threadID}`, cause)
+      return false
+    }
+  }
+
+  private cancelPendingCapture(threadID: string): void {
+    const scheduled = this.pending.get(threadID)
+    if (!scheduled) return
+    this.scheduler.clearTimeout(scheduled.handle)
+    this.pending.delete(threadID)
+  }
+
+  private scheduleMaintenance(runSoon = false): void {
+    if (!this.running || this.maintenanceTimer !== undefined) return
+    const interval = this.options.maintenanceIntervalMs ?? HISTORY_MAINTENANCE_INTERVAL_MS
+    const delay = runSoon ? 0 : interval
+    this.maintenanceTimer = this.scheduler.setTimeout(() => {
+      this.maintenanceTimer = undefined
+      if (!this.running) return
+      void this.runMaintenance()
+        .catch((cause) => {
+          this.options.log?.('history maintenance failed', cause)
+        })
+        .finally(() => {
+          if (this.running) this.scheduleMaintenance()
+        })
+    }, delay)
+  }
+
+  private async executeMaintenance(nowOption?: number): Promise<HistoryMaintenanceStatus> {
+    const policy = this.options.settings.getHistoryPolicy()
+    const startedAt = nowOption ?? this.scheduler.now()
+    const details: HistoryMaintenanceDetails = {
+      ...EMPTY_MAINTENANCE_DETAILS,
+      archiveSealDays: policy.archiveSealDays,
+      retentionDays: policy.retentionDays,
+    }
+    this.maintenanceStore.markRunning(startedAt, details)
+    const errors: string[] = []
+    try {
+      await this.sealArchivedThreads(startedAt, policy.archiveSealDays, details, errors)
+      await this.removeExpiredHistory(startedAt, policy.retentionDays, details, errors)
+    } catch (cause) {
+      errors.push(errorMessage(cause))
+      this.options.log?.('history maintenance failed', cause)
+    }
+    const finishedAt =
+      nowOption !== undefined ? startedAt : Math.max(startedAt, this.scheduler.now())
+    const failed = details.archiveFailed + details.retentionFailed > 0 || errors.length > 0
+    const lastError = errors[0]
+    try {
+      this.maintenanceStore.markFinished(
+        failed ? 'failed' : 'succeeded',
+        startedAt,
+        finishedAt,
+        details,
+        lastError
+      )
+    } catch (cause) {
+      this.options.log?.('could not persist history maintenance status', cause)
+    }
+    return (
+      this.maintenanceStatus() ?? {
+        status: failed ? 'failed' : 'succeeded',
+        lastRunAt: startedAt,
+        lastFinishedAt: finishedAt,
+        ...(lastError ? { lastError } : {}),
+        details,
+      }
+    )
+  }
+
+  private async sealArchivedThreads(
+    now: number,
+    days: number,
+    details: HistoryMaintenanceDetails,
+    errors: string[]
+  ): Promise<void> {
+    if (days <= 0) return
+    const cutoff = now - days * DAY_MS
+    const archived = this.options.harness.metadata.archivedThreads(cutoff)
+    for (const entry of archived) {
+      if (this.deletedThreads.has(entry.publicID)) continue
+      await this.runExclusive(entry.publicID, async () => {
+        let writer: TranscriptLogWriter | undefined
+        try {
+          writer = TranscriptLogWriter.open({ rootDir: this.rootDir, threadID: entry.publicID })
+          const result = writer.sealActiveSegment()
+          if (result) details.sealed += 1
+          else details.archiveSkipped += 1
+        } catch (cause) {
+          if (cause instanceof ThreadNotFoundError) {
+            details.archiveSkipped += 1
+            return
+          }
+          details.archiveFailed += 1
+          const message = `archive seal failed for ${entry.publicID}: ${errorMessage(cause)}`
+          errors.push(message)
+          this.options.log?.(message, cause)
+        } finally {
+          writer?.close()
+        }
+      })
+    }
+  }
+
+  private async removeExpiredHistory(
+    now: number,
+    days: number,
+    details: HistoryMaintenanceDetails,
+    errors: string[]
+  ): Promise<void> {
+    if (days <= 0) return
+    const cutoff = now - days * DAY_MS
+    const metadataByID = new Map<string, HistoryThreadMetadata>()
+    for (const metadata of this.store.list()) metadataByID.set(metadata.threadID, metadata)
+    const summaries = new Map<string, ThreadSummary>()
+    try {
+      for (const summary of this.reader.listThreads()) summaries.set(summary.threadID, summary)
+    } catch (cause) {
+      this.options.log?.('could not list transcript manifests for retention', cause)
+    }
+    const ids = new Set([...metadataByID.keys(), ...summaries.keys()])
+    for (const threadID of ids) {
+      const metadata = metadataByID.get(threadID)
+      const summary = summaries.get(threadID)
+      const updatedAt = Math.max(
+        metadata?.updatedAt ?? 0,
+        metadata?.lastCaptureAt ?? 0,
+        summary?.updatedAt ?? 0
+      )
+      if (updatedAt > cutoff) continue
+      await this.runExclusive(threadID, async () => {
+        this.cancelPendingCapture(threadID)
+        const current = this.store.get(threadID)
+        if (!current && !hasTranscriptLog(this.rootDir, threadID)) return
+        const mapping = current ? mappingFromMetadata(current) : undefined
+        if (this.markAndRemoveThread(threadID, mapping)) details.retentionRemoved += 1
+        else {
+          details.retentionFailed += 1
+          const message = `retention cleanup failed for ${threadID}`
+          errors.push(message)
+          this.options.log?.(message)
+        }
+      })
     }
   }
 
@@ -842,4 +1150,112 @@ function mergeReason(
   if (previous === 'manual' || next === 'manual') return 'manual'
   if (previous === 'backfill' || next === 'backfill') return 'backfill'
   return 'live'
+}
+
+function mappingFromMetadata(
+  metadata: HistoryThreadMetadata
+): { harnessID?: string; harnessThreadID?: string } | undefined {
+  if (!metadata.harnessID && !metadata.harnessThreadID) return undefined
+  return {
+    ...(metadata.harnessID ? { harnessID: metadata.harnessID } : {}),
+    ...(metadata.harnessThreadID ? { harnessThreadID: metadata.harnessThreadID } : {}),
+  }
+}
+
+function resolveCaptureState(
+  metadata: HistoryThreadMetadata | undefined,
+  snapshot: TranscriptSnapshot | null,
+  logError: string | undefined
+): { status: HistoryCaptureStatus; gap?: string; lastError?: string } {
+  let gap = metadata?.gap
+  let lastError = metadata?.lastError
+  let status: HistoryCaptureStatus
+  if (logError) {
+    status = 'incomplete'
+    gap ??= 'log_error'
+    lastError ??= logError
+  } else if (snapshot?.status === 'incomplete' || metadata?.status === 'incomplete') {
+    status = 'incomplete'
+  } else if (snapshot) {
+    status = 'ready'
+  } else if (metadata?.status === 'ready') {
+    status = 'incomplete'
+    gap ??= 'log_missing'
+    lastError ??= 'The captured transcript log is missing from disk.'
+  } else {
+    status = 'pending'
+  }
+  return {
+    status,
+    ...(gap ? { gap } : {}),
+    ...(lastError ? { lastError } : {}),
+  }
+}
+
+const MAX_PREVIEW_LENGTH = 200
+
+function latestMessagePreview(
+  messages: readonly TranscriptMessage[]
+): { preview: string; author?: string } | undefined {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const parsed = claraThreadMessageSchema.safeParse(messages[index]!.message)
+    if (!parsed.success) continue
+    const preview = messagePreview(parsed.data)
+    if (!preview) continue
+    return {
+      preview,
+      author: messageAuthor(parsed.data),
+    }
+  }
+  return undefined
+}
+
+function messagePreview(message: ClaraThreadMessage): string | undefined {
+  switch (message.type) {
+    case 'user':
+    case 'synthetic':
+    case 'system':
+    case 'skill':
+      return previewLine(message.text)
+    case 'assistant': {
+      const text = message.content
+        .filter((part): part is Extract<typeof part, { type: 'text' }> => part.type === 'text')
+        .map((part) => part.text)
+        .join('\n')
+      if (text.trim()) return previewLine(text)
+      const reasoning = message.content
+        .filter(
+          (part): part is Extract<typeof part, { type: 'reasoning' }> => part.type === 'reasoning'
+        )
+        .map((part) => part.text)
+        .join('\n')
+      if (reasoning.trim()) return previewLine(reasoning)
+      const tool = message.content.find((part) => part.type === 'tool')
+      return tool && tool.type === 'tool' ? previewLine(`Tool: ${tool.name}`) : undefined
+    }
+    case 'compaction':
+      return typeof message.summary === 'string' ? previewLine(message.summary) : undefined
+    case 'shell':
+      return typeof message.command === 'string' ? previewLine(message.command) : undefined
+    default:
+      return undefined
+  }
+}
+
+function messageAuthor(message: ClaraThreadMessage): string {
+  if (message.type === 'user') return 'user'
+  if (message.type === 'assistant') return message.agent || 'assistant'
+  if (message.type === 'synthetic') return 'system'
+  return message.type
+}
+
+function previewLine(text: string): string | undefined {
+  const line = text
+    .split(/\r?\n/)
+    .map((value) => value.trim())
+    .find((value) => value.length > 0)
+  if (!line) return undefined
+  return line.length > MAX_PREVIEW_LENGTH
+    ? `${line.slice(0, MAX_PREVIEW_LENGTH - 1).trimEnd()}…`
+    : line
 }

@@ -184,8 +184,8 @@ describe('space store', () => {
     const space = spaces.create({ name: 'Demo' })
     db.prepare(
       `INSERT INTO clara_threads
-         (harness_id, thread_id, space_id, first_seen_at, last_seen_at)
-       VALUES ('harness-a', 's1', ?, 1, 1)`
+         (id, harness_id, thread_id, space_id, first_seen_at, last_seen_at)
+       VALUES ('thread-s1', 'harness-a', 's1', ?, 1, 1)`
     ).run(space.id)
     expect(spaces.delete(space.id)).toBe(true)
     const row = db.prepare("SELECT space_id FROM clara_threads WHERE thread_id = 's1'").get() as {

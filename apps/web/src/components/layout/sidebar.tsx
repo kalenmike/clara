@@ -35,6 +35,8 @@ import { useLocationPendingPermissions } from '@/features/chat/use-permissions'
 import { usePruneEmptyDrafts } from '@/features/chat/use-prune-empty-drafts'
 import { threadModeOf } from '@/features/chat/thread-mode'
 import { resolveAttentionKind } from '@/features/notifications/attention'
+import { countRunningCommands } from '@/features/running/running-tools'
+import { useRunningTools } from '@/features/running/use-running-tools'
 import { addActiveSpace } from '@/features/spaces/active-spaces'
 import { resolveActiveSpace, resolveRouteSpace } from '@/features/spaces/active-space'
 import { filterThreadsByProject, visibleProjects } from '@/features/spaces/project-filter'
@@ -332,6 +334,8 @@ export function SidebarContent({
       return space ? [space] : []
     })
   }, [displayedSpaceIDs, spaceOptions, selectedSpace])
+  const runningQuery = useRunningTools(displayedSpaceIDs, spacesQuery.isSuccess)
+  const runningCommandCount = countRunningCommands(runningQuery.data)
   const selectorSpaces = useMemo(() => {
     const byID = new Map(visibleSpaceOptions.map((space) => [space.id, space] as const))
     if (selectedSpace) byID.set(selectedSpace.id, selectedSpace)
@@ -1226,13 +1230,18 @@ export function SidebarContent({
           const Icon = item.icon
           const active = isSidebarNavItemActive(item, pathname)
           const needsAttention = item.key === 'panel' && panelNeedsAttention
+          const count = item.key === 'running' ? runningCommandCount : 0
+          const label =
+            count > 0
+              ? `${item.label}, ${count} active ${count === 1 ? 'command' : 'commands'}`
+              : item.label
           return (
             <Tooltip key={item.key}>
               <TooltipTrigger asChild>
                 <Link
                   to={item.to}
                   onClick={onNavigate}
-                  aria-label={needsAttention ? `${item.label}, needs attention` : item.label}
+                  aria-label={needsAttention ? `${label}, needs attention` : label}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'flex h-11 min-w-11 flex-1 items-center justify-center rounded-md transition-colors md:h-8 md:min-w-0',
@@ -1244,7 +1253,14 @@ export function SidebarContent({
                 >
                   <span className="relative inline-flex">
                     <Icon className="size-5 md:size-4" />
-                    {needsAttention ? (
+                    {count > 0 ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -right-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[9px] leading-none text-primary-foreground ring-2 ring-sidebar"
+                      >
+                        {count > 99 ? '99+' : count}
+                      </span>
+                    ) : needsAttention ? (
                       <span
                         aria-hidden="true"
                         className="absolute -right-1 -top-1 size-2 rounded-full bg-amber-500 ring-2 ring-sidebar"
@@ -1255,7 +1271,7 @@ export function SidebarContent({
                 </Link>
               </TooltipTrigger>
               <TooltipContent side="top">
-                {needsAttention ? `${item.label} · needs attention` : item.label}
+                {needsAttention ? `${label} · needs attention` : label}
               </TooltipContent>
             </Tooltip>
           )

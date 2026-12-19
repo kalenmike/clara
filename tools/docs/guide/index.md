@@ -22,6 +22,7 @@ Someone gave you a Clara URL and a pairing code.
 - [Connect a device](connect.md) — QR codes, links, relay, and revocation.
 - [Spaces and threads](spaces-and-threads.md) — the mailbox and thread actions.
 - [Cases](cases.md) — summaries, plans, notes, and Case lifecycle.
+- [Running commands](running.md) — see in-flight tools and open their Threads.
 - [Chat and approvals](chat.md) — replies, tools, questions, and plan handoff.
 - [The reply composer](composer.md) — commands, mentions, attachments, and drafts.
 - [Models and usage](models-and-usage.md) — model visibility, tokens, and cost.

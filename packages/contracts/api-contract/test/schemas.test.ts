@@ -4,6 +4,7 @@ import {
   apiInfoSchema,
   claraEventSchema,
   claraFormSchema,
+  claraHistoryThreadsResponseSchema,
   claraProjectSchema,
   claraThreadsResponseSchema,
   claraThreadMessageSchema,
@@ -95,6 +96,51 @@ describe('api contract', () => {
         agent: 'build',
         model: { id: 'model', providerID: 'provider' },
         content: [{ type: 'text', text: 'hello' }],
+      }).success
+    ).toBe(true)
+  })
+
+  it('validates captured history thread listings', () => {
+    expect(
+      claraHistoryThreadsResponseSchema.safeParse({
+        data: [
+          {
+            threadID: 't1',
+            title: 'Planning notes',
+            spaceID: 's1',
+            projectID: 'p1',
+            status: 'ready',
+            createdAt: 1,
+            updatedAt: 2,
+            lastCaptureAt: 2,
+            messageCount: 2,
+            latestMessage: { preview: 'finished', author: 'build' },
+          },
+          {
+            threadID: 't2',
+            status: 'pending',
+            createdAt: 1,
+            updatedAt: 1,
+            messageCount: 0,
+          },
+        ],
+      }).success
+    ).toBe(true)
+    expect(
+      claraHistoryThreadsResponseSchema.safeParse({
+        data: [{ threadID: 't1', status: 'adapter', createdAt: 1, updatedAt: 1, messageCount: 0 }],
+      }).success
+    ).toBe(false)
+  })
+
+  it('accepts superseded markers on history message records', () => {
+    expect(
+      claraThreadMessageSchema.safeParse({
+        id: 'm1',
+        type: 'user',
+        time: { created: 1 },
+        text: 'hello',
+        superseded: true,
       }).success
     ).toBe(true)
   })

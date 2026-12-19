@@ -59,6 +59,8 @@ describe('history setting', () => {
     try {
       expect(schemaVersion(db)).toBe(SCHEMA_VERSION)
       expect(new SettingsStore(db).getHistoryEnabled()).toBe(false)
+      const policy = new SettingsStore(db).getHistoryPolicy()
+      expect(policy).toEqual({ archiveSealDays: 30, retentionDays: 0 })
       const row = db.prepare("SELECT value FROM settings WHERE key = 'history.enabled'").get() as {
         value: string
       }
@@ -78,6 +80,34 @@ describe('history setting', () => {
       )
       expect(columns.map((column) => column.name)).not.toContain('message_json')
       expect(columns.map((column) => column.name)).not.toContain('message_body')
+      const maintenanceColumns = db
+        .prepare('PRAGMA table_info(history_maintenance)')
+        .all() as Array<{ name: string }>
+      expect(maintenanceColumns.map((column) => column.name)).toEqual(
+        expect.arrayContaining(['status', 'last_run_at', 'last_finished_at', 'last_error'])
+      )
+      expect(maintenanceColumns.map((column) => column.name)).not.toContain('message_body')
+    } finally {
+      closeDatabase(db)
+    }
+  })
+
+  it('persists and validates archive seal and retention ages', () => {
+    const path = join(tempDir(), 'clara.db')
+    const db = openDatabase(path)
+    try {
+      const settings = new SettingsStore(db)
+      expect(settings.getHistoryPolicy()).toEqual({ archiveSealDays: 30, retentionDays: 0 })
+      settings.setHistoryArchiveSealDays(14)
+      settings.setHistoryRetentionDays(90)
+      expect(settings.getHistoryPolicy()).toEqual({ archiveSealDays: 14, retentionDays: 90 })
+      settings.setHistoryPolicy({ archiveSealDays: 0 })
+      expect(settings.getHistoryPolicy()).toEqual({ archiveSealDays: 0, retentionDays: 90 })
+      expect(() => settings.setHistoryArchiveSealDays(-1)).toThrow(/history\.archiveSealDays/)
+      expect(() => settings.setHistoryRetentionDays(1.5)).toThrow(/history\.retentionDays/)
+      expect(() => settings.setHistoryPolicy({ retentionDays: Number.NaN })).toThrow(
+        /history\.retentionDays/
+      )
     } finally {
       closeDatabase(db)
     }

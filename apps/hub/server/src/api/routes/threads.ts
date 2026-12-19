@@ -1087,6 +1087,10 @@ export function registerThreadRoutes(
       tags: ['messages'],
       operationId: 'listMessages',
       summary: 'List thread messages',
+      description:
+        'Serves the current transcript view by default. While retained history is ' +
+        'enabled, pass `view=all` or `includeSuperseded=true` to page immutable ' +
+        'superseded records alongside the current view with `superseded` flags.',
       responses: responses(jsonResponse(resolver(claraThreadMessagesResponseSchema), 'Messages')),
     }),
     validator('param', threadParam),
@@ -1097,13 +1101,27 @@ export function registerThreadRoutes(
         limit: optionalPositiveIntQuery,
         cursor: z.string().optional(),
         type: z.string().optional(),
+        view: z.enum(['current', 'all']).optional(),
+        includeSuperseded: optionalBooleanQuery,
       })
     ),
     async (c) => {
       const { threadID } = c.req.valid('param')
       const params = c.req.valid('query')
       const history = readHistoryThread(deps, threadID)
-      if (history) return c.json(readHistoryMessagePage(history, params))
+      if (history) {
+        const { includeSuperseded, ...rest } = params
+        const requestedView: 'current' | 'all' | undefined =
+          rest.view ??
+          (includeSuperseded === undefined ? undefined : includeSuperseded ? 'all' : 'current')
+        return c.json(
+          readHistoryMessagePage(history, {
+            ...rest,
+            ...(requestedView ? { view: requestedView } : {}),
+          })
+        )
+      }
+      const { view: _view, includeSuperseded: _includeSuperseded, ...forwardParams } = params
       const target = resolveThreadTarget(deps, threadID)
       const result = await forwardScopedDto(
         deps,
@@ -1111,7 +1129,7 @@ export function registerThreadRoutes(
         {
           method: 'GET',
           path: `/threads/${encodeURIComponent(target.harnessThreadID)}/messages`,
-          search: query(params),
+          search: query(forwardParams),
         },
         c.req.raw.signal,
         parseClaraThreadMessagesResponse

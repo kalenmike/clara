@@ -1,4 +1,11 @@
-import { PulseIcon, FlaskIcon, SquaresFourIcon, GearIcon } from '@phosphor-icons/react'
+import {
+  ArchiveBoxIcon,
+  PulseIcon,
+  TerminalWindowIcon,
+  FlaskIcon,
+  SquaresFourIcon,
+  GearIcon,
+} from '@phosphor-icons/react'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { SETTINGS_PATH } from '@/lib/routes'
 
@@ -24,6 +31,20 @@ export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
     label: 'Activity',
     icon: PulseIcon,
     active: (pathname) => pathWithin(pathname, '/activity'),
+  },
+  {
+    key: 'running',
+    to: '/running',
+    label: 'Running',
+    icon: TerminalWindowIcon,
+    active: (pathname) => pathWithin(pathname, '/running'),
+  },
+  {
+    key: 'history',
+    to: '/history',
+    label: 'History',
+    icon: ArchiveBoxIcon,
+    active: (pathname) => pathWithin(pathname, '/history'),
   },
   {
     key: 'panel',

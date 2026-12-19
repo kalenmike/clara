@@ -203,7 +203,10 @@ type FakeControls = PanelControlService & {
   monitorings: boolean[]
   syncs: Array<{ enabled: boolean; intervalMs: number }>
   orchestration: boolean[]
-  histories: boolean[]
+  histories: Array<
+    boolean | { enabled?: boolean; archiveSealDays?: number; retentionDays?: number }
+  >
+  historyClears: Array<string | undefined>
   configs: PanelConfigUpdate[]
   relayUpdates: PanelRelayUpdate[]
   pushStorage: Array<'reload' | 'reset'>
@@ -225,7 +228,7 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
     ],
     monitoring: { enabled: true },
     sync: { enabled: true, intervalMs: 30_000 },
-    history: { enabled: false },
+    history: { enabled: false, archiveSealDays: 30, retentionDays: 0 },
     orchestration: {
       desired: false,
       effective: false,
@@ -247,7 +250,10 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
   const monitorings: boolean[] = []
   const syncs: Array<{ enabled: boolean; intervalMs: number }> = []
   const orchestration: boolean[] = []
-  const histories: boolean[] = []
+  const histories: Array<
+    boolean | { enabled?: boolean; archiveSealDays?: number; retentionDays?: number }
+  > = []
+  const historyClears: Array<string | undefined> = []
   const configs: PanelConfigUpdate[] = []
   const relayUpdates: PanelRelayUpdate[] = []
   const pushStorage: Array<'reload' | 'reset'> = []
@@ -265,6 +271,7 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
     syncs,
     orchestration,
     histories,
+    historyClears,
     configs,
     relayUpdates,
     pushStorage,
@@ -311,10 +318,22 @@ function fakeControls(initial: Partial<PanelControls> = {}): FakeControls {
       state.orchestration = { ...state.orchestration, desired: enabled, effective: enabled }
       return state
     },
-    setHistory: async (enabled) => {
-      histories.push(enabled)
-      state.history = { enabled }
+    setHistory: async (update) => {
+      histories.push(update)
+      if (typeof update === 'boolean') {
+        state.history = { enabled: update, archiveSealDays: 30, retentionDays: 0 }
+      } else {
+        state.history = {
+          enabled: update.enabled ?? state.history?.enabled ?? false,
+          archiveSealDays: update.archiveSealDays ?? state.history?.archiveSealDays ?? 30,
+          retentionDays: update.retentionDays ?? state.history?.retentionDays ?? 0,
+        }
+      }
       return state
+    },
+    clearHistory: async (threadID) => {
+      historyClears.push(threadID)
+      return { controls: state, cleared: threadID ? 1 : 2 }
     },
     reloadPushStorage: () => {
       pushStorage.push('reload')
@@ -1625,14 +1644,50 @@ describe('panel server', () => {
 
     const response = await post(server, 'history', { enabled: true })
     expect(response.status).toBe(200)
-    expect(((await response.json()) as PanelMutationResponse).controls.history).toEqual({
+    expect(((await response.json()) as PanelMutationResponse).controls.history).toMatchObject({
       enabled: true,
+      archiveSealDays: 30,
+      retentionDays: 0,
     })
     expect(controls.histories).toEqual([true])
 
+    const policy = await post(server, 'history', {
+      archiveSealDays: 14,
+      retentionDays: 30,
+    })
+    expect(policy.status).toBe(200)
+    expect(((await policy.json()) as PanelMutationResponse).controls.history).toMatchObject({
+      archiveSealDays: 14,
+      retentionDays: 30,
+    })
+    expect(controls.histories).toEqual([true, { archiveSealDays: 14, retentionDays: 30 }])
+
     expect((await post(server, 'history', { enabled: 'yes' })).status).toBe(400)
+    expect((await post(server, 'history', { archiveSealDays: -1 })).status).toBe(400)
+    expect((await post(server, 'history', { retentionDays: 1.5 })).status).toBe(400)
+    expect((await post(server, 'history', {})).status).toBe(400)
     expect((await post(server, 'history', { enabled: true, extra: true })).status).toBe(400)
-    expect(controls.histories).toEqual([true])
+    expect(controls.histories).toHaveLength(2)
+  })
+
+  it('clears all or one thread of retained history through the panel', async () => {
+    const controls = fakeControls()
+    const server = await start(undefined, controls)
+
+    const all = await post(server, 'history/clear', {})
+    expect(all.status).toBe(200)
+    expect(await all.json()).toMatchObject({ cleared: 2 })
+    expect(controls.historyClears).toEqual([undefined])
+
+    const one = await post(server, 'history/clear', { threadID: 'thread-1' })
+    expect(one.status).toBe(200)
+    expect(await one.json()).toMatchObject({ cleared: 1 })
+    expect(controls.historyClears).toEqual([undefined, 'thread-1'])
+
+    expect((await post(server, 'history/clear', { threadID: '' })).status).toBe(400)
+    expect((await post(server, 'history/clear', { threadID: 1 })).status).toBe(400)
+    expect((await post(server, 'history/clear', { extra: true })).status).toBe(400)
+    expect(controls.historyClears).toEqual([undefined, 'thread-1'])
   })
 
   it('toggles orchestration and rejects malformed requests', async () => {

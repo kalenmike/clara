@@ -29,6 +29,9 @@ export const queryKeys = {
   activityThreads: ['activity', 'threads'] as const,
   activitySpaceThreads: (spaceID: string | null) =>
     ['activity', 'threads', spaceID ?? 'all'] as const,
+  runningToolsRoot: ['activity', 'running-tools'] as const,
+  runningTools: (spaceIDs: readonly string[]) =>
+    ['activity', 'running-tools', [...new Set(spaceIDs)].sort().join(',') || 'all'] as const,
   /** Prefix for invalidating every loaded Case list. */
   casesRoot: ['cases'] as const,
   cases: (spaceID: string | null, status?: ClaraCaseStatus) =>
@@ -36,6 +39,23 @@ export const queryKeys = {
   case: (caseID: string) => ['case', caseID] as const,
   thread: (threadID: string) => ['thread', threadID] as const,
   messages: (threadID: string) => ['messages', threadID] as const,
+  historyThreadsRoot: ['history', 'threads'] as const,
+  historyThreads: (
+    filters: {
+      status?: string
+      space?: string
+      project?: string
+      harnessID?: string
+    } = {}
+  ) =>
+    [
+      'history',
+      'threads',
+      filters.status ?? 'all',
+      filters.space ?? 'all',
+      filters.project ?? 'all',
+      filters.harnessID ?? 'all',
+    ] as const,
   threadInbox: (threadID: string) => ['thread-inbox', threadID] as const,
   threadMailbox: (threadID: string) => ['thread-mailbox', threadID] as const,
   agents: (harnessID?: string) => ['agents', harnessKey(harnessID)] as const,

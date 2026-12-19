@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { generateSpecs } from 'hono-openapi'
 import { swaggerUI } from '@hono/swagger-ui'
 import { SERVER_VERSION } from '../version.ts'
+import { RunningActivityService } from '../activity/running.ts'
 import { ThreadSignalsService } from '../activity/thread-signals.ts'
 import { ApiRequestError, type ApiApp, type ApiDependencies, type ApiVariables } from './context.ts'
 import { registerActivityRoutes } from './routes/activity.ts'
@@ -13,6 +14,7 @@ import { registerEventRoutes } from './routes/events.ts'
 import { registerFileRoutes } from './routes/files.ts'
 import { registerGitRoutes } from './routes/git.ts'
 import { registerHarnessRoutes } from './routes/harness.ts'
+import { registerHistoryRoutes } from './routes/history.ts'
 import { registerLabBridge } from './routes/lab.ts'
 import { registerMetaRoutes } from './routes/meta.ts'
 import { registerPanelBridge } from './routes/panel.ts'
@@ -60,9 +62,11 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerMetaRoutes(app, deps)
   registerHarnessRoutes(app, deps)
   const threadSignals = new ThreadSignalsService(deps)
-  registerActivityRoutes(app, deps, threadSignals)
+  const fallbackRunning = new RunningActivityService(deps)
+  registerActivityRoutes(app, deps, threadSignals, () => deps.running?.() ?? fallbackRunning)
   registerSpaceRoutes(app, deps)
   registerThreadRoutes(app, deps, threadSignals)
+  registerHistoryRoutes(app, deps)
   registerCaseRoutes(app, deps)
   registerCatalogRoutes(app, deps)
   registerDirectoryRoutes(app, deps)
@@ -96,6 +100,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
               description: 'Spaces, projects, locations, files, VCS, and worktrees',
             },
             { name: 'threads', description: 'Thread lifecycle and prompts' },
+            { name: 'history', description: 'Retained hub transcript history' },
             { name: 'cases', description: 'Case lifecycle, plans, notes, and summaries' },
             { name: 'messages', description: 'Thread messages' },
             { name: 'forms', description: 'Agent question forms' },

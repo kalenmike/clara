@@ -236,3 +236,134 @@ export class HistoryMetadataStore {
     this.db.prepare('DELETE FROM history_threads WHERE thread_id = ?').run(threadID)
   }
 }
+
+type HistoryMaintenanceJobStatus = 'running' | 'succeeded' | 'failed'
+
+export type HistoryMaintenanceDetails = {
+  archiveSealDays: number
+  retentionDays: number
+  sealed: number
+  archiveSkipped: number
+  archiveFailed: number
+  retentionRemoved: number
+  retentionFailed: number
+}
+
+export type HistoryMaintenanceStatus = {
+  status: HistoryMaintenanceJobStatus
+  lastRunAt: number
+  lastFinishedAt?: number
+  lastError?: string
+  details: HistoryMaintenanceDetails
+}
+
+type HistoryMaintenanceRow = {
+  status: string
+  last_run_at: number
+  last_finished_at: number | null
+  last_error: string | null
+  details_json: string
+}
+
+export const EMPTY_MAINTENANCE_DETAILS: HistoryMaintenanceDetails = {
+  archiveSealDays: 0,
+  retentionDays: 0,
+  sealed: 0,
+  archiveSkipped: 0,
+  archiveFailed: 0,
+  retentionRemoved: 0,
+  retentionFailed: 0,
+}
+
+function maintenanceStatusValue(value: string): HistoryMaintenanceJobStatus {
+  return value === 'succeeded' || value === 'failed' ? value : 'running'
+}
+
+function parseMaintenanceDetails(raw: string): HistoryMaintenanceDetails {
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return { ...EMPTY_MAINTENANCE_DETAILS }
+    }
+    const record = parsed as Record<string, unknown>
+    const integer = (key: keyof HistoryMaintenanceDetails): number => {
+      const value = record[key]
+      return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : 0
+    }
+    return {
+      archiveSealDays: integer('archiveSealDays'),
+      retentionDays: integer('retentionDays'),
+      sealed: integer('sealed'),
+      archiveSkipped: integer('archiveSkipped'),
+      archiveFailed: integer('archiveFailed'),
+      retentionRemoved: integer('retentionRemoved'),
+      retentionFailed: integer('retentionFailed'),
+    }
+  } catch {
+    return { ...EMPTY_MAINTENANCE_DETAILS }
+  }
+}
+
+/** Last-run status for scheduled history maintenance; never stores message bodies. */
+export class HistoryMaintenanceStore {
+  private readonly db: ClaraDatabase
+
+  constructor(db: ClaraDatabase) {
+    this.db = db
+  }
+
+  get(): HistoryMaintenanceStatus | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT status, last_run_at, last_finished_at, last_error, details_json
+           FROM history_maintenance WHERE id = 1`
+      )
+      .get() as HistoryMaintenanceRow | undefined
+    if (!row) return undefined
+    return {
+      status: maintenanceStatusValue(row.status),
+      lastRunAt: row.last_run_at,
+      ...(row.last_finished_at !== null ? { lastFinishedAt: row.last_finished_at } : {}),
+      ...(row.last_error ? { lastError: row.last_error } : {}),
+      details: parseMaintenanceDetails(row.details_json),
+    }
+  }
+
+  markRunning(now: number, details: HistoryMaintenanceDetails): void {
+    this.db
+      .prepare(
+        `INSERT INTO history_maintenance
+           (id, status, last_run_at, last_finished_at, last_error, details_json)
+         VALUES (1, 'running', ?, NULL, NULL, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           status = 'running',
+           last_run_at = excluded.last_run_at,
+           last_finished_at = NULL,
+           last_error = NULL,
+           details_json = excluded.details_json`
+      )
+      .run(now, JSON.stringify(details))
+  }
+
+  markFinished(
+    status: 'succeeded' | 'failed',
+    lastRunAt: number,
+    finishedAt: number,
+    details: HistoryMaintenanceDetails,
+    lastError?: string
+  ): void {
+    this.db
+      .prepare(
+        `INSERT INTO history_maintenance
+           (id, status, last_run_at, last_finished_at, last_error, details_json)
+         VALUES (1, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           status = excluded.status,
+           last_run_at = excluded.last_run_at,
+           last_finished_at = excluded.last_finished_at,
+           last_error = excluded.last_error,
+           details_json = excluded.details_json`
+      )
+      .run(status, lastRunAt, finishedAt, lastError ?? null, JSON.stringify(details))
+  }
+}

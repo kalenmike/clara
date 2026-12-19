@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -16,6 +24,7 @@ import {
   HistoryService,
   type HistoryEventSource,
   type HistoryReadResult,
+  type HistoryScheduler,
 } from '../src/history/service.ts'
 import { HistoryMetadataStore } from '../src/history/store.ts'
 import { SpaceStore } from '../src/spaces/store.ts'
@@ -173,7 +182,9 @@ class FakeHarness {
   }
 }
 
-function createContext(options: { history?: boolean; maxSnapshotPages?: number } = {}) {
+function createContext(
+  options: { history?: boolean; maxSnapshotPages?: number; scheduler?: HistoryScheduler } = {}
+) {
   const dir = mkdtempSync(join(tmpdir(), 'clara-history-capture-'))
   const db = openDatabase(join(dir, 'clara.db'))
   db.prepare(
@@ -198,6 +209,7 @@ function createContext(options: { history?: boolean; maxSnapshotPages?: number }
       ...(options.maxSnapshotPages !== undefined
         ? { maxSnapshotPages: options.maxSnapshotPages }
         : {}),
+      ...(options.scheduler ? { scheduler: options.scheduler } : {}),
     })
   let service = createService()
   let closed = false
@@ -644,5 +656,183 @@ describe('history capture service', () => {
     const snapshot = context.reader().read(publicID)
     expect(snapshot).toMatchObject({ revision: 2, recordCount: 2, historyOperationCount: 0 })
     expect(snapshot.messages.map((message) => message.recordID)).toHaveLength(2)
+  })
+
+  it('seals old archived segments idempotently and appends a new segment after unarchive', async () => {
+    const scheduler: HistoryScheduler = {
+      now: () => Date.now(),
+      setTimeout: () => ({}),
+      clearTimeout: () => undefined,
+    }
+    const context = createContext({ history: true, scheduler })
+    context.settings.setHistoryPolicy({ archiveSealDays: 0, retentionDays: 0 })
+    const publicID = context.metadata.ensureThread(HARNESS, 'ses_archived')
+    context.fake.setMessages('ses_archived', [
+      user('u1', 1, 'secret body'),
+      assistant('a1', 2, 'reply'),
+    ])
+    context.service.start()
+    await context.service.flush()
+
+    const manifestBefore = context.reader().readManifest(publicID)!
+    expect(manifestBefore.segments).toHaveLength(1)
+    expect(manifestBefore.segments[0]?.sealed).toBe(false)
+    const plainPath = join(context.rootDir, 'threads', publicID, manifestBefore.segments[0]!.file)
+    const plainBytes = readFileSync(plainPath)
+
+    const archivedAt = 1_000_000
+    context.db
+      .prepare('UPDATE clara_threads SET archived_at = ? WHERE id = ?')
+      .run(archivedAt, publicID)
+    context.settings.setHistoryPolicy({ archiveSealDays: 30, retentionDays: 0 })
+    const now = archivedAt + 31 * 24 * 60 * 60 * 1000
+    const first = await context.service.runMaintenance({ now })
+    expect(first).toMatchObject({
+      status: 'succeeded',
+      lastRunAt: now,
+      details: { archiveSealDays: 30, retentionDays: 0, sealed: 1, archiveFailed: 0 },
+    })
+    expect(JSON.stringify(first)).not.toContain('secret body')
+    expect(context.service.maintenanceStatus()).toEqual(first)
+    const statusRow = context.db
+      .prepare('SELECT status, last_run_at, last_error, details_json FROM history_maintenance')
+      .get() as Record<string, unknown>
+    expect(statusRow).toMatchObject({ status: 'succeeded', last_run_at: now })
+    expect(JSON.stringify(statusRow)).not.toContain('secret body')
+
+    const manifestSealed = context.reader().readManifest(publicID)!
+    expect(manifestSealed.segments).toHaveLength(1)
+    expect(manifestSealed.segments[0]).toMatchObject({ sealed: true, compression: 'gzip' })
+    const sealedPath = join(context.rootDir, 'threads', publicID, manifestSealed.segments[0]!.file)
+    const sealedBytes = readFileSync(sealedPath)
+    expect(existsSync(plainPath)).toBe(false)
+
+    const second = await context.service.runMaintenance({ now: now + 1_000 })
+    expect(second).toMatchObject({ status: 'succeeded', details: { sealed: 0 } })
+    expect(second.details.archiveSkipped).toBe(1)
+    expect(readFileSync(sealedPath).equals(sealedBytes)).toBe(true)
+
+    // A crash after the manifest swap but before plain cleanup is repaired by
+    // the next pass without rewriting the sealed segment.
+    writeFileSync(plainPath, plainBytes)
+    const repaired = await context.service.runMaintenance({ now: now + 2_000 })
+    expect(repaired.status).toBe('succeeded')
+    expect(existsSync(plainPath)).toBe(false)
+    expect(readFileSync(sealedPath).equals(sealedBytes)).toBe(true)
+
+    // Unarchive never decompresses or rewrites the sealed file; the next append
+    // starts a fresh active segment.
+    context.metadata.setArchived(HARNESS, 'ses_archived', false)
+    context.fake.setMessages('ses_archived', [
+      user('u1', 1, 'secret body'),
+      assistant('a1', 2, 'reply'),
+      user('u3', 3, 'after reopen'),
+    ])
+    await context.service.captureThread(publicID)
+    const manifestAfter = context.reader().readManifest(publicID)!
+    expect(manifestAfter.segments.map((segment) => segment.sealed)).toEqual([true, false])
+    expect(manifestAfter.segments[1]?.file).toBe('segments/seg-000002.ndjson')
+    expect(existsSync(plainPath)).toBe(false)
+    expect(readFileSync(sealedPath).equals(sealedBytes)).toBe(true)
+    expect(context.reader().read(publicID).current).toHaveLength(3)
+  })
+
+  it('removes history older than the retention age while keeping live threads and recent logs', async () => {
+    const scheduler: HistoryScheduler = {
+      now: () => Date.now(),
+      setTimeout: () => ({}),
+      clearTimeout: () => undefined,
+    }
+    const context = createContext({ history: true, scheduler })
+    context.settings.setHistoryPolicy({ archiveSealDays: 0, retentionDays: 0 })
+    const oldID = context.metadata.ensureThread(HARNESS, 'ses_old')
+    const recentID = context.metadata.ensureThread(HARNESS, 'ses_recent')
+    context.fake.setMessages('ses_old', [user('o1', 1, 'old')])
+    context.fake.setMessages('ses_recent', [user('r1', 1, 'recent')])
+    context.service.start()
+    await context.service.flush()
+
+    const now = Date.now()
+    const oldTime = now - 60 * 24 * 60 * 60 * 1000
+    const manifestPath = join(context.rootDir, 'threads', oldID, 'manifest.json')
+    const oldManifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+      updatedAt: number
+    }
+    oldManifest.updatedAt = oldTime
+    writeFileSync(manifestPath, `${JSON.stringify(oldManifest, null, 2)}\n`)
+    context.db
+      .prepare('UPDATE history_threads SET updated_at = ?, last_capture_at = ? WHERE thread_id = ?')
+      .run(oldTime, oldTime, oldID)
+
+    const disabled = await context.service.runMaintenance({ now })
+    expect(disabled.status).toBe('succeeded')
+    expect(disabled.details.retentionRemoved).toBe(0)
+    expect(existsSync(join(context.rootDir, 'threads', oldID))).toBe(true)
+
+    // Turning capture off keeps saved logs.
+    context.settings.setHistoryEnabled(false)
+    context.service.refresh()
+    await context.service.runMaintenance({ now })
+    expect(existsSync(join(context.rootDir, 'threads', oldID))).toBe(true)
+
+    context.settings.setHistoryPolicy({ archiveSealDays: 0, retentionDays: 30 })
+    const removed = await context.service.runMaintenance({ now })
+    expect(removed).toMatchObject({ status: 'succeeded', details: { retentionRemoved: 1 } })
+    expect(removed.details.retentionFailed).toBe(0)
+    expect(existsSync(join(context.rootDir, 'threads', oldID))).toBe(false)
+    expect(context.store().get(oldID)).toBeUndefined()
+    expect(existsSync(join(context.rootDir, 'threads', recentID))).toBe(true)
+    expect(context.store().get(recentID)).toBeDefined()
+    const liveRows = context.db
+      .prepare('SELECT id FROM clara_threads WHERE id IN (?, ?) ORDER BY id')
+      .all(oldID, recentID) as Array<{ id: string }>
+    expect(liveRows).toHaveLength(2)
+  })
+
+  it('clears one thread or all saved history through tombstones without deleting live threads', async () => {
+    const scheduler: HistoryScheduler = {
+      now: () => Date.now(),
+      setTimeout: () => ({}),
+      clearTimeout: () => undefined,
+    }
+    const context = createContext({ history: true, scheduler })
+    const firstID = context.metadata.ensureThread(HARNESS, 'ses_clear_first')
+    const secondID = context.metadata.ensureThread(HARNESS, 'ses_clear_second')
+    context.fake.setMessages('ses_clear_first', [user('c1', 1, 'one')])
+    context.fake.setMessages('ses_clear_second', [user('c2', 1, 'two')])
+    context.service.start()
+    await context.service.flush()
+
+    expect(await context.service.clearThread(firstID)).toBe(true)
+    expect(await context.service.clearThread(firstID)).toBe(false)
+    expect(existsSync(join(context.rootDir, 'threads', firstID))).toBe(false)
+    expect(context.store().get(firstID)).toBeUndefined()
+    expect(existsSync(join(context.rootDir, 'threads', secondID))).toBe(true)
+    expect(context.store().get(secondID)).toBeDefined()
+    expect(context.db.prepare('SELECT COUNT(*) AS count FROM clara_threads').get()).toEqual({
+      count: 2,
+    })
+
+    expect(await context.service.clearAll()).toBe(1)
+    expect(await context.service.clearAll()).toBe(0)
+    expect(existsSync(join(context.rootDir, 'threads', secondID))).toBe(false)
+    expect(context.store().get(secondID)).toBeUndefined()
+    expect(context.db.prepare('SELECT COUNT(*) AS count FROM clara_threads').get()).toEqual({
+      count: 2,
+    })
+
+    // A crashed clear leaves a tombstone that start finishes recovering.
+    const crashedID = context.metadata.ensureThread(HARNESS, 'ses_clear_crashed')
+    context.fake.setMessages('ses_clear_crashed', [user('c3', 1, 'three')])
+    await context.service.captureThread(crashedID)
+    context.store().markDeleting({
+      threadID: crashedID,
+      harnessID: HARNESS,
+      harnessThreadID: 'ses_clear_crashed',
+    })
+    const restarted = await context.restart()
+    restarted.start()
+    expect(existsSync(join(context.rootDir, 'threads', crashedID))).toBe(false)
+    expect(context.store().get(crashedID)).toBeUndefined()
   })
 })

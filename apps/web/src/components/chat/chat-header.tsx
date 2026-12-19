@@ -27,6 +27,7 @@ import { Separator } from '@clara/ui/components/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@clara/ui/components/tooltip'
 import { DeleteThreadDialog } from '@/components/threads/delete-thread-dialog'
 import { ThreadCaseLink } from '@/components/chat/thread-case-link'
+import { ThreadParentLink } from '@/components/chat/thread-parent-link'
 import { useCompactThread } from '@/features/chat/use-chat'
 import { useChatToolsSlot } from '@/features/chat/composer-header-slot'
 import { useCasesEnabled } from '@/features/cases/use-cases'
@@ -43,6 +44,7 @@ import { VERBOSITY_OPTIONS, type Verbosity, type VerbosityLevel } from '@/featur
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@clara/ui/lib/utils'
 import {
+  ArchiveBoxIcon,
   ArchiveIcon,
   CaretUpDownIcon,
   CopyIcon,
@@ -60,12 +62,14 @@ import {
 
 export function ChatHeader({
   thread,
+  spaceID,
   infoOpen,
   onToggleInfo,
   onFork,
   forkPending,
   onFind,
   canFind,
+  onOpenRecords,
   onDeleted,
   allCollapsed,
   canToggleAll,
@@ -74,12 +78,15 @@ export function ChatHeader({
   onSetVerbosity,
 }: {
   thread: ClaraThread | undefined
+  spaceID: string | undefined
   infoOpen: boolean
   onToggleInfo: () => void
   onFork: () => void
   forkPending: boolean
   onFind: (opener?: HTMLElement | null) => void
   canFind: boolean
+  /** Open the read-only retained log, including superseded records. */
+  onOpenRecords?: () => void
   onDeleted: () => void
   allCollapsed: boolean
   canToggleAll: boolean
@@ -232,6 +239,11 @@ export function ChatHeader({
             <MagnifyingGlassIcon className="size-3.5" /> Find in thread…
             <span className="ml-auto pl-4 text-[11px] text-muted-foreground">{findShortcut}</span>
           </DropdownMenuItem>
+          {onOpenRecords && (
+            <DropdownMenuItem onSelect={onOpenRecords}>
+              <ArchiveBoxIcon className="size-3.5" /> Retained records…
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={copyID}>
             <CopyIcon className="size-3.5" /> Copy thread ID
           </DropdownMenuItem>
@@ -304,6 +316,7 @@ export function ChatHeader({
                 </span>
                 <PencilIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:opacity-100 md:opacity-0" />
               </button>
+              <ThreadParentLink thread={thread} spaceID={spaceID} />
               {casesEnabled && thread?.caseID && <ThreadCaseLink caseID={thread.caseID} />}
             </div>
           </div>

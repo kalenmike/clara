@@ -1,7 +1,11 @@
 import type { Hono } from 'hono'
 import { describeRoute, resolver, validator } from 'hono-openapi'
 import { z } from 'zod'
-import { claraActivityThreadsResponseSchema } from '@clara/api-contract'
+import {
+  claraActivityThreadsResponseSchema,
+  claraRunningToolsResponseSchema,
+} from '@clara/api-contract'
+import { RunningActivityService } from '../../activity/running.ts'
 import { ActivityThreadsService } from '../../activity/threads.ts'
 import type { ThreadSignalsService } from '../../activity/thread-signals.ts'
 import type { ApiDependencies, ApiVariables } from '../context.ts'
@@ -11,7 +15,8 @@ import { jsonResponse, responses } from '../schemas.ts'
 export function registerActivityRoutes(
   app: Hono<{ Variables: ApiVariables }>,
   deps: ApiDependencies,
-  signals: ThreadSignalsService
+  signals: ThreadSignalsService,
+  running: () => RunningActivityService
 ): void {
   const service = new ActivityThreadsService(deps, signals)
 
@@ -39,6 +44,48 @@ export function registerActivityRoutes(
           refresh: refresh === true,
           ...(space ? { spaceID: space } : {}),
         })
+      )
+    }
+  )
+
+  app.get(
+    '/v1/activity/running-tools',
+    describeRoute({
+      tags: ['activity'],
+      operationId: 'listRunningTools',
+      summary: 'List in-flight tool calls and commands across paired harnesses',
+      responses: responses(
+        jsonResponse(
+          resolver(claraRunningToolsResponseSchema),
+          'Running tools, their threads, and harness status'
+        )
+      ),
+    }),
+    validator(
+      'query',
+      z.object({
+        refresh: optionalBooleanQuery,
+        spaces: z.string().optional(),
+      })
+    ),
+    async (c) => {
+      const { refresh, spaces } = c.req.valid('query')
+      const spaceIDs = [
+        ...new Set(
+          (spaces ?? '')
+            .split(',')
+            .map((spaceID) => spaceID.trim())
+            .filter(Boolean)
+        ),
+      ]
+      return c.json(
+        await running().load(
+          {
+            refresh: refresh === true,
+            ...(spaceIDs.length > 0 ? { spaceIDs } : {}),
+          },
+          c.req.raw.signal
+        )
       )
     }
   )

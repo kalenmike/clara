@@ -20,6 +20,7 @@ import {
   type PanelConfigUpdate,
   type PanelFeatureName,
   type PanelHarnessSetupMode,
+  type PanelHistoryUpdate,
   type PanelMutationResponse,
   type PanelRegistrySourceInput,
   type PanelRelayUpdate,
@@ -60,6 +61,8 @@ const MONITORING_PATH = '/panel/api/v1/monitoring'
 const SYNC_PATH = '/panel/api/v1/sync'
 const ORCHESTRATION_PATH = '/panel/api/v1/orchestration'
 const HISTORY_PATH = '/panel/api/v1/history'
+const HISTORY_CLEAR_PATH = '/panel/api/v1/history/clear'
+const HISTORY_THREADS_PREFIX = '/panel/api/v1/history/threads/'
 const CONFIG_PATH = '/panel/api/v1/config'
 const RELAY_PATH = '/panel/api/v1/relay'
 const RELAY_ROOM_PATH = '/panel/api/v1/relay/room'
@@ -396,6 +399,28 @@ async function handleRequest(
 
     if (pathname === RELAY_PATH || pathname === RELAY_ROOM_PATH) {
       await handleRelay(request, response, context, method, pathname)
+      return
+    }
+
+    if (pathname === HISTORY_CLEAR_PATH) {
+      await handleHistoryClear(request, response, context, method)
+      return
+    }
+
+    if (method === 'DELETE' && pathname === HISTORY_PATH) {
+      await handleHistoryClear(request, response, context, method)
+      return
+    }
+
+    if (method === 'DELETE' && pathname.startsWith(HISTORY_THREADS_PREFIX)) {
+      const threadID = decodeHistoryThread(pathname.slice(HISTORY_THREADS_PREFIX.length))
+      if (!threadID) {
+        sendJson(response, method, 400, {
+          error: { code: 'invalid_request', message: 'Invalid thread ID' },
+        })
+        return
+      }
+      await handleHistoryClear(request, response, context, method, threadID)
       return
     }
 
@@ -2215,12 +2240,30 @@ async function handleMutation(
       }
       updated = await controls.setOrchestration(body.value.enabled)
     } else if (kind === 'history') {
-      const unknown = unknownFields(body.value, ['enabled'])
+      const unknown = unknownFields(body.value, ['enabled', 'archiveSealDays', 'retentionDays'])
       if (unknown) return invalidField(response, method, unknown)
-      if (typeof body.value.enabled !== 'boolean') {
-        return invalidField(response, method, 'enabled')
+      const update: PanelHistoryUpdate = {}
+      if ('enabled' in body.value) {
+        if (typeof body.value.enabled !== 'boolean') {
+          return invalidField(response, method, 'enabled')
+        }
+        update.enabled = body.value.enabled
       }
-      updated = await controls.setHistory(body.value.enabled)
+      for (const field of ['archiveSealDays', 'retentionDays'] as const) {
+        if (!(field in body.value)) continue
+        const value = body.value[field]
+        if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+          return invalidField(response, method, field)
+        }
+        update[field] = value
+      }
+      if (Object.keys(update).length === 0) {
+        return invalidField(response, method, 'enabled, archiveSealDays, or retentionDays')
+      }
+      updated =
+        Object.keys(update).length === 1 && update.enabled !== undefined
+          ? await controls.setHistory(update.enabled)
+          : await controls.setHistory(update)
     } else if (kind === 'push') {
       const unknown = unknownFields(body.value, ['action'])
       if (unknown) return invalidField(response, method, unknown)
@@ -2309,6 +2352,91 @@ async function handleMutation(
     context.log?.('panel mutation failed', cause)
     sendJson(response, method, 500, {
       error: { code: 'mutation_failed', message: 'Could not apply the hub change' },
+    })
+  }
+}
+
+function decodeHistoryThread(value: string): string | undefined {
+  if (!value || value.includes('/') || value.includes('\0') || value.length > 200) return undefined
+  try {
+    const decoded = decodeURIComponent(value)
+    return decoded && !decoded.includes('/') && decoded.length <= 200 ? decoded : undefined
+  } catch {
+    return undefined
+  }
+}
+
+async function handleHistoryClear(
+  request: IncomingMessage,
+  response: ServerResponse,
+  context: RequestContext,
+  method: string,
+  pathThreadID?: string
+): Promise<void> {
+  if (method !== 'POST' && method !== 'DELETE') {
+    response.setHeader('allow', 'POST, DELETE')
+    sendJson(response, method, 405, {
+      error: { code: 'method_not_allowed', message: 'Use POST to clear retained history' },
+    })
+    return
+  }
+  if (method === 'POST') {
+    if (!requireMutationHeader(request, response, method, true)) return
+  } else if (!requireMutationHeader(request, response, method)) {
+    return
+  }
+
+  let threadID = pathThreadID
+  if (method === 'POST') {
+    const body = await readJsonBody(request)
+    if (!body.ok) return sendBodyFailure(response, method, body)
+    if (!isRecord(body.value)) {
+      sendJson(response, method, 400, {
+        error: { code: 'invalid_body', message: 'The request body must be a JSON object' },
+      })
+      return
+    }
+    const unknown = unknownFields(body.value, ['threadID'])
+    if (unknown) return invalidField(response, method, unknown)
+    if ('threadID' in body.value) {
+      const value = body.value.threadID
+      if (typeof value !== 'string' || !value.trim() || value.length > 200 || value.includes('/')) {
+        return invalidField(response, method, 'threadID')
+      }
+      threadID = value.trim()
+    }
+  }
+
+  const controls = context.controls
+  if (!controls) {
+    sendJson(response, method, 503, {
+      error: { code: 'controls_unavailable', message: 'Hub controls are not available' },
+    })
+    return
+  }
+  if (typeof controls.clearHistory !== 'function') {
+    sendJson(response, method, 503, {
+      error: {
+        code: 'history_unavailable',
+        message: 'Retained history is unavailable on this hub',
+      },
+    })
+    return
+  }
+
+  try {
+    sendJson(response, method, 200, await controls.clearHistory(threadID))
+  } catch (cause) {
+    const failure = readControlFailure(cause)
+    if (failure) {
+      sendJson(response, method, failure.status, {
+        error: { code: failure.code, message: failure.message },
+      })
+      return
+    }
+    context.log?.('panel history clear failed', cause)
+    sendJson(response, method, 500, {
+      error: { code: 'history_clear_failed', message: 'Could not clear retained history' },
     })
   }
 }

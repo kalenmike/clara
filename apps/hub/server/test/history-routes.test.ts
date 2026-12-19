@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -158,7 +158,8 @@ function createFixture(options: { history?: boolean } = {}) {
   ).run(HARNESS)
   const settings = new SettingsStore(db)
   if (options.history) settings.setHistoryEnabled(true)
-  const metadata = new HarnessMetadataStore(db, new SpaceStore(db))
+  const spaces = new SpaceStore(db)
+  const metadata = new HarnessMetadataStore(db, spaces)
   const fake = new FakeHarness(metadata)
   const events = new FakeEvents()
   const service = new HistoryService({
@@ -192,6 +193,7 @@ function createFixture(options: { history?: boolean } = {}) {
     fake,
     events,
     metadata,
+    spaces,
     service,
     settings,
   }
@@ -473,5 +475,200 @@ describe('history-backed message routes', () => {
     )
     expect(second.data.map((message) => message.id)).toEqual(['u1', 'a1'])
     expect(fixture.fake.requests).toHaveLength(0)
+  })
+
+  it('lists captured threads from hub data while the adapter is offline', async () => {
+    const fixture = createFixture({ history: true })
+    const space = fixture.spaces.create({ name: 'Work' })
+    const location = fixture.spaces.addProject(space.id, {
+      harnessID: HARNESS,
+      directory: '/repo/demo',
+    })
+    const readyID = fixture.metadata.ensureThread(
+      HARNESS,
+      'ses_ready_list',
+      space.id,
+      location.projectID
+    )
+    fixture.metadata.setTitle(HARNESS, 'ses_ready_list', 'Planning notes')
+    fixture.fake.setMessages('ses_ready_list', [
+      user('u1', 1, 'hello'),
+      assistant('a1', 2, 'finished'),
+    ])
+    fixture.service.start()
+    await fixture.service.flush()
+
+    const pendingID = fixture.metadata.ensureThread(HARNESS, 'ses_pending_list')
+    fixture.events.emit(HARNESS, event('thread.created', 'ses_pending_list'))
+    await fixture.service.flush()
+    fixture.fake.online = false
+    fixture.fake.requests.length = 0
+
+    const response = await fixture.api.fetch(request('/v1/history/threads'))
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as {
+      data: Array<Record<string, unknown>>
+    }
+    expect(body.data).toHaveLength(2)
+    const ready = body.data.find((entry) => entry.threadID === readyID)
+    expect(ready).toMatchObject({
+      threadID: readyID,
+      title: 'Planning notes',
+      spaceID: space.id,
+      projectID: location.projectID,
+      status: 'ready',
+      messageCount: 2,
+      latestMessage: { preview: 'finished', author: 'build' },
+    })
+    expect(typeof ready?.createdAt).toBe('number')
+    expect(typeof ready?.updatedAt).toBe('number')
+    expect(typeof ready?.lastCaptureAt).toBe('number')
+    const pending = body.data.find((entry) => entry.threadID === pendingID)
+    expect(pending).toMatchObject({ threadID: pendingID, status: 'pending', messageCount: 0 })
+    expect(pending?.latestMessage).toBeUndefined()
+    expect(fixture.fake.requests).toHaveLength(0)
+
+    const pendingOnly = await fixture.api.fetch(request('/v1/history/threads?status=pending'))
+    expect(pendingOnly.status).toBe(200)
+    expect(
+      ((await pendingOnly.json()) as { data: Array<{ threadID: string }> }).data.map(
+        (entry) => entry.threadID
+      )
+    ).toEqual([pendingID])
+
+    const bySpace = await fixture.api.fetch(
+      request(`/v1/history/threads?space=${encodeURIComponent(space.id)}`)
+    )
+    expect(
+      ((await bySpace.json()) as { data: Array<{ threadID: string }> }).data.map(
+        (entry) => entry.threadID
+      )
+    ).toEqual([readyID])
+
+    const none = await fixture.api.fetch(request('/v1/history/threads?status=incomplete'))
+    expect(((await none.json()) as { data: unknown[] }).data).toEqual([])
+    expect(fixture.fake.requests).toHaveLength(0)
+  })
+
+  it('registers captured history routes in OpenAPI', async () => {
+    const fixture = createFixture({ history: true })
+    const response = await fixture.api.fetch(request('/openapi.json'))
+    expect(response.status).toBe(200)
+    const document = (await response.json()) as {
+      paths: Record<string, unknown>
+      components: { schemas: Record<string, unknown> }
+    }
+    expect(document.paths['/v1/history/threads']).toBeDefined()
+    expect(document.components.schemas.ClaraHistoryThread).toBeDefined()
+    expect(document.components.schemas.ClaraHistoryThreadsResponse).toBeDefined()
+    expect(document.components.schemas.ClaraThreadMessagesHistory).toBeDefined()
+  })
+
+  it('requires authentication for the history listing', async () => {
+    const fixture = createFixture({ history: true })
+    const response = await fixture.api.fetch(new Request('http://clara.local/v1/history/threads'))
+    expect(response.status).toBe(401)
+    expect(await response.json()).toMatchObject({ error: { code: 'unauthorized' } })
+  })
+
+  it('serves superseded records only with an explicit history view', async () => {
+    const fixture = createFixture({ history: true })
+    const publicID = fixture.metadata.ensureThread(HARNESS, 'ses_superseded')
+    const firstUser = user('m1', 1, 'hello')
+    const originalAssistant = assistant('m2', 2, 'first')
+    fixture.fake.setMessages('ses_superseded', [firstUser, originalAssistant])
+    fixture.service.start()
+    await fixture.service.flush()
+
+    const editedAssistant = assistant('m2', 2, 'edited')
+    const lastUser = user('m3', 3, 'after')
+    fixture.fake.setMessages('ses_superseded', [firstUser, editedAssistant, lastUser])
+    await fixture.service.captureThread(publicID)
+    fixture.fake.requests.length = 0
+
+    const base = `/v1/threads/${encodeURIComponent(publicID)}/messages`
+    const current = messagePage(
+      await (await fixture.api.fetch(request(`${base}?order=asc`))).json()
+    )
+    expect(current.data).toEqual([firstUser, editedAssistant, lastUser])
+    expect(current.data.every((message) => !('superseded' in message))).toBe(true)
+    expect(current.history).toMatchObject({ source: 'log', status: 'ready' })
+
+    const all = messagePage(
+      await (await fixture.api.fetch(request(`${base}?view=all&order=asc`))).json()
+    )
+    expect(all.data.map((message) => message.id)).toEqual(['m1', 'm2', 'm2', 'm3'])
+    expect(all.data.map((message) => message.superseded)).toEqual([false, true, false, false])
+    expect(all.history).toMatchObject({ source: 'log', status: 'ready' })
+
+    const firstPage = messagePage(
+      await (await fixture.api.fetch(request(`${base}?view=all&order=asc&limit=2`))).json()
+    )
+    expect(firstPage.data.map((message) => [message.id, message.superseded])).toEqual([
+      ['m1', false],
+      ['m2', true],
+    ])
+    expect(firstPage.cursor.next).toBeTruthy()
+    const secondPage = messagePage(
+      await (
+        await fixture.api.fetch(
+          request(`${base}?limit=2&cursor=${encodeURIComponent(firstPage.cursor.next!)}`)
+        )
+      ).json()
+    )
+    expect(secondPage.data.map((message) => [message.id, message.superseded])).toEqual([
+      ['m2', false],
+      ['m3', false],
+    ])
+    expect(secondPage.cursor.next).toBeNull()
+
+    const filtered = messagePage(
+      await (await fixture.api.fetch(request(`${base}?view=all&order=asc&type=assistant`))).json()
+    )
+    expect(filtered.data.map((message) => [message.id, message.superseded])).toEqual([
+      ['m2', true],
+      ['m2', false],
+    ])
+
+    const alias = messagePage(
+      await (await fixture.api.fetch(request(`${base}?includeSuperseded=true&order=asc`))).json()
+    )
+    expect(alias.data).toHaveLength(4)
+
+    const mismatch = await fixture.api.fetch(
+      request(`${base}?view=current&cursor=${encodeURIComponent(firstPage.cursor.next!)}`)
+    )
+    expect(mismatch.status).toBe(400)
+    expect(await mismatch.json()).toMatchObject({ error: { code: 'invalid_request' } })
+
+    const unknown = await fixture.api.fetch(request('/v1/threads/not-known/messages?view=all'))
+    expect(unknown.status).toBe(404)
+    expect(await unknown.json()).toMatchObject({ error: { code: 'thread_unknown' } })
+    expect(fixture.fake.requests).toHaveLength(0)
+  })
+
+  it('clears saved history for one thread or all threads without deleting identities', async () => {
+    const fixture = createFixture({ history: true })
+    const firstID = fixture.metadata.ensureThread(HARNESS, 'ses_clear_first')
+    const secondID = fixture.metadata.ensureThread(HARNESS, 'ses_clear_second')
+    fixture.fake.setMessages('ses_clear_first', [user('c1', 1, 'one')])
+    fixture.fake.setMessages('ses_clear_second', [user('c2', 1, 'two')])
+    fixture.service.start()
+    await fixture.service.flush()
+    expect(existsSync(join(fixture.service.logRoot, 'threads', firstID))).toBe(true)
+
+    const one = await fixture.api.fetch(
+      request(`/v1/history/threads/${encodeURIComponent(firstID)}`, { method: 'DELETE' })
+    )
+    expect(one.status).toBe(204)
+    expect(existsSync(join(fixture.service.logRoot, 'threads', firstID))).toBe(false)
+    expect(fixture.metadata.threadForPublicId(firstID)).toBeDefined()
+    expect(existsSync(join(fixture.service.logRoot, 'threads', secondID))).toBe(true)
+
+    const all = await fixture.api.fetch(request('/v1/history', { method: 'DELETE' }))
+    expect(all.status).toBe(200)
+    expect(await all.json()).toEqual({ cleared: 1 })
+    expect(existsSync(join(fixture.service.logRoot, 'threads', secondID))).toBe(false)
+    expect(fixture.metadata.threadForPublicId(secondID)).toBeDefined()
   })
 })

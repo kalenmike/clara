@@ -35,6 +35,7 @@ import { readVapidSubject } from '../push/vapid.ts'
 import type { RelayClient } from '../relay-client.ts'
 import type { ClientStorageStats } from '../store/client-storage.ts'
 import type { DeviceInfo } from '../store/devices.ts'
+import { DEFAULT_HISTORY_POLICY } from '../store/settings.ts'
 import { emptyTraffic, type TrafficMeter } from '../traffic.ts'
 import { SERVER_VERSION } from '../version.ts'
 import type { PanelLog } from './log.ts'
@@ -399,7 +400,7 @@ export class PanelRuntime implements PanelDataSource {
       ],
       monitoring: { enabled: this.options.traffic?.enabled ?? false },
       sync: { enabled: true, intervalMs: DEFAULT_SYNC_INTERVAL_MS },
-      history: { enabled: false },
+      history: { enabled: false, ...DEFAULT_HISTORY_POLICY },
       orchestration: {
         desired: false,
         effective: false,

@@ -21,10 +21,12 @@ not move the view; sending a prompt or using the message arrows brings you back.
 The fold control in the composer header collapses every message; once they are
 all collapsed it expands them again, and its icon shows which action comes next.
 
-The header shows the thread title and thread controls. When Case management is
-on and the thread is linked to a Case, a small Case icon beside the title opens
-that Case. The agent's avatar is that harness's own mark. On a phone the thread
-header drops the Clara logo and
+The header shows the thread title and thread controls. When the right panel is
+open beside the thread on a wide screen, a divider continues its edge up through
+the header so the ellipsis menu and panel toggle stay with the thread column.
+When Case management is on and the thread is linked to a Case, a small Case icon
+beside the title opens that Case. The agent's avatar is that harness's own mark.
+On a phone the thread header drops the Clara logo and
 stream-health dot; the health dot moves into the navigation drawer beside its
 logo, while the thread controls stay at the right of the header. The status bar
 below the header names the effective Plan or Act mode and says whether it is
@@ -208,8 +210,9 @@ file is truncated, and refuses binary files. Nothing is saved from the browser.
 When an agent delegates work, the child runs appear in the **Sub-agents** dock
 above **Plan** in the right panel, whichever tab is open. Both docks collapse
 from their headers; their counts stay visible while collapsed. Each row carries
-the same status mark as the sidebar. Select a row to open that run's transcript.
-When the parent has settled, the status bar names the running count; select it
+the same status mark as the sidebar. Select a row to open that run's transcript;
+an arrow beside the child run's title returns to its parent thread. When the
+parent has settled, the status bar names the running count; select it
 to open the same list in a dialog and jump to a run without opening the right
 panel. While child runs are active, the status bar's **Stop all sub-agents**
 button stops every running run in the thread, including nested ones.

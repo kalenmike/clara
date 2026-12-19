@@ -808,9 +808,34 @@ export type PanelSyncControl = {
   intervalMs: number
 }
 
-/** Hub-wide retained history capture state. */
+/** Hub-wide retained history capture and maintenance state. */
 export type PanelHistoryControl = {
   enabled: boolean
+  /** Days a thread stays archived before its active segment is sealed; 0 disables. */
+  archiveSealDays: number
+  /** Days saved history is kept before removal; 0 disables. */
+  retentionDays: number
+  /** Last scheduled archive-sealing and retention pass, when one has run. */
+  maintenance?: PanelHistoryMaintenanceControl
+}
+
+export type PanelHistoryMaintenanceControl = {
+  status: 'running' | 'succeeded' | 'failed'
+  lastRunAt: number
+  lastFinishedAt?: number
+  lastError?: string
+}
+
+export type PanelHistoryUpdate = {
+  enabled?: boolean
+  archiveSealDays?: number
+  retentionDays?: number
+}
+
+/** Clear one thread's saved history, or all of it when threadID is omitted. */
+export type PanelHistoryClearResponse = {
+  controls: PanelControls
+  cleared: number
 }
 
 export type PanelOrchestrationState =

@@ -5,8 +5,8 @@ import type { ClaraProjectLocation, ClaraSpace } from '@clara/api-contract'
 import { AddProjectDialog } from '@/components/spaces/add-project-dialog'
 import { ProjectRow } from '@/components/spaces/project-row'
 import { SpaceActionsMenu } from '@/components/spaces/space-actions'
-import { SpaceAvatar } from '@/components/spaces/space-avatar'
-import { SpaceSettingsFields } from '@/components/spaces/space-settings-fields'
+import { SpaceIconEditor } from '@/components/spaces/space-icon-editor'
+import { SpaceStartupScript } from '@/components/spaces/space-startup-script'
 import { Badge } from '@clara/ui/components/badge'
 import { Button } from '@clara/ui/components/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@clara/ui/components/card'
@@ -76,7 +76,7 @@ export function SpaceOverviewCard({
             <ArrowLeftIcon className="size-3.5" /> All Spaces
           </Link>
           <div className="flex min-w-0 items-start gap-3">
-            <SpaceAvatar space={space} size="md" />
+            <SpaceIconEditor space={space} />
             <div className="min-w-0">
               <CardTitle className="text-sm">{label}</CardTitle>
               <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
@@ -189,7 +189,7 @@ export function SpaceOverviewCard({
 
           <Separator />
 
-          <SpaceSettingsFields space={space} />
+          <SpaceStartupScript space={space} />
         </CardContent>
       </Card>
 
