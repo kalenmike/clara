@@ -13,6 +13,7 @@ describe('panelTabFromHash', () => {
     expect(panelTabFromHash('clients')).toBe('clients')
     expect(panelTabFromHash('#threads')).toBe('threads')
     expect(panelTabFromHash('#harness')).toBe('harness')
+    expect(panelTabFromHash('#plugins')).toBe('plugins')
   })
 
   it('maps removed and renamed views onto their new home', () => {
@@ -56,6 +57,7 @@ describe('panel tab metadata', () => {
       'clients',
       'connections',
       'logs',
+      'plugins',
       'store',
       'threads',
     ])
@@ -63,7 +65,16 @@ describe('panel tab metadata', () => {
 
   it('separates the rail after Clients and Logs', () => {
     const groups = PANEL_TABS.filter((tab) => tab.primary).map((tab) => tab.group)
-    expect(groups).toEqual(['main', 'main', 'main', 'network', 'network', 'workspace', 'workspace'])
+    expect(groups).toEqual([
+      'main',
+      'main',
+      'main',
+      'network',
+      'network',
+      'workspace',
+      'workspace',
+      'workspace',
+    ])
   })
 
   it('gives every tab a label, title, and description', () => {

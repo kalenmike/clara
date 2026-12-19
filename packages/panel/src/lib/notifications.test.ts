@@ -221,6 +221,16 @@ describe('buildNotifications', () => {
           failing: 2,
           vapidConfigured: true,
         },
+        controls: {
+          ...snapshot().controls,
+          orchestration: {
+            desired: true,
+            effective: false,
+            state: 'foreign',
+            url: 'http://127.0.0.1:8789',
+            error: 'port in use',
+          },
+        },
       })
     )
 
@@ -237,6 +247,14 @@ describe('buildNotifications', () => {
         id: 'health:push',
         tone: 'warning',
         target: 'connections',
+      })
+    )
+    expect(items).toContainEqual(
+      expect.objectContaining({
+        id: 'health:orchestration',
+        tone: 'error',
+        target: 'plugins',
+        action: 'Open plugins',
       })
     )
   })

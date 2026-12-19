@@ -21,6 +21,7 @@ import { ConnectionsView } from './components/views/connections.tsx'
 import { HarnessView } from './components/views/harness.tsx'
 import { LogsView } from './components/views/logs.tsx'
 import { OverviewView } from './components/views/overview.tsx'
+import { PluginsView } from './components/views/plugins.tsx'
 import { ThreadsView } from './components/views/threads.tsx'
 import { SettingsView } from './components/views/settings.tsx'
 import { StoreView } from './components/views/store.tsx'
@@ -125,6 +126,9 @@ function Panel({
             </div>
             <div className="panel-view-slot" hidden={tab !== 'connections'}>
               <ConnectionsView snapshot={data} now={clock} onChanged={refresh} />
+            </div>
+            <div className="panel-view-slot" hidden={tab !== 'plugins'}>
+              <PluginsView snapshot={data} now={clock} onChanged={refresh} />
             </div>
             <div className="panel-view-slot" hidden={tab !== 'settings'}>
               <SettingsView

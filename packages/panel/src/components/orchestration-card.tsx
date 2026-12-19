@@ -1,9 +1,15 @@
 import { useState } from 'react'
 import { FlowArrowIcon } from '@phosphor-icons/react'
-import type { PanelOrchestrationControl, PanelOrchestrationState } from '@clara/shared-types'
+import type {
+  PanelHarness,
+  PanelOrchestrationControl,
+  PanelOrchestrationState,
+  PanelRoutingControl,
+} from '@clara/shared-types'
 import { postPanel } from '../lib/panel-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { Badge, CardBody, PanelCard, Notice, Toggle, type ToggleState } from './primitives.tsx'
+import { RoutingSettingsCard } from './routing-settings-card.tsx'
 
 const STATE_LABELS: Record<PanelOrchestrationState, string> = {
   local: 'Running locally',
@@ -21,9 +27,13 @@ const STATE_LABELS: Record<PanelOrchestrationState, string> = {
  */
 export function OrchestrationCard({
   orchestration,
+  routing,
+  harnesses,
   onChanged,
 }: {
   orchestration: PanelOrchestrationControl
+  routing?: PanelRoutingControl
+  harnesses: PanelHarness[]
   onChanged: () => void
 }) {
   const [pending, setPending] = useState(false)
@@ -91,6 +101,15 @@ export function OrchestrationCard({
             ? 'This instance was not started from the panel. Stop it with the command that started it.'
             : `State: ${STATE_LABELS[orchestration.state]}. Turning it off stops only a local instance started from this data directory.`}
         </p>
+
+        {orchestration.effective && routing ? (
+          <RoutingSettingsCard
+            routing={routing}
+            harnesses={harnesses}
+            onChanged={onChanged}
+            embedded
+          />
+        ) : null}
       </CardBody>
     </PanelCard>
   )

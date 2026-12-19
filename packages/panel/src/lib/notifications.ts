@@ -23,6 +23,7 @@ const ACTION_BY_TAB: Record<PanelTab, string> = {
   harness: 'Open hosts',
   threads: 'Open threads',
   store: 'Open store',
+  plugins: 'Open plugins',
   connections: 'Open network',
   clients: 'Open clients',
   logs: 'Open logs',
