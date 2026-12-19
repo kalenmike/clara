@@ -37,7 +37,7 @@ notes before a thread. The hub owns lifecycle, summary, and plan logic.
    first. A Case page shows summaries, plan, notes, timeline, subthreads, and
    steps, with plan refresh/request, close, reopen, and delete; its Summary
    timeline carries the Case ID and owning harness. A linked thread's header links
-   its Case.
+   its Case; a subthread's header also links its parent thread.
 
 ## Core business rules
 
