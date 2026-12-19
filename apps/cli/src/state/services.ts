@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-
-type ServiceName = 'hub' | 'engine' | 'web' | 'lab'
+import type { ServiceName } from '../ports.ts'
 
 export type ServiceRecord = {
   pid: number | null
@@ -17,7 +16,10 @@ export type ServicesState = {
   supervisor: {
     pid: number
     startedAt: string
+    /** Observed service names, including failed or stopped records. */
     services: ServiceName[]
+    /** Service names the supervisor currently intends to run. */
+    desired?: ServiceName[]
     /** Set while the supervisor drains its children before it exits. */
     state?: 'running' | 'stopping'
   }

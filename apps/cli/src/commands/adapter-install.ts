@@ -13,6 +13,7 @@ import {
   readAdapterRecords,
   type AdapterInstallRecord,
 } from '../adapters/state.ts'
+import { setAdapterIntent } from '../lifecycle/composition.ts'
 import { resolvePaths } from '../paths.ts'
 import { createRegistrySet } from '../registry/set.ts'
 import { detectRole } from '../state/role.ts'
@@ -98,6 +99,7 @@ export async function runAdapterInstall(args: readonly string[]): Promise<number
       console.log(warn(record.lastError))
       return 1
     }
+    if (!parsed.flags.has('--no-start')) setAdapterIntent(paths, record.kind, true)
     await startSharedRunner(
       record.kind,
       paths,
@@ -174,6 +176,11 @@ export async function runAdapterUpgrade(args: readonly string[]): Promise<number
       ])
     )
   }
+  if (!parsed.flags.has('--no-start')) {
+    for (const report of reports) {
+      if (!report.error) setAdapterIntent(paths, report.kind, true)
+    }
+  }
   return reports.every((report) => !report.error) ? 0 : 1
 }
 
@@ -185,6 +192,7 @@ export async function runAdapterRemove(args: readonly string[]): Promise<number>
   const purge = parsed.flags.has('--purge')
   console.log(muted(`Removing the ${spec.kind} adapter${purge ? ' and its credentials' : ''}...`))
   const actions = await removeAdapter(spec.kind, installDeps(paths, undefined, true), { purge })
+  setAdapterIntent(paths, spec.kind, false)
   for (const action of actions) console.log(success(action))
   return 0
 }
@@ -244,6 +252,7 @@ export async function runPairAdapter(args: readonly string[]): Promise<number> {
       Boolean(record.container)
     )
   }
+  if (!record.lastError) setAdapterIntent(paths, record.kind, true)
   return 0
 }
 

@@ -2,19 +2,15 @@ import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { isAbsolute, join, relative } from 'node:path'
 import { isRuntimeLive, readRuntimeState } from '@clara/runtime-state'
-import { serviceLogPath, type ClaraPaths } from '../paths.ts'
+import { resolvePaths, serviceLogPath, type ClaraPaths } from '../paths.ts'
 import type { Ports, ServiceName } from '../ports.ts'
 import { selfCommand } from '../self.ts'
-import {
-  liveServicesState,
-  processAlive,
-  readServicesState,
-  type ServicesState,
-} from '../state/services.ts'
+import { liveServicesState, processAlive, type ServicesState } from '../state/services.ts'
+import { desiredServices, readComposition } from '../lifecycle/composition.ts'
 import { probe, waitFor } from './probe.ts'
 import { preferredEndpoint } from './endpoint.ts'
 import { isServiceName, SPECS, START_ORDER, ordered } from './specs.ts'
-import { clearStaleStack, stopStack } from './stop.ts'
+import { clearStaleStack } from './stop.ts'
 import { version } from '../version.ts'
 
 export type ServiceStatus = {
@@ -44,8 +40,15 @@ export type StatusReport = {
 
 const START_TIMEOUT_MS = 90_000
 
-export function defaultServices(): ServiceName[] {
-  return [...START_ORDER]
+/**
+ * Services desired by the persisted composition. Hub is always required; a
+ * fresh composition leaves every optional service off.
+ */
+export function defaultServices(
+  paths: Pick<ClaraPaths, 'configDir'> = resolvePaths(),
+  env: NodeJS.ProcessEnv = process.env
+): ServiceName[] {
+  return desiredServices(readComposition(paths, env))
 }
 
 export function resolveServices(values: readonly string[]): ServiceName[] {
@@ -190,7 +193,9 @@ export async function startStack(options: {
   binary?: string
   onProgress?: (message: string) => void
 }): Promise<number> {
-  const names = options.services.length > 0 ? [...options.services] : defaultServices()
+  const requested =
+    options.services.length > 0 ? [...options.services] : defaultServices(options.paths)
+  const names = ordered([...new Set<ServiceName>([...requested, 'hub'])], START_ORDER)
   const running = liveState(options.paths)
   if (running) {
     return 0
@@ -209,7 +214,12 @@ export async function startStack(options: {
   if (options.foreground) {
     if (options.binary) return runBinarySupervisor(options.binary, names, options.paths)
     const { runSupervisor } = await import('../supervisor/run.ts')
-    return runSupervisor({ services: names, paths: options.paths, ports: options.ports })
+    return runSupervisor({
+      services: names,
+      paths: options.paths,
+      ports: options.ports,
+      convergeLocal: false,
+    })
   }
 
   const invocation = supervisorInvocation(names, options.binary)
@@ -217,7 +227,7 @@ export async function startStack(options: {
     detached: true,
     stdio: 'ignore',
     windowsHide: true,
-    env: supervisorEnv(options.paths),
+    env: { ...supervisorEnv(options.paths), CLARA_SUPERVISE_EXPLICIT: '1' },
   })
   child.unref()
 
@@ -226,11 +236,17 @@ export async function startStack(options: {
     if (!state) return false
     return names.every((name) => {
       const record = state.services[name]
-      return record?.state === 'running' && processAlive(record.pid)
+      if (!record) return false
+      return (
+        (record.state === 'running' && processAlive(record.pid)) ||
+        record.state === 'failed' ||
+        record.state === 'stopped'
+      )
     })
   }, START_TIMEOUT_MS)
   if (!started) return 1
-  return 0
+  const finalState = liveState(options.paths)
+  return names.every((name) => finalState?.services[name]?.state === 'running') ? 0 : 1
 }
 
 export type RestartStackOptions = { binary?: string }
@@ -241,17 +257,13 @@ export async function restartStack(
   options: RestartStackOptions | string = {}
 ): Promise<number> {
   const binary = typeof options === 'string' ? options : options.binary
-  const state = readServicesState(paths.stateFile)
-  const previous = state?.supervisor.services ?? []
-  const result = await stopStack(paths)
-  if (result.code !== 0) return result.code
-  return startStack({
+  const { restartAll } = await import('../lifecycle/index.ts')
+  const result = await restartAll({
     paths,
     ports,
-    services: previous.length > 0 ? previous : defaultServices(),
-    foreground: false,
     ...(binary ? { binary } : {}),
   })
+  return result.code
 }
 
 /** Run another binary's supervisor in the foreground and mirror its exit code. */
@@ -263,7 +275,7 @@ function runBinarySupervisor(
   return new Promise((resolve, reject) => {
     const child = spawn(binary, ['__supervise', `--services=${services.join(',')}`], {
       stdio: 'inherit',
-      env: supervisorEnv(paths),
+      env: { ...supervisorEnv(paths), CLARA_SUPERVISE_EXPLICIT: '1' },
     })
     child.once('error', reject)
     child.once('exit', (code, signal) => resolve(code ?? (signal ? 1 : 0)))

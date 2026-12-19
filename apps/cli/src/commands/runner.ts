@@ -28,6 +28,7 @@ import {
   writeHubRunnerControl,
   type HubRunnerControl,
 } from '../runner/hub-control.ts'
+import { setRunnerIntent } from '../lifecycle/composition.ts'
 import { liveState } from '../service/lifecycle.ts'
 import { waitFor } from '../service/probe.ts'
 import { selfCommand } from '../self.ts'
@@ -91,6 +92,7 @@ export async function runRunnerStart(args: readonly string[]): Promise<number> {
     console.error(guard)
     return 1
   }
+  setRunnerIntent(paths, 'hub', true, env)
 
   const engine = await engineRunnerReport()
   if (!engine.reachable) {
@@ -156,6 +158,7 @@ async function runRunnerStop(args: readonly string[]): Promise<number> {
   }
 
   const before = readManagedRunner(env)
+  setRunnerIntent(paths, 'hub', false, env)
   writeHubRunnerControl(paths, { ...readHubRunnerControl(paths, env), enabled: false }, env)
   console.log(success('Disabled the hub runner consumer.'))
 

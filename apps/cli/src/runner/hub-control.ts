@@ -139,3 +139,23 @@ export function writeHubManagerPid(env: NodeJS.ProcessEnv, pid: number): void {
 export function clearHubManagerPid(env: NodeJS.ProcessEnv = process.env): void {
   rmSync(hubManagerPidPath(env), { force: true })
 }
+
+/** A transient hold keeps the supervisor from reviving the runner during stop-all. */
+export function hubRunnerHoldPath(paths: ClaraPaths, env: NodeJS.ProcessEnv = process.env): string {
+  const pinned = env.CLARA_DATA_DIR?.trim() ? env : { ...env, CLARA_DATA_DIR: paths.dataDir }
+  return join(deviceRunnerDir(pinned), 'hold')
+}
+
+export function hubRunnerHeld(paths: ClaraPaths, env: NodeJS.ProcessEnv = process.env): boolean {
+  return fileExists(hubRunnerHoldPath(paths, env))
+}
+
+export function writeHubRunnerHold(paths: ClaraPaths, env: NodeJS.ProcessEnv = process.env): void {
+  const path = hubRunnerHoldPath(paths, env)
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
+  writeFileSync(path, 'held\n', { mode: 0o600 })
+}
+
+export function clearHubRunnerHold(paths: ClaraPaths, env: NodeJS.ProcessEnv = process.env): void {
+  rmSync(hubRunnerHoldPath(paths, env), { force: true })
+}
