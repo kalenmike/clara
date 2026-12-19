@@ -21,6 +21,8 @@ import type {
   PanelHarnessPairingMutationResponse,
   PanelHarnessTestResult,
   PanelHarnessUpdateResult,
+  PanelHistoryClearResponse,
+  PanelHistoryUpdate,
   PanelPushStorage,
   PanelRelayMutationResponse,
   PanelRelayUpdate,
@@ -52,7 +54,8 @@ export type PanelControlService = {
   setMonitoring: (enabled: boolean) => Promise<PanelControls>
   setSync: (update: PanelSyncUpdate) => Promise<PanelControls>
   setOrchestration: (enabled: boolean) => Promise<PanelControls>
-  setHistory: (enabled: boolean) => Promise<PanelControls>
+  setHistory: (update: boolean | PanelHistoryUpdate) => Promise<PanelControls>
+  clearHistory: (threadID?: string) => Promise<PanelHistoryClearResponse>
   reloadPushStorage: () => PanelPushStorage
   resetPushStorage: () => PanelPushStorage
   updateConfig: (update: PanelConfigUpdate) => Promise<PanelConfigInfo>

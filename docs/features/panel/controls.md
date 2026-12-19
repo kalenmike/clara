@@ -29,12 +29,12 @@ state, and survives a hub restart.
 3. Read **Desired** and **Effective** on the switch and its card. Desired is the
    saved choice; effective also requires connections to be on and the transport
    to have started. A failed start shows an error instead of claiming success.
-4. In **Network → Client sync**, turn settings sync on or off and choose the
-   cadence at which paired clients check for changes. Turning it off hides the
-   web Sync tab and rejects sync requests, but keeps the stored namespace and
-   each device's category choices. **Retained thread history** captures settled
-   transcripts on the hub and reads from that log while on; turning it off uses
-   adapters and keeps existing logs.
+4. In **Network → Client sync**, turn settings sync on or off and choose the cadence at which
+   paired clients check for changes. Turning it off hides the web Sync tab and rejects sync
+   requests, but keeps the stored namespace and each device's category choices. **Retained
+   thread history** captures settled transcripts on the hub and reads from that log while on;
+   turning it off uses adapters and keeps existing logs. Its controls set the archived-days
+   sealing age (0 disables), retention age in days (0 keeps history), and clear actions for all saved history or one thread without deleting live Clara threads.
 5. Choose **Go offline** at the far right of the **Overview** header and confirm.
    The served panel keeps that control; inside Clara it is hidden and **Sign
    out** takes its place. External connections close, E2EE connections reset, the

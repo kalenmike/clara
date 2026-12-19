@@ -41,6 +41,8 @@ export const claraThreadErrorSchema = passthroughObject({
 const messageBaseShape = {
   id: z.string(),
   metadata: z.record(z.string(), claraJsonValueSchema).optional(),
+  /** True when a history `view=all` page returns a record outside the current view. */
+  superseded: z.boolean().optional(),
 }
 
 const createdTimeSchema = passthroughObject({

@@ -36,6 +36,23 @@ export const queryKeys = {
   case: (caseID: string) => ['case', caseID] as const,
   thread: (threadID: string) => ['thread', threadID] as const,
   messages: (threadID: string) => ['messages', threadID] as const,
+  historyThreadsRoot: ['history', 'threads'] as const,
+  historyThreads: (
+    filters: {
+      status?: string
+      space?: string
+      project?: string
+      harnessID?: string
+    } = {}
+  ) =>
+    [
+      'history',
+      'threads',
+      filters.status ?? 'all',
+      filters.space ?? 'all',
+      filters.project ?? 'all',
+      filters.harnessID ?? 'all',
+    ] as const,
   threadInbox: (threadID: string) => ['thread-inbox', threadID] as const,
   threadMailbox: (threadID: string) => ['thread-mailbox', threadID] as const,
   agents: (harnessID?: string) => ['agents', harnessKey(harnessID)] as const,

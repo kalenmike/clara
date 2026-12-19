@@ -44,6 +44,7 @@ import { VERBOSITY_OPTIONS, type Verbosity, type VerbosityLevel } from '@/featur
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@clara/ui/lib/utils'
 import {
+  ArchiveBoxIcon,
   ArchiveIcon,
   CaretUpDownIcon,
   CopyIcon,
@@ -68,6 +69,7 @@ export function ChatHeader({
   forkPending,
   onFind,
   canFind,
+  onOpenRecords,
   onDeleted,
   allCollapsed,
   canToggleAll,
@@ -83,6 +85,8 @@ export function ChatHeader({
   forkPending: boolean
   onFind: (opener?: HTMLElement | null) => void
   canFind: boolean
+  /** Open the read-only retained log, including superseded records. */
+  onOpenRecords?: () => void
   onDeleted: () => void
   allCollapsed: boolean
   canToggleAll: boolean
@@ -235,6 +239,11 @@ export function ChatHeader({
             <MagnifyingGlassIcon className="size-3.5" /> Find in thread…
             <span className="ml-auto pl-4 text-[11px] text-muted-foreground">{findShortcut}</span>
           </DropdownMenuItem>
+          {onOpenRecords && (
+            <DropdownMenuItem onSelect={onOpenRecords}>
+              <ArchiveBoxIcon className="size-3.5" /> Retained records…
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={copyID}>
             <CopyIcon className="size-3.5" /> Copy thread ID
           </DropdownMenuItem>

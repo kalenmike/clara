@@ -5,6 +5,36 @@ import { acquireFileLock, ensureDirectory, fsyncDirectory, type FileLock } from 
 import { assertThreadID, threadDirectory, threadLockPath, threadsDirectory } from './manifest.ts'
 
 const DELETING_PREFIX = '.deleting-'
+const THREAD_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+
+/** Every live transcript directory, including logs with a corrupt manifest. */
+export function listTranscriptThreadIDs(rootDir: string): string[] {
+  const directory = threadsDirectory(rootDir)
+  let entries: string[]
+  try {
+    entries = readdirSync(directory)
+  } catch {
+    return []
+  }
+  return entries
+    .filter(
+      (entry) =>
+        entry.length <= 200 &&
+        !entry.startsWith(DELETING_PREFIX) &&
+        entry !== '.' &&
+        entry !== '..' &&
+        THREAD_ID_PATTERN.test(entry)
+    )
+    .sort()
+}
+
+export function hasTranscriptLog(rootDir: string, threadID: string): boolean {
+  try {
+    return existsSync(threadDirectory(rootDir, assertThreadID(threadID)))
+  } catch {
+    return false
+  }
+}
 
 function isEnoent(error: unknown): boolean {
   return (

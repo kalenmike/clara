@@ -17,6 +17,7 @@ import { saveLastMode } from '@/features/agents/default-mode'
 import { chatStore, type ChatSnapshot } from '@clara/sdk'
 import { withLocationRecovery } from '@/features/chat/location-recovery'
 import type { OlderPageResult } from '@/features/chat/history-fill'
+import { historyRefetchInterval } from '@/features/chat/history-state'
 import { fetchOlderHistoryPage, MESSAGE_PAGE_SIZE } from '@/features/chat/thread-history'
 import { clearThreadMailboxOnEngage } from '@/features/threads/engage'
 import { queryKeys } from '@clara/sdk'
@@ -57,8 +58,10 @@ export function useThreadMessages(threadID: string) {
     },
     enabled: Boolean(client && threadID),
     // A newly enabled hub may still be importing this thread. The read stays
-    // log-only; refresh the page state when the committed transcript arrives.
-    refetchInterval: (query) => (query.state.data?.history?.status === 'pending' ? 1_000 : false),
+    // log-only; poll briefly for the committed transcript, then leave a manual
+    // Refresh in control instead of refetching forever.
+    refetchInterval: (query) =>
+      historyRefetchInterval(query.state.data?.history, query.state.dataUpdateCount),
   })
 
   useEffect(() => {

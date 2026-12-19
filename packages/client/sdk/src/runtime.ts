@@ -54,6 +54,10 @@ export class ClaraRuntime {
     return this.client.harness
   }
 
+  get history() {
+    return this.client.history
+  }
+
   get events() {
     return this.client.event
   }

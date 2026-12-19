@@ -232,6 +232,97 @@ describe('thread and login database migration', () => {
     }
   })
 
+  it('rebuilds clara_threads so id is NOT NULL while preserving and backfilling rows', () => {
+    const seed = openDatabase(path)
+    try {
+      seed.pragma('foreign_keys = OFF')
+      seed.exec(`
+        DROP INDEX IF EXISTS clara_threads_id;
+        DROP TABLE clara_threads;
+        CREATE TABLE clara_threads (
+          id TEXT,
+          harness_id TEXT NOT NULL,
+          thread_id TEXT NOT NULL,
+          space_id TEXT,
+          project_id TEXT,
+          location_id TEXT,
+          title_override TEXT,
+          archived_at INTEGER,
+          snoozed_at INTEGER,
+          viewed_at INTEGER,
+          unread_at INTEGER,
+          metadata_json TEXT NOT NULL DEFAULT '{}',
+          first_seen_at INTEGER NOT NULL,
+          last_seen_at INTEGER NOT NULL,
+          PRIMARY KEY (harness_id, thread_id)
+        );
+        CREATE UNIQUE INDEX clara_threads_id ON clara_threads(id);
+
+        INSERT INTO clara_threads
+          (id, harness_id, thread_id, space_id, project_id, location_id, title_override,
+           archived_at, snoozed_at, viewed_at, unread_at, metadata_json,
+           first_seen_at, last_seen_at)
+        VALUES
+          ('keep-existing', 'harness-a', 'thread-1', 'space-1', 'project-1', 'location-1',
+           'Keep me', 111, NULL, 222, 333, '{"pinned":true}', 100, 200),
+          (NULL, 'harness-a', 'thread-2', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+           '{}', 101, 201),
+          ('', 'harness-a', 'thread-3', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+           '{}', 102, 202);
+        PRAGMA user_version = 32;
+      `)
+      seed.pragma('foreign_keys = ON')
+    } finally {
+      closeDatabase(seed)
+    }
+
+    const db = openDatabase(path)
+    try {
+      expect(schemaVersion(db)).toBe(SCHEMA_VERSION)
+      const columns = db.prepare('PRAGMA table_info(clara_threads)').all() as Array<{
+        name: string
+        notnull: number
+      }>
+      expect(columns.find((column) => column.name === 'id')?.notnull).toBe(1)
+
+      const rows = db
+        .prepare(
+          `SELECT id, harness_id, thread_id, title_override, archived_at, metadata_json
+             FROM clara_threads ORDER BY thread_id`
+        )
+        .all() as Array<Record<string, unknown>>
+      expect(rows).toHaveLength(3)
+      expect(rows[0]).toMatchObject({
+        id: 'keep-existing',
+        harness_id: 'harness-a',
+        thread_id: 'thread-1',
+        title_override: 'Keep me',
+        archived_at: 111,
+        metadata_json: '{"pinned":true}',
+      })
+      expect(typeof rows[1]?.id).toBe('string')
+      expect(String(rows[1]?.id).length).toBeGreaterThan(0)
+      expect(typeof rows[2]?.id).toBe('string')
+      expect(String(rows[2]?.id).length).toBeGreaterThan(0)
+      expect(rows[1]?.id).not.toBe(rows[2]?.id)
+
+      expect(() =>
+        db
+          .prepare(
+            `INSERT INTO clara_threads
+               (id, harness_id, thread_id, first_seen_at, last_seen_at)
+             VALUES (NULL, 'harness-a', 'thread-null', 1, 1)`
+          )
+          .run()
+      ).toThrow(/NOT NULL/)
+      const indexes = indexNames(db)
+      expect(indexes.has('clara_threads_id')).toBe(true)
+      expect(indexes.has('clara_threads_thread')).toBe(true)
+    } finally {
+      closeDatabase(db)
+    }
+  })
+
   it('skips a partial database without conversation or login tables', () => {
     const legacy = new Database(path)
     legacy.pragma('user_version = 23')
