@@ -59,9 +59,10 @@ clara registry install clara/adapters/opencode --registry dev
    no password prompt, and accepts a new host key on first connection while
    rejecting a changed key.
 4. **Harness Configuration**, also in **Advanced**, holds harness-specific settings. Pi
-   accepts an optional binary path or command, and OpenCode accepts an optional
-   server URL. Paths are interpreted on the target, so leave the Pi path blank
-   to discover `pi` on its PATH.
+   and OpenCode accept an optional binary path or command, and OpenCode also
+   accepts an optional server URL. Paths are interpreted on the target, so leave
+   a path blank to discover `pi` or `opencode` on its PATH. If no OpenCode
+   server answers, the adapter starts its own local server from that command.
 5. For a hub target, start the install from the panel. The hub runs the install
    as a job and shows **Installing via SSH**, **Installing in Docker**, or
    **Installing on the hub machine** while it runs, with the streamed install
@@ -258,13 +259,23 @@ under a supervisor.
 
 ### OpenCode
 
-If the installer cannot find OpenCode, it asks for the OpenCode URL, username,
-and password, then retests before saving. The same command also installs the
-Clara orchestration binding: the `clara` agent, the policy plugin, and an entry
-for that plugin in the OpenCode configuration, so a running OpenCode server
-reloads the plugin — and the Clara tools in the `clara` agent — without a
-restart. If OpenCode is reachable but has not loaded the plugin, the install
-prints a warning telling you to restart OpenCode. The adapter also joins the
+The adapter prefers a reachable OpenCode server from the optional URL,
+`OPENCODE_URL`, or OpenCode's `service.json`. If no server answers, it finds the
+installed `opencode` command (or the configured binary path) and starts a
+private local server on loopback. If a configured server is later unreachable,
+the adapter logs the reason and switches to the local server; that fallback
+stays active until the adapter restarts. If neither a server nor a binary is
+found, the installer asks for the OpenCode URL, username, and password, then
+retests before saving. Any OpenCode version is attempted, but the adapter logs
+that support is experimental when the reported version is outside the tested
+2.1.x line.
+
+The same command also installs the Clara orchestration binding: the `clara`
+agent, the policy plugin, and an entry for that plugin in the OpenCode
+configuration, so a running OpenCode server reloads the plugin — and the Clara
+tools in the `clara` agent — without a restart. If OpenCode is reachable but has
+not loaded the plugin, the install prints a warning telling you to restart
+OpenCode. The adapter also joins the
 machine's shared device runner, which serves every workspace the hub and the
 adapters on that machine need. After the adapter
 authenticates, the hub supplies the engine endpoint: the adapter uses a
@@ -457,9 +468,10 @@ and offers only **Delete**, which removes it and its metadata permanently.
 
 ## Troubleshooting
 
-- **The harness is not found** — run the installer again. For OpenCode, enter the
-  URL, username, and password; for Claude Code, install it on the machine and
-  sign in with `claude auth login`.
+- **The harness is not found** — run the installer again. For OpenCode, install
+  it on the machine and leave the binary path blank or pass `--opencode-path`,
+  or enter the URL, username, and password; for Claude Code, install it on the
+  machine and sign in with `claude auth login`.
 - **Claude Code says it is not signed in** — sign in on the harness machine. The
   adapter does not store an API key.
 - **The code expired** — create a new code in the panel.
@@ -505,7 +517,8 @@ and offers only **Delete**, which removes it and its metadata permanently.
   replaces the traffic columns with **Error**, **Logs** explains
   which harness and host failed, and the panel keeps a **Retry** action. Start
   the harness (for example the OpenCode server) on the adapter machine, then
-  retry. Clara pauses that harness's event stream while it is unreachable, so
+  retry; if an OpenCode binary is installed, the adapter logs and starts its
+  local fallback on its own. Clara pauses that harness's event stream while it is unreachable, so
   there is no reconnect loop; the stream and the notification clear on their own
   when the harness answers again. The web client shows **Harness unreachable**
   with **Fix** for the open Space.

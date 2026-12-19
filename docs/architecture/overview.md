@@ -97,7 +97,10 @@ inside `apps/adapters/opencode` and `tools/lab`, and pins
 `@anthropic-ai/claude-agent-sdk` (0.3.325, bundling Claude Code 2.1.325)
 inside `apps/adapters/claude`. The Pi adapter has no versioned SDK dependency:
 it runs the installed `pi` binary over JSONL RPC, so it follows the user's Pi
-release. The hub has no harness SDK. The
+release. The OpenCode adapter also starts the machine's installed `opencode`
+command as a private local fallback server when no configured server answers;
+it attempts any version and logs an experimental warning outside the tested
+2.1.x line. The hub has no harness SDK. The
 `/v1` DTOs and OpenAPI components are Clara-owned in `@clara/api-contract`; the
 web and SDK never import the harness client. Before bumping either side:
 
