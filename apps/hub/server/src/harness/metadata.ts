@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import type { ClaraThread, ClaraThreadModeKind } from '@clara/api-contract'
+import type {
+  ClaraThread,
+  ClaraThreadMailboxSignals,
+  ClaraThreadModeKind,
+} from '@clara/api-contract'
 import type { ClaraDatabase } from '../store/database.ts'
 import type { SpaceStore } from '../spaces/store.ts'
 
@@ -12,6 +16,7 @@ export type ClaraThreadState = {
   snoozedAt?: number
   viewedAt?: number
   unreadAt?: number
+  signals?: ClaraThreadMailboxSignals
   metadata: NonNullable<ClaraThread['metadata']>
 }
 
@@ -40,6 +45,7 @@ export type StoredThreadInfo = {
   snoozedAt?: number
   viewedAt?: number
   unreadAt?: number
+  signals?: ClaraThreadMailboxSignals
   metadata: NonNullable<ClaraThread['metadata']>
 }
 
@@ -49,6 +55,7 @@ type ThreadRow = {
   snoozed_at: number | null
   viewed_at: number | null
   unread_at: number | null
+  signals_json: string
   metadata_json: string
 }
 
@@ -87,17 +94,20 @@ export class HarnessMetadataStore {
   thread(harnessId: string, threadId: string): ClaraThreadState {
     const row = this.db
       .prepare(
-        `SELECT title_override, archived_at, snoozed_at, viewed_at, unread_at, metadata_json
+        `SELECT title_override, archived_at, snoozed_at, viewed_at, unread_at,
+                signals_json, metadata_json
            FROM clara_threads WHERE harness_id = ? AND thread_id = ?`
       )
       .get(harnessId, threadId) as ThreadRow | undefined
     if (!row) return { metadata: {} }
+    const signals = parseSignals(row.signals_json)
     return {
       ...(row.title_override ? { titleOverride: row.title_override } : {}),
       ...(row.archived_at !== null ? { archivedAt: row.archived_at } : {}),
       ...(row.snoozed_at !== null ? { snoozedAt: row.snoozed_at } : {}),
       ...(row.viewed_at !== null ? { viewedAt: row.viewed_at } : {}),
       ...(row.unread_at !== null ? { unreadAt: row.unread_at } : {}),
+      ...(signals ? { signals } : {}),
       metadata: parseObject(row.metadata_json) as NonNullable<ClaraThread['metadata']>,
     }
   }
@@ -223,7 +233,7 @@ export class HarnessMetadataStore {
         `SELECT t.harness_id, t.thread_id, t.title_override, t.adapter_title,
                 t.space_id, t.project_id, t.location_id, t.harness_project_id,
                 t.archived_at, t.snoozed_at, t.viewed_at, t.unread_at,
-                t.metadata_json, t.thread_created_at, t.thread_updated_at,
+                t.signals_json, t.metadata_json, t.thread_created_at, t.thread_updated_at,
                 loc.directory AS location_directory,
                 loc.canonical AS location_canonical,
                 proj.canonical AS project_canonical
@@ -246,6 +256,7 @@ export class HarnessMetadataStore {
           snoozed_at: number | null
           viewed_at: number | null
           unread_at: number | null
+          signals_json: string
           metadata_json: string
           thread_created_at: number | null
           thread_updated_at: number | null
@@ -263,6 +274,7 @@ export class HarnessMetadataStore {
       row.location_canonical?.trim() ||
       row.project_canonical?.trim() ||
       undefined
+    const signals = parseSignals(row.signals_json)
     return {
       harnessID: row.harness_id,
       threadID: row.thread_id,
@@ -280,6 +292,7 @@ export class HarnessMetadataStore {
       ...(row.snoozed_at !== null ? { snoozedAt: row.snoozed_at } : {}),
       ...(row.viewed_at !== null ? { viewedAt: row.viewed_at } : {}),
       ...(row.unread_at !== null ? { unreadAt: row.unread_at } : {}),
+      ...(signals ? { signals } : {}),
       metadata: parseObject(row.metadata_json) as NonNullable<ClaraThread['metadata']>,
     }
   }
@@ -380,9 +393,31 @@ export class HarnessMetadataStore {
       publicID,
       ...(project ? { spaceID: project.spaceID, projectID: project.id } : {}),
       ...(state.titleOverride ? { title: state.titleOverride } : {}),
+      ...(state.signals ? { signals: state.signals } : {}),
       time,
       metadata,
     }
+  }
+
+  /** Lightweight mailbox summary for sidebar grouping; never reads messages. */
+  signals(harnessId: string, threadId: string): ClaraThreadMailboxSignals | undefined {
+    return this.thread(harnessId, threadId).signals
+  }
+
+  signalsForPublicId(publicId: string): ClaraThreadMailboxSignals | undefined {
+    return this.threadInfoForPublicId(publicId)?.signals
+  }
+
+  setSignals(harnessId: string, threadId: string, signals: ClaraThreadMailboxSignals): void {
+    const now = Date.now()
+    this.db
+      .prepare(
+        `INSERT INTO clara_threads
+           (id, harness_id, thread_id, signals_json, first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(harness_id, thread_id) DO UPDATE SET signals_json = excluded.signals_json`
+      )
+      .run(randomUUID(), harnessId, threadId, JSON.stringify(signals), now, now)
   }
 
   setSnoozed(harnessId: string, threadId: string, snoozed: boolean): void {
@@ -594,6 +629,25 @@ export class HarnessMetadataStore {
 
 function finiteTime(value: number | undefined): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+
+function parseSignals(value: string | null | undefined): ClaraThreadMailboxSignals | undefined {
+  if (!value) return undefined
+  const parsed = parseObject(value)
+  if (
+    (parsed.last !== 'user' && parsed.last !== 'assistant' && parsed.last !== 'none') ||
+    typeof parsed.awaitingInput !== 'boolean' ||
+    typeof parsed.lastError !== 'boolean' ||
+    typeof parsed.planReply !== 'boolean'
+  ) {
+    return undefined
+  }
+  return {
+    last: parsed.last,
+    awaitingInput: parsed.awaitingInput,
+    lastError: parsed.lastError,
+    planReply: parsed.planReply,
+  }
 }
 
 function parseObject(value: string): Record<string, unknown> {

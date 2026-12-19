@@ -63,7 +63,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
   registerHarnessRoutes(app, deps)
   const threadSignals = new ThreadSignalsService(deps)
   const fallbackRunning = new RunningActivityService(deps)
-  registerActivityRoutes(app, deps, threadSignals, () => deps.running?.() ?? fallbackRunning)
+  registerActivityRoutes(app, deps, () => deps.running?.() ?? fallbackRunning)
   registerSpaceRoutes(app, deps)
   registerThreadRoutes(app, deps, threadSignals)
   registerHistoryRoutes(app, deps)

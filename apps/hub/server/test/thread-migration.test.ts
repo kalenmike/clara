@@ -383,6 +383,7 @@ describe('thread and login database migration', () => {
         'harness_project_id',
         'thread_created_at',
         'thread_updated_at',
+        'signals_json',
       ]) {
         expect(threadColumns.has(column)).toBe(true)
       }

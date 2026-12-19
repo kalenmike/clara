@@ -13,7 +13,11 @@ import type { ApiDependencies } from '../src/api/context.ts'
 import type { HarnessEvent } from '../src/harness/events.ts'
 import { HarnessMetadataStore } from '../src/harness/metadata.ts'
 import type { HarnessManager } from '../src/harness/manager.ts'
-import type { HarnessConnection, HarnessRequestInput } from '../src/harness/types.ts'
+import {
+  HarnessOfflineError,
+  type HarnessConnection,
+  type HarnessRequestInput,
+} from '../src/harness/types.ts'
 import {
   HistoryService,
   type HistoryEventSource,
@@ -148,6 +152,7 @@ class FakeHarness {
   }
 
   async requestFor(harnessID: string, input: HarnessRequestInput): Promise<Response> {
+    if (!this.online) throw new HarnessOfflineError()
     const method = input.method
     this.requests.push({
       harnessID,
@@ -236,6 +241,7 @@ function createFixture(options: { history?: boolean } = {}) {
   const fake = new FakeHarness(metadata)
   const events = new FakeEvents()
   const service = new HistoryService({
+    backfillOnStart: true,
     db,
     harness: fake.manager,
     settings,
@@ -288,7 +294,7 @@ function logRead(result: HistoryReadResult) {
 }
 
 describe('history-backed message routes', () => {
-  it('serves ready messages and context from the log without calling the adapter', async () => {
+  it('serves ready messages from the adapter and context from the log without calling the adapter', async () => {
     const fixture = createFixture({ history: true })
     const publicID = fixture.metadata.ensureThread(HARNESS, 'ses_ready')
     const messages = [user('u1', 1, 'hello'), assistant('a1', 2, 'hi')]
@@ -302,25 +308,30 @@ describe('history-backed message routes', () => {
     )
     expect(response.status).toBe(200)
     const body = messagePage(await response.json())
-    expect(body.data).toEqual(messages)
+    expect(body.data).toEqual([...messages].reverse())
     expect(body.cursor).toEqual({ previous: null, next: null })
-    expect(body.history).toMatchObject({ source: 'log', status: 'ready' })
-    expect(body.history?.gap).toBeUndefined()
-    expect(body.history?.lastError).toBeUndefined()
-    expect(fixture.fake.requests).toHaveLength(0)
+    expect(body.history).toBeUndefined()
+    expect(fixture.fake.requests).toHaveLength(1)
+    expect(fixture.fake.requests[0]).toMatchObject({
+      harnessID: HARNESS,
+      method: 'GET',
+      path: '/threads/ses_ready/messages',
+    })
+    expect(new URLSearchParams(fixture.fake.requests[0]!.search).get('order')).toBe('asc')
 
     const context = await fixture.api.fetch(
       request(`/v1/threads/${encodeURIComponent(publicID)}/context`)
     )
     expect(context.status).toBe(200)
     expect(await context.json()).toEqual(messages)
-    expect(fixture.fake.requests).toHaveLength(0)
+    expect(fixture.fake.requests).toHaveLength(1)
   })
 
   it('reports pending history explicitly with no adapter read', async () => {
     const fixture = createFixture({ history: true })
     const publicID = fixture.metadata.ensureThread(HARNESS, 'ses_pending')
     fixture.fake.setMessages('ses_pending', [user('adapter-only', 1)])
+    fixture.fake.online = false
 
     const response = await fixture.api.fetch(
       request(`/v1/threads/${encodeURIComponent(publicID)}/messages`)
@@ -361,6 +372,7 @@ describe('history-backed message routes', () => {
     fixture.fake.setMessages('ses_empty', [user('n1', 1, 'never captured')])
     await fixture.service.captureThread(emptyID)
     fixture.fake.requests.length = 0
+    fixture.fake.online = false
 
     const partial = await fixture.api.fetch(
       request(`/v1/threads/${encodeURIComponent(partialID)}/messages?order=asc`)
@@ -450,6 +462,7 @@ describe('history-backed message routes', () => {
     fixture.fake.setMessages('ses_pages', messages)
     fixture.service.start()
     await fixture.service.flush()
+    fixture.fake.online = false
     fixture.fake.requests.length = 0
 
     const base = `/v1/threads/${encodeURIComponent(publicID)}/messages`
@@ -525,12 +538,13 @@ describe('history-backed message routes', () => {
     expect(fixture.fake.requests).toHaveLength(0)
   })
 
-  it('keeps message events flowing into captures while reads stay log-only', async () => {
+  it('keeps message events flowing into captures and serves the updated log while offline', async () => {
     const fixture = createFixture({ history: true })
     const publicID = fixture.metadata.ensureThread(HARNESS, 'ses_live')
     fixture.fake.setMessages('ses_live', [user('u1', 1, 'first')])
     fixture.service.start()
     await fixture.service.flush()
+    fixture.fake.online = false
     fixture.fake.requests.length = 0
 
     const first = messagePage(
@@ -539,9 +553,11 @@ describe('history-backed message routes', () => {
       ).json()
     )
     expect(first.data.map((message) => message.id)).toEqual(['u1'])
+    fixture.fake.online = true
     fixture.fake.setMessages('ses_live', [user('u1', 1, 'first'), assistant('a1', 2, 'second')])
     fixture.events.emit(HARNESS, event('thread.idle', 'ses_live'))
     await fixture.service.flush()
+    fixture.fake.online = false
     fixture.fake.requests.length = 0
 
     const second = messagePage(
@@ -552,6 +568,7 @@ describe('history-backed message routes', () => {
       ).json()
     )
     expect(second.data.map((message) => message.id)).toEqual(['u1', 'a1'])
+    expect(second.history).toMatchObject({ source: 'log', status: 'ready' })
     expect(fixture.fake.requests).toHaveLength(0)
   })
 
@@ -662,6 +679,7 @@ describe('history-backed message routes', () => {
     const lastUser = user('m3', 3, 'after')
     fixture.fake.setMessages('ses_superseded', [firstUser, editedAssistant, lastUser])
     await fixture.service.captureThread(publicID)
+    fixture.fake.online = false
     fixture.fake.requests.length = 0
 
     const base = `/v1/threads/${encodeURIComponent(publicID)}/messages`

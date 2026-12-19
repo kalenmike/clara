@@ -87,6 +87,12 @@ export type HistoryServiceOptions = {
   maxIncrementalPages?: number
   /** Delay between scheduled archive-sealing and retention passes. */
   maintenanceIntervalMs?: number
+  /**
+   * Reconcile every known online thread on start/reconnect. Off in production
+   * so listing and app startup never load all saved transcripts; tests and
+   * explicit maintenance callers opt in.
+   */
+  backfillOnStart?: boolean
 }
 
 export type HistoryCaptureReason =
@@ -221,8 +227,7 @@ export class HistoryService {
   private readonly highSlots: Array<() => void> = []
   private readonly lowSlots: Array<() => void> = []
   private activeSlots = 0
-  private online = new Set<string>()
-  private enabledState = false
+  private backfillOnline = new Set<string>()
   private running = false
   private maintenanceTimer?: unknown
   private maintenanceRun?: Promise<HistoryMaintenanceStatus>
@@ -264,8 +269,7 @@ export class HistoryService {
   async stop(): Promise<void> {
     if (!this.running) return
     this.running = false
-    this.enabledState = false
-    this.online.clear()
+    this.backfillOnline.clear()
     if (this.maintenanceTimer !== undefined) {
       this.scheduler.clearTimeout(this.maintenanceTimer)
       this.maintenanceTimer = undefined
@@ -282,38 +286,37 @@ export class HistoryService {
     ])
   }
 
-  /** Re-read the setting gate and reconcile enabled captures. */
+  /** Re-read the setting gate without starting automatic history backfills. */
   refresh(): void {
     if (!this.running) return
     if (!this.enabled()) {
-      this.enabledState = false
-      this.online.clear()
+      this.backfillOnline.clear()
       this.clearPending()
       return
     }
     this.sync()
   }
 
-  /** Reconcile online harnesses, backfilling every newly seen/reconnected one. */
+  /**
+   * Automatic global backfill is opt-in (`backfillOnStart`). Normal startup,
+   * reconnect, and list reads never request every known transcript.
+   */
   sync(): void {
     if (!this.running) return
     if (!this.enabled()) {
-      this.enabledState = false
-      this.online.clear()
+      this.backfillOnline.clear()
+      this.clearPending()
       return
     }
-    if (!this.enabledState) {
-      this.enabledState = true
-      this.online.clear()
-    }
+    if (!this.options.backfillOnStart) return
     const online = new Set(
       this.options.harness
         .list()
         .filter((connection) => connection.online)
         .map((connection) => connection.harnessId)
     )
-    const reconnected = [...online].filter((harnessID) => !this.online.has(harnessID))
-    this.online = online
+    const reconnected = [...online].filter((harnessID) => !this.backfillOnline.has(harnessID))
+    this.backfillOnline = online
     for (const harnessID of reconnected) {
       void this.reconcileHarness(harnessID).catch((cause) => {
         this.options.log?.(`could not reconcile history for ${harnessID}`, cause)
@@ -643,15 +646,11 @@ export class HistoryService {
     const createdAt =
       liveInfo?.createdAt ??
       metadata?.threadCreatedAt ??
-      metadata?.createdAt ??
       manifest?.createdAt ??
+      metadata?.createdAt ??
       0
     const updatedAt =
-      liveInfo?.updatedAt ??
-      metadata?.threadUpdatedAt ??
-      metadata?.updatedAt ??
-      manifest?.updatedAt ??
-      createdAt
+      liveInfo?.updatedAt ?? metadata?.threadUpdatedAt ?? manifest?.updatedAt ?? createdAt
     const lastCaptureAt = metadata?.lastCaptureAt ?? manifest?.updatedAt
     const archivedAt = liveInfo?.archivedAt ?? metadata?.archivedAt
     const snoozedAt = liveInfo?.snoozedAt ?? metadata?.snoozedAt

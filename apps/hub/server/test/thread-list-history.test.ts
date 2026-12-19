@@ -200,6 +200,7 @@ function createFixture(options: { history?: boolean } = {}) {
   const metadata = new HarnessMetadataStore(db, spaces)
   const fake = new FakeHarness(metadata, spaces)
   const service = new HistoryService({
+    backfillOnStart: true,
     db,
     harness: fake.manager,
     settings,
@@ -686,5 +687,73 @@ describe('hub-owned normal thread list with retained history', () => {
       saved: true,
     })
     expect(fixture.fake.requests).toHaveLength(0)
+  })
+  it('omits saved-only rows from the online list and returns inline signals without message reads', async () => {
+    const fixture = createFixture({ history: true })
+    const live = addSpaceThread(fixture, {
+      id: 'ses_live_meta',
+      thread: { title: 'Live metadata' },
+      messages: [user('u1', 1, 'hello'), assistant('a1', 2, 'reply')],
+    })
+    const savedOnly = addSpaceThread(fixture, {
+      id: 'ses_saved_only',
+      thread: { title: 'Old saved session' },
+      messages: [user('u2', 1, 'older'), assistant('a2', 2, 'older reply')],
+    })
+    fixture.service.start()
+    await fixture.service.flush()
+    fixture.fake.online = true
+    fixture.fake.threads.delete('ses_saved_only')
+    fixture.metadata.setSignals(HARNESS, 'ses_live_meta', {
+      last: 'assistant',
+      awaitingInput: false,
+      lastError: true,
+      planReply: false,
+    })
+    fixture.fake.requests.length = 0
+
+    const response = await fixture.api.fetch(
+      request(`/v1/threads?space=${encodeURIComponent(live.space.id)}&archived=false&limit=50`)
+    )
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { data: ClaraThread[] }
+    expect(body.data.map((thread) => thread.id)).toEqual([live.publicID])
+    expect(body.data[0]?.signals).toEqual({
+      last: 'assistant',
+      awaitingInput: false,
+      lastError: true,
+      planReply: false,
+    })
+    expect(body.data.some((thread) => thread.id === savedOnly.publicID)).toBe(false)
+    expect(fixture.fake.requests.map((entry) => entry.path)).toContain('/threads')
+    expect(
+      fixture.fake.requests.some(
+        (entry) => entry.path.includes('/messages') || entry.path.includes('/forms')
+      )
+    ).toBe(false)
+  })
+
+  it('opens a live thread from the adapter page and refreshes its stored signals', async () => {
+    const fixture = createFixture({ history: true })
+    const live = addSpaceThread(fixture, {
+      id: 'ses_open_live',
+      thread: { title: 'Live page' },
+      messages: [user('u1', 1, 'hello'), assistant('a1', 2, 'finished reply')],
+    })
+    fixture.fake.requests.length = 0
+
+    const response = await fixture.api.fetch(
+      request(`/v1/threads/${encodeURIComponent(live.publicID)}/messages?order=desc&limit=100`)
+    )
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { data: ClaraThreadMessage[] }
+    expect(body.data.map((message) => message.id)).toEqual(['a1', 'u1'])
+    expect(fixture.fake.requests.some((entry) => entry.path.includes('/messages'))).toBe(true)
+    expect(fixture.metadata.signalsForPublicId(live.publicID)).toEqual({
+      last: 'assistant',
+      awaitingInput: false,
+      lastError: false,
+      planReply: true,
+    })
   })
 })

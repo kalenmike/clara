@@ -87,6 +87,8 @@ function fixture(): Fixture {
       publicIdForThread: (harnessID: string, threadID: string) =>
         byThread.get(`${harnessID}:${threadID}`),
       threadForPublicId: (publicID: string) => byPublic.get(publicID),
+      signals: () => undefined,
+      setSignals: () => undefined,
     },
     overlayThread: (harnessID: string, item: ClaraThread): ClaraThread => ({
       ...item,

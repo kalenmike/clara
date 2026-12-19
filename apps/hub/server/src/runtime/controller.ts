@@ -58,6 +58,7 @@ import { readAccessLimits } from '../access/limits.ts'
 import { Agent } from '../agent.ts'
 import { createApiApp } from '../api/app.ts'
 import { RunningActivityService } from '../activity/running.ts'
+import { ThreadSignalProjector } from '../activity/thread-signal-projector.ts'
 import type {
   AdapterManifestResult,
   ApiApp,
@@ -216,6 +217,7 @@ export class RuntimeController {
   private readonly localCandidates: { docker: string[]; lan: string[] }
   private readonly harnessEvents: HarnessEventHub
   private readonly runningActivity: RunningActivityService
+  private readonly threadSignalProjector: ThreadSignalProjector
   private readonly caseService?: CaseService
   private readonly historyService?: HistoryService
   private readonly pushMonitor?: PushMonitor
@@ -320,6 +322,11 @@ export class RuntimeController {
 
     this.harnessEvents = new HarnessEventHub({
       harness: options.harness,
+      log: options.log,
+    })
+    this.threadSignalProjector = new ThreadSignalProjector({
+      harness: options.harness,
+      events: this.harnessEvents,
       log: options.log,
     })
     this.runningActivity = new RunningActivityService(apiDeps)
@@ -1738,11 +1745,13 @@ export class RuntimeController {
   private startEventHub(): void {
     if (this.options.settings.getStopped()) return
     this.harnessEvents.start()
+    this.threadSignalProjector.start()
     this.runningActivity.start()
   }
 
   private stopEventHub(): void {
     this.harnessEvents.stop()
+    this.threadSignalProjector.stop()
     this.runningActivity.stop()
   }
 

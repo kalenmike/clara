@@ -191,6 +191,8 @@ function fixture(options: FixtureOptions = {}): Fixture {
       publicIdForThread: (harnessID: string, threadID: string) =>
         publicThreadID(harnessID, threadID),
       threadForPublicId: (publicID: string) => publicTarget(publicID),
+      signals: () => undefined,
+      setSignals: () => undefined,
       setArchived: (harnessID: string, threadID: string, archived: boolean) =>
         metadata.archived.push([harnessID, threadID, archived]),
       setSnoozed: (harnessID: string, threadID: string, snoozed: boolean) =>

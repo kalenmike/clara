@@ -180,6 +180,14 @@ export const claraThreadModesSchema = passthroughObject({
   options: z.array(claraThreadModeOptionSchema),
 }).meta({ id: 'ClaraThreadModes' })
 
+/** The mailbox signals the sidebar and notifications classify a thread with. */
+export const claraThreadMailboxSignalsSchema = passthroughObject({
+  last: z.enum(['user', 'assistant', 'none']),
+  awaitingInput: z.boolean(),
+  lastError: z.boolean(),
+  planReply: z.boolean(),
+}).meta({ id: 'ClaraThreadMailboxSignals' })
+
 export const claraThreadSchema = passthroughObject({
   /** The hub-owned public thread ID. */
   id: z.string(),
@@ -201,6 +209,11 @@ export const claraThreadSchema = passthroughObject({
   saved: z.boolean().optional(),
   /** Hub capture state for a row served from saved history. */
   history: claraThreadMessagesHistorySchema.optional(),
+  /**
+   * Hub-maintained mailbox summary from live harness events and the latest
+   * opened page. Present without reading transcript history on list loads.
+   */
+  signals: claraThreadMailboxSignalsSchema.optional(),
   /** The harness's own project record for the thread directory. */
   harnessProjectID: z.string(),
   parentID: z.string().optional(),
@@ -273,14 +286,6 @@ export const claraThreadRetractResultSchema = passthroughObject({
   kind: claraThreadRetractKindSchema,
   revert: claraThreadRevertSchema.optional(),
 }).meta({ id: 'ClaraThreadRetractResult' })
-
-/** The mailbox signals the sidebar and notifications classify a thread with. */
-export const claraThreadMailboxSignalsSchema = passthroughObject({
-  last: z.enum(['user', 'assistant', 'none']),
-  awaitingInput: z.boolean(),
-  lastError: z.boolean(),
-  planReply: z.boolean(),
-}).meta({ id: 'ClaraThreadMailboxSignals' })
 
 export const claraThreadSignalsSchema = passthroughObject({
   threadID: z.string(),
@@ -404,6 +409,7 @@ export type ClaraThreadModes = z.infer<typeof claraThreadModesSchema>
 export type ClaraThreadForkBoundary = z.infer<typeof claraThreadForkBoundarySchema>
 export type ClaraThreadRevert = z.infer<typeof claraThreadRevertSchema>
 export type ClaraThread = z.infer<typeof claraThreadSchema>
+export type ClaraThreadMailboxSignals = z.infer<typeof claraThreadMailboxSignalsSchema>
 export type ClaraThreadTokens = ClaraTokenUsage
 export type ClaraThreadsResponse = z.infer<typeof claraThreadsResponseSchema>
 export type ClaraThreadActive = z.infer<typeof claraThreadActiveSchema>

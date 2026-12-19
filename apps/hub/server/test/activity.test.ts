@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type {
   ClaraJsonValue,
   ClaraThread,
+  ClaraThreadMailboxSignals,
   ClaraThreadMessage,
   ClaraThreadMessageAssistant,
 } from '@clara/api-contract'
@@ -115,10 +116,11 @@ type LastAuthor = 'user' | 'assistant' | 'none'
 type FakeHarness = {
   harness: HarnessManager
   calls: string[]
+  requests: Array<{ harnessID: string; path: string; search: string }>
   setTodos: (threadID: string, todos: ClaraJsonValue[]) => void
   setPlanInContext: (threadID: string, todos: ClaraJsonValue[]) => void
   failContext: (threadID: string) => void
-  failSignals: (threadID: string, fail: boolean) => void
+  setSignals: (harnessID: string, threadID: string, signals: ClaraThreadMailboxSignals) => void
   publicID: (harnessID: string, threadID: string) => string
 }
 
@@ -130,6 +132,7 @@ function fakeHarness(
   } = {}
 ): FakeHarness {
   const calls: string[] = []
+  const requests: Array<{ harnessID: string; path: string; search: string }> = []
   const identities = createThreadIdentities()
   const todos = new Map<string, ClaraJsonValue[]>([
     [
@@ -140,7 +143,6 @@ function fakeHarness(
       ],
     ],
   ])
-  const failedSignals = new Set<string>()
   const failedContext = new Set<string>()
   const contextPlans = new Map<string, ClaraJsonValue[]>()
   const planPage = (threadID: string) => {
@@ -207,6 +209,21 @@ function fakeHarness(
     harnessA.push(thread(id, { created: 100 + index }))
     lastAuthors.set(id, 'assistant')
   }
+  const storedSignals = new Map<string, ClaraThreadMailboxSignals>()
+  const signalKey = (harnessID: string, threadID: string) => `${harnessID}:${threadID}`
+  const setSignals = (harnessID: string, threadID: string, signals: ClaraThreadMailboxSignals) => {
+    storedSignals.set(signalKey(harnessID, threadID), signals)
+  }
+  for (const [harnessID, list] of threads) {
+    for (const item of list) {
+      setSignals(harnessID, item.id, {
+        last: lastAuthors.get(item.id) ?? 'none',
+        awaitingInput: false,
+        lastError: false,
+        planReply: false,
+      })
+    }
+  }
   const connections = [
     connection('harness-a', true, true, 2),
     connection('harness-b', true, false, 1),
@@ -254,20 +271,34 @@ function fakeHarness(
     overlayThread: (harnessID: string, value: ClaraThread): ClaraThread => {
       const inSpace = harnessID === 'harness-a' || options.threadProjects?.[value.id] !== undefined
       const defaultProjectID = harnessID === 'harness-a' ? 'p_demo' : value.projectID
+      const signals = storedSignals.get(signalKey(harnessID, value.id))
       return {
         ...value,
         ...(inSpace || options.threadProjects?.[value.id] ? { spaceID: 's_demo' } : {}),
         projectID: options.threadProjects?.[value.id] ?? defaultProjectID,
+        ...(signals ? { signals } : {}),
       }
     },
     metadata: {
       ensureThread: identities.ensureThread,
       publicIdForThread: identities.publicIdForThread,
       threadForPublicId: identities.threadForPublicId,
+      signals: (harnessID: string, threadID: string) =>
+        storedSignals.get(signalKey(harnessID, threadID)),
+      signalsForPublicId: (publicID: string) => {
+        const target = identities.threadForPublicId(publicID)
+        return target ? storedSignals.get(signalKey(target.harnessID, target.threadID)) : undefined
+      },
+      setSignals,
     },
     publicThread: identities.publicThread,
     requestFor: async (harnessID: string, input: { path: string; search?: string }) => {
       calls.push(`${harnessID}:${input.path}`)
+      requests.push({
+        harnessID,
+        path: input.path,
+        search: input.search ?? '',
+      })
       const search = new URLSearchParams(
         input.search?.startsWith('?') ? input.search.slice(1) : input.search
       )
@@ -296,22 +327,8 @@ function fakeHarness(
         if (match) {
           const [, threadID, endpoint] = match
           if (endpoint === 'messages') {
-            if (failedSignals.has(threadID!)) {
-              return json({ error: { code: 'upstream_error', message: 'messages failed' } }, 500)
-            }
             const limit = Number(search.get('limit') ?? '0')
             if (limit > 1) return planPage(threadID!)
-            const last = lastAuthors.get(threadID!) ?? 'none'
-            const type = search.get('type')
-            if (last === 'none' || (type === 'user' && last === 'assistant')) {
-              return json({ data: [] })
-            }
-            if (type === 'assistant' && last === 'assistant') {
-              return json({ data: [message('assistant', 2)] })
-            }
-            if (type === 'user') {
-              return json({ data: [message('user', last === 'user' ? 2 : 1)] })
-            }
             return json({ data: [] })
           }
           if (endpoint === 'context') return contextPage(threadID!)
@@ -334,22 +351,8 @@ function fakeHarness(
           const [, threadID, endpoint] = match
           calls.push(`${harnessID}:${threadID}:${endpoint}`)
           if (endpoint === 'messages') {
-            if (failedSignals.has(threadID!)) {
-              return json({ error: { code: 'upstream_error', message: 'messages failed' } }, 500)
-            }
             const limit = Number(search.get('limit') ?? '0')
             if (limit > 1) return planPage(threadID!)
-            const last = lastAuthors.get(threadID!) ?? 'none'
-            const type = search.get('type')
-            if (last === 'none' || (type === 'user' && last === 'assistant')) {
-              return json({ data: [] })
-            }
-            if (type === 'assistant' && last === 'assistant') {
-              return json({ data: [message('assistant', 2)] })
-            }
-            if (type === 'user') {
-              return json({ data: [message('user', last === 'user' ? 2 : 1)] })
-            }
             return json({ data: [] })
           }
           if (endpoint === 'context') return contextPage(threadID!)
@@ -364,6 +367,7 @@ function fakeHarness(
   return {
     harness,
     calls,
+    requests,
     setTodos: (threadID, next) => {
       todos.set(threadID, next)
     },
@@ -373,10 +377,7 @@ function fakeHarness(
     failContext: (threadID) => {
       failedContext.add(threadID)
     },
-    failSignals: (threadID, fail) => {
-      if (fail) failedSignals.add(threadID)
-      else failedSignals.delete(threadID)
-    },
+    setSignals,
     publicID: identities.publicID,
   }
 }
@@ -607,7 +608,7 @@ describe('activity threads', () => {
     expect(fake.calls).not.toContain('harness-a:/threads/s1/context')
   })
 
-  it('bypasses signal and plan caches for a manual refresh', async () => {
+  it('bypasses the plan cache for a manual refresh', async () => {
     const fake = fakeHarness()
     const api = createTestApi(fake.harness)
     const first = (await (await api.fetch(request('/v1/activity/threads'))).json()) as ActivityBody
@@ -631,19 +632,55 @@ describe('activity threads', () => {
     ])
   })
 
-  it('marks a harness partial when a thread cannot be classified', async () => {
+  it('classifies activity from stored signals without reading signal messages or forms', async () => {
     const fake = fakeHarness()
-    fake.failSignals('s8', true)
+    fake.setSignals('harness-b', 's8', {
+      last: 'user',
+      awaitingInput: false,
+      lastError: false,
+      planReply: false,
+    })
+    fake.setSignals('harness-b', 's11', {
+      last: 'user',
+      awaitingInput: true,
+      lastError: false,
+      planReply: false,
+    })
     const api = createTestApi(fake.harness)
 
     const body = (await (await api.fetch(request('/v1/activity/threads'))).json()) as ActivityBody
 
     expect(body.harnesses).toMatchObject([
-      { harnessID: 'harness-b', ok: false, code: 'partial', online: true },
+      { harnessID: 'harness-b', ok: true, online: true },
       { harnessID: 'harness-a', ok: true, online: true },
       { harnessID: 'harness-c', ok: false, code: 'offline', online: false },
     ])
-    expect(body.data.find((item) => item.thread.harnessThreadID === 's8')?.mailbox).toBe('inbox')
+    const s8 = body.data.find((item) => item.thread.harnessThreadID === 's8')
+    expect(s8?.mailbox).toBe('outbox')
+    expect(s8?.thread.signals).toEqual({
+      last: 'user',
+      awaitingInput: false,
+      lastError: false,
+      planReply: false,
+    })
+    const s11 = body.data.find((item) => item.thread.harnessThreadID === 's11')
+    expect(s11?.mailbox).toBe('inbox')
+    expect(s11?.thread.signals).toEqual({
+      last: 'user',
+      awaitingInput: true,
+      lastError: false,
+      planReply: false,
+    })
+
+    const signalReads = fake.requests.filter((entry) => {
+      if (/^\/threads\/[^/]+\/forms$/.test(entry.path)) return true
+      if (!/^\/threads\/[^/]+\/messages$/.test(entry.path)) return false
+      const search = new URLSearchParams(
+        entry.search.startsWith('?') ? entry.search.slice(1) : entry.search
+      )
+      return search.get('limit') === '1'
+    })
+    expect(signalReads).toEqual([])
   })
 
   it('keeps only running threads on the deprecated running route', async () => {
