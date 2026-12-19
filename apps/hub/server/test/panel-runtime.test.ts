@@ -179,6 +179,7 @@ function createRuntime(
       load: () => Promise<PanelThreadsResponse>
     }
     cases?: () => PanelCasesControl
+    forwardHarnesses?: () => ReadonlySet<string>
   } = {}
 ): PanelRuntime {
   const runtimeOptions: PanelRuntimeOptions = {
@@ -233,6 +234,7 @@ function createRuntime(
         }
       ),
     localConnections: () => 1,
+    ...(options.forwardHarnesses ? { forwardHarnesses: options.forwardHarnesses } : {}),
     ...(options.traffic ? { traffic: options.traffic } : {}),
     push: pushService(),
     pushError: 'push disabled for sentinel-password',
@@ -301,6 +303,35 @@ describe('PanelRuntime', () => {
     expect(snapshot.storage[0]?.status).toBe('ok')
     expect(snapshot.storage[0]?.readable).toBe(true)
     expect(snapshot.storage.find((entry) => entry.key === 'subscriptions')?.readable).toBe(true)
+  })
+
+  it('marks link-carried adapters and their live sessions as forward', async () => {
+    const dir = tempDir()
+    writeFileSync(join(dir, 'server.json'), '{}', { mode: 0o600 })
+    const runtime = createRuntime(dir, {
+      forwardHarnesses: () => new Set(['harness-a']),
+      localSessions: [
+        {
+          sid: 'adapter-sid',
+          kind: 'adapter',
+          adapterId: 'adapter-1',
+          harnessId: 'harness-a',
+          connectedAt: Date.now() - 2_000,
+          lastSeen: Date.now() - 500,
+          requests: 1,
+          bytesIn: 100,
+          bytesOut: 200,
+          requestsTotal: 3,
+          holdPhone: false,
+        },
+      ],
+      relaySessions: [],
+    })
+
+    const snapshot = await runtime.snapshot(AUTH)
+
+    expect(snapshot.harnesses[0]?.transport).toBe('forward')
+    expect(snapshot.clients[0]).toMatchObject({ kind: 'adapter', transport: 'forward' })
   })
 
   it('serves hub-owned Case settings and adapter ids in the snapshot', async () => {

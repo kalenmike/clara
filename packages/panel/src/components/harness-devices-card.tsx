@@ -4,8 +4,10 @@ import { formatBytes, formatPercent, formatRelative, formatTimestamp } from '../
 import { groupHarnessDevices, type HarnessDevice } from '../lib/harness-devices.ts'
 import { PEEK_MASK } from '../lib/peek.ts'
 import { usePeek } from '../lib/peek-context.tsx'
+import type { SshLinksState } from '../lib/use-ssh-links.ts'
 import { HarnessLogo } from './harness-logo.tsx'
-import { Badge, CardBody, PanelCard, EmptyState, type Tone } from './primitives.tsx'
+import { HostForward } from './host-forward.tsx'
+import { Badge, CardBody, PanelCard, EmptyState, Notice, type Tone } from './primitives.tsx'
 
 const BAR_TONES: Record<Tone, string> = {
   neutral: 'bg-muted-foreground',
@@ -19,17 +21,19 @@ const ROW_GRID = 'grid grid-cols-[3rem_minmax(0,1fr)_minmax(4rem,1.4fr)_2.75rem]
 
 export function HarnessDevicesCard({
   harnesses,
+  sshLinks,
   now,
   highlightedHarnessId,
   onHoverHarness,
 }: {
   harnesses: PanelHarness[]
+  sshLinks: SshLinksState
   now: number
   highlightedHarnessId?: string
   onHoverHarness?: (id: string | undefined) => void
 }) {
-  const { masked } = usePeek()
-  const devices = groupHarnessDevices(harnesses)
+  const { masked, redact } = usePeek()
+  const devices = groupHarnessDevices(harnesses, sshLinks.links ?? [])
   const online = devices.filter((device) => device.status === 'online').length
   const noun = devices.length === 1 ? 'host' : 'hosts'
 
@@ -46,6 +50,7 @@ export function HarnessDevicesCard({
       }
     >
       <CardBody>
+        {sshLinks.error ? <Notice tone="danger">{redact(sshLinks.error)}</Notice> : null}
         {devices.length === 0 ? (
           <EmptyState>
             Hosts appear once a harness adapter is paired. Each card follows the machine or
@@ -57,6 +62,7 @@ export function HarnessDevicesCard({
               <DeviceRow
                 key={device.key}
                 device={device}
+                sshLinks={sshLinks}
                 masked={masked}
                 now={now}
                 highlightedHarnessId={highlightedHarnessId}
@@ -72,12 +78,14 @@ export function HarnessDevicesCard({
 
 function DeviceRow({
   device,
+  sshLinks,
   masked,
   now,
   highlightedHarnessId,
   onHoverHarness,
 }: {
   device: HarnessDevice
+  sshLinks: SshLinksState
   masked: boolean
   now: number
   highlightedHarnessId?: string
@@ -103,6 +111,20 @@ function DeviceRow({
       ) : (
         <DeviceFailure status={device.status === 'offline' ? 'offline' : 'error'} />
       )}
+
+      {device.forwards.map((link) => (
+        <HostForward
+          key={link.id}
+          link={link}
+          pending={sshLinks.pending}
+          onOpen={() => void sshLinks.open(link)}
+          onClose={() => void sshLinks.close(link)}
+          onRefresh={() => void sshLinks.refresh(link)}
+          onRemove={() => void sshLinks.remove(link)}
+          onStartAdapter={(harnessId) => void sshLinks.startAdapter(link, harnessId)}
+          onStopAdapter={(harnessId) => void sshLinks.stopAdapter(link, harnessId)}
+        />
+      ))}
 
       <HarnessLogos
         harnesses={device.harnesses}

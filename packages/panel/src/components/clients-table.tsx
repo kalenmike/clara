@@ -102,7 +102,15 @@ export function ClientsTable({
                 {clients.map((client) => (
                   <tr key={`${client.transport}:${client.sid}`} className="border-t border-border">
                     <td className="px-1 py-2">
-                      <Badge tone={client.transport === 'local' ? 'info' : 'neutral'}>
+                      <Badge
+                        tone={
+                          client.transport === 'local'
+                            ? 'info'
+                            : client.transport === 'forward'
+                              ? 'success'
+                              : 'neutral'
+                        }
+                      >
                         {client.transport}
                       </Badge>
                     </td>

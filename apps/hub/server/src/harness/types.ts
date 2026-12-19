@@ -1,7 +1,7 @@
 import type { HarnessHost, HarnessInstallMethod, HttpMethod } from '@clara/shared-types'
 
 type HarnessKind = string
-export type HarnessTransport = 'local' | 'relay'
+export type HarnessTransport = 'local' | 'relay' | 'forward'
 
 export type HarnessConnection = {
   id: string
@@ -137,4 +137,6 @@ export type HarnessPairing = {
   expiresAt: number
   /** Recorded from the panel install flow; absent for a plain pairing code. */
   installMethod?: HarnessInstallMethod
+  /** Connection transport chosen when the pairing was issued. */
+  transport?: HarnessTransport
 }

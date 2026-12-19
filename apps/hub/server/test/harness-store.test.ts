@@ -284,6 +284,30 @@ describe('harness store', () => {
     })
   })
 
+  it('keeps the transport chosen when the pairing was issued', async () => {
+    const pairing = await store.createPairing({
+      kind: 'opencode',
+      label: 'OpenCode',
+      transport: 'forward',
+    })
+    expect(pairing.transport).toBe('forward')
+    const result = await store.enroll({
+      pairId: pairing.id,
+      pairToken: pairing.token,
+      harnessId: 'harness-forward',
+      kind: 'opencode',
+      label: 'OpenCode',
+      adapterId: 'adapter-forward',
+      key: generateKey(),
+      adapterVersion: '0.1.0',
+      protocolVersion: 1,
+      capabilities: {},
+      transport: 'local',
+    })
+    expect(result.connection.transport).toBe('forward')
+    expect(store.list()[0]?.transport).toBe('forward')
+  })
+
   it('rejects an expired or reused pairing code', async () => {
     const pairing = await store.createPairing({ kind: 'opencode', label: 'OpenCode' })
     const input = {

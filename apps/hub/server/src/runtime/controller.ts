@@ -1219,7 +1219,7 @@ export class RuntimeController {
       record.transport === 'local' ||
       record.transport === 'relay' ||
       record.transport === 'docker' ||
-      record.transport === 'ssh-forward'
+      record.transport === 'forward'
         ? record.transport
         : 'local'
     const requestedWsUrl = typeof record.wsUrl === 'string' ? record.wsUrl.trim() : ''
@@ -1230,11 +1230,11 @@ export class RuntimeController {
         'A relay pairing always uses the configured relay URL.'
       )
     }
-    if (requestedTransport === 'ssh-forward' && !requestedWsUrl) {
+    if (requestedTransport === 'forward' && !requestedWsUrl) {
       throw new PanelControlError(
         400,
         'ws_url_required',
-        'Choose an SSH host link to create an SSH-forward pairing.'
+        'A forward pairing needs the SSH reverse-forward target.'
       )
     }
     if (requestedWsUrl && !/^ws:\/\//i.test(requestedWsUrl)) {
@@ -1253,11 +1253,14 @@ export class RuntimeController {
       )
     }
     const transport = requestedTransport
+    const pairingTransport =
+      transport === 'relay' ? 'relay' : transport === 'forward' ? 'forward' : 'local'
     const pairing = await harnessCall(() =>
       this.options.harness.createPairing({
         kind,
         label: label || kind,
         ...(installMethod ? { installMethod } : {}),
+        transport: pairingTransport,
       })
     )
     const localPort = this.options.config.local.port
@@ -1265,7 +1268,7 @@ export class RuntimeController {
     let wsUrl: string
     if (transport === 'relay' && relay) {
       wsUrl = relayWsUrl(relay.url, room)
-    } else if (transport === 'ssh-forward') {
+    } else if (transport === 'forward') {
       wsUrl = requestedWsUrl
     } else if (transport === 'docker') {
       wsUrl =
@@ -1335,7 +1338,7 @@ export class RuntimeController {
     const kind = validateKind(input.kind)
     const opencodeUrl = validateOpencodeUrl(input.opencodeUrl)
     const transport = input.transport ?? this.transportForMethod(input.method)
-    if (transport === 'ssh-forward') {
+    if (transport === 'forward') {
       return this.createSshForwardAdapterPairing(input, kind, opencodeUrl)
     }
     if (input.method === 'ssh' && transport !== 'relay' && !input.wsUrl) {
@@ -1371,10 +1374,9 @@ export class RuntimeController {
   }
 
   /**
-   * Issue an adapter pairing through a hub-owned SSH host link. The link is
-   * opened (or ensured), the adapter is told to dial the loopback end of the
-   * reverse forward, and the pairing fingerprint is attached so the adapter
-   * appears on the link after enrollment.
+   * Issue an adapter pairing through a hub-owned SSH reverse forward. The link
+   * for the SSH target is created on first use and reused by later forward
+   * pairings for the same host. The pair's fingerprint attaches after pairing.
    */
   private async createSshForwardAdapterPairing(
     input: AdapterInstallOfferInput,
@@ -1385,19 +1387,12 @@ export class RuntimeController {
     if (!install) {
       throw new PanelControlError(503, 'install_unavailable', 'Adapter setup is not available.')
     }
-    if (input.method !== undefined && input.method !== 'ssh') {
+    const forward = input.forward
+    if (!forward || typeof forward !== 'object' || Array.isArray(forward)) {
       throw new PanelControlError(
         400,
-        'incompatible_method',
-        'An SSH-forward adapter installs over SSH. Choose the ssh install method.'
-      )
-    }
-    const hostLinkId = typeof input.hostLinkId === 'string' ? input.hostLinkId.trim() : ''
-    if (!hostLinkId) {
-      throw new PanelControlError(
-        400,
-        'host_link_required',
-        'Choose an SSH host link for this adapter.'
+        'forward_target_required',
+        'Enter an SSH host for this forward pairing.'
       )
     }
     const sshLinks = this.sshLinks
@@ -1408,7 +1403,15 @@ export class RuntimeController {
         'SSH host links are unavailable on this hub.'
       )
     }
-    const opened = await sshLinks.ensureOpen(hostLinkId)
+    const remotePort = forward.remotePort ?? 8788
+    const resolved = sshLinks.ensureForTarget({
+      ...(forward.alias !== undefined ? { alias: forward.alias } : {}),
+      ...(forward.hostname !== undefined ? { hostname: forward.hostname } : {}),
+      ...(forward.user !== undefined ? { user: forward.user } : {}),
+      ...(forward.port !== undefined ? { port: forward.port } : {}),
+      remotePort,
+    })
+    const opened = await sshLinks.ensureOpen(resolved.link.id)
     const expectedWsUrl = `ws://127.0.0.1:${opened.link.remotePort}`
     const requestedWsUrl = input.wsUrl?.trim()
     if (requestedWsUrl && requestedWsUrl !== expectedWsUrl) {
@@ -1418,29 +1421,29 @@ export class RuntimeController {
         `An SSH-forward adapter always uses ${expectedWsUrl}.`
       )
     }
-    const resolved = await install.manifest(kind, input.registryId)
+    const resolvedManifest = await install.manifest(kind, input.registryId)
     const pairing = await this.createHarnessPairing({
       kind,
       label: installLabel(kind),
-      transport: 'ssh-forward',
-      method: 'ssh',
+      transport: 'forward',
+      ...(input.method ? { method: input.method } : {}),
       wsUrl: expectedWsUrl,
     })
     await sshLinks.attachFingerprint(opened.link.id, pairing.pairing.fingerprint)
     const command = install.command(
-      resolved.manifest,
+      resolvedManifest.manifest,
       pairing.pairing.code,
       opencodeUrl,
-      resolved.sourceUrl
+      resolvedManifest.sourceUrl
     )
     return {
       pairing: pairing.pairing,
-      manifest: resolved.manifest,
+      manifest: resolvedManifest.manifest,
       command,
       deepLink: install.deepLink(pairing.pairing.code, kind),
-      registryId: resolved.registryId,
-      provider: resolved.provider,
-      sourceUrl: resolved.sourceUrl,
+      registryId: resolvedManifest.registryId,
+      provider: resolvedManifest.provider,
+      sourceUrl: resolvedManifest.sourceUrl,
     }
   }
 

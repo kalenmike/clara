@@ -110,6 +110,7 @@ function Panel({
                 snapshot={data}
                 now={clock}
                 onChanged={refresh}
+                active={tab === 'harness'}
                 {...(initialPairingCode ? { initialPairingCode } : {})}
               />
             </div>
@@ -123,12 +124,7 @@ function Panel({
               <StoreView snapshot={data} now={clock} onChanged={refresh} />
             </div>
             <div className="panel-view-slot" hidden={tab !== 'connections'}>
-              <ConnectionsView
-                snapshot={data}
-                now={clock}
-                onChanged={refresh}
-                active={tab === 'connections'}
-              />
+              <ConnectionsView snapshot={data} now={clock} onChanged={refresh} />
             </div>
             <div className="panel-view-slot" hidden={tab !== 'settings'}>
               <SettingsView

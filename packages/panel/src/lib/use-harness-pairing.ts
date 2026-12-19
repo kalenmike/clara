@@ -14,7 +14,6 @@ import {
   type PanelInstallSshHost,
   type PanelLocalAddress,
   type PanelSnapshot,
-  type PanelSshLink,
 } from '@clara/shared-types'
 import {
   HARNESS_KINDS,
@@ -42,7 +41,6 @@ import {
 } from './install.ts'
 import { deletePanel } from './panel-api.ts'
 import { usePanelAdapterHost, usePanelRuntime } from './runtime-context.ts'
-import { fetchSshLinks, sshLinkInstallHost } from './ssh-links.ts'
 
 /** The panel uses a sentinel because an SSH alias is a free-text select value. */
 export const MANUAL_SSH_HOST = '__manual__'
@@ -84,15 +82,11 @@ export type HarnessPairingFlow = {
   transportNotice?: string
   sshHosts: PanelInstallSshHost[]
   containers: PanelInstallDockerContainer[]
-  sshLinks: PanelSshLink[]
-  sshLinksLoading: boolean
-  sshLinksError?: string
-  hostLinkId: string
-  selectedHostLink?: PanelSshLink
   sshHost: string
   sshHostname: string
   sshUser: string
   sshPort: string
+  forwardPort: string
   container: string
   opencodeUrl: string
   wsUrl: string
@@ -104,16 +98,15 @@ export type HarnessPairingFlow = {
   setKind: (kind: string) => void
   setRegistryId: (registryId: string) => void
   setConnectionMode: (mode: HarnessConnectionMode) => void
-  setHostLinkId: (id: string) => void
   setSshHost: (host: string) => void
   setSshHostname: (value: string) => void
   setSshUser: (value: string) => void
   setSshPort: (value: string) => void
+  setForwardPort: (value: string) => void
   setContainer: (value: string) => void
   setOpencodeUrl: (value: string) => void
   setWsUrl: (value: string) => void
   refreshInfo: () => Promise<void>
-  refreshSshLinks: () => Promise<void>
   begin: () => Promise<void>
   install: () => Promise<void>
   cancelInstall: () => Promise<void>
@@ -183,15 +176,11 @@ export function useHarnessPairing({
   const [dockerError, setDockerError] = useState<string>()
   const [sshHosts, setSshHosts] = useState<PanelInstallSshHost[]>([])
   const [containers, setContainers] = useState<PanelInstallDockerContainer[]>([])
-  const [sshLinks, setSshLinks] = useState<PanelSshLink[]>([])
-  const [sshLinksLoading, setSshLinksLoading] = useState(false)
-  const [sshLinksError, setSshLinksError] = useState<string>()
-  const [hostLinkId, setHostLinkIdState] = useState('')
-
   const [sshHost, setSshHost] = useState('')
   const [sshHostname, setSshHostname] = useState('')
   const [sshUser, setSshUser] = useState('')
   const [sshPort, setSshPort] = useState('')
+  const [forwardPort, setForwardPort] = useState('8788')
   const [container, setContainer] = useState('')
   const [opencodeUrl, setOpencodeUrl] = useState('')
   const [wsUrl, setWsUrl] = useState('')
@@ -222,30 +211,10 @@ export function useHarnessPairing({
     void loadInfo()
   }, [loadInfo, open])
 
-  const linksLoadingRef = useRef(false)
-  const loadSshLinks = useCallback(async () => {
-    if (linksLoadingRef.current) return
-    linksLoadingRef.current = true
-    setSshLinksLoading(true)
-    setSshLinksError(undefined)
-    try {
-      const result = await fetchSshLinks()
-      setSshLinks(result.links)
-      setHostLinkIdState((current) =>
-        result.links.some((link) => link.id === current) ? current : (result.links[0]?.id ?? '')
-      )
-    } catch (cause) {
-      setSshLinksError(cause instanceof Error ? cause.message : String(cause))
-    } finally {
-      linksLoadingRef.current = false
-      setSshLinksLoading(false)
-    }
-  }, [])
-
   useEffect(() => {
-    if (!open) return
-    void loadSshLinks()
-  }, [loadSshLinks, open])
+    if (!open || host) return
+    setSshHost(MANUAL_SSH_HOST)
+  }, [host, open])
 
   useEffect(() => {
     if (!open || !host) return
@@ -290,8 +259,7 @@ export function useHarnessPairing({
     setTarget(defaultHarnessTarget(containerized))
   }, [containerized, open])
 
-  const sshForwardMode = connectionMode === 'ssh-forward'
-  const selectedHostLink = sshLinks.find((link) => link.id === hostLinkId)
+  const sshForwardMode = connectionMode === 'forward'
   const directMode = connectionMode === 'direct'
   const directUrl = wsUrl.trim()
   const selectedTarget: HarnessTarget = machine === 'remote' ? 'host' : target
@@ -336,20 +304,18 @@ export function useHarnessPairing({
   const setConnectionMode = (mode: HarnessConnectionMode) => {
     setModeTouched(true)
     setConnectionModeState(mode)
-    if (mode === 'ssh-forward') setMachineState('remote')
+    if (mode === 'forward') setMachineState('remote')
   }
 
   const setMachine = (next: HarnessMachine) => {
     setMachineState(next)
-    if (next === 'local' && connectionMode === 'ssh-forward') {
+    if (next === 'local' && connectionMode === 'forward') {
       setModeTouched(false)
     }
   }
 
-  const setHostLinkId = (id: string) => setHostLinkIdState(id)
-
   useEffect(() => {
-    if (open && connectionMode === 'ssh-forward' && machine !== 'remote') {
+    if (open && connectionMode === 'forward' && machine !== 'remote') {
       setMachineState('remote')
     }
   }, [connectionMode, machine, open])
@@ -384,11 +350,7 @@ export function useHarnessPairing({
 
   const setRegistryId = (next: string) => setRegistryIdState(next)
   const manifest = installManifest(info, kind, registryId)
-  const transportUsable = directMode
-    ? localUsable
-    : sshForwardMode
-      ? sshLinks.length > 0
-      : relayUsable
+  const transportUsable = directMode ? localUsable : sshForwardMode ? true : relayUsable
   const directProtocolInvalid = directMode && directUrl.length > 0 && !/^ws:\/\//i.test(directUrl)
   const directLoopback =
     directMode &&
@@ -406,19 +368,21 @@ export function useHarnessPairing({
     : sshForwardMode
       ? false
       : !relayUsable
-  const manualSsh = sshHost === MANUAL_SSH_HOST
-  const hostReady = sshForwardMode
-    ? selectedHostLink !== undefined
-    : manualSsh
-      ? sshHostname.trim().length > 0
-      : Boolean(sshHost)
+  const manualSsh = sshHost === MANUAL_SSH_HOST || sshHosts.length === 0
+  const forwardPortText = forwardPort.trim()
+  const forwardPortNumber = /^\d+$/.test(forwardPortText) ? Number(forwardPortText) : Number.NaN
+  const forwardPortReady =
+    !sshForwardMode ||
+    (Number.isInteger(forwardPortNumber) && forwardPortNumber >= 1 && forwardPortNumber <= 65_535)
+  const hostReady = manualSsh ? sshHostname.trim().length > 0 : Boolean(sshHost)
   const targetReady = sshForwardMode
-    ? !sshLinksLoading && selectedHostLink !== undefined
+    ? hostReady && forwardPortReady
     : method === 'ssh'
       ? hostReady
       : method === 'docker'
         ? Boolean(container)
         : true
+  const targetCheck = sshForwardMode ? targetReady : !host || targetReady
   const canContinue =
     !snapshot.controls.stopped &&
     installAvailable &&
@@ -426,7 +390,7 @@ export function useHarnessPairing({
     !needsAddress &&
     !directProtocolInvalid &&
     transportUsable &&
-    (!host || targetReady)
+    targetCheck
 
   const canInstall =
     Boolean(host && offer?.manifest && pairing) &&
@@ -444,26 +408,23 @@ export function useHarnessPairing({
       : !transportUsable
         ? directMode
           ? 'Local transport is off. Turn it on from Network before pairing a direct adapter.'
-          : sshForwardMode
-            ? sshLinksLoading
-              ? undefined
-              : (sshLinksError ??
-                'No SSH host links are configured. Create one in Network before pairing over SSH.')
-            : 'Relay pairing is unavailable. Configure the relay from Network or choose Direct.'
-        : sshForwardMode && !selectedHostLink
-          ? 'Choose an SSH host link for this pairing.'
-          : needsAddress
-            ? machine === 'remote'
-              ? 'Enter the hub WebSocket URL the remote machine can reach, or configure the relay from Network.'
-              : 'Enter the hub WebSocket URL the container can reach, or allow Docker access from Network.'
-            : directProtocolInvalid
-              ? 'A direct WebSocket URL must start with ws://. Use the relay for a wss:// pairing.'
-              : directLoopback
-                ? 'This address is loopback. A remote or container adapter can only use it through an SSH or port-forwarding tunnel.'
-                : info && !manifest
-                  ? (registryError(info, kind) ??
-                    'No adapter release is published for this harness.')
-                  : undefined
+          : 'Relay pairing is unavailable. Configure the relay from Network or choose Direct.'
+        : sshForwardMode && !hostReady
+          ? 'Choose an SSH host for the reverse forward.'
+          : sshForwardMode && !forwardPortReady
+            ? 'The remote forward port must be between 1 and 65535.'
+            : needsAddress
+              ? machine === 'remote'
+                ? 'Enter the hub WebSocket URL the remote machine can reach, or configure the relay from Network.'
+                : 'Enter the hub WebSocket URL the container can reach, or allow Docker access from Network.'
+              : directProtocolInvalid
+                ? 'A direct WebSocket URL must start with ws://. Use the relay for a wss:// pairing.'
+                : directLoopback
+                  ? 'This address is loopback. A remote or container adapter can only use it through an SSH or port-forwarding tunnel.'
+                  : info && !manifest
+                    ? (registryError(info, kind) ??
+                      'No adapter release is published for this harness.')
+                    : undefined
 
   const transportNotice = directMode
     ? directUrl
@@ -476,13 +437,9 @@ export function useHarnessPairing({
           ? 'Enter the WebSocket URL the remote machine can reach, or choose Relay.'
           : 'The adapter will use the hub default address for this target.'
     : sshForwardMode
-      ? selectedHostLink
-        ? `The adapter will connect through the SSH host link "${selectedHostLink.name}".`
-        : sshLinksLoading
-          ? 'Loading SSH host links…'
-          : sshLinks.length === 0
-            ? 'Create an SSH host link in Network, then pair the adapter through it.'
-            : 'Choose an SSH host link for this pairing.'
+      ? hostReady
+        ? `The adapter will connect through an SSH reverse forward to ${manualSsh ? sshHostname.trim() : sshHost}.`
+        : 'Enter the SSH host the hub forwards through.'
       : relayUsable
         ? 'The adapter will connect through the relay.'
         : 'Configure the relay from Network, or choose Direct.'
@@ -580,30 +537,22 @@ export function useHarnessPairing({
     setPending('install')
     setError(undefined)
     try {
-      const port = !sshForwardMode && sshPort.trim() ? Number(sshPort.trim()) : undefined
+      const port = method === 'ssh' && sshPort.trim() ? Number(sshPort.trim()) : undefined
       if (port !== undefined && (!Number.isInteger(port) || port < 1 || port > 65_535)) {
         throw new Error('The SSH port must be between 1 and 65535.')
       }
-      const linkHost =
-        sshForwardMode && selectedHostLink ? sshLinkInstallHost(selectedHostLink) : undefined
       const hostInput =
         method === 'ssh'
-          ? sshForwardMode
-            ? linkHost
-            : manualSsh
-              ? {
-                  hostname: sshHostname.trim(),
-                  ...(sshUser.trim() ? { user: sshUser.trim() } : {}),
-                  ...(port !== undefined ? { port } : {}),
-                }
-              : { alias: sshHost }
+          ? manualSsh
+            ? {
+                hostname: sshHostname.trim(),
+                ...(sshUser.trim() ? { user: sshUser.trim() } : {}),
+                ...(port !== undefined ? { port } : {}),
+              }
+            : { alias: sshHost }
           : undefined
       if (method === 'ssh' && !hostInput) {
-        throw new Error(
-          sshForwardMode
-            ? 'The selected SSH host link has no host target.'
-            : 'Choose an SSH host for the install.'
-        )
+        throw new Error('Choose an SSH host for the install.')
       }
       const next = await host.start({
         kind: targetOffer.pairing.kind,
@@ -636,13 +585,29 @@ export function useHarnessPairing({
     setError(undefined)
     try {
       const selected = installCandidate(info, kind, registryId)
+      const port = method === 'ssh' && sshPort.trim() ? Number(sshPort.trim()) : undefined
+      if (port !== undefined && (!Number.isInteger(port) || port < 1 || port > 65_535)) {
+        throw new Error('The SSH port must be between 1 and 65535.')
+      }
+      const forward = sshForwardMode
+        ? {
+            ...(manualSsh
+              ? {
+                  hostname: sshHostname.trim(),
+                  ...(sshUser.trim() ? { user: sshUser.trim() } : {}),
+                  ...(port !== undefined ? { port } : {}),
+                }
+              : { alias: sshHost }),
+            remotePort: forwardPortNumber,
+          }
+        : undefined
       const next = await createAdapterOffer({
         kind,
         method,
         transport,
         ...(selected ? { registryId: selected.registryId } : {}),
         ...(directMode && directUrl ? { wsUrl: directUrl } : {}),
-        ...(sshForwardMode && selectedHostLink ? { hostLinkId: selectedHostLink.id } : {}),
+        ...(forward ? { forward } : {}),
         ...(kind === 'opencode' && opencodeUrl.trim() ? { opencodeUrl: opencodeUrl.trim() } : {}),
       })
       setImported(false)
@@ -740,15 +705,11 @@ export function useHarnessPairing({
     ...(transportNotice ? { transportNotice } : {}),
     sshHosts,
     containers,
-    sshLinks,
-    sshLinksLoading,
-    ...(sshLinksError ? { sshLinksError } : {}),
-    hostLinkId,
-    ...(selectedHostLink ? { selectedHostLink } : {}),
     sshHost,
     sshHostname,
     sshUser,
     sshPort,
+    forwardPort,
     container,
     opencodeUrl,
     wsUrl,
@@ -763,16 +724,15 @@ export function useHarnessPairing({
     setKind,
     setRegistryId,
     setConnectionMode,
-    setHostLinkId,
     setSshHost,
     setSshHostname,
     setSshUser,
     setSshPort,
+    setForwardPort,
     setContainer,
     setOpencodeUrl,
     setWsUrl,
     refreshInfo: loadInfo,
-    refreshSshLinks: loadSshLinks,
     begin,
     install,
     cancelInstall,

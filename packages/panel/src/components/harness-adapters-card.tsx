@@ -336,7 +336,15 @@ function AdapterRowPair({
           </span>
         </td>
         <td rowSpan={2} className="px-1 py-2 align-middle">
-          <Badge tone={row.transport === 'local' ? 'info' : 'neutral'}>
+          <Badge
+            tone={
+              row.transport === 'local'
+                ? 'info'
+                : row.transport === 'forward'
+                  ? 'success'
+                  : 'neutral'
+            }
+          >
             {harnessTransportLabel(row.transport)}
           </Badge>
         </td>

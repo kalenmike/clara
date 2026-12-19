@@ -3,6 +3,7 @@ import type { PanelSnapshot } from '@clara/shared-types'
 import { Button } from '@clara/ui/components/button'
 import { findFeature } from '../../lib/feature-control.ts'
 import { usePeek } from '../../lib/peek-context.tsx'
+import { useSshLinks } from '../../lib/use-ssh-links.ts'
 import { HarnessAdaptersCard } from '../harness-adapters-card.tsx'
 import { HarnessDevicesCard } from '../harness-devices-card.tsx'
 import { HarnessPairDialog } from '../harness-pair-dialog.tsx'
@@ -13,14 +14,17 @@ export function HarnessView({
   snapshot,
   now,
   onChanged,
+  active,
   initialPairingCode,
 }: {
   snapshot: PanelSnapshot
   now: number
   onChanged: () => void
+  active: boolean
   initialPairingCode?: string
 }) {
   const { redact } = usePeek()
+  const sshLinks = useSshLinks({ active })
   const [pairingOpen, setPairingOpen] = useState(Boolean(initialPairingCode))
   const [pairingCode, setPairingCode] = useState(initialPairingCode)
   const [highlightedHarnessId, setHighlightedHarnessId] = useState<string>()
@@ -63,6 +67,7 @@ export function HarnessView({
         />
         <HarnessDevicesCard
           harnesses={snapshot.harnesses}
+          sshLinks={sshLinks}
           now={now}
           highlightedHarnessId={highlightedHarnessId}
           onHoverHarness={(id) => setHighlightedHarnessId(id)}

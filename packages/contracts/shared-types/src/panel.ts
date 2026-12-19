@@ -9,7 +9,7 @@
 import type { HarnessHost, HarnessInstallMethod, HostResourceMetrics } from './host.ts'
 import type { PanelInstallManifest, PanelInstallRegistry } from './registry.ts'
 
-export const PANEL_API_VERSION = 20
+export const PANEL_API_VERSION = 21
 
 export type PanelValueSource =
   'env' | 'file' | 'database' | 'default' | 'generated' | 'runtime' | 'none'
@@ -24,6 +24,9 @@ export type PanelHealth = 'ok' | 'warn' | 'error' | 'missing'
 export type PanelDeviceClass = 'desktop' | 'mobile'
 
 export type PanelTransport = 'local' | 'relay'
+
+/** How a live connection reaches the hub. Forward uses an SSH reverse forward. */
+export type PanelConnectionTransport = 'local' | 'relay' | 'forward'
 
 /**
  * `enroll` is a one-time pairing session that has no device yet. `adapter` is
@@ -123,8 +126,8 @@ export type PanelPasswordUpdate = {
 }
 
 export type PanelHarnessKind = string
-export type PanelHarnessTransport = 'local' | 'relay' | 'ssh-forward'
-export type PanelHarnessSetupMode = 'local' | 'docker' | 'relay' | 'ssh-forward'
+export type PanelHarnessTransport = PanelConnectionTransport
+export type PanelHarnessSetupMode = 'local' | 'docker' | 'relay' | 'forward'
 
 export type PanelHarness = {
   id: string
@@ -292,23 +295,33 @@ export type AdapterInstallOffer = {
 /** Where an adapter install runs. `local` is the client's own machine. */
 export type AdapterInstallMethod = HarnessInstallMethod
 
+/** SSH target and remote port for a forward-mode pairing. */
+export type PanelSshForwardTarget = {
+  /** Use this ~/.ssh/config alias and let ssh resolve user, host, and port. */
+  alias?: string
+  hostname?: string
+  user?: string
+  port?: number
+  /** Remote loopback port the hub forwards to its own listener. */
+  remotePort?: number
+}
+
 /**
  * What the panel asks the hub to issue. `method` says where the installer will
- * run; `transport` says how the adapter reaches the hub. They usually follow
- * from the same answer but stay separate because an SSH install can still reach
- * the hub over a direct address.
+ * run; `transport` says how the adapter reaches the hub. They are independent:
+ * an SSH install can pair over Relay, Direct, or Forward.
  */
 export type AdapterInstallOfferInput = {
   kind: string
   method?: AdapterInstallMethod
   transport?: PanelHarnessSetupMode
-  /** A direct WebSocket URL; ignored for relay transport. */
+  /** A direct WebSocket URL; ignored for relay and forward transport. */
   wsUrl?: string
   opencodeUrl?: string
   /** Choose a specific resolved registry source instead of the winner. */
   registryId?: string
-  /** The SSH host link that carries the adapter when transport is `ssh-forward`. */
-  hostLinkId?: string
+  /** SSH target used to auto-create or reuse the link for forward transport. */
+  forward?: PanelSshForwardTarget
 }
 
 /** Kept as an alias for the panel API shape. */
@@ -542,7 +555,7 @@ export type PanelRelayMutationResponse = {
 
 export type PanelClientInfo = {
   sid: string
-  transport: PanelTransport
+  transport: PanelConnectionTransport
   kind: PanelClientKind
   deviceId?: string
   deviceLabel?: string

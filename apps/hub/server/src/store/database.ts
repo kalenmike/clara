@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 35
+export const SCHEMA_VERSION = 36
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1612,6 +1612,24 @@ const MIGRATIONS: Migration[] = [
       ['unread_at', 'unread_at INTEGER'],
       ['thread_metadata_json', "thread_metadata_json TEXT NOT NULL DEFAULT '{}'"],
     ])
+  },
+  /**
+   * A pairing records the connection transport the user chose so enrollment
+   * keeps forward distinct from local even though the adapter dials the
+   * forwarded loopback port on the local listener. Existing rows stay null and
+   * fall back to the enrolling connection's transport.
+   */
+  (db) => {
+    const exists = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'harness_pairings'")
+      .get()
+    if (!exists) return
+    const columns = db.prepare('PRAGMA table_info(harness_pairings)').all() as Array<{
+      name: string
+    }>
+    if (!columns.some((column) => column.name === 'transport')) {
+      db.exec('ALTER TABLE harness_pairings ADD COLUMN transport TEXT')
+    }
   },
 ]
 
