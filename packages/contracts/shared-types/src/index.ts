@@ -1,5 +1,6 @@
 export * from './actions.ts'
 export * from './adapter.ts'
+export * from './client-status.ts'
 export * from './frames.ts'
 export * from './grant.ts'
 export * from './harness-kinds.ts'

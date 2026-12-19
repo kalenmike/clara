@@ -1,4 +1,5 @@
 import type { PairedAdapterStatus } from '@clara/hub-server/status'
+import type { ClientStatusReport } from '@clara/shared-types'
 import type { DeviceLock, ManagedRunner, RunnerConsumer } from '@clara/runner'
 import type { AdapterHubLink } from '../adapters/hubs.ts'
 import type { OptionalServiceName } from '../lifecycle/composition.ts'
@@ -7,6 +8,7 @@ import type { RunnerStateKind } from '../service/status-view.ts'
 import type { EngineRunnerReport } from '../state/runner.ts'
 import type { HubRunnerControl } from '../runner/hub-control.ts'
 import type { ClaraRole } from '../state/role.ts'
+import { unavailableClientStatusReport } from './client-status.ts'
 
 export const STATUS_SCHEMA_VERSION = 1 as const
 
@@ -96,6 +98,7 @@ export type StatusSnapshot = {
   adapters: AdapterSnapshot[]
   hubs: AdapterHubLink[]
   pairedAdapters: PairedAdapterStatus[]
+  clients: ClientStatusReport
   engineRunners: EngineRunnerReport
   consumers: RunnerConsumer[]
   device: StatusDeviceExtras
@@ -165,6 +168,7 @@ export type StatusSnapshotInput = {
   adapters: readonly AdapterSeed[]
   hubs?: readonly AdapterHubLink[]
   pairedAdapters?: readonly PairedAdapterStatus[]
+  clients?: ClientStatusReport
   engineRunners?: EngineRunnerReport
   consumers?: readonly RunnerConsumer[]
   device?: StatusDeviceExtras
@@ -347,9 +351,13 @@ export function buildStatusSnapshot(input: StatusSnapshotInput): StatusSnapshot 
   const devices = input.devices.map((seed) => deviceSnapshot(seed, input.version))
   const adapters = input.adapters.map((seed) => adapterSnapshot(seed))
   const extras = emptyExtras()
+  const generatedAt = input.generatedAt ?? new Date().toISOString()
+  const clients =
+    input.clients ??
+    unavailableClientStatusReport(hub.reachable ? 'unsupported' : 'hub_down', generatedAt)
   const base = {
     schemaVersion: STATUS_SCHEMA_VERSION,
-    generatedAt: input.generatedAt ?? new Date().toISOString(),
+    generatedAt,
     version: input.version,
     role: input.role ?? 'hub',
     hub,
@@ -358,6 +366,7 @@ export function buildStatusSnapshot(input: StatusSnapshotInput): StatusSnapshot 
     adapters,
     hubs: input.hubs ? [...input.hubs] : extras.hubs,
     pairedAdapters: input.pairedAdapters ? [...input.pairedAdapters] : extras.pairedAdapters,
+    clients,
     engineRunners: input.engineRunners ?? extras.engineRunners,
     consumers: input.consumers ? [...input.consumers] : extras.consumers,
     device: input.device ?? extras.device,

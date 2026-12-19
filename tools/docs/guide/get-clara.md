@@ -116,6 +116,7 @@ themes** reads verified themes through the hub.
 
 ```bash
 clara status             # compact active-only overview
+clara clients status     # live paired client connections, detailed report
 clara services status    # full service table, with version, protocol, and uptime
 clara devices status     # full observed device table
 clara log                # follow the hub-server log
@@ -131,19 +132,40 @@ clara services web --open # open the web client in a browser
 ```
 
 `clara status` prints a compact overview of what is active: a hub-server header,
-**SERVICES**, **DEVICES**, and **ADAPTERS** sections, and a version-drift line
-when a running service is on a different build than the command. It asks each
-running service which version and protocol it loaded, so a stack that is still
-on the previous build after an update is visible before you restart it. A build
-from a checkout reports its commit as well, such as `0.1.0-dev+abc1234`, so the
-exact local build is visible. A value marked with `*` differs from the installed
-command; a service that does not report one shows `-`. When a service listens on
-every interface, the services table shows the most obvious reachable address
-instead of loopback and marks the row with `*`. `clara status --json` is the full
-machine-readable contract for scripts. `clara services status [--json]` prints
-the full service table, and `clara devices status [--json]` prints the full
-observed device table. Colors and the spinner are disabled automatically when
-the output is not a terminal.
+**SERVICES**, **CLIENTS**, **DEVICES**, and **ADAPTERS** sections, and a
+version-drift line when a running service is on a different build than the
+command. It asks each running service which version and protocol it loaded, so a
+stack that is still on the previous build after an update is visible before you
+restart it. A build from a checkout reports its commit as well, such as
+`0.1.0-dev+abc1234`, so the exact local build is visible. A value marked with `*`
+differs from the installed command; a service that does not report one shows `-`.
+When a service listens on every interface, the services table shows the most
+obvious reachable address instead of loopback and marks the row with `*`.
+`clara status --json` is the full machine-readable contract for scripts.
+`clara services status [--json]` prints the full service table, and
+`clara devices status [--json]` prints the full observed device table. Colors and
+the spinner are disabled automatically when the output is not a terminal.
+
+The **CLIENTS** section sits before **DEVICES** and reads `CLIENTS x/y connected`:
+`x` is the number of active paired client devices with at least one live
+connection, and `y` is the number of active, non-revoked paired client devices.
+Pairing attempts and harness adapter connections are not counted. Only connected
+devices get rows: the device alias or label, then `● transport`. When one device
+has several connections, it appears once with its unique transports, such as
+`local, relay`. If live client state cannot be read — because the hub is stopped,
+a running hub cannot report it, or the report is invalid — the section reads
+`CLIENTS unavailable` instead of showing counts. It never reports zero for
+unavailable state.
+
+`clara clients status [--json]` prints a focused report with `x/y connected`,
+the active connection count, the pairing-attempt count separately, breakdowns by
+transport and device class, and one row per live connection with the client,
+short connection id, transport, class, connected time, idle time, and in-flight
+requests. When traffic monitoring is available it adds total requests, bytes in,
+and bytes out; otherwise it omits those columns and notes that traffic counters
+are off. Pairing attempts appear in their own section. `--json` prints this
+focused report rather than the full status snapshot, and `clara status --json`
+includes the live client report in its `clients` field.
 
 `clara devices status` lists one row per machine, with `DEVICE`, `RUNTIME`,
 `RUNNER`, `WORKSPACES`, `VERSION`, `PLATFORM`, `PID`, and `UPTIME`. `RUNNER` is
