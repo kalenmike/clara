@@ -48,7 +48,7 @@ export const STANDARD_SCRIPTS = {
   test: 'All package tests',
   knip: 'Unused files, exports, and dependencies',
   check: 'typecheck + boundaries + threads + lint + format + knip + docs + tests',
-  'check:boundaries': 'Fail if a harness SDK escapes its adapter package',
+  'check:boundaries': 'Dependency graph and residual source boundary checks',
   'check:threads': 'Fail if Clara conversations return to session naming',
   'check:registry': 'Verify the registry tree: hash chain, signatures, headers',
   'check:security': 'OpenGrep scan for Clara-specific security rules',

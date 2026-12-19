@@ -139,8 +139,10 @@ ENABLE_CLOUDFLARE_DEPLOYMENT=true pnpm build
 
 Anything other than `1`, `true`, `yes`, or `on` builds without the feature. The
 feature source is isolated under `apps/hub/server/src/features/cloudflare-deployment`
-and `apps/hub/panel/src/features/cloudflare-deployment`; the core imports only
-the feature loader. `pnpm check:boundaries` enforces that boundary.
+and `packages/panel/src/features/cloudflare-deployment`; the core imports only
+the feature loader. The import-graph rules live in
+`dependency-cruiser.config.mjs`, and `pnpm check:boundaries` runs them plus a
+residual literal-path guard for dynamic imports.
 
 ### Desktop bundles in Docker
 
