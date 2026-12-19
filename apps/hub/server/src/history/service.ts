@@ -573,6 +573,9 @@ export class HistoryService {
     if (this.deletedThreads.has(threadID)) return
     if (event.type === 'thread.created') {
       this.store.ensurePending({ threadID, harnessID, harnessThreadID, now: this.scheduler.now() })
+      // New harness threads can already contain a transcript (forks and
+      // imports), so schedule a snapshot backfill even without a later event.
+      this.scheduleCapture({ threadID, harnessID, harnessThreadID }, 'backfill', SETTLE_DEBOUNCE_MS)
       return
     }
     if (!reason) return
