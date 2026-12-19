@@ -18,6 +18,7 @@ import {
   adapterServiceCommand,
   buildForwardArgs,
   buildRemoteCommandArgs,
+  FORWARD_READY_MARKER,
   validateAdapterKind,
   type AdapterServiceSubcommand,
 } from './commands.ts'
@@ -36,6 +37,7 @@ const DEFAULT_RETRY_BASE_MS = 1_000
 const DEFAULT_RETRY_MAX_MS = 30_000
 const DEFAULT_KILL_GRACE_MS = 1_500
 const DEFAULT_COMMAND_TIMEOUT_MS = 10_000
+const DEFAULT_READY_TIMEOUT_MS = 15_000
 const DEFAULT_LOG_LIMIT = 200
 const MAX_LOG_LIMIT = 500
 const MAX_ERROR_LENGTH = 400
@@ -105,6 +107,7 @@ export type SshLinkServiceOptions = {
   retryMaxMs?: number
   killGraceMs?: number
   commandTimeoutMs?: number
+  readyTimeoutMs?: number
   logMaxEntries?: number
   log?: (message: string, detail?: unknown) => void
 }
@@ -112,6 +115,10 @@ export type SshLinkServiceOptions = {
 type RunningForward = {
   generation: number
   handle: SshForwardProcess
+  ready: boolean
+  readySettled: boolean
+  readyWaiters: Array<(ready: boolean) => void>
+  readyTimer?: NodeJS.Timeout
   exited: boolean
   exitWaiters: Array<() => void>
 }
@@ -184,7 +191,7 @@ export class SshLinkService {
     for (const record of this.records.values()) {
       if (record.desired !== 'up') continue
       const runtime = this.runtime(record.id)
-      this.startForward(record, runtime)
+      void this.startForward(record, runtime).catch(() => false)
     }
   }
 
@@ -341,7 +348,7 @@ export class SshLinkService {
       record.updatedAt = this.iso()
       this.persist()
     }
-    const up = this.startForward(record, runtime)
+    const up = await this.startForward(record, runtime)
     if (up) await this.startAllAttached(record, runtime)
     return { link: this.panelLink(record, runtime) }
   }
@@ -367,11 +374,9 @@ export class SshLinkService {
     const record = this.requireRecord(id)
     const runtime = this.runtime(record.id)
     if (record.desired === 'up') {
-      if (!runtime.process) {
-        this.clearRetry(runtime)
-        this.startForward(record, runtime)
-      }
-      if (runtime.process && runtime.reachable) {
+      if (!runtime.process) this.clearRetry(runtime)
+      const up = await this.startForward(record, runtime)
+      if (up) {
         for (const connection of this.attachedConnections(record)) {
           await this.refreshAdapter(record, runtime, connection)
         }
@@ -403,8 +408,8 @@ export class SshLinkService {
     }
     this.clearRetry(runtime)
     runtime.retryAttempt = 0
-    if (!runtime.process) this.startForward(record, runtime)
-    if (!runtime.reachable || !runtime.process) {
+    const up = await this.startForward(record, runtime)
+    if (!up || !runtime.reachable || !runtime.process) {
       const state = this.adapterState(runtime, connection)
       state.phase = undefined
       state.error = runtime.forwardError ?? 'The SSH link is not reachable.'
@@ -712,13 +717,17 @@ export class SshLinkService {
     return this.runSsh(args, { timeoutMs })
   }
 
-  private startForward(record: StoredSshLink, runtime: LinkRuntime): boolean {
-    if (this.closed) return false
-    if (runtime.process) return runtime.reachable
+  private startForward(record: StoredSshLink, runtime: LinkRuntime): Promise<boolean> {
+    if (this.closed) return Promise.resolve(false)
+    const existing = runtime.process
+    if (existing) {
+      if (existing.ready) return Promise.resolve(true)
+      return this.waitForForwardReady(existing)
+    }
     const localPort = this.options.localPort?.() ?? this.options.config.local.port
     if (!Number.isInteger(localPort) || localPort < 1 || localPort > 65_535) {
       this.failForward(record, runtime, `The hub local port ${String(localPort)} is invalid.`)
-      return false
+      return Promise.resolve(false)
     }
     const target = validateSshLinkCreate(linkFieldsFromStored(record)).target
     const args = buildForwardArgs(target, record.remotePort, localPort)
@@ -727,47 +736,153 @@ export class SshLinkService {
     runtime.lastStderr = []
     runtime.closing = false
 
-    let forward: RunningForward | undefined
-    let pendingExit: SshForwardExit | undefined
+    const pending: {
+      forward?: RunningForward
+      exit?: SshForwardExit
+      ready: boolean
+    } = { ready: false }
     let handle: SshForwardProcess
     try {
       handle = this.spawnForwardProcess({
         args,
         onLine: (line, stream) => {
           if (runtime.generation !== generation) return
+          const isStderr = (stream ?? 'stdout') === 'stderr'
+          if (!isStderr && line.trim() === FORWARD_READY_MARKER) {
+            if (!pending.forward) {
+              pending.ready = true
+              return
+            }
+            this.markForwardReady(runtime, pending.forward)
+            return
+          }
           const text = clipLogLine(line)
           if (!text) return
           runtime.logs.add(this.iso(), text, 'link')
-          if ((stream ?? 'stdout') === 'stderr') {
+          if (isStderr) {
             runtime.lastStderr.push(text)
             if (runtime.lastStderr.length > MAX_STDERR_LINES) runtime.lastStderr.shift()
           }
         },
         onExit: (result) => {
-          if (!forward) {
-            pendingExit = result
+          if (!pending.forward) {
+            pending.exit = result
             return
           }
-          this.handleForwardExit(record, runtime, forward, result)
+          this.handleForwardExit(record, runtime, pending.forward, result)
         },
       })
     } catch (cause) {
       this.failForward(record, runtime, errorMessage(cause))
-      return false
+      return Promise.resolve(false)
     }
 
-    if (pendingExit) {
-      const failed = pendingExit
-      forward = { generation, handle, exited: false, exitWaiters: [] }
-      this.failForward(record, runtime, describeExit(failed, runtime.lastStderr))
-      return false
+    if (pending.exit) {
+      this.failForward(record, runtime, describeExit(pending.exit, runtime.lastStderr))
+      return Promise.resolve(false)
     }
 
-    forward = { generation, handle, exited: false, exitWaiters: [] }
+    const forward: RunningForward = {
+      generation,
+      handle,
+      ready: false,
+      readySettled: false,
+      readyWaiters: [],
+      exited: false,
+      exitWaiters: [],
+    }
+    pending.forward = forward
     runtime.process = forward
+    runtime.reachable = false
+    runtime.forwardError = undefined
+    if (pending.ready) {
+      this.markForwardReady(runtime, forward)
+      return Promise.resolve(true)
+    }
+    this.scheduleForwardReadyTimeout(record, runtime, forward)
+    return this.waitForForwardReady(forward)
+  }
+
+  private waitForForwardReady(forward: RunningForward): Promise<boolean> {
+    if (forward.readySettled) return Promise.resolve(forward.ready)
+    return new Promise((resolve) => {
+      forward.readyWaiters.push(resolve)
+    })
+  }
+
+  private markForwardReady(runtime: LinkRuntime, forward: RunningForward): void {
+    if (forward.readySettled || forward.exited) return
+    if (runtime.process !== forward || runtime.generation !== forward.generation) return
     runtime.reachable = true
     runtime.forwardError = undefined
-    return true
+    this.settleForwardReady(forward, true)
+  }
+
+  private settleForwardReady(forward: RunningForward, ready: boolean): void {
+    if (forward.readySettled) return
+    forward.readySettled = true
+    forward.ready = ready
+    if (forward.readyTimer) {
+      clearTimeout(forward.readyTimer)
+      forward.readyTimer = undefined
+    }
+    const waiters = forward.readyWaiters.splice(0)
+    for (const resolve of waiters) resolve(ready)
+  }
+
+  private scheduleForwardReadyTimeout(
+    record: StoredSshLink,
+    runtime: LinkRuntime,
+    forward: RunningForward
+  ): void {
+    const timeoutMs = this.options.readyTimeoutMs ?? DEFAULT_READY_TIMEOUT_MS
+    const timer = setTimeout(() => {
+      forward.readyTimer = undefined
+      this.handleForwardReadyTimeout(record, runtime, forward, timeoutMs)
+    }, timeoutMs)
+    timer.unref?.()
+    forward.readyTimer = timer
+  }
+
+  private handleForwardReadyTimeout(
+    record: StoredSshLink,
+    runtime: LinkRuntime,
+    forward: RunningForward,
+    timeoutMs: number
+  ): void {
+    if (forward.readySettled || forward.exited) return
+    if (runtime.process !== forward || runtime.generation !== forward.generation) return
+    const label = record.alias ?? record.hostname ?? record.name
+    const message = clip(`The SSH forward to ${label} did not become ready within ${timeoutMs}ms.`)
+    runtime.forwardError = message
+    runtime.reachable = false
+    runtime.logs.add(this.iso(), message, 'link')
+    this.settleForwardReady(forward, false)
+    runtime.closing = true
+    try {
+      forward.handle.kill('SIGTERM')
+    } catch {
+      // The child may already be gone.
+    }
+    if (runtime.process === forward && !forward.exited) {
+      // Detach a stubborn child so retries are not blocked behind its exit.
+      runtime.process = undefined
+      runtime.closing = false
+      const grace = Math.min(this.options.killGraceMs ?? DEFAULT_KILL_GRACE_MS, 500)
+      const killTimer = setTimeout(() => {
+        if (forward.exited) return
+        try {
+          forward.handle.kill('SIGKILL')
+        } catch {
+          // The child may have exited between the timeout and SIGKILL.
+        }
+      }, grace)
+      killTimer.unref?.()
+    }
+    runtime.retryAttempt += 1
+    if (record.desired === 'up' && !this.closed) {
+      this.scheduleRetry(record.id, runtime)
+    }
   }
 
   private handleForwardExit(
@@ -780,9 +895,12 @@ export class SshLinkService {
     forward.exited = true
     const waiters = forward.exitWaiters.splice(0)
     for (const resolve of waiters) resolve()
-    if (runtime.process === forward) runtime.process = undefined
-    const wasClosing = runtime.closing
-    runtime.closing = false
+    this.settleForwardReady(forward, false)
+    const isCurrent = runtime.process === forward && runtime.generation === forward.generation
+    if (isCurrent) runtime.process = undefined
+    const wasClosing = isCurrent && runtime.closing
+    if (isCurrent) runtime.closing = false
+    if (!isCurrent) return
     runtime.reachable = false
     if (wasClosing) return
     const message = clip(describeExit(result, runtime.lastStderr))
@@ -817,7 +935,7 @@ export class SshLinkService {
       const record = this.records.get(recordId)
       const current = this.runtimes.get(recordId)
       if (!record || !current || record.desired !== 'up' || current.process) return
-      this.startForward(record, current)
+      void this.startForward(record, current).catch(() => false)
     }, delay)
     runtime.retryTimer.unref?.()
   }
@@ -836,6 +954,7 @@ export class SshLinkService {
     }
     runtime.closing = true
     runtime.reachable = false
+    this.settleForwardReady(forward, false)
     const wait = (timeoutMs: number): Promise<boolean> =>
       new Promise((resolve) => {
         if (forward.exited) {
@@ -1001,17 +1120,23 @@ export class SshLinkService {
     const reachable = record.desired === 'up' && Boolean(runtime.process) && runtime.reachable
     let state: PanelSshLinkState
     if (record.desired !== 'up') state = 'stopped'
-    else if (!reachable || runtime.forwardError) state = 'error'
-    else if (adapters.some((adapter) => adapter.state === 'running' && adapter.online)) {
-      state = 'running'
-    } else state = 'open'
+    else if (runtime.forwardError) state = 'error'
+    else if (reachable) {
+      if (adapters.some((adapter) => adapter.state === 'running' && adapter.online)) {
+        state = 'running'
+      } else state = 'open'
+    } else if (runtime.process) state = 'connecting'
+    else state = 'error'
 
     if (runtime.lastState !== state) {
       runtime.lastState = state
       runtime.since = this.iso()
     }
-    let error = runtime.forwardError ?? runtime.actionError ?? runtime.logError
-    if (state === 'error' && !error) error = 'The SSH forward is not running.'
+    let error: string | undefined
+    if (state !== 'connecting') {
+      error = runtime.forwardError ?? runtime.actionError ?? runtime.logError
+      if (state === 'error' && !error) error = 'The SSH forward is not running.'
+    }
 
     return {
       id: record.id,
@@ -1043,15 +1168,21 @@ export class SshLinkService {
 
 function defaultSpawner(input: SshForwardSpawnInput): SshForwardProcess {
   const child = spawn('ssh', input.args, {
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['pipe', 'pipe', 'pipe'],
     windowsHide: true,
   })
   let finished = false
   const finish = (result: SshForwardExit): void => {
     if (finished) return
     finished = true
+    try {
+      child.stdin?.destroy()
+    } catch {
+      // The stdin pipe may already be closed.
+    }
     input.onExit(result)
   }
+  child.stdin?.on('error', () => undefined)
   attachLines(child.stdout, (line) => input.onLine(line, 'stdout'))
   attachLines(child.stderr, (line) => input.onLine(line, 'stderr'))
   child.once('error', (cause) => {

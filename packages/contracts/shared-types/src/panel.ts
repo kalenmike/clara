@@ -372,7 +372,7 @@ export type AdapterInstallJob = {
 }
 
 /** Lifecycle of a hub-owned SSH reverse forward to a remote host. */
-export type PanelSshLinkState = 'stopped' | 'open' | 'running' | 'error'
+export type PanelSshLinkState = 'stopped' | 'connecting' | 'open' | 'running' | 'error'
 
 /** Lifecycle of one adapter managed through an SSH host link. */
 export type PanelSshLinkAdapterState = 'stopped' | 'starting' | 'running' | 'stopping' | 'error'

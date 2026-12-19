@@ -14,6 +14,7 @@ import { SpaceStore } from '../src/spaces/store.ts'
 import type { PushService } from '../src/push/service.ts'
 import type { InstallService } from '../src/panel/install-service.ts'
 import { AgentStoppedError, RuntimeController } from '../src/runtime/controller.ts'
+import { FORWARD_READY_MARKER } from '../src/ssh/commands.ts'
 import { SshLinkService } from '../src/ssh/service.ts'
 import { closeDatabase, openDatabase } from '../src/store/database.ts'
 import { DeviceStore } from '../src/store/devices.ts'
@@ -1048,6 +1049,57 @@ it('adapter offers carry an explicit transport and direct address', async () => 
   }
 })
 
+it('refuses a forward pairing when the SSH forward is not ready', async () => {
+  const { controller, harness, serverConfig, close } = await createController(8788, {
+    install: fakeInstall(),
+    sshLinks: (config) =>
+      new SshLinkService({
+        config,
+        connections: () => [],
+        localPort: () => 9999,
+        retryBaseMs: 60_000,
+        spawn: (input) => {
+          queueMicrotask(() => {
+            input.onExit({ code: 255, signal: null, error: 'connection refused' })
+          })
+          return { kill: () => undefined }
+        },
+        runCommand: async () => ({
+          stdout: JSON.stringify({ kind: 'opencode', running: true, service: 'process' }),
+          stderr: '',
+          exitCode: 0,
+        }),
+        log: () => undefined,
+      }),
+  })
+  try {
+    const pairingsBefore = harness.listPairings().length
+    await expect(
+      controller.createAdapterPairing({
+        kind: 'opencode',
+        method: 'ssh',
+        transport: 'forward',
+        forward: { alias: 'build-box', remotePort: 9123 },
+      })
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'ssh_forward_unavailable',
+      message: expect.stringMatching(/build-box.*connection refused/i),
+    })
+    expect(harness.listPairings()).toHaveLength(pairingsBefore)
+    const links = controller.sshLinks!.list().links
+    expect(links).toHaveLength(1)
+    expect(links[0]).toMatchObject({ alias: 'build-box', state: 'error', reachable: false })
+    expect(links[0]?.error).toContain('connection refused')
+    const saved = JSON.parse(
+      readFileSync(join(serverConfig.configDir, 'ssh-links.json'), 'utf8')
+    ) as { links: Array<{ adapterFingerprints: string[] }> }
+    expect(saved.links[0]?.adapterFingerprints).toEqual([])
+  } finally {
+    await close()
+  }
+})
+
 it('auto-creates and reuses one SSH host link for forward pairings', async () => {
   const spawned: string[][] = []
   const { controller, serverConfig, close } = await createController(8788, {
@@ -1059,8 +1111,16 @@ it('auto-creates and reuses one SSH host link for forward pairings', async () =>
         localPort: () => 9999,
         spawn: (input) => {
           spawned.push(input.args)
+          let exited = false
+          queueMicrotask(() => {
+            if (!exited) input.onLine(FORWARD_READY_MARKER, 'stdout')
+          })
           return {
-            kill: (signal) => input.onExit({ code: 0, signal: signal ?? 'SIGTERM' }),
+            kill: (signal) => {
+              if (exited) return
+              exited = true
+              input.onExit({ code: 0, signal: signal ?? 'SIGTERM' })
+            },
           }
         },
         runCommand: async () => ({
