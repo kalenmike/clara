@@ -583,7 +583,12 @@ describe('RunningActivityService', () => {
     service.handleEvent({
       harnessID: 'harness-a',
       event: event('form.created', {
-        form: { id: 'form-input', threadID: 't1', title: 'Choose an option', fields: [] },
+        form: {
+          id: 'form-input',
+          threadID: 't1',
+          title: 'Choose an option',
+          fields: [{ key: 'choice', type: 'string', title: 'Choice' }],
+        },
       }),
     })
     result = await service.load({ spaceIDs: ['s1'] })
@@ -603,7 +608,12 @@ describe('RunningActivityService', () => {
     service.handleEvent({
       harnessID: 'harness-a',
       event: event('form.created', {
-        form: { id: 'form-cancel', threadID: 't1', title: 'Choose an option', fields: [] },
+        form: {
+          id: 'form-cancel',
+          threadID: 't1',
+          title: 'Choose an option',
+          fields: [{ key: 'choice', type: 'string', title: 'Choice' }],
+        },
       }),
     })
     service.handleEvent({
