@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { appendFileSync, closeSync, mkdirSync, openSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { createLogger } from '@clara/logging'
 import { clearDeadRuntimeState } from '@clara/runtime-state'
 import type { DeviceRunnerManagerOptions } from '@clara/runner'
 import { serviceLogPath, type ClaraPaths } from '../paths.ts'
@@ -129,12 +130,14 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
   let shuttingDown = false
   let shutdownCode: number | undefined
 
+  const supervisorLog = join(options.paths.logDir, 'supervisor.log')
+  const supervisorLogger = createLogger('supervisor', {
+    writer: (line) => {
+      appendFileSync(supervisorLog, `${line}\n`, { mode: 0o600 })
+    },
+  })
   const log = (message: string): void => {
-    appendFileSync(
-      join(options.paths.logDir, 'supervisor.log'),
-      `${new Date().toISOString()} ${message}\n`,
-      { mode: 0o600 }
-    )
+    supervisorLogger.info(message)
   }
 
   // Windows terminates a child with `child.kill`, so the engine cannot run its

@@ -1,4 +1,5 @@
 import { hostname } from 'node:os'
+import { createLogger } from '@clara/logging'
 import { resolve } from 'node:path'
 import {
   DeviceRunnerManager,
@@ -60,6 +61,7 @@ export class HubRunnerController {
   private readonly env: NodeJS.ProcessEnv
   private readonly health: () => Promise<boolean>
   private readonly log: (message: string) => void
+  private readonly errorLog: (message: string) => void
   private readonly intervalMs: number
   private readonly keepAlive: boolean
   private readonly consumerId: string
@@ -76,7 +78,9 @@ export class HubRunnerController {
     this.paths = options.paths
     this.env = { ...baseEnv, CLARA_DATA_DIR: dataDir }
     this.health = options.health
-    this.log = options.log ?? (() => {})
+    const logger = createLogger('runner')
+    this.log = options.log ?? ((message) => logger.info(message))
+    this.errorLog = options.log ?? ((message) => logger.error(message))
     this.intervalMs = options.intervalMs ?? DEFAULT_INTERVAL_MS
     this.keepAlive = options.keepAlive ?? false
     this.consumerId = `hub:${options.role}:${process.pid}`
@@ -183,7 +187,7 @@ export class HubRunnerController {
   }
 
   private logError(error: unknown): void {
-    this.log(
+    this.errorLog(
       `the hub runner consumer failed: ${error instanceof Error ? error.message : String(error)}`
     )
   }

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createLogger } from '@clara/logging'
 import { installShutdownHandlers } from '@clara/service-control'
 import { resolvePorts } from '../ports.ts'
 import { startStaticServer } from './static.ts'
@@ -10,9 +11,10 @@ import { startStaticServer } from './static.ts'
  * checkout falls back to `apps/web/dist`.
  */
 export async function serveWeb(): Promise<void> {
+  const logger = createLogger('web')
   const root = webAssetsRoot()
   if (!root) {
-    console.error('The web client is not built. Run `pnpm --filter @clara/web build` first.')
+    logger.error('The web client is not built. Run `pnpm --filter @clara/web build` first.')
     process.exitCode = 1
     return
   }
@@ -23,8 +25,8 @@ export async function serveWeb(): Promise<void> {
     port: ports.web,
     ...(host ? { host } : {}),
   })
-  console.log(`[clara-web] serving ${root}`)
-  console.log(`[clara-web] listening on ${server.url}`)
+  logger.info(`serving ${root}`)
+  logger.info(`listening on ${server.url}`)
   installShutdownHandlers({ label: 'clara-web', close: () => server.close() })
 }
 

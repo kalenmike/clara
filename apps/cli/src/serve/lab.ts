@@ -6,6 +6,7 @@ import {
   startLabServer,
   workspace,
 } from '@clara/lab-server'
+import { createLogger } from '@clara/logging'
 import { installShutdownHandlers } from '@clara/service-control'
 import { version } from '../version.ts'
 
@@ -16,6 +17,7 @@ import { version } from '../version.ts'
  * Desktop renders the lab UI at `/lab` and reaches this service over the hub.
  */
 export async function serveLab(): Promise<void> {
+  const logger = createLogger('lab')
   const port = labPort()
   const engine = engineURL()
   const runtime = new LabRuntime({ url: engine, token: readToken(), workspace: workspace() })
@@ -28,12 +30,12 @@ export async function serveLab(): Promise<void> {
     ...(process.env.CLARA_LAB_HOST?.trim() ? { host: process.env.CLARA_LAB_HOST.trim() } : {}),
     ...(process.env.CLARA_LAB_TOKEN?.trim() ? { token: process.env.CLARA_LAB_TOKEN.trim() } : {}),
     ...(allowRemote() ? { allowRemote: true } : {}),
-    log: (message, detail) => console.error(`[clara-lab] ${message}`, detail ?? ''),
+    log: (message, detail) => logger.error(message, detail),
   })
 
-  console.log(`[clara-lab] listening on ${server.url}`)
-  console.log(`[clara-lab] workspace ${runtime.state.workspace}`)
-  console.log(`[clara-lab] engine ${engine} (${runtime.state.connected ? 'connected' : 'offline'})`)
+  logger.info(`listening on ${server.url}`)
+  logger.info(`workspace ${runtime.state.workspace}`)
+  logger.info(`engine ${engine} (${runtime.state.connected ? 'connected' : 'offline'})`)
 
   const shutdown = async (): Promise<void> => {
     // Abort the engine stream and the lab's own streams together: the engine

@@ -1,3 +1,4 @@
+import { createLogger } from '@clara/logging'
 import type { ClaraPaths } from '../paths.ts'
 import { resolvePorts } from '../ports.ts'
 import { HubRunnerController } from '../runner/hub-consumer.ts'
@@ -17,6 +18,7 @@ const CONTROL_POLL_MS = 5_000
  * and exits as soon as the operator disables it.
  */
 export async function serveRunnerManager(paths: ClaraPaths): Promise<number> {
+  const logger = createLogger('runner')
   const env = process.env
   const health = async (): Promise<boolean> => {
     const spec = SPECS.engine
@@ -49,8 +51,9 @@ export async function serveRunnerManager(paths: ClaraPaths): Promise<number> {
     try {
       await controller.stop()
     } catch (error) {
-      console.error(
-        `runner manager stop failed: ${error instanceof Error ? error.message : String(error)}`
+      logger.error(
+        'runner manager stop failed',
+        error instanceof Error ? error.message : String(error)
       )
     } finally {
       clearHubManagerPid(env)

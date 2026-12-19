@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startPanelProxyServer } from '@clara/hub-server/panel-proxy'
+import { createLogger } from '@clara/logging'
 import { panelBackendFile, panelRegistrationFile } from '@clara/runtime-state'
 import { installShutdownHandlers } from '@clara/service-control'
 import { resolvePorts } from '../ports.ts'
@@ -14,12 +15,11 @@ import { version } from '../version.ts'
  * packaged binary supplies `CLARA_PANEL_ASSETS_DIR` after extracting its copy.
  */
 export async function servePanel(): Promise<void> {
+  const logger = createLogger('panel')
   const ports = resolvePorts()
   const root = panelAssetsRoot()
   if (!root) {
-    console.error(
-      '[clara-panel] panel assets are not built; run `pnpm --filter @clara/hub-panel build`'
-    )
+    logger.error('panel assets are not built; run `pnpm --filter @clara/hub-panel build`')
   }
   const host = process.env.CLARA_PANEL_BIND_HOST?.trim()
   const server = await startPanelProxyServer({
@@ -30,11 +30,10 @@ export async function servePanel(): Promise<void> {
     backendHandoffFile: panelBackendFile(),
     registrationFile: panelRegistrationFile(),
     version: version(),
-    log: (message, detail) =>
-      console.error(`[clara-panel] ${message}`, detail ? String(detail) : ''),
+    log: (message, detail) => logger.error(message, detail),
   })
-  console.log(`[clara-panel] listening on ${server.url}`)
-  if (root) console.log(`[clara-panel] serving ${root}`)
+  logger.info(`listening on ${server.url}`)
+  if (root) logger.info(`serving ${root}`)
   installShutdownHandlers({ label: 'clara-panel', close: () => server.close() })
 }
 
