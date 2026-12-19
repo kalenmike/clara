@@ -99,8 +99,16 @@ export const claraRunningToolSchema = passthroughObject({
   updatedAt: z.number(),
 }).meta({ id: 'ClaraRunningTool' })
 
+/** One actively running Thread. Threads waiting on input or approval are omitted. */
+export const claraRunningThreadSchema = passthroughObject({
+  harnessID: z.string(),
+  thread: claraThreadSchema,
+}).meta({ id: 'ClaraRunningThread' })
+
 export const claraRunningToolsResponseSchema = passthroughObject({
   data: z.array(claraRunningToolSchema),
+  /** Omitted by older hubs that only report running tools. */
+  threads: z.array(claraRunningThreadSchema).optional(),
   harnesses: z.array(claraRunningHarnessSchema),
   hubMachine: claraRunningHubMachineSchema.optional(),
 }).meta({ id: 'ClaraRunningToolsResponse' })
@@ -115,4 +123,5 @@ export type ClaraHostResourceMetrics = z.infer<typeof claraHostResourceMetricsSc
 export type ClaraRunningHubMachine = z.infer<typeof claraRunningHubMachineSchema>
 export type ClaraRunningHarness = z.infer<typeof claraRunningHarnessSchema>
 export type ClaraRunningTool = z.infer<typeof claraRunningToolSchema>
+export type ClaraRunningThread = z.infer<typeof claraRunningThreadSchema>
 export type ClaraRunningToolsResponse = z.infer<typeof claraRunningToolsResponseSchema>
