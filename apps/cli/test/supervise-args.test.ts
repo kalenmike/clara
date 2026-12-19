@@ -47,6 +47,6 @@ describe('superviseServices', () => {
   })
 
   it('ignores unrelated flags', () => {
-    expect(superviseServices(['--no-color', 'lab'])).toEqual(['lab'])
+    expect(superviseServices(['--json', 'lab'])).toEqual(['lab'])
   })
 })
