@@ -4,6 +4,7 @@ import type {
   ClaraJsonValue,
   ClaraPermissionRequest,
   ClaraRunningHarness,
+  ClaraRunningThread,
   ClaraRunningTool,
   ClaraRunningToolKind,
   ClaraRunningToolsResponse,
@@ -62,6 +63,30 @@ type SnapshotTool = {
 type ThreadSnapshot = {
   threadKey: string
   tools?: SnapshotTool[]
+  /** The harness confirmed this thread is hub-owned automation. */
+  excluded?: boolean
+}
+
+type ThreadState = {
+  harnessID: string
+  threadID: string
+  running: boolean
+  revision: number
+}
+
+type PermissionState = {
+  harnessID: string
+  threadID: string
+  requestID: string
+  active: boolean
+  toolKey?: string
+  revision: number
+}
+
+type FormState = {
+  harnessID: string
+  threadID: string
+  active: boolean
 }
 
 export type RunningToolsOptions = {
@@ -81,12 +106,13 @@ export class RunningActivityService {
   private readonly deps: ApiDependencies
   private readonly tools = new Map<string, StoredTool>()
   private readonly threads = new Map<string, ClaraThread>()
-  private readonly waiting = new Set<string>()
-  private readonly waitingAt = new Map<string, number>()
-  private readonly permissionKeys = new Map<string, string>()
+  private readonly threadStates = new Map<string, ThreadState>()
+  private readonly permissions = new Map<string, PermissionState>()
+  private readonly forms = new Map<string, FormState>()
   private readonly syncAt = new Map<string, number>()
   private readonly syncStatus = new Map<string, { ok: boolean; code?: string; message?: string }>()
   private readonly syncing = new Map<string, Promise<void>>()
+  private revision = 0
   private hostMetrics?: HostMetricsCache
   private unsubscribe?: () => void
 
@@ -132,14 +158,31 @@ export class RunningActivityService {
     const candidates = [...this.tools.values()].filter((tool) =>
       onlineHarnessIDs.has(tool.harnessID)
     )
-    await this.resolveMissingThreads(candidates, signal)
+    const runningThreadStates = [...this.threadStates.values()].filter(
+      (state) => state.running && onlineHarnessIDs.has(state.harnessID)
+    )
+    await this.resolveMissingThreads(
+      [
+        ...candidates.map((tool) => ({
+          harnessID: tool.harnessID,
+          threadID: tool.threadID,
+        })),
+        ...runningThreadStates.map((state) => ({
+          harnessID: state.harnessID,
+          threadID: state.threadID,
+        })),
+      ],
+      signal
+    )
 
+    const waitingToolKeys = this.waitingToolKeys()
+    const blockedThreadKeys = this.blockedThreadKeys()
     const data: ClaraRunningTool[] = []
     for (const tool of candidates) {
       const thread = this.threads.get(threadKey(tool.harnessID, tool.threadID))
       if (!thread) continue
       if (spaceIDs && (!thread.spaceID || !spaceIDs.has(thread.spaceID))) continue
-      const waiting = this.waiting.has(tool.key)
+      const waiting = waitingToolKeys.has(tool.key)
       data.push({
         id: tool.id,
         harnessID: tool.harnessID,
@@ -155,10 +198,25 @@ export class RunningActivityService {
     }
     data.sort(compareRunningTools)
 
+    const harnessOrder = new Map(
+      connections.map((connection, index) => [connection.harnessId, index])
+    )
+    const threads: ClaraRunningThread[] = []
+    for (const state of this.threadStates.values()) {
+      if (!state.running || !onlineHarnessIDs.has(state.harnessID)) continue
+      const key = threadKey(state.harnessID, state.threadID)
+      if (blockedThreadKeys.has(key)) continue
+      const thread = this.threads.get(key)
+      if (!thread || isAutomationThread(thread) || thread.signals?.awaitingInput) continue
+      if (spaceIDs && (!thread.spaceID || !spaceIDs.has(thread.spaceID))) continue
+      threads.push({ harnessID: state.harnessID, thread })
+    }
+    threads.sort((left, right) => compareRunningThreads(left, right, harnessOrder))
+
     const harnesses = connections.map((connection) =>
       this.harnessStatus(connection, resources.get(connection.harnessId))
     )
-    return { data, harnesses, hubMachine: hubMachineInfo() }
+    return { data, threads, harnesses, hubMachine: hubMachineInfo() }
   }
 
   private hostMetricsCache(): HostMetricsCache {
@@ -261,6 +319,11 @@ export class RunningActivityService {
         return
       }
 
+      case 'thread.execution.started': {
+        this.setThreadRunning(harnessID, event.data.threadID, true, ++this.revision)
+        return
+      }
+
       case 'thread.idle':
       case 'thread.execution.succeeded':
       case 'thread.execution.failed':
@@ -277,28 +340,62 @@ export class RunningActivityService {
 
       case 'permission.asked': {
         const request = event.data
-        if (!request.source) return
-        const key = toolKey(
+        const revision = ++this.revision
+        const key = permissionKey(harnessID, request.id)
+        const existing = this.permissions.get(key)
+        const sourceKey = request.source
+          ? toolKey(harnessID, request.threadID, request.source.messageID, request.source.id)
+          : existing?.active
+            ? existing.toolKey
+            : undefined
+        this.permissions.set(key, {
           harnessID,
-          request.threadID,
-          request.source.messageID,
-          request.source.id
-        )
-        this.waiting.add(key)
-        this.waitingAt.set(key, Date.now())
-        this.permissionKeys.set(`${harnessID}:${request.id}`, key)
+          threadID: request.threadID,
+          requestID: request.id,
+          active: true,
+          ...(sourceKey ? { toolKey: sourceKey } : {}),
+          revision,
+        })
         return
       }
 
       case 'permission.replied': {
         const data = event.data
-        const permissionKey = `${harnessID}:${data.requestID}`
-        const key = this.permissionKeys.get(permissionKey)
-        this.permissionKeys.delete(permissionKey)
-        if (!key) return
-        this.waiting.delete(key)
-        this.waitingAt.delete(key)
-        if (data.reply === 'reject') this.removeTool(key)
+        const key = permissionKey(harnessID, data.requestID)
+        const existing = this.permissions.get(key)
+        const sourceKey = existing?.toolKey
+        this.permissions.set(key, {
+          harnessID,
+          threadID: existing?.threadID ?? data.threadID,
+          requestID: data.requestID,
+          active: false,
+          ...(sourceKey ? { toolKey: sourceKey } : {}),
+          revision: ++this.revision,
+        })
+        if (data.reply === 'reject' && sourceKey) this.removeTool(sourceKey)
+        return
+      }
+
+      case 'form.created': {
+        const form = event.data.form
+        this.forms.set(formKey(harnessID, form.id), {
+          harnessID,
+          threadID: form.threadID,
+          active: true,
+        })
+        return
+      }
+
+      case 'form.replied':
+      case 'form.cancelled': {
+        const data = event.data
+        const key = formKey(harnessID, data.id)
+        const existing = this.forms.get(key)
+        this.forms.set(key, {
+          harnessID,
+          threadID: existing?.threadID ?? data.threadID,
+          active: false,
+        })
         return
       }
 
@@ -316,17 +413,59 @@ export class RunningActivityService {
 
   private removeTool(key: string): void {
     this.tools.delete(key)
-    this.waiting.delete(key)
-    this.waitingAt.delete(key)
-    for (const [permissionKey, value] of this.permissionKeys) {
-      if (value === key) this.permissionKeys.delete(permissionKey)
+    for (const [permissionKeyValue, state] of this.permissions) {
+      if (state.toolKey !== key) continue
+      const next = { ...state }
+      delete next.toolKey
+      this.permissions.set(permissionKeyValue, next)
     }
   }
 
+  private setThreadRunning(
+    harnessID: string,
+    threadID: string,
+    running: boolean,
+    revision: number
+  ): void {
+    const key = threadKey(harnessID, threadID)
+    const existing = this.threadStates.get(key)
+    if (existing && existing.revision > revision) return
+    this.threadStates.set(key, { harnessID, threadID, running, revision })
+  }
+
   private clearThread(harnessID: string, threadID: string): void {
+    const revision = ++this.revision
+    this.setThreadRunning(harnessID, threadID, false, revision)
     for (const [key, tool] of this.tools) {
       if (tool.harnessID === harnessID && tool.threadID === threadID) this.removeTool(key)
     }
+    for (const [key, state] of this.permissions) {
+      if (!state.active || state.harnessID !== harnessID || state.threadID !== threadID) continue
+      this.permissions.set(key, { ...state, active: false, revision })
+    }
+    for (const [key, state] of this.forms) {
+      if (!state.active || state.harnessID !== harnessID || state.threadID !== threadID) continue
+      this.forms.set(key, { ...state, active: false })
+    }
+  }
+
+  private waitingToolKeys(): Set<string> {
+    const keys = new Set<string>()
+    for (const state of this.permissions.values()) {
+      if (state.active && state.toolKey) keys.add(state.toolKey)
+    }
+    return keys
+  }
+
+  private blockedThreadKeys(): Set<string> {
+    const keys = new Set<string>()
+    for (const state of this.permissions.values()) {
+      if (state.active) keys.add(threadKey(state.harnessID, state.threadID))
+    }
+    for (const state of this.forms.values()) {
+      if (state.active) keys.add(threadKey(state.harnessID, state.threadID))
+    }
+    return keys
   }
 
   private connectionsFor(spaceIDs: Set<string> | undefined): HarnessConnection[] {
@@ -417,6 +556,7 @@ export class RunningActivityService {
 
   private async snapshotHarness(connection: HarnessConnection): Promise<void> {
     const harnessID = connection.harnessId
+    const snapshotRevision = ++this.revision
     const startedAt = Date.now()
     const signal = AbortSignal.timeout(HARNESS_TIMEOUT_MS)
 
@@ -460,8 +600,12 @@ export class RunningActivityService {
     }
 
     let partial = false
+    const excludedThreadKeys = new Set<string>()
     for (const snapshot of threadSnapshots) {
-      if (!snapshot) continue
+      if (snapshot.excluded) {
+        excludedThreadKeys.add(snapshot.threadKey)
+        continue
+      }
       if (!snapshot.tools) {
         partial = true
         continue
@@ -469,7 +613,8 @@ export class RunningActivityService {
       this.reconcileThread(harnessID, snapshot, startedAt)
     }
 
-    if (permissions) this.reconcilePermissions(harnessID, permissions, startedAt)
+    if (permissions) this.reconcilePermissions(harnessID, permissions, snapshotRevision)
+    this.reconcileRunningThreads(harnessID, activeThreadKeys, excludedThreadKeys, snapshotRevision)
 
     this.syncStatus.set(harnessID, {
       ok: !partial,
@@ -486,7 +631,7 @@ export class RunningActivityService {
     connection: HarnessConnection,
     threadID: string,
     signal: AbortSignal
-  ): Promise<ThreadSnapshot | undefined> {
+  ): Promise<ThreadSnapshot> {
     const harnessID = connection.harnessId
     let raw: ClaraThread
     try {
@@ -501,7 +646,9 @@ export class RunningActivityService {
       return { threadKey: threadKey(harnessID, threadID) }
     }
     const overlaid = this.deps.harness.overlayThread(harnessID, raw)
-    if (isAutomationThread(overlaid)) return undefined
+    if (isAutomationThread(overlaid)) {
+      return { threadKey: threadKey(harnessID, threadID), excluded: true }
+    }
     const thread = this.deps.harness.publicThread(harnessID, overlaid)
     this.threads.set(threadKey(harnessID, threadID), thread)
 
@@ -566,38 +713,72 @@ export class RunningActivityService {
   private reconcilePermissions(
     harnessID: string,
     permissions: readonly ClaraPermissionRequest[],
-    snapshotStartedAt: number
+    snapshotRevision: number
   ): void {
     const current = new Set<string>()
     for (const request of permissions) {
-      if (!request.source) continue
-      const key = toolKey(harnessID, request.threadID, request.source.messageID, request.source.id)
+      const key = permissionKey(harnessID, request.id)
       current.add(key)
-      if (!this.waiting.has(key) || (this.waitingAt.get(key) ?? 0) <= snapshotStartedAt) {
-        this.waiting.add(key)
-        this.waitingAt.set(key, snapshotStartedAt)
-      }
-      this.permissionKeys.set(`${harnessID}:${request.id}`, key)
+      const existing = this.permissions.get(key)
+      if (existing && existing.revision > snapshotRevision) continue
+      const sourceKey = request.source
+        ? toolKey(harnessID, request.threadID, request.source.messageID, request.source.id)
+        : undefined
+      this.permissions.set(key, {
+        harnessID,
+        threadID: request.threadID,
+        requestID: request.id,
+        active: true,
+        ...(sourceKey ? { toolKey: sourceKey } : {}),
+        revision: snapshotRevision,
+      })
     }
-    for (const [key, at] of this.waitingAt) {
-      const tool = this.tools.get(key)
-      if (tool?.harnessID !== harnessID) continue
-      if (at <= snapshotStartedAt && !current.has(key)) {
-        this.waiting.delete(key)
-        this.waitingAt.delete(key)
+    for (const [key, state] of this.permissions) {
+      if (state.harnessID !== harnessID) continue
+      if (current.has(key)) continue
+      if (!state.active) {
+        if (state.revision < snapshotRevision) this.permissions.delete(key)
+        continue
       }
+      if (state.revision > snapshotRevision) continue
+      this.permissions.set(key, { ...state, active: false, revision: snapshotRevision })
+    }
+  }
+
+  private reconcileRunningThreads(
+    harnessID: string,
+    activeThreadKeys: ReadonlySet<string>,
+    excludedThreadKeys: ReadonlySet<string>,
+    snapshotRevision: number
+  ): void {
+    for (const key of activeThreadKeys) {
+      if (excludedThreadKeys.has(key)) continue
+      const existing = this.threadStates.get(key)
+      if (existing && existing.revision > snapshotRevision) continue
+      this.threadStates.set(key, {
+        harnessID,
+        threadID: threadIdFromKey(key),
+        running: true,
+        revision: snapshotRevision,
+      })
+    }
+    for (const [key, state] of this.threadStates) {
+      if (state.harnessID !== harnessID) continue
+      if (state.revision > snapshotRevision) continue
+      if (activeThreadKeys.has(key) && !excludedThreadKeys.has(key)) continue
+      if (!state.running) continue
+      this.threadStates.set(key, { ...state, running: false, revision: snapshotRevision })
     }
   }
 
   private async resolveMissingThreads(
-    tools: readonly StoredTool[],
+    targets: readonly { harnessID: string; threadID: string }[],
     signal?: AbortSignal
   ): Promise<void> {
     const missing = new Map<string, { harnessID: string; threadID: string }>()
-    for (const tool of tools) {
-      const key = threadKey(tool.harnessID, tool.threadID)
-      if (!this.threads.has(key))
-        missing.set(key, { harnessID: tool.harnessID, threadID: tool.threadID })
+    for (const target of targets) {
+      const key = threadKey(target.harnessID, target.threadID)
+      if (!this.threads.has(key) && !missing.has(key)) missing.set(key, target)
     }
     if (missing.size === 0) return
     const timeout = AbortSignal.timeout(HARNESS_TIMEOUT_MS)
@@ -712,6 +893,19 @@ function compareRunningTools(left: ClaraRunningTool, right: ClaraRunningTool): n
   )
 }
 
+function compareRunningThreads(
+  left: ClaraRunningThread,
+  right: ClaraRunningThread,
+  harnessOrder: ReadonlyMap<string, number>
+): number {
+  return (
+    (harnessOrder.get(left.harnessID) ?? Number.MAX_SAFE_INTEGER) -
+      (harnessOrder.get(right.harnessID) ?? Number.MAX_SAFE_INTEGER) ||
+    left.thread.time.created - right.thread.time.created ||
+    left.thread.id.localeCompare(right.thread.id)
+  )
+}
+
 function toolKey(
   harnessID: string,
   threadID: string,
@@ -719,6 +913,14 @@ function toolKey(
   id: string
 ): string {
   return `${harnessID}\0${threadID}\0${assistantMessageID}\0${id}`
+}
+
+function permissionKey(harnessID: string, requestID: string): string {
+  return `${harnessID}\0${requestID}`
+}
+
+function formKey(harnessID: string, formID: string): string {
+  return `${harnessID}\0${formID}`
 }
 
 function threadKey(harnessID: string, threadID: string): string {

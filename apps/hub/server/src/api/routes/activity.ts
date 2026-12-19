@@ -51,11 +51,11 @@ export function registerActivityRoutes(
     describeRoute({
       tags: ['activity'],
       operationId: 'listRunningTools',
-      summary: 'List in-flight tool calls and commands across paired harnesses',
+      summary: 'List running tool calls, commands, and threads across paired harnesses',
       responses: responses(
         jsonResponse(
           resolver(claraRunningToolsResponseSchema),
-          'Running tools, their threads, and harness status'
+          'Running tools, their threads, active running threads, and harness status'
         )
       ),
     }),

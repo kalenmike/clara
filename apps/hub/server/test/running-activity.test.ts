@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type {
   ClaraEvent,
   ClaraPermissionRequest,
+  ClaraRunningThread,
+  ClaraRunningToolsResponse,
   ClaraThread,
   ClaraThreadMessage,
 } from '@clara/api-contract'
@@ -74,9 +76,21 @@ function runningCommand(): ClaraThreadMessage {
 
 type FakeOptions = {
   permissions?: ClaraPermissionRequest[]
+  permissionsByHarness?: Record<string, ClaraPermissionRequest[]>
   online?: { a: boolean; b: boolean }
   resources?: Record<string, HarnessHostResources>
   hostCalls?: { value: number }
+}
+
+type FakeState = {
+  active: Map<string, Set<string>>
+  threads: Map<string, ClaraThread>
+  messages: Map<string, ClaraThreadMessage[]>
+  permissions: Map<string, ClaraPermissionRequest[]>
+  failActive: Set<string>
+  failPermissions: Set<string>
+  failThreadMetadata: Set<string>
+  failThreadMessages: Set<string>
 }
 
 function hostResourceMetrics(): HostResourceMetrics {
@@ -177,15 +191,29 @@ function fakeDeps(options: FakeOptions = {}) {
       },
     ],
   ])
-  const threads = new Map([
-    ['harness-a:t1', thread('t1', 's1', 'p1')],
-    ['harness-b:t2', thread('t2', 's2', 'p2')],
-  ])
-  const messages = new Map<string, ClaraThreadMessage[]>([
-    ['t1', [runningCommand()]],
-    ['t2', [runningCommand()]],
-  ])
-  const permissions = options.permissions ?? []
+  const defaultPermissions = options.permissions ?? []
+  const state: FakeState = {
+    active: new Map([
+      ['harness-a', new Set(['t1'])],
+      ['harness-b', new Set(['t2'])],
+    ]),
+    threads: new Map([
+      ['harness-a:t1', thread('t1', 's1', 'p1')],
+      ['harness-b:t2', thread('t2', 's2', 'p2')],
+    ]),
+    messages: new Map([
+      ['harness-a:t1', [runningCommand()]],
+      ['harness-b:t2', [runningCommand()]],
+    ]),
+    permissions: new Map([
+      ['harness-a', [...(options.permissionsByHarness?.['harness-a'] ?? defaultPermissions)]],
+      ['harness-b', [...(options.permissionsByHarness?.['harness-b'] ?? defaultPermissions)]],
+    ]),
+    failActive: new Set(),
+    failPermissions: new Set(),
+    failThreadMetadata: new Set(),
+    failThreadMessages: new Set(),
+  }
 
   const harness = {
     generation: 1,
@@ -208,36 +236,45 @@ function fakeDeps(options: FakeOptions = {}) {
     },
     publicThread: identities.publicThread,
     requestFor: async (harnessID: string, input: { path: string }) => {
-      const prefix = harnessID === 'harness-a' ? 'harness-a' : 'harness-b'
       if (input.path === '/threads/active') {
+        if (state.failActive.has(harnessID)) {
+          return json({ error: { code: 'upstream_error', message: 'active failed' } }, 500)
+        }
+        const active = state.active.get(harnessID) ?? new Set<string>()
         return json({
-          data:
-            harnessID === 'harness-a' ? { t1: { type: 'running' } } : { t2: { type: 'running' } },
+          data: Object.fromEntries([...active].map((threadID) => [threadID, { type: 'running' }])),
         })
       }
       if (input.path === '/permissions') {
-        return json({ location: { directory: '/repo' }, data: permissions })
+        if (state.failPermissions.has(harnessID)) {
+          return json({ error: { code: 'upstream_error', message: 'permissions failed' } }, 500)
+        }
+        return json({
+          location: { directory: '/repo' },
+          data: state.permissions.get(harnessID) ?? [],
+        })
       }
       const threadMatch = /^\/threads\/([^/]+)$/.exec(input.path)
       if (threadMatch) {
-        const item = threads.get(`${prefix}:${threadMatch[1]}`)
+        const threadID = decodeURIComponent(threadMatch[1]!)
+        const key = `${harnessID}:${threadID}`
+        if (state.failThreadMetadata.has(key)) {
+          return json({ error: { code: 'upstream_error', message: 'thread failed' } }, 500)
+        }
+        const item = state.threads.get(key)
         return item ? json(item) : json({ error: { code: 'not_found', message: 'missing' } }, 404)
       }
       const messagesMatch = /^\/threads\/([^/]+)\/messages$/.exec(input.path)
       if (messagesMatch) {
-        const threadID = messagesMatch[1]!
-        if (harnessID === 'harness-a' && threadID === 't1') {
-          return json({
-            data: messages.get(threadID) ?? [],
-            cursor: { previous: null, next: null },
-          })
+        const threadID = decodeURIComponent(messagesMatch[1]!)
+        const key = `${harnessID}:${threadID}`
+        if (state.failThreadMessages.has(key)) {
+          return json({ error: { code: 'upstream_error', message: 'messages failed' } }, 500)
         }
-        if (harnessID === 'harness-b') {
-          return json({
-            data: messages.get(threadID) ?? [],
-            cursor: { previous: null, next: null },
-          })
-        }
+        return json({
+          data: state.messages.get(key) ?? [],
+          cursor: { previous: null, next: null },
+        })
       }
       return json({ error: { code: 'not_found', message: `unhandled ${input.path}` } }, 404)
     },
@@ -252,7 +289,7 @@ function fakeDeps(options: FakeOptions = {}) {
     log: () => {},
   } satisfies ApiDependencies
 
-  return { deps, connections, harness }
+  return { deps, connections, harness, state }
 }
 
 function event<T extends ClaraEvent['type']>(
@@ -261,6 +298,10 @@ function event<T extends ClaraEvent['type']>(
   created = 2_000
 ): ClaraEvent {
   return { id: `${type}-${created}`, created, type, data } as ClaraEvent
+}
+
+function threadsOf(result: ClaraRunningToolsResponse): ClaraRunningThread[] {
+  return result.threads ?? []
 }
 
 describe('RunningActivityService', () => {
@@ -433,6 +474,338 @@ describe('RunningActivityService', () => {
     expect(hostCalls.value).toBe(2)
   })
 
+  it('lists an actively running thread with no tool calls', async () => {
+    const { deps, state } = fakeDeps()
+    state.messages.set('harness-a:t1', [])
+    const service = new RunningActivityService(deps)
+
+    const result = await service.load({ spaceIDs: ['s1'] })
+
+    expect(result.data).toEqual([])
+    expect(threadsOf(result)).toEqual([
+      {
+        harnessID: 'harness-a',
+        thread: expect.objectContaining({
+          id: 'public-harness-a-t1',
+          spaceID: 's1',
+          projectID: 'p1',
+        }),
+      },
+    ])
+  })
+
+  it('includes an actively running delegated child thread with its parent', async () => {
+    const { deps, state } = fakeDeps()
+    state.threads.set('harness-a:child', { ...thread('child', 's1', 'p1'), parentID: 't1' })
+    state.messages.set('harness-a:child', [])
+    state.active.get('harness-a')?.add('child')
+    const service = new RunningActivityService(deps)
+
+    const result = await service.load({ spaceIDs: ['s1'] })
+
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(
+      expect.arrayContaining(['public-harness-a-t1', 'public-harness-a-child'])
+    )
+    const child = threadsOf(result).find((item) => item.thread.id === 'public-harness-a-child')
+    expect(child).toMatchObject({
+      harnessID: 'harness-a',
+      thread: { parentID: 'public-harness-a-t1' },
+    })
+  })
+
+  it('omits a blocked thread while keeping its waiting tool', async () => {
+    const permission: ClaraPermissionRequest = {
+      id: 'perm-blocked',
+      threadID: 't1',
+      action: 'bash',
+      resources: ['pnpm test --watch'],
+      source: { type: 'tool', messageID: 'message-1', id: 'cmd-1' },
+    }
+    const { deps } = fakeDeps({ permissionsByHarness: { 'harness-a': [permission] } })
+    const service = new RunningActivityService(deps)
+
+    let result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result)).toEqual([])
+    expect(result.data.find((item) => item.id === 'cmd-1')?.status).toBe('waiting')
+
+    service.handleEvent({
+      harnessID: 'harness-a',
+      event: event('permission.replied', {
+        threadID: 't1',
+        requestID: 'perm-blocked',
+        reply: 'once',
+      }),
+    })
+    result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(['public-harness-a-t1'])
+    expect(result.data.find((item) => item.id === 'cmd-1')?.status).toBe('running')
+  })
+
+  it('blocks a thread for a pending request with no tool source and clears it on reply', async () => {
+    const { deps } = fakeDeps()
+    const service = new RunningActivityService(deps)
+
+    let result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(['public-harness-a-t1'])
+
+    service.handleEvent({
+      harnessID: 'harness-a',
+      event: event('permission.asked', {
+        id: 'perm-input',
+        threadID: 't1',
+        action: 'question',
+        resources: ['Input'],
+      }),
+    })
+    result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result)).toEqual([])
+    expect(result.data.find((item) => item.id === 'cmd-1')?.status).toBe('running')
+
+    service.handleEvent({
+      harnessID: 'harness-a',
+      event: event('permission.replied', {
+        threadID: 't1',
+        requestID: 'perm-input',
+        reply: 'once',
+      }),
+    })
+    result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(['public-harness-a-t1'])
+  })
+
+  it('hides a thread waiting on a form until the form is answered or cancelled', async () => {
+    const { deps } = fakeDeps()
+    const service = new RunningActivityService(deps)
+
+    let result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(['public-harness-a-t1'])
+
+    service.handleEvent({
+      harnessID: 'harness-a',
+      event: event('form.created', {
+        form: { id: 'form-input', threadID: 't1', title: 'Choose an option', fields: [] },
+      }),
+    })
+    result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result)).toEqual([])
+
+    service.handleEvent({
+      harnessID: 'harness-a',
+      event: event('form.replied', {
+        id: 'form-input',
+        threadID: 't1',
+        answer: { choice: 'first' },
+      }),
+    })
+    result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(['public-harness-a-t1'])
+
+    service.handleEvent({
+      harnessID: 'harness-a',
+      event: event('form.created', {
+        form: { id: 'form-cancel', threadID: 't1', title: 'Choose an option', fields: [] },
+      }),
+    })
+    service.handleEvent({
+      harnessID: 'harness-a',
+      event: event('form.cancelled', { id: 'form-cancel', threadID: 't1' }),
+    })
+    result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(['public-harness-a-t1'])
+  })
+
+  it('reconciles permission blocks from snapshots without relying on tool sources', async () => {
+    const { deps, state } = fakeDeps()
+    state.permissions.set('harness-a', [
+      { id: 'perm-input', threadID: 't1', action: 'question', resources: ['Input'] },
+    ])
+    const service = new RunningActivityService(deps)
+
+    let result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result)).toEqual([])
+
+    state.permissions.set('harness-a', [])
+    result = await service.load({ spaceIDs: ['s1'], refresh: true })
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(['public-harness-a-t1'])
+    expect(result.data.find((item) => item.id === 'cmd-1')?.status).toBe('running')
+  })
+
+  it('clears a waiting exclusion on snapshot recovery even when thread metadata fails', async () => {
+    const permission: ClaraPermissionRequest = {
+      id: 'perm-blocked',
+      threadID: 't1',
+      action: 'bash',
+      resources: ['pnpm test --watch'],
+      source: { type: 'tool', messageID: 'message-1', id: 'cmd-1' },
+    }
+    const { deps, state } = fakeDeps({
+      permissionsByHarness: { 'harness-a': [permission] },
+    })
+    const service = new RunningActivityService(deps)
+
+    let result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result)).toEqual([])
+    expect(result.data.find((item) => item.id === 'cmd-1')?.status).toBe('waiting')
+
+    state.permissions.set('harness-a', [])
+    state.failThreadMetadata.add('harness-a:t1')
+    result = await service.load({ spaceIDs: ['s1'], refresh: true })
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(['public-harness-a-t1'])
+    expect(result.data.find((item) => item.id === 'cmd-1')?.status).toBe('running')
+  })
+
+  const terminalEvents: ClaraEvent[] = [
+    event('thread.idle', { threadID: 't1' }),
+    event('thread.execution.succeeded', { threadID: 't1' }),
+    event('thread.execution.failed', {
+      threadID: 't1',
+      error: { type: 'error', message: 'failed' },
+    }),
+    event('thread.execution.interrupted', { threadID: 't1', reason: 'user' }),
+    event('thread.deleted', { threadID: 't1' }),
+  ]
+
+  it.each(terminalEvents)('clears a running thread on $type', async (terminalEvent) => {
+    const { deps } = fakeDeps()
+    const service = new RunningActivityService(deps)
+
+    let result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(['public-harness-a-t1'])
+
+    service.handleEvent({ harnessID: 'harness-a', event: terminalEvent })
+    result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result)).toEqual([])
+  })
+
+  it('removes stale running threads when a snapshot no longer lists them', async () => {
+    const { deps, state } = fakeDeps()
+    const service = new RunningActivityService(deps)
+
+    let result = await service.load()
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual([
+      'public-harness-a-t1',
+      'public-harness-b-t2',
+    ])
+
+    state.active.get('harness-a')?.delete('t1')
+    result = await service.load({ refresh: true })
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(['public-harness-b-t2'])
+    expect(result.data.some((item) => item.thread.id === 'public-harness-a-t1')).toBe(false)
+  })
+
+  it('excludes running threads from offline harnesses and out-of-scope Spaces', async () => {
+    const { deps, connections } = fakeDeps()
+    const service = new RunningActivityService(deps)
+
+    let result = await service.load({ spaceIDs: ['s2'] })
+    expect(threadsOf(result).map((item) => [item.harnessID, item.thread.spaceID])).toEqual([
+      ['harness-b', 's2'],
+    ])
+
+    connections[1]!.online = false
+    result = await service.load({ spaceIDs: ['s2'] })
+    expect(threadsOf(result)).toEqual([])
+  })
+
+  it('excludes automation threads from running thread snapshots', async () => {
+    const { deps, state } = fakeDeps()
+    state.threads.set('harness-a:auto', {
+      ...thread('auto', 's1', 'p1'),
+      metadata: { automation: true },
+    })
+    state.messages.set('harness-a:auto', [runningCommand()])
+    state.active.get('harness-a')?.add('auto')
+    const service = new RunningActivityService(deps)
+
+    const result = await service.load({ spaceIDs: ['s1'] })
+
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(['public-harness-a-t1'])
+    expect(result.data.every((item) => item.thread.id === 'public-harness-a-t1')).toBe(true)
+  })
+
+  it('omits running threads whose signals await input', async () => {
+    const { deps, state } = fakeDeps()
+    const t1 = state.threads.get('harness-a:t1')
+    expect(t1).toBeDefined()
+    state.threads.set('harness-a:t1', {
+      ...t1!,
+      signals: { last: 'user', awaitingInput: true, lastError: false, planReply: false },
+    })
+    const service = new RunningActivityService(deps)
+
+    const result = await service.load({ spaceIDs: ['s1'] })
+
+    expect(threadsOf(result)).toEqual([])
+  })
+
+  it('tracks execution.started and resolves metadata lazily without fabricating a thread', async () => {
+    const { deps, state } = fakeDeps()
+    const service = new RunningActivityService(deps)
+    await service.load({ spaceIDs: ['s1'] })
+
+    state.threads.set('harness-a:started', thread('started', 's1', 'p1'))
+    state.messages.set('harness-a:started', [])
+    service.handleEvent({
+      harnessID: 'harness-a',
+      event: event('thread.execution.started', { threadID: 'started' }),
+    })
+
+    let result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(
+      expect.arrayContaining(['public-harness-a-t1', 'public-harness-a-started'])
+    )
+
+    state.failThreadMetadata.add('harness-a:missing')
+    service.handleEvent({
+      harnessID: 'harness-a',
+      event: event('thread.execution.started', { threadID: 'missing' }),
+    })
+    result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(
+      expect.arrayContaining(['public-harness-a-t1', 'public-harness-a-started'])
+    )
+    expect(threadsOf(result)).toHaveLength(2)
+  })
+
+  it('keeps cached metadata when a running thread snapshot fails', async () => {
+    const { deps, state } = fakeDeps()
+    const service = new RunningActivityService(deps)
+
+    let result = await service.load({ spaceIDs: ['s1'] })
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(['public-harness-a-t1'])
+
+    state.failThreadMetadata.add('harness-a:t1')
+    result = await service.load({ spaceIDs: ['s1'], refresh: true })
+    expect(threadsOf(result)).toEqual([
+      expect.objectContaining({
+        harnessID: 'harness-a',
+        thread: expect.objectContaining({
+          id: 'public-harness-a-t1',
+          spaceID: 's1',
+          projectID: 'p1',
+        }),
+      }),
+    ])
+
+    state.threads.set('harness-a:missing', thread('missing', 's1', 'p1'))
+    state.active.get('harness-a')?.add('missing')
+    state.failThreadMetadata.add('harness-a:missing')
+    result = await service.load({ spaceIDs: ['s1'], refresh: true })
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(['public-harness-a-t1'])
+  })
+
+  it('keeps last-known running threads when the active snapshot fails', async () => {
+    const { deps, state } = fakeDeps()
+    const service = new RunningActivityService(deps)
+    await service.load({ spaceIDs: ['s1'] })
+
+    state.failActive.add('harness-a')
+    const result = await service.load({ spaceIDs: ['s1'], refresh: true })
+
+    expect(threadsOf(result).map((item) => item.thread.id)).toEqual(['public-harness-a-t1'])
+    expect(result.harnesses.find((item) => item.harnessID === 'harness-a')?.ok).toBe(false)
+  })
+
   it('serves the running-tools endpoint with comma-separated Space scope', async () => {
     const { deps } = fakeDeps()
     const service = new RunningActivityService(deps)
@@ -445,8 +818,13 @@ describe('RunningActivityService', () => {
     )
 
     expect(response.status).toBe(200)
-    const body = (await response.json()) as { data: Array<{ thread: { spaceID?: string } }> }
+    const body = (await response.json()) as {
+      data: Array<{ thread: { spaceID?: string } }>
+      threads: Array<{ harnessID: string; thread: { spaceID?: string } }>
+    }
     expect(body.data.length).toBeGreaterThan(0)
     expect(body.data.every((item) => item.thread.spaceID === 's1')).toBe(true)
+    expect(body.threads).toHaveLength(1)
+    expect(body.threads[0]).toMatchObject({ harnessID: 'harness-a', thread: { spaceID: 's1' } })
   })
 })
