@@ -14,7 +14,11 @@ import {
 import { detectService } from '../service-manager/index.ts'
 import { refreshInstalledLoginService } from '../service-manager/refresh.ts'
 import { detectRole } from '../state/role.ts'
-import { officialRegistrySource, readCliRegistryConfig } from '../registry/config.ts'
+import {
+  officialRegistrySource,
+  readCliRegistryConfig,
+  registrySourceForUpdate,
+} from '../registry/config.ts'
 import { cyan, dim } from '../ui/color.ts'
 import { failure, success, warn } from '../ui/index.ts'
 import { promptLine, promptSecret, readStdin } from '../ui/prompt.ts'
@@ -115,26 +119,56 @@ export async function runUpdateCommand(args: readonly string[]): Promise<number>
 
   if (parsed.options.has('file')) return installFromFile(parsed, wasRunning)
 
-  const official = officialRegistrySource(readCliRegistryConfig())
+  const registryOption = parsed.options.has('registry')
+  const registryId = registryOption ? parsed.options.get('registry')?.trim() : undefined
+  const baseUrl = parsed.options.get('base-url')
+  if (registryOption && !registryId) {
+    console.error(failure('--registry needs a source id.'))
+    return 1
+  }
+  if (registryId && baseUrl !== undefined) {
+    console.error(failure('Pass either --registry or --base-url, not both.'))
+    return 1
+  }
+
+  let source
+  try {
+    const config = readCliRegistryConfig()
+    source = registryId
+      ? registrySourceForUpdate(config, registryId)
+      : officialRegistrySource(config)
+    if (registryId && !source.publicKey) {
+      throw new Error(
+        `Registry source "${registryId}" has no signing key configured. ` +
+          'Run `pnpm task release test` for the dev source or configure its public key.'
+      )
+    }
+  } catch (cause) {
+    console.error(failure(cause instanceof Error ? cause.message : String(cause)))
+    return 1
+  }
+
   let check
   try {
     check = await checkForUpdate({
       paths,
       fallbackVersion: version(),
-      baseUrl: parsed.options.get('base-url') ?? official.url,
-      ...(official.publicKey ? { publicKey: official.publicKey } : {}),
+      baseUrl: baseUrl ?? source.url,
+      ...(source.publicKey ? { publicKey: source.publicKey } : {}),
     })
   } catch (cause) {
     console.error(failure(cause instanceof Error ? cause.message : String(cause)))
     return 1
   }
 
+  const updateCommand = registryId ? `clara update --registry ${registryId}` : 'clara update'
   if (parsed.flags.has('check')) {
     console.log(`current   ${check.current}`)
     console.log(`latest    ${check.manifest.version}`)
+    console.log(`source    ${source.id}`)
     console.log(
       check.available
-        ? success('An update is available. Run `clara update`.')
+        ? success(`An update is available. Run \`${updateCommand}\`.`)
         : dim('Clara is up to date.')
     )
     return 0
