@@ -15,11 +15,16 @@
  * Criteria 4–8 in the record are human gates; they have no automated test.
  */
 import { describe, expect, it } from 'vitest'
+import { cn } from '@clara/ui/lib/utils'
 import { toggleTrackClasses } from './toggle-accent.ts'
 
 const GREEN = /bg-emerald-\d{3}/
 const RED = /bg-red-\d{3}/
 const NEUTRAL = /bg-muted/
+const SHORTHAND = /(?:^|\s)data-(?:checked|unchecked):/
+const EXPLICIT_STATE = /(?:^|\s)data-\[state=(?:checked|unchecked)\]:/
+
+const tokens = (classes: string): string[] => classes.split(/\s+/)
 
 describe('feature switch accent rule', () => {
   it('criterion 1: while connections are on, the toggle accent rule yields the green enabled accent for an enabled toggle and leaves a disabled toggle on the existing disabled accent', () => {
@@ -75,5 +80,52 @@ describe('feature switch accent rule', () => {
 
     // The accent rule never rewrites the enabled value it was given.
     expect(features.map((feature) => feature.enabled)).toEqual([true, false, true, false])
+  })
+})
+
+describe('switch track class emission', () => {
+  it('uses explicit data-state variants and never the data-checked/data-unchecked shorthand', () => {
+    const expected = [
+      ['off', false, 'data-[state=unchecked]:bg-muted border-border'],
+      ['off', true, 'data-[state=unchecked]:bg-muted border-border'],
+      ['pending', false, 'data-[state=checked]:bg-amber-500 border-amber-500'],
+      ['pending', true, 'data-[state=checked]:bg-amber-500 border-amber-500'],
+      ['on', false, 'data-[state=checked]:bg-emerald-600 border-emerald-600'],
+      ['on', true, 'data-[state=checked]:bg-red-600 border-red-600'],
+    ] as const
+
+    for (const [state, stopped, classes] of expected) {
+      expect(toggleTrackClasses(state, stopped)).toBe(classes)
+      expect(classes).toMatch(EXPLICIT_STATE)
+      expect(classes).not.toMatch(SHORTHAND)
+    }
+  })
+
+  it('overrides the Switch root state colors and border through cn/twMerge', () => {
+    // Relevant subset of the Switch root defaults: border width/color and the
+    // checked/unchecked backgrounds.
+    const root =
+      'border border-transparent data-[state=checked]:bg-primary data-[state=unchecked]:bg-input dark:data-[state=unchecked]:bg-input/80'
+
+    const off = tokens(cn(root, toggleTrackClasses('off', false)))
+    expect(off).toContain('data-[state=unchecked]:bg-muted')
+    expect(off).not.toContain('data-[state=unchecked]:bg-input')
+    expect(off).toContain('data-[state=checked]:bg-primary')
+    expect(off).toContain('border-border')
+    expect(off).not.toContain('border-transparent')
+
+    const on = tokens(cn(root, toggleTrackClasses('on', false)))
+    expect(on).toContain('data-[state=checked]:bg-emerald-600')
+    expect(on).not.toContain('data-[state=checked]:bg-primary')
+    expect(on).toContain('data-[state=unchecked]:bg-input')
+    expect(on).toContain('border-emerald-600')
+    expect(on).not.toContain('border-transparent')
+
+    const stopped = tokens(cn(root, toggleTrackClasses('on', true)))
+    expect(stopped).toContain('data-[state=checked]:bg-red-600')
+    expect(stopped).not.toContain('data-[state=checked]:bg-primary')
+    expect(stopped).not.toContain('data-[state=checked]:bg-emerald-600')
+    expect(stopped).toContain('border-red-600')
+    expect(stopped).not.toContain('border-transparent')
   })
 })
