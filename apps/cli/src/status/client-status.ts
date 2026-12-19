@@ -23,11 +23,7 @@ const DEVICE_CLASSES = new Set<DeviceClass>(['desktop', 'mobile'])
 
 export type FetchClientStatusOptions = {
   env?: NodeJS.ProcessEnv
-  /**
-   * Hub liveness already observed by the caller. When omitted, the live
-   * runtime handoff file is checked. Passing the status snapshot's hub state
-   * avoids a second runtime read or health probe.
-   */
+  /** Explicit hub liveness for callers that already know it, or tests. */
   hubReachable?: boolean
   fetchImpl?: typeof fetch
   timeoutMs?: number

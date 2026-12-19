@@ -113,14 +113,9 @@ export async function collectStatusSnapshot(
     ...(row.expectedVersion !== undefined ? { expectedVersion: row.expectedVersion } : {}),
   }))
 
-  const hub = serviceSeeds.find((service) => service.name === 'hub')
   const [engineRunners, clients] = await Promise.all([
     engineRunnerReport(),
-    fetchClientStatusReport({
-      env,
-      hubReachable: hub?.state === 'running',
-      now,
-    }),
+    fetchClientStatusReport({ env, now }),
   ])
   const runnerControl = readHubRunnerControl(paths, env)
   const local = localDeviceStatus(engineRunners.reachable, runnerControl.enabled, env)
