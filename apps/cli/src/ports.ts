@@ -1,4 +1,6 @@
-export type ServiceName = 'hub' | 'panel' | 'engine' | 'web' | 'lab'
+import type { ServiceName } from '@clara/service-control'
+
+export type { ServiceName }
 
 export type Ports = {
   hubPanel: number

@@ -1,4 +1,4 @@
-import { runnerWorkspace } from '@clara/service-control'
+import { SERVICE_START_ORDER, SERVICE_STOP_ORDER, runnerWorkspace } from '@clara/service-control'
 import type { ServiceName } from '../ports.ts'
 import { portFor, type Ports } from '../ports.ts'
 
@@ -12,8 +12,8 @@ export type ServiceSpec = {
   env: (ports: Ports) => NodeJS.ProcessEnv
 }
 
-export const START_ORDER: readonly ServiceName[] = ['hub', 'engine', 'lab', 'panel', 'web']
-export const STOP_ORDER: readonly ServiceName[] = ['web', 'panel', 'lab', 'engine', 'hub']
+export const START_ORDER: readonly ServiceName[] = SERVICE_START_ORDER
+export const STOP_ORDER: readonly ServiceName[] = SERVICE_STOP_ORDER
 
 /**
  * The engine and Lab fall back to their working directory for the default
