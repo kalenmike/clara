@@ -38,6 +38,7 @@ import { ComposerPanel } from '@/components/chat/composer-panel'
 import type { HarnessModelSelection } from '@/components/chat/harness-model-dialog'
 import { ThreadStatusBar } from '@/components/chat/thread-status-bar'
 import { SidePanel } from '@/components/layout/side-panel'
+import { useReportDockedSidePanel } from '@/components/layout/side-panel-width'
 import { resolveDefaultModeRequest } from '@/features/agents/default-mode'
 import { useModels } from '@/features/catalog/use-catalog'
 import { ComposerProvider, useComposer } from '@/features/chat/composer-provider'
@@ -343,6 +344,7 @@ function ChatPageContent() {
   const [filesView, setFilesView] = useState<FilesView>('tree')
   const openFilePath = searchParams.get('file') ?? undefined
   const isDesktop = useMediaQuery('(min-width: 1280px)')
+  useReportDockedSidePanel(thread != null && infoOpen && isDesktop)
 
   useEffect(() => {
     if (openFilePath) closeFind()
