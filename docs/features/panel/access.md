@@ -33,15 +33,8 @@ forgetting a harness, and editing a label all take effect from this surface.
    an alias of up to 64 characters; the enrolled label stays as secondary text,
    and clearing the alias restores it. **Revoke** ends access; the revoked row
    stays listed and can then be deleted permanently.
-5. Open **Hosts** and choose **Pair Harness**. Pick a harness card and a **Target** from the filterable Local/Remote list: This machine or a Docker container when Clara Desktop can install, BYO Network for a manual command, a Desktop or hub SSH host, or manual SSH entry. Expand **Advanced** for **Connection mode**, **WebSocket URL**, and **Harness Configuration**. Connection mode always offers Relay, adds Direct only when the target can reach a hub listener, and adds SSH reverse forward for every SSH target: device SSH hosts, hub links, and manual SSH, whose Forward choice stays visible while the host fields are blank. A Direct pairing shows detected hub addresses or manual host-and-port entry and the complete URL. Forward pairing creates or reuses one host link and its forwarding port without storing keys.
-6. The hub returns a one-time code, registry manifest, copy command, and
-   `clara://adapter` link. The endpoint, code, and command stay in the collapsed
-   **Pairing details** section. Install actions are always offered here; there is
-   no separate setup switch. A browser-only user runs the command on the
-   harness machine. Clara Desktop starts the install automatically on **This
-   computer**, an **SSH host**, or a local **Docker container**, streams the log
-   below the install button, and can cancel; the hub host never receives SSH
-   keys, Docker access, or a route to the harness machine.
+5. Open **Hosts** and choose **Pair Harness**. Pick a harness card and a **Target** from the filterable Local/Remote list. Local shows **Hub machine** and the hub machine's Docker containers; Remote shows **BYO Network** for a manual command, hub SSH hosts from the hub machine's `~/.ssh/config`, hub SSH links, and manual SSH entry. Expand **Advanced** for **Connection mode**, **WebSocket URL**, and **Harness Configuration**. Relay is offered only when configured and effective; SSH targets default to Relay when usable and otherwise Forward. Direct appears only when the target can reach a hub listener. SSH reverse forward is offered for every SSH target (hub SSH hosts, hub links, and manual SSH), with a remote-port field defaulting to 8788, and its Forward choice stays visible while the host fields are blank. A Direct pairing shows detected hub addresses or manual host-and-port entry and the complete URL. Forward pairing creates or reuses one host link and its forwarding port without storing keys, and derives `ws://127.0.0.1:<remotePort>/ws`.
+6. The hub resolves the manifest from the verified registry and returns a one-time code, copy command, and `clara://adapter` link. The endpoint, code, and command stay in the collapsed **Pairing details** section. Install actions are always offered here; there is no separate setup switch. A browser-only or BYO Network user runs the command on the harness machine. For a harness card with a hub target, the panel starts a hub-server install job: Local runs on the hub machine, Docker against Docker on the hub machine, and SSH from the hub machine using the hub user's SSH config and agent. The install button reads **via SSH** for every SSH target, **in Docker** for a hub container, and **on the hub machine** for a local target. The log streams below the install button, the job can be cancelled, times out, and waits for an authenticated adapter link; failure shows the adapter state and log. The hub cancels running jobs on shutdown. The panel never supplies a manifest or shell command, and keys and passphrases stay outside Clara. Browser-only and desktop panels use the same path; Clara Desktop is not required.
 7. The pairing card waits for the adapter, then reports **Connected**; the new adapter appears in
    **Harness Adapters** showing **Offline** until its credential authenticates, then traffic in
    **Requests** and **Data transfer**. Its two rows share the harness logo; the first carries name ·
@@ -52,7 +45,7 @@ forgetting a harness, and editing a label all take effect from this surface.
 8. The settings icon opens adapter details: identity, device and connection type, connected and added
    times, last seen, fingerprint, protocol, registry source, and **Warn when offline** with **Save**
    and **Forget**. A forgotten adapter sits at the bottom with the warning disabled and only **Delete**.
-9. **Hosts** shows one card per adapter host with hostname, connection type, CPU, memory, and disk bars, and the adapter logos on it. A host with no online adapter reads **Offline**; an online adapter without a sample reads **Error**. Forgotten adapters add no card. Every card stays expanded, and Hosts sort online, then error, then offline. When an adapter on that host was paired over Forward, the Host card carries its shared reverse-forward section with **Start forward** and **Stop forward**, target and remote port, state, logs, and per-adapter controls.
+9. **Hosts** shows one card per host with an adapter, with hostname, connection type, CPU, memory, and disk bars, and the adapter logos on it. A host with no online adapter reads **Offline**; an online adapter without a sample reads **Error**. Forgotten adapters add no card. Every card stays expanded, and Hosts sort online, then error, then offline. When an adapter on that host was paired over Forward, the Host card carries its shared reverse-forward section with **Start forward** and **Stop forward**, target and remote port, state, logs, and per-adapter controls.
 
 ## Core business rules
 
@@ -74,9 +67,12 @@ forgetting a harness, and editing a label all take effect from this surface.
 5. **Forget and Delete differ.** **Forget** revokes the connection, ends the live session, and keeps
    the adapter identity and Clara thread metadata, so the row can be paired again. **Delete** removes
    a forgotten record permanently.
-6. **The hub issues installs, it does not run them.** The served panel returns
-   the code, manifest, command, and link; only the bundled desktop panel can run
-   an install through the app's loopback adapter host.
+6. **The hub owns installs.** Both browser and desktop panels use the same
+   hub-server install path. The hub resolves the manifest from the verified
+   registry and never accepts a manifest, command, or key from the panel. Local
+   installs run on the hub machine, Docker installs use Docker on the hub
+   machine, and SSH installs run from the hub machine with its SSH config and
+   agent; the copy-code path remains for BYO targets.
 7. **Threads are read-only.** The view fans out to every paired harness for its
    newest threads, including automation rows it tags **automation**. It filters
    by search, harness, running, and archived, and adds no event stream or write.
@@ -97,6 +93,9 @@ forgetting a harness, and editing a label all take effect from this surface.
   version, fingerprint, and traffic counters, or **Error** when its harness is unreachable.
 - **Host resources are stale or missing** — a probe keeps the last sample for up to thirty seconds.
   A host with no online adapter reads **Offline**; an adapter without a sample reads **Error**.
+- **An install job fails, times out, or the hub shuts down** — the panel shows the
+  install log, adapter state, and error; a job can be cancelled, and hub
+  shutdown cancels running jobs instead of leaving them orphaned.
 - **A thread is archived or capped** — archived rows stay hidden until **Show
   archived**; a harness above the per-harness cap marks the view **capped**.
 
@@ -127,10 +126,7 @@ forgetting a harness, and editing a label all take effect from this surface.
   `DELETE .../pairings/:id` cancels it. `POST /panel/api/v1/harnesses/:id/test`,
   `/update`, and `/forget` act on one adapter; `/test` backs the **Last seen**
   refresh icon. `DELETE /panel/api/v1/harnesses/:id` deletes a forgotten record.
-- Install entry: `GET /panel/api/v1/install` returns registry manifests; pass
-  `?refresh=true` or `registryId` to bypass the cache or resolve one source. A
-  `POST` returns the offer without running it; there is no install enablement
-  switch. Sources and the read-only catalog are in [store.md](store.md).
+- Install entry: `GET /panel/api/v1/install` returns registry manifests; pass `?refresh=true` or `registryId` to bypass the cache or resolve one source. A `POST` returns the offer (manifest, copy command, `clara://adapter` link) without running it; there is no install enablement switch. `GET /panel/api/v1/install/targets` lists the hub machine's SSH hosts and Docker containers. `POST /panel/api/v1/install/jobs` starts a server-side install job with the validated kind, target, and pairing options; `GET .../jobs/:id` polls status and logs and `DELETE .../jobs/:id` cancels. The hub resolves the manifest from the verified registry and rejects panel-supplied manifests, commands, paths, or keys. Jobs stream logs, time out, and are cancelled on hub shutdown. Local origins run on the hub machine, Docker targets use Docker there, and SSH targets use the hub user's SSH config and agent with `StrictHostKeyChecking=accept-new` and batch auth; SSH links derive `ws://127.0.0.1:<remotePort>/ws`. Dev/local registry sources over loopback HTTP are supported. Sources and the read-only catalog are in [store.md](store.md).
 - Threads: `GET /panel/api/v1/threads` accepts `harnessID`, `running`,
   `archived`, `q`, and `limit` (1–500) and returns one status per paired harness.
 - QR rendering uses `qrcode.react` at the lowest error-correction level; the

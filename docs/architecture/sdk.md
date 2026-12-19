@@ -297,7 +297,7 @@ Cloudflare deployment feature behind its loader:
 ## Not covered
 
 - interactive PTY or shell threads
-- desktop adapter-host and Tauri runtime
+- the Tauri desktop runtime
 - PWA/service-worker registration
 - app-specific query hooks, routing, and UI
 - stored notification preferences and sounds

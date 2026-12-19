@@ -58,11 +58,12 @@ enabled or disabled per service with `clara services`. See
    `node apps/hub/server/dist/index.js setup --password-stdin` instead.
 4. The Setup modal asks for the connection path. Choose **Local only** or set up
    the relay with an HTTPS Web URL.
-5. Pair a harness in the modal, then run the printed adapter install command on
-   the harness machine, or open the link with Clara Desktop to install it in one
-   click. Pair a client from the same modal and scan the QR or open the link. You
-   can dismiss the modal and resume from **Settings → Setup**. You can also run
-   `clara pair` for a terminal code.
+5. Pair a harness in the modal; start a hub-targeted install from the panel for
+   the Hub machine, a hub Docker container, or an SSH host, or run the printed
+   command on the harness machine. A `clara://adapter` link opens the same
+   pairing flow. Pair a client from the same modal and scan the QR or open the
+   link. You can dismiss the modal and resume from **Settings → Setup**. You can
+   also run `clara pair` for a terminal code.
 6. Add the web app to your Home Screen or install it.
 
 The detailed steps are in [Local install](local.md).

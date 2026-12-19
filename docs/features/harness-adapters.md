@@ -15,25 +15,12 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 
 ## User flow
 
-1. In **Hosts**, choose **Pair Harness**, pick a harness card, then a **Target** in
-   the filterable Local/Remote list: This machine, Docker (when Desktop can
-   install), BYO Network, device SSH hosts, hub links, or manual SSH. Empty sources are hidden.
-2. **Advanced** holds **Connection mode**, the conditional **WebSocket URL**,
-   and **Harness Configuration**. Relay is always offered; Direct needs a hub
-   listener and host/port; SSH reverse forward is offered for every SSH target
-   (device hosts, hub links, manual SSH). Manual SSH Forward creates or reuses
-   one hub link and port (`ws://127.0.0.1:<remotePort>`), controlled in **Hosts**.
-   Claude Code and Pi binary paths and the OpenCode URL (default `http://127.0.0.1:4096`) are optional.
-3. The hub returns a one-time code, command, and `clara://adapter` link in a
-   collapsed **Pairing details**; it never runs the install. Clara Desktop
-   streams the log; a browser or BYO Network uses the generated command.
-4. The script verifies and installs the archive, runs the installer, starts the
-   adapter, and waits for an authenticated hub link.
-5. The installer discovers the harness: OpenCode from flags/env/`service.json`,
-   Claude Code from the machine's login, and Pi from the installed `pi` binary.
-6. The adapter enrolls, stores its credential, and starts a service or background
-   process. The panel shows **Connected** only after an authenticated link; a
-   failed start prints the adapter state and log in the install card.
+1. In **Hosts**, choose **Pair Harness**, pick a harness card, then a **Target** in the filterable Local/Remote list. Local lists **Hub machine** and the hub machine's Docker containers; Remote lists **BYO Network**, hub SSH hosts from the hub machine's `~/.ssh/config`, hub SSH links, and manual SSH. Empty sources are hidden, and the target list comes from the hub, not the panel's client machine.
+2. **Advanced** holds **Connection mode**, the conditional **WebSocket URL**, and **Harness Configuration**. Relay is offered only when the hub has a configured, effective relay; SSH targets default to Relay when usable and otherwise Forward. Direct needs a hub listener and host/port. SSH reverse forward is offered for every SSH target (hub SSH hosts, hub links, manual SSH) with a remote-port field (default 8788). Manual SSH Forward creates or reuses one hub link and port, derives `ws://127.0.0.1:<remotePort>/ws`, and is controlled in **Hosts**. Claude Code and Pi binary paths and the OpenCode URL (default `http://127.0.0.1:4096`) are optional.
+3. The hub resolves the manifest from the verified registry and returns a one-time code, command, and `clara://adapter` link in a collapsed **Pairing details**; it never accepts a manifest or command from the panel. For a hub target (Hub machine, a hub Docker container, or SSH), the panel starts a hub-server install job and streams its log; the install button reads **via SSH** for every SSH target, **in Docker** for a hub container, and **on the hub machine** for a local target. The job can be cancelled, times out, and reports the adapter state and log on failure. A browser-only or BYO Network user uses the generated command; Clara Desktop is not required for Hub machine, Docker, or SSH installs.
+4. The script verifies and installs the archive, runs the installer, starts the adapter, and waits for an authenticated hub link.
+5. The installer discovers the harness: OpenCode from flags/env/`service.json`, Claude Code from the machine's login, and Pi from the installed `pi` binary.
+6. The adapter enrolls, stores its credential, and starts a service or background process. The panel shows **Connected** only after an authenticated link; a failed start prints the adapter state and log in the install card.
 7. Open the web client; threads and harness projects arrive through the
    adapter, and Clara groups them into its Spaces and Projects.
 8. A newer release shows **Update** on the adapter's second row in **Hosts → Harness Adapters**; the adapter pulls, verifies, restarts, and reconnects, and older installs get a repair command. An adapter behind the current harness protocol shows **Outdated** in the panel and raises a short banner in the web client only when the open Space has a linked project location on it. The web banner's **Fix** opens **Logs** in the hub panel; each outdated adapter is listed there and links to **Hosts**, where the row carries `protocol <reported or unknown> · needs <required>` and the repair command. The Logs rail badge counts every current issue.
@@ -62,12 +49,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
    delete are capability-gated per harness; OpenCode maps them to bulk harness session
    actions, while Claude Code and Pi report unsupported and Clara applies its
    own state. A harness bump changes only that adapter.
-7. Adapters are pulled, never shipped. The hub embeds no artifact and runs no
-   install script; it resolves the adapter's registry package, verifies the
-   manifest and hash chain, and returns its command and digest. Adapter install
-   actions are always offered from **Harness**; registry sources and the verified
-   catalog live in **Store**. A connected adapter pulls and verifies panel updates
-   from the registry source it recorded at install; CLI upgrades use resolution.
+7. Adapters are pulled, never shipped. The hub embeds no artifact; it resolves the adapter's registry package, verifies the manifest and hash chain, and returns its command and digest. For hub targets, the panel issues install jobs through the hub-server panel API and the hub runs the validated install: `local` on the hub machine, `docker` against Docker on the hub machine, and `ssh` from the hub machine using the hub user's SSH config and agent. Dev/local registry sources over loopback HTTP are supported by installs. Adapter install actions are always offered from **Harness**; registry sources and the verified catalog live in **Store**. A connected adapter pulls and verifies panel updates from the registry source it recorded at install; CLI upgrades use resolution.
 8. Pi runs the user's own `pi` binary over `pi --mode rpc`, never the SDK, so
    Clara follows its version, auth, `models.json`, extensions, skills, packages,
    MCP servers, and project-level trust. It has one built-in agent, no harness session move,
@@ -83,6 +65,7 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
     For `-dev+<hash>` builds the registry publish time decides which release is newer, never the hash.
 12. A standalone install writes the host record and launcher and can download the signed CLI.
 13. Clara Harness Protocol version 2 is current; version 1 is accepted through a one-release hub shim. Upgrade the hub and CLI first, then every adapter on every machine and container. A web-only update against adapters that still report protocol 1 is not a supported mix: the panel marks them **Outdated**, the web warns when the open Space uses one, and the shim is removed in the next release. Re-pairing is not required for a protocol upgrade.
+14. Install jobs stream logs in the panel, can be cancelled, and have a timeout; the hub cancels running jobs on shutdown. SSH forwards and remote commands run from the hub machine with `StrictHostKeyChecking=accept-new` and batch auth; keys and passphrases stay outside Clara. The panel never supplies a manifest, shell command, or credentials, and install jobs never prompt for a password.
 
 ## Edge cases
 
@@ -104,8 +87,8 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 - **Adapter behind the hub contract** — the adapter reports an older harness protocol (or none) and the panel shows **Outdated** with `protocol 1 · needs 2`. The web shows **Adapter outdated** with a **Fix** link only while the open Space has a linked location on that harness; the panel banner stays visible on every tab. Run `clara adapters <kind> upgrade` on that harness machine, or use **Update** in the panel when a newer release is published; the adapter reconnects with no new pairing. If the adapter cannot connect at all because it is too old, the CLI command still works from that machine. The hub serves protocol 1 through a shim until the next release, so upgrade the hub and CLI before the adapters.
 - **Container-backed adapter** — `--pair` refuses a stopped container; the panel
   update restarts it inside the container; host upgrades skip it with a warning, explicit upgrade explains a rebuild, and `verify --directory` reads inside it.
-- **SSH alias missing or key locked** — the alias is rejected, and installs use
-  key or agent auth only, so unlock the key first.
+- **SSH alias missing or key locked** — the alias is missing from the hub machine's `~/.ssh/config` and is rejected, and installs use the hub user's key or agent auth with batch mode and `StrictHostKeyChecking=accept-new`, so unlock the key in the hub's agent first. New host keys are accepted on first connection; a changed host key fails.
+- **Install job fails or times out** — the panel shows the install log, adapter state, and error; the job can be cancelled. A hub shutdown cancels running jobs. Missing downloads, unsupported platforms, and an adapter that never connects fail before reporting success.
 - **Checksum mismatch or unsupported target** — the script and archive digests
   are verified, and an unknown platform stops before anything runs.
 - **Relay grant expired** — `401`; the adapter stops and reports the reinstall.
@@ -115,7 +98,8 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 - Running the adapter inside the hub process or opening an inbound adapter port.
 - A direct public `wss://` hub endpoint, a hub-wide default harness, or one
   active adapter per hub.
-- One-click installs into a remote Docker host; copy or SSH the command.
+- One-click installs into a remote Docker host; copy or SSH the command. Docker
+  installs target Docker on the hub machine.
 - A Claude Code or Pi orchestration binding, or a shipped container image; every
   adapter daemon on a device shares its one device runner.
 - Attaching to an already-running Pi TUI process; Pi exposes no attach API.
@@ -142,6 +126,8 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 - Registry: a source base (`…/v1`) resolves `provider/section/product`; adapters
   publish `providers/clara/adapters/<kind>/<version>/install.sh`. `clara registry`
   and **Store** manage `~/.config/clara/config.json`; see [registry](../architecture/registry.md).
+  Local `dev` sources over loopback HTTP are accepted by installs.
+- Panel install API: `GET /panel/api/v1/install/targets` returns the hub SSH hosts and Docker containers; `POST /panel/api/v1/install` creates the pairing offer (manifest, command, and `clara://adapter` link) for the copy path; `POST /panel/api/v1/install/jobs` starts a server-side install job with the validated kind, target, and pairing options; `GET .../jobs/:id` polls status and logs; `DELETE .../:id` cancels. The hub resolves the manifest from the verified registry and never accepts a manifest or command from the panel. Jobs time out and are cancelled on hub shutdown. SSH jobs and forwards run from the hub machine with `StrictHostKeyChecking=accept-new` and batch auth; Forward pairings derive `ws://127.0.0.1:<remotePort>/ws` (default remote port 8788). The browser and desktop panels use the same hub routes and install jobs.
 - Protocol frames, capabilities, and limits:
   [harness-protocol.md](../architecture/harness-protocol.md); identity
   [E2EE](../architecture/e2ee.md); routing [overview](../architecture/overview.md);

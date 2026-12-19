@@ -58,20 +58,27 @@ relay or its room can require adapters and devices to pair again.
 
 1. Start the hub and open the panel.
 2. Open **Hosts** and choose **Pair Harness**. Pick a harness card and a
-   **Target**: This machine or a Docker container when Clara Desktop can
-   install, BYO Network for a manual command, an SSH host configured on this
-   device or the hub, or manual SSH entry. Expand **Advanced** for **Connection
-   mode** and **WebSocket URL** when Direct needs a non-loopback address. Relay
-   is always available; Direct appears when the target can reach the hub, and
-   SSH reverse forward appears for every SSH target, including a device SSH
-   host, a hub link, or manual SSH. Manual SSH shows Forward even before a host
-   is entered, but needs a hostname before pairing. For SSH, the hub creates or
-   reuses one host link and its forwarding port. **Harness Configuration** holds
+   **Target**: Local shows **Hub machine** and Docker containers on the hub
+   machine; Remote shows **BYO Network** for a manual command, SSH hosts
+   configured on the hub machine's `~/.ssh/config`, hub SSH links, and manual
+   SSH entry. Expand **Advanced** for **Connection mode** and **WebSocket URL**
+   when Direct needs a non-loopback address. Relay is offered only when
+   configured and effective; Direct appears when the target can reach the hub,
+   and SSH reverse forward appears for every SSH target, including a hub SSH
+   host, a hub link, or manual SSH, with a remote port that defaults to 8788.
+   SSH targets default to Relay when usable and otherwise Forward. Manual SSH
+   shows Forward even before a host is entered, but needs a hostname before
+   pairing. For SSH, the hub creates or reuses one host link and its forwarding
+   port, and the adapter dials through that link. **Harness Configuration** holds
    optional Claude Code or Pi binary paths and the OpenCode URL, which defaults
-   to `http://127.0.0.1:4096`. The hub returns a one-time code and command in
-   **Pairing details**.
-3. Clara Desktop starts the install automatically. Otherwise, run the copied
-   command on the harness machine.
+   to `http://127.0.0.1:4096`. The hub resolves the manifest from the verified
+   registry and returns a one-time code and command in **Pairing details**.
+3. For a Hub machine, Docker, or SSH target, the panel starts an install through
+   the hub server and streams the log; you can cancel it, it times out if it
+   stalls, and the hub cancels running installs on shutdown. The hub uses its
+   own machine's SSH config, SSH agent, and Docker socket; keys and passphrases
+   stay on the hub machine. Choose **BYO Network** or copy the command to run it
+   yourself on the harness machine.
 4. The adapter connects out to the hub. **Harness Adapters** shows **Offline** in
    the traffic columns until the adapter connects, then shows **Requests** and
    **Data transfer**. Use the refresh icon under **Last seen** to run a health
@@ -124,8 +131,11 @@ Ed25519 public key must carry valid signatures, and a source without one is
 reported as unsigned. See [Install the Clara command](../get-clara.md#registry-sources)
 for the commands.
 
-Adapter install actions are always offered from **Hosts**. The hub reads each
-resolved adapter manifest and never runs the adapter.
+Adapter install actions are always offered from **Hosts**. The hub resolves each
+adapter manifest from the verified registry and runs validated install jobs for
+hub-machine, Docker, and SSH targets; it never accepts a manifest or shell
+command from the panel and never runs the adapter process itself. Dev/local
+registry sources over loopback HTTP are supported by installs.
 
 Do not set `CLARA_ADAPTER_REGISTRY_URL`; add a `dev` source with
 `clara registry add` instead. The adapter installer records the resolved source

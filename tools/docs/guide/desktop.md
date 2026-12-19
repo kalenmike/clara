@@ -70,8 +70,8 @@ confirm the first launch.
 ## Install from a build
 
 On Linux, `pnpm task desktop install` installs the newest build for the current user
-without root. It copies the app and its bundled adapter host into `~/.local`,
-adds a menu entry and icons, and registers `clara://` links:
+without root. It copies the app into `~/.local`, adds a menu entry and icons,
+and registers `clara://` links:
 
 ```bash
 pnpm task desktop install            # install from this checkout
@@ -81,10 +81,9 @@ pnpm task desktop uninstall          # remove it again
 
 The script installs an existing build only. It uses `dist/desktop` from the
 Docker build first, then the output of a build made on this machine; run
-`pnpm task desktop docker` or `pnpm desktop:build` first. If it reports that the
-bundled adapter host is missing, rebuild so the sidecar is included. Use
-`--from <dir>` to install another build and `--prefix <dir>` to install
-somewhere other than `~/.local`.
+`pnpm task desktop docker` or `pnpm desktop:build` first. Use `--from <dir>` to
+install another build and `--prefix <dir>` to install somewhere other than
+`~/.local`.
 
 Launch Clara from the application menu or with `clara-desktop`. Removing the app
 keeps pairing and drafts; `pnpm task desktop uninstall --purge` removes those too.
@@ -119,10 +118,9 @@ saved; your system password manager can save it for you.
 The panel shows hub health, paired harnesses, threads, clients, network
 transports and traffic, logs, the store, and settings in the same views as the
 hub host's own page. The app header replaces the panel's own title bar. Adapter
-installation works from the Hosts view: the hub issues a one-time code and
-command, and the app's adapter host can install on this computer, an SSH host,
-or a local Docker container. A `clara://adapter` link opens that view with the
-code ready.
+installation works from the Hosts view and runs through the hub server, with
+the same Hub machine, Docker, SSH, and copy-command targets as a browser panel.
+A `clara://adapter` link opens that view with the code ready.
 
 A few controls belong only to the hub host: **Go offline**, the local
 connection switch that carries this app, and relay target or room changes.

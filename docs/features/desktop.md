@@ -7,11 +7,9 @@ a Tauri window, so spaces, projects, threads, chat, approvals, and settings
 behave the same. It is a second build target, not a replacement — the web deploy keeps its
 service worker and ships unchanged. See [install.md](install.md).
 
-The app also bundles the **adapter host**, a loopback sidecar that runs adapter
-installs on this computer, on an SSH host, or in a local Docker container, using
-the laptop's SSH agent and Docker socket so a hosted hub needs neither. The same
-window carries the hub panel at `/hub` and Clara Lab at `/lab`, both over the
-paired hub's bridge; the app runs neither service.
+The same window carries the hub panel at `/hub` and Clara Lab at `/lab`, both
+over the paired hub's bridge; the app runs neither service and has no adapter
+install sidecar. Adapter installs run through hub-server.
 
 ## User flow
 
@@ -23,10 +21,11 @@ paired hub's bridge; the app runs neither service.
 4. Use Clara as usual: browse Spaces and Projects, start and steer threads, answer
    approvals, and read usage. A message link opens in the system browser.
 5. Run `clara interfaces desktop install` to install or `clara interfaces desktop upgrade` to move an existing install to a newer release; Settings → Advanced shows the version.
-6. Open **Hub** and use **Harness → Pair Harness**. Choose an **SSH host**, or
-   **Local machine** under **Advanced**, to install on **This computer**, an
-   **SSH host**, or a **Docker container**. The install starts automatically; a
-   `clara://adapter` link opens the same flow. See [harness-adapters.md](harness-adapters.md).
+6. Open **Hub** and use **Harness → Pair Harness**. Installs run through the hub
+   server with the same targets as any panel: **Hub machine**, hub Docker
+   containers, hub SSH hosts, hub SSH links, **BYO Network**, and manual SSH. The
+   install job streams its log in the panel. A `clara://adapter` link opens the
+   same flow. See [harness-adapters.md](harness-adapters.md).
 7. Open **Hub** from the connected app to use the hub panel in this window over
    the encrypted connection, without opening its loopback page.
 8. Open **Clara Lab** from the sidebar to preview packages and drive a run by
@@ -51,11 +50,9 @@ paired hub's bridge; the app runs neither service.
    the shared runtime file and exposes it over Tauri IPC, and the client
    refreshes its stored local URL on boot and reconnect. Relay pairings keep
    their stored relay URL.
-6. The adapter host is a second sidecar. The shell spawns it with a per-launch
-   bearer token, gives the webview only the bound loopback port, and kills it on
-   exit. It validates harness kind, pairing code, target, and manifest, verifies
-   the installer hash on the target, and never runs arbitrary commands; there is
-   no password prompt, so the SSH key must be in the agent or keychain.
+6. The app has no install runner of its own and stores no SSH keys or Docker
+   credentials. Adapter installs are hub-server install jobs issued through the
+   hub panel API; the app only renders the panel.
 7. `clara://` is registered only for adapter links; the window is focused when
    one arrives, and a link received before the webview is ready is stored.
 8. The app is a client, not a hub host. It never starts the hub service, a panel
@@ -77,9 +74,8 @@ paired hub's bridge; the app runs neither service.
 - A build host without Rust or the platform WebView development packages cannot
   produce an installer. The web build and deploy are unaffected.
 - The Docker builder targets Debian 12 and produces Linux bundles only; macOS
-  and Windows installers need their own hosts. AppImage bundling pre-sets the
-  adapter host's RUNPATH with `patchelf` so linuxdeploy leaves it intact; host
-  builds need patchelf. Linux installs require the adapter-host sidecar.
+  and Windows installers need their own hosts. AppImage bundling sets
+  `NO_STRIP` and extract-and-run so linuxdeploy survives without FUSE.
 - Installers are unsigned, so the operating system may warn on first launch.
 - There is no service worker, so the PWA install prompt, update banner, and
   cache-recovery action do not appear; Settings reports updates as installed
@@ -102,6 +98,7 @@ paired hub's bridge; the app runs neither service.
 - Signed and notarized installers and an auto-updater.
 - `clara://` browser-pairing deep links and single-instance forwarding.
 - Running the hub service, a panel listener, or a relay inside the app.
+- Running adapter install tooling in the app; installs are hub-server jobs.
 - Running the lab service in the app or as a bundled sidecar.
 - Window-state persistence, tray behavior, and mobile targets.
 
@@ -118,7 +115,7 @@ paired hub's bridge; the app runs neither service.
 
 - `apps/desktop` owns the shell, Tauri configuration, and committed icons. It has no `build` script, so `pnpm build` stays a web/Node build. Build and install workflows are `pnpm task desktop ...`; see [../development.md](../development.md).
   The release workflow runs one platform per host; artifacts include
-  `clara-desktop` and the `clara-adapter-host` sidecar. The registry maps DMG,
+  `clara-desktop`. The registry maps DMG,
   AppImage, and NSIS installers onto `desktop` interface artifacts;
   `clara registry install clara/interfaces/desktop` reads that package; `clara interfaces desktop upgrade` resolves the newest candidate for the installed platform, installs only when newer, and records registry provenance. See [registry](registry.md).
 - Vite's `desktop` mode disables `vite-plugin-pwa`, sets
@@ -139,11 +136,9 @@ paired hub's bridge; the app runs neither service.
   listener. `/lab` renders `@clara/lab` and calls `/v1/lab`, which forwards to
   the lab service's `/api/*`. Both routes are registered only when
   `CLARA_DESKTOP` is set.
-- The adapter host lives in `apps/desktop/host` (`@clara/desktop-host`) and
-  reuses `@clara/adapter-install`. The bundled panel supplies it through
-  `PanelRuntimeProvider`, so the Hosts view issues the pairing and runs the
-  install; the hub never runs an install. The shell's `adapter_host_runtime` and
-  `adapter_take_link` commands are the only bridge.
+- Adapter installs are hub-server install jobs. The shell's `clara://adapter`
+  watcher receives a link and forwards its code to the web client's pairing
+  flow.
 - Related: [hub service](hub-service.md) · [harness adapters](harness-adapters.md) · [panel](panel/index.md) · [lab](orchestration/lab.md) · [install](install.md).
 
 </details>

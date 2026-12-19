@@ -50,9 +50,25 @@ fingerprint in the hub panel with the terminal output after enrollment.
 | Push service       | A notification payload supplied by the hub                       | Your thread history                                |
 
 The hub is a trust boundary: whoever runs it can read traffic in transit because
-it routes requests between the browser and the adapter. The adapter host is the
-other boundary: it holds the harness credentials and talks to the harness. Pair
-only with a hub and adapter you trust.
+it routes requests between the browser and the adapter, and can start validated
+adapter installs on the hub machine and its SSH targets. The adapter machine is
+the other boundary: it holds the harness credentials and talks to the harness.
+Pair only with a hub and adapter you trust.
+
+## Installs and SSH access
+
+The hub panel can start adapter installs on the hub machine, in Docker
+containers on the hub machine, and over SSH from the hub machine. The hub
+resolves the installer from a verified registry source and accepts only
+validated harness kinds, targets, and install options from the panel; the panel
+cannot supply a manifest, shell command, or arbitrary path.
+
+SSH installs and host links use the hub machine's own SSH configuration and SSH
+agent in batch mode. A new host key is accepted on first connection and a
+changed key fails. Keys and passphrases stay on the hub machine and never reach
+the browser or Clara Desktop. There is no password prompt, so unlock the key in
+the hub machine's agent before installing over SSH. Copying the pairing command
+with **BYO Network** still works when the hub has no SSH or Docker access.
 
 ## Local and remote connections
 

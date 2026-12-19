@@ -9,20 +9,23 @@ sidebar_position: 6
 ## Summary
 
 An **SSH host link** is one hub-owned reverse forward to a machine. The hub runs
-`ssh -N -R` to make a configured remote loopback port reach the hub’s live local
-HTTP port. Adapters on that machine dial the forwarded port, so their traffic
-reaches the hub through SSH instead of the relay. The link also owns fixed
-service control for the installed adapters on that host and bounded logs for the
-forward and adapters.
+`ssh -N -R` from the hub machine, using the hub user's SSH config and agent, to
+make a configured remote loopback port reach the hub’s live local HTTP port.
+Adapters on that machine dial the forwarded port, so their traffic reaches the
+hub through SSH instead of the relay. The link also owns fixed service control
+for the installed adapters on that host and bounded logs for the forward and
+adapters.
 
 ## User flow
 
 1. In **Hosts → Pair Harness**, choose **Forward** as the connection mode and
    enter the SSH config alias or explicit hostname, optional user and SSH port,
-   and the remote port adapters will dial. The pairing creates the host link the
-   first time a host is used; later forward pairings for the same SSH target
-   reuse that link and its remote port. Relay and Direct pairings over SSH never
-   create a link.
+   and the remote port adapters will dial (default 8788). Hub SSH hosts come from
+   the hub machine's `~/.ssh/config`. The pairing creates the host link the first
+   time a host is used; later forward pairings for the same SSH target reuse that
+   link and its remote port. Relay and Direct pairings over SSH never create a
+   link. SSH installs run from the hub machine against the same validated SSH
+   target, using the hub user's SSH config and agent.
 2. The host link appears inside the matching **Hosts** card once an adapter on
    that host is attached through its pairing fingerprint. **Start forward**
    starts the reverse forward and every adapter attached to the link; **Stop
@@ -30,7 +33,7 @@ forward and adapters.
 3. Stopping one adapter from the host card leaves the forward open. With no
    running adapter the link is **Open**; with an adapter running on the host and
    authenticated to the hub it is **Running**.
-4. The hub derives the fixed `ws://127.0.0.1:<remotePort>` URL for the adapter
+4. The hub derives the fixed `ws://127.0.0.1:<remotePort>/ws` URL for the adapter
    and records the pairing fingerprint so the adapter appears under the link
    after enrollment.
 5. **Logs** fetches the SSH forward output and the adapter log tail through a
@@ -62,8 +65,10 @@ forward and adapters.
    caller supplies a shell command or file path.
 6. **SSH authentication stays outside Clara.** Batch mode prevents password
    prompts; keys and agents come from the hub process’s environment and SSH
-   config. Remote forwarding binds to loopback. Keys and passphrases are never
-   stored by the hub.
+   config, with `StrictHostKeyChecking=accept-new`, so a new host key is accepted
+   on first connection and a changed key fails. Remote forwarding binds to
+   loopback. Keys and passphrases are never stored by the hub or sent from the
+   panel.
 7. **Logs are bounded and private.** Link logs use an in-memory ring; adapter
    log tails are capped and cached with fetch time. They are available only
    through the authenticated hub panel API, not the browser thread API.
@@ -77,6 +82,13 @@ forward and adapters.
   reports the forwarding failure.
 - **No usable key or agent** — batch mode fails without prompting; unlock the key
   for the hub process or fix its SSH configuration.
+- **SSH host key changed** — `accept-new` accepts a new host on first connect but
+  rejects a changed key; update the hub machine's `known_hosts` only after
+  verifying the new key.
+- **SSH install job fails or times out** — the install job log and adapter state
+  are shown in the panel, and the job can be cancelled; a hub shutdown cancels
+  running install jobs. An SSH install over Relay or Direct still creates no
+  host link.
 - **Adapter stopped while the link is open** — the link remains **Open**.
 - **Second forward adapter on the same host** — reuses the existing link and
   remote port, attaching a second pairing fingerprint.
@@ -91,8 +103,8 @@ forward and adapters.
 
 - Arbitrary remote commands, file browsing, or interactive shells.
 - Binding a forward beyond remote loopback (sshd `GatewayPorts`).
-- Executing adapter install jobs from the hub; the existing install path still
-  runs the installer.
+- Unvalidated install targets, or panel-supplied shell commands, paths, or
+  manifests.
 
 ## Technical appendix
 
@@ -105,14 +117,21 @@ forward and adapters.
 .../:id/logs?source=link|adapter&harnessId=...&limit=...`.
 - Pairing: `POST /panel/api/v1/install` with `transport: "forward"` takes the
   SSH target in `forward` (`alias` or `hostname`, optional `user`, `port`, and
-  `remotePort`), reuses the host target's link or creates it, and derives the
-  fixed `ws://127.0.0.1:<remotePort>` URL. The pairing records `forward` as the
-  adapter's connection transport.
+  `remotePort`, default 8788), reuses the host target's link or creates it, and
+  derives the fixed `ws://127.0.0.1:<remotePort>/ws` URL. The pairing records
+  `forward` as the adapter's connection transport.
+- SSH installs: `GET /panel/api/v1/install/targets` lists hub SSH hosts from the
+  hub machine's `~/.ssh/config`; `POST /panel/api/v1/install/jobs` runs a
+  validated SSH installer from the hub machine with the hub user's SSH config and
+  agent, and the hub resolves the manifest from the verified registry. Relay or
+  Direct SSH installs create no host link. Jobs stream logs, can be cancelled,
+  time out, and are cancelled on hub shutdown.
 - Persistence: `ssh-links.json` in the hub config directory stores targets,
   remote ports, desired state, and pairing fingerprints. The database pairing
   row records the chosen connection transport.
-- Process: one `ssh -N -T` child per open link with batch mode, exit on forward
-  failure, and keepalives. Shutdown terminates the process and waits.
+- Process: one `ssh -N -T` child per open link with batch mode,
+  `StrictHostKeyChecking=accept-new`, exit on forward failure, and keepalives.
+  Shutdown terminates the process and waits.
 - Adapter runtime: `clara-adapter-<kind> service status|start|stop|logs --json`
   backs status, lifecycle, and bounded log tails.
 - Related: [panel/network.md](panel/network.md), [harness-adapters.md](harness-adapters.md),
