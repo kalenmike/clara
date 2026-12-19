@@ -19,7 +19,7 @@ export type ClientDeviceSummary = {
 }
 
 /** A device's panel alias wins over its enrolled label, then its id. */
-export function clientDisplayName(
+function clientDisplayName(
   client: Pick<ClientStatusConnection, 'deviceAlias' | 'deviceLabel' | 'deviceId'>
 ): string {
   const alias = client.deviceAlias?.trim()
@@ -29,11 +29,11 @@ export function clientDisplayName(
   return client.deviceId
 }
 
-export function compactDeviceClass(value: DeviceClass | undefined): string {
+function compactDeviceClass(value: DeviceClass | undefined): string {
   return value ?? '-'
 }
 
-export function shortConnectionId(sid: string): string {
+function shortConnectionId(sid: string): string {
   return sid.length > 8 ? `${sid.slice(0, 8)}…` : sid
 }
 
