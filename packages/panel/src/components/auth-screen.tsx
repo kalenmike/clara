@@ -10,6 +10,7 @@ import {
   setupNeedsToken,
   showsUsernameField,
 } from '../lib/auth-form.ts'
+import { panelErrorMessage } from '../lib/panel-api.ts'
 import { getPanelUsername, rememberPanelUsername } from '../lib/panel-login.ts'
 import type { LoginController } from '../lib/use-login.ts'
 import { Notice } from './primitives.tsx'
@@ -60,7 +61,7 @@ export function AuthScreen({ login }: { login: LoginController }) {
       else await login.login(username, password, remember)
       if (showsUsernameField(mode)) rememberPanelUsername(username)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
+      setError(panelErrorMessage(cause))
     } finally {
       setPending(false)
     }

@@ -12,8 +12,8 @@ export type ServiceSpec = {
   env: (ports: Ports) => NodeJS.ProcessEnv
 }
 
-export const START_ORDER: readonly ServiceName[] = ['engine', 'lab', 'hub', 'web']
-export const STOP_ORDER: readonly ServiceName[] = ['web', 'hub', 'lab', 'engine']
+export const START_ORDER: readonly ServiceName[] = ['hub', 'engine', 'lab', 'panel', 'web']
+export const STOP_ORDER: readonly ServiceName[] = ['web', 'panel', 'lab', 'engine', 'hub']
 
 /**
  * The engine and Lab fall back to their working directory for the default
@@ -57,17 +57,30 @@ export const SPECS: Record<ServiceName, ServiceSpec> = {
   },
   hub: {
     name: 'hub',
-    label: 'hub',
+    label: 'hub-server',
     serviceId: 'clara-server',
     healthPath: '/health',
     port: (ports) => portFor('hub', ports),
     url: (ports) => `http://127.0.0.1:${portFor('hub', ports)}`,
     env: (ports) => ({
       CLARA_PANEL_PORT: String(ports.hubPanel),
+      CLARA_PANEL_BACKEND_PORT: String(ports.panelBackend),
       CLARA_LOCAL_PORT: String(ports.hubLocal),
       // The bridge target follows the supervised lab unless the host sets it.
       CLARA_LAB_URL:
         process.env.CLARA_LAB_URL?.trim() || `http://127.0.0.1:${portFor('lab', ports)}`,
+    }),
+  },
+  panel: {
+    name: 'panel',
+    label: 'panel',
+    serviceId: 'clara-panel',
+    healthPath: '/health',
+    port: (ports) => portFor('panel', ports),
+    url: (ports) => `http://127.0.0.1:${portFor('panel', ports)}`,
+    env: (ports) => ({
+      CLARA_PANEL_PORT: String(ports.hubPanel),
+      CLARA_PANEL_BACKEND_PORT: String(ports.panelBackend),
     }),
   },
   web: {
@@ -82,7 +95,9 @@ export const SPECS: Record<ServiceName, ServiceSpec> = {
 }
 
 export function isServiceName(value: string): value is ServiceName {
-  return value === 'hub' || value === 'engine' || value === 'web' || value === 'lab'
+  return (
+    value === 'hub' || value === 'panel' || value === 'engine' || value === 'web' || value === 'lab'
+  )
 }
 
 export function ordered(

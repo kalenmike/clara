@@ -1,22 +1,51 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defaultServices, reportedService, resolveServices } from '../src/service/lifecycle.ts'
 import { ordered, SPECS, START_ORDER, STOP_ORDER } from '../src/service/specs.ts'
 import { resolvePorts } from '../src/ports.ts'
+import { resolvePaths } from '../src/paths.ts'
+import { updateComposition, withServiceIntent } from '../src/lifecycle/composition.ts'
+
+const roots: string[] = []
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
+})
+
+function tempPaths(): ReturnType<typeof resolvePaths> {
+  const root = mkdtempSync(join(tmpdir(), 'clara-services-test-'))
+  roots.push(root)
+  return resolvePaths({
+    CLARA_CONFIG_DIR: join(root, 'config'),
+    CLARA_DATA_DIR: join(root, 'data'),
+    CLARA_CACHE_DIR: join(root, 'cache'),
+  })
+}
 
 describe('service selection', () => {
-  it('starts engine before lab before hub before web', () => {
-    expect(defaultServices()).toEqual(['engine', 'lab', 'hub', 'web'])
-    expect(ordered(['web', 'engine', 'lab', 'hub'], START_ORDER)).toEqual([
+  it('starts hub before optional services and stops hub last', () => {
+    const paths = tempPaths()
+    expect(defaultServices(paths, {})).toEqual(['hub'])
+    updateComposition(
+      paths,
+      (current) => withServiceIntent(withServiceIntent(current, 'engine', true), 'web', true),
+      {}
+    )
+    expect(defaultServices(paths, {})).toEqual(['hub', 'engine', 'web'])
+    expect(ordered(['web', 'engine', 'lab', 'hub', 'panel'], START_ORDER)).toEqual([
+      'hub',
       'engine',
       'lab',
-      'hub',
+      'panel',
       'web',
     ])
-    expect(ordered(['web', 'engine', 'lab', 'hub'], STOP_ORDER)).toEqual([
+    expect(ordered(['web', 'engine', 'lab', 'hub', 'panel'], STOP_ORDER)).toEqual([
       'web',
-      'hub',
+      'panel',
       'lab',
       'engine',
+      'hub',
     ])
   })
 

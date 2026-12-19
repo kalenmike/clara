@@ -31,27 +31,30 @@ flowchart LR
 
 ## Choose how to run it
 
-|          | Packaged command                             | Checkout                                     |
-| -------- | -------------------------------------------- | -------------------------------------------- |
-| Best for | A normal install on one machine              | Development and existing Node setups         |
-| Command  | `clara setup`                                | `clara start --build`                        |
-| Hub data | `~/.config/clara` and `~/.local/share/clara` | `~/.config/clara` and `~/.local/share/clara` |
-| Web      | Served by `clara start` on `127.0.0.1:8080`  | Static build on `127.0.0.1:8080`             |
+|          | Packaged command                               | Checkout                                     |
+| -------- | ---------------------------------------------- | -------------------------------------------- |
+| Best for | A normal install on one machine                | Development and existing Node setups         |
+| Command  | `clara setup`                                  | `clara start`                                |
+| Hub data | `~/.config/clara` and `~/.local/share/clara`   | `~/.config/clara` and `~/.local/share/clara` |
+| Web      | `clara services web start` on `127.0.0.1:8080` | Static build on `127.0.0.1:8080`             |
 
 Both use the same hub panel, pairing command, and data model.
 
 If you do not want a checkout, install the packaged command and run
-`clara setup`. It contains the hub, panel, engine, and web client, creates the
-owner account, and can install a per-user login service. See
+`clara setup`. It contains the hub-server, panel, engine, Lab, and web client,
+creates the owner account, and can install a per-user login service. Optional
+services — engine, Lab, panel, and web — are off on a fresh install and are
+enabled or disabled per service with `clara services`. See
 [Install the Clara command](../get-clara.md).
 
 ## The short path
 
 1. Install dependencies with `pnpm install`.
-2. Start the stack with `clara start --build`, or run `clara setup` for the
-   packaged command.
-3. Open the hub panel and create the owner account. No other hub service starts
-   until that account exists. For a headless local install, run
+2. Start hub-server with `clara start`, or run `clara setup` for the packaged
+   command.
+3. Start and open the panel service with `clara services panel start --open`,
+   then create the owner account. No other hub service starts until that account
+   exists. For a headless local install, run
    `node apps/hub/server/dist/index.js setup --password-stdin` instead.
 4. The Setup modal asks for the connection path. Choose **Local only** or set up
    the relay with an HTTPS Web URL.
@@ -66,10 +69,12 @@ The detailed steps are in [Local install](local.md).
 
 ## Reach the panel
 
-The hub serves its panel on the hub machine, on loopback only. That page creates
-the first owner account and remains the recovery surface if the usual client is
-unavailable. It is also the place for controls that would cut a client's own
-connection.
+The panel service serves the hub panel on the hub machine, on loopback only.
+That page creates the first owner account and remains the recovery surface if
+the usual client is unavailable. It is also the place for controls that would
+cut a client's own connection. The panel is an optional service with its own
+process; when it is off or unavailable, web and desktop clients show an explicit
+unavailable state.
 
 After the owner exists, pair [Clara Desktop](../desktop.md) and choose **Hub** in
 the app. The app shows the same panel over its encrypted hub connection, so a

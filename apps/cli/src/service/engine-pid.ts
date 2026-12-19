@@ -1,4 +1,5 @@
 import { clearPidFile, readPidState } from '@clara/service-control'
+import { processAlive } from '../state/services.ts'
 
 /**
  * Remove the engine pid file once its process is gone. A POSIX engine removes
@@ -7,5 +8,5 @@ import { clearPidFile, readPidState } from '@clara/service-control'
  */
 export function clearDeadEnginePid(dataDir: string): void {
   const pid = readPidState(dataDir)
-  if (pid.present && !pid.alive) clearPidFile(pid.pid ?? undefined, dataDir)
+  if (pid.present && !processAlive(pid.pid)) clearPidFile(pid.pid ?? undefined, dataDir)
 }

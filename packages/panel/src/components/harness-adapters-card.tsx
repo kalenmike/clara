@@ -398,7 +398,7 @@ function AdapterRowPair({
           </div>
           {harness.outdated && !forgotten && !updateAvailable ? (
             <div className="mt-0.5 font-mono text-[10px] text-amber-700 dark:text-amber-300">
-              {`clara adapter upgrade ${harness.kind}`}
+              {`clara adapters upgrade ${harness.kind}`}
             </div>
           ) : null}
         </td>

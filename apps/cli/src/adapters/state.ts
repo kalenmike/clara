@@ -16,7 +16,7 @@ import { resolvePaths, type ClaraPaths } from '../paths.ts'
 
 export type AdapterRuntimeState = 'running' | 'stopped' | 'unknown'
 
-/** Registry provenance recorded by `clara adapter install`. */
+/** Registry provenance recorded by `clara adapters install`. */
 type AdapterRegistryProvenance = {
   registryId?: string
   registryUrl?: string

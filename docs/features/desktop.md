@@ -22,7 +22,7 @@ paired hub's bridge; the app runs neither service.
    connect.
 4. Use Clara as usual: browse Spaces and Projects, start and steer threads, answer
    approvals, and read usage. A message link opens in the system browser.
-5. Run `clara desktop install` to update; Settings → Advanced shows the version.
+5. Run `clara interfaces desktop install` to update; Settings → Advanced shows the version.
 6. Open **Hub** and use **Harness → Pair Harness**. Choose an **SSH host**, or
    **Local machine** under **Advanced**, to install on **This computer**, an
    **SSH host**, or a **Docker container**. The install starts automatically; a
@@ -91,7 +91,8 @@ paired hub's bridge; the app runs neither service.
 - A remote hub with no owner cannot be set up from `/hub`, because it starts no
   transport until the owner exists; create the owner on the hub first.
 - A panel login can expire while chat stays connected; the panel asks for
-  owner credentials again, and a hub without a panel reports `/hub` unavailable.
+  owner credentials again, and a hub whose panel service is off or unavailable
+  shows an explicit unavailable state at `/hub`.
 - Clara Lab reports the lab service unavailable when the hub cannot reach
   `CLARA_LAB_URL` or the shared token differs. A bookmarked `/lab` opened in a
   browser or PWA shows nothing, because the route is not registered there.
@@ -115,13 +116,11 @@ paired hub's bridge; the app runs neither service.
 <details>
 <summary>Build wiring and code locations</summary>
 
-- `apps/desktop` owns the shell, Tauri configuration, and committed icons. It
-  has no `build` script, so `pnpm build` stays a web/Node build. Build and
-  install workflows are `pnpm task desktop ...`; see [../development.md](../development.md).
+- `apps/desktop` owns the shell, Tauri configuration, and committed icons. It has no `build` script, so `pnpm build` stays a web/Node build. Build and install workflows are `pnpm task desktop ...`; see [../development.md](../development.md).
   The release workflow runs one platform per host; artifacts include
   `clara-desktop` and the `clara-adapter-host` sidecar. The registry maps DMG,
   AppImage, and NSIS installers onto `desktop` interface artifacts;
-  `clara install clara/interfaces/desktop` reads that package. See [registry](registry.md).
+  `clara registry install clara/interfaces/desktop` reads that package. See [registry](registry.md).
 - Vite's `desktop` mode disables `vite-plugin-pwa`, sets
   `build.outDir = dist-desktop`, and defines `CLARA_DESKTOP`; the web build is
   the default. `apps/web/scripts/check-bundle.mjs` asserts the split: `sw.js`

@@ -6,9 +6,14 @@ sidebar_position: 9.5
 
 # Install the Clara command
 
-The packaged `clara` command runs the hub, the panel, the engine, and the web
-client from one executable. It is the fastest way to run Clara on a machine you
-own. The checkout workflow still works for development.
+The packaged `clara` command runs the hub-server and its optional services — the
+panel, engine, Lab, and web client — from one executable. It is the fastest way
+to run Clara on a machine you own. The checkout workflow still works for
+development.
+
+This is a breaking command surface: the old top-level `ps`, `logs`, `install`,
+`adapter`, `runner`, `routing`, `desktop`, `tui`, and `service` commands are
+removed.
 
 ## Install
 
@@ -63,9 +68,11 @@ clara setup
 ```
 
 Setup asks for the hub owner username and password, creates the Clara
-directories, starts the engine, hub, and web client, and offers to install a
-per-user login service so the stack starts when you sign in. It prints the panel
-and web addresses when it is done.
+directories, starts the hub-server, and offers to install a per-user login
+service so what you set to start returns when you sign in. Optional services —
+engine, Lab, panel, and web — are off on a fresh install; enable the ones you
+want with `clara services <service> start`. It prints the panel and web addresses
+when it is done.
 
 For an unattended install:
 
@@ -94,79 +101,95 @@ clara registry remove dev
 ```
 
 Every package is published by the `clara` provider, except the core command. Use
-`clara install [<registry>/]<provider>/<section>/<product>[@<version>]` to
-resolve one by coordinate, for example `clara install clara/adapters/opencode`,
-`clara install clara/interfaces/tui`, or `clara install themes/aurora`. The hub
-panel's **Store** manages the same source list and shows a read-only catalog of
-available packages, and **Settings → Appearance → Browse themes** reads verified
-themes through the hub.
+`clara registry install [<registry>/]<provider>/<section>/<product>[@<version>]`
+to resolve one by coordinate, for example
+`clara registry install clara/adapters/opencode`,
+`clara registry install clara/interfaces/tui`, or
+`clara registry install themes/aurora`. Domain shortcuts such as
+`clara adapters install <kind>` and `clara interfaces tui install` remain
+available. The hub panel's **Store** manages the same source list and shows a
+read-only catalog of available packages, and **Settings → Appearance → Browse
+themes** reads verified themes through the hub.
 
 ## Everyday commands
 
 ```bash
-clara ps                 # what is running, with version, protocol, and uptime
-clara logs -f            # follow every service
-clara logs hub -f        # follow one service
+clara status             # compact active-only overview
+clara services status    # full service table, with version, protocol, and uptime
+clara devices status     # full observed device table
+clara log                # follow the hub-server log
 clara pair hub           # print a browser pairing code and QR
-clara start web          # start one service, or add it to a running stack
-clara stop web           # stop one service without stopping the rest
-clara restart web        # restart one service in place
-clara restart            # restart the stack
-clara stop               # stop the stack
+clara services web start # enable and start one optional service
+clara services web stop  # stop one service and keep it off at boot
+clara services web restart # restart one service in place
+clara restart            # restart hub-server and the desired resources
+clara stop               # stop every local resource without changing intent
 clara doctor             # paths, versions, ports, and login service
+clara services panel start --open # start and open the hub panel
+clara services web --open # open the web client in a browser
 ```
 
-`clara status` asks each running service which version and protocol it loaded,
-so a stack that is still on the previous build after an update is visible before
-you restart it. A build from a checkout reports its commit as well, such as
-`0.1.0-dev+abc1234`, so the exact local build is visible. A value marked with `*`
-differs from the installed command; a service that does not report one shows `-`.
-When a service listens on every interface, the endpoint column shows the most
-obvious reachable address instead of loopback and marks the row with `*`.
-`clara status --json` is the machine-readable form for scripts. Colors and the
-spinner are disabled automatically when the output is not a terminal.
+`clara status` prints a compact overview of what is active: a hub-server header,
+**SERVICES**, **DEVICES**, and **ADAPTERS** sections, and a version-drift line
+when a running service is on a different build than the command. It asks each
+running service which version and protocol it loaded, so a stack that is still
+on the previous build after an update is visible before you restart it. A build
+from a checkout reports its commit as well, such as `0.1.0-dev+abc1234`, so the
+exact local build is visible. A value marked with `*` differs from the installed
+command; a service that does not report one shows `-`. When a service listens on
+every interface, the services table shows the most obvious reachable address
+instead of loopback and marks the row with `*`. `clara status --json` is the full
+machine-readable contract for scripts. `clara services status [--json]` prints
+the full service table, and `clara devices status [--json]` prints the full
+observed device table. Colors and the spinner are disabled automatically when
+the output is not a terminal.
 
-Below the services, `clara status` prints a device table and then an adapter
-table. The device table has one row per machine, with `DEVICE`, `RUNTIME`,
+`clara devices status` lists one row per machine, with `DEVICE`, `RUNTIME`,
 `RUNNER`, `WORKSPACES`, `VERSION`, `PLATFORM`, `PID`, and `UPTIME`. `RUNNER` is
 `live`, `stale`, `stopped`, or `-`, and `WORKSPACES` is a count. A remote device
 is named by its hostname, and a container device shows the container runtime.
-The adapter table lists every paired adapter, including ones on other machines,
-with its state, version, platform, runtime, pid, and uptime; runner and workspace
-details stay on the device row. A version that differs from the installed command
-carries the same yellow `*` marker. Workspace paths are not printed; use
-`clara runner status` or `clara runner status --json` when you need them.
-`clara status --json` adds `devices`, `consumers`, `device`, and `hub` beside the
-existing fields.
+`clara adapters status` lists every paired adapter, including ones on other
+machines, with its state, version, platform, runtime, pid, and uptime; runner and
+workspace details stay on the device row. A version that differs from the
+installed command carries the same yellow `*` marker. Workspace paths are not
+printed; use `clara runners status` or `clara runners status --json` when you
+need them. `clara status --json` includes `devices`, `consumers`, `device`, and
+`hub` beside the service fields.
 
-`clara stop` stops every service within a bounded window and names any service
-that refused to stop; run it again to retry the pids it kept. An interrupted
-stop never becomes a second stack on the same ports — the next `clara start`
-cleans up first.
+`clara stop` stops every local Clara resource — adapters, the shared device
+runner, optional services, and hub-server last — within a bounded window and
+names any resource that refused to stop; run it again to retry the pids it kept.
+It does not change what you set to start. `clara start` starts hub-server plus
+everything you set to start, and `clara restart` stops and starts that same set.
+An interrupted stop never becomes a second stack on the same ports — the next
+`clara start` cleans up first. Global operations report an unreachable remote
+resource without giving up your saved intent.
 
-Name a service to work on it alone. `clara stop web` stops only the web client,
-`clara start web` starts it again, and `clara restart web` restarts it in place;
-the supervisor and every other service keep running. `clara start` with no
-service adds every missing service, so it always leaves you with the full
-stack. Stopping the last supervised service stops the stack.
+Use the `services` namespace to work on one service. `clara services web start`
+enables the web client and starts it; `clara services web stop` stops it and
+keeps it off at boot; `clara services web restart` restarts it in place;
+`clara services web log` follows its log. The hub-server and every other service
+keep running. Optional services — engine, Lab, panel, and web — are off on a
+fresh install, and each scoped start or stop records your choice. `--open` opens
+the panel, Lab, or web client in a browser and works with the service commands.
 
 ## Pair a harness
 
 Adapters are downloaded when you ask for them; none ship in the command.
 
 ```bash
-clara adapter search                 # kinds, latest version, size, platforms
-clara adapter list                   # what is installed on this machine
-clara adapter install opencode       # pull, verify, install, pair, and start
-clara install clara/adapters/opencode # resolve the winning registry source
-clara adapter install claude --pair ABC-123
-clara adapter remove pi --purge
+clara adapters search                 # kinds, latest version, size, platforms
+clara adapters list                   # what is installed on this machine
+clara adapters install opencode       # pull, verify, install, pair, and start
+clara registry install clara/adapters/opencode # resolve the winning registry source
+clara adapters install claude --pair ABC-123
+clara adapters remove pi --purge
 ```
 
-`clara install` resolves a registry coordinate across your sources and delegates
-to the adapter installer; `clara adapter install <kind>` uses the winning
-adapter source unless you pass `--registry <id>`. The hub still prints a copy
-command for adapters you install on another machine.
+`clara registry install` resolves a registry coordinate across your sources and
+delegates to the adapter installer; `clara adapters install <kind>` uses the
+winning adapter source unless you pass `--registry <id>`. The hub still prints a
+copy command for adapters you install on another machine.
 
 ## Run adapters only
 
@@ -174,7 +197,7 @@ A machine can carry a harness adapter without running the Clara services. Get a
 pairing code on the hub host, then install the adapter here:
 
 ```bash
-clara adapter install opencode --pair <code>
+clara adapters install opencode --pair <code>
 ```
 
 If the machine has only the adapter, the installer links
@@ -188,17 +211,19 @@ clara-adapter-opencode clara install   # fetch the signed `clara` command
 clara-adapter-opencode clara status
 ```
 
-The installer writes the same local record as `clara adapter install`, so
+The installer writes the same local record as `clara adapters install`, so
 `clara status` shows the adapter once the command is present.
 
 `clara status` recognizes the adapter-only machine, shows the hub's reported web,
-hub, and engine endpoints, and lists the local adapters. `clara status --open`
-opens the hub's web client when an adapter has reported it.
+hub, and engine endpoints, and lists the local adapters.
+`clara services web --open` opens the hub's web client when an adapter has
+reported it.
 
-The service commands stay on the hub host. `clara start`, `clara stop`,
-`clara restart`, `clara logs`, and `clara pair` refuse here and explain where to
-run them. `clara setup` is the explicit way to create a hub on this machine as
-well. Adapter search, install, start, stop, logs, and upgrades remain local.
+The hub-host commands stay on the hub host. `clara start`, `clara stop`,
+`clara restart`, `clara log`, `clara pair`, and the `clara services` lifecycle
+commands refuse here and explain where to run them. `clara setup` is the
+explicit way to create a hub on this machine as well. Adapter search, install,
+start, stop, log, and upgrades remain local.
 
 ## Run scripts
 
@@ -209,12 +234,12 @@ same process and serve every workspace either one needs.
 On the hub host, the Clara command manages the hub's consumer of that runner:
 
 ```bash
-clara runner start                      # enable the hub consumer
-clara runner start --workspace ~/src/clara
-clara runner status [--workspace <path>] [--json]
-clara runner logs -f
-clara runner stop                       # disable the hub consumer
-clara runner stop --workspace ~/src/clara
+clara runners start                     # enable the hub consumer
+clara runners start --workspace ~/src/clara
+clara runners status [--workspace <path>] [--json]
+clara runners log
+clara runners stop                      # disable the hub consumer
+clara runners stop --workspace ~/src/clara
 ```
 
 `start` needs a reachable engine. With no workspace it enables the hub consumer,
@@ -223,9 +248,10 @@ workspace. It uses a running supervisor when one is up, and otherwise starts a
 detached manager; add `--foreground` to keep the manager in this terminal.
 `stop` with no workspace disables the hub consumer until the next `start`, while
 `stop --workspace` only stops serving that one workspace, and `start --workspace`
-brings it back. `status` shows the hub control, managers, the device child, live
-consumers, desired and disabled workspaces, the runner lock, and the log path;
-add `--json` for scripts. `logs` follows the device runner log.
+brings it back. `restart` restarts the hub consumer. `status` shows the hub
+control, managers, the device child, live consumers, desired and disabled
+workspaces, the runner lock, and the log path; add `--json` for scripts. `log`
+follows the device runner log.
 
 The runner serves the hub and every adapter on the machine. Stopping an adapter
 releases only its consumer: the runner keeps running while the hub or another
@@ -247,10 +273,10 @@ consumer of the same device runner.
 clara update --check     # current and latest version
 clara update             # verify and install the newer release
 clara update --rollback  # return to the previous version
-clara desktop install    # install or update the desktop app
-clara desktop status     # show the installed desktop version
-clara tui install        # install or update the terminal client
-clara tui status         # show the installed terminal version
+clara interfaces desktop install    # install or update the desktop app
+clara interfaces desktop status     # show the installed desktop version
+clara interfaces tui install        # install or update the terminal client
+clara interfaces tui status         # show the installed terminal version
 ```
 
 Updates verify an Ed25519 signature over the release manifest and the archive
@@ -258,27 +284,25 @@ checksum before replacing anything. The running stack restarts on the new
 version. The command reads the official registry source and reports an error
 when it is unreachable; there is no separate fallback host.
 
-The registry keeps every published version. `clara desktop install --version
-<version>` and `clara tui install --version <version>` pin a listed interface
+The registry keeps every published version.
+`clara interfaces desktop install --version <version>` and
+`clara interfaces tui install --version <version>` pin a listed interface
 version, while `clara update` still follows the newest stable command.
 
 ## Autostart
 
-`clara setup` offers to install a login service. You can manage it later:
-
-```bash
-clara service status
-clara service install
-clara service uninstall
-clara service print      # show the unit for a host without a supported manager
-```
+`clara setup` offers to install a per-user login service; run `clara setup`
+again to repair or reinstall it, and `clara uninstall` removes it. `clara doctor`
+shows its state.
 
 The login service is always per-user and never needs administrator rights. On
 Linux it uses `systemd --user` when available and falls back to XDG autostart for
-desktop sessions. macOS uses a LaunchAgent and Windows uses a logon task. It
-starts the default stack (engine, Lab, hub, and web) and follows the active
-command after an update. The login service restarts the stack only after a crash,
-so `clara stop` stays stopped until your next sign-in or `clara start`.
+desktop sessions. macOS uses a LaunchAgent and Windows uses a logon task. On boot
+it starts hub-server plus whatever optional services, adapters, and runner you
+have set to start, and it follows the active command after an update. The login
+service restarts the stack only after a crash, so `clara stop` stays stopped
+until your next sign-in or `clara start`. Stopping also asks any adapter-installed
+login service to stay stopped until then.
 
 ## Remove Clara
 

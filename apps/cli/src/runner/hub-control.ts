@@ -61,7 +61,7 @@ export function writeHubRunnerControl(
 
 /**
  * Write the hub control once. A legacy single-workspace `runner.json` seeds the
- * explicit workspace list, so an existing `clara runner start` keeps working.
+ * explicit workspace list, so an existing `clara runners start` keeps working.
  */
 export function ensureHubRunnerControl(
   paths: ClaraPaths,
@@ -91,7 +91,7 @@ function legacyCliRunnerPidPath(env: NodeJS.ProcessEnv): string {
 }
 
 /**
- * Stop a runner started by the legacy `clara runner start`. The machine-wide
+ * Stop a runner started by the legacy `clara runners start`. The machine-wide
  * child recorded in `runner-managed/runner.pid` is deliberately left alone.
  */
 export async function stopLegacyCliRunner(
@@ -138,4 +138,24 @@ export function writeHubManagerPid(env: NodeJS.ProcessEnv, pid: number): void {
 
 export function clearHubManagerPid(env: NodeJS.ProcessEnv = process.env): void {
   rmSync(hubManagerPidPath(env), { force: true })
+}
+
+/** A transient hold keeps the supervisor from reviving the runner during stop-all. */
+function hubRunnerHoldPath(paths: ClaraPaths, env: NodeJS.ProcessEnv = process.env): string {
+  const pinned = env.CLARA_DATA_DIR?.trim() ? env : { ...env, CLARA_DATA_DIR: paths.dataDir }
+  return join(deviceRunnerDir(pinned), 'hold')
+}
+
+export function hubRunnerHeld(paths: ClaraPaths, env: NodeJS.ProcessEnv = process.env): boolean {
+  return fileExists(hubRunnerHoldPath(paths, env))
+}
+
+export function writeHubRunnerHold(paths: ClaraPaths, env: NodeJS.ProcessEnv = process.env): void {
+  const path = hubRunnerHoldPath(paths, env)
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
+  writeFileSync(path, 'held\n', { mode: 0o600 })
+}
+
+export function clearHubRunnerHold(paths: ClaraPaths, env: NodeJS.ProcessEnv = process.env): void {
+  rmSync(hubRunnerHoldPath(paths, env), { force: true })
 }

@@ -20,14 +20,14 @@ Pi adapters; the hub and web client are harness-neutral.
 | Pi          | `clara-adapter-pi install --pair <code>`       |
 
 Inside the Clara repository you can use
-`clara adapter install opencode --pair <code>`,
-`clara adapter install claude --pair <code>`, or
-`clara adapter install pi --pair <code>` instead. You can also resolve a package
+`clara adapters install opencode --pair <code>`,
+`clara adapters install claude --pair <code>`, or
+`clara adapters install pi --pair <code>` instead. You can also resolve a package
 by coordinate across your registry sources:
 
 ```bash
-clara install clara/adapters/opencode
-clara install clara/adapters/opencode --registry dev
+clara registry install clara/adapters/opencode
+clara registry install clara/adapters/opencode --registry dev
 ```
 
 ## Pair an adapter
@@ -139,7 +139,7 @@ the same adapter; the others are shown as shadowed. An untrusted source cannot
 publish the `clara` provider, so its adapter packages are ignored.
 
 Each adapter has its own version line. The registry keeps every published
-version, so `clara install clara/adapters/<kind>@<version>` installs a listed
+version, so `clara registry install clara/adapters/<kind>@<version>` installs a listed
 version when a harness needs an older release. See
 [Install the Clara command](get-clara.md#registry-sources).
 
@@ -189,7 +189,7 @@ clara-adapter-opencode upgrade --check
 clara-adapter-opencode upgrade
 ```
 
-The installer also writes the same local install record `clara adapter install`
+The installer also writes the same local install record `clara adapters install`
 writes, so `clara status` shows the adapter when the Clara command is installed.
 
 On a machine that only carries an adapter, you can also bring the full command
@@ -204,15 +204,15 @@ After that, `clara status` shows the hub endpoints reported by the adapter, list
 every adapter paired with the hub (including ones on other machines), and gives
 each machine a device row with its runtime and shared runner state. `clara update`
 keeps the command current. To manage the adapter through Clara
-from the start, use `clara adapter install <kind> --pair <code>` with a code from
-the hub host. `clara adapter list`, `start`, `stop`, `logs`, and `upgrade` stay
+from the start, use `clara adapters install <kind> --pair <code>` with a code from
+the hub host. `clara adapters list`, `start`, `stop`, `log`, and `upgrade` stay
 local. The service commands belong to the hub host; run `clara start`,
 `clara stop`, or `clara restart` there. `clara setup` is the explicit way to
 create a hub on the adapter machine too.
 
 Restarting the hub does not require restarting the adapter. A running adapter
 keeps retrying the link and returns to **Online** on its own once the hub is
-back; `clara adapter start <kind>` is only for an adapter process that is
+back; `clara adapters start <kind>` is only for an adapter process that is
 actually stopped.
 
 ### Adapter in Docker
@@ -222,14 +222,14 @@ online. To see it in `clara status` and manage it from the host, record the
 container once:
 
 ```sh
-clara adapter install opencode --container clara-adapter-opencode
+clara adapters install opencode --container clara-adapter-opencode
 ```
 
 Clara reads the container's entrypoint and config location, asks the adapter
 for its version inside the container, and records it without a host install
-path. `clara status`, `clara adapter list`, `start`, `stop`, `logs`, `status`,
+path. `clara status`, `clara adapters list`, `start`, `stop`, `log`, `status`,
 and `verify` then address the container. Upgrading means rebuilding and
-recreating the image; `clara adapter remove opencode` stops the container and
+recreating the image; `clara adapters remove opencode` stops the container and
 forgets the record but leaves the container and its volumes in place.
 
 A panel install starts the adapter inside the container and waits for it to
@@ -299,8 +299,8 @@ becomes the default. On Docker, use `host.docker.internal` instead of
 If **Harness Adapters** shows **Offline** for the adapter, start it with:
 
 ```bash
-clara adapter start claude
-clara adapter logs claude
+clara adapters start claude
+clara adapters log claude
 ```
 
 ### Pi
@@ -331,8 +331,8 @@ Pi has one built-in agent and does not move harness sessions between directories
 If **Harness Adapters** shows **Offline** for the adapter, start it with:
 
 ```bash
-clara adapter start pi
-clara adapter logs pi
+clara adapters start pi
+clara adapters log pi
 ```
 
 ## Pair more than one harness
@@ -370,7 +370,7 @@ Project directories live.
 
 ## Verify native access
 
-Run `clara adapter verify opencode` (or `claude`, or `pi`) to check an installed
+Run `clara adapters verify opencode` (or `claude`, or `pi`) to check an installed
 adapter against the harness on its machine. Add `--directory <path>` to inspect
 native sessions for a specific directory. The
 report probes the harness, lists its models, agents, commands, and skills, and
@@ -392,7 +392,7 @@ runner: `start --workspace <path>` asks it to serve one workspace, `start` with
 no workspace turns automatic discovery back on, and `stop` without a workspace
 releases the adapter's consumer. A stopped adapter does not stop the runner
 while the hub or another adapter still needs it.
-`clara runner status` and `clara-adapter-<kind> runner status` list the
+`clara runners status` and `clara-adapter-<kind> runner status` list the
 registrations.
 
 ## Update an adapter
@@ -451,7 +451,7 @@ and offers only **Delete**, which removes it and its metadata permanently.
   interactively.
 - **The Clara agent has no tools** — OpenCode has not loaded the Clara policy
   plugin. Rerun the OpenCode adapter install, or restart OpenCode, then check
-  `clara adapter verify opencode`; its `plugin` line should say it is loaded.
+  `clara adapters verify opencode`; its `plugin` line should say it is loaded.
 - **The browser rejects a panel code** — adapter codes install the adapter, not
   the browser. Use a browser code from **Clients → Pair Client** or
   `clara pair hub`, then paste that link or code in Clara.
@@ -478,18 +478,18 @@ and offers only **Delete**, which removes it and its metadata permanently.
   in **Logs**, and shows the count on the **Logs** rail badge. The web banner says
   **Adapter outdated** with **Fix** only while the open Space has a linked
   location on that harness. Follow the row's
-  `clara adapter upgrade <kind>` command, or use **Update** when a newer release
+  `clara adapters upgrade <kind>` command, or use **Update** when a newer release
   is published.
 - **Requests time out while the adapter is online** — check whether the row
   shows **Error** instead of traffic counters. That means the adapter is
   connected to the hub and the harness is down; start the harness on the adapter
   machine and use **Retry**. If the row shows traffic counters, run
-  `clara adapter status claude` (or `opencode`). The **hub** and
+  `clara adapters status claude` (or `opencode`). The **hub** and
   **link** lines show whether the adapter has an authenticated connection with the
   hub and how long ago it last heard from it; **health** shows the adapter's last
   harness check. If the process is running but the link is offline or stale,
-  restart it with `clara adapter stop claude` and
-  `clara adapter start claude`.
+  restart it with `clara adapters stop claude` and
+  `clara adapters start claude`.
 - **Harness access is off** — the page header and paired status say **Off**; the
   adapter credential is kept while access is off.
 - **The adapter was moved** — pair it again; the stable identity keeps the same

@@ -8,22 +8,13 @@ sidebar_position: 1
 
 ## Summary
 
-The hub panel is the authenticated control surface served by the hub service. It
-uses the Clara Lab workbench layout when the hub serves it; inside Clara Web and
-Desktop, the app header takes the title bar's place. It shows live state,
-transports, clients, adapters, registry packages, threads, push, configuration,
-storage, and traffic without exposing secrets. Every paired harness is a peer; a request naming neither a thread nor a Project must name its harness.
+The hub panel is the authenticated control surface served by its own optional panel service process. Hub-server owns state and control and exposes a private, token-authenticated loopback panel backend; the panel process serves the public assets and API proxy. It uses the Clara Lab workbench layout when served directly; inside Clara Web and Desktop, the app header takes the title bar's place. It shows live state, transports, clients, adapters, registry packages, threads, push, configuration, storage, and traffic without exposing secrets. Every paired harness is a peer; a request naming neither a thread nor a Project must name its harness.
 
-It is also the setup surface for the owner account, browser pairing, adapters,
-and registry sources, serving only a local setup screen until the owner exists.
-The UI is `@clara/panel`, so `/hub` mounts the same views over the paired E2EE
-connection and `/v1/hub-panel` bridge; the served page stays first-run and emergency.
+It is also the setup surface for the owner account, browser pairing, adapters, and registry sources, serving only a local setup screen until the owner exists. The UI is `@clara/panel`, so `/hub` mounts the same views over the paired E2EE connection and `/v1/hub-panel` bridge; the served page stays first-run and emergency. When the panel service is off or unavailable, the served page and the web and desktop `/hub` views show an explicit unavailable state.
 
 ## User flow
 
-1. Start the hub with `clara start hub`, then open the URL it prints, which is
-   `http://127.0.0.1:8790/` by default. `clara status hub --open` only opens a
-   panel that is already being served. See [hub-service.md](../hub-service.md).
+1. Start the hub-server with `clara start`, enable and start the optional panel with `clara services panel start`, then open the URL it prints, which is `http://127.0.0.1:8790/` by default. `clara services panel --open` opens a panel that is already being served. See [hub-service.md](../hub-service.md).
 2. On first run, **Create the hub owner account** asks for a username, password,
    and confirmation. The route is local-only, and no transport, pairing, probe,
    push, or orchestration starts until the account exists. A headless install can
@@ -60,11 +51,7 @@ connection and `/v1/hub-panel` bridge; the served page stays first-run and emerg
 
 ## Core business rules
 
-1. **Authenticated and loopback by default.** The panel listens on
-   `127.0.0.1:8790`; every API request except health, login, setup, and assets
-   needs a panel login. `CLARA_PANEL_BIND_HOST` and `CLARA_PANEL_ALLOW_REMOTE`
-   are exposure controls, but the `Host`/`Origin` guard still expects loopback:
-   remote access uses an SSH tunnel, never the relay or Pages.
+1. **Authenticated, optional, and loopback by default.** The panel is a separate service process with its own PID, public listener `127.0.0.1:8790`, and panel backend at `127.0.0.1:8792` (`CLARA_PANEL_BACKEND_PORT`); every API request except health, login, setup, and assets needs a panel login. `CLARA_PANEL_BIND_HOST` and `CLARA_PANEL_ALLOW_REMOTE` are exposure controls, but the `Host`/`Origin` guard still expects loopback: remote access uses an SSH tunnel, never the relay or Pages. When the panel is off, its API returns `panel_unavailable` and clients say the panel is turned off or unavailable.
 2. **First run blocks the hub.** With no owner account, panel API routes except
    health, assets, login, and setup return `503 setup_required`; transports and
    pairing stay stopped. The password is scrypt-hashed; only host-side
@@ -111,8 +98,7 @@ connection and `/v1/hub-panel` bridge; the served page stays first-run and emerg
   setup token returns a generic error and keeps the form.
 - **Panel login expires or is revoked** — the next poll returns `401`, sign-in
   replaces the dashboard, and no stale data is shown.
-- **Panel not built or its port is busy** — the page asks for `pnpm build`; the
-  JSON API still works. A busy port falls back to an ephemeral one.
+- **Panel off, not built, or its port is busy** — when the service is disabled or unavailable, clients show an explicit unavailable state while the hub keeps running. A missing build asks for `pnpm build`; a busy public port falls back to an ephemeral one.
 - **Storage cleared or `/hub` disconnected** — clearing local storage can reopen
   the setup modal but keeps pairings. Without a connection, `/hub` sends the
   client to the connect screen; it has no loopback fallback.
@@ -129,8 +115,9 @@ connection and `/v1/hub-panel` bridge; the served page stays first-run and emerg
 <details>
 <summary>Routes, data, and references</summary>
 
-- Listener `127.0.0.1:8790`; `CLARA_PANEL_PORT` and `CLARA_PANEL_BIND_HOST`
-  change it, and `CLARA_PANEL_ALLOW_REMOTE=1` is the other exposure control.
+- Public panel listener `127.0.0.1:8790` (`CLARA_PANEL_PORT`,
+  `CLARA_PANEL_BIND_HOST`, `CLARA_PANEL_ALLOW_REMOTE=1`); the hub-server private
+  backend listens on `127.0.0.1:8792` (`CLARA_PANEL_BACKEND_PORT`).
 - Page `GET /`; health `GET /health` (no secrets, including `setupRequired` and
   `setupTokenRequired`); snapshot `GET /panel/api/v1/status` (API version `13`);
   login `GET|POST|DELETE /panel/api/v1/login`; setup
@@ -143,7 +130,8 @@ connection and `/v1/hub-panel` bridge; the served page stays first-run and emerg
   [access.md](access.md) and [network.md](network.md). Mutations send
   `x-clara-panel: 1`; bodies cap at 8 KB, reject unknown fields, and send no CORS.
 - Bundled panel `/hub` renders `packages/panel`; `/v1/hub-panel` forwards typed
-  panel API requests without adding a listener. Assets live in `apps/hub/server/dist/panel`.
+  panel API requests without adding a listener. The panel process serves the
+  built panel assets; hub-server registers only its private backend handoff.
 - Old links still work: `#notifications` and `#activity` open **Logs**, `#traffic` opens **Network**, and `#harness` opens **Hosts**.
 - Related: [controls.md](controls.md), [access.md](access.md), [store.md](store.md), [network.md](network.md), [hub-service.md](../hub-service.md), [capabilities.md](../capabilities.md), [overview.md](../../architecture/overview.md), [relay.md](../../architecture/relay.md)
 

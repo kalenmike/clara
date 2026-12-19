@@ -43,6 +43,6 @@ export async function restartInstalledStack(
     return 0
   }
   error(failure('Clara is installed, but the running stack did not restart with the new version.'))
-  error(muted('Run `clara restart` to start it, then check `clara status`; logs: `clara logs`.'))
+  error(muted('Run `clara restart` to start it, then check `clara status`; logs: `clara log`.'))
   return code
 }

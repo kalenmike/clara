@@ -14,6 +14,7 @@ import { buildNotifications } from './lib/notifications.ts'
 import type { PanelTab } from './lib/tabs.ts'
 import { usePanelCapabilities } from './lib/capabilities-context.ts'
 import { AuthScreen } from './components/auth-screen.tsx'
+import { PanelUnavailable } from './components/panel-unavailable.tsx'
 import { SetupModal } from './components/onboarding/setup-modal.tsx'
 import { ClientsView } from './components/views/clients.tsx'
 import { ConnectionsView } from './components/views/connections.tsx'
@@ -39,6 +40,9 @@ export function PanelApp({ initialPairingCode }: { initialPairingCode?: string }
   const secrets = useMemo(() => collectSecrets(state.data), [state.data])
 
   if (login.loading && login.status === undefined) return <LoginLoading />
+  if (!authenticated && login.unavailable) {
+    return <PanelUnavailable onRetry={() => void login.refresh()} />
+  }
   if (!authenticated) return <AuthScreen login={login} />
 
   return (
@@ -237,7 +241,7 @@ function ErrorState({ error, onRetry }: { error?: string; onRetry: () => void })
           Try again
         </Button>
         <p className="mt-3 text-[11px] text-muted-foreground">
-          Make sure the hub service is running and the panel is enabled on its loopback port.
+          Make sure the hub service and hub panel are running.
         </p>
       </div>
     </Card>

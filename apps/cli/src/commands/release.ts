@@ -90,7 +90,7 @@ export async function runSetupCommand(args: readonly string[]): Promise<number> 
     if (web) console.log(`  web     ${cyan(`${web.url}/`)}`)
     console.log('')
     console.log(dim('  pair a client    clara pair hub'))
-    console.log(dim('  add an adapter   clara adapter search'))
+    console.log(dim('  add an adapter   clara adapters search'))
   }
   return result.code
 }
@@ -214,7 +214,7 @@ function refreshLoginService(paths: ClaraPaths, binary: string, detach: boolean)
     console.log(
       warn(
         `The login service still points at the previous install: ${result.errors.join('; ')}. ` +
-          'Run `clara service install` to repair it.'
+          'Run `clara setup` to repair the login service.'
       )
     )
   }

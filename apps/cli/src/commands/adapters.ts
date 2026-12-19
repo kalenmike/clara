@@ -4,45 +4,65 @@ import {
   UnsupportedPlatformError,
   type AdapterTarget,
 } from '@clara/adapter-artifact'
-import { HARNESS_PROTOCOL_VERSION, isHarnessProtocolOutdated } from '@clara/harness-protocol'
-import { ADAPTER_KINDS } from '../adapters/registry.ts'
-import { createRegistrySet, resolveAdapter } from '../registry/set.ts'
-import {
-  adapterEnv,
-  adapterRuntimeState,
-  readAdapterRecords,
-  type AdapterInstallRecord,
-  type AdapterRuntimeState,
-} from '../adapters/state.ts'
-import { readAdapterLiveState, type AdapterLiveState } from '../adapters/live.ts'
-import { readContainerLiveState, runDocker } from '../adapters/container.ts'
+import { HARNESS_PROTOCOL_VERSION } from '@clara/harness-protocol'
+import { ADAPTER_KINDS, isAdapterKind, type AdapterKind } from '../adapters/registry.ts'
+import { readAdapterRecords } from '../adapters/state.ts'
+import { readComposition, desiredAdapters } from '../lifecycle/composition.ts'
+import { restartAdapters, startAdapters, stopAdapters } from '../lifecycle/adapters.ts'
 import { resolvePaths } from '../paths.ts'
+import { createRegistrySet, resolveAdapter } from '../registry/set.ts'
+import { collectStatusSnapshot } from '../status/collect.ts'
+import { printAdaptersDetail } from '../status/details.ts'
 import { dim, green } from '../ui/color.ts'
 import { formatBytes, heading, muted, stateLabel, warn } from '../ui/index.ts'
 import { startSpinner } from '../ui/spinner.ts'
 import { renderTable } from '../ui/table.ts'
-import { parseAdapterArgs } from './adapter-args.ts'
+import { parseAdapterArgs, parseKindSpec } from './adapter-args.ts'
+import { adapterListReport } from './adapter-list.ts'
+import type { AdapterListEntry } from './adapter-list.ts'
 import { runAdapterInstall, runAdapterRemove, runAdapterUpgrade } from './adapter-install.ts'
-import { runAdapterControl, type AdapterControlAction } from './adapter-control.ts'
+import { runAdapterControl } from './adapter-control.ts'
+import { printLifecycleResult } from './lifecycle-output.ts'
 
-const CONTROL = new Set<AdapterControlAction>(['start', 'stop', 'status', 'logs', 'verify'])
+export { adapterListReport }
+export type { AdapterListEntry }
 
-const HELP = `${heading('Clara adapter management')}
+export function renderAdaptersHelp(args: readonly string[] = []): string {
+  const kind = args.find((arg) => isAdapterKind(arg))
+  if (kind) {
+    return [
+      heading(`Clara ${kind} adapter`),
+      '',
+      'Usage:',
+      `  clara adapters ${kind} start`,
+      `  clara adapters ${kind} stop`,
+      `  clara adapters ${kind} restart`,
+      `  clara adapters ${kind} status [options]`,
+      `  clara adapters ${kind} log [options]`,
+      `  clara adapters ${kind} verify [--directory <path>] [--write] [--json]`,
+    ].join('\n')
+  }
+  return HELP
+}
+
+const HELP = `${heading('Clara adapters')}
 
 Usage:
-  clara adapter search [--all] [--json]
-  clara adapter list [--json]
-  clara adapter install <kind>[@version] [--registry <id>] [--pair <code>] [--transport local|relay|docker] [--ws-url <url>] [--from <path>] [--container <name>] [--reuse-pairing] [--no-start]
-  clara adapter upgrade [kind] [--registry <id>] [--no-start] [--json]
-  clara adapter remove <kind> [--purge]
-  clara adapter start|stop|status|logs <kind> [options]
-  clara adapter verify <kind> [--directory <path>] [--write] [--json]
+  clara adapters search [--all] [--json]
+  clara adapters list [--json]
+  clara adapters install <kind>[@version] [--registry <id>] [--pair <code>] [--transport local|relay|docker] [--ws-url <url>] [--from <path>] [--container <name>] [--reuse-pairing] [--no-start]
+  clara adapters upgrade [kind] [--registry <id>] [--no-start] [--json]
+  clara adapters remove <kind> [--purge]
+  clara adapters start|stop|restart
+  clara adapters status [--json]
+  clara adapters <kind> start|stop|restart|status|log|verify [options]
+  clara adapters verify <kind> [--directory <path>] [--write] [--json]
   clara pair adapter --harness <kind> [--transport local|relay|docker] [--ws-url <url>] [--install]
 
 Kinds: ${ADAPTER_KINDS.join(', ')}
 
 Adapter binaries are downloaded from the configured registry sources only when
-you ask for one. ${muted('Run `clara adapter search` to see published versions.')}
+you ask for one. ${muted('Run `clara adapters search` to see published versions.')}
 Pass ${muted('--all')} to include shadowed candidates from other sources, or
 ${muted('--from')} to install a package or dist directory built in a checkout.
 Pass ${muted('--container')} to record an adapter that already runs in Docker; the
@@ -54,15 +74,124 @@ export async function runAdapters(args: readonly string[]): Promise<number> {
     console.log(HELP)
     return 0
   }
+  if (isAdapterKind(sub)) return runAdapterKind(sub, rest)
   if (sub === 'search') return runAdapterSearch(rest)
   if (sub === 'list') return runAdapterList(rest)
   if (sub === 'install') return runAdapterInstall(rest)
   if (sub === 'upgrade') return runAdapterUpgrade(rest)
   if (sub === 'remove') return runAdapterRemove(rest)
-  if (CONTROL.has(sub as AdapterControlAction)) {
-    return runAdapterControl(sub as AdapterControlAction, rest)
+  if (sub === 'start' || sub === 'stop' || sub === 'restart') {
+    return runAdapterLifecycleCommand(sub, rest)
   }
-  throw new Error(`unknown adapter command: ${sub} (try \`clara adapter --help\`)`)
+  if (sub === 'status') {
+    const scopedKind = firstValue(rest)
+    if (scopedKind !== undefined) {
+      if (isAdapterKind(scopedKind) && rest.filter((arg) => !arg.startsWith('-')).length === 1) {
+        return runAdapterControl('status', rest)
+      }
+      throw new Error('usage: clara adapters status [--json]')
+    }
+    return runAdapterStatus(rest)
+  }
+  if (sub === 'log') {
+    return runAdapterControl('logs', rest)
+  }
+  if (sub === 'verify') {
+    return runAdapterControl('verify', rest)
+  }
+  throw new Error(`unknown adapters command: ${sub} (try \`clara adapters --help\`)`)
+}
+
+async function runAdapterKind(kind: AdapterKind, args: readonly string[]): Promise<number> {
+  const [action = '', ...rest] = args
+  if (action === '' || action === 'help' || action === '--help' || action === '-h') {
+    console.log(HELP)
+    return 0
+  }
+  if (action === 'start' || action === 'stop' || action === 'restart') {
+    if (rest.length > 0) {
+      throw new Error(`usage: clara adapters ${kind} ${action}`)
+    }
+    return runAdapterLifecycle(action, [kind])
+  }
+  if (action === 'status') {
+    return runAdapterControl('status', [kind, ...rest])
+  }
+  if (action === 'log') {
+    return runAdapterControl('logs', [kind, ...rest])
+  }
+  if (action === 'verify') {
+    return runAdapterControl('verify', [kind, ...rest])
+  }
+  throw new Error(`unknown adapter action: ${action} (try \`clara adapters --help\`)`)
+}
+
+async function runAdapterLifecycleCommand(
+  action: 'start' | 'stop' | 'restart',
+  args: readonly string[]
+): Promise<number> {
+  const parsed = parseAdapterArgs(args)
+  if (parsed.options.size > 0 || parsed.flags.size > 0) {
+    throw new Error(`usage: clara adapters ${action} [<kind>]`)
+  }
+  if (parsed.values.length > 1) {
+    throw new Error(`usage: clara adapters ${action} [<kind>]`)
+  }
+  if (parsed.values.length === 1) {
+    const spec = parseKindSpec(parsed.values[0]!)
+    return runAdapterLifecycle(action, [spec.kind])
+  }
+  return runAdapterLifecycle(action, globalAdapterKinds(action))
+}
+
+function globalAdapterKinds(action: 'start' | 'stop' | 'restart'): AdapterKind[] {
+  if (action === 'stop') return [...ADAPTER_KINDS]
+  const paths = resolvePaths()
+  const installed = Object.keys(readAdapterRecords(paths).adapters).filter(isAdapterKind)
+  const desired = desiredAdapters(readComposition(paths))
+  const wanted = new Set<AdapterKind>([...installed, ...desired])
+  return ADAPTER_KINDS.filter((kind) => wanted.has(kind))
+}
+
+async function runAdapterLifecycle(
+  action: 'start' | 'stop' | 'restart',
+  kinds: readonly AdapterKind[]
+): Promise<number> {
+  const paths = resolvePaths()
+  const spin = startSpinner(`${action} ${kinds.length === 1 ? kinds[0] : 'adapters'}`)
+  try {
+    const result =
+      action === 'start'
+        ? await startAdapters({ paths, kinds })
+        : action === 'stop'
+          ? await stopAdapters({ paths, kinds })
+          : await restartAdapters({ paths, kinds })
+    if (result.ok) spin.succeed(`${action} complete.`)
+    else spin.fail(`Some adapters did not ${action}.`)
+    return printLifecycleResult(result, paths)
+  } catch (cause) {
+    spin.fail(`${action} failed.`)
+    throw cause
+  }
+}
+
+async function runAdapterStatus(args: readonly string[]): Promise<number> {
+  const parsed = parseAdapterArgs(args)
+  if (
+    parsed.values.length > 0 ||
+    parsed.options.size > 0 ||
+    [...parsed.flags].some((f) => f !== '--json')
+  ) {
+    throw new Error('usage: clara adapters status [--json]')
+  }
+  const snapshot = await collectStatusSnapshot()
+  if (parsed.flags.has('--json')) console.log(JSON.stringify(snapshot, null, 2))
+  else printAdaptersDetail(snapshot)
+  return 0
+}
+
+function firstValue(args: readonly string[]): string | undefined {
+  return args.find((arg) => !arg.startsWith('-'))
 }
 
 type AdapterSearchRow = {
@@ -77,10 +206,10 @@ type AdapterSearchRow = {
   error?: string
 }
 
-/** `clara adapter search` lists the winning candidate for every known kind. */
+/** `clara adapters search` lists the winning candidate for every known kind. */
 async function runAdapterSearch(args: readonly string[]): Promise<number> {
   const parsed = parseAdapterArgs(args)
-  if (parsed.values.length > 0) throw new Error(`usage: clara adapter search [--all] [--json]`)
+  if (parsed.values.length > 0) throw new Error(`usage: clara adapters search [--all] [--json]`)
   const json = parsed.flags.has('--json')
   const all = parsed.flags.has('--all')
   const target = hostTarget()
@@ -191,10 +320,10 @@ async function runAdapterSearch(args: readonly string[]): Promise<number> {
   return 0
 }
 
-/** `clara adapter list` shows downloaded adapters and their reported state. */
+/** `clara adapters list` shows downloaded adapters and their reported state. */
 async function runAdapterList(args: readonly string[]): Promise<number> {
   const parsed = parseAdapterArgs(args)
-  if (parsed.values.length > 0) throw new Error(`usage: clara adapter list [--json]`)
+  if (parsed.values.length > 0) throw new Error(`usage: clara adapters list [--json]`)
   const paths = resolvePaths()
   const entries = adapterListReport(paths)
 
@@ -204,7 +333,7 @@ async function runAdapterList(args: readonly string[]): Promise<number> {
   }
   if (entries.length === 0) {
     console.log('No adapters are installed.')
-    console.log(muted('Run `clara adapter search` to see published releases.'))
+    console.log(muted('Run `clara adapters search` to see published releases.'))
     return 0
   }
 
@@ -235,50 +364,14 @@ async function runAdapterList(args: readonly string[]): Promise<number> {
     const reported = entry.protocolVersion === undefined ? 'unknown' : String(entry.protocolVersion)
     console.log(
       warn(
-        `${entry.kind}: adapter reports harness protocol ${reported}; Clara requires ${HARNESS_PROTOCOL_VERSION}. Run \`clara adapter upgrade ${entry.kind}\` to update it.`
+        `${entry.kind}: adapter reports harness protocol ${reported}; Clara requires ${HARNESS_PROTOCOL_VERSION}. Run \`clara adapters upgrade ${entry.kind}\` to update it.`
       )
     )
   }
   return 0
 }
 
-export type AdapterListEntry = AdapterInstallRecord & {
-  state: AdapterRuntimeState
-  live?: AdapterLiveState
-  /** The Clara Harness Protocol the adapter last reported in `state.json`. */
-  protocolVersion?: number
-  /** True when the adapter reports an older protocol than Clara's contract. */
-  outdated: boolean
-}
-
-/** Installed adapters plus their best-effort process state; reusable by `clara ps`. */
-export function adapterListReport(
-  paths: ReturnType<typeof resolvePaths> = resolvePaths()
-): AdapterListEntry[] {
-  const state = readAdapterRecords(paths)
-  return ADAPTER_KINDS.flatMap((kind) => {
-    const record = state.adapters[kind]
-    if (!record) return []
-    const live = record.container
-      ? readContainerLiveState(record.container, runDocker)
-      : readAdapterLiveState(kind, paths)
-    const protocolVersion = live?.protocolVersion
-    return [
-      {
-        ...record,
-        state: adapterRuntimeState(kind, {
-          env: adapterEnv(paths, kind),
-          ...(record.container ? { container: record.container.name } : {}),
-        }),
-        ...(live ? { live } : {}),
-        ...(protocolVersion !== undefined ? { protocolVersion } : {}),
-        outdated: live !== undefined && isHarnessProtocolOutdated(protocolVersion),
-      },
-    ]
-  })
-}
-
-function runtimeLabel(runtime: ReturnType<typeof adapterRuntimeState>): string {
+function runtimeLabel(runtime: AdapterListEntry['state']): string {
   if (runtime === 'running') return stateLabel('running')
   if (runtime === 'stopped') return stateLabel('stopped')
   return dim('unknown')

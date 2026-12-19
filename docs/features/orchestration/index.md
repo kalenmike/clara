@@ -19,9 +19,9 @@ process. `CLARA_ORCHESTRATION_*` is a compatibility name for one release.
 ## User flow
 
 1. Start the service from the hub panel's **Orchestration** switch, with
-   `clara start engine`, or let the MCP bridge start it on first use.
+   `clara services engine start`, or let the MCP bridge start it on first use.
 2. Install the adapter from the hub panel or with
-   `clara adapter install opencode --pair <code>`; it resolves the engine
+   `clara adapters install opencode --pair <code>`; it resolves the engine
    endpoint after authentication ([endpoints.md](endpoints.md)) and publishes a
    consumer to the one device script runner, which serves every workspace it
    should run. `--mcp` and `--no-service` select the other pieces.
@@ -105,7 +105,8 @@ adapter probes direct URLs and otherwise uses the sealed hub proxy. See
 - The engine calling a model, creating a thread, or spawning a process; MCP-only
   strict enforcement without an adapter or sandbox.
 - A visual pipeline editor; YAML and Markdown are the authoring surface. Remote
-  access stays loopback, and there is one token model.
+  access stays loopback, and there is one token model. Moving orchestration fully
+  into hub-server remains future work.
 
 ## Known gaps
 
@@ -127,11 +128,7 @@ adapter probes direct URLs and otherwise uses the sealed hub proxy. See
   `packages/orchestration/mcp` (shared tools and stdio bridge),
   `packages/adapters/runner` (script runner), and
   `packages/adapters/binding` (adapter delivery and usage).
-- CLI: `clara start|stop|restart|status|logs engine`,
-  `clara adapter install|upgrade|verify|remove <kind> [--mcp]`, `clara runner
-  start|stop|status|logs` for the hub device consumer, `clara-adapter-<kind> runner start|stop|status` elsewhere,
-  `clara routing show|set|clear` for scoped adapter, provider, and model defaults,
-  and `clara start lab`.
+- CLI: `clara services engine start|stop|restart|status|log`, `clara adapters install|upgrade|verify|remove <kind> [--mcp]`, `clara runners start|stop|restart|status|log` for the hub device consumer, `clara-adapter-<kind> runner start|stop|status` elsewhere, `clara services engine routing show|set|clear` for scoped adapter, provider, and model defaults, and `clara services lab start`.
 - Workspace: `GET /v1/config` reports the workspace from `CLARA_ENGINE_WORKSPACE`
   (the supervisor pins it to the user's home), `configSource`, and `configPath`.
   `GET/PUT /v1/routing` reads and writes the scoped routing defaults.

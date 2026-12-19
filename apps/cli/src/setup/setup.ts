@@ -61,7 +61,7 @@ export async function runSetup(options: SetupOptions): Promise<SetupResult> {
       services: defaultServices(),
       foreground: false,
     })
-    if (code !== 0) return fail('started the Clara stack', 'see `clara logs --no-follow`')
+    if (code !== 0) return fail('started the Clara stack', 'see `clara log --no-follow`')
     steps.push({ name: 'started the Clara stack', status: 'done' })
   } else {
     steps.push({ name: 'started the Clara stack', status: 'skipped', detail: '--no-start' })

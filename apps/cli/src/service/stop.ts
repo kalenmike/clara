@@ -17,7 +17,7 @@ import {
 } from '../state/stop-request.ts'
 import { clearDeadEnginePid } from './engine-pid.ts'
 import { waitFor } from './probe.ts'
-import { START_ORDER } from './specs.ts'
+import { STOP_ORDER } from './specs.ts'
 
 /**
  * The supervisor always exits within its own shutdown deadline. Wait past it
@@ -185,7 +185,7 @@ export async function terminateProcess(
 
 function recordedServices(state: ServicesState | undefined): { name: ServiceName; pid: number }[] {
   if (!state) return []
-  return START_ORDER.flatMap((name) => {
+  return STOP_ORDER.flatMap((name) => {
     const pid = state.services[name]?.pid
     return typeof pid === 'number' && pid > 0 ? [{ name, pid }] : []
   })

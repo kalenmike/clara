@@ -1,4 +1,4 @@
-import { bold, cyan, dim, green, yellow } from '../ui/color.ts'
+import { bold, cyan, dim, green, red, yellow } from '../ui/color.ts'
 import { formatDuration, stateLabel } from '../ui/index.ts'
 import { symbols } from '../ui/symbols.ts'
 import type { Column } from '../ui/table.ts'
@@ -39,7 +39,7 @@ export function runnerStateCell(state: RunnerStateKind | undefined): string {
   if (state === undefined) return '-'
   if (state === 'live') return `${green(symbols.dot)} ${green('live')}`
   if (state === 'stale') return `${yellow(symbols.dot)} ${yellow('stale')}`
-  if (state === 'stopped') return stateLabel('stopped')
+  if (state === 'stopped') return `${red(symbols.dot)} ${red('stopped')}`
   return `${green(symbols.dot)} ${green('running')}`
 }
 

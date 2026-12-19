@@ -1,6 +1,5 @@
-import { join, dirname } from 'node:path'
+import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import {
   ENROLLMENT_GRANT_TTL_SECONDS,
   HARNESS_PAIRING_CODE_PREFIX,
@@ -14,6 +13,9 @@ import { clientURL } from '@clara/service-control'
 import {
   acquireRuntimeLock,
   isRuntimeLive,
+  livePanelBackendHandoff,
+  livePanelRegistration,
+  panelBackendFile,
   readRuntimeState,
   stopRuntimeState,
   writeRuntimeState,
@@ -39,7 +41,7 @@ import { RegistryService } from './registry/registry-service.ts'
 import { PanelLog } from './panel/log.ts'
 import { createPanelCaseControl, createPanelRoutingControl } from './panel/controls.ts'
 import { PanelRuntime } from './panel/runtime.ts'
-import { startPanelServer, type PanelServer } from './panel/server.ts'
+import { startPanelBackendServer, type PanelBackendServer } from './panel/server.ts'
 import { readSetupToken, readSetupTokenFromEnv } from './panel/setup-token.ts'
 import { printPairing, relayWsUrl } from './pairing.ts'
 import {
@@ -69,6 +71,7 @@ import { SERVER_VERSION } from './version.ts'
 
 const panelLog = new PanelLog()
 const DEFAULT_PANEL_PORT = 8790
+const DEFAULT_PANEL_BACKEND_PORT = 8792
 
 /**
  * Run the hub command. The packaged `clara` binary dispatches into this
@@ -138,7 +141,9 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
   const lock = acquireRuntimeLock()
   if (!lock.acquired) {
     const previous = readRuntimeState()
-    if (previous?.panel) console.log(`panel: ${previous.panel.url}`)
+    const panel = livePanelRegistration()
+    if (panel) console.log(`panel: ${panel.url}`)
+    else if (previous?.panel) console.log(`panel: ${previous.panel.url}`)
     if (previous?.local) console.log(`local: ${previous.local.url}`)
     console.error('The Clara hub is already running. Open the panel above.')
     process.exitCode = 1
@@ -159,15 +164,9 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
     const config = loadConfig({
       ...(previous?.local ? { localPortHint: previous.local.port } : {}),
     })
-    await runServe(
-      config,
-      args,
-      finalize,
-      () => {
-        published = true
-      },
-      previous?.panel?.port
-    )
+    await runServe(config, args, finalize, () => {
+      published = true
+    })
   } catch (cause) {
     finalize()
     throw cause
@@ -178,8 +177,7 @@ async function runServe(
   config: ServerConfig,
   args: string[],
   finalize: () => void,
-  markPublished: () => void,
-  panelPortHint?: number
+  markPublished: () => void
 ): Promise<void> {
   const database = openDatabase(config.dbPath)
   const secretKey = await readSecretKey(config.configDir)
@@ -325,18 +323,18 @@ async function runServe(
     },
   }
 
-  const panelBindHost = process.env.CLARA_PANEL_BIND_HOST?.trim() || '127.0.0.1'
-  let panel: PanelServer | undefined
-  // The API app exists before the panel starts, so the bridge asks for the
-  // listener lazily; a disabled or failed panel resolves to undefined.
-  const panelTarget = (): PanelEndpoint | undefined =>
-    panel ? { host: advertisedHost(panelBindHost, '127.0.0.1'), port: panel.port } : undefined
+  // The API app exists before the public panel process may register, so the
+  // bridge resolves the live panel registration lazily across processes.
+  const panelTarget = (): PanelEndpoint | undefined => {
+    const registration = livePanelRegistration()
+    return registration ? { host: registration.host, port: registration.port } : undefined
+  }
   const controllerRef: { current?: RuntimeController } = {}
   const publishRuntime = () => {
     const localPort = controllerRef.current?.localPort
     // The listener may fall back to an ephemeral port; advertise the live one.
     if (localPort && info.endpoints) info.endpoints.hub = `http://${config.local.host}:${localPort}`
-    const state = runtimeState(config, startedAt, localPort, panel)
+    const state = runtimeState(config, startedAt, localPort)
     try {
       writeRuntimeState(state)
       markPublished()
@@ -433,6 +431,7 @@ async function runServe(
 
   if (!setupRequired) await startHub()
 
+  let panelBackend: PanelBackendServer | undefined
   if (panelEnabled) {
     const threadMonitor = new ThreadMonitor({
       harness,
@@ -477,11 +476,8 @@ async function runServe(
       feature: cloudflare?.panel,
       log: panelLog,
     })
-    const assetsDir =
-      process.env.CLARA_PANEL_ASSETS_DIR?.trim() ||
-      join(dirname(fileURLToPath(import.meta.url)), 'panel')
     try {
-      panel = await startPanelServer({
+      panelBackend = await startPanelBackendServer({
         source: runtime,
         controls: controller,
         cases: panelCases,
@@ -490,17 +486,16 @@ async function runServe(
         registry,
         feature: cloudflare?.panel,
         auth,
-        host: panelBindHost,
-        allowRemote: readBooleanEnv('CLARA_PANEL_ALLOW_REMOTE'),
-        port: parsePanelPort(process.env.CLARA_PANEL_PORT, panelPortHint),
-        assetsDir,
+        host: '127.0.0.1',
+        port: parseBackendPort(process.env.CLARA_PANEL_BACKEND_PORT),
+        handoffFile: panelBackendFile(process.env),
         onSetupComplete: async () => {
           await startHub()
           publishRuntime()
         },
         log,
       })
-      log(`panel at ${panel.url}`)
+      log(`panel backend at ${panelBackend.url}`)
       if (setupRequired) {
         log('open the panel to create the owner account; the hub starts after that')
       }
@@ -544,7 +539,7 @@ async function runServe(
     install.close()
     await controller.close()
     cloudflare?.close()
-    await panel?.close()
+    await panelBackend?.close()
     closeDatabase(database)
     finalize()
     clearTimeout(deadline)
@@ -870,8 +865,8 @@ function readOption(args: string[], name: string): string | undefined {
 }
 
 function configuredPanelUrl(): string {
-  const state = readRuntimeState()
-  if (state?.panel?.url) return state.panel.url
+  const registration = livePanelRegistration()
+  if (registration?.url) return registration.url
   return `http://127.0.0.1:${parsePanelPort(process.env.CLARA_PANEL_PORT)}`
 }
 
@@ -936,8 +931,8 @@ async function runAdmin(args: string[]): Promise<void> {
 }
 
 async function runHealth(): Promise<void> {
-  const state = readRuntimeState()
-  const port = state?.panel?.port ?? parsePanelPort(process.env.CLARA_PANEL_PORT)
+  const handoff = livePanelBackendHandoff()
+  const port = handoff?.port ?? parseBackendPort(process.env.CLARA_PANEL_BACKEND_PORT)
   const url = `http://127.0.0.1:${port}/health`
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(3_000) })
@@ -952,14 +947,9 @@ async function runHealth(): Promise<void> {
 function runtimeState(
   config: ServerConfig,
   startedAt: number,
-  localPort: number | undefined,
-  panel: PanelServer | undefined
+  localPort: number | undefined
 ): RuntimeState {
   const localHost = advertisedHost(config.local.host, config.local.bindHost)
-  const panelHost = advertisedHost(
-    process.env.CLARA_PANEL_BIND_HOST?.trim() || '127.0.0.1',
-    '127.0.0.1'
-  )
   const now = new Date().toISOString()
   return {
     schema: 1,
@@ -978,15 +968,6 @@ function runtimeState(
             port: localPort,
             url: `http://${formatHost(localHost)}:${localPort}/`,
             wsUrl: `ws://${formatHost(localHost)}:${localPort}/ws`,
-          },
-        }
-      : {}),
-    ...(panel
-      ? {
-          panel: {
-            host: panelHost,
-            port: panel.port,
-            url: panel.url,
           },
         }
       : {}),
@@ -1057,18 +1038,22 @@ function log(message: string, detail?: unknown): void {
   console.log(`[clara] ${message}`)
 }
 
-function parsePanelPort(value: string | undefined, hint?: number): number {
+function parsePanelPort(value: string | undefined): number {
+  return parsePort(value, DEFAULT_PANEL_PORT, 'panel port')
+}
+
+function parseBackendPort(value: string | undefined): number {
+  return parsePort(value, DEFAULT_PANEL_BACKEND_PORT, 'panel backend port')
+}
+
+function parsePort(value: string | undefined, fallback: number, label: string): number {
   const configured = value?.trim()
-  if (configured !== undefined && configured !== '') {
-    const port = Number.parseInt(configured, 10)
-    // Zero lets the OS choose; the actual URL is published in the runtime file.
-    if (!Number.isInteger(port) || port < 0 || port > 65_535) {
-      throw new Error(`Invalid panel port: ${value}`)
-    }
-    return port
+  if (configured === undefined || configured === '') return fallback
+  const port = Number.parseInt(configured, 10)
+  if (!Number.isInteger(port) || port < 0 || port > 65_535) {
+    throw new Error(`Invalid ${label}: ${value}`)
   }
-  if (Number.isInteger(hint) && hint !== undefined && hint > 0 && hint <= 65_535) return hint
-  return DEFAULT_PANEL_PORT
+  return port
 }
 
 function readBooleanEnv(name: string): boolean {

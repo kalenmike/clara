@@ -153,9 +153,9 @@ try {
 
   if ($installDesktop) {
     Write-Host 'Installing the Clara desktop app'
-    & $target desktop install --optional
+    & $target interfaces desktop install --optional
     if ($LASTEXITCODE -ne 0) {
-      Write-Warning 'The desktop app was not installed. Run `clara desktop install` later.'
+      Write-Warning 'The desktop app was not installed. Run `clara interfaces desktop install` later.'
     }
   }
 

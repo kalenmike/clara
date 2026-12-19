@@ -61,6 +61,57 @@ export function isLoopbackHost(host: string): boolean {
   return value === '127.0.0.1' || value === '::1' || value === 'localhost'
 }
 
+/**
+ * Rank an endpoint for display. A wildcard listener is the least specific but
+ * is rewritten to a dialable address; a concrete non-loopback address wins
+ * over loopback, which is always last.
+ */
+function endpointPriority(url: string): number {
+  try {
+    const host = new URL(url).hostname
+    if (isWildcardHost(host)) return 0
+    if (isLoopbackHost(host)) return 2
+    return 1
+  } catch {
+    return 1
+  }
+}
+
+/**
+ * Pick the highest-privilege active endpoint from candidate URLs. Wildcard
+ * hosts are rewritten with the interface helper, concrete non-loopback hosts
+ * come next, and loopback is the last resort.
+ */
+export function selectEndpointUrl(
+  urls: readonly string[],
+  bindHost?: string,
+  interfaces: InterfaceMap = networkInterfaces()
+): string | undefined {
+  const candidates: string[] = []
+  for (const url of urls) {
+    if (!url) continue
+    let host: string | undefined
+    if (bindHost) {
+      candidates.push(preferredEndpoint(url, bindHost, interfaces).url)
+      continue
+    }
+    try {
+      host = new URL(url).hostname
+    } catch {
+      candidates.push(url)
+      continue
+    }
+    if (host && isWildcardHost(host)) {
+      const rewritten = preferredEndpoint(url, host, interfaces)
+      candidates.push(rewritten.url)
+      if (rewritten.url !== url) candidates.push(url)
+      continue
+    }
+    candidates.push(url)
+  }
+  return [...candidates].sort((a, b) => endpointPriority(a) - endpointPriority(b))[0]
+}
+
 function addresses(interfaces: InterfaceMap, include: (name: string) => boolean): string[] {
   const found: string[] = []
   for (const [name, entries] of Object.entries(interfaces)) {

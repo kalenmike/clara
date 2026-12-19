@@ -23,19 +23,19 @@ After the hub and CLI are updated, upgrade every adapter on every harness
 machine and container too:
 
 ```bash
-clara adapter upgrade <kind>
+clara adapters upgrade <kind>
 ```
 
 Adapters version independently. A shared adapter change bumps every kind, but a
 change to one harness bumps only that adapter, so one harness machine can be
-ahead or behind another. `clara adapter upgrade <kind>` moves that adapter to the
-newest version its recorded source publishes; `clara install
-clara/adapters/<kind>@<version>` pins a listed version when a harness needs an
-older release.
+ahead or behind another. `clara adapters upgrade <kind>` moves that adapter to the
+newest version its recorded source publishes;
+`clara registry install clara/adapters/<kind>@<version>` pins a listed version
+when a harness needs an older release.
 
 `pnpm task checkout rebuild` only reinstalls the adapters configured on the hub host. An
 adapter on another machine, in a container, or on a second hub host upgrades
-itself with `clara adapter upgrade <kind>`, or from **Update** on its row in the
+itself with `clara adapters upgrade <kind>`, or from **Update** on its row in the
 hub panel when its recorded source publishes a newer release. The panel shows
 **Outdated** on any adapter that is still behind the current harness protocol. A
 web-only deploy against adapters that still report protocol 1 is not a supported
@@ -52,7 +52,7 @@ pnpm build:adapters
 pnpm dev:registry                 # build and serve http://127.0.0.1:8799/v1
 clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
 clara registry list
-clara install clara/adapters/opencode
+clara registry install clara/adapters/opencode
 clara registry remove dev         # when finished
 ```
 
@@ -61,11 +61,12 @@ publishes wins over `official` while you test, and `--trusted` lets it publish
 the `clara` provider. It is never deployed. Production installs stay on the
 hosted `official` source, and `clara update` reads only that source.
 
-For a smaller change, rebuild and restart one target:
+For a smaller change, build the checkout and restart the affected resource:
 
 ```bash
-clara restart --build
-clara restart web --build
+pnpm build
+clara restart
+clara services web restart
 ```
 
 ## Inspect or recover
@@ -90,12 +91,12 @@ clara update
 ```
 
 It verifies the newest signed command, installs it, and restarts the running
-stack from that new binary. `clara status` should then show the same version for
-the command and for the engine, Lab, hub, and web services. A `*` beside a
-service version means that service is still running a different build; run
-`clara restart` to switch the stack after an update that could not restart it.
-The per-user login service follows the active install, so signing out and back
-in starts the same version.
+stack from that new binary. `clara status` and `clara services status` should
+then show the same version for the command and for each active service. A `*`
+beside a service version means that service is still running a different build;
+run `clara restart` to switch the stack after an update that could not restart
+it. The per-user login service follows the active install, so signing out and
+back in starts the same version.
 
 ## Update the installed app
 
@@ -137,7 +138,7 @@ hub first for a consistent snapshot.
 ```bash
 clara stop
 tar -xzf ~/clara-backup.tar.gz -C ~
-clara start --build
+clara start
 ```
 
 Put the files back in the config and data directories and restart. Replace the
@@ -147,8 +148,9 @@ directories rather than merging them if the backup came from another host.
 
 ```bash
 clara status
-clara logs hub
-clara logs web
+clara services status
+clara log
+clara services web log
 ```
 
 Open the hub panel and confirm the harness, local transport, relay, push,
@@ -157,7 +159,7 @@ database was replaced.
 
 ## A harness shows Outdated after an update
 
-Update the hub and CLI first, then run `clara adapter upgrade <kind>` for every
+Update the hub and CLI first, then run `clara adapters upgrade <kind>` for every
 adapter on every machine and container. The panel row shows an **Outdated** badge
 with `protocol 1 · needs 2` (or `protocol unknown · needs 2`), the **Logs** view
 lists every outdated adapter, and its rail badge shows the count. The web client

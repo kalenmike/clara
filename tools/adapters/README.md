@@ -135,7 +135,7 @@ Publish these archives to a local `dev` registry source with the registry site:
 ```bash
 pnpm dev:registry                   # builds and serves http://127.0.0.1:8799/v1
 clara registry add dev http://127.0.0.1:8799/v1 --trusted
-clara adapter install opencode --registry dev
+clara adapters install opencode --registry dev
 ```
 
 `dev:registry` copies the archives under its generated tree and points the
@@ -147,8 +147,8 @@ You can also skip the archive and stage the checkout's Node build:
 
 ```bash
 pnpm --filter @clara/adapter-opencode build
-clara adapter install opencode --from apps/adapters/opencode
-clara adapter upgrade opencode
+clara adapters install opencode --from apps/adapters/opencode
+clara adapters upgrade opencode
 ```
 
 ## Registry contract

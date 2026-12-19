@@ -33,19 +33,20 @@ surface. Keep the choice on one device, or share it through the isolated
 From the hub panel, turn on **Network → Orchestration**. Or run:
 
 ```bash
-clara start engine
+clara services engine start
 ```
 
-The service listens on `127.0.0.1:8789`. Check it with:
+The optional engine service is off on a fresh install; `clara services engine
+start` enables and starts it. It listens on `127.0.0.1:8789`. Check it with:
 
 ```bash
-clara status engine --json
+clara services engine status --json
 ```
 
 ## Install the adapter
 
 ```bash
-clara adapter install opencode
+clara adapters install opencode
 ```
 
 The command links the OpenCode plugin and installs the `Clara` agent on the
@@ -77,8 +78,8 @@ clara-adapter-opencode runner stop --workspace /srv/project
 ```
 
 On the hub host, the engine's companion is the same device runner the adapters
-share. `clara runner start` enables the hub's consumer and serves the engine
-workspace, or adds an explicit workspace with `--workspace`; `clara runner stop`
+share. `clara runners start` enables the hub's consumer and serves the engine
+workspace, or adds an explicit workspace with `--workspace`; `clara runners stop`
 releases that consumer without disturbing an adapter that still needs the
 runner. Starting or stopping the engine from the hub panel starts or releases
 the hub runner automatically when the stack supervisor or the detached manager
@@ -87,7 +88,7 @@ supervisor, or a detached manager when none is up, and `--foreground` keeps the
 manager in the terminal.
 
 To see which runners the engine can dispatch scripts to, run
-`clara runner status` on the hub host or
+`clara runners status` on the hub host or
 `clara-adapter-<kind> runner status` on the harness machine; adapter `verify`
 also fails when the workspace you verify has no live runner.
 
@@ -116,14 +117,14 @@ setting that applies:
 Read the current defaults and the scopes saved on this engine:
 
 ```bash
-clara routing show
+clara services engine routing show
 ```
 
 Set the workspace default. This applies to every step that does not set a more
 specific value:
 
 ```bash
-clara routing set --scope workspace \
+clara services engine routing set --scope workspace \
   --adapter opencode \
   --provider ollama \
   --model huihui_ai/gemma-4-abliterated:e4b
@@ -133,7 +134,7 @@ Override one compiled step by path. The path is the one shown in Clara Lab's
 Review graph and in a pinned run:
 
 ```bash
-clara routing set \
+clara services engine routing set \
   --step orchestration/route-software-development/2-work/1-body/route-feature/4-build_feature \
   --provider ollama --model qwen3-coder
 ```
@@ -141,7 +142,7 @@ clara routing set \
 Clear a scope so the next layer applies again:
 
 ```bash
-clara routing clear --scope workspace
+clara services engine routing clear --scope workspace
 ```
 
 `--json` prints the same data for scripts. The panel's Connections view manages
@@ -156,12 +157,15 @@ a workspace default is the deterministic choice.
 ## Preview a package
 
 Clara Lab has two parts: a service that runs next to the engine, and the UI in
-Clara Desktop. `clara start` runs the service with the rest of the stack; to run
-only the service on the engine host:
+Clara Desktop. The Lab service is an optional service that is off on a fresh
+install; enable and start it on the engine host with:
 
 ```bash
-clara start lab
+clara services lab start
 ```
+
+Once enabled, top-level `clara start` starts the Lab service with the rest of
+your desired resources.
 
 By default the service listens on `127.0.0.1:8791` and owns the workspace, the
 engine token, and the engine's standard packages. The desktop app opens the UI and
@@ -186,7 +190,7 @@ When the hub and the lab service are on different machines:
    CLARA_LAB_HOST=0.0.0.0 \
    CLARA_LAB_TOKEN=<shared-token> \
    CLARA_LAB_ALLOW_REMOTE=1 \
-   clara start lab
+   clara services lab start
    ```
 
 2. On the hub, point the bridge at that service with the same token, then
@@ -308,8 +312,8 @@ error and an alert, never as a running router.
 ## MCP
 
 ```bash
-clara adapter install opencode --reuse-pairing --mcp
-clara adapter status opencode
+clara adapters install opencode --reuse-pairing --mcp
+clara adapters status opencode
 ```
 
 The MCP bridge is a stdio process that talks to the local service. It is useful

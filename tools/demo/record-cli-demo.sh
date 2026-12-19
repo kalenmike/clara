@@ -2,7 +2,7 @@
 # Record the CLI tour shown in the README and render it to a GIF.
 #
 # The demo reflects the live hub: clara status lists paired devices and
-# adapters, and clara adapter verify probes the running OpenCode adapter. Run
+# adapters, and clara adapters verify probes the running OpenCode adapter. Run
 # it on a machine where the stack is up.
 set -euo pipefail
 
@@ -44,9 +44,9 @@ mkdir -p "$(dirname "$cast")" "$(dirname "$out")"
 
 printf 'preflight: clara status\n'
 "$clara" status >/dev/null
-printf 'preflight: clara adapter verify opencode\n'
+printf 'preflight: clara adapters verify opencode\n'
 (cd "$demo_cwd" && "$clara" adapter verify opencode >/dev/null)
-printf 'preflight: clara adapter search\n'
+printf 'preflight: clara adapters search\n'
 "$clara" adapter search >/dev/null
 
 session=$(printf 'bash %q' "$root/tools/demo/cli-demo-session.sh")

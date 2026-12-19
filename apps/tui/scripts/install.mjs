@@ -7,8 +7,8 @@
 //
 // The source is a build that already exists: `pnpm tui:binary` writes
 // `apps/tui/dist/package/<bun-target>/clara-tui`. The script never builds. It
-// writes the same version store and `tui.json` record as `clara tui install`,
-// so `clara tui status`, `clara doctor`, and `clara uninstall` see it.
+// writes the same version store and `tui.json` record as `clara interfaces tui install`,
+// so `clara interfaces tui status`, `clara doctor`, and `clara uninstall` see it.
 
 import { spawnSync } from 'node:child_process'
 import {
@@ -237,7 +237,7 @@ function install(options, paths) {
   renameSync(infoTemp, paths.infoPath)
 
   console.log('')
-  console.log(`Installed Clara Terminal ${version}. Run \`clara-tui\` or \`clara tui\`.`)
+  console.log(`Installed Clara Terminal ${version}. Run \`clara-tui\` or \`clara interfaces tui\`.`)
 }
 
 function uninstall(options, paths) {

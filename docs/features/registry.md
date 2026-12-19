@@ -17,11 +17,7 @@ The official source keeps every published version, so a coordinate may pin
    The command checks it before saving and warns when it publishes `clara`.
 3. Use `clara registry check`, `enable`, `disable`, `set-priority`, and `remove`
    to manage one source. Official cannot be removed or disabled.
-4. Install a package with
-   `clara install [<registry>/]<provider>/<section>/<product>[@<version>]`, for
-   example `clara install clara/adapters/opencode`,
-   `clara install clara/interfaces/tui`, or `clara install themes/aurora`.
-   Append `@<version>` to pin any listed adapter, interface, or theme version.
+4. Install a package with `clara registry install [<registry>/]<provider>/<section>/<product>[@<version>]`, for example `clara registry install clara/adapters/opencode` or `clara registry install themes/aurora`; `clara adapters install <kind>` and `clara interfaces tui install` remain shortcuts. Append `@<version>` to pin any listed adapter, interface, or theme version.
 5. In the hub panel's **Store**, manage the same sources and read the same
    badges, plus a read-only catalog: one winning row per coordinate across core,
    interfaces, adapters, themes, and plugins. **All**, **Core**, **Interfaces**,
@@ -102,9 +98,9 @@ clara registry check [id...]
 clara registry enable|disable <id>
 clara registry set-priority <id> <n>
 clara registry remove <id>
-clara install [<registry>/]<provider>/<section>/<product>[@<version>]
-clara tui install [--registry <id>] [--version <v>]
-clara install clara/interfaces/tui
+clara registry install [<registry>/]<provider>/<section>/<product>[@<version>]
+clara interfaces tui install [--registry <id>] [--version <v>]
+clara registry install clara/interfaces/tui
 ```
 
 From a checkout, build and serve a local source with `pnpm build:adapters` and

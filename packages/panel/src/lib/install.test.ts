@@ -252,6 +252,6 @@ describe('install panel helpers', () => {
   })
 
   it('keeps the repository command as a fallback', () => {
-    expect(repoCommand('claude', 'code')).toBe('clara adapter install claude --pair code')
+    expect(repoCommand('claude', 'code')).toBe('clara adapters install claude --pair code')
   })
 })

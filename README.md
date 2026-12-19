@@ -93,13 +93,15 @@ flags, direct release downloads, and signature details.
 
 ```bash
 clara setup
-clara status hub --open
+clara services panel start --open
 ```
 
-Setup creates the hub owner account, starts the hub, engine, and web client, and
-offers to install a per-user login service. In the hub panel, pair a harness,
-then pair the browser or desktop client you want to use. You can dismiss the
-Setup modal and return from **Settings → Setup**.
+Setup creates the hub owner account, starts the hub-server, and offers to install
+a per-user login service. Optional services — engine, Lab, panel, and web — are
+off on a fresh install and are enabled or disabled per service with
+`clara services <service> start|stop`. In the hub panel, pair a harness, then
+pair the browser or desktop client you want to use. You can dismiss the Setup
+modal and return from **Settings → Setup**.
 
 For a terminal pairing code instead:
 
@@ -112,18 +114,20 @@ Self-hosting details, relay setup, and headless installs are in the
 
 ### Everyday commands
 
-| Command                        | What it does                              |
-| ------------------------------ | ----------------------------------------- |
-| `clara start` / `clara stop`   | Start or stop the local stack             |
-| `clara status`                 | Show service health and versions          |
-| `clara logs -f`                | Follow every service log                  |
-| `clara pair hub`               | Print a browser pairing code              |
-| `clara adapter install <kind>` | Install and pair a harness adapter        |
-| `clara install <package>`      | Install a package from a registry source  |
-| `clara desktop install`        | Install or update Clara Desktop           |
-| `clara update`                 | Verify and install a newer signed release |
+| Command                             | What it does                              |
+| ----------------------------------- | ----------------------------------------- |
+| `clara start` / `clara stop`        | Start or stop the local resources         |
+| `clara status`                      | Show the compact active-only overview     |
+| `clara services status`             | Show the full service table               |
+| `clara log`                         | Follow the hub-server log                 |
+| `clara services panel start --open` | Start the optional hub panel              |
+| `clara pair hub`                    | Print a browser pairing code              |
+| `clara adapters install <kind>`     | Install and pair a harness adapter        |
+| `clara registry install <package>`  | Install a package from a registry source  |
+| `clara interfaces desktop install`  | Install or update Clara Desktop           |
+| `clara update`                      | Verify and install a newer signed release |
 
-`clara status`, `clara adapter verify`, and `clara adapter search` against a
+`clara status`, `clara adapters verify`, and `clara adapters search` against a
 live hub:
 
 <p align="center">

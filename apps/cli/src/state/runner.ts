@@ -65,7 +65,7 @@ export async function followRunnerLog(options: {
   follow: boolean
 }): Promise<number> {
   if (!existsSync(options.path)) {
-    console.error('No runner log yet. Start it with `clara runner start`.')
+    console.error('No runner log yet. Start it with `clara runners start`.')
     return 1
   }
   for (const line of readTail(options.path).slice(-options.lines)) console.log(line)

@@ -13,6 +13,7 @@ import {
   readAdapterRecords,
   type AdapterInstallRecord,
 } from '../adapters/state.ts'
+import { setAdapterIntent } from '../lifecycle/composition.ts'
 import { resolvePaths } from '../paths.ts'
 import { createRegistrySet } from '../registry/set.ts'
 import { detectRole } from '../state/role.ts'
@@ -30,7 +31,7 @@ import {
   requireKind,
 } from './adapter-args.ts'
 
-/** `clara adapter install <kind>[@version] [--pair <code>] [--from <path>] [--no-start]`. */
+/** `clara adapters install <kind>[@version] [--pair <code>] [--from <path>] [--no-start]`. */
 export async function runAdapterInstall(args: readonly string[]): Promise<number> {
   const parsed = parseAdapterArgs(args)
   const spec = requireKind(parsed.values[0], 'install')
@@ -98,6 +99,7 @@ export async function runAdapterInstall(args: readonly string[]): Promise<number
       console.log(warn(record.lastError))
       return 1
     }
+    if (!parsed.flags.has('--no-start')) setAdapterIntent(paths, record.kind, true)
     await startSharedRunner(
       record.kind,
       paths,
@@ -111,7 +113,7 @@ export async function runAdapterInstall(args: readonly string[]): Promise<number
   }
 }
 
-/** `clara adapter upgrade [kind]` moves installed adapters to the latest release. */
+/** `clara adapters upgrade [kind]` moves installed adapters to the latest release. */
 export async function runAdapterUpgrade(args: readonly string[]): Promise<number> {
   const parsed = parseAdapterArgs(args)
   const json = parsed.flags.has('--json')
@@ -122,7 +124,7 @@ export async function runAdapterUpgrade(args: readonly string[]): Promise<number
     : ADAPTER_KINDS.filter((kind) => state.adapters[kind])
   if (requested.length === 0) {
     if (json) console.log(JSON.stringify([], null, 2))
-    else console.log('No adapters are installed. Run `clara adapter install <kind>` first.')
+    else console.log('No adapters are installed. Run `clara adapters install <kind>` first.')
     return 0
   }
 
@@ -174,10 +176,15 @@ export async function runAdapterUpgrade(args: readonly string[]): Promise<number
       ])
     )
   }
+  if (!parsed.flags.has('--no-start')) {
+    for (const report of reports) {
+      if (!report.error) setAdapterIntent(paths, report.kind, true)
+    }
+  }
   return reports.every((report) => !report.error) ? 0 : 1
 }
 
-/** `clara adapter remove <kind> [--purge]`. */
+/** `clara adapters remove <kind> [--purge]`. */
 export async function runAdapterRemove(args: readonly string[]): Promise<number> {
   const parsed = parseAdapterArgs(args)
   const spec = requireKind(parsed.values[0], 'remove')
@@ -185,6 +192,7 @@ export async function runAdapterRemove(args: readonly string[]): Promise<number>
   const purge = parsed.flags.has('--purge')
   console.log(muted(`Removing the ${spec.kind} adapter${purge ? ' and its credentials' : ''}...`))
   const actions = await removeAdapter(spec.kind, installDeps(paths, undefined, true), { purge })
+  setAdapterIntent(paths, spec.kind, false)
   for (const action of actions) console.log(success(action))
   return 0
 }
@@ -213,7 +221,7 @@ export async function runPairAdapter(args: readonly string[]): Promise<number> {
     console.log(`  ${pairing.code}`)
     console.log('')
     console.log(`Install and pair on this machine:`)
-    console.log(`  clara adapter install ${kind.kind} --pair ${pairing.code}`)
+    console.log(`  clara adapters install ${kind.kind} --pair ${pairing.code}`)
     console.log('')
     console.log('Or run the downloaded adapter directly on another machine:')
     console.log(`  clara-adapter-${kind.kind} install --pair ${pairing.code}`)
@@ -244,6 +252,7 @@ export async function runPairAdapter(args: readonly string[]): Promise<number> {
       Boolean(record.container)
     )
   }
+  if (!record.lastError) setAdapterIntent(paths, record.kind, true)
   return 0
 }
 
@@ -315,7 +324,7 @@ async function startSharedRunner(
       warn(`The adapter is installed, but the shared runner did not start: ${errorText(cause)}`)
     )
   }
-  console.log(dim('Start it with `clara runner start` when the engine is running.'))
+  console.log(dim('Start it with `clara runners start` when the engine is running.'))
 }
 
 function errorText(cause: unknown): string {

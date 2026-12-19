@@ -14,9 +14,7 @@ It is for people writing custom pipelines, not an end-user surface.
 
 ## User flow
 
-1. `clara start` supervises the lab service with the rest of the stack; use
-   `clara start lab` for only it. In Clara Desktop, open **Lab** from the sidebar
-   footer; it opens full-window and closes back to chat. Run `pnpm dev:lab` for the standalone workbench on `127.0.0.1:8791`.
+1. `clara services lab start` enables and starts the optional lab service; once enabled, top-level `clara start` supervises it with the desired resources. In Clara Desktop, open **Lab** from the sidebar footer; it opens full-window and closes back to chat. Run `pnpm dev:lab` for the standalone workbench on `127.0.0.1:8791`.
 2. In **Settings**, choose **Files on this machine** and pick the repository as
    the lab sees it. The engine's reported workspace is shown read-only beside it,
    and **Run setup check** reports whether the host path compiles, whether the
@@ -49,8 +47,9 @@ The lab has three parts, and only the first is a window:
 2. **The lab service.** `@clara/lab-server` runs next to the engine, not on the
    desktop and not inside the hub. It owns the workspace files, preview and
    import graph, engine token, run and admin calls over MCP and SSE, and the
-   engine asset cache. The packaged command supervises it as `lab` and serves the
-   API only; the standalone workbench comes from `pnpm dev:lab`.
+   engine asset cache. The packaged command runs it as the optional `lab`
+   service (off on a fresh install) and serves the API only; the standalone
+   workbench comes from `pnpm dev:lab`.
 3. **The hub bridge.** The hub exposes `/v1/lab/*` and forwards it to the lab
    service's `/api/*`, with the shared `CLARA_LAB_TOKEN`. It holds no engine
    token. Point it with `CLARA_LAB_URL` (default `http://127.0.0.1:8791`), bind
@@ -128,9 +127,7 @@ std/default bundle by hash from `GET /v1/packages/assets` and resolves the same 
 <details>
 <summary>Commands, routes, and packages</summary>
 
-- Start: `clara start` (stack) or `clara start lab`; desktop UI at `/lab`;
-  validate with `pnpm task checkout lab check`; dev with `pnpm dev:lab`
-  (Vite `5175`, service `8791`).
+- Start: `clara services lab start` (or `clara start` once enabled); desktop UI at `/lab`; validate with `pnpm task checkout lab check`; dev with `pnpm dev:lab` (Vite `5175`, service `8791`).
 - Service environment: `CLARA_LAB_PORT`, `CLARA_LAB_HOST`, `CLARA_LAB_TOKEN`,
   `CLARA_LAB_ALLOW_REMOTE`, `CLARA_ENGINE_URL`, `CLARA_ENGINE_TOKEN`,
   `CLARA_ENGINE_TOKEN_FILE`, `CLARA_ENGINE_WORKSPACE`, `CLARA_ENGINE_CONFIG`.

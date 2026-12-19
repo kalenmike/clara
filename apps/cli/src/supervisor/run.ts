@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { appendFileSync, closeSync, mkdirSync, openSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { clearDeadRuntimeState } from '@clara/runtime-state'
+import type { DeviceRunnerManagerOptions } from '@clara/runner'
 import { serviceLogPath, type ClaraPaths } from '../paths.ts'
 import type { Ports, ServiceName } from '../ports.ts'
 import { selfCommand } from '../self.ts'
@@ -26,6 +27,13 @@ import { clearDeadEnginePid } from '../service/engine-pid.ts'
 import { probe, waitFor } from '../service/probe.ts'
 import { SPECS, START_ORDER, STOP_ORDER } from '../service/specs.ts'
 import { HubRunnerController } from '../runner/hub-consumer.ts'
+import {
+  clearHubRunnerHold,
+  ensureHubRunnerControl,
+  writeHubRunnerControl,
+} from '../runner/hub-control.ts'
+import { startAdapters } from '../lifecycle/adapters.ts'
+import { readComposition } from '../lifecycle/composition.ts'
 import { version } from '../version.ts'
 import { stopChildren } from './stop-children.ts'
 
@@ -43,10 +51,25 @@ const STOP_REQUEST_POLL_MS = 250
 const RESTART_WINDOW_MS = 60_000
 const MAX_RESTARTS = 3
 
+type SupervisorHooks = {
+  spawnService?: (name: ServiceName, env: NodeJS.ProcessEnv) => ChildProcess
+  healthy?: (name: ServiceName) => Promise<boolean>
+  convergeAdapters?: (paths: ClaraPaths, env: NodeJS.ProcessEnv) => Promise<unknown>
+  convergeRunners?: (paths: ClaraPaths, env: NodeJS.ProcessEnv) => Promise<unknown>
+  runnerManagerOptions?: Partial<DeviceRunnerManagerOptions>
+}
+
 export type SupervisorOptions = {
   services: readonly ServiceName[]
   paths: ClaraPaths
   ports: Ports
+  env?: NodeJS.ProcessEnv
+  /** Login boot converges local adapters/runners; explicit starts are owned by the CLI. */
+  convergeLocal?: boolean
+  /** Control/stop request poll interval. */
+  pollMs?: number
+  /** Test seams; production leaves these unset. */
+  hooks?: SupervisorHooks
 }
 
 type ChildRecord = {
@@ -65,11 +88,13 @@ type ChildRecord = {
  * can start, stop, or restart one service without replacing the whole stack.
  */
 export async function runSupervisor(options: SupervisorOptions): Promise<number> {
+  const env = options.env ?? process.env
   const names = new Set<ServiceName>(START_ORDER.filter((name) => options.services.includes(name)))
   if (names.size === 0) {
-    console.error('No services selected. Expected engine, lab, hub, or web.')
+    console.error('No services selected. Expected hub, engine, lab, panel, or web.')
     return 2
   }
+  const convergeLocal = options.convergeLocal ?? env.CLARA_SUPERVISE_EXPLICIT !== '1'
 
   const previous = readServicesState(options.paths.stateFile)
   if (previous && processAlive(previous.supervisor.pid)) {
@@ -86,6 +111,16 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
   clearStopRequest(options.paths.stopRequestFile)
   clearControlRequest(options.paths.controlRequestFile)
   clearControlResult(options.paths.controlResultFile)
+  clearHubRunnerHold(options.paths, env)
+  const composition = readComposition(options.paths, env)
+  const runnerControl = ensureHubRunnerControl(options.paths, env)
+  if (runnerControl.enabled !== composition.runners.hub) {
+    writeHubRunnerControl(
+      options.paths,
+      { ...runnerControl, enabled: composition.runners.hub },
+      env
+    )
+  }
 
   const startedAt = new Date().toISOString()
   const children = new Map<ServiceName, ChildRecord>()
@@ -124,26 +159,34 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     if (failed.has(name)) {
       return { pid: null, state: 'failed', port: SPECS[name].port(options.ports), restarts: 0 }
     }
+    if (!names.has(name)) {
+      return { pid: null, state: 'stopped', port: SPECS[name].port(options.ports), restarts: 0 }
+    }
     return { pid: null, state: 'starting', port: SPECS[name].port(options.ports), restarts: 0 }
   }
 
   const persist = (): void => {
-    const services = START_ORDER.filter((name) => names.has(name))
+    const observed = START_ORDER.filter(
+      (name) => names.has(name) || children.has(name) || stopped.has(name) || failed.has(name)
+    )
+    const desired = START_ORDER.filter((name) => names.has(name))
     const state: ServicesState = {
       schemaVersion: 1,
       supervisor: {
         pid: process.pid,
         startedAt,
-        services,
+        services: observed,
+        desired,
         state: shuttingDown ? 'stopping' : 'running',
       },
-      services: Object.fromEntries(services.map((name) => [name, record(name)])),
+      services: Object.fromEntries(observed.map((name) => [name, record(name)])),
       updatedAt: new Date().toISOString(),
     }
     writeServicesState(options.paths.stateFile, state)
   }
 
   const healthy = async (name: ServiceName): Promise<boolean> => {
+    if (options.hooks?.healthy) return options.hooks.healthy(name)
     const spec = SPECS[name]
     const result = await probe(`${spec.url(options.ports)}${spec.healthPath}`, spec.serviceId)
     return result.ok
@@ -151,9 +194,13 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
 
   const hubRunner = new HubRunnerController({
     paths: options.paths,
+    env,
     role: 'supervisor',
     health: () => healthy('engine'),
     log,
+    ...(options.hooks?.runnerManagerOptions
+      ? { managerOptions: options.hooks.runnerManagerOptions }
+      : {}),
   })
 
   const reconcileHubRunner = async (): Promise<void> => {
@@ -197,23 +244,28 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     restarts: number[] = []
   ): Promise<boolean> => {
     const spec = SPECS[name]
-    const logFile = serviceLogPath(options.paths.dataDir, name)
-    const fd = openSync(logFile, 'a', 0o600)
+    const childEnv: NodeJS.ProcessEnv = {
+      ...env,
+      ...spec.env(options.ports),
+      CLARA_SERVICE: name,
+      CLARA_VERSION: version(),
+    }
     let child: ChildProcess
-    try {
-      const invocation = selfCommand(['__serve', name])
-      child = spawn(invocation.command, invocation.args, {
-        env: {
-          ...process.env,
-          ...spec.env(options.ports),
-          CLARA_SERVICE: name,
-          CLARA_VERSION: version(),
-        },
-        stdio: ['ignore', fd, fd],
-        windowsHide: true,
-      })
-    } finally {
-      closeSync(fd)
+    if (options.hooks?.spawnService) {
+      child = options.hooks.spawnService(name, childEnv)
+    } else {
+      const logFile = serviceLogPath(options.paths.dataDir, name)
+      const fd = openSync(logFile, 'a', 0o600)
+      try {
+        const invocation = selfCommand(['__serve', name])
+        child = spawn(invocation.command, invocation.args, {
+          env: childEnv,
+          stdio: ['ignore', fd, fd],
+          windowsHide: true,
+        })
+      } finally {
+        closeSync(fd)
+      }
     }
     const entry: ChildRecord = { child, startedAt: originalStart, restarts }
     children.set(name, entry)
@@ -320,6 +372,8 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     clearControlRequest(options.paths.controlRequestFile)
     rmSync(options.paths.supervisorPidFile, { force: true })
     rmSync(options.paths.stateFile, { force: true })
+    process.off('SIGINT', onSignal)
+    process.off('SIGTERM', onSignal)
     log('stopped')
     finish(code)
     return code
@@ -379,6 +433,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
 
     const current = children.get(name)
     if (current && !exited(current) && (await healthy(name))) {
+      persist()
       return { name, state: 'running', already: true }
     }
     if (current) {
@@ -400,21 +455,34 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     return { name, state: 'running', already: false }
   }
 
-  const restartService = async (name: ServiceName): Promise<ControlServiceResult> => {
-    const stoppedResult = await stopService(name)
-    if (stoppedResult.state === 'failed') return stoppedResult
-    const startedResult = await startService(name)
-    return { ...startedResult, already: false }
-  }
-
   const applyControl = async (request: ControlRequest): Promise<ControlResult> => {
     const results: ControlServiceResult[] = []
-    const order = request.action === 'stop' ? STOP_ORDER : START_ORDER
-    for (const name of order) {
-      if (!request.services.includes(name)) continue
-      if (request.action === 'stop') results.push(await stopService(name))
-      else if (request.action === 'restart') results.push(await restartService(name))
-      else results.push(await startService(name))
+    if (request.action === 'stop') {
+      for (const name of STOP_ORDER) {
+        if (!request.services.includes(name)) continue
+        results.push(await stopService(name))
+        if (name !== 'hub') names.delete(name)
+      }
+      persist()
+    } else if (request.action === 'restart') {
+      const failures = new Map<ServiceName, ControlServiceResult>()
+      for (const name of STOP_ORDER) {
+        if (!request.services.includes(name)) continue
+        const stoppedResult = await stopService(name)
+        if (stoppedResult.state === 'failed') failures.set(name, stoppedResult)
+      }
+      for (const name of START_ORDER) {
+        if (!request.services.includes(name)) continue
+        const failed = failures.get(name)
+        if (failed) results.push(failed)
+        else results.push({ ...(await startService(name)), already: false })
+      }
+      persist()
+    } else {
+      for (const name of START_ORDER) {
+        if (!request.services.includes(name)) continue
+        results.push(await startService(name))
+      }
     }
 
     return {
@@ -426,13 +494,6 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
       services: results,
       finishedAt: new Date().toISOString(),
     }
-  }
-
-  const allStopped = (): boolean => {
-    const supervised = START_ORDER.filter((name) => names.has(name))
-    return (
-      supervised.length > 0 && supervised.every((name) => stopped.has(name) && !children.has(name))
-    )
   }
 
   const failedResult = (request: ControlRequest, error: string): ControlResult => ({
@@ -466,7 +527,6 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
         const result = await applyControl(request)
         writeControlResult(options.paths.controlResultFile, result)
         log(`control ${request.action}: ${result.ok ? 'ok' : 'failed'}`)
-        if (request.action === 'stop' && allStopped()) await shutdown(0)
       })
       .catch((cause: unknown) => {
         const message = cause instanceof Error ? cause.message : String(cause)
@@ -506,7 +566,7 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
     // Claim the request before handling it so the next poll cannot repeat it.
     clearControlRequest(options.paths.controlRequestFile)
     answerControl(control)
-  }, STOP_REQUEST_POLL_MS)
+  }, options.pollMs ?? STOP_REQUEST_POLL_MS)
 
   persist()
   await hubRunner.start()
@@ -519,14 +579,52 @@ export async function runSupervisor(options: SupervisorOptions): Promise<number>
       log(`${name} did not become healthy`)
       failed.add(name)
       persist()
-      await shutdown(1)
-      return 1
+      if (name === 'hub') {
+        await shutdown(1)
+        return 1
+      }
+      continue
     }
     log(`${name} is healthy`)
     if (name === 'engine') await reconcileHubRunner()
     persist()
   }
   markReady()
+  await convergeLocalState(convergeLocal, options, env, log, reconcileHubRunner)
 
   return finished
+}
+
+async function convergeLocalState(
+  convergeLocal: boolean,
+  options: SupervisorOptions,
+  env: NodeJS.ProcessEnv,
+  log: (message: string) => void,
+  reconcileHubRunner: () => Promise<void>
+): Promise<void> {
+  if (!convergeLocal) {
+    await reconcileHubRunner()
+    return
+  }
+  const convergeAdapters =
+    options.hooks?.convergeAdapters ??
+    ((paths: ClaraPaths, runEnv: NodeJS.ProcessEnv) => startAdapters({ paths, env: runEnv }))
+  const convergeRunners =
+    options.hooks?.convergeRunners ??
+    (async () => {
+      await reconcileHubRunner()
+    })
+  try {
+    const result = await convergeAdapters(options.paths, env)
+    if (result && typeof result === 'object' && 'ok' in result && result.ok !== true) {
+      log('some desired adapters did not start')
+    }
+  } catch (cause) {
+    log(`adapter convergence failed: ${cause instanceof Error ? cause.message : String(cause)}`)
+  }
+  try {
+    await convergeRunners(options.paths, env)
+  } catch (cause) {
+    log(`runner convergence failed: ${cause instanceof Error ? cause.message : String(cause)}`)
+  }
 }

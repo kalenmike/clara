@@ -16,8 +16,8 @@ reaches every harness through the hub and a paired adapter.
 
 ## User flow
 
-1. Install with `clara tui install`, or run `pnpm tui` from a checkout; `clara tui`
-   launches it and `--pair` accepts a `clara pair hub` code.
+1. Install with `clara interfaces tui install`, or run `pnpm tui` from a checkout;
+   `clara interfaces tui` launches it and `--pair` accepts a `clara pair hub` code.
 2. The header shows the name and transport (`Clara · local` or `Clara · relay`)
    with the version below, the notice top right, and the scroll hint on the
    second row. A live stream has no indicator; other states follow the transport.
@@ -122,7 +122,7 @@ reaches every harness through the hub and a paired adapter.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Entry: `pnpm tui` (`tsx`), `pnpm tui:build` (`tsup`), `pnpm tui:binary` (`bun build --compile`), and `pnpm tui:test`; `pnpm task tui` manages the checkout binary and `clara tui install` pulls the registry release.
+- Entry: `pnpm tui` (`tsx`), `pnpm tui:build` (`tsup`), `pnpm tui:binary` (`bun build --compile`), and `pnpm tui:test`; `pnpm task tui` manages the checkout binary and `clara interfaces tui install` pulls the registry release.
 - Connection: `connectClara` and `createFileDeviceStore` from `@clara/sdk/node`; transport comes from the paired room, not `relayStatus`.
 - Streams: one `superviseHarnessStream` per `onlineHarnessIDs`; all events go to
   `chatStore`.

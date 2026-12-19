@@ -20,14 +20,14 @@ It is the fastest path when Node and the harness already run on the machine.
 
 ```bash
 pnpm install
-clara start --build
-clara status hub --open
+clara start
+clara services panel start --open
 ```
 
 In the panel:
 
-1. Create the hub owner account. Until this exists, the hub starts only the
-   loopback panel; the local WebSocket, relay, and pairing stay stopped.
+1. Create the hub owner account. Until this exists, the hub exposes only its
+   loopback setup surface; the local WebSocket, relay, and pairing stay stopped.
 2. Choose **Local only** or set up the relay in the Setup modal. The relay path
    needs an online relay and an HTTPS Web URL; Local only needs no relay.
 3. Pair a harness in the same modal, then run the printed adapter install
@@ -68,28 +68,35 @@ such as Case summaries, are listed too and tagged **automation**.
 | ------------------- | ---------------- |
 | Web client          | `127.0.0.1:8080` |
 | Hub panel           | `127.0.0.1:8790` |
+| Hub panel backend   | `127.0.0.1:8792` |
 | Hub local WebSocket | `127.0.0.1:8788` |
 | Orchestration       | `127.0.0.1:8789` |
+
+Optional services — engine, Lab, panel, and web — are off on a fresh install.
+Start one with `clara services <service> start`; the panel is its own process
+with its own PID.
 
 ## Everyday commands
 
 ```bash
 clara status
-clara logs hub
-clara restart --build
+clara services status
+clara log
+clara restart
 clara stop
 ```
 
 Local processes keep a PID and log under `~/.local/share/clara`, so the same
-stop, restart, status, and logs commands find each service. Stop also finds a
-service restarted by `pnpm task checkout rebuild`, or a web client whose PID file is
-missing, and forces a process that ignores the normal stop signal. If the hub
+stop, restart, status, and log commands find each service. Stop also finds a
+service restarted by `pnpm task checkout rebuild`, or a web client whose PID file
+is missing, and forces a process that ignores the normal stop signal. If the hub
 runs under the `clara` systemd unit, use `systemctl --user stop clara`; Clara
 will not signal a systemd-managed process.
 
 ## Data
 
-- `~/.config/clara` — configuration, reset token, secrets, and VAPID keys.
+- `~/.config/clara` — configuration, reset token, secrets, VAPID keys, and
+  `composition.json` (your saved service, adapter, and runner choices).
 - `~/.local/share/clara` — SQLite database, logs, and orchestration data.
 
 Set `CLARA_CONFIG_DIR` and `CLARA_DATA_DIR` to move them. See
@@ -103,26 +110,23 @@ pnpm task checkout rebuild
 
 The rebuild installs dependencies, builds the checkout, restarts only the
 services that were running, and verifies their health. For a quick restart after
-pulling changes, use `clara restart --build`.
+pulling changes and building, use `clara restart`.
 
 ## Run it as a service
 
 Install the per-user login service with the packaged command:
 
 ```bash
-clara service install
+clara setup
 ```
 
 On Linux this writes a `systemd --user` unit (or an XDG autostart entry when
 systemd is unavailable); macOS uses a LaunchAgent and Windows a sign-in task. The
 service starts the installed `clara` command, so it keeps working after you move
-the checkout, and it never needs administrator rights.
-
-```bash
-clara service status
-clara service uninstall
-clara service print   # show the unit for a host without a supported manager
-```
+the checkout, and it never needs administrator rights. It starts hub-server plus
+whatever optional services, adapters, and runner you have set to start. Re-run
+`clara setup` to repair it, or run `clara uninstall` to remove it; `clara doctor`
+shows its state.
 
 A checkout host must install the packaged command first with `pnpm task cli install`
 or a release, because the unit points at the installed `clara` binary rather than
@@ -131,8 +135,8 @@ Node and the checkout paths.
 ## Development mode
 
 For front-end work, use `pnpm dev`. It starts the web app on `127.0.0.1:5173` and
-the hub service on `127.0.0.1:8788`. The built panel is served by the hub
-service; for panel development, run `pnpm dev:panel` on `127.0.0.1:5174`.
+the hub service on `127.0.0.1:8788`. The built panel runs as its own service in a
+normal install; for panel development, run `pnpm dev:panel` on `127.0.0.1:5174`.
 
 ## Related
 

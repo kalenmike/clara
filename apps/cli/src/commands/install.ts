@@ -30,16 +30,16 @@ import { installTuiCandidate } from './tui.ts'
 const INSTALL_HELP = `Install a Clara package from the registry
 
 Usage:
-  clara install [<registry>/]<provider>/<section>/<product>[@<version>] [options]
+  clara registry install [<registry>/]<provider>/<section>/<product>[@<version>] [options]
 
 Examples:
-  clara install opencode
-  clara install adapters/opencode
-  clara install clara/adapters/opencode@0.2.0
-  clara install official/clara/interfaces/desktop
-  clara install official/clara/interfaces/tui
-  clara install themes/night
-  clara install core/clara
+  clara registry install opencode
+  clara registry install adapters/opencode
+  clara registry install clara/adapters/opencode@0.2.0
+  clara registry install official/clara/interfaces/desktop
+  clara registry install official/clara/interfaces/tui
+  clara registry install themes/night
+  clara registry install core/clara
 
 Options:
   --registry <id>      registry source (official, dev, or a configured id)
@@ -52,6 +52,10 @@ Options:
 
 With no section, Clara resolves a bare product across every source. Ambiguous
 or missing matches list candidates and exit non-zero.`
+
+export function renderInstallHelp(): string {
+  return INSTALL_HELP
+}
 
 export type ParsedInstallSpec = {
   registry?: string
@@ -121,11 +125,16 @@ export function parseInstallSpec(input: string, flags: Flags): ParsedInstallSpec
 
 export async function runInstallCommand(args: readonly string[]): Promise<number> {
   const parsed = parseFlags(args)
-  if (parsed.flags.has('help') || parsed.positionals.length === 0) {
+  if (parsed.flags.has('help')) {
     console.log(INSTALL_HELP)
-    return parsed.positionals.length === 0 ? 1 : 0
+    return 0
   }
-  if (parsed.positionals.length > 1) throw new Error('usage: clara install <spec> [options]')
+  if (parsed.positionals.length === 0) {
+    console.log(INSTALL_HELP)
+    return 1
+  }
+  if (parsed.positionals.length > 1)
+    throw new Error('usage: clara registry install <spec> [options]')
   const spec = parseInstallSpec(parsed.positionals[0]!, parsed)
   const json = parsed.flags.has('json')
   const all = parsed.flags.has('all')
@@ -332,11 +341,11 @@ function refreshLoginService(paths: ClaraPaths, binary: string, detach: boolean)
     detach,
   })
   if (result.errors.length > 0) {
-    // Keep stdout clean for `clara install --json`; the install itself worked.
+    // Keep stdout clean for `clara registry install --json`; the install itself worked.
     console.error(
       warn(
         `The login service still points at the previous install: ${result.errors.join('; ')}. ` +
-          'Run `clara service install` to repair it.'
+          'Run `clara setup` to repair the login service.'
       )
     )
   }

@@ -3,7 +3,10 @@ import {
   configurePanelApi,
   fetchPanelApi,
   getPanel,
+  isPanelUnavailable,
+  PANEL_UNAVAILABLE_MESSAGE,
   PanelApiError,
+  panelErrorMessage,
   type PanelApiRequest,
 } from './panel-api.ts'
 
@@ -68,5 +71,39 @@ describe('panel api requests', () => {
 
     expect(error).toBeInstanceOf(PanelApiError)
     expect(error).toMatchObject({ status: 401, code: 'unauthorized', message: 'Sign in' })
+  })
+
+  it('shows a clear message when the hub panel is turned off or unavailable', async () => {
+    configurePanelApi(
+      async () =>
+        new Response(
+          JSON.stringify({
+            error: { code: 'panel_unavailable', message: 'The hub panel is not running' },
+          }),
+          { status: 503 }
+        )
+    )
+
+    const error = await getPanel('/panel/api/v1/login').catch((cause: unknown) => cause)
+
+    expect(isPanelUnavailable(error)).toBe(true)
+    expect(panelErrorMessage(error)).toBe(PANEL_UNAVAILABLE_MESSAGE)
+    expect(PANEL_UNAVAILABLE_MESSAGE).toContain('Hub panel is turned off or unavailable')
+    expect(panelErrorMessage(new Error('Other failure'))).toBe('Other failure')
+  })
+
+  it('does not treat other 503 responses as the panel being unavailable', async () => {
+    configurePanelApi(
+      async () =>
+        new Response(
+          JSON.stringify({ error: { code: 'setup_required', message: 'Create the owner' } }),
+          { status: 503 }
+        )
+    )
+
+    const error = await getPanel('/panel/api/v1/status').catch((cause: unknown) => cause)
+
+    expect(isPanelUnavailable(error)).toBe(false)
+    expect(panelErrorMessage(error)).toBe('Create the owner')
   })
 })
