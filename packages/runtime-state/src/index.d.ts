@@ -48,6 +48,25 @@ export function isRuntimeLive(state: RuntimeState | undefined): boolean
 export function acquireRuntimeLock(file?: string): RuntimeLock
 
 export const PANEL_BACKEND_TOKEN_HEADER: 'x-clara-panel-backend-token'
+export const CLIENT_STATUS_TOKEN_HEADER: 'x-clara-client-status-token'
+
+export type ClientStatusHandoff = {
+  schema: 1
+  pid: number
+  host: string
+  port: number
+  url: string
+  token: string
+  startedAt: string
+}
+
+export function clientStatusPath(dataDir: string): string
+export function clientStatusFile(env?: NodeJS.ProcessEnv): string
+export function readClientStatusHandoff(file?: string): ClientStatusHandoff | undefined
+export function writeClientStatusHandoff(handoff: ClientStatusHandoff, file?: string): string
+export function clearClientStatusHandoff(pid?: number, file?: string): void
+export function isClientStatusHandoffLive(handoff: ClientStatusHandoff | undefined): boolean
+export function liveClientStatusHandoff(file?: string): ClientStatusHandoff | undefined
 
 export type PanelRegistration = {
   schema: 1
