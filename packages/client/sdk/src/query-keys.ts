@@ -29,6 +29,9 @@ export const queryKeys = {
   activityThreads: ['activity', 'threads'] as const,
   activitySpaceThreads: (spaceID: string | null) =>
     ['activity', 'threads', spaceID ?? 'all'] as const,
+  runningToolsRoot: ['activity', 'running-tools'] as const,
+  runningTools: (spaceIDs: readonly string[]) =>
+    ['activity', 'running-tools', [...new Set(spaceIDs)].sort().join(',') || 'all'] as const,
   /** Prefix for invalidating every loaded Case list. */
   casesRoot: ['cases'] as const,
   cases: (spaceID: string | null, status?: ClaraCaseStatus) =>

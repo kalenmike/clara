@@ -68,6 +68,12 @@ export const router = createBrowserRouter([
     HydrateFallback: () => <ConnectionSplash label="Loading activity…" />,
   },
   {
+    path: '/running',
+    lazy: () => import('@/pages/running-page').then((m) => ({ Component: m.RunningPage })),
+    errorElement: <RouteError />,
+    HydrateFallback: () => <ConnectionSplash label="Loading running activity…" />,
+  },
+  {
     path: '/history',
     lazy: () => import('@/pages/history-page').then((m) => ({ Component: m.HistoryPage })),
     errorElement: <RouteError />,
