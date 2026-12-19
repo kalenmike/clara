@@ -13,6 +13,20 @@ export const claraHarnessPairingRequestSchema = z.object({
   /** A direct WebSocket URL; allowed only for local and Docker transport. */
   wsUrl: z.string().trim().min(1).max(2_048).optional(),
   opencodeUrl: z.string().trim().min(1).max(2_048).optional(),
+  harnessPath: z
+    .string()
+    .min(1)
+    .max(2_048)
+    .refine(
+      (value) =>
+        value.trim().length > 0 &&
+        ![...value].some((character) => {
+          const code = character.charCodeAt(0)
+          return code <= 0x1f || code === 0x7f
+        }),
+      { message: 'The harness path is invalid' }
+    )
+    .optional(),
   /** Choose a specific resolved registry source instead of the winner. */
   registryId: z.string().trim().min(1).max(32).optional(),
 })

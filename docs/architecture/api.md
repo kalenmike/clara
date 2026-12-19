@@ -56,9 +56,12 @@ manifest, the one-line install command, and a `clara://adapter?code=…&kind=…
 desktop link. The body is
 `{ "kind": "opencode|claude|pi", "method": "local" | "ssh" | "docker",
 "transport": "local" | "relay" | "docker", "wsUrl": "ws://…", "opencodeUrl":
-"http://…" }`. Every field except `kind` is optional. `method` describes where
+"http://…", "harnessPath": "/path/to/pi" }`. Every field except `kind` is
+optional. `method` describes where
 the installer runs, `transport` overrides the relay/local/Docker choice derived
-from it, and `wsUrl` sets a direct address for local or Docker transport. The hub
+from it, and `wsUrl` sets a direct address for local or Docker transport.
+`harnessPath` optionally overrides the Pi binary path and is ignored by other
+adapters. The hub
 never runs the install: a browser user copies the command, while Clara Desktop
 runs it through its loopback adapter host.
 

@@ -7,6 +7,7 @@ import {
   dockerInvocation,
   sshInvocation,
   validateDockerTarget,
+  validateHarnessPath,
   validateOpencodeUrl,
   validateSshTarget,
 } from '../src/index.ts'
@@ -56,6 +57,17 @@ describe('install command helpers', () => {
     expect(() => validateOpencodeUrl('file:///tmp/opencode')).toThrow()
   })
 
+  it('validates harness paths while preserving spaces', () => {
+    expect(validateHarnessPath(undefined)).toBeUndefined()
+    expect(validateHarnessPath('')).toBeUndefined()
+    expect(validateHarnessPath('/opt/My Tools/pi')).toBe('/opt/My Tools/pi')
+    expect(() => validateHarnessPath('   ')).toThrow()
+    expect(() => validateHarnessPath('/tmp/pi\nrm -rf /')).toThrow()
+    expect(() => validateHarnessPath('/tmp/pi\0')).toThrow()
+    expect(() => validateHarnessPath(`/${'a'.repeat(2_048)}`)).toThrow()
+    expect(() => validateHarnessPath(42)).toThrow()
+  })
+
   it('builds a verified install script with the pairing code', () => {
     const script = buildInstallScript({
       kind: 'opencode',
@@ -72,6 +84,27 @@ describe('install command helpers', () => {
     expect(script).toContain("'--opencode-url' 'http://127.0.0.1:4096'")
     expect(script).toContain("CLARA_ADAPTER_REGISTRY_URL='https://clara.example/adapters'")
     expect(script).toContain('checksum did not match')
+  })
+
+  it('adds a quoted Pi path only for the Pi installer', () => {
+    const piManifest = { ...manifest, harness: 'pi' }
+    const script = buildInstallScript({
+      kind: 'pi',
+      manifest: piManifest,
+      installUrl: piManifest.install,
+      pairingCode: 'clara-harness1_code',
+      harnessPath: "/opt/My Pi's/bin/pi",
+    })
+    expect(script).toContain(`'--pair' 'clara-harness1_code'`)
+    expect(script).toContain(`'--pi-path' '/opt/My Pi'\\''s/bin/pi'`)
+    const other = buildInstallScript({
+      kind: 'claude',
+      manifest: { ...manifest, harness: 'claude' },
+      installUrl: manifest.install,
+      pairingCode: 'code',
+      harnessPath: '/opt/pi',
+    })
+    expect(other).not.toContain('--pi-path')
   })
 
   it('derives the registry base from the installer URL', () => {
@@ -159,5 +192,14 @@ describe('install command helpers', () => {
     })
     expect(docker.command).toBe('docker')
     expect(docker.args.slice(0, 3)).toEqual(['exec', 'harness', 'sh'])
+
+    const pi = buildInstallPlan({
+      kind: 'pi',
+      method: 'local',
+      manifest: { ...manifest, harness: 'pi' },
+      pairingCode: 'code',
+      harnessPath: '/opt/My Tools/pi',
+    })
+    expect(pi.script).toContain("'--pi-path' '/opt/My Tools/pi'")
   })
 })

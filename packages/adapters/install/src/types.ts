@@ -36,6 +36,7 @@ export type InstallPlanInput = {
   manifest: PanelInstallManifest
   pairingCode: string
   opencodeUrl?: string
+  harnessPath?: string
   host?: {
     alias?: string
     hostname?: string

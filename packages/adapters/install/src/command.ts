@@ -29,6 +29,8 @@ export type InstallScriptInput = {
   installUrl: string
   pairingCode: string
   opencodeUrl?: string
+  /** Optional Pi binary path, passed as `--pi-path` only for the Pi installer. */
+  harnessPath?: string
   /** Registry base recorded by the adapter for later self-updates. */
   registryUrl?: string
 }
@@ -84,6 +86,31 @@ export function validateOpencodeUrl(value: unknown): string | undefined {
     )
   }
   return url.toString().replace(/\/+$/, '')
+}
+
+export function validateHarnessPath(value: unknown): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined
+  if (typeof value !== 'string') {
+    throw new InstallRequestError(400, 'invalid_harness_path', 'The harness path must be a string')
+  }
+  if (!value.trim()) {
+    throw new InstallRequestError(400, 'invalid_harness_path', 'The harness path must not be empty')
+  }
+  if (value.length > 2_048) {
+    throw new InstallRequestError(400, 'invalid_harness_path', 'The harness path is too long')
+  }
+  const unsafe = [...value].some((character) => {
+    const code = character.charCodeAt(0)
+    return code <= 0x1f || code === 0x7f
+  })
+  if (unsafe) {
+    throw new InstallRequestError(
+      400,
+      'invalid_harness_path',
+      'The harness path must not contain control characters'
+    )
+  }
+  return value
 }
 
 export function validateSshTarget(input: PanelInstallHostInput | undefined): SshInstallTarget {
@@ -158,6 +185,7 @@ export function adapterRegistryBase(installUrl: string): string | undefined {
 export function buildInstallScript(input: InstallScriptInput): string {
   const args = ['--pair', input.pairingCode]
   if (input.opencodeUrl) args.push('--opencode-url', input.opencodeUrl)
+  if (input.kind === 'pi' && input.harnessPath) args.push('--pi-path', input.harnessPath)
   const registryUrl = input.registryUrl ?? adapterRegistryBase(input.installUrl)
   const installer = `sh "$tmp" ${args.map(shellQuote).join(' ')}`
 
@@ -273,6 +301,7 @@ export function buildInstallPlan(input: InstallPlanInput): InstallPlan {
     installUrl: input.manifest.install,
     pairingCode: input.pairingCode,
     ...(input.opencodeUrl ? { opencodeUrl: input.opencodeUrl } : {}),
+    ...(input.harnessPath ? { harnessPath: input.harnessPath } : {}),
   })
 
   if (input.method === 'local') {

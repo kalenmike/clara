@@ -22,6 +22,7 @@ export type PanelAdapterInstallInput = {
   host?: PanelInstallHostInput
   container?: string
   opencodeUrl?: string
+  harnessPath?: string
 }
 
 /**
