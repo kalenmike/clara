@@ -278,6 +278,30 @@ describe('registry service sources', () => {
     })
   })
 
+  it('reads the baked public key when no service env is passed', async () => {
+    const fixture = adapterFixture()
+    const previous = process.env.CLARA_RELEASE_PUBLIC_KEY
+    process.env.CLARA_RELEASE_PUBLIC_KEY = fixture.publicBase64
+    try {
+      const service = new RegistryService({
+        config: config(tempDir(), { official: source(fixture.baseUrl) }),
+        fetchImpl: fixture.fetch,
+        kinds: ['opencode'],
+      })
+
+      const catalog = await service.adapterCatalog()
+      expect(catalog.sources[0]).toMatchObject({
+        id: 'official',
+        status: 'ok',
+        signed: true,
+        publicKeyConfigured: true,
+      })
+    } finally {
+      if (previous === undefined) delete process.env.CLARA_RELEASE_PUBLIC_KEY
+      else process.env.CLARA_RELEASE_PUBLIC_KEY = previous
+    }
+  })
+
   it('rejects adding a duplicate or deleting the last source', async () => {
     const fixture = adapterFixture()
     const service = new RegistryService({

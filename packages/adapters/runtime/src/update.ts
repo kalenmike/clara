@@ -19,6 +19,7 @@ import {
   REGISTRY_SOURCE_ID_PATTERN,
   RegistrySet,
   normalizeRegistryBaseUrl,
+  releasePublicKey,
   resolveDownloadUrl,
   selectTargetArtifact,
   type RegistryCandidate,
@@ -307,7 +308,7 @@ function recordedRegistrySource(provenance: AdapterInstallProvenance): RegistryS
       : url === DEFAULT_REGISTRY_URL
         ? 'official'
         : 'recorded'
-  const publicKey = id === 'official' ? process.env.CLARA_RELEASE_PUBLIC_KEY?.trim() : undefined
+  const publicKey = id === 'official' ? releasePublicKey() : undefined
   return {
     id,
     url,
