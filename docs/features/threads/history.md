@@ -35,14 +35,16 @@ adapters or live thread lists are unavailable; there is no separate History page
 2. The hub backfills known online threads and captures new activity. Until a thread's first capture completes, an enabled read returns a pending history marker rather than an empty conversation.
 3. Open or reload a thread. Its transcript pages come from the hub log and work without the adapter being reachable.
 4. Browse the normal sidebar thread list for the Space. When an adapter is offline or removed, saved hub threads still appear in their Space/Project with a **Saved** flag, title (override, adapter title, or first-message fallback), update time, and capture state. Opening a row goes to the normal thread chat route and reads its transcript from the log; there is no separate History destination or page.
-5. While a thread's first capture is pending, the transcript says **Importing saved history** instead of showing an empty conversation; the chat view polls briefly and then leaves a manual **Refresh** control. Incomplete history, gaps, and capture errors show **Saved history is incomplete** with the gap and error detail alongside whatever transcript was captured.
-6. With retained history active, the thread header's ellipsis menu opens **Retained records…**, a read-only panel that reads every immutable log record including rows marked **Superseded**. Superseded rows are clearly distinct, page separately, and never enter the live chat state or current transcript.
-7. Turn the setting off. Reads immediately use the adapter again, capture stops, and existing logs remain on disk; the saved-history listing API and retained records remain readable from the hub log.
-8. In the same hub history controls in settings, set archived-days sealing (0 disables), a retention age in days (0 keeps history indefinitely), or clear saved history for all threads or one thread without deleting live Clara threads.
+5. While a thread's first capture is pending, the transcript says **Importing saved history** instead of showing an empty conversation; the chat view polls briefly and then leaves a manual **Refresh** control that asks the hub to capture again. Incomplete history, gaps, and capture errors show **Saved history is incomplete** with the gap and error detail alongside whatever transcript was captured.
+6. Forking with history active seeds the child log from the parent's committed view before returning, so the branch opens immediately; message forks keep only the boundary prefix, and the hub reconciles with the adapter afterward.
+7. With retained history active, the thread header's ellipsis menu opens **Retained records…**, a read-only panel that reads every immutable log record including rows marked **Superseded**. Superseded rows are clearly distinct, page separately, and never enter the live chat state or current transcript.
+8. Turn the setting off. Reads immediately use the adapter again, capture stops, and existing logs remain on disk; the saved-history listing API and retained records remain readable from the hub log.
+9. In the same hub history controls in settings, set archived-days sealing (0 disables), a retention age in days (0 keeps history indefinitely), or clear saved history for all threads or one thread without deleting live Clara threads.
 
 ## Edge cases
 
 - **Adapter offline while enabled** — reads serve the last committed log state; capture resumes and reconciles on reconnect.
+- **Fork without a ready parent log** — the fork still returns immediately and queues a prioritized capture; a brief empty adapter copy never hides seeded rows.
 - **Anchor missing or changed** — ingestion escalates to a full bounded snapshot; a changed or rewritten history becomes an operation, not an edit to old records.
 - **Very long transcript** — full snapshots have a page bound and report truncation instead of inferring deletions.
 - **Thread deleted** — history cleanup runs even while capture is disabled, using a tombstone and hidden-trash rename so restart finishes an interrupted delete.
@@ -62,6 +64,7 @@ adapters or live thread lists are unavailable; there is no separate History page
 
 - Settings: `history.enabled`, `history.archiveSealDays` (default 30, 0 disables), and `history.retentionDays` (default 0, disabled), exposed through `AgentSettings.history`, `SettingsStore.getHistoryPolicy()`, and panel control `POST /panel/api/v1/history` (`enabled`, `archiveSealDays`, `retentionDays`).
 - Clear controls: panel `POST /panel/api/v1/history/clear` with an optional `{ "threadID": "..." }`, or `DELETE /panel/api/v1/history` and `DELETE /panel/api/v1/history/threads/:threadID`; hub API `DELETE /v1/history` and `DELETE /v1/history/threads/:threadID`.
+- Capture refresh: `POST /v1/history/threads/:threadID/capture` waits for one attempt; fork seeding, `thread.forked` backstops, and priority capture feed it.
 - Logs: `<dataDir>/history/threads/<public thread ID>/` with manifests and append-only segments. Sealed segments may be gzip-compressed and are read without unpacking them in place.
 - Thread metadata: `clara_threads` stores the hub public ID, latest adapter title beside `title_override`, Space/Project/location/harness routing IDs, directory, harness project key, and adapter timestamps. `history_threads` snapshots that display/routing metadata with capture state so saved rows survive adapter removal; neither table stores message content.
 - Maintenance status: `history_maintenance` stores last run, status, error, and counts only; it never stores message bodies. The service schedules a pass on start and daily while running, and the panel reports the last status.

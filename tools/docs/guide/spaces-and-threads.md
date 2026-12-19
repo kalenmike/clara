@@ -300,14 +300,17 @@ archive sealing, retention, and clear controls stay in the hub panel settings.
 
 While a thread is being captured for the first time, its transcript says
 **Importing saved history** instead of showing an empty conversation. Clara
-checks briefly while importing, then offers **Refresh** to check again. If a
-capture is incomplete or has a gap or error, the transcript says **Saved history
-is incomplete**, names the gap and error detail, and keeps any transcript that
-was already saved. With retained history on, the thread header's ellipsis menu
-offers **Retained records…**: a read-only panel listing every record the hub
-keeps, with rows marked **Superseded** clearly apart from **Current** ones.
-Opening it never changes the live conversation or adds superseded rows to the
-current transcript.
+checks briefly while importing, then offers **Refresh** to ask the hub to
+capture the thread again. If a capture is incomplete or has a gap or error, the
+transcript says **Saved history is incomplete**, names the gap and error
+detail, and keeps any transcript that was already saved. With retained history
+on, forking a thread opens the new branch with its copied messages immediately;
+message forks keep only the conversation up to the selected message, and the
+hub keeps the branch in sync with the harness afterward. The thread header's
+ellipsis menu offers **Retained records…**: a read-only panel listing every
+record the hub keeps, with rows marked **Superseded** clearly apart from
+**Current** ones. Opening it never changes the live conversation or adds
+superseded rows to the current transcript.
 
 ## See agent activity
 
