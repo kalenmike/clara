@@ -271,13 +271,28 @@ publishing is a later switch. See
 
 ## Boundaries
 
-`pnpm check:boundaries` enforces:
+`dependency-cruiser.config.mjs` owns the import-graph boundaries.
+`pnpm check:boundaries` runs dependency-cruiser with that config over `apps`,
+`packages`, `tools`, and `examples`, then runs residual non-graph guards for
+package manifest declarations, the OpenCode `/api/` literal, Cloudflare feature
+literal paths, and the `node:` protocol on the TUI surfaces. The graph rules
+enforce harness SDK containment, import allowlists for the SDK, SDK React,
+examples, and terminal, app-relative import isolation, and isolation of the
+Cloudflare deployment feature behind its loader:
 
 - `@clara/sdk` does not import React, TanStack Query, Tauri, `apps/*`, the hub
-  server, the engine, adapters, or a harness SDK.
+  server, the engine, adapters, panel, UI, Lab, or a harness SDK.
 - `@clara/sdk-react` may import React, TanStack Query, and `@clara/sdk`, but not
-  `apps/*` or server packages.
-- `examples/minimal-client` imports only the SDK packages and relative files.
+  `apps/*`, Tauri, harness SDKs, or server packages.
+- `examples/minimal-client` imports only the SDK packages and relative files;
+  `examples/minimal-tui` imports only `@clara/sdk`, relative files, and
+  `node:` built-ins.
+- `apps/tui` imports only `@clara/sdk`, Ink, React, string-width, test helpers,
+  relative files, and `node:` built-ins, never other app source.
+- `@opencode/client` may be imported only under `apps/adapters/opencode`,
+  `@anthropic-ai/claude-agent-sdk` only under `apps/adapters/claude`, and the Pi
+  SDK is forbidden. Outside the feature directory and tests, code reaches the
+  Cloudflare deployment feature only through its loader.
 
 ## Not covered
 

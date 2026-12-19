@@ -130,7 +130,7 @@ pnpm docs:typecheck # Typecheck the documentation site
 clara pair [hub] # Print a browser pairing code
 clara pair adapter --harness <name> # Print an adapter pairing code
 pnpm task checkout rebuild # Snapshot, rebuild, recover services, inspect, and verify health
-pnpm check:boundaries # Fail if a harness SDK escapes its adapter package
+pnpm check:boundaries # Dependency graph and residual source boundary checks
 pnpm build:adapters # Build host adapter artifacts under dist/adapters for a local dev registry
 pnpm task release status # Compare published artifacts with main and report pending releases
 pnpm task release adapters <major|minor|patch> [--kinds ...] # Bump, tag, and dispatch per-kind adapter releases
