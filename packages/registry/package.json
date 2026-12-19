@@ -9,6 +9,8 @@
     "./defaults": "./src/defaults.ts",
     "./release-key": "./src/release-key.ts",
     "./config": "./src/config.ts",
+    "./config-store": "./src/config-store.ts",
+    "./admin": "./src/admin.ts",
     "./schema": "./src/schema.ts",
     "./client": "./src/client.ts",
     "./resolver": "./src/resolver.ts",

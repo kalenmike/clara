@@ -7,24 +7,20 @@
  * and signature rules; nothing here re-implements the hash chain.
  */
 
-import { mkdirSync } from 'node:fs'
 import { INSTALL_KINDS } from '@clara/adapter-install'
 import {
-  detectPlatformTarget,
-  isValidPublicKey,
-  normalizeRegistryBaseUrl,
   REGISTRY_SOURCE_ID_PATTERN,
+  RegistrySourceAdmin,
   RegistrySet,
-  releasePublicKey,
   resolveDownloadUrl,
   type RegistryCandidate,
   type RegistryCatalogEntry,
-  type RegistryConfig,
+  type RegistryAdminSession,
   type RegistryResolution,
-  type RegistrySource,
-  type RegistrySourceConfig,
-  type RegistrySourceHealth,
   type RegistrySection,
+  type RegistrySourceAdminCounts,
+  type RegistrySourceView,
+  type RegistrySourcesView,
   type RegistryThemeFile,
 } from '@clara/registry'
 import type {
@@ -45,11 +41,9 @@ import type {
 } from '@clara/shared-types'
 import type { ServerConfig } from '../config.ts'
 import { PanelControlError } from '../panel/controls.ts'
-import { RegistryConfigStore, type RegistryConfigSnapshot } from './config-store.ts'
+import type { RegistryConfigStore } from './config-store.ts'
 
-const STATUS_CACHE_MS = 5 * 60_000
 const MAX_ERROR_LENGTH = 240
-const MAX_PUBLIC_KEY_LENGTH = 8_192
 
 export type RegistryServiceOptions = {
   config: ServerConfig
@@ -96,14 +90,6 @@ export type ThemeFileResult = {
   url: string
 }
 
-type State = {
-  revision: string
-  config: RegistryConfig
-  sources: RegistrySource[]
-  set: RegistrySet
-  error?: string
-}
-
 type LoadedPackageView = {
   provider?: string
   section: RegistrySection
@@ -121,26 +107,24 @@ type RegistrySetInspection = {
 
 export class RegistryService {
   private readonly options: RegistryServiceOptions
-  private readonly store: RegistryConfigStore
-  private readonly fetchImpl: typeof fetch
+  private readonly admin: RegistrySourceAdmin
   private readonly now: () => number
-  private readonly target: string
-  private readonly env?: NodeJS.ProcessEnv
   private readonly kinds: readonly string[]
-  private state?: State
-  private statusCheckedAt = 0
-  private statusCache: PanelRegistrySource[] = []
 
   constructor(options: RegistryServiceOptions) {
     this.options = options
-    this.store =
-      options.store ??
-      new RegistryConfigStore({ path: options.config.registriesPath, env: options.env })
-    this.fetchImpl = options.fetchImpl ?? fetch
     this.now = options.now ?? Date.now
-    this.target = options.target ?? detectPlatformTarget()
-    this.env = options.env
     this.kinds = options.kinds ?? INSTALL_KINDS
+    this.admin = new RegistrySourceAdmin({
+      path: options.config.registriesPath,
+      ...(options.env ? { env: options.env } : {}),
+      ...(options.store ? { store: options.store } : {}),
+      cacheDir: options.config.registryCacheDir,
+      fetchImpl: options.fetchImpl ?? fetch,
+      now: this.now,
+      ...(options.target ? { target: options.target } : {}),
+      ...(options.log ? { log: options.log } : {}),
+    })
   }
 
   path(): string {
@@ -149,113 +133,33 @@ export class RegistryService {
 
   /** All configured sources with their last observed health. */
   async sources(force = false): Promise<PanelRegistrySources> {
-    const state = await this.ensureSet(force)
-    const sources = await this.sourceStatuses(state, force)
-    return {
-      path: this.options.config.registriesPath,
-      provider: 'clara',
-      checkedAt: new Date(this.now()).toISOString(),
-      sources,
-      ...(state.error ? { error: state.error } : {}),
-    }
+    return toPanelSources(await this.admin.sources(force))
   }
 
   async checkSource(id: string, force = true): Promise<PanelRegistrySource> {
-    const result = await this.sources(force)
-    const source = result.sources.find((entry) => entry.id === id)
-    if (!source) {
-      throw new PanelControlError(
-        404,
-        'registry_source_not_found',
-        `No registry source named ${id}.`
-      )
-    }
-    return source
+    return toPanelSource(await this.admin.checkSource(id, force))
   }
 
   async addSource(input: PanelRegistrySourceInput): Promise<PanelRegistrySources> {
-    const id = validateSourceId(input.id)
-    const current = this.store.read()
-    if (current.config.registries[id]) {
-      throw new PanelControlError(
-        409,
-        'registry_source_exists',
-        `A registry source named ${id} already exists.`
-      )
-    }
-    this.store.update((config) => {
-      config.registries[id] = buildSource(input, {
-        priority: id === 'dev' ? 1_000 : 100,
-      })
-    })
-    this.invalidate()
-    return this.sources(true)
+    return toPanelSources(await this.admin.addSource(input))
   }
 
   async updateSource(
     id: string,
     input: Partial<PanelRegistrySourceInput>
   ): Promise<PanelRegistrySources> {
-    const sourceId = validateSourceId(id)
-    const current = this.store.read()
-    const existing = current.config.registries[sourceId]
-    if (!existing) {
-      throw new PanelControlError(
-        404,
-        'registry_source_not_found',
-        `No registry source named ${sourceId}.`
-      )
-    }
-    this.store.update((config) => {
-      const next: RegistrySourceConfig = {
-        url: input.url === undefined ? existing.url : normalizeSourceUrl(input.url),
-        priority:
-          input.priority === undefined ? existing.priority : validatePriority(input.priority),
-        trusted: input.trusted === undefined ? existing.trusted : Boolean(input.trusted),
-        enabled: input.enabled === undefined ? existing.enabled : Boolean(input.enabled),
-      }
-      if (input.publicKey === null) {
-        // Clearing the key is explicit.
-      } else if (input.publicKey !== undefined) {
-        next.publicKey = validatePublicKey(input.publicKey)
-      } else if (existing.publicKey !== undefined) {
-        next.publicKey = existing.publicKey
-      }
-      config.registries[sourceId] = next
-    })
-    this.invalidate()
-    return this.sources(true)
+    return toPanelSources(await this.admin.updateSource(id, input))
   }
 
   async deleteSource(id: string): Promise<PanelRegistrySources> {
-    const sourceId = validateSourceId(id)
-    const current = this.store.read()
-    if (!current.config.registries[sourceId]) {
-      throw new PanelControlError(
-        404,
-        'registry_source_not_found',
-        `No registry source named ${sourceId}.`
-      )
-    }
-    if (Object.keys(current.config.registries).length <= 1) {
-      throw new PanelControlError(
-        400,
-        'registry_source_required',
-        'Keep at least one registry source so adapter and theme installs still work.'
-      )
-    }
-    this.store.update((config) => {
-      delete config.registries[sourceId]
-    })
-    this.invalidate()
-    return this.sources(true)
+    return toPanelSources(await this.admin.deleteSource(id))
   }
 
   /** Every harness kind across every enabled source. */
   async adapterCatalog(force = false): Promise<PanelInstallRegistry> {
-    const state = await this.ensureSet(force)
+    const state = await this.admin.session(force)
     const checkedAt = new Date(this.now()).toISOString()
-    const sources = await this.sourceStatuses(state, force)
+    const sources = await this.panelSourceStatuses(state, force)
     const entries = await Promise.all(
       this.kinds.map((kind) => this.adapterEntry(state, kind, checkedAt))
     )
@@ -274,7 +178,7 @@ export class RegistryService {
     registryId?: string,
     force = false
   ): Promise<ResolvedAdapterInstall> {
-    const state = await this.ensureSet(force)
+    const state = await this.admin.session(force)
     let resolution: RegistryResolution
     try {
       resolution = await state.set.resolve({
@@ -332,9 +236,9 @@ export class RegistryService {
 
   /** Every verified theme file the hub can serve. */
   async themeCatalog(force = false): Promise<PanelThemeCatalog> {
-    const state = await this.ensureSet(force)
+    const state = await this.admin.session(force)
     const checkedAt = new Date(this.now()).toISOString()
-    const sources = await this.sourceStatuses(state, force)
+    const sources = await this.panelSourceStatuses(state, force)
     const themes: PanelThemeCatalogEntry[] = []
     for (const coordinate of loadedThemeCoordinates(state.set)) {
       try {
@@ -372,9 +276,9 @@ export class RegistryService {
 
   /** Every verified package coordinate across all registry sections. */
   async catalog(force = false): Promise<PanelRegistryCatalog> {
-    const state = await this.ensureSet(force)
+    const state = await this.admin.session(force)
     const checkedAt = new Date(this.now()).toISOString()
-    const sources = await this.sourceStatuses(state, force)
+    const sources = await this.panelSourceStatuses(state, force)
     const packages = (await state.set.catalog()).map(toPanelPackage)
     return {
       provider: 'clara',
@@ -388,7 +292,7 @@ export class RegistryService {
   /** Download and hash-check one theme file before handing it to the web. */
   async themeFile(input: ThemeFileInput): Promise<ThemeFileResult> {
     const registryId = validateSourceId(input.registryId)
-    const state = await this.ensureSet(false)
+    const state = await this.admin.session(false)
     let resolution: RegistryResolution
     try {
       resolution = await state.set.resolve(
@@ -424,69 +328,15 @@ export class RegistryService {
     return { bytes: file.bytes, contentType: 'application/json; charset=utf-8', url: file.url }
   }
 
-  private async ensureSet(force: boolean): Promise<State> {
-    const snapshot = this.store.read()
-    if (!this.state || this.state.revision !== snapshotKey(snapshot)) {
-      this.state = this.buildState(snapshot)
-      this.statusCache = []
-      this.statusCheckedAt = 0
-    }
-    if (force) await this.state.set.refresh()
-    else await this.state.set.load()
-    return this.state
-  }
-
-  private buildState(snapshot: RegistryConfigSnapshot): State {
-    this.ensureCacheDir()
-    const sources = withOfficialKey(snapshot.sources, this.env, this.options.log)
-    return {
-      revision: snapshotKey(snapshot),
-      config: snapshot.config,
-      sources,
-      error: snapshot.error,
-      set: new RegistrySet({
-        sources,
-        cacheDir: this.options.config.registryCacheDir,
-        fetchImpl: this.fetchImpl,
-        now: this.now,
-        target: this.target,
-        cacheTtlMs: STATUS_CACHE_MS,
-        allowStale: true,
-      }),
-    }
-  }
-
-  private ensureCacheDir(): void {
-    try {
-      mkdirSync(this.options.config.registryCacheDir, { recursive: true, mode: 0o700 })
-    } catch (cause) {
-      this.options.log?.('could not create the registry cache directory', cause)
-    }
-  }
-
-  private async sourceStatuses(state: State, force: boolean): Promise<PanelRegistrySource[]> {
-    if (!force && this.statusCache.length > 0 && this.now() - this.statusCheckedAt < 1_000) {
-      return this.statusCache
-    }
-    const health = new Map<string, RegistrySourceHealth>()
-    try {
-      for (const entry of await state.set.status()) health.set(entry.source, entry)
-    } catch (cause) {
-      this.options.log?.('could not read registry source status', cause)
-    }
-    this.statusCache = state.sources.map((source) => mapSource(source, health.get(source.id)))
-    this.statusCheckedAt = this.now()
-    return this.statusCache
-  }
-
-  private invalidate(): void {
-    this.state = undefined
-    this.statusCache = []
-    this.statusCheckedAt = 0
+  private async panelSourceStatuses(
+    state: RegistryAdminSession,
+    force: boolean
+  ): Promise<PanelRegistrySource[]> {
+    return (await this.admin.sourceStatuses(state, force)).map(toPanelSource)
   }
 
   private async adapterEntry(
-    state: State,
+    state: RegistryAdminSession,
     kind: string,
     checkedAt: string
   ): Promise<PanelInstallRegistryEntry> {
@@ -548,25 +398,6 @@ export class RegistryService {
   }
 }
 
-function snapshotKey(snapshot: RegistryConfigSnapshot): string {
-  return `${snapshot.revision}:${snapshot.error ?? ''}`
-}
-
-function withOfficialKey(
-  sources: RegistrySource[],
-  env?: NodeJS.ProcessEnv,
-  log?: (message: string, detail?: unknown) => void
-): RegistrySource[] {
-  const envKey = releasePublicKey(env)
-  if (!envKey || !isValidPublicKey(envKey)) {
-    if (envKey) log?.('CLARA_RELEASE_PUBLIC_KEY is not a valid Ed25519 public key; ignoring it')
-    return sources
-  }
-  return sources.map((source) =>
-    source.id === 'official' && !source.publicKey ? { ...source, publicKey: envKey } : source
-  )
-}
-
 function validateSourceId(value: string): string {
   const id = value.trim()
   if (!REGISTRY_SOURCE_ID_PATTERN.test(id)) {
@@ -579,79 +410,47 @@ function validateSourceId(value: string): string {
   return id
 }
 
-function validatePriority(value: number): number {
-  if (!Number.isSafeInteger(value)) {
-    throw new PanelControlError(
-      400,
-      'invalid_registry_priority',
-      'The priority must be an integer.'
-    )
-  }
-  return value
-}
-
-function normalizeSourceUrl(value: string): string {
-  try {
-    return normalizeRegistryBaseUrl(value)
-  } catch (cause) {
-    throw new PanelControlError(400, 'invalid_registry_url', errorMessage(cause))
-  }
-}
-
-function validatePublicKey(value: string): string {
-  const key = value.trim()
-  if (!key || key.length > MAX_PUBLIC_KEY_LENGTH) {
-    throw new PanelControlError(400, 'invalid_registry_public_key', 'The public key is invalid.')
-  }
-  if (!isValidPublicKey(key)) {
-    throw new PanelControlError(
-      400,
-      'invalid_registry_public_key',
-      'The public key must be an Ed25519 PEM or base64 SPKI key.'
-    )
-  }
-  return key
-}
-
-function buildSource(
-  input: PanelRegistrySourceInput,
-  defaults: { priority: number }
-): RegistrySourceConfig {
+function toPanelSources(view: RegistrySourcesView): PanelRegistrySources {
   return {
-    url: normalizeSourceUrl(input.url),
-    priority: input.priority === undefined ? defaults.priority : validatePriority(input.priority),
-    trusted: input.trusted === undefined ? true : Boolean(input.trusted),
-    enabled: input.enabled === undefined ? true : Boolean(input.enabled),
-    ...(input.publicKey ? { publicKey: validatePublicKey(input.publicKey) } : {}),
+    path: view.path,
+    provider: 'clara',
+    checkedAt: view.checkedAt,
+    sources: view.sources.map(toPanelSource),
+    ...(view.error ? { error: view.error } : {}),
   }
 }
 
-function mapSource(
-  source: RegistrySource,
-  health: RegistrySourceHealth | undefined
-): PanelRegistrySource {
-  const status: PanelRegistrySourceStatus = !source.enabled
-    ? 'disabled'
-    : (health?.status ?? 'unchecked')
+function toPanelSource(source: RegistrySourceView): PanelRegistrySource {
+  const status: PanelRegistrySourceStatus = source.status
   return {
     id: source.id,
     url: source.url,
     priority: source.priority,
     trusted: source.trusted,
     enabled: source.enabled,
-    publicKeyConfigured: Boolean(source.publicKey),
+    publicKeyConfigured: source.publicKeyConfigured,
     status,
-    ...(health
-      ? {
-          checkedAt: health.checkedAt,
-          signed: health.signed,
-          verified: health.verified,
-          fromCache: health.fromCache,
-          stale: health.stale,
-          counts: health.counts,
-        }
-      : {}),
-    errors: health?.errors ?? [],
+    ...(source.checkedAt !== undefined ? { checkedAt: source.checkedAt } : {}),
+    ...(source.signed !== undefined ? { signed: source.signed } : {}),
+    ...(source.verified !== undefined ? { verified: source.verified } : {}),
+    ...(source.fromCache !== undefined ? { fromCache: source.fromCache } : {}),
+    ...(source.stale !== undefined ? { stale: source.stale } : {}),
+    ...(source.counts !== undefined ? { counts: toPanelCounts(source.counts) } : {}),
+    errors: [...source.errors],
+  }
+}
+
+function toPanelCounts(
+  counts: RegistrySourceAdminCounts
+): NonNullable<PanelRegistrySource['counts']> {
+  return {
+    sections: counts.sections,
+    providers: counts.providers,
+    packages: counts.packages,
+    versions: counts.versions,
+    artifacts: counts.artifacts,
+    themes: counts.themes,
+    plugins: counts.plugins,
   }
 }
 
