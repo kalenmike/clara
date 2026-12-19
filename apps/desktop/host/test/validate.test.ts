@@ -72,4 +72,26 @@ describe('parseInstallRequest', () => {
       })
     ).toThrow(/local, SSH, or Docker/)
   })
+
+  it('accepts a Pi harness path with spaces and rejects control characters', () => {
+    const piManifest = { ...manifest, harness: 'pi' }
+    expect(
+      parseInstallRequest({
+        kind: 'pi',
+        method: 'local',
+        pairingCode: code('pi'),
+        manifest: piManifest,
+        harnessPath: '/opt/My Tools/pi',
+      })
+    ).toMatchObject({ kind: 'pi', harnessPath: '/opt/My Tools/pi' })
+    expect(() =>
+      parseInstallRequest({
+        kind: 'pi',
+        method: 'local',
+        pairingCode: code('pi'),
+        manifest: piManifest,
+        harnessPath: '/tmp/pi\nrm -rf /',
+      })
+    ).toThrow(/control characters/)
+  })
 })

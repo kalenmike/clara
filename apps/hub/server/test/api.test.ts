@@ -303,6 +303,16 @@ describe('hub API', () => {
     )
     expect(manifest.status).toBe(200)
     expect(await manifest.json()).toMatchObject({ manifest: { version: '0.1.0' } })
+
+    const pi = await api.fetch(
+      request('/v1/harness/pairings', {
+        method: 'POST',
+        headers: { authorization: 'Bearer secret', 'content-type': 'application/json' },
+        body: JSON.stringify({ kind: 'pi', harnessPath: '/opt/My Tools/pi' }),
+      })
+    )
+    expect(pi.status).toBe(200)
+    expect(inputs.at(-1)).toEqual({ kind: 'pi', harnessPath: '/opt/My Tools/pi' })
   })
 
   it('serves the verified theme catalog and theme file bytes', async () => {

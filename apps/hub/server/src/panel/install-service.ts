@@ -78,11 +78,17 @@ export class InstallService {
     manifest: PanelInstallManifest,
     code: string,
     opencodeUrl?: string,
-    sourceUrl?: string
+    sourceUrl?: string,
+    harnessPath?: string
   ): string {
-    const harnessUrl = opencodeUrl
-      ? ` ${quoteShellArgument('--opencode-url')} ${quoteShellArgument(opencodeUrl)}`
-      : ''
+    const harnessArgs: string[] = []
+    if (opencodeUrl) {
+      harnessArgs.push(quoteShellArgument('--opencode-url'), quoteShellArgument(opencodeUrl))
+    }
+    if (manifest.harness === 'pi' && harnessPath) {
+      harnessArgs.push(quoteShellArgument('--pi-path'), quoteShellArgument(harnessPath))
+    }
+    const harnessUrl = harnessArgs.length ? ` ${harnessArgs.join(' ')}` : ''
     const registry = sourceUrl ? `CLARA_ADAPTER_REGISTRY_URL=${quoteShellArgument(sourceUrl)} ` : ''
     return `curl -fsSL ${manifest.install} | ${registry}sh -s -- --pair ${code}${harnessUrl}`
   }

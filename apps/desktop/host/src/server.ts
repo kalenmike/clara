@@ -75,6 +75,7 @@ export async function startHostServer(options: HostServerOptions): Promise<HostS
       ...(request.host ? { host: request.host } : {}),
       ...(request.container ? { container: request.container } : {}),
       ...(request.opencodeUrl ? { opencodeUrl: request.opencodeUrl } : {}),
+      ...(request.harnessPath ? { harnessPath: request.harnessPath } : {}),
     })
     const job = jobs.start({
       kind: request.kind,

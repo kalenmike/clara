@@ -15,6 +15,7 @@ import type { HarnessInfo } from '@clara/harness-protocol'
 import {
   installLabel,
   isAdapterInstallMethod,
+  validateHarnessPath,
   validateKind,
   validateOpencodeUrl,
 } from '@clara/adapter-install'
@@ -1337,9 +1338,10 @@ export class RuntimeController {
     }
     const kind = validateKind(input.kind)
     const opencodeUrl = validateOpencodeUrl(input.opencodeUrl)
+    const harnessPath = validateHarnessPath(input.harnessPath)
     const transport = input.transport ?? this.transportForMethod(input.method)
     if (transport === 'forward') {
-      return this.createSshForwardAdapterPairing(input, kind, opencodeUrl)
+      return this.createSshForwardAdapterPairing(input, kind, opencodeUrl, harnessPath)
     }
     if (input.method === 'ssh' && transport !== 'relay' && !input.wsUrl) {
       throw new PanelControlError(
@@ -1360,7 +1362,8 @@ export class RuntimeController {
       resolved.manifest,
       pairing.pairing.code,
       opencodeUrl,
-      resolved.sourceUrl
+      resolved.sourceUrl,
+      harnessPath
     )
     return {
       pairing: pairing.pairing,
@@ -1381,7 +1384,8 @@ export class RuntimeController {
   private async createSshForwardAdapterPairing(
     input: AdapterInstallOfferInput,
     kind: string,
-    opencodeUrl: string | undefined
+    opencodeUrl: string | undefined,
+    harnessPath: string | undefined
   ): Promise<AdapterInstallOffer> {
     const install = this.options.install
     if (!install) {
@@ -1434,7 +1438,8 @@ export class RuntimeController {
       resolvedManifest.manifest,
       pairing.pairing.code,
       opencodeUrl,
-      resolvedManifest.sourceUrl
+      resolvedManifest.sourceUrl,
+      harnessPath
     )
     return {
       pairing: pairing.pairing,

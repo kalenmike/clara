@@ -894,6 +894,29 @@ describe('panel server', () => {
     expect(invalid.status).toBe(400)
   })
 
+  it('passes an optional Pi harness path to install offers', async () => {
+    const controls = fakeControls()
+    const server = await start(undefined, controls, undefined, fakeInstall())
+
+    const created = await post(server, 'install', {
+      kind: 'pi',
+      transport: 'local',
+      harnessPath: '/opt/My Tools/pi',
+    })
+    expect(created.status).toBe(200)
+    expect(controls.adapterOffers).toEqual([
+      { kind: 'pi', transport: 'local', harnessPath: '/opt/My Tools/pi' },
+    ])
+
+    const invalid = await post(server, 'install', {
+      kind: 'pi',
+      transport: 'local',
+      harnessPath: '/tmp/pi\nrm -rf /',
+    })
+    expect(invalid.status).toBe(400)
+    expect(controls.adapterOffers).toHaveLength(1)
+  })
+
   it('lists and mutates registry sources through the panel', async () => {
     const calls: string[] = []
     const registrySource = {

@@ -202,8 +202,16 @@ function fakeInstall(): InstallService {
       manifest: installManifestFixture,
       installUrl: installManifestFixture.install,
     }),
-    command: (_manifest: unknown, code: string, opencodeUrl?: string) =>
-      `install ${code}${opencodeUrl ? ` ${opencodeUrl}` : ''}`,
+    command: (
+      _manifest: unknown,
+      code: string,
+      opencodeUrl?: string,
+      _sourceUrl?: string,
+      harnessPath?: string
+    ) =>
+      `install ${code}${opencodeUrl ? ` ${opencodeUrl}` : ''}${
+        harnessPath ? ` --pi-path ${harnessPath}` : ''
+      }`,
     deepLink: (code: string, kind?: string) =>
       `clara://adapter?code=${code}${kind ? `&kind=${kind}` : ''}`,
     close: () => undefined,
@@ -1008,6 +1016,23 @@ it('adapter offers carry an explicit transport and direct address', async () => 
     await expect(
       controller.createAdapterPairing({ kind: 'opencode', method: 'ssh' })
     ).rejects.toMatchObject({ status: 400, code: 'ws_url_required' })
+
+    const pi = await controller.createAdapterPairing({
+      kind: 'pi',
+      method: 'local',
+      transport: 'local',
+      harnessPath: '/opt/My Tools/pi',
+    })
+    expect(pi.command).toBe(`install ${pi.pairing.code} --pi-path /opt/My Tools/pi`)
+
+    await expect(
+      controller.createAdapterPairing({
+        kind: 'pi',
+        method: 'local',
+        transport: 'local',
+        harnessPath: '/tmp/pi\nrm -rf /',
+      })
+    ).rejects.toMatchObject({ status: 400, code: 'invalid_harness_path' })
   } finally {
     await close()
   }
@@ -1078,6 +1103,14 @@ it('auto-creates and reuses one SSH host link for forward pairings', async () =>
     })
     expect(second.pairing.transport).toBe('forward')
     expect(second.pairing.wsUrl).toBe('ws://127.0.0.1:9123')
+    const piForward = await controller.createAdapterPairing({
+      kind: 'pi',
+      method: 'ssh',
+      transport: 'forward',
+      forward: { alias: 'build-box', remotePort: 9300 },
+      harnessPath: '/opt/My Tools/pi',
+    })
+    expect(piForward.command).toBe(`install ${piForward.pairing.code} --pi-path /opt/My Tools/pi`)
     const reused = controller.sshLinks!.list().links
     expect(reused).toHaveLength(1)
     expect(reused[0]?.id).toBe(links[0]?.id)

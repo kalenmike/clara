@@ -9,6 +9,7 @@ export {
   quoteShellArgument,
   sshInvocation,
   validateDockerTarget,
+  validateHarnessPath,
   validateKind,
   validateOpencodeUrl,
   validateSshTarget,

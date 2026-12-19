@@ -2,6 +2,7 @@ import {
   INSTALL_KINDS,
   InstallRequestError,
   isAdapterInstallMethod,
+  validateHarnessPath,
   validateKind,
   validateOpencodeUrl,
   type AdapterInstallMethod,
@@ -21,6 +22,7 @@ export type InstallRequest = {
   host?: PanelInstallHostInput
   container?: string
   opencodeUrl?: string
+  harnessPath?: string
 }
 
 const SHA256 = /^[a-f0-9]{64}$/i
@@ -51,6 +53,7 @@ export function parseInstallRequest(value: unknown): InstallRequest {
 
   const manifest = parseManifest(value.manifest, kind)
   const opencodeUrl = validateOpencodeUrl(value.opencodeUrl)
+  const harnessPath = validateHarnessPath(value.harnessPath)
   const host = value.host === undefined ? undefined : parseHost(value.host)
   const container = value.container === undefined ? undefined : String(value.container)
   if (value.method === 'ssh' && !host) {
@@ -68,6 +71,7 @@ export function parseInstallRequest(value: unknown): InstallRequest {
     ...(host ? { host } : {}),
     ...(container ? { container } : {}),
     ...(opencodeUrl ? { opencodeUrl } : {}),
+    ...(harnessPath ? { harnessPath } : {}),
   }
 }
 

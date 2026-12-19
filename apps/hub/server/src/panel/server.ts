@@ -7,7 +7,12 @@ import {
   panelBackendFile,
   writePanelBackendHandoff,
 } from '@clara/runtime-state'
-import { isAdapterInstallMethod, validateKind, validateOpencodeUrl } from '@clara/adapter-install'
+import {
+  isAdapterInstallMethod,
+  validateHarnessPath,
+  validateKind,
+  validateOpencodeUrl,
+} from '@clara/adapter-install'
 import {
   isSyncIntervalMs,
   MAX_DEVICE_ALIAS_LENGTH,
@@ -1446,6 +1451,7 @@ async function startInstall(
     'transport',
     'wsUrl',
     'opencodeUrl',
+    'harnessPath',
     'registryId',
     'forward',
   ])
@@ -1471,12 +1477,14 @@ async function startInstall(
   const forward = readForwardTarget(body.value.forward)
   if (forward === 'invalid') return invalidField(response, method, 'forward')
   const opencodeUrl = validateOpencodeUrl(body.value.opencodeUrl)
+  const harnessPath = validateHarnessPath(body.value.harnessPath)
   const offer = await controls.createAdapterPairing({
     kind,
     ...(installMethod !== undefined ? { method: installMethod } : {}),
     ...(transport !== undefined ? { transport } : {}),
     ...(typeof wsUrl === 'string' && wsUrl.trim() ? { wsUrl: wsUrl.trim() } : {}),
     ...(opencodeUrl ? { opencodeUrl } : {}),
+    ...(harnessPath ? { harnessPath } : {}),
     ...(typeof registryId === 'string' && registryId.trim()
       ? { registryId: registryId.trim() }
       : {}),

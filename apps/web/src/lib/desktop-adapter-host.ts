@@ -24,6 +24,7 @@ type AdapterHostStartInput = {
   host?: PanelInstallHostInput
   container?: string
   opencodeUrl?: string
+  harnessPath?: string
 }
 
 type TauriGlobal = {

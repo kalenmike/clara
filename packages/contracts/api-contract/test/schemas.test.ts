@@ -5,6 +5,7 @@ import {
   claraEventSchema,
   claraFormSchema,
   claraHistoryThreadsResponseSchema,
+  claraHarnessPairingRequestSchema,
   claraProjectSchema,
   claraThreadsResponseSchema,
   claraThreadMessageSchema,
@@ -276,6 +277,30 @@ describe('api contract', () => {
         data: summary,
       }).success
     ).toBe(true)
+  })
+
+  it('validates optional harness paths without stripping spaces', () => {
+    const parsed = claraHarnessPairingRequestSchema.safeParse({
+      kind: 'pi',
+      harnessPath: '/opt/My Tools/pi',
+    })
+    expect(parsed.success).toBe(true)
+    expect(parsed.success && parsed.data.harnessPath).toBe('/opt/My Tools/pi')
+    expect(
+      claraHarnessPairingRequestSchema.safeParse({ kind: 'pi', harnessPath: '   ' }).success
+    ).toBe(false)
+    expect(
+      claraHarnessPairingRequestSchema.safeParse({
+        kind: 'pi',
+        harnessPath: '/tmp/pi\nrm -rf /',
+      }).success
+    ).toBe(false)
+    expect(
+      claraHarnessPairingRequestSchema.safeParse({
+        kind: 'pi',
+        harnessPath: `/${'a'.repeat(2_048)}`,
+      }).success
+    ).toBe(false)
   })
 
   it('validates hub info', () => {
