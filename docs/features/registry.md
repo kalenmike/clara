@@ -47,10 +47,10 @@ The official source keeps every published version, so a coordinate may pin
    serving a stale cache.
 4. **Section behavior differs.** Adapters delegate to the adapter installer with
    the resolved source; interfaces install `desktop` or `tui`; core defers to
-   `clara update`, which installs the newest stable projection while older core
-   versions stay listed; themes are validated and written under `<config>/themes/`;
-   plugins resolve without activating. Store joins core to the running hub and
-   adapters to the newest paired adapter; other sections report no current version.
+   `clara update`, which installs the newest stable projection from official or a
+   named signed source with `--registry <id>`; themes are validated under
+   `<config>/themes/`; plugins resolve without activating. Store shows core and
+   adapter versions; other sections report no current version.
 5. **The browser never contacts a source.** The hub serves adapter manifests and
    theme bytes over `/v1`, so registry URLs and credentials stay on the hub.
 
@@ -61,8 +61,9 @@ The official source keeps every published version, so a coordinate may pin
   server, then retry.
 - **Source invalid** — a schema, hash, or signature failed. Fix or republish the
   source, or remove it.
-- **Source unsigned** — the hash chain verified but no key is configured. This is
-  expected for `dev`; add a key only if you control the source.
+- **Source unsigned** — the hash chain verified but no key is configured. This
+  is expected for hand-built or legacy local sources; `pnpm task release test`
+  signs the dev store and configures its key automatically.
 - **Untrusted `clara` packages** — listed as ignored with
   `untrusted-provider-owner`. Re-add the source with `--trusted` only if you
   trust it.
@@ -101,12 +102,14 @@ clara registry remove <id>
 clara registry install [<registry>/]<provider>/<section>/<product>[@<version>]
 clara interfaces tui install [--registry <id>] [--version <v>]
 clara registry install clara/interfaces/tui
+clara update [--check] [--rollback] [--registry <id>]
 ```
 
-From a checkout, `pnpm task release test [--serve]` builds host-only test builds
-into the local `dev` store as prereleases above current live and below the next
-stable release; `pnpm build:adapters` + `pnpm dev:registry` remain legacy.
-Official: `pnpm build:registry`, `pnpm check:registry`, `pnpm task deploy registry`.
+From a checkout, `pnpm task release test [--serve]` builds signed host-only test
+builds into the local `dev` store as prereleases above current live and below the
+next stable release; `pnpm build:adapters` + `pnpm dev:registry` remain legacy.
+`clara update --registry dev` installs the signed test command; official build,
+check, and deploy remain `pnpm build:registry`, `pnpm check:registry`, and `pnpm task deploy registry`.
 
 Run `pnpm task release status` to compare published artifacts with `origin/main`
 and check the registry; `--json`, `--check`, and `--offline` adjust the report.
@@ -125,7 +128,7 @@ with its source, version, priority, and status (`winner`, `candidate`, or
 | ------------ | ------------------------------------------------------------------- |
 | `adapters`   | Adapter installer with the resolved source; records it for updates. |
 | `interfaces` | Desktop app or terminal client.                                     |
-| `core`       | `clara update` against official; a different version is refused.    |
+| `core`       | `clara update`; official or `--registry <id>` signed source.        |
 | `themes`     | Fetch, validate, and write under `<config>/themes/`.                |
 | `plugins`    | Resolve and report; activation unavailable.                         |
 

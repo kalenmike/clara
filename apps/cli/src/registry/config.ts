@@ -96,6 +96,22 @@ export function isOfficialSource(id: string): boolean {
   return id === OFFICIAL_SOURCE_ID
 }
 
+/**
+ * Resolve one configured source for an explicit update. Official gains the
+ * baked/overridden settings; every other source must exist and be enabled.
+ */
+export function registrySourceForUpdate(
+  config: RegistryConfig,
+  id: string,
+  env: NodeJS.ProcessEnv = process.env
+): RegistrySource {
+  if (isOfficialSource(id)) return officialRegistrySource(config, env)
+  const source = findRegistrySource(withOfficialPublicKey(config, env), id)
+  if (!source) throw new Error(`Registry source "${id}" is not configured.`)
+  if (!source.enabled) throw new Error(`Registry source "${id}" is disabled.`)
+  return source
+}
+
 /** Registry cache beside the rest of the command's cache. */
 export function registryCacheDir(env: NodeJS.ProcessEnv = process.env): string {
   return `${resolvePaths(env).cacheDir}/registry`

@@ -44,37 +44,37 @@ shim. The order is hub and CLI first, then every adapter.
 
 ## Test a development registry
 
-To build a host-only test release from this checkout into the local `dev` store
-instead of deploying anything:
+To build a signed host-only test release from this checkout into the local `dev`
+store instead of deploying anything:
 
 ```bash
-pnpm task release test --serve    # build host artifacts, refresh and serve the dev store
-clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
-clara registry list
+pnpm task release test --serve    # build, sign, refresh, and serve the dev store
+clara update --registry dev --check
+clara update --registry dev       # install the test command and restart
 clara registry install clara/adapters/opencode
 clara registry remove dev         # when finished
 ```
 
 `pnpm task release test` builds all channels for the host platform by default
-(or pass a subset such as `cli adapters`) and stamps monotonic prerelease
-versions such as `0.1.6-dev.<timestamp>`. Those versions update over the current
-live release and stay below the next stable live release, so a real release
-remains clearly newer. `--serve` starts the local server when it is not already
-running, and the server reads the refreshed store without a restart.
+(or pass a subset such as `cli adapters`), signs the store with a local dev key
+at `<config>/dev-signing-key.pem`, and configures the `dev` source with its
+public key. It stamps monotonic prerelease versions such as
+`0.1.6-dev.<timestamp>` that update over the current live release and stay below
+the next stable live release, so a real release remains clearly newer. `--serve`
+starts the local server when it is not already running, and the server reads the
+refreshed store without a restart.
 
-The legacy adapter-only flow is still available:
+The legacy adapter-only flow is still available and stays unsigned:
 
 ```bash
 pnpm build:adapters
 pnpm dev:registry                 # build and serve http://127.0.0.1:8799/v1
 ```
 
-`dev` is unsigned. Its default priority is `1000`, so a package it publishes
-wins over `official` while you test, and `--trusted` lets it publish the `clara`
-provider. It is never deployed. Production installs stay on the hosted
-`official` source, `clara update` reads only that signed source, and a test
-build of the command is installed from the local build path rather than through
-the dev store.
+`dev` defaults to priority `1000` and is trusted, so a package it publishes wins
+over `official` while you test. It is never deployed. Bare `clara update` still
+reads only the signed `official` source; `clara update --registry dev` verifies
+the signed dev store, and the test command is installed through that path.
 
 For a smaller change, build the checkout and restart the affected resource:
 

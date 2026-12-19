@@ -112,7 +112,8 @@ it('release test help documents channels, serve, host, and port', () => {
   expect(result.stdout).toMatch(/--port <port>/)
   expect(result.stdout).toMatch(/cli, desktop, tui, adapters/)
   expect(result.stdout).toMatch(/pnpm task release test cli adapters/)
-  expect(result.stdout).toMatch(/unsigned/i)
+  expect(result.stdout).toMatch(/signed with a local dev key/)
+  expect(result.stdout).toMatch(/clara update --registry dev/)
   expect(result.stdout).toMatch(/Never deploy|never deploy/)
 })
 

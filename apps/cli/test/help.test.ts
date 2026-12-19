@@ -44,6 +44,9 @@ describe('command help', () => {
 
     const log = renderHelp('log')
     expect(log).toContain('clara log [--tail <n>] [--no-follow]')
+    const update = renderHelp('update')
+    expect(update).toContain('--registry <id>')
+    expect(update).toContain('--file <archive>')
   })
 
   it('renders usage and options for subsystem routes', () => {

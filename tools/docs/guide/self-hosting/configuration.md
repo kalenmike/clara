@@ -93,18 +93,19 @@ packages.
 - **official** — the hosted source at
   `https://registry.kalenmichael.com/v1`. It is always present and cannot
   be removed or disabled, though its priority and trust may change.
-- **dev** — an optional local source for development. Build and serve it from a
-  checkout with `pnpm task release test --serve` (host platform only, unsigned
-  prerelease versions) or the legacy `pnpm build:adapters` and
-  `pnpm dev:registry`, then add it:
+- **dev** — an optional local source for development. Build and sign it from a
+  checkout with `pnpm task release test --serve` (host platform only,
+  prerelease versions, automatically configured in the shared source list with
+  its local signing key) or the legacy `pnpm build:adapters` and
+  `pnpm dev:registry` flow, then add it if needed:
 
   ```bash
   clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
   ```
 
   Test versions sort above the current live release and below the next stable
-  release. The dev source is unsigned; never deploy it or point a normal install
-  at it.
+  release. The test-release store is signed; the legacy local build is unsigned.
+  Never deploy it or point a normal install at it.
 
 Higher priority wins when two trusted sources publish the same package. An
 untrusted source cannot publish the `clara` provider, so its packages are

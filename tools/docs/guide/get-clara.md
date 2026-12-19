@@ -270,9 +270,10 @@ consumer of the same device runner.
 ## Update
 
 ```bash
-clara update --check     # current and latest version
-clara update             # verify and install the newer release
-clara update --rollback  # return to the previous version
+clara update --check                  # current and latest version
+clara update                          # verify and install the newer release
+clara update --rollback               # return to the previous version
+clara update --registry dev --check   # inspect a configured signed local source
 clara interfaces desktop install    # install or update the desktop app
 clara interfaces desktop status     # show the installed desktop version
 clara interfaces tui install        # install or update the terminal client
@@ -281,8 +282,11 @@ clara interfaces tui status         # show the installed terminal version
 
 Updates verify an Ed25519 signature over the release manifest and the archive
 checksum before replacing anything. The running stack restarts on the new
-version. The command reads the official registry source and reports an error
-when it is unreachable; there is no separate fallback host.
+version. Bare `clara update` reads the official registry source and reports an
+error when it is unreachable; there is no separate fallback host.
+`clara update --registry <id>` uses another configured source only when that
+source has a signing key, and allows loopback HTTP for a local development
+store.
 
 The registry keeps every published version.
 `clara interfaces desktop install --version <version>` and

@@ -191,24 +191,31 @@ the ignored list, so a user can see why a package resolved the way it did.
 every published release and carries the full core, interfaces, adapter, plugin,
 and theme sections.
 
-`dev` is a local, unsigned source built from a checkout:
+`dev` is a local source built from a checkout:
 
-- `pnpm task release test` builds every channel for the host platform only and
-  refreshes a persistent dev store under `dist/dev-registry`;
+- `pnpm task release test` builds every channel for the host platform only,
+  signs the tree with a local Ed25519 key, and refreshes `dist/dev-registry`;
+- the key lives at `<config>/dev-signing-key.pem` (mode `0600`, never served),
+  and the test task updates the `dev` source in the shared config with the URL
+  and public key while preserving its priority/trust/enabled settings;
 - test versions are monotonic prereleases of the next patch, such as
   `0.1.6-dev.<timestamp>`, so they update over the current live release while a
   real `0.1.6` or later live release remains newer;
 - the store publishes core, interfaces, adapters, and themes with only the host
-  target artifacts; a partial run preserves previously stored channels;
-- the legacy `pnpm dev:registry` path can still build a partial adapter-and-theme
-  tree from `dist/adapters` plus themes, with an empty core section;
+  target artifacts, including signed `core/install.json`; a partial run
+  preserves previously stored channels;
+- the legacy `pnpm dev:registry` path can still build an unsigned partial
+  adapter-and-theme tree from `dist/adapters` plus themes, with an empty core
+  section;
 - local artifacts are copied under `v1/artifacts` and referenced with loopback
   URLs.
 
-The dev source is for development only and remains unsigned, so core
-self-updates continue to use the signed official source. Never deploy it or
-point a normal user at it. Remove it with `clara registry remove dev` when
-finished; while enabled, its default priority `1000` shadows official packages.
+The dev source is for development only. Never deploy it or point a normal user
+at it. Bare `clara update` still reads only `official`; `clara update --registry
+dev` verifies and installs from the signed dev source, and loopback HTTP URLs
+are allowed for local sources while remote sources remain HTTPS-only. Remove
+the source with `clara registry remove dev` when finished; while enabled, its
+default priority `1000` shadows official packages.
 
 ## Versions and releases
 
@@ -247,17 +254,20 @@ the coordinate through `RegistrySet` and then installs by section:
   the adapter records its source and can update from it later.
 - **interfaces** installs the desktop app or terminal client; only `desktop` and
   `tui` have installers today.
-- **core** defers to `clara update` against `official`, because the running
-  command owns its own replacement. Older core versions stay listed for
+- **core** defers to `clara update` against `official` by default, because the
+  running command owns its own replacement; explicit `--registry <id>` selects
+  a configured signed source such as `dev`. Older core versions stay listed for
   inspection, but the updater still follows the newest stable projection.
 - **themes** downloads each verified theme file, validates it with
   `@clara/theme`, and writes it under the config directory's `themes/` folder.
   The user imports it from **Settings → Appearance**.
 - **plugins** resolve and report the candidate, but activation is unavailable.
 
-`clara update` reads the signed `core/install.json` projection from `official`,
-verifies the signature and archive checksum, and keeps the previous version for
-rollback. Adapters update from the source recorded at install time.
+Bare `clara update` reads the signed `core/install.json` projection from
+`official`, verifies the signature and archive checksum, and keeps the previous
+version for rollback. `clara update --registry <id>` runs the same verification
+against a configured source with a signing key, allowing loopback HTTP for local
+sources. Adapters update from the source recorded at install time.
 
 ## Hub, panel, and web consumption
 
@@ -283,21 +293,22 @@ verified package, so `clara registry` and the panel are two views of one file.
 ## Dev registry workflow
 
 ```bash
-pnpm task release test --serve            # build host artifacts, refresh and serve the dev store
-clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
-clara registry list
+pnpm task release test --serve            # build and sign host artifacts, refresh and serve
+clara update --registry dev --check       # inspect the test command
+clara update --registry dev               # install the test command and restart
 clara registry install clara/themes/aurora # themes install through the hub panel too
 ```
 
 `pnpm task release test` builds all release channels for the host platform by
-default, or pass a subset such as `cli adapters`. It stamps versions like
-`0.1.6-dev.<timestamp>`, which are newer than the current live build and older
-than the next stable live release, and writes the unsigned tree to
-`dist/dev-registry`. `--serve` starts the local server when it is not
-already listening on the host and port. The legacy adapter-only flow remains
-`pnpm build:adapters` followed by `pnpm dev:registry`, which accepts
-`--adapters <dir>`, `--themes <dir>`, `--out <dir>`, `--host`, `--port`, and
-`--build-only`.
+default, or pass a subset such as `cli adapters`. It signs the store with a
+local dev key and configures the `dev` source with its public key, stamps
+versions like `0.1.6-dev.<timestamp>` (newer than current live, older than the
+next stable live release), and writes the tree to `dist/dev-registry`. `--serve`
+starts the local server when it is not already listening on the host and port.
+Bare `clara update` remains official-only; `--registry dev` uses the signed dev
+store. The legacy adapter-only flow remains unsigned: `pnpm build:adapters`
+followed by `pnpm dev:registry`, which accepts `--adapters <dir>`, `--themes
+<dir>`, `--out <dir>`, `--host`, `--port`, and `--build-only`.
 
 Because `dev` defaults to priority `1000` and the workflow marks it trusted, a
 package it publishes wins over `official` while you test. Remove it with
