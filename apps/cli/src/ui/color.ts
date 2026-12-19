@@ -14,7 +14,7 @@ export function useColor(): boolean {
   return override ?? detect()
 }
 
-/** Apply an explicit `--color/--no-color` choice from the command line. */
+/** Apply an explicit `--color` choice from the command line. */
 export function applyColorChoice(choice: Choice): void {
   override = choice === 'always' ? true : choice === 'never' ? false : undefined
 }

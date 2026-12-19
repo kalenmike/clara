@@ -7,12 +7,9 @@ describe('command help', () => {
     for (const command of commands) expect(help).toContain(command.name)
     expect(help).toContain('Core hub-server:')
     expect(help).toContain('Subsystems:')
-    expect(help).toContain('clara start')
-    expect(help).toContain('clara status')
-    expect(help).toContain('clara services panel --open')
-    expect(help).toContain('clara adapters status')
-    expect(help).toContain('clara runners status')
-    expect(help).toContain('clara pair hub')
+    expect(help).toContain('--color <auto|always|never>')
+    expect(help).not.toContain('--no-color')
+    expect(help).not.toContain('Examples:')
   })
 
   it('does not expose removed top-level commands or aliases', () => {

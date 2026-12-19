@@ -31,15 +31,6 @@ const INSTALL_HELP = `Install a Clara package from the registry
 Usage:
   clara registry install [<registry>/]<provider>/<section>/<product>[@<version>] [options]
 
-Examples:
-  clara registry install opencode
-  clara registry install adapters/opencode
-  clara registry install clara/adapters/opencode@0.2.0
-  clara registry install official/clara/interfaces/desktop
-  clara registry install official/clara/interfaces/tui
-  clara registry install themes/night
-  clara registry install core/clara
-
 Options:
   --registry <id>      registry source (official, dev, or a configured id)
   --provider <id>      provider id, usually clara

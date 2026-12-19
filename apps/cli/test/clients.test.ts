@@ -919,7 +919,6 @@ describe('clients command and help', () => {
   it('registers clients in the command table and main help with its own help text', () => {
     expect(commands.some((command) => command.name === 'clients')).toBe(true)
     expect(renderHelp()).toContain('clients')
-    expect(renderHelp()).toContain('clara clients status')
     const help = renderHelp('clients')
     expect(help).toContain('clara clients status [--json]')
     expect(help).toContain('--json')

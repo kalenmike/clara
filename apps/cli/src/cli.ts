@@ -24,7 +24,7 @@ import { runSetupCommand } from './commands/release.ts'
 import { runUpdateCommand, runUpgradeCommand } from './commands/upgrade.ts'
 import { runDoctorCommand, runUninstallCommand } from './commands/maintenance.ts'
 import { runSupervisor } from './supervisor/run.ts'
-import { applyColorChoice, bold, cyan, dim } from './ui/color.ts'
+import { applyColorChoice, bold, cyan } from './ui/color.ts'
 import { buildId, commit, version } from './version.ts'
 
 type CommandGroup = 'core' | 'subsystem'
@@ -308,7 +308,6 @@ const GLOBAL_OPTIONS = [
   { flags: '-h, --help', description: 'Show help' },
   { flags: '-v, --version', description: 'Print the command version' },
   { flags: '--color <auto|always|never>', description: 'Control colored output' },
-  { flags: '--no-color', description: 'Disable colored output' },
 ]
 
 export async function runCli(argv: readonly string[]): Promise<void> {
@@ -404,10 +403,7 @@ function takeColor(args: string[]): 'auto' | 'always' | 'never' | undefined {
   let choice: 'auto' | 'always' | 'never' | undefined
   for (let index = args.length - 1; index >= 0; index--) {
     const arg = args[index]
-    if (arg === '--no-color') {
-      choice = 'never'
-      args.splice(index, 1)
-    } else if (arg?.startsWith('--color=')) {
+    if (arg?.startsWith('--color=')) {
       const value = arg.slice('--color='.length)
       if (value === 'auto' || value === 'always' || value === 'never') choice = value
       args.splice(index, 1)
@@ -466,15 +462,6 @@ export function renderHelp(commandName?: string, route: readonly string[] = []):
       (option) =>
         `  ${option.flags.padEnd(Math.max(...GLOBAL_OPTIONS.map((item) => item.flags.length)))}  ${option.description}`
     ),
-    '',
-    'Examples:',
-    `  ${dim('clara start')}`,
-    `  ${dim('clara status')}`,
-    `  ${dim('clara clients status')}`,
-    `  ${dim('clara services panel --open')}`,
-    `  ${dim('clara adapters status')}`,
-    `  ${dim('clara runners status')}`,
-    `  ${dim('clara pair hub')}`,
   ]
   return lines.join('\n')
 }
