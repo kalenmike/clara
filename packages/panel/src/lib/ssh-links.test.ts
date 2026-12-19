@@ -46,10 +46,12 @@ function json(value: unknown): Response {
 describe('ssh link labels and helpers', () => {
   it('labels and tones link and adapter states', () => {
     expect(sshLinkStateLabel('stopped')).toBe('Stopped')
+    expect(sshLinkStateLabel('connecting')).toBe('Connecting')
     expect(sshLinkStateLabel('open')).toBe('Open')
     expect(sshLinkStateLabel('running')).toBe('Running')
     expect(sshLinkStateLabel('error')).toBe('Error')
     expect(sshLinkStateTone('stopped')).toBe('neutral')
+    expect(sshLinkStateTone('connecting')).toBe('info')
     expect(sshLinkStateTone('open')).toBe('info')
     expect(sshLinkStateTone('running')).toBe('success')
     expect(sshLinkStateTone('error')).toBe('danger')
@@ -74,6 +76,7 @@ describe('ssh link labels and helpers', () => {
 
   it('reports a non-stopped link as unreachable only when the host does not answer', () => {
     expect(sshLinkUnreachable({ state: 'stopped', reachable: false })).toBe(false)
+    expect(sshLinkUnreachable({ state: 'connecting', reachable: false })).toBe(false)
     expect(sshLinkUnreachable({ state: 'open', reachable: false })).toBe(true)
     expect(sshLinkUnreachable({ state: 'running', reachable: true })).toBe(false)
     expect(sshLinkUnreachable({ state: 'error', reachable: false })).toBe(true)
