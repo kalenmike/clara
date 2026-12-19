@@ -114,9 +114,9 @@ installed adapters and bounded logs for the forward and adapters.
 <summary>Routes, data, and references</summary>
 
 - Panel API: `GET|POST /panel/api/v1/ssh-links`, `PATCH|DELETE
-  /panel/api/v1/ssh-links/:id`, `POST .../:id/open|close|refresh`,
+/panel/api/v1/ssh-links/:id`, `POST .../:id/open|close|refresh`,
   `POST .../:id/adapters/:harnessId/start|stop`, and `GET
-  .../:id/logs?source=link|adapter&harnessId=...&limit=...`; `open` and ensure paths wait for
+.../:id/logs?source=link|adapter&harnessId=...&limit=...`; `open` and ensure paths wait for
   readiness before starting attached adapters and error on failure.
 - Pairing: `POST /panel/api/v1/install` with `transport: "forward"` takes the SSH target in
   `forward` (`alias` or `hostname`, optional `user`, `port`, and `remotePort`, default 8788),
