@@ -43,9 +43,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       wget \
     && rm -rf /var/lib/apt/lists/*
 
-# The desktop shell bundles the adapter host as a Bun-compiled sidecar.
-COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
-
 ARG RUST_VERSION=stable
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
       | sh -s -- -y --profile minimal --default-toolchain "${RUST_VERSION}"
@@ -59,7 +56,6 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 # shared hub panel the web client renders at `/hub`, and the shared component
 # library both surfaces render.
 COPY apps/desktop/package.json apps/desktop/package.json
-COPY apps/desktop/host/package.json apps/desktop/host/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/panel/package.json packages/panel/package.json
 COPY packages/theme/package.json packages/theme/package.json
@@ -78,9 +74,8 @@ COPY packages/crypto/package.json packages/crypto/package.json
 # partial install only has manifests, so provide the generator inputs first.
 COPY tools/build/registry-defaults.mjs tools/build/registry-defaults.mjs
 COPY packages/registry/registry.defaults.json packages/registry/registry.defaults.json
-RUN pnpm install --frozen-lockfile --filter @clara/desktop... --filter @clara/desktop-host... --filter @clara/web...
+RUN pnpm install --frozen-lockfile --filter @clara/desktop... --filter @clara/web...
 
-# `apps/desktop` includes `apps/desktop/host`, the adapter host sidecar.
 COPY apps/desktop apps/desktop
 COPY apps/web apps/web
 COPY packages/panel packages/panel
@@ -118,8 +113,6 @@ RUN --mount=type=cache,id=clara-cargo-registry,target=/usr/local/cargo/registry 
     --mount=type=cache,id=clara-desktop-target,target=/repo/apps/desktop/src-tauri/target \
     --mount=type=cache,id=clara-tauri-tools,target=/root/.cache/tauri \
     mkdir -p /out \
-    && node apps/desktop/host/scripts/build.mjs \
-    && cp "apps/desktop/src-tauri/binaries/clara-adapter-host-$(rustc -vV | sed -n 's/^host: //p')" /out/clara-adapter-host \
     && pnpm --dir apps/desktop exec tauri build --config "{\"version\":\"${CLARA_VERSION}\"}" --bundles "$TAURI_BUNDLES" \
     && find apps/desktop/src-tauri/target/release/bundle -type f -name '*.deb' \
          -exec cp -t /out/ {} + \

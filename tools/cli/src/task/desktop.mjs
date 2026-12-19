@@ -37,11 +37,7 @@ function desktopIcons() {
 }
 
 function hasDesktopBuild(source) {
-  const directory = join(root, source)
-  return (
-    existsSync(join(directory, 'clara-desktop')) &&
-    existsSync(join(directory, 'clara-adapter-host'))
-  )
+  return existsSync(join(root, source, 'clara-desktop'))
 }
 
 function parseReinstallArgs(args) {

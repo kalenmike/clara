@@ -14,7 +14,6 @@ apps/web                             React/Vite SPA (Cloudflare Pages or the loc
 apps/tui                             Full-screen terminal client (Ink + client SDK)
 apps/registry                        Static Cloudflare Pages registry that emits the signed `v1` tree
 apps/desktop                         Tauri shell that packages the web client for desktop
-apps/desktop/host                    Loopback adapter-host sidecar for local, SSH, and Docker installs
 apps/hub/panel                       Hub panel entry that serves the shared panel package
 apps/hub/server                      Hub service, CLI, Bun executable, local WS + outbound Cloudflare relay
 apps/engine                          Loopback engine service, REST/SSE/MCP

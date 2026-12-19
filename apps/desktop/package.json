@@ -6,14 +6,13 @@
   "description": "Tauri shell that packages the Clara web client for desktop.",
   "scripts": {
     "clean": "node ../../tools/build/clean.mjs src-tauri/target/release/bundle",
-    "dev": "pnpm --filter @clara/desktop-host run bundle && tauri dev",
-    "bundle": "pnpm --filter @clara/desktop-host run bundle && tauri build",
-    "bundle:app": "pnpm --filter @clara/desktop-host run bundle && tauri build --no-bundle",
+    "dev": "tauri dev",
+    "bundle": "tauri build",
+    "bundle:app": "tauri build --no-bundle",
     "build:release": "node scripts/build-release.mjs",
     "build:docker": "node scripts/build-docker.mjs",
     "install:app": "node scripts/install.mjs",
     "uninstall:app": "node scripts/install.mjs --uninstall",
-    "host": "pnpm --filter @clara/desktop-host run build",
     "icons": "tauri icon ../web/public/clara-mark.png"
   },
   "devDependencies": {
