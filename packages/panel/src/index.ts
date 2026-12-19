@@ -8,7 +8,10 @@ export {
   deletePanel,
   fetchPanelApi,
   getPanel,
+  isPanelUnavailable,
+  isPanelUnauthorized,
   PanelApiError,
+  panelErrorMessage,
   patchPanel,
   postPanel,
 } from './lib/panel-api.ts'
@@ -18,6 +21,16 @@ export type {
   PanelApiRequestOptions,
   PanelApiTransport,
 } from './lib/panel-api.ts'
+
+export {
+  configurePanelHubClient,
+  createPanelHubClient,
+  getPanelHubClient,
+  PANEL_HUB_BASE_URL,
+  PANEL_MUTATION_HEADER,
+  PANEL_SESSION_HEADER,
+} from './lib/hub-api.ts'
+export type { PanelHubClientOptions } from './lib/hub-api.ts'
 
 export {
   createTunnelPanelTransport,

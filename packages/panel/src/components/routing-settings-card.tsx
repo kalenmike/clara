@@ -28,7 +28,7 @@ import {
   type RoutingField,
   type RoutingFormState,
 } from '../lib/routing-settings.ts'
-import { getPanel, putPanel } from '../lib/panel-api.ts'
+import { getPanelHubClient } from '../lib/hub-api.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { Badge, CardBody, PanelCard, Notice } from './primitives.tsx'
 
@@ -92,10 +92,8 @@ export function RoutingSettingsCard({
     setCatalogError(undefined)
     setCatalogLoading(true)
 
-    void getPanel<PanelRoutingCatalog>(
-      `/panel/api/v1/routing/catalog?adapterId=${encodeURIComponent(form.adapter)}`,
-      { signal: controller.signal }
-    )
+    void getPanelHubClient()
+      .routing.catalog({ adapterId: form.adapter }, { signal: controller.signal })
       .then((next) => {
         if (!cancelled) setCatalog(next)
       })
@@ -165,8 +163,7 @@ export function RoutingSettingsCard({
     setPending('save')
     setError(undefined)
     try {
-      const response = await putPanel<PanelRoutingControl>(
-        '/panel/api/v1/routing',
+      const response = await getPanelHubClient().routing.update(
         fromRoutingForm(form, current.workspace || undefined)
       )
       apply(response)
@@ -181,8 +178,7 @@ export function RoutingSettingsCard({
     setPending('workspace')
     setError(undefined)
     try {
-      const response = await putPanel<PanelRoutingControl>(
-        '/panel/api/v1/routing',
+      const response = await getPanelHubClient().routing.update(
         fromRoutingForm({ adapter: '', provider: '', model: '' }, current.workspace || undefined)
       )
       apply(response)
@@ -198,7 +194,7 @@ export function RoutingSettingsCard({
     setPending(key)
     setError(undefined)
     try {
-      const response = await putPanel<PanelRoutingControl>('/panel/api/v1/routing', {
+      const response = await getPanelHubClient().routing.update({
         ...clearRoutingUpdate(scope),
         ...(current.workspace ? { workspace: current.workspace } : {}),
       })

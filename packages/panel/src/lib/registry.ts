@@ -5,7 +5,7 @@ import type {
   PanelRegistrySourceStatus,
   PanelRegistrySources,
 } from '@clara/shared-types'
-import { getPanel, patchPanel, postPanel, deletePanel } from './panel-api.ts'
+import { getPanelHubClient } from './hub-api.ts'
 
 /** The hosted source the hub seeds and always keeps enabled. */
 export const OFFICIAL_REGISTRY_SOURCE_ID = 'official'
@@ -41,45 +41,41 @@ export function canDisableRegistrySource(source: Pick<PanelRegistrySource, 'id'>
 export async function fetchRegistrySources(
   options: { refresh?: boolean; signal?: AbortSignal } = {}
 ): Promise<PanelRegistrySources> {
-  const path = options.refresh
-    ? '/panel/api/v1/registries?refresh=true'
-    : '/panel/api/v1/registries'
-  return getPanel<PanelRegistrySources>(path, options.signal ? { signal: options.signal } : {})
+  return getPanelHubClient().registry.sources(
+    options.refresh ? { refresh: true } : {},
+    options.signal ? { signal: options.signal } : {}
+  )
 }
 
 export async function fetchRegistryCatalog(
   options: { refresh?: boolean; signal?: AbortSignal } = {}
 ): Promise<PanelRegistryCatalog> {
-  const path = options.refresh ? '/panel/api/v1/store?refresh=true' : '/panel/api/v1/store'
-  return getPanel<PanelRegistryCatalog>(path, options.signal ? { signal: options.signal } : {})
+  return getPanelHubClient().registry.catalog(
+    options.refresh ? { refresh: true } : {},
+    options.signal ? { signal: options.signal } : {}
+  )
 }
 
 export async function addRegistrySource(
   input: PanelRegistrySourceInput
 ): Promise<PanelRegistrySources> {
-  return postPanel<PanelRegistrySources>('/panel/api/v1/registries', input)
+  return getPanelHubClient().registry.add(input)
 }
 
 export async function updateRegistrySource(
   id: string,
   input: Partial<Omit<PanelRegistrySourceInput, 'id'>>
 ): Promise<PanelRegistrySources> {
-  return patchPanel<PanelRegistrySources>(
-    `/panel/api/v1/registries/${encodeURIComponent(id)}`,
-    input
-  )
+  return getPanelHubClient().registry.update({ id, ...input })
 }
 
 export async function checkRegistrySource(id: string): Promise<PanelRegistrySource> {
-  const result = await postPanel<{ source: PanelRegistrySource }>(
-    `/panel/api/v1/registries/${encodeURIComponent(id)}/check`,
-    {}
-  )
+  const result = await getPanelHubClient().registry.check({ id })
   return result.source
 }
 
 export async function deleteRegistrySource(id: string): Promise<PanelRegistrySources> {
-  return deletePanel<PanelRegistrySources>(`/panel/api/v1/registries/${encodeURIComponent(id)}`)
+  return getPanelHubClient().registry.remove({ id })
 }
 
 export function registrySourceDraft(source?: PanelRegistrySource): RegistrySourceDraft {

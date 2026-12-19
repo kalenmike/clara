@@ -1,3 +1,5 @@
+import { ClaraApiError } from '@clara/api-client'
+
 export type PanelApiErrorInfo = {
   status: number
   code?: string
@@ -18,10 +20,22 @@ export class PanelApiError extends Error {
 
 export const PANEL_UNAVAILABLE_MESSAGE = 'Hub panel is turned off or unavailable.'
 
+function panelErrorStatus(cause: unknown): number | undefined {
+  if (cause instanceof PanelApiError || cause instanceof ClaraApiError) return cause.status
+  return undefined
+}
+
+function panelErrorCode(cause: unknown): string | undefined {
+  if (cause instanceof PanelApiError || cause instanceof ClaraApiError) return cause.code
+  return undefined
+}
+
+export function isPanelUnauthorized(cause: unknown): boolean {
+  return panelErrorStatus(cause) === 401
+}
+
 export function isPanelUnavailable(cause: unknown): boolean {
-  return (
-    cause instanceof PanelApiError && cause.status === 503 && cause.code === 'panel_unavailable'
-  )
+  return panelErrorStatus(cause) === 503 && panelErrorCode(cause) === 'panel_unavailable'
 }
 
 export function panelErrorMessage(cause: unknown): string {

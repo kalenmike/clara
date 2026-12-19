@@ -150,6 +150,17 @@ describe('panel login token lifecycle', () => {
     expect(local.values.size).toBe(0)
   })
 
+  it('reads the typed hub API login result token property', () => {
+    const local = memoryStorage()
+    const session = memoryStorage()
+
+    expect(rememberLoginToken({ token: 'hub-token', remember: true }, { local, session })).toBe(
+      'hub-token'
+    )
+    expect(local.values.get(PANEL_LOGIN_STORAGE_KEY)).toBe('hub-token')
+    expect(session.values.size).toBe(0)
+  })
+
   it('ignores a response without a token, as a served panel sends', () => {
     const local = memoryStorage()
     const session = memoryStorage({ [PANEL_LOGIN_STORAGE_KEY]: 'login-token' })

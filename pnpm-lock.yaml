@@ -1203,6 +1203,12 @@ importers:
 
   packages/panel:
     dependencies:
+      '@clara/api-client':
+        specifier: workspace:*
+        version: link:../api/api-client
+      '@clara/api-contract':
+        specifier: workspace:*
+        version: link:../contracts/api-contract
       '@clara/shared-types':
         specifier: workspace:*
         version: link:../contracts/shared-types
