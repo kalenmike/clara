@@ -20,13 +20,14 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@clara/logging": "workspace:*",
     "@clara/mcp": "workspace:*",
     "@clara/orchestration": "workspace:*",
     "@clara/service-control": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.24.3",
     "better-sqlite3": "^13.0.3",
-    "zod": "^4.1.13",
-    "yaml": "^2.8.1"
+    "yaml": "^2.8.1",
+    "zod": "^4.1.13"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

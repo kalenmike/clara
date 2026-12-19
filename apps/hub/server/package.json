@@ -29,6 +29,8 @@
     "@clara/adapter-install": "workspace:*",
     "@clara/api-contract": "workspace:*",
     "@clara/crypto": "workspace:*",
+    "@clara/harness-protocol": "workspace:*",
+    "@clara/logging": "workspace:*",
     "@clara/registry": "workspace:*",
     "@clara/runtime-state": "workspace:*",
     "@clara/service-control": "workspace:*",
@@ -42,8 +44,7 @@
     "qrcode-terminal": "^0.12.0",
     "web-push": "^3.6.7",
     "ws": "^8.23.1",
-    "zod": "^4.6.7",
-    "@clara/harness-protocol": "workspace:*"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",

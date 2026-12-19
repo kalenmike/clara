@@ -85,6 +85,9 @@ importers:
       '@clara/api-contract':
         specifier: workspace:*
         version: link:../../../packages/contracts/api-contract
+      '@clara/logging':
+        specifier: workspace:*
+        version: link:../../../packages/logging
       hono:
         specifier: ^4.13.17
         version: 4.13.17
@@ -119,6 +122,9 @@ importers:
       '@clara/binding-core':
         specifier: workspace:*
         version: link:../../../packages/adapters/binding
+      '@clara/logging':
+        specifier: workspace:*
+        version: link:../../../packages/logging
       '@clara/mcp':
         specifier: workspace:*
         version: link:../../../packages/orchestration/mcp
@@ -156,6 +162,9 @@ importers:
       '@clara/api-contract':
         specifier: workspace:*
         version: link:../../../packages/contracts/api-contract
+      '@clara/logging':
+        specifier: workspace:*
+        version: link:../../../packages/logging
       hono:
         specifier: ^4.13.17
         version: 4.13.17
@@ -199,6 +208,9 @@ importers:
       '@clara/lab-server':
         specifier: workspace:*
         version: link:../../packages/lab-server
+      '@clara/logging':
+        specifier: workspace:*
+        version: link:../../packages/logging
       '@clara/registry':
         specifier: workspace:*
         version: link:../../packages/registry
@@ -242,6 +254,9 @@ importers:
 
   apps/engine:
     dependencies:
+      '@clara/logging':
+        specifier: workspace:*
+        version: link:../../packages/logging
       '@clara/mcp':
         specifier: workspace:*
         version: link:../../packages/orchestration/mcp
@@ -331,6 +346,9 @@ importers:
       '@clara/harness-protocol':
         specifier: workspace:*
         version: link:../../../packages/contracts/harness-protocol
+      '@clara/logging':
+        specifier: workspace:*
+        version: link:../../../packages/logging
       '@clara/registry':
         specifier: workspace:*
         version: link:../../../packages/registry
@@ -698,6 +716,10 @@ importers:
         version: 5.0.5(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/adapters/binding:
+    dependencies:
+      '@clara/logging':
+        specifier: workspace:*
+        version: link:../../logging
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -729,6 +751,10 @@ importers:
         version: 5.0.5(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/adapters/runner:
+    dependencies:
+      '@clara/logging':
+        specifier: workspace:*
+        version: link:../../logging
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -760,6 +786,9 @@ importers:
       '@clara/harness-protocol':
         specifier: workspace:*
         version: link:../../contracts/harness-protocol
+      '@clara/logging':
+        specifier: workspace:*
+        version: link:../../logging
       '@clara/registry':
         specifier: workspace:*
         version: link:../../registry
@@ -1054,6 +1083,9 @@ importers:
 
   packages/lab-server:
     dependencies:
+      '@clara/logging':
+        specifier: workspace:*
+        version: link:../logging
       '@clara/mcp':
         specifier: workspace:*
         version: link:../orchestration/mcp
@@ -1073,6 +1105,18 @@ importers:
       '@clara/orchestration':
         specifier: workspace:*
         version: link:../orchestration/engine
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.0.5
+        version: 5.0.5(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/logging:
+    devDependencies:
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2
@@ -1119,6 +1163,9 @@ importers:
 
   packages/orchestration/mcp:
     dependencies:
+      '@clara/logging':
+        specifier: workspace:*
+        version: link:../../logging
       '@modelcontextprotocol/sdk':
         specifier: ^1.24.3
         version: 1.32.2(zod@4.6.7)
@@ -1394,6 +1441,9 @@ importers:
       '@clara/lab-server':
         specifier: workspace:*
         version: link:../../packages/lab-server
+      '@clara/logging':
+        specifier: workspace:*
+        version: link:../../packages/logging
       '@clara/pipeline-preview':
         specifier: workspace:*
         version: link:../../packages/preview

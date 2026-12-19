@@ -19,6 +19,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@clara/logging": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.24.3",
     "zod": "^4.1.13"
   },

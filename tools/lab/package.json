@@ -19,6 +19,7 @@
   "dependencies": {
     "@clara/lab": "workspace:*",
     "@clara/lab-server": "workspace:*",
+    "@clara/logging": "workspace:*",
     "@clara/pipeline-preview": "workspace:*",
     "@clara/ui": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.24.3",

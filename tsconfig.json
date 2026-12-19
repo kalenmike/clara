@@ -23,6 +23,9 @@
       "path": "./apps/registry"
     },
     {
+      "path": "./packages/logging"
+    },
+    {
       "path": "./packages/crypto"
     },
     {

@@ -30,6 +30,7 @@
     "@clara/harness-protocol": "workspace:*",
     "@clara/hub-server": "workspace:*",
     "@clara/lab-server": "workspace:*",
+    "@clara/logging": "workspace:*",
     "@clara/registry": "workspace:*",
     "@clara/release": "workspace:*",
     "@clara/runner": "workspace:*",

@@ -19,6 +19,7 @@
     "@clara/adapter-runtime": "workspace:*",
     "@clara/api-contract": "workspace:*",
     "@clara/binding-core": "workspace:*",
+    "@clara/logging": "workspace:*",
     "@clara/mcp": "workspace:*",
     "@opencode/client": "2.1.1",
     "hono": "^4.13.17",
