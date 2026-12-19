@@ -12,10 +12,15 @@ export const claraHistoryLatestMessageSchema = passthroughObject({
 export const claraHistoryThreadSchema = passthroughObject({
   /** The hub-owned public thread ID. */
   threadID: z.string(),
-  /** The hub title override, when one is known. */
+  /** The hub title override or latest adapter title, when one is known. */
   title: z.string().optional(),
+  harnessID: z.string().optional(),
+  harnessThreadID: z.string().optional(),
   spaceID: z.string().optional(),
   projectID: z.string().optional(),
+  locationID: z.string().optional(),
+  directory: z.string().optional(),
+  harnessProjectID: z.string().optional(),
   status: claraThreadMessagesHistoryStatusSchema,
   createdAt: z.number(),
   updatedAt: z.number(),

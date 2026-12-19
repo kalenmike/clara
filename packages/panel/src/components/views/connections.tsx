@@ -9,7 +9,7 @@ import { SshLinksCard } from '../ssh-links-card.tsx'
 import { StorageCard } from '../storage-list.tsx'
 import { TrafficCard } from '../traffic-card.tsx'
 import { View } from '../shell/view.tsx'
-import { readHistorySetting } from '../../lib/history-setting.ts'
+import { readHistoryPolicy, readHistorySetting } from '../../lib/history-setting.ts'
 
 export function ConnectionsView({
   snapshot,
@@ -49,7 +49,11 @@ export function ConnectionsView({
         />
         <PushCard push={snapshot.push} controls={snapshot.controls} onChanged={onChanged} />
         <ClientSyncCard sync={snapshot.controls.sync} onChanged={onChanged} />
-        <HistoryCard history={readHistorySetting(snapshot.controls)} onChanged={onChanged} />
+        <HistoryCard
+          history={readHistorySetting(snapshot.controls)}
+          policy={readHistoryPolicy(snapshot.controls)}
+          onChanged={onChanged}
+        />
         <OrchestrationCard orchestration={snapshot.controls.orchestration} onChanged={onChanged} />
       </div>
       <SshLinksCard active={active} />

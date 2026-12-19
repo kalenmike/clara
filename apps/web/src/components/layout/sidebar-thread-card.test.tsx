@@ -83,4 +83,15 @@ describe('SidebarThreadCard', () => {
     expect(html).toContain('aria-label="Thread Complete, unread"')
     expect(html).toContain('bg-current')
   })
+
+  it('marks a saved hub row as a saved source', () => {
+    const html = renderToStaticMarkup(
+      <SidebarThreadCard
+        thread={{ ...THREAD, saved: true, history: { source: 'log', status: 'ready' } }}
+        status="idle"
+      />
+    )
+
+    expect(html).toContain('Saved on this hub')
+  })
 })

@@ -55,6 +55,7 @@ export function SidebarThreadRow({
   projectLabel?: string
   supportsHover?: boolean
 }) {
+  const saved = thread.saved === true
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0) return
 
@@ -113,6 +114,14 @@ export function SidebarThreadRow({
             </>
           )}
           <span className="shrink-0">{formatRelativeTime(thread.time.updated)}</span>
+          {saved && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="shrink-0" title="Saved on this hub">
+                Saved
+              </span>
+            </>
+          )}
         </span>
       </span>
       {bulkSelected && <span className="sr-only">Selected</span>}

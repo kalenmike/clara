@@ -1,5 +1,4 @@
 import {
-  ArchiveBoxIcon,
   PulseIcon,
   TerminalWindowIcon,
   FlaskIcon,
@@ -38,13 +37,6 @@ export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
     label: 'Running',
     icon: TerminalWindowIcon,
     active: (pathname) => pathWithin(pathname, '/running'),
-  },
-  {
-    key: 'history',
-    to: '/history',
-    label: 'History',
-    icon: ArchiveBoxIcon,
-    active: (pathname) => pathWithin(pathname, '/history'),
   },
   {
     key: 'panel',

@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 34
+export const SCHEMA_VERSION = 35
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1566,6 +1566,52 @@ const MIGRATIONS: Migration[] = [
     const now = Date.now()
     insert.run('history.archiveSealDays', JSON.stringify(30), now)
     insert.run('history.retentionDays', JSON.stringify(0), now)
+  },
+  /**
+   * Hub-owned display/routing metadata for thread listings. `clara_threads`
+   * keeps the latest adapter title beside the user override, plus the adapter
+   * project key and thread timestamps. `history_threads` keeps a snapshot of
+   * the same metadata (never message bodies) so saved threads still render
+   * after an adapter is remounted, forgotten, or deleted.
+   */
+  (db) => {
+    const addColumns = (table: string, columns: Array<[string, string]>) => {
+      const exists = db
+        .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?")
+        .get(table)
+      if (!exists) return
+      const existing = new Set(
+        (db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>).map(
+          (column) => column.name
+        )
+      )
+      for (const [name, definition] of columns) {
+        if (!existing.has(name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${definition}`)
+      }
+    }
+
+    addColumns('clara_threads', [
+      ['adapter_title', 'adapter_title TEXT'],
+      ['harness_project_id', 'harness_project_id TEXT'],
+      ['thread_created_at', 'thread_created_at INTEGER'],
+      ['thread_updated_at', 'thread_updated_at INTEGER'],
+    ])
+    addColumns('history_threads', [
+      ['space_id', 'space_id TEXT'],
+      ['project_id', 'project_id TEXT'],
+      ['location_id', 'location_id TEXT'],
+      ['location_directory', 'location_directory TEXT'],
+      ['harness_project_id', 'harness_project_id TEXT'],
+      ['adapter_title', 'adapter_title TEXT'],
+      ['title_override', 'title_override TEXT'],
+      ['thread_created_at', 'thread_created_at INTEGER'],
+      ['thread_updated_at', 'thread_updated_at INTEGER'],
+      ['archived_at', 'archived_at INTEGER'],
+      ['snoozed_at', 'snoozed_at INTEGER'],
+      ['viewed_at', 'viewed_at INTEGER'],
+      ['unread_at', 'unread_at INTEGER'],
+      ['thread_metadata_json', "thread_metadata_json TEXT NOT NULL DEFAULT '{}'"],
+    ])
   },
 ]
 

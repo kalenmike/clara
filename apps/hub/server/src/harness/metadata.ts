@@ -15,6 +15,34 @@ export type ClaraThreadState = {
   metadata: NonNullable<ClaraThread['metadata']>
 }
 
+export type ThreadDisplayInput = {
+  adapterTitle?: string
+  harnessProjectID?: string
+  createdAt?: number
+  updatedAt?: number
+}
+
+/** Hub-owned display/routing data for one public thread, readable without an adapter. */
+export type StoredThreadInfo = {
+  harnessID: string
+  threadID: string
+  title?: string
+  titleOverride?: string
+  adapterTitle?: string
+  spaceID?: string
+  projectID?: string
+  locationID?: string
+  directory?: string
+  harnessProjectID?: string
+  createdAt?: number
+  updatedAt?: number
+  archivedAt?: number
+  snoozedAt?: number
+  viewedAt?: number
+  unreadAt?: number
+  metadata: NonNullable<ClaraThread['metadata']>
+}
+
 type ThreadRow = {
   title_override: string | null
   archived_at: number | null
@@ -84,18 +112,33 @@ export class HarnessMetadataStore {
     threadId: string,
     spaceId?: string,
     projectId?: string,
-    locationId?: string
+    locationId?: string,
+    display?: ThreadDisplayInput
   ): string {
     const now = Date.now()
+    const adapterTitle = display?.adapterTitle?.trim() || null
+    const harnessProjectID = display?.harnessProjectID?.trim() || null
+    const createdAt = finiteTime(display?.createdAt)
+    const updatedAt = finiteTime(display?.updatedAt)
     this.db
       .prepare(
         `INSERT INTO clara_threads
-           (id, harness_id, thread_id, space_id, project_id, location_id, first_seen_at, last_seen_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+           (id, harness_id, thread_id, space_id, project_id, location_id,
+            adapter_title, harness_project_id, thread_created_at, thread_updated_at,
+            first_seen_at, last_seen_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(harness_id, thread_id) DO UPDATE SET
            space_id = COALESCE(clara_threads.space_id, excluded.space_id),
            project_id = COALESCE(clara_threads.project_id, excluded.project_id),
            location_id = COALESCE(clara_threads.location_id, excluded.location_id),
+           adapter_title = CASE
+             WHEN excluded.adapter_title IS NOT NULL AND TRIM(excluded.adapter_title) <> ''
+               THEN excluded.adapter_title
+             ELSE clara_threads.adapter_title
+           END,
+           harness_project_id = COALESCE(excluded.harness_project_id, clara_threads.harness_project_id),
+           thread_created_at = COALESCE(clara_threads.thread_created_at, excluded.thread_created_at),
+           thread_updated_at = COALESCE(excluded.thread_updated_at, clara_threads.thread_updated_at),
            last_seen_at = excluded.last_seen_at`
       )
       .run(
@@ -105,6 +148,10 @@ export class HarnessMetadataStore {
         spaceId ?? null,
         projectId ?? null,
         locationId ?? null,
+        adapterTitle,
+        harnessProjectID,
+        createdAt ?? null,
+        updatedAt ?? null,
         now,
         now
       )
@@ -112,6 +159,27 @@ export class HarnessMetadataStore {
       .prepare('SELECT id FROM clara_threads WHERE harness_id = ? AND thread_id = ?')
       .get(harnessId, threadId) as { id: string } | undefined
     if (!row?.id) throw new Error(`Could not record thread ${threadId} on harness ${harnessId}`)
+    this.db
+      .prepare(
+        `UPDATE history_threads SET
+           adapter_title = CASE
+             WHEN ? IS NOT NULL AND TRIM(?) <> '' THEN ?
+             ELSE adapter_title
+           END,
+           harness_project_id = COALESCE(?, harness_project_id),
+           thread_created_at = COALESCE(thread_created_at, ?),
+           thread_updated_at = COALESCE(?, thread_updated_at)
+         WHERE thread_id = ? AND deleting = 0`
+      )
+      .run(
+        adapterTitle,
+        adapterTitle,
+        adapterTitle,
+        harnessProjectID,
+        createdAt ?? null,
+        updatedAt ?? null,
+        row.id
+      )
     return row.id
   }
 
@@ -149,36 +217,70 @@ export class HarnessMetadataStore {
   }
 
   /** Hub-owned display metadata for one public thread, without adapter calls. */
-  threadInfoForPublicId(publicId: string):
-    | {
-        harnessID: string
-        threadID: string
-        title?: string
-        spaceID?: string
-        projectID?: string
-      }
-    | undefined {
+  threadInfoForPublicId(publicId: string): StoredThreadInfo | undefined {
     const row = this.db
       .prepare(
-        `SELECT harness_id, thread_id, title_override, space_id, project_id
-           FROM clara_threads WHERE id = ?`
+        `SELECT t.harness_id, t.thread_id, t.title_override, t.adapter_title,
+                t.space_id, t.project_id, t.location_id, t.harness_project_id,
+                t.archived_at, t.snoozed_at, t.viewed_at, t.unread_at,
+                t.metadata_json, t.thread_created_at, t.thread_updated_at,
+                loc.directory AS location_directory,
+                loc.canonical AS location_canonical,
+                proj.canonical AS project_canonical
+           FROM clara_threads t
+           LEFT JOIN clara_project_locations loc ON loc.id = t.location_id
+           LEFT JOIN clara_projects proj ON proj.id = t.project_id
+          WHERE t.id = ?`
       )
       .get(publicId) as
       | {
           harness_id: string
           thread_id: string
           title_override: string | null
+          adapter_title: string | null
           space_id: string | null
           project_id: string | null
+          location_id: string | null
+          harness_project_id: string | null
+          archived_at: number | null
+          snoozed_at: number | null
+          viewed_at: number | null
+          unread_at: number | null
+          metadata_json: string
+          thread_created_at: number | null
+          thread_updated_at: number | null
+          location_directory: string | null
+          location_canonical: string | null
+          project_canonical: string | null
         }
       | undefined
     if (!row) return undefined
+    const titleOverride = row.title_override?.trim() || undefined
+    const adapterTitle = row.adapter_title?.trim() || undefined
+    const title = titleOverride ?? adapterTitle
+    const directory =
+      row.location_directory?.trim() ||
+      row.location_canonical?.trim() ||
+      row.project_canonical?.trim() ||
+      undefined
     return {
       harnessID: row.harness_id,
       threadID: row.thread_id,
-      ...(row.title_override ? { title: row.title_override } : {}),
+      ...(title ? { title } : {}),
+      ...(titleOverride ? { titleOverride } : {}),
+      ...(adapterTitle ? { adapterTitle } : {}),
       ...(row.space_id ? { spaceID: row.space_id } : {}),
       ...(row.project_id ? { projectID: row.project_id } : {}),
+      ...(row.location_id ? { locationID: row.location_id } : {}),
+      ...(directory ? { directory } : {}),
+      ...(row.harness_project_id ? { harnessProjectID: row.harness_project_id } : {}),
+      ...(row.thread_created_at !== null ? { createdAt: row.thread_created_at } : {}),
+      ...(row.thread_updated_at !== null ? { updatedAt: row.thread_updated_at } : {}),
+      ...(row.archived_at !== null ? { archivedAt: row.archived_at } : {}),
+      ...(row.snoozed_at !== null ? { snoozedAt: row.snoozed_at } : {}),
+      ...(row.viewed_at !== null ? { viewedAt: row.viewed_at } : {}),
+      ...(row.unread_at !== null ? { unreadAt: row.unread_at } : {}),
+      metadata: parseObject(row.metadata_json) as NonNullable<ClaraThread['metadata']>,
     }
   }
 
@@ -246,12 +348,19 @@ export class HarnessMetadataStore {
     if (project) {
       this.spaces.touchSpaceActivity(project.spaceID, thread.time.updated)
     }
+    const adapterTitle = thread.title?.trim() || undefined
     const publicID = this.ensureThread(
       harnessId,
       thread.id,
       project?.spaceID,
       project?.id,
-      location?.id
+      location?.id,
+      {
+        ...(adapterTitle ? { adapterTitle } : {}),
+        harnessProjectID: thread.harnessProjectID,
+        createdAt: thread.time.created,
+        updatedAt: thread.time.updated,
+      }
     )
     const metadata: NonNullable<ClaraThread['metadata']> = {
       ...(thread.metadata ?? {}),
@@ -467,11 +576,24 @@ export class HarnessMetadataStore {
          ON CONFLICT(harness_id, thread_id) DO UPDATE SET title_override = excluded.title_override`
       )
       .run(randomUUID(), harnessId, threadId, title ?? null, Date.now(), Date.now())
+    this.db
+      .prepare(
+        `UPDATE history_threads SET title_override = ?
+          WHERE deleting = 0
+            AND thread_id = (
+              SELECT id FROM clara_threads WHERE harness_id = ? AND thread_id = ?
+            )`
+      )
+      .run(title?.trim() || null, harnessId, threadId)
   }
 
   forget(harnessId: string): void {
     this.db.prepare('DELETE FROM harness_identities WHERE harness_id = ?').run(harnessId)
   }
+}
+
+function finiteTime(value: number | undefined): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
 function parseObject(value: string): Record<string, unknown> {

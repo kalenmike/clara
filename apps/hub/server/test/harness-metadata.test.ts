@@ -150,6 +150,44 @@ describe('harness thread metadata', () => {
     expect(spaces.threadLocation('harness-a', 's1')?.projectID).toBe(firstLocation.projectID)
   })
 
+  it('persists the latest adapter title without clobbering a user override', () => {
+    const spaces = new SpaceStore(db)
+    const store = new HarnessMetadataStore(db, spaces)
+    const first = store.overlayThread('harness-a', {
+      ...thread(),
+      title: 'Adapter title',
+    })
+    const publicID = (first as { publicID?: string }).publicID
+    expect(publicID).toBeTruthy()
+    expect(store.threadInfoForPublicId(publicID!)).toMatchObject({
+      title: 'Adapter title',
+      adapterTitle: 'Adapter title',
+    })
+
+    store.setTitle('harness-a', 's1', 'User title')
+    const second = store.overlayThread('harness-a', {
+      ...thread(),
+      title: 'New adapter title',
+    })
+    expect(second.title).toBe('User title')
+    expect(store.threadInfoForPublicId(publicID!)).toMatchObject({
+      title: 'User title',
+      titleOverride: 'User title',
+      adapterTitle: 'New adapter title',
+    })
+
+    store.setTitle('harness-a', 's1', undefined)
+    const third = store.overlayThread('harness-a', {
+      ...thread(),
+      title: 'Latest adapter title',
+    })
+    expect(third.title).toBe('Latest adapter title')
+    expect(store.threadInfoForPublicId(publicID!)).toMatchObject({
+      title: 'Latest adapter title',
+      adapterTitle: 'Latest adapter title',
+    })
+  })
+
   it('claims a re-keyed harness project on the thread home', () => {
     const spaces = new SpaceStore(db)
     const space = spaces.create({ name: 'Demo' })
