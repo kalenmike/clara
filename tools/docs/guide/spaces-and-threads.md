@@ -65,7 +65,9 @@ groups, with a divider and then the search row between them. Every active Space
 stays visible, including one that does not have any threads yet; the filter
 beside **New space** in Settings → Spaces reveals archived Spaces. Choosing a
 Space opens its start view, where you can start a new thread or pick up recent
-work. The settings button beside **New thread** opens that Space's settings. The
+work. The settings button beside **New thread** opens that Space's settings; it
+stays available when the selected Location's harness is offline, so you can
+check what is going on. The
 placeholder sits over a faint, palette-colored rain where each glyph falls
 straight down, flows around your pointer with a little inertia while it touches
 it, and then falls straight again. Clicking the rain drops a short burst of
