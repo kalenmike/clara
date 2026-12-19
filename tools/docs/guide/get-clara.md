@@ -116,7 +116,7 @@ themes** reads verified themes through the hub.
 
 ```bash
 clara status             # compact active-only overview
-clara clients status     # live paired client connections, detailed report
+clara clients status     # paired clients, connections, and their states
 clara services status    # full service table, with version, protocol, and uptime
 clara devices status     # full observed device table
 clara log                # follow the hub-server log
@@ -158,14 +158,18 @@ a running hub cannot report it, or the report is invalid — the section reads
 unavailable state.
 
 `clara clients status [--json]` prints a focused report with `x/y connected`,
-the active connection count, the pairing-attempt count separately, breakdowns by
-transport and device class, and one row per live connection with the client,
-short connection id, transport, class, connected time, idle time, and in-flight
-requests. When traffic monitoring is available it adds total requests, bytes in,
-and bytes out; otherwise it omits those columns and notes that traffic counters
-are off. Pairing attempts appear in their own section. `--json` prints this
-focused report rather than the full status snapshot, and `clara status --json`
-includes the live client report in its `clients` field.
+the active connection count, offline and forgotten counts, the pairing-attempt
+count separately, breakdowns by state, transport, and device class, and the
+paired client table. The table lists live connections first, then offline
+devices, then forgotten records. Each row shows the client, state, transport,
+class, connection id, connected time, last seen time, and in-flight requests;
+live transports are green, offline transports are red, and forgotten transports
+are muted. Offline and forgotten devices show their last known transport and
+last seen time. When traffic monitoring is available the table adds total
+requests, bytes in, and bytes out; otherwise it omits those columns and notes
+that traffic counters are off. Pairing attempts appear in their own section.
+`--json` prints this focused report rather than the full status snapshot, and
+`clara status --json` includes the live client report in its `clients` field.
 
 `clara devices status` lists one row per machine, with `DEVICE`, `RUNTIME`,
 `RUNNER`, `WORKSPACES`, `VERSION`, `PLATFORM`, `PID`, and `UPTIME`. `RUNNER` is

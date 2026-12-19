@@ -1,6 +1,8 @@
 import {
   CLIENT_STATUS_SCHEMA_VERSION,
   type ClientStatusConnection,
+  type ClientStatusDevice,
+  type ClientStatusDeviceState,
   type ClientStatusPairing,
   type ClientStatusReport,
   type ClientStatusSnapshot,
@@ -20,6 +22,7 @@ import {
 const CLIENT_STATUS_TIMEOUT_MS = 1_200
 const TRANSPORTS = new Set<PanelConnectionTransport>(['local', 'relay', 'forward'])
 const DEVICE_CLASSES = new Set<DeviceClass>(['desktop', 'mobile'])
+const DEVICE_STATES = new Set<ClientStatusDeviceState>(['online', 'offline', 'forgotten'])
 
 export type FetchClientStatusOptions = {
   env?: NodeJS.ProcessEnv
@@ -91,6 +94,7 @@ function toClientStatusReport(snapshot: ClientStatusSnapshot): ClientStatusRepor
     connectedDevices: snapshot.connectedPairedDevices,
     traffic: snapshot.traffic,
     clients: snapshot.clients,
+    devices: snapshot.devices,
     pairing: snapshot.pairing,
   }
 }
@@ -108,6 +112,7 @@ export function parseClientStatusSnapshot(value: unknown): ClientStatusSnapshot 
   if (connectedPairedDevices === undefined) return undefined
   if (value.traffic !== 'available' && value.traffic !== 'unavailable') return undefined
   if (!Array.isArray(value.clients) || !Array.isArray(value.pairing)) return undefined
+  if (!Array.isArray(value.devices)) return undefined
 
   const clients: ClientStatusConnection[] = []
   for (const entry of value.clients) {
@@ -121,6 +126,12 @@ export function parseClientStatusSnapshot(value: unknown): ClientStatusSnapshot 
     if (!parsed) return undefined
     pairing.push(parsed)
   }
+  const devices: ClientStatusDevice[] = []
+  for (const entry of value.devices) {
+    const parsed = parseClientDevice(entry)
+    if (!parsed) return undefined
+    devices.push(parsed)
+  }
 
   return {
     schemaVersion: CLIENT_STATUS_SCHEMA_VERSION,
@@ -129,7 +140,37 @@ export function parseClientStatusSnapshot(value: unknown): ClientStatusSnapshot 
     connectedPairedDevices,
     traffic: value.traffic,
     clients,
+    devices,
     pairing,
+  }
+}
+
+function parseClientDevice(value: unknown): ClientStatusDevice | undefined {
+  if (!isRecord(value)) return undefined
+  const id = nonEmptyString(value.id)
+  const label = nonEmptyString(value.label)
+  const state =
+    typeof value.state === 'string' && DEVICE_STATES.has(value.state as ClientStatusDeviceState)
+      ? (value.state as ClientStatusDeviceState)
+      : undefined
+  if (!id || !label || !state) return undefined
+  const alias = optionalString(value, 'alias')
+  if (alias === undefined && value.alias !== undefined) return undefined
+  const deviceClass = parseOptionalDeviceClass(value)
+  if (deviceClass === undefined && value.deviceClass !== undefined) return undefined
+  const lastTransport = parseOptionalTransport(value)
+  if (lastTransport === undefined && value.lastTransport !== undefined) return undefined
+  const lastSeenAt = optionalString(value, 'lastSeenAt')
+  if (lastSeenAt === undefined && value.lastSeenAt !== undefined) return undefined
+
+  return {
+    id,
+    label,
+    ...(alias !== undefined ? { alias } : {}),
+    ...(deviceClass !== undefined ? { deviceClass } : {}),
+    ...(lastTransport !== undefined ? { lastTransport } : {}),
+    ...(lastSeenAt !== undefined ? { lastSeenAt } : {}),
+    state,
   }
 }
 
@@ -220,6 +261,12 @@ function parseTransport(value: unknown): PanelConnectionTransport | undefined {
   return typeof value === 'string' && TRANSPORTS.has(value as PanelConnectionTransport)
     ? (value as PanelConnectionTransport)
     : undefined
+}
+
+function parseOptionalTransport(
+  value: Record<string, unknown>
+): PanelConnectionTransport | undefined {
+  return parseTransport(value.lastTransport)
 }
 
 function parseOptionalDeviceClass(value: Record<string, unknown>): DeviceClass | undefined {

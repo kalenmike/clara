@@ -2,9 +2,22 @@ import type { DeviceClass } from './actions.ts'
 import type { PanelConnectionTransport } from './panel.ts'
 
 /** Version of the host-local hub client status response. */
-export const CLIENT_STATUS_SCHEMA_VERSION = 1 as const
+export const CLIENT_STATUS_SCHEMA_VERSION = 2 as const
 
 export type ClientStatusTraffic = 'available' | 'unavailable'
+export type ClientStatusDeviceState = 'online' | 'offline' | 'forgotten'
+
+/** A paired client device, including offline and revoked records. */
+export type ClientStatusDevice = {
+  id: string
+  label: string
+  alias?: string
+  deviceClass?: DeviceClass
+  /** Last known transport while offline or forgotten. */
+  lastTransport?: PanelConnectionTransport
+  lastSeenAt?: string
+  state: ClientStatusDeviceState
+}
 
 /** One live paired browser client connection. */
 export type ClientStatusConnection = {
@@ -47,6 +60,7 @@ export type ClientStatusSnapshot = {
   connectedPairedDevices: number
   traffic: ClientStatusTraffic
   clients: ClientStatusConnection[]
+  devices: ClientStatusDevice[]
   pairing: ClientStatusPairing[]
 }
 
@@ -62,6 +76,7 @@ export type ClientStatusReport =
       connectedDevices: number
       traffic: ClientStatusTraffic
       clients: ClientStatusConnection[]
+      devices: ClientStatusDevice[]
       pairing: ClientStatusPairing[]
     }
   | {
