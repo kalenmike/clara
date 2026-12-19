@@ -810,6 +810,7 @@ function ChatPageContent() {
             <>
               <ChatHeader
                 thread={activeThread}
+                spaceID={spaceId}
                 infoOpen={infoOpen}
                 onToggleInfo={togglePanel}
                 onFork={handleForkThread}
