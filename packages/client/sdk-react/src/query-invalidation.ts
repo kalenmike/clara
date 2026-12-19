@@ -155,6 +155,8 @@ export function invalidateForEvent(
       return
 
     case 'thread.execution.started':
+      // The inline mailbox summary changes when a run starts.
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
       void queryClient.invalidateQueries({ queryKey: queryKeys.activeThreads })
       invalidateSoon('activity', queryKeys.activityThreads)
       invalidateSoon('running-tools', queryKeys.runningToolsRoot)
@@ -164,6 +166,7 @@ export function invalidateForEvent(
       return
 
     case 'thread.inbox.delivered':
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
       if (threadID) {
         invalidateSoon(`inbox:${threadID}`, queryKeys.threadInbox(threadID))
         invalidateSoon(`messages:${threadID}`, queryKeys.messages(threadID))
@@ -220,6 +223,7 @@ export function invalidateForEvent(
     case 'form.created': {
       const { threadID } = event.data.form
       void queryClient.invalidateQueries({ queryKey: queryKeys.forms(threadID) })
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
       invalidateSoon(`mailbox:${threadID}`, queryKeys.threadMailbox(threadID))
       return
     }
@@ -228,6 +232,7 @@ export function invalidateForEvent(
     case 'form.cancelled': {
       const { threadID } = event.data
       void queryClient.invalidateQueries({ queryKey: queryKeys.forms(threadID) })
+      void queryClient.invalidateQueries({ queryKey: ['threads'] })
       invalidateSoon(`mailbox:${threadID}`, queryKeys.threadMailbox(threadID))
       return
     }
