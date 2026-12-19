@@ -21,6 +21,14 @@ import type {
   ClaraProject,
   ClaraProviderListOutput,
   ClaraReferenceListOutput,
+  ClaraRegistryCatalog,
+  ClaraRegistrySourceCreate,
+  ClaraRegistrySourceResponse,
+  ClaraRegistrySourceUpdate,
+  ClaraRegistrySources,
+  ClaraRoutingCatalog,
+  ClaraRoutingDefaults,
+  ClaraRoutingUpdate,
   ClaraActivityThreadsResponse,
   ClaraRunningToolsResponse,
   ClaraServerInfo,
@@ -66,6 +74,7 @@ import type {
 export function createClaraClient(options: ClaraClientOptions): ClaraClient {
   const baseUrl = options.baseUrl ?? 'http://clara.api'
   const fetch = options.fetch
+  const defaultHeaders = new Headers(options.headers)
 
   async function request<T>(
     method: string,
@@ -77,7 +86,10 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
     } = {}
   ): Promise<T> {
     const url = new URL(`${path}${queryString(init.query ?? {})}`, baseUrl)
-    const headers = new Headers(init.options?.headers)
+    const headers = new Headers(defaultHeaders)
+    if (init.options?.headers) {
+      for (const [name, value] of new Headers(init.options.headers)) headers.set(name, value)
+    }
     let body: string | undefined
     if (init.body !== undefined) {
       headers.set('content-type', 'application/json')
@@ -215,6 +227,66 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
             options: requestOptions,
           }),
       },
+    },
+    routing: {
+      get: (input, requestOptions) =>
+        request<ClaraRoutingDefaults>('GET', '/v1/routing', {
+          query: { workspace: input?.workspace },
+          options: requestOptions,
+        }),
+      update: (input: ClaraRoutingUpdate, requestOptions) =>
+        request<ClaraRoutingDefaults>('PUT', '/v1/routing', {
+          body: input,
+          options: requestOptions,
+        }),
+      catalog: (input, requestOptions) =>
+        request<ClaraRoutingCatalog>('GET', '/v1/routing/catalog', {
+          query: { adapterId: input.adapterId },
+          options: requestOptions,
+        }),
+    },
+    registry: {
+      sources: (input, requestOptions) =>
+        request<ClaraRegistrySources>('GET', '/v1/registry-sources', {
+          query: { refresh: input?.refresh },
+          options: requestOptions,
+        }),
+      source: (input, requestOptions) =>
+        request<ClaraRegistrySourceResponse>(
+          'GET',
+          `/v1/registry-sources/${encodeURIComponent(input.id)}`,
+          { options: requestOptions }
+        ),
+      add: (input: ClaraRegistrySourceCreate, requestOptions) =>
+        request<ClaraRegistrySources>('POST', '/v1/registry-sources', {
+          body: input,
+          options: requestOptions,
+        }),
+      update: (input: { id: string } & ClaraRegistrySourceUpdate, requestOptions) => {
+        const { id, ...body } = input
+        return request<ClaraRegistrySources>(
+          'PATCH',
+          `/v1/registry-sources/${encodeURIComponent(id)}`,
+          { body, options: requestOptions }
+        )
+      },
+      remove: (input, requestOptions) =>
+        request<ClaraRegistrySources>(
+          'DELETE',
+          `/v1/registry-sources/${encodeURIComponent(input.id)}`,
+          { options: requestOptions }
+        ),
+      check: (input, requestOptions) =>
+        request<ClaraRegistrySourceResponse>(
+          'POST',
+          `/v1/registry-sources/${encodeURIComponent(input.id)}/check`,
+          { options: requestOptions }
+        ),
+      catalog: (input, requestOptions) =>
+        request<ClaraRegistryCatalog>('GET', '/v1/registry/catalog', {
+          query: { refresh: input?.refresh },
+          options: requestOptions,
+        }),
     },
     theme: {
       catalog: (requestOptions) =>
