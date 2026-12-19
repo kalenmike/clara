@@ -25,7 +25,7 @@ export async function runAdapterControl(
 ): Promise<number> {
   const index = args.findIndex((arg) => !arg.startsWith('-'))
   const value = index >= 0 ? args[index] : undefined
-  if (!value) throw new Error(`usage: clara adapter ${action} <kind>`)
+  if (!value) throw new Error(`usage: clara adapters <kind> ${action}`)
   const spec = parseKindSpec(value)
   const extra = args.filter((_, position) => position !== index)
 
@@ -33,7 +33,7 @@ export async function runAdapterControl(
   const record = readAdapterRecords(paths).adapters[spec.kind]
   if (!record) {
     throw new Error(
-      `${spec.kind} adapter is not installed. Run: clara adapter install ${spec.kind}`
+      `${spec.kind} adapter is not installed. Run: clara adapters install ${spec.kind}`
     )
   }
   if (action === 'start' || action === 'stop') {
@@ -78,7 +78,7 @@ function runContainerControl(
   const info = inspectContainer(container.name)
   if (!info.running) {
     throw new Error(
-      `Container ${container.name} is stopped. Start it with: clara adapter start ${record.kind}`
+      `Container ${container.name} is stopped. Start it with: clara adapters ${record.kind} start`
     )
   }
   return report(

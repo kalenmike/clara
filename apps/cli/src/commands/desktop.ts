@@ -22,7 +22,7 @@ import { startSpinner } from '../ui/spinner.ts'
 import { parseFlags } from './flags.ts'
 import { overrideSource } from './registry-override.ts'
 
-/** Install a desktop candidate that `clara install` already resolved. */
+/** Install a desktop candidate that `clara registry install` already resolved. */
 export async function installDesktopCandidate(
   candidate: RegistryCandidate,
   options: {
@@ -130,7 +130,7 @@ export async function runDesktopCommand(args: readonly string[]): Promise<number
   }
 
   console.error(failure(`unknown desktop action: ${action}`))
-  console.log(dim('Use install, status, or uninstall.'))
+  console.log(dim('Use `clara interfaces desktop install|status|uninstall`.'))
   return 2
 }
 

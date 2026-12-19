@@ -17,7 +17,7 @@ export function logsGuard(role: ClaraRole): string | undefined {
   if (role !== 'adapter') return undefined
   return [
     'Service logs are on the hub host.',
-    'Run `clara logs` there, or follow a local adapter log with `clara adapter logs <kind>`.',
+    'Run `clara log` there, or follow a local adapter log with `clara adapters log <kind>`.',
   ].join('\n')
 }
 
@@ -32,7 +32,7 @@ export function pairingGuard(role: ClaraRole, target: 'hub' | 'adapter'): string
   return [
     'Adapter pairing codes are issued by the hub.',
     'Run `clara pair adapter --harness <kind>` on the hub host, then pass the code to',
-    '`clara adapter install <kind> --pair <code>` on this machine.',
+    '`clara adapters install <kind> --pair <code>` on this machine.',
   ].join('\n')
 }
 
@@ -41,7 +41,7 @@ export function adapterInstallGuard(role: ClaraRole, kind: string): string | und
   return [
     'This machine has no hub to issue a pairing code.',
     `Run \`clara pair adapter --harness ${kind}\` on the hub host, then:`,
-    `  clara adapter install ${kind} --pair <code>`,
+    `  clara adapters install ${kind} --pair <code>`,
   ].join('\n')
 }
 
@@ -49,7 +49,7 @@ export function serviceInstallGuard(role: ClaraRole): string | undefined {
   if (role !== 'adapter') return undefined
   return [
     'The Clara services run on another machine; there is no stack login service to install here.',
-    'Manage adapter services with `clara adapter start <kind>` and `clara adapter stop <kind>`.',
+    'Manage adapter services with `clara adapters start <kind>` and `clara adapters stop <kind>`.',
   ].join('\n')
 }
 
@@ -57,6 +57,6 @@ export function runnerStartGuard(role: ClaraRole): string | undefined {
   if (role !== 'adapter') return undefined
   return [
     "The device runner executes against the hub host's engine.",
-    'Start it on the hub host. The adapter-installed runner is visible with `clara runner status`.',
+    'Start it on the hub host. The adapter-installed runner is visible with `clara runners status`.',
   ].join('\n')
 }

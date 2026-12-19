@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { closeSync, mkdirSync, openSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
   deviceLogPath,
@@ -9,9 +9,6 @@ import {
   readDeviceLock,
   readDisabled,
   readManagedRunner,
-  signal,
-  stopIdleDeviceRunner,
-  waitForExit,
   writeDisabled,
   type RunnerSnapshot,
   type RunnerWorkspace,
@@ -19,8 +16,8 @@ import {
 import { resolvePaths, type ClaraPaths } from '../paths.ts'
 import { HubRunnerController } from '../runner/hub-consumer.ts'
 import {
-  clearHubManagerPid,
   ensureHubRunnerControl,
+  hubRunnerControlPath,
   hubRunnerWorkspace,
   readHubManagerPid,
   readHubRunnerControl,
@@ -28,7 +25,7 @@ import {
   writeHubRunnerControl,
   type HubRunnerControl,
 } from '../runner/hub-control.ts'
-import { setRunnerIntent } from '../lifecycle/composition.ts'
+import { restartRunners, startRunners, stopRunners } from '../lifecycle/runners.ts'
 import { liveState } from '../service/lifecycle.ts'
 import { waitFor } from '../service/probe.ts'
 import { selfCommand } from '../self.ts'
@@ -37,12 +34,10 @@ import { engineRunnerReport, followRunnerLog } from '../state/runner.ts'
 import { dim, green, red, yellow } from '../ui/color.ts'
 import { formatDuration, success, warn } from '../ui/index.ts'
 import { version } from '../version.ts'
+import { printLifecycleResult } from './lifecycle-output.ts'
 import { runnerStartGuard } from './role-guard.ts'
 
 const READY_TIMEOUT_MS = 10_000
-const MANAGER_STOP_MS = 5_000
-const MANAGER_KILL_MS = 1_000
-const HUB_RELEASE_MS = 10_000
 
 type StartOptions = {
   workspace?: string
@@ -54,35 +49,39 @@ type LogOptions = {
   follow: boolean
 }
 
-/** `clara runner <start|stop|status|logs>` */
+export function renderRunnersHelp(): string {
+  return [
+    'Manage the hub device script runner',
+    '',
+    'The hub device consumer serves the engine workspace and any explicit',
+    'workspaces. A running supervisor owns the consumer; otherwise start',
+    'launches a detached manager.',
+    '',
+    'Usage:',
+    '  clara runners start [--workspace <path>] [--foreground]',
+    '  clara runners stop [--workspace <path>]',
+    '  clara runners restart',
+    '  clara runners status [--workspace <path>] [--json]',
+    '  clara runners log [--tail <n>] [--no-follow]',
+  ].join('\n')
+}
+
+/** `clara runners <start|stop|restart|status|log>` */
 export async function runRunnerCommand(args: readonly string[]): Promise<number> {
   const [sub = '', ...rest] = args
   if (sub === 'start') return runRunnerStart(rest)
   if (sub === 'stop') return runRunnerStop(rest)
+  if (sub === 'restart') return runRunnerRestart(rest)
   if (sub === 'status') return runRunnerStatus(rest)
-  if (sub === 'logs') return runRunnerLogs(rest)
+  if (sub === 'log') return runRunnerLogs(rest)
   if (sub === '' || sub === 'help' || sub === '--help' || sub === '-h') {
-    console.log(
-      [
-        'Manage the hub device script runner',
-        '',
-        'The hub device consumer serves the engine workspace and any explicit',
-        'workspaces. A running supervisor owns the consumer; otherwise start',
-        'launches a detached manager.',
-        '',
-        'Usage:',
-        '  clara runner start [--workspace <path>] [--foreground]',
-        '  clara runner stop [--workspace <path>]',
-        '  clara runner status [--workspace <path>] [--json]',
-        '  clara runner logs [--tail <n>] [--no-follow]',
-      ].join('\n')
-    )
+    console.log(renderRunnersHelp())
     return 0
   }
-  throw new Error(`unknown runner command: ${sub} (try \`clara runner --help\`)`)
+  throw new Error(`unknown runners command: ${sub} (try \`clara runners --help\`)`)
 }
 
-/** `clara runner start [--workspace <path>] [--foreground]` */
+/** `clara runners start [--workspace <path>] [--foreground]` */
 export async function runRunnerStart(args: readonly string[]): Promise<number> {
   const options = parseStart(args)
   const env = process.env
@@ -92,110 +91,98 @@ export async function runRunnerStart(args: readonly string[]): Promise<number> {
     console.error(guard)
     return 1
   }
-  setRunnerIntent(paths, 'hub', true, env)
+  const hadControl = existsSync(hubRunnerControlPath(paths, env))
+  let target = resolve(options.workspace ?? hubRunnerWorkspace(env))
+  const result = await startRunners({
+    paths,
+    env,
+    runners: ['hub'],
+    deps: {
+      performStart: async (runPaths, runEnv) => {
+        target = resolve(options.workspace ?? hubRunnerWorkspace(runEnv))
+        const engine = await engineRunnerReport()
+        if (!engine.reachable) {
+          return {
+            ok: false,
+            state: 'unreachable',
+            error: `The engine is not reachable at ${engine.url}. Start it with \`clara services engine start\`.`,
+          }
+        }
+        if (options.workspace) addRunnerWorkspace(runPaths, options.workspace, runEnv)
+        else enableHubRunner(runPaths, runEnv)
 
-  const engine = await engineRunnerReport()
-  if (!engine.reachable) {
-    console.error(
-      `The engine is not reachable at ${engine.url}. Start it with \`clara start engine\`.`
-    )
-    return 1
-  }
+        if (options.foreground) {
+          const controller = new HubRunnerController({
+            paths: runPaths,
+            env: runEnv,
+            role: 'daemon',
+            keepAlive: true,
+            health: probeEngine,
+          })
+          await controller.start()
+          await waitForStopSignal()
+          await controller.stop()
+          return { ok: true }
+        }
 
-  const target = resolve(options.workspace ?? hubRunnerWorkspace(env))
-  if (options.workspace) addRunnerWorkspace(paths, options.workspace, env)
-  else enableHubRunner(paths, env)
+        const supervisor = liveState(runPaths)
+        const managerPid = readHubManagerPid(runEnv)
+        if (supervisor) {
+          console.log(
+            `The running supervisor (pid ${supervisor.supervisor.pid}) will converge to the new runner control.`
+          )
+        } else if (managerPid !== undefined && isAlive(managerPid)) {
+          console.log(
+            `The detached runner manager (pid ${managerPid}) will converge to the new runner control.`
+          )
+        } else {
+          spawnRunnerManager(runPaths, runEnv)
+        }
 
-  if (options.foreground) {
-    const controller = new HubRunnerController({
-      paths,
-      env,
-      role: 'daemon',
-      keepAlive: true,
-      health: probeEngine,
-    })
-    await controller.start()
-    await waitForStopSignal()
-    await controller.stop()
-    return 0
-  }
-
-  const supervisor = liveState(paths)
-  const managerPid = readHubManagerPid(env)
-  if (supervisor) {
-    console.log(
-      `The running supervisor (pid ${supervisor.supervisor.pid}) will converge to the new runner control.`
-    )
-  } else if (managerPid !== undefined && isAlive(managerPid)) {
-    console.log(
-      `The detached runner manager (pid ${managerPid}) will converge to the new runner control.`
-    )
-  } else {
-    spawnRunnerManager(paths, env)
-  }
-
-  if (await waitForLiveRunner(target)) {
-    console.log(success(`The hub runner is serving ${target}.`))
-  } else {
-    console.log(warn(`The hub runner is starting; ${target} is not registered yet.`))
-  }
-  console.log(dim(`Logs: ${deviceLogPath(env)}`))
-  return 0
+        if (await waitForLiveRunner(target)) {
+          console.log(success(`The hub runner is serving ${target}.`))
+        } else {
+          console.log(warn(`The hub runner is starting; ${target} is not registered yet.`))
+        }
+        console.log(dim(`Logs: ${deviceLogPath(runEnv)}`))
+        return { ok: true }
+      },
+    },
+  })
+  if (!result.ok && !hadControl) rmSync(hubRunnerControlPath(paths, env), { force: true })
+  return printLifecycleResult(result, paths)
 }
 
-/** `clara runner stop [--workspace <path>]` */
+/** `clara runners stop [--workspace <path>]` */
 async function runRunnerStop(args: readonly string[]): Promise<number> {
   const env = process.env
   const paths = resolvePaths(env)
-  const workspace = parseWorkspace(args, 'usage: clara runner stop [--workspace <path>]')
+  const workspace = parseWorkspace(args, 'usage: clara runners stop [--workspace <path>]')
 
   if (workspace) {
     const path = disableRunnerWorkspace(paths, workspace, env)
     console.log(
-      `Stopped serving ${path}. It stays stopped until \`clara runner start --workspace ${path}\`.`
+      `Stopped serving ${path}. It stays stopped until \`clara runners start --workspace ${path}\`.`
     )
     return 0
   }
 
-  const before = readManagedRunner(env)
-  setRunnerIntent(paths, 'hub', false, env)
-  writeHubRunnerControl(paths, { ...readHubRunnerControl(paths, env), enabled: false }, env)
-  console.log(success('Disabled the hub runner consumer.'))
-
-  const managerPid = readHubManagerPid(env)
-  if (managerPid !== undefined) {
-    if (isAlive(managerPid)) {
-      signal(managerPid, 'SIGTERM')
-      if (!(await waitForExit(managerPid, MANAGER_STOP_MS)) && isAlive(managerPid)) {
-        signal(managerPid, 'SIGKILL')
-        await waitForExit(managerPid, MANAGER_KILL_MS)
-      }
-    }
-    clearHubManagerPid(env)
-  }
-
-  // A supervisor releases its hub consumer on the next reconcile tick. Once no
-  // hub consumer remains, stop the child if no adapter still wants it.
-  await waitFor(
-    () => liveConsumers(env).every((consumer) => consumer.kind !== 'hub'),
-    HUB_RELEASE_MS,
-    500
-  )
-  const stoppedPid = await stopIdleDeviceRunner(env)
-  const remaining = readManagedRunner(env)
-  if (remaining && isAlive(remaining.pid)) {
-    console.log(`The device runner remains for other consumers (pid ${remaining.pid}).`)
-  } else if (stoppedPid !== undefined) {
-    console.log(success(`Stopped the device runner (pid ${stoppedPid}).`))
-  } else if (before && !isAlive(before.pid)) {
-    console.log(success(`Stopped the device runner (pid ${before.pid}).`))
-  } else {
-    console.log('The device runner is not running.')
-  }
-  return 0
+  const result = await stopRunners({ paths, env, runners: ['hub'] })
+  const code = printLifecycleResult(result, paths)
+  if (code === 0) console.log(success('Disabled the hub runner consumer.'))
+  return code
 }
 
-/** `clara runner status [--workspace <path>] [--json]` */
+/** `clara runners restart` */
+async function runRunnerRestart(args: readonly string[]): Promise<number> {
+  if (args.length > 0) throw new Error('usage: clara runners restart')
+  const env = process.env
+  const paths = resolvePaths(env)
+  const result = await restartRunners({ paths, env, runners: ['hub'] })
+  return printLifecycleResult(result, paths)
+}
+
+/** `clara runners status [--workspace <path>] [--json]` */
 export async function runRunnerStatus(args: readonly string[]): Promise<number> {
   const { workspace, json } = parseStatus(args)
   const env = process.env
@@ -290,7 +277,7 @@ export async function runRunnerStatus(args: readonly string[]): Promise<number> 
   return 0
 }
 
-/** `clara runner logs [--tail <n>] [--no-follow]` */
+/** `clara runners log [--tail <n>] [--no-follow]` */
 export async function runRunnerLogs(args: readonly string[]): Promise<number> {
   const options = parseLogs(args)
   return followRunnerLog({
@@ -327,7 +314,7 @@ export function addRunnerWorkspace(
 
 /**
  * Disable one explicit workspace without changing the hub consumer. It stays
- * disabled until `clara runner start --workspace` clears the device list.
+ * disabled until `clara runners start --workspace` clears the device list.
  */
 export function disableRunnerWorkspace(
   paths: ClaraPaths,
@@ -512,7 +499,7 @@ function parseStatus(args: readonly string[]): { workspace?: string; json: boole
       if (!workspace) throw new Error('--workspace needs a path')
       continue
     }
-    throw new Error('usage: clara runner status [--workspace <path>] [--json]')
+    throw new Error('usage: clara runners status [--workspace <path>] [--json]')
   }
   return { ...(workspace ? { workspace } : {}), json }
 }

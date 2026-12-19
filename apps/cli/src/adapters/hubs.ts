@@ -1,4 +1,4 @@
-import type { AdapterListEntry } from '../commands/adapters.ts'
+import type { AdapterListEntry } from '../commands/adapter-list.ts'
 import type { AdapterEndpoints, AdapterHubStatus } from './live.ts'
 
 /** One hub connection as reported by the adapters on this machine. */

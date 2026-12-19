@@ -61,7 +61,7 @@ export function writeHubRunnerControl(
 
 /**
  * Write the hub control once. A legacy single-workspace `runner.json` seeds the
- * explicit workspace list, so an existing `clara runner start` keeps working.
+ * explicit workspace list, so an existing `clara runners start` keeps working.
  */
 export function ensureHubRunnerControl(
   paths: ClaraPaths,
@@ -91,7 +91,7 @@ function legacyCliRunnerPidPath(env: NodeJS.ProcessEnv): string {
 }
 
 /**
- * Stop a runner started by the legacy `clara runner start`. The machine-wide
+ * Stop a runner started by the legacy `clara runners start`. The machine-wide
  * child recorded in `runner-managed/runner.pid` is deliberately left alone.
  */
 export async function stopLegacyCliRunner(

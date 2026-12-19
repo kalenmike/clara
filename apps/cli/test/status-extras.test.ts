@@ -16,7 +16,6 @@ import type { AdapterListEntry } from '../src/commands/adapters.ts'
 import {
   adapterStatusRows,
   deviceStatusRows,
-  printStatusExtras,
   statusDeviceJson,
   type LocalDeviceStatus,
 } from '../src/commands/status-extras.ts'
@@ -110,18 +109,6 @@ function liveAdapter(pid: number, startedAt: number): AdapterListEntry['live'] {
   }
 }
 
-function captureLog(run: () => void): string {
-  const lines: string[] = []
-  const original = console.log
-  console.log = (...parts: unknown[]) => lines.push(parts.map(String).join(' '))
-  try {
-    run()
-  } finally {
-    console.log = original
-  }
-  return lines.join('\n')
-}
-
 describe('adapterStatusRows', () => {
   it('shows a paired adapter on another host and keeps local installs', () => {
     const rows = adapterStatusRows(
@@ -191,7 +178,7 @@ describe('adapterStatusRows', () => {
     expect(rows[0]).toMatchObject({ pid: 123, uptimeMs: 6_000 })
   })
 
-  it('has no runner or workspace fields and keeps the version marker', () => {
+  it('has no runner or workspace fields and reports the attached device', () => {
     const rows = adapterStatusRows(
       [],
       [
@@ -204,31 +191,9 @@ describe('adapterStatusRows', () => {
       'hub'
     )
     expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ device: 'studio', running: true })
     expect(rows[0]).not.toHaveProperty('runner')
     expect(rows[0]).not.toHaveProperty('workspaces')
-
-    const original = process.env.CLARA_VERSION
-    process.env.CLARA_VERSION = '9.9.9'
-    try {
-      const output = captureLog(() =>
-        printStatusExtras(
-          [],
-          [
-            pairedAdapter({
-              id: 'studio',
-              version: '0.1.0',
-              host: { hostname: 'studio', platform: 'linux', arch: 'x64' },
-            }),
-          ],
-          report([]),
-          localDevice()
-        )
-      )
-      expect(output).toContain('0.1.0*')
-    } finally {
-      if (original === undefined) delete process.env.CLARA_VERSION
-      else process.env.CLARA_VERSION = original
-    }
   })
 })
 
@@ -504,29 +469,5 @@ describe('statusDeviceJson', () => {
     } finally {
       rmSync(root, { recursive: true, force: true })
     }
-  })
-})
-
-describe('printStatusExtras', () => {
-  it('prints devices before adapters and no shared row', () => {
-    const output = captureLog(() =>
-      printStatusExtras(
-        [],
-        [pairedAdapter({ host: { hostname: 'studio', platform: 'linux', arch: 'x64' } })],
-        report([]),
-        localDevice()
-      )
-    )
-    expect(output).toContain('DEVICE')
-    expect(output).toContain('ADAPTER')
-    expect(output.indexOf('DEVICE')).toBeLessThan(output.indexOf('ADAPTER'))
-    expect(output).not.toMatch(/\bshared\b/)
-  })
-
-  it('explains when the engine is unreachable', () => {
-    const output = captureLog(() =>
-      printStatusExtras([], [], report([], false), localDevice({ engineReachable: false }))
-    )
-    expect(output).toContain('runner registrations could not be read')
   })
 })

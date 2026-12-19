@@ -23,7 +23,7 @@ function servicePathsFrom(paths: ClaraPaths, env: NodeJS.ProcessEnv = process.en
  * The command a login service should launch.
  *
  * Prefer the stable launcher the install keeps pointing at the active version,
- * so a unit written by `clara service install` never pins a version directory.
+ * so a unit installed by setup never pins a version directory.
  * On Windows the copied `clara.exe` is preferred over the `.cmd` shim because
  * Task Scheduler starts an executable more reliably; POSIX has one path.
  */

@@ -89,7 +89,7 @@ export function parseKindSpec(value: string): KindSpec {
 export function requireKind(
   value: string | undefined,
   command: string,
-  prefix = 'clara adapter'
+  prefix = 'clara adapters'
 ): KindSpec {
   if (!value) {
     throw new Error(`usage: ${prefix} ${command} <${ADAPTER_KINDS.join('|')}>`)

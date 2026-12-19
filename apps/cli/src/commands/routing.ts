@@ -29,18 +29,22 @@ const HELP = [
   'workspace, then the harness default.',
   '',
   'Usage:',
-  '  clara engine routing show [--workspace <path>] [--json]',
-  '  clara engine routing set --scope <type> [--scope-id <id>]',
+  '  clara services engine routing show [--workspace <path>] [--json]',
+  '  clara services engine routing set --scope <type> [--scope-id <id>]',
   '                            [--adapter <kind>] [--provider <id>] [--model <id>]',
   '                            [--workspace <path>] [--json]',
-  '  clara engine routing set --step <compiled-step-path> [--adapter <kind>]',
+  '  clara services engine routing set --step <compiled-step-path> [--adapter <kind>]',
   '                            [--provider <id>] [--model <id>]',
-  '  clara engine routing clear --scope <type> --scope-id <id> [--workspace <path>]',
+  '  clara services engine routing clear --scope <type> --scope-id <id> [--workspace <path>]',
   '',
   `Scopes: ${SCOPES.join(', ')}`,
 ].join('\n')
 
-/** `clara engine routing <show|set|clear>` */
+export function renderRoutingHelp(): string {
+  return HELP
+}
+
+/** `clara services engine routing <show|set|clear>` */
 export async function runRoutingCommand(args: readonly string[]): Promise<number> {
   const [sub = '', ...rest] = args
   if (sub === 'show') return show(rest)
@@ -50,7 +54,7 @@ export async function runRoutingCommand(args: readonly string[]): Promise<number
     console.log(HELP)
     return 0
   }
-  throw new Error(`unknown routing command: ${sub} (try \`clara engine routing --help\`)`)
+  throw new Error(`unknown routing command: ${sub} (try \`clara services engine routing --help\`)`)
 }
 
 async function show(args: readonly string[]): Promise<number> {
@@ -152,7 +156,7 @@ async function request<T>(
   const { url, token } = engineEndpoint()
   if (!token) {
     throw new Error(
-      'No engine token found. Start the engine with `clara start engine` or set CLARA_ENGINE_TOKEN.'
+      'No engine token found. Start the engine with `clara services engine start` or set CLARA_ENGINE_TOKEN.'
     )
   }
   let response: Response
