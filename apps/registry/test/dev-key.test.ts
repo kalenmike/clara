@@ -2,7 +2,12 @@ import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { DEV_SOURCE_ID, OFFICIAL_SOURCE_ID, readRegistryConfig } from '@clara/registry'
+import {
+  DEV_SOURCE_ID,
+  OFFICIAL_SOURCE_ID,
+  readRegistryConfig,
+  writeRegistryConfig,
+} from '@clara/registry'
 import {
   configureDevRegistrySource,
   devSigningKeyPath,
@@ -54,55 +59,91 @@ describe('dev signing key', () => {
 })
 
 describe('dev registry source config', () => {
-  it('creates the dev source with the signing key and preserves existing settings', () => {
+  it('errors when no dev source is configured', () => {
     const fx = fixture()
     try {
-      const created = configureDevRegistrySource({
-        url: 'http://127.0.0.1:8799/v1',
-        publicKey: 'first-key',
-        env: fx.env,
-      })
-      const initial = readRegistryConfig({ env: fx.env })
-      expect(initial.registries[OFFICIAL_SOURCE_ID]).toBeDefined()
-      expect(initial.registries[DEV_SOURCE_ID]).toEqual({
-        url: 'http://127.0.0.1:8799/v1',
-        priority: 1000,
-        trusted: true,
-        enabled: true,
-        publicKey: 'first-key',
-      })
-      expect(created.source.id).toBe(DEV_SOURCE_ID)
-      expect(created.path).toBe(join(fx.env.CLARA_CONFIG_DIR, 'config.json'))
+      expect(() => configureDevRegistrySource({ publicKey: 'first-key', env: fx.env })).toThrow(
+        'No registry source named "dev" is configured. Add a registry called "dev" before using --configure-dev.'
+      )
+      const config = readRegistryConfig({ env: fx.env })
+      expect(config.registries[OFFICIAL_SOURCE_ID]).toBeDefined()
+      expect(config.registries[DEV_SOURCE_ID]).toBeUndefined()
+    } finally {
+      fx.cleanup()
+    }
+  })
 
-      configureDevRegistrySource({
-        url: 'http://127.0.0.1:9000',
-        publicKey: 'second-key',
-        env: fx.env,
-      })
-      const custom = readRegistryConfig({ env: fx.env })
-      custom.registries[DEV_SOURCE_ID] = {
+  it('updates only the public key of an existing dev source', () => {
+    const fx = fixture()
+    try {
+      const config = readRegistryConfig({ env: fx.env })
+      config.registries[DEV_SOURCE_ID] = {
         url: 'http://127.0.0.1:9000/v1',
         priority: 7,
         trusted: false,
         enabled: false,
         publicKey: 'second-key',
       }
-      // Re-read through the helper path by writing the customized config first.
-      writeFileSync(
-        join(fx.env.CLARA_CONFIG_DIR, 'config.json'),
-        `${JSON.stringify(custom, null, 2)}\n`
-      )
-      configureDevRegistrySource({
-        url: 'http://127.0.0.1:9001',
-        publicKey: 'third-key',
-        env: fx.env,
-      })
-      expect(readRegistryConfig({ env: fx.env }).registries[DEV_SOURCE_ID]).toEqual({
-        url: 'http://127.0.0.1:9001/v1',
+      writeRegistryConfig(config, { env: fx.env })
+
+      const updated = configureDevRegistrySource({ publicKey: 'third-key', env: fx.env })
+      const after = readRegistryConfig({ env: fx.env })
+      expect(after.registries[OFFICIAL_SOURCE_ID]).toBeDefined()
+      expect(after.registries[DEV_SOURCE_ID]).toEqual({
+        url: 'http://127.0.0.1:9000/v1',
         priority: 7,
         trusted: false,
         enabled: false,
         publicKey: 'third-key',
+      })
+      expect(updated.source).toEqual({
+        id: DEV_SOURCE_ID,
+        url: 'http://127.0.0.1:9000/v1',
+        priority: 7,
+        trusted: false,
+        enabled: false,
+        publicKey: 'third-key',
+      })
+      expect(updated.path).toBe(join(fx.env.CLARA_CONFIG_DIR, 'config.json'))
+    } finally {
+      fx.cleanup()
+    }
+  })
+})
+
+describe('dev registry source config seeding', () => {
+  it('seeds the official source when updating an existing dev source without it', () => {
+    const fx = fixture()
+    try {
+      mkdirSync(fx.env.CLARA_CONFIG_DIR, { recursive: true })
+      writeFileSync(
+        join(fx.env.CLARA_CONFIG_DIR, 'config.json'),
+        `${JSON.stringify(
+          {
+            schemaVersion: 1,
+            registries: {
+              dev: {
+                url: 'http://127.0.0.1:8799/v1',
+                priority: 1000,
+                trusted: true,
+                enabled: true,
+              },
+            },
+          },
+          null,
+          2
+        )}\n`
+      )
+
+      configureDevRegistrySource({ publicKey: 'first-key', env: fx.env })
+      const after = readRegistryConfig({ env: fx.env })
+      expect(after.registries[OFFICIAL_SOURCE_ID]).toBeDefined()
+      expect(after.registries[DEV_SOURCE_ID]).toEqual({
+        url: 'http://127.0.0.1:8799/v1',
+        priority: 1000,
+        trusted: true,
+        enabled: true,
+        publicKey: 'first-key',
       })
     } finally {
       fx.cleanup()

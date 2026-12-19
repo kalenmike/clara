@@ -7,8 +7,9 @@
 // process so tests can inject clocks, commits, fetch implementations, and
 // version sources.
 
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { parseArgs } from 'node:util'
 import { ADAPTER_KINDS, CLIENT_CHANNELS } from './release-sources.mjs'
@@ -46,7 +47,7 @@ export class TestReleaseUsageError extends Error {
   }
 }
 
-/** Parse `release test [channels...] [--serve] [--host <host>] [--port <port>]`. */
+/** Parse `release test [channels...] [--serve]`. */
 export function parseTestReleaseArgs(args) {
   let parsed
   try {
@@ -56,8 +57,6 @@ export function parseTestReleaseArgs(args) {
       strict: true,
       options: {
         serve: { type: 'boolean', default: false },
-        host: { type: 'string' },
-        port: { type: 'string' },
       },
     })
   } catch (error) {
@@ -67,8 +66,6 @@ export function parseTestReleaseArgs(args) {
   }
 
   const { values, positionals } = parsed
-  const host = parseHost(values.host)
-  const port = parsePort(values.port)
   const requested = positionals.length > 0 ? positionals : ['all']
   const channels = normalizeTestChannels(requested)
   const explicitDesktop = positionals.includes('desktop')
@@ -78,31 +75,145 @@ export function parseTestReleaseArgs(args) {
     targets: expandTestChannels(channels),
     request: requested,
     serve: values.serve,
-    host,
-    port,
     explicitDesktop,
     defaulted: positionals.length === 0,
   }
 }
 
-function parseHost(value) {
-  if (value === undefined) return TEST_RELEASE_DEFAULT_HOST
-  const host = value.trim()
-  if (!host) throw new TestReleaseUsageError('release test: --host needs a non-empty value.')
-  return host
+const DEV_REGISTRY_SOURCE_ID = 'dev'
+
+export function registryConfigPathForEnv(env = process.env, home = homedir()) {
+  const override = env.CLARA_CONFIG_DIR?.trim()
+  return join(override ? resolve(override) : join(home, '.config', 'clara'), 'config.json')
 }
 
-function parsePort(value) {
-  if (value === undefined) return TEST_RELEASE_DEFAULT_PORT
-  const text = value.trim()
-  if (!/^\d+$/.test(text)) {
-    throw new TestReleaseUsageError(`release test: invalid --port "${value}"; use 1-65535.`)
+function wildcardHost(hostname) {
+  const host = String(hostname)
+    .replace(/^\[|\]$/g, '')
+    .toLowerCase()
+  return host === '0.0.0.0' || host === '::' || host === '::0'
+}
+
+function loopbackDevHost(hostname) {
+  const host = String(hostname)
+    .replace(/^\[|\]$/g, '')
+    .toLowerCase()
+  return host === 'localhost' || host === '::1' || host === '127.0.0.1' || host.startsWith('127.')
+}
+
+function normalizeDevSourceUrl(value, path = 'registry config') {
+  let url
+  try {
+    url = new URL(value)
+  } catch {
+    throw new TestReleaseUsageError(
+      `release test: the dev source URL in ${path} is not a valid URL: ${value}`
+    )
   }
-  const port = Number(text)
+  if (url.username || url.password || url.search || url.hash) {
+    throw new TestReleaseUsageError(
+      `release test: the dev source URL in ${path} must not contain credentials, a query, or a fragment.`
+    )
+  }
+  if (url.protocol !== 'http:') {
+    throw new TestReleaseUsageError(
+      `release test: the dev source URL in ${path} must use http:// because release test serves the dev store over plain HTTP.`
+    )
+  }
+  const hostname = url.hostname.replace(/^\[|\]$/g, '').toLowerCase()
+  if (wildcardHost(hostname)) {
+    throw new TestReleaseUsageError(
+      `release test: the dev source URL in ${path} must name a concrete host (not ${hostname}); use the host's own IP or hostname.`
+    )
+  }
+  const pathname = url.pathname.replace(/\/+$/, '')
+  url.pathname = pathname.endsWith('/v1') ? pathname : `${pathname}/v1`
+  url.search = ''
+  url.hash = ''
+  const baseUrl = url.toString().replace(/\/+$/, '')
+  const port = url.port ? Number(url.port) : 80
   if (!Number.isInteger(port) || port <= 0 || port > 65_535) {
-    throw new TestReleaseUsageError(`release test: invalid --port "${value}"; use 1-65535.`)
+    throw new TestReleaseUsageError(
+      `release test: the dev source URL in ${path} has an invalid port.`
+    )
   }
-  return port
+  const loopback = loopbackDevHost(hostname)
+  const bindHost = loopback
+    ? hostname === '::1'
+      ? '::1'
+      : '127.0.0.1'
+    : hostname.includes(':')
+      ? '::'
+      : '0.0.0.0'
+  const probeHost = loopback
+    ? hostname === '::1'
+      ? '::1'
+      : '127.0.0.1'
+    : bindHost === '::'
+      ? '::1'
+      : '127.0.0.1'
+  return { baseUrl, hostname, port, bindHost, probeHost, loopback }
+}
+
+/** Parse and validate the dev source from the shared registry config JSON. */
+export function parseConfiguredDevSource(config, path = 'registry config') {
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    throw new TestReleaseUsageError(`release test: ${path} is not a valid registry config.`)
+  }
+  const registries = config.registries
+  if (!registries || typeof registries !== 'object' || Array.isArray(registries)) {
+    throw new TestReleaseUsageError(`release test: ${path} has no registries.`)
+  }
+  const dev = registries[DEV_REGISTRY_SOURCE_ID]
+  if (!dev || typeof dev !== 'object' || Array.isArray(dev)) {
+    throw new TestReleaseUsageError(
+      `release test: no registry source named "dev" is configured in ${path}. ` +
+        'Add a registry called "dev" in the hub panel (Store), or run ' +
+        '`clara registry add dev http://<host-ip>:8799/v1 --trusted --no-check`, then try again.'
+    )
+  }
+  if (dev.enabled === false) {
+    throw new TestReleaseUsageError(
+      `release test: the registry source "dev" is disabled in ${path}; enable it before serving the test release.`
+    )
+  }
+  if (typeof dev.url !== 'string' || !dev.url.trim()) {
+    throw new TestReleaseUsageError(
+      `release test: the registry source "dev" in ${path} has no URL.`
+    )
+  }
+  return { ...normalizeDevSourceUrl(dev.url.trim(), path), path, source: dev }
+}
+
+export function resolveConfiguredDevSource({
+  env = process.env,
+  path = registryConfigPathForEnv(env),
+  readFileImpl = readFileSync,
+} = {}) {
+  let text
+  try {
+    text = readFileImpl(path, 'utf8')
+  } catch (error) {
+    if (error && error.code === 'ENOENT') {
+      throw new TestReleaseUsageError(
+        `release test: no registry source named "dev" is configured in ${path}. ` +
+          'Add a registry called "dev" in the hub panel (Store), or run ' +
+          '`clara registry add dev http://<host-ip>:8799/v1 --trusted --no-check`, then try again.'
+      )
+    }
+    throw new TestReleaseUsageError(
+      `release test: could not read registry config ${path}: ${error instanceof Error ? error.message : String(error)}`
+    )
+  }
+  let config
+  try {
+    config = JSON.parse(text)
+  } catch (error) {
+    throw new TestReleaseUsageError(
+      `release test: ${path} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`
+    )
+  }
+  return parseConfiguredDevSource(config, path)
 }
 
 /** Validate and deduplicate high-level channel names in canonical order. */
@@ -822,11 +933,11 @@ export function createTestStoreInput(plan, { desktopArtifact } = {}) {
   return input
 }
 
-export function devStorePaths(root, { host, port }) {
+export function devStorePaths(root, { baseUrl }) {
   return {
     storeDir: join(root, 'dist', 'dev-registry'),
     themesDir: join(root, 'apps/registry/themes/clara'),
-    baseUrl: `http://${host}:${port}/v1`,
+    baseUrl: baseUrl.replace(/\/+$/, ''),
   }
 }
 
@@ -851,7 +962,7 @@ export function createDevStoreArgs({ inputPath, storeDir, baseUrl, themesDir }) 
   ]
 }
 
-export function createServeArgs({ storeDir, host, port }) {
+export function createServeArgs({ storeDir, host, port, publicUrl }) {
   return [
     '--filter',
     '@clara/registry-site',
@@ -865,6 +976,7 @@ export function createServeArgs({ storeDir, host, port }) {
     host,
     '--port',
     String(port),
+    ...(publicUrl ? ['--public-url', publicUrl] : []),
   ]
 }
 
@@ -884,7 +996,16 @@ export async function probeDevRegistry({
   timeoutMs = TEST_RELEASE_PROBE_TIMEOUT_MS,
   expectedIndex,
 } = {}) {
-  const url = `http://${host}:${port}/v1/index.json`
+  const probeHost = wildcardHost(host)
+    ? String(host)
+        .replace(/^\[|\]$/g, '')
+        .startsWith(':') || String(host).includes('::')
+      ? '[::1]'
+      : '127.0.0.1'
+    : String(host).includes(':') && !String(host).startsWith('[')
+      ? `[${host}]`
+      : host
+  const url = `http://${probeHost}:${port}/v1/index.json`
   let response
   try {
     response = await fetchImpl(url, {

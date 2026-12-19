@@ -1,4 +1,4 @@
-import { createServer, type Server } from 'node:http'
+import { createServer, type IncomingMessage, type Server } from 'node:http'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, normalize, sep } from 'node:path'
 
@@ -6,6 +6,8 @@ export type ServeOptions = {
   dir: string
   host?: string
   port?: number
+  /** Public registry URL (base or `/v1`) to advertise instead of the listener address. */
+  publicUrl?: string
 }
 
 /** Serve a generated registry under `/v1` for local development. */
@@ -13,12 +15,16 @@ export function serveRegistry(options: ServeOptions): Server {
   const host = options.host ?? '127.0.0.1'
   const port = options.port ?? 8799
   const root = join(options.dir, 'v1')
+  const publicUrl = options.publicUrl ? parsePublicUrl(options.publicUrl) : undefined
+  const advertisedRegistryHost = urlHost(advertisedHost(host))
+  const fallbackOrigin = `http://${advertisedRegistryHost}:${port}`
 
   const server = createServer((request, response) => {
-    const url = new URL(request.url ?? '/', `http://${host}:${port}`)
+    const url = new URL(request.url ?? '/', fallbackOrigin)
     if (url.pathname === '/' || url.pathname === '') {
+      const origin = publicUrl?.origin ?? requestOrigin(request, fallbackOrigin)
       response.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' })
-      response.end(`Clara registry\n\n${url.origin}/v1/index.json\n`)
+      response.end(`Clara registry\n\n${origin}/v1/index.json\n`)
       return
     }
     if (!url.pathname.startsWith('/v1/')) {
@@ -51,10 +57,64 @@ export function serveRegistry(options: ServeOptions): Server {
   })
 
   server.listen(port, host, () => {
-    console.log(`Clara dev registry: http://${host}:${port}/v1`)
-    console.log(`Add it with: clara registry add dev http://${host}:${port}/v1 --trusted`)
+    const address = server.address()
+    const actualPort = typeof address === 'object' && address ? address.port : port
+    const registryUrl =
+      publicUrl?.registryUrl ?? `http://${advertisedRegistryHost}:${actualPort}/v1`
+    console.log(`Clara dev registry: ${registryUrl}`)
+    console.log(`Add it with: clara registry add dev ${registryUrl} --trusted`)
+    if (needsListeningAddress(host)) {
+      console.log(`Listening on http://${urlHost(host)}:${actualPort}`)
+      console.warn(
+        'Warning: this dev registry has no authentication; any device that can reach this host on the port can download test artifacts.'
+      )
+    }
   })
   return server
+}
+
+function parsePublicUrl(value: string): { origin: string; registryUrl: string } {
+  const url = new URL(value)
+  const origin = url.origin
+  const pathname = url.pathname.replace(/\/+$/, '')
+  url.pathname = pathname.endsWith('/v1') ? pathname : `${pathname}/v1`
+  url.search = ''
+  url.hash = ''
+  return { origin, registryUrl: url.toString().replace(/\/$/, '') }
+}
+
+function requestOrigin(request: IncomingMessage, fallback: string): string {
+  const host = request.headers.host?.trim()
+  return host ? `http://${host}` : fallback
+}
+
+function isWildcardHost(host: string): boolean {
+  return host === '0.0.0.0' || host === '::' || host === '[::]'
+}
+
+function isLoopbackHost(host: string): boolean {
+  return (
+    host === 'localhost' ||
+    host === '::1' ||
+    host === '[::1]' ||
+    host === '127.0.0.1' ||
+    host.startsWith('127.')
+  )
+}
+
+function needsListeningAddress(host: string): boolean {
+  return isWildcardHost(host) || !isLoopbackHost(host)
+}
+
+function advertisedHost(host: string): string {
+  if (host === '0.0.0.0') return '127.0.0.1'
+  if (host === '::' || host === '[::]') return '::1'
+  return host
+}
+
+function urlHost(host: string): string {
+  if (host.includes(':') && !host.startsWith('[')) return `[${host}]`
+  return host
 }
 
 function notFound(response: import('node:http').ServerResponse, message: string): void {

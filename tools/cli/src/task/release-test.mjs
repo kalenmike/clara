@@ -4,8 +4,6 @@ import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } fro
 import { dirname, join } from 'node:path'
 import { readChannelVersion } from '../lib/release-sources.mjs'
 import {
-  TEST_RELEASE_DEFAULT_HOST,
-  TEST_RELEASE_DEFAULT_PORT,
   TestReleaseUsageError,
   createDevStoreArgs,
   createServeArgs,
@@ -16,6 +14,7 @@ import {
   parseTestReleaseArgs,
   probeDevRegistry,
   renderTestReleaseSummary,
+  resolveConfiguredDevSource,
   resolveOfficialPublicKey,
   resolveTestChannelVersions,
   selectDesktopBuildMode,
@@ -30,6 +29,13 @@ async function runReleaseTest(args) {
   let options
   try {
     options = parseTestReleaseArgs(args)
+  } catch (error) {
+    failTestError(error)
+  }
+
+  let devSource
+  try {
+    devSource = resolveConfiguredDevSource()
   } catch (error) {
     failTestError(error)
   }
@@ -130,7 +136,7 @@ async function runReleaseTest(args) {
   const inputPath = join(stageDir, 'store-input.json')
   writeFileSync(inputPath, `${JSON.stringify(storeInput, null, 2)}\n`)
 
-  const paths = devStorePaths(root, { host: options.host, port: options.port })
+  const paths = devStorePaths(root, { baseUrl: devSource.baseUrl })
   const storeCode = runPnpm(
     createDevStoreArgs({
       inputPath,
@@ -158,8 +164,8 @@ async function runReleaseTest(args) {
   if (!options.serve) return 0
 
   const probe = await probeDevRegistry({
-    host: options.host,
-    port: options.port,
+    host: devSource.probeHost,
+    port: devSource.port,
     expectedIndex: readFileSync(join(paths.storeDir, 'v1', 'index.json'), 'utf8'),
   })
   if (probe.state === 'serving') {
@@ -169,8 +175,8 @@ async function runReleaseTest(args) {
   }
   if (probe.state === 'occupied') {
     fail(
-      `Port ${options.host}:${options.port} is already serving a different or unusable registry ` +
-        `(${probe.detail}). Stop that process or pass another --port.`
+      `Port ${devSource.bindHost}:${devSource.port} is already serving a different or unusable registry ` +
+        `(${probe.detail}). Stop that process or update the dev registry URL.`
     )
   }
 
@@ -179,8 +185,9 @@ async function runReleaseTest(args) {
   return runPnpm(
     createServeArgs({
       storeDir: paths.storeDir,
-      host: options.host,
-      port: options.port,
+      host: devSource.bindHost,
+      port: devSource.port,
+      publicUrl: paths.baseUrl,
     }),
     { cwd: root }
   )
@@ -248,34 +255,27 @@ function failTestError(error) {
 export const releaseTestCommand = {
   name: 'test',
   summary: 'Build host-platform test releases into the signed local dev store',
-  usage: '[channels...] [--serve] [--host <host>] [--port <port>]',
+  usage: '[channels...] [--serve]',
   options: [
     {
       flags: '--serve',
-      description: 'Serve the refreshed dev store, reusing a running server or starting one',
-    },
-    {
-      flags: '--host <host>',
-      description: `Dev registry host (default ${TEST_RELEASE_DEFAULT_HOST})`,
-    },
-    {
-      flags: '--port <port>',
-      description: `Dev registry port (default ${TEST_RELEASE_DEFAULT_PORT})`,
+      description:
+        'Serve the refreshed dev store at the configured dev source URL, reusing a running server or starting one',
     },
   ],
   examples: [
     'pnpm task release test',
     'pnpm task release test cli adapters',
     'pnpm task release test tui --serve',
-    'pnpm task release test --host 127.0.0.1 --port 8799',
   ],
   notes: [
     'Channels are cli, desktop, tui, adapters (all three kinds), or all (default); duplicates are ignored.',
     'Builds only the host target into dist/test-release and refreshes dist/dev-registry without bumping manifests, committing, tagging, or dispatching workflows.',
     'Test versions bump the patch of the newer local or live stable version and append -dev.<timestamp>[+<sha>], so a real release remains newer.',
     'On Linux, the desktop build uses Docker when the host Tauri packages are unavailable.',
-    'The dev store is signed with a local dev key and the dev source is configured to trust it; `clara update --registry dev` installs the test command.',
-    'The dev store is local-only; never deploy it. `--serve` reuses an existing registry on the host and port or starts one.',
+    'The shared registry config must already contain a source named dev; its URL sets the store base URL and serve port. A loopback URL binds loopback and a non-loopback URL binds 0.0.0.0.',
+    'The dev store is signed with a local dev key and the existing dev source is updated to trust it; `clara update --registry dev` installs the test command.',
+    'The dev store is local-only; never deploy it. `--serve` reuses an existing registry at the configured address or starts one.',
   ],
   run: (args) => runReleaseTest(args),
 }
