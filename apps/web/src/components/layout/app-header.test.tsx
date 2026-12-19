@@ -1,0 +1,69 @@
+import type { ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router'
+import { describe, expect, it, vi } from 'vitest'
+import { AppHeader } from '@/components/layout/app-header'
+
+const state = vi.hoisted(() => ({
+  sidebar: { width: 240 } as { width: number } | null,
+  sidePanel: { width: 320, docked: false } as { width: number; docked: boolean } | null,
+}))
+
+vi.mock('@/components/layout/sidebar-width', () => ({
+  useSidebarWidthState: () => state.sidebar,
+}))
+
+vi.mock('@/components/layout/side-panel-width', () => ({
+  useSidePanelWidthState: () => state.sidePanel,
+}))
+
+vi.mock('@/components/layout/connection-health', () => ({
+  ConnectionHealth: () => null,
+}))
+
+vi.mock('@clara/ui/components/tooltip', () => ({
+  Tooltip: ({ children }: { children: ReactNode }) => children,
+  TooltipTrigger: ({ children }: { children: ReactNode }) => children,
+  TooltipContent: () => null,
+}))
+
+function render(pathname: string) {
+  return renderToStaticMarkup(
+    <MemoryRouter initialEntries={[pathname]}>
+      <AppHeader />
+    </MemoryRouter>
+  )
+}
+
+describe('AppHeader', () => {
+  it('aligns the header divider with a docked right panel on a thread', () => {
+    state.sidePanel = { width: 320, docked: true }
+    const html = render('/s/space-1/t/thread-1')
+
+    expect(html).toContain('data-region="side-panel-header"')
+    expect(html).toContain('--side-panel-width:320px')
+    expect(html).toContain('md:border-l')
+  })
+
+  it('keeps the header flush without the divider when the right panel is closed', () => {
+    state.sidePanel = { width: 320, docked: false }
+    const html = render('/s/space-1/t/thread-1')
+
+    expect(html).not.toContain('data-region="side-panel-header"')
+    expect(html).not.toContain('--side-panel-width')
+  })
+
+  it('tracks the right panel width while it is resized', () => {
+    state.sidePanel = { width: 480, docked: true }
+    const html = render('/s/space-1/t/thread-1')
+
+    expect(html).toContain('--side-panel-width:480px')
+  })
+
+  it('omits the divider outside thread routes', () => {
+    state.sidePanel = { width: 320, docked: true }
+    const html = render('/settings')
+
+    expect(html).not.toContain('data-region="side-panel-header"')
+  })
+})

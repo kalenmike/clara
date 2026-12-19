@@ -6,6 +6,7 @@ import { ClaraMark } from '@/components/brand/clara-mark'
 import { ClaraWordmark } from '@/components/brand/clara-wordmark'
 import { AppHeaderActionsSlot, AppHeaderSlot } from '@/components/layout/app-header-slot'
 import { ConnectionHealth } from '@/components/layout/connection-health'
+import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
 import { useSidebarWidthState } from '@/components/layout/sidebar-width'
 import { claraBuildStamp, claraSurfaceLabel, claraVersion } from '@/lib/build-info'
 import { isChatPath, isThreadPath } from '@/lib/routes'
@@ -27,19 +28,23 @@ export function AppHeader({
   const navigate = useNavigate()
   const sidebarWidth = useSidebarWidthState()?.width
   const hasSidebar = sidebarWidth != null
-  const headerStyle = hasSidebar
-    ? ({ '--sidebar-width': `${sidebarWidth}px` } as CSSProperties)
-    : undefined
+  const sidePanel = useSidePanelWidthState()
   const hideMobileBrand = isThreadPath(pathname)
   const hideMobileHealth = isChatPath(pathname)
-  // Continue the sidebar's right border up through the header so the thread
-  // title reads as part of that column instead of floating on its own.
+  // Continue the sidebars' borders up through the header so the thread title
+  // and actions read as part of that column instead of floating on their own.
   const showSidebarDivider = hasSidebar && isThreadPath(pathname)
+  const showSidePanelDivider = Boolean(sidePanel?.docked && isThreadPath(pathname))
+  const headerStyle = {
+    ...(hasSidebar ? { '--sidebar-width': `${sidebarWidth}px` } : {}),
+    ...(showSidePanelDivider && sidePanel ? { '--side-panel-width': `${sidePanel.width}px` } : {}),
+  } as CSSProperties
+  const hasHeaderStyle = hasSidebar || showSidePanelDivider
 
   return (
     <header
       className="relative z-30 shrink-0 border-b bg-background pt-[var(--safe-top)]"
-      style={headerStyle}
+      style={hasHeaderStyle ? headerStyle : undefined}
     >
       <div className={cn('flex h-12 items-center', hasSidebar ? 'px-3 md:px-0' : 'px-3 md:px-4')}>
         <div
@@ -110,6 +115,14 @@ export function AppHeader({
             </Button>
           )}
         </div>
+
+        {showSidePanelDivider && (
+          <div
+            aria-hidden="true"
+            data-region="side-panel-header"
+            className="hidden md:block md:w-[var(--side-panel-width)] md:shrink-0 md:self-stretch md:border-l"
+          />
+        )}
       </div>
     </header>
   )

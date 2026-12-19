@@ -10,7 +10,7 @@ import { Button } from '@clara/ui/components/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import type { ChatSnapshot } from '@clara/sdk'
 import { lastThreadActivity, type CommitWindow } from '@/features/git/use-git'
-import { useSidePanelWidth } from '@/hooks/use-side-panel-width'
+import { useSidePanelWidthState } from '@/components/layout/side-panel-width'
 import { SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, type SidePanelTab } from '@/lib/storage'
 import { cn } from '@clara/ui/lib/utils'
 import { XIcon, ChartBarIcon, TreeStructureIcon, TerminalWindowIcon } from '@phosphor-icons/react'
@@ -53,7 +53,7 @@ export function SidePanel({
   resizable?: boolean
   className?: string
 }) {
-  const { width, dragging, handleProps } = useSidePanelWidth()
+  const panel = useSidePanelWidthState()
   const commitWindow = useMemo<CommitWindow | undefined>(() => {
     const since = thread?.time.created
     if (since === undefined) return undefined
@@ -64,6 +64,8 @@ export function SidePanel({
       until: snapshot.status.type === 'idle' ? lastThreadActivity(messages) : undefined,
     }
   }, [messages, thread?.time.created, snapshot.status.type])
+  if (!panel) throw new Error('SidePanel must be used inside SidePanelWidthProvider')
+  const { width, dragging, handleProps } = panel
 
   return (
     <aside
