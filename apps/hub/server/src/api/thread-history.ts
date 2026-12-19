@@ -12,11 +12,15 @@ const MAX_MESSAGE_PAGE_SIZE = 100
 
 type EnabledHistoryRead = Extract<HistoryReadResult, { enabled: true }>
 
+type HistoryMessageView = 'current' | 'all'
+
 export type HistoryMessageQuery = {
   order?: 'asc' | 'desc'
   limit?: number
   cursor?: string
   type?: string
+  /** `all` includes immutable superseded records; default is the current view. */
+  view?: HistoryMessageView
 }
 
 type HistoryMessageCursor = {
@@ -25,6 +29,7 @@ type HistoryMessageCursor = {
   type: string | null
   recordID: string
   sequence: number
+  view?: 'all'
 }
 
 type LoggedMessage = {
@@ -50,13 +55,17 @@ export function readHistoryMessagePage(
     if (requestedType !== undefined && requestedType !== (cursor.type ?? undefined)) {
       throw invalidCursor('The message cursor does not match the requested message type.')
     }
+    if (params.view && params.view !== (cursor.view ?? 'current')) {
+      throw invalidCursor('The message cursor does not match the requested history view.')
+    }
   }
 
   const order = params.order ?? cursor?.order ?? 'desc'
   const type = requestedType ?? cursor?.type ?? undefined
+  const view = params.view ?? cursor?.view ?? 'current'
   const requestedLimit = params.limit ?? MAX_MESSAGE_PAGE_SIZE
   const limit = Math.min(Math.max(1, requestedLimit), MAX_MESSAGE_PAGE_SIZE)
-  const messages = readLoggedMessages(read)
+  const messages = readLoggedMessages(read, view)
   const filtered = type ? messages.filter((entry) => entry.message.type === type) : messages
   const ordered = order === 'desc' ? [...filtered].reverse() : filtered
   const start = cursor ? resumeIndex(ordered, cursor, order) : 0
@@ -76,6 +85,7 @@ export function readHistoryMessagePage(
               type: type ?? null,
               recordID: last.recordID,
               sequence: last.sequence,
+              ...(view === 'all' ? { view: 'all' } : {}),
             })
           : null,
     },
@@ -85,7 +95,7 @@ export function readHistoryMessagePage(
 
 /** Serve the log's current visible messages for the context route. */
 export function readHistoryContext(read: EnabledHistoryRead): ClaraThreadMessage[] {
-  return readLoggedMessages(read).map((entry) => entry.message)
+  return readLoggedMessages(read, 'current').map((entry) => entry.message)
 }
 
 function historyMetadata(read: EnabledHistoryRead): ClaraThreadMessagesHistory {
@@ -98,8 +108,10 @@ function historyMetadata(read: EnabledHistoryRead): ClaraThreadMessagesHistory {
   }
 }
 
-function readLoggedMessages(read: EnabledHistoryRead): LoggedMessage[] {
-  return read.messages.map((entry: TranscriptMessage) => {
+function readLoggedMessages(read: EnabledHistoryRead, view: HistoryMessageView): LoggedMessage[] {
+  const source =
+    view === 'all' ? (read.snapshot?.messages ?? []) : (read.messages as TranscriptMessage[])
+  return source.map((entry: TranscriptMessage) => {
     const parsed = claraThreadMessageSchema.safeParse(entry.message)
     if (!parsed.success) {
       throw new ApiRequestError(
@@ -111,7 +123,7 @@ function readLoggedMessages(read: EnabledHistoryRead): LoggedMessage[] {
     return {
       recordID: entry.recordID,
       sequence: entry.sequence,
-      message: parsed.data,
+      message: view === 'all' ? { ...parsed.data, superseded: !entry.retained } : parsed.data,
     }
   })
 }
@@ -153,7 +165,8 @@ function decodeCursor(value: string | undefined): HistoryMessageCursor | undefin
     parsed.recordID.length === 0 ||
     typeof parsed.sequence !== 'number' ||
     !Number.isInteger(parsed.sequence) ||
-    parsed.sequence < 0
+    parsed.sequence < 0 ||
+    (parsed.view !== undefined && parsed.view !== 'current' && parsed.view !== 'all')
   ) {
     throw invalidCursor()
   }
@@ -163,6 +176,7 @@ function decodeCursor(value: string | undefined): HistoryMessageCursor | undefin
     type: parsed.type,
     recordID: parsed.recordID,
     sequence: parsed.sequence,
+    ...(parsed.view === 'all' ? { view: 'all' as const } : {}),
   }
 }
 

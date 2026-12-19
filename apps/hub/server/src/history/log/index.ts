@@ -1,7 +1,12 @@
 export { TranscriptLogWriter } from './writer.ts'
 export { TranscriptLogReader } from './reader.ts'
 export { hashMessageContent } from './canonical.ts'
-export { cleanupDeletedTranscriptLogs, deleteTranscriptLog } from './delete.ts'
+export {
+  cleanupDeletedTranscriptLogs,
+  deleteTranscriptLog,
+  hasTranscriptLog,
+  listTranscriptThreadIDs,
+} from './delete.ts'
 export {
   InvalidTranscriptInputError,
   RecordConflictError,

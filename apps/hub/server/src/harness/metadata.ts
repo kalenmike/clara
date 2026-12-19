@@ -148,6 +148,40 @@ export class HarnessMetadataStore {
     return row ? { harnessID: row.harness_id, threadID: row.thread_id } : undefined
   }
 
+  /** Hub-owned display metadata for one public thread, without adapter calls. */
+  threadInfoForPublicId(publicId: string):
+    | {
+        harnessID: string
+        threadID: string
+        title?: string
+        spaceID?: string
+        projectID?: string
+      }
+    | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT harness_id, thread_id, title_override, space_id, project_id
+           FROM clara_threads WHERE id = ?`
+      )
+      .get(publicId) as
+      | {
+          harness_id: string
+          thread_id: string
+          title_override: string | null
+          space_id: string | null
+          project_id: string | null
+        }
+      | undefined
+    if (!row) return undefined
+    return {
+      harnessID: row.harness_id,
+      threadID: row.thread_id,
+      ...(row.title_override ? { title: row.title_override } : {}),
+      ...(row.space_id ? { spaceID: row.space_id } : {}),
+      ...(row.project_id ? { projectID: row.project_id } : {}),
+    }
+  }
+
   overlayThread(
     harnessId: string,
     thread: ClaraThread,
@@ -330,6 +364,48 @@ export class HarnessMetadataStore {
       )
       .all(harnessId) as Array<{ thread_id: string }>
     return rows.map((row) => row.thread_id)
+  }
+
+  /**
+   * Hub-owned public IDs for threads archived at or before a timestamp. This is
+   * the existing archive marker, not a separate history state.
+   */
+  archivedThreads(before?: number): Array<{
+    publicID: string
+    harnessID: string
+    threadID: string
+    archivedAt: number
+  }> {
+    const rows = (
+      before === undefined
+        ? this.db
+            .prepare(
+              `SELECT id, harness_id, thread_id, archived_at
+                 FROM clara_threads
+                WHERE archived_at IS NOT NULL AND id IS NOT NULL
+                ORDER BY archived_at ASC, harness_id ASC, thread_id ASC`
+            )
+            .all()
+        : this.db
+            .prepare(
+              `SELECT id, harness_id, thread_id, archived_at
+                 FROM clara_threads
+                WHERE archived_at IS NOT NULL AND archived_at <= ? AND id IS NOT NULL
+                ORDER BY archived_at ASC, harness_id ASC, thread_id ASC`
+            )
+            .all(before)
+    ) as Array<{
+      id: string
+      harness_id: string
+      thread_id: string
+      archived_at: number
+    }>
+    return rows.map((row) => ({
+      publicID: row.id,
+      harnessID: row.harness_id,
+      threadID: row.thread_id,
+      archivedAt: row.archived_at,
+    }))
   }
 
   /** True once the parent-to-child archive cascade was applied to a harness. */

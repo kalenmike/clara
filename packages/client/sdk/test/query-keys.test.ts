@@ -17,6 +17,23 @@ describe('queryKeys thread lists', () => {
   })
 })
 
+describe('queryKeys history threads', () => {
+  it('keys filtered listings under the history threads prefix', () => {
+    expect(queryKeys.historyThreads()).toEqual(['history', 'threads', 'all', 'all', 'all', 'all'])
+    expect(queryKeys.historyThreads({ status: 'ready', space: 's1' })).toEqual([
+      'history',
+      'threads',
+      'ready',
+      's1',
+      'all',
+      'all',
+    ])
+    expect(queryKeys.historyThreads({ status: 'ready' }).slice(0, 2)).toEqual(
+      queryKeys.historyThreadsRoot
+    )
+  })
+})
+
 describe('queryKeys cases', () => {
   it('scopes case lists by space and status under one root', () => {
     expect(queryKeys.casesRoot).toEqual(['cases'])

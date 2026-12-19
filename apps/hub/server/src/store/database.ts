@@ -6,7 +6,7 @@ import { openSqlite, type SqliteDatabase } from '@clara/sqlite'
 
 export type ClaraDatabase = SqliteDatabase
 
-export const SCHEMA_VERSION = 32
+export const SCHEMA_VERSION = 34
 
 const BUSY_TIMEOUT_MS = 5_000
 const DATABASE_MODE = 0o600
@@ -1462,6 +1462,111 @@ const MIGRATIONS: Migration[] = [
       'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO NOTHING'
     ).run('history.enabled', JSON.stringify(false), Date.now())
   },
+  /**
+   * Public thread IDs are an invariant, not an optional column. Backfill any
+   * remaining NULL or empty value, then rebuild the table so `id` is NOT NULL
+   * while keeping every existing row and index attached to the new shape.
+   */
+  (db) => {
+    const hasThreads = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'clara_threads'")
+      .get()
+    if (!hasThreads) return
+    const existing = db.prepare('PRAGMA table_info(clara_threads)').all() as Array<{
+      name: string
+    }>
+    const existingNames = new Set(existing.map((column) => column.name))
+    if (!existingNames.has('id')) db.exec('ALTER TABLE clara_threads ADD COLUMN id TEXT')
+    const missing = db
+      .prepare(
+        `SELECT rowid AS row_id, harness_id, thread_id
+           FROM clara_threads
+          WHERE id IS NULL OR TRIM(id) = ''`
+      )
+      .all() as Array<{ row_id: number; harness_id: string; thread_id: string }>
+    const update = db.prepare('UPDATE clara_threads SET id = ? WHERE rowid = ?')
+    for (const row of missing) update.run(randomUUID(), row.row_id)
+
+    const targetColumns = [
+      'id',
+      'harness_id',
+      'thread_id',
+      'space_id',
+      'project_id',
+      'location_id',
+      'title_override',
+      'archived_at',
+      'snoozed_at',
+      'viewed_at',
+      'unread_at',
+      'metadata_json',
+      'first_seen_at',
+      'last_seen_at',
+    ]
+    const copyColumns = targetColumns.filter((name) => existingNames.has(name) || name === 'id')
+    const selectColumns = copyColumns.join(', ')
+    db.exec(`
+      CREATE TABLE clara_threads_next (
+        id TEXT NOT NULL,
+        harness_id TEXT NOT NULL REFERENCES harness_identities(harness_id) ON DELETE CASCADE,
+        thread_id TEXT NOT NULL,
+        space_id TEXT REFERENCES clara_spaces(id) ON DELETE CASCADE,
+        project_id TEXT REFERENCES clara_projects(id) ON DELETE CASCADE,
+        location_id TEXT REFERENCES clara_project_locations(id) ON DELETE SET NULL,
+        title_override TEXT,
+        archived_at INTEGER,
+        snoozed_at INTEGER,
+        viewed_at INTEGER,
+        unread_at INTEGER,
+        metadata_json TEXT NOT NULL DEFAULT '{}',
+        first_seen_at INTEGER NOT NULL,
+        last_seen_at INTEGER NOT NULL,
+        PRIMARY KEY (harness_id, thread_id)
+      );
+
+      INSERT INTO clara_threads_next (${copyColumns.join(', ')})
+      SELECT ${selectColumns}
+        FROM clara_threads;
+
+      DROP TABLE clara_threads;
+      ALTER TABLE clara_threads_next RENAME TO clara_threads;
+
+      CREATE INDEX clara_threads_thread ON clara_threads(thread_id);
+      CREATE INDEX clara_threads_space ON clara_threads(space_id);
+      CREATE INDEX clara_threads_project ON clara_threads(project_id);
+      CREATE INDEX clara_threads_location ON clara_threads(location_id);
+      CREATE UNIQUE INDEX clara_threads_id ON clara_threads(id);
+    `)
+  },
+  /**
+   * Scheduled history maintenance keeps only its last-run summary in SQLite.
+   * The archive-sealing and retention ages are server-owned settings; both are
+   * disabled by zero so an upgrade never starts removing or compressing logs
+   * without an explicit choice.
+   */
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS history_maintenance (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        status TEXT NOT NULL CHECK (status IN ('running', 'succeeded', 'failed')),
+        last_run_at INTEGER NOT NULL,
+        last_finished_at INTEGER,
+        last_error TEXT,
+        details_json TEXT NOT NULL DEFAULT '{}'
+      );
+    `)
+
+    const hasSettings = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'settings'")
+      .get()
+    if (!hasSettings) return
+    const insert = db.prepare(
+      'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO NOTHING'
+    )
+    const now = Date.now()
+    insert.run('history.archiveSealDays', JSON.stringify(30), now)
+    insert.run('history.retentionDays', JSON.stringify(0), now)
+  },
 ]
 
 /** The settings seeded into every new database. */
@@ -1478,6 +1583,8 @@ export const DEFAULT_SETTINGS = {
   'sync.intervalMs': DEFAULT_SYNC_INTERVAL_MS,
   'orchestration.enabled': false,
   'history.enabled': false,
+  'history.archiveSealDays': 30,
+  'history.retentionDays': 0,
   'cases.enabled': false,
   'cases.target': 'thread',
   'cases.adapterId': '',

@@ -76,6 +76,28 @@ describe('Clara API client', () => {
     expect(url.searchParams.get('threads')).toBe('s/1@10,s2@20')
   })
 
+  it('lists captured history threads and requests superseded messages explicitly', async () => {
+    const fake = fakeFetch((request) =>
+      request.url.includes('/v1/history/threads')
+        ? json({ data: [] })
+        : json({ data: [], cursor: { previous: null, next: null } })
+    )
+    const client = createClaraClient({ fetch: fake.fetch })
+
+    await expect(
+      client.history.threads({ status: 'ready', space: 's1', project: 'p1', harnessID: 'h1' })
+    ).resolves.toEqual({ data: [] })
+    expect(fake.requests[0]?.method).toBe('GET')
+    expect(fake.requests[0]?.url).toBe(
+      'http://clara.api/v1/history/threads?status=ready&space=s1&project=p1&harnessID=h1'
+    )
+
+    await client.message.list({ threadID: 't1', view: 'all', includeSuperseded: true })
+    expect(fake.requests[1]?.url).toBe(
+      'http://clara.api/v1/threads/t1/messages?view=all&includeSuperseded=true'
+    )
+  })
+
   it('sends a prompt to the thread endpoint', async () => {
     const fake = fakeFetch(() => json({ id: 'inbox-1' }))
     const client = createClaraClient({ fetch: fake.fetch })

@@ -15,6 +15,8 @@ const SYNC_ENABLED_SETTING = 'sync.enabled'
 const SYNC_INTERVAL_SETTING = 'sync.intervalMs'
 const ORCHESTRATION_SETTING = 'orchestration.enabled'
 const HISTORY_ENABLED_SETTING = 'history.enabled'
+const HISTORY_ARCHIVE_SEAL_DAYS_SETTING = 'history.archiveSealDays'
+const HISTORY_RETENTION_DAYS_SETTING = 'history.retentionDays'
 
 const CASES_ENABLED_SETTING = 'cases.enabled'
 const CASES_TARGET_SETTING = 'cases.target'
@@ -35,6 +37,8 @@ export type SettingKey =
   | typeof SYNC_INTERVAL_SETTING
   | typeof ORCHESTRATION_SETTING
   | typeof HISTORY_ENABLED_SETTING
+  | typeof HISTORY_ARCHIVE_SEAL_DAYS_SETTING
+  | typeof HISTORY_RETENTION_DAYS_SETTING
   | typeof CASES_ENABLED_SETTING
   | typeof CASES_TARGET_SETTING
   | typeof CASES_ADAPTER_SETTING
@@ -77,6 +81,19 @@ export type SyncSettings = {
   intervalMs: number
 }
 
+/** Scheduled maintenance policy for saved retained history. */
+export type HistoryPolicy = {
+  /** Days a thread stays archived before its active segment is sealed; 0 disables. */
+  archiveSealDays: number
+  /** Days saved history is kept before removal; 0 disables. */
+  retentionDays: number
+}
+
+export const DEFAULT_HISTORY_POLICY: HistoryPolicy = {
+  archiveSealDays: 30,
+  retentionDays: 0,
+}
+
 export type AgentSettings = {
   features: FeatureSettings
   stopped: boolean
@@ -101,6 +118,8 @@ const SETTING_KEYS = new Set<string>([
   SYNC_INTERVAL_SETTING,
   ORCHESTRATION_SETTING,
   HISTORY_ENABLED_SETTING,
+  HISTORY_ARCHIVE_SEAL_DAYS_SETTING,
+  HISTORY_RETENTION_DAYS_SETTING,
   CASES_ENABLED_SETTING,
   CASES_TARGET_SETTING,
   CASES_ADAPTER_SETTING,
@@ -165,6 +184,46 @@ export class SettingsStore {
 
   getHistoryEnabled(): boolean {
     return this.readBoolean(HISTORY_ENABLED_SETTING)
+  }
+
+  /**
+   * Optional maintenance settings fall back to their defaults so a database
+   * that predates them still opens the panel safely.
+   */
+  getHistoryPolicy(): HistoryPolicy {
+    return {
+      archiveSealDays: this.readOptionalInteger(
+        HISTORY_ARCHIVE_SEAL_DAYS_SETTING,
+        DEFAULT_HISTORY_POLICY.archiveSealDays,
+        0
+      ),
+      retentionDays: this.readOptionalInteger(
+        HISTORY_RETENTION_DAYS_SETTING,
+        DEFAULT_HISTORY_POLICY.retentionDays,
+        0
+      ),
+    }
+  }
+
+  setHistoryPolicy(patch: Partial<HistoryPolicy>): AgentSettings {
+    const current = this.getHistoryPolicy()
+    const next: HistoryPolicy = {
+      archiveSealDays: patch.archiveSealDays ?? current.archiveSealDays,
+      retentionDays: patch.retentionDays ?? current.retentionDays,
+    }
+    assertInteger(next.archiveSealDays, HISTORY_ARCHIVE_SEAL_DAYS_SETTING, 0)
+    assertInteger(next.retentionDays, HISTORY_RETENTION_DAYS_SETTING, 0)
+    this.writeValue(HISTORY_ARCHIVE_SEAL_DAYS_SETTING, next.archiveSealDays)
+    this.writeValue(HISTORY_RETENTION_DAYS_SETTING, next.retentionDays)
+    return this.get()
+  }
+
+  setHistoryArchiveSealDays(days: number): AgentSettings {
+    return this.setHistoryPolicy({ archiveSealDays: days })
+  }
+
+  setHistoryRetentionDays(days: number): AgentSettings {
+    return this.setHistoryPolicy({ retentionDays: days })
   }
 
   /**
@@ -325,6 +384,16 @@ export class SettingsStore {
   private readCasesInteger(key: SettingKey, fallback: number, min: number): number {
     const value = this.readOptionalValue(key)
     return typeof value === 'number' && Number.isInteger(value) && value >= min ? value : fallback
+  }
+
+  private readOptionalInteger(key: SettingKey, fallback: number, min: number): number {
+    const value = this.readOptionalValue(key)
+    return typeof value === 'number' &&
+      Number.isFinite(value) &&
+      Number.isInteger(value) &&
+      value >= min
+      ? value
+      : fallback
   }
 
   private readBoolean(key: SettingKey): boolean {

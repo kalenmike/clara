@@ -276,6 +276,35 @@ saved transcripts stay on disk. Capture begins with known online threads and
 continues as threads receive messages. If the adapter is offline, the hub keeps
 the last saved transcript and catches up after reconnecting.
 
+The history controls also let you set how many days after archiving the hub
+seals a thread's saved transcript into compressed older segments (30 days by
+default, 0 disables), and a retention age that removes old saved transcripts
+and their metadata (off by default). Sealing is safe to rerun and reopening an
+archived thread starts new captures in a new segment. Clearing saved history
+for all threads or one thread removes only the hub's saved copy and metadata;
+the live Clara thread stays intact. Existing saved transcripts remain when you
+turn history off, unless you configure retention or clear them explicitly.
+
+Choose **History** in the icon links at the bottom of the sidebar, or in the
+navigation drawer on a phone, to browse hub-saved threads. The list reads the
+hub directly, so it stays available when adapters or live thread lists are
+offline. Each card shows the title or **Untitled thread**, its capture state,
+when it last changed, its message count, and the latest preview. Opening a card
+goes to the normal thread view; if a saved thread has no known Space, it opens in
+your active Space or the root start view. The History list stays separate from
+the live adapter-backed thread lists.
+
+While a thread is being captured for the first time, its transcript says
+**Importing saved history** instead of showing an empty conversation. Clara
+checks briefly while importing, then offers **Refresh** to check again. If a
+capture is incomplete or has a gap or error, the transcript says **Saved history
+is incomplete**, names the gap and error detail, and keeps any transcript that
+was already saved. With retained history on, the thread header's ellipsis menu
+offers **Retained records…**: a read-only panel listing every record the hub
+keeps, with rows marked **Superseded** clearly apart from **Current** ones.
+Opening it never changes the live conversation or adds superseded rows to the
+current transcript.
+
 ## See agent activity
 
 Choose **Activity** in the icon links at the bottom of the sidebar. Activity

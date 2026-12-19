@@ -305,6 +305,37 @@ describe('RuntimeController', () => {
     }
   })
 
+  it('persists retained history policy controls', async () => {
+    const { controller, settings, close } = await createController()
+    await controller.start()
+    try {
+      expect(controller.controls().history).toMatchObject({
+        enabled: false,
+        archiveSealDays: 30,
+        retentionDays: 0,
+      })
+
+      const updated = await controller.setHistory({
+        enabled: true,
+        archiveSealDays: 7,
+        retentionDays: 45,
+      })
+      expect(updated.history).toMatchObject({
+        enabled: true,
+        archiveSealDays: 7,
+        retentionDays: 45,
+      })
+      expect(settings.getHistoryEnabled()).toBe(true)
+      expect(settings.getHistoryPolicy()).toEqual({ archiveSealDays: 7, retentionDays: 45 })
+      await expect(controller.clearHistory()).rejects.toMatchObject({
+        status: 503,
+        code: 'history_unavailable',
+      })
+    } finally {
+      await close()
+    }
+  })
+
   it('reports Case management in hub info', async () => {
     const { controller, settings, info, close } = await createController()
     await controller.start()
