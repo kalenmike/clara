@@ -68,8 +68,8 @@ describe('core release manifest', () => {
     ).not.toThrow()
   })
 
-  it('accepts HTTP artifact URLs only on loopback hosts', () => {
-    for (const host of ['127.0.0.1', 'localhost', '[::1]']) {
+  it('accepts HTTP artifact URLs on loopback and private-network hosts', () => {
+    for (const host of ['127.0.0.1', 'localhost', '[::1]', '192.168.1.20', '100.64.1.2']) {
       expect(
         parse(
           wire({

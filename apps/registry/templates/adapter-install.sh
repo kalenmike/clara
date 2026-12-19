@@ -27,11 +27,11 @@ fail() {
 
 download() {
   if command -v curl >/dev/null 2>&1; then
-    # A local development registry answers on loopback HTTP. Everything else
-    # stays HTTPS-only, including redirects.
-    proto='=https'
+    # A local or private-network development registry may answer on HTTP.
+    # HTTPS URLs stay HTTPS-only, including redirects.
     case "$1" in
-      http://127.0.0.1:* | http://localhost:* | http://\[::1\]:*) proto='=https,http' ;;
+      http://*) proto='=https,http' ;;
+      *) proto='=https' ;;
     esac
     if [ -t 1 ]; then
       curl -fL# --proto "$proto" --tlsv1.2 --connect-timeout 10 --max-time 300 "$1" -o "$2"

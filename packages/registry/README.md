@@ -76,10 +76,18 @@ config.registries.dev = createDevRegistrySource('http://127.0.0.1:8799')
 writeRegistryConfig(config)
 ```
 
+`createDevRegistrySource` builds the source object; it does not write the config
+itself. Callers that update an existing `dev` source's signing key
+(`release test` and `dev-store --configure-dev`) require a `dev` source to
+already exist and preserve its URL, priority, trust, and enabled settings.
+
 URL rules:
 
-- HTTPS is required, except HTTP is allowed on `localhost`, `127.0.0.1`, or
-  `::1`;
+- HTTPS is required, except HTTP is allowed for loopback hostnames and IP
+  literals on loopback, private (RFC1918), link-local, Tailscale/CGNAT
+  (`100.64.0.0/10`), and IPv6 ULA/link-local ranges; public HTTP, wildcard
+  addresses such as `0.0.0.0`, and ordinary non-local HTTP hostnames are
+  rejected;
 - credentials, query strings, and fragments are rejected for source URLs;
 - trailing slashes are removed.
 

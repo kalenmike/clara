@@ -18,6 +18,7 @@ import {
   DEFAULT_REGISTRY_URL,
   REGISTRY_SOURCE_ID_PATTERN,
   RegistrySet,
+  allowsInsecureHttpHost,
   normalizeRegistryBaseUrl,
   releasePublicKey,
   resolveDownloadUrl,
@@ -649,12 +650,7 @@ function allowedArtifactUrl(value: string): boolean {
     const url = new URL(value)
     if (url.protocol === 'https:') return true
     if (url.protocol !== 'http:') return false
-    return (
-      url.hostname === '127.0.0.1' ||
-      url.hostname === 'localhost' ||
-      url.hostname === '[::1]' ||
-      url.hostname === '::1'
-    )
+    return allowsInsecureHttpHost(url.hostname)
   } catch {
     return false
   }

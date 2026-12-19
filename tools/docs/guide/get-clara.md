@@ -90,8 +90,9 @@ from **registry sources**. Two are built in:
 - **official** — the hosted source at
   `https://registry.kalenmichael.com/v1`. It is always present and cannot
   be removed or disabled.
-- **dev** — an optional local source for development. It is partial and
-  unsigned, and is never used by a normal install.
+- **dev** — an optional local source for development. A checkout test release
+  signs it, while the legacy local build stays unsigned. It is never used by a
+  normal install.
 
 ```bash
 clara registry list
@@ -99,6 +100,11 @@ clara registry add dev http://127.0.0.1:8799/v1 --priority 1000 --trusted
 clara registry check dev
 clara registry remove dev
 ```
+
+When no local dev server is listening yet, add `dev` with `--no-check` (or from
+the hub panel's **Store**); once it is serving, the normal check works.
+`pnpm task release test` requires an existing `dev` source and uses its URL and
+port, taking no `--host` or `--port`.
 
 Every package is published by the `clara` provider, except the core command. Use
 `clara registry install [<registry>/]<provider>/<section>/<product>[@<version>]`
@@ -350,8 +356,9 @@ Updates verify an Ed25519 signature over the release manifest and the archive
 checksum before replacing anything. `clara update` reads your configured registry
 sources and reports an error when they cannot be checked; there is no separate
 fallback host. `--registry <id>` uses another configured source only when that
-source has a signing key, and allows loopback HTTP for a local development
-store.
+source has a signing key. HTTP source URLs are allowed for loopback and
+private/local network addresses; public HTTP addresses and non-local hostnames
+require HTTPS.
 
 The registry keeps every published version.
 `clara interfaces desktop install --version <version>` and

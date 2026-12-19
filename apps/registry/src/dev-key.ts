@@ -4,9 +4,7 @@ import { dirname, join } from 'node:path'
 import {
   DEV_SOURCE_ID,
   OFFICIAL_SOURCE_ID,
-  createDevRegistrySource,
   defaultRegistryConfig,
-  normalizeRegistryBaseUrl,
   readRegistryConfig,
   registryConfigDir,
   writeRegistryConfig,
@@ -72,27 +70,25 @@ export function ensureDevSigningKey(
 }
 
 /**
- * Point the shared CLI `dev` source at this store and trust its signing key.
- * Existing priority, trust, and enabled settings are preserved.
+ * Update the public key of the existing shared CLI `dev` source.
+ * Its URL, priority, trust, and enabled settings are preserved.
  */
 export function configureDevRegistrySource(options: {
-  url: string
   publicKey: string
   env?: NodeJS.ProcessEnv
 }): { path: string; source: RegistrySource } {
   const env = options.env ?? process.env
-  const url = normalizeRegistryBaseUrl(options.url, 'dev store base URL')
   const config = readRegistryConfig({ env })
   if (!config.registries[OFFICIAL_SOURCE_ID]) {
     config.registries[OFFICIAL_SOURCE_ID] = defaultRegistryConfig().registries[OFFICIAL_SOURCE_ID]!
   }
   const existing = config.registries[DEV_SOURCE_ID]
-  const source = createDevRegistrySource(url, {
-    priority: existing?.priority ?? 1000,
-    trusted: existing?.trusted ?? true,
-    enabled: existing?.enabled ?? true,
-    publicKey: options.publicKey,
-  })
+  if (!existing) {
+    throw new Error(
+      'No registry source named "dev" is configured. Add a registry called "dev" before using --configure-dev.'
+    )
+  }
+  const source = { ...existing, publicKey: options.publicKey }
   config.registries[DEV_SOURCE_ID] = source
   const path = writeRegistryConfig(config, { env })
   return { path, source: { id: DEV_SOURCE_ID, ...source } }

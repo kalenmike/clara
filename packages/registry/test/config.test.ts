@@ -16,7 +16,7 @@ import {
   type RegistryConfig,
 } from '../src/config.ts'
 import { officialRegistryRootUrl } from '../src/defaults.ts'
-import { normalizeRegistryBaseUrl } from '../src/url.ts'
+import { allowsInsecureHttpHost, loopbackHost, normalizeRegistryBaseUrl } from '../src/url.ts'
 
 const dirs: string[] = []
 
@@ -159,7 +159,68 @@ describe('registry config', () => {
     )
     expect(normalizeRegistryBaseUrl('http://127.0.0.1:8799')).toBe('http://127.0.0.1:8799/v1')
     expect(normalizeRegistryBaseUrl('http://[::1]:8799/v1')).toBe('http://[::1]:8799/v1')
-    expect(() => normalizeRegistryBaseUrl('http://192.168.1.2/v1')).toThrow(/HTTPS/)
+    expect(normalizeRegistryBaseUrl('http://192.168.1.2/v1')).toBe('http://192.168.1.2/v1')
+    expect(normalizeRegistryBaseUrl('http://[::ffff:192.168.1.2]:8799')).toBe(
+      'http://[::ffff:c0a8:102]:8799/v1'
+    )
+    expect(() => normalizeRegistryBaseUrl('http://example.test/v1')).toThrow(/HTTPS/)
+    expect(() => normalizeRegistryBaseUrl('http://8.8.8.8/v1')).toThrow(/HTTPS/)
+  })
+
+  it('keeps loopbackHost limited to loopback names', () => {
+    expect(loopbackHost('localhost')).toBe(true)
+    expect(loopbackHost('127.0.0.1')).toBe(true)
+    expect(loopbackHost('[::1]')).toBe(true)
+    expect(loopbackHost('192.168.1.2')).toBe(false)
+  })
+
+  it('allows HTTP on private, link-local, and Tailscale IP literals', () => {
+    for (const host of [
+      'localhost',
+      '127.0.0.1',
+      '127.2.3.4',
+      '10.0.0.1',
+      '10.255.255.255',
+      '172.16.0.1',
+      '172.31.255.255',
+      '192.168.0.1',
+      '192.168.255.255',
+      '169.254.1.1',
+      '100.64.0.1',
+      '100.127.255.255',
+      '::1',
+      '[::1]',
+      'fc00::1',
+      'fd12:3456:789a::1',
+      'fe80::1',
+      'febf::1',
+      '::ffff:192.168.1.2',
+      '::ffff:7f00:1',
+    ]) {
+      expect(allowsInsecureHttpHost(host), host).toBe(true)
+    }
+  })
+
+  it('rejects HTTP on wildcard, public IP, and ordinary hosts', () => {
+    for (const host of [
+      '0.0.0.0',
+      '::',
+      '[::]',
+      '8.8.8.8',
+      '172.15.0.1',
+      '172.32.0.1',
+      '100.63.0.1',
+      '100.128.0.1',
+      '169.253.0.1',
+      '192.169.0.1',
+      '2001:db8::1',
+      '::ffff:8.8.8.8',
+      '::ffff:808:808',
+      'example.test',
+      'example.local',
+    ]) {
+      expect(allowsInsecureHttpHost(host), host).toBe(false)
+    }
   })
 })
 

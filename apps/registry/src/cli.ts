@@ -210,8 +210,8 @@ function runDevStore(args: Args): void {
   })
   if (configureDev) {
     if (!publicKey) throw new Error('Signing is required to configure the dev source.')
-    const configured = configureDevRegistrySource({ url: baseUrl, publicKey })
-    console.log(`Configured dev source in ${configured.path}`)
+    const configured = configureDevRegistrySource({ publicKey })
+    console.log(`Updated dev source public key in ${configured.path}`)
   }
   const versionCount = result.result.packages.reduce(
     (total, entry) => total + (entry.versions?.length ?? 1),
@@ -241,7 +241,13 @@ function runCheck(args: Args): void {
 function runServe(args: Args): void {
   const host = stringArg(args.host) ?? '127.0.0.1'
   const port = numberArg(args.port, 8799)
-  serveRegistry({ dir: pathArg(args.dir, resolve(APP_ROOT, 'dist')), host, port })
+  const publicUrl = stringArg(args['public-url'])
+  serveRegistry({
+    dir: pathArg(args.dir, resolve(APP_ROOT, 'dist')),
+    host,
+    port,
+    ...(publicUrl ? { publicUrl } : {}),
+  })
 }
 
 function readSigningKey(): KeyObject | undefined {
@@ -316,7 +322,7 @@ function printHelp(): void {
   registry dev-store --input <jsonPath> [--out ../../dist/dev-registry]
                      [--base-url http://127.0.0.1:8799/v1] [--themes themes/clara]
                      [--signing-key <pem> | --dev-key] [--configure-dev]
-  registry serve [--dir dist] [--host 127.0.0.1] [--port 8799]
+  registry serve [--dir dist] [--host 127.0.0.1] [--port 8799] [--public-url <url>]
 
 Without tag overrides, every published release is discovered and its full
 history is published. A supplied tag (other than latest) pins one channel;
@@ -325,8 +331,10 @@ history is published. A supplied tag (other than latest) pins one channel;
 Set CLARA_RELEASE_SIGNING_KEY for a signed deployment. --fixtures builds a
 deterministic signed registry with no network access. dev-store keeps the
 latest test release per channel and preserves channels not supplied; --dev-key
-creates or reuses the local dev signing key and --configure-dev sets the dev
-source URL and public key in the shared config.
+creates or reuses the local dev signing key and --configure-dev updates the
+public key of the existing dev source in the shared config (requires an
+existing "dev" registry source). serve --public-url advertises that URL instead
+of the listener address.
 `)
 }
 

@@ -3,9 +3,9 @@ import { join, posix } from 'node:path'
 import {
   REGISTRY_SECTIONS,
   assertSafeRelativeFile,
+  allowsInsecureHttpHost,
   isProviderSection,
   isValidPublicKey,
-  loopbackHost,
   officialRegistryUrl,
   parseRegistryMasterIndex,
   parseRegistryPackageManifest,
@@ -286,7 +286,7 @@ class RegistryChecker {
       resolved = new URL(artifact.url, `https://registry.invalid/v1/${parentRel}`)
       if (
         resolved.protocol !== 'https:' &&
-        !(this.local && resolved.protocol === 'http:' && loopbackHost(resolved.hostname))
+        !(this.local && resolved.protocol === 'http:' && allowsInsecureHttpHost(resolved.hostname))
       ) {
         this.problem(`${parentRel} artifact ${artifact.url} is not HTTPS`)
       }

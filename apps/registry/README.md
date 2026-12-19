@@ -135,32 +135,47 @@ Author them under `themes/clara/<id>.json`; see
 
 ## Local `dev` source
 
-Test releases build, sign, and configure host-platform artifacts in the local
-store under `dist/dev-registry`:
+Test releases build and sign host-platform artifacts in the local store under
+`dist/dev-registry`. The shared CLI config must already contain a source named
+`dev`; its URL is the source of truth for the store base URL and serve port:
 
 ```bash
+clara registry add dev http://<host-ip>:8799/v1 --priority 1000 --trusted --no-check # first time only
 pnpm task release test                     # all channels, host platform only
 pnpm task release test cli adapters        # selected channels
-pnpm task release test --serve             # refresh and serve on :8799
+pnpm task release test --serve             # refresh and serve at the configured dev URL
 clara update --registry dev                # install the test command
 ```
+
+If `dev` is missing or disabled, `release test` fails before building and names
+the hub panel **Store** or adding it with the command above. Use `--no-check`
+before the first `--serve` because the server is not running yet; once serving,
+the normal `registry add` check works. `release test` takes no `--host` or
+`--port`. `--serve` binds loopback for a loopback dev URL and `0.0.0.0` on the
+URL's port for a concrete non-loopback URL; wildcard hosts such as `0.0.0.0` and
+`https://` URLs are rejected, and startup warns when serving beyond loopback
+because the server has no authentication.
 
 Each supplied channel replaces its latest test release while other channels are
 preserved. Versions are prereleases of the next patch, such as
 `0.1.6-dev.<timestamp>`, so they sort above the current live release and below
 the next stable live release. The store signs its indexes and core installer
 projection with the local dev key at `<config>/dev-signing-key.pem` (mode
-`0600`) and updates the `dev` source URL and public key in the shared CLI config,
-preserving existing priority/trust/enabled settings. It publishes core,
+`0600`) and updates only the existing `dev` source's public key in the shared CLI
+config, preserving its URL and priority/trust/enabled settings. It publishes core,
 interfaces (desktop and terminal), adapters, and themes with only the built
-target artifacts. Bare `clara update` stays on `official`; `clara update
---registry dev` verifies the signed dev store and installs the test command.
-`dev-store` is the underlying generator:
+target artifacts. Bare `clara update` resolves configured sources, so a trusted
+`dev` source at priority `1000` shadows `official`; `clara update --registry dev`
+verifies the signed dev store and installs the test command. `dev-store` is the
+underlying generator:
 
 ```bash
 pnpm --filter @clara/registry-site exec tsx src/cli.ts dev-store \
   --input <json> --dev-key --configure-dev --base-url http://127.0.0.1:8799/v1
 ```
+
+`--configure-dev` requires an existing `dev` source and updates only its public
+key; `--base-url` sets the generated store's base URL.
 
 The legacy adapter-only flow remains:
 

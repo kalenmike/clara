@@ -49,12 +49,14 @@ type RegistryFixture = {
  */
 function registryFixture(options: {
   base: string
+  artifactBase?: string
   version: string
   publishedAt?: string
   archive?: Buffer
   target?: string
 }): RegistryFixture {
   const base = options.base.replace(/\/+$/, '')
+  const artifactBase = (options.artifactBase ?? base).replace(/\/+$/, '')
   const target = options.target ?? 'linux-x64'
   const archive = options.archive ?? Buffer.from('adapter archive')
   const files = new Map<string, Buffer>()
@@ -64,8 +66,12 @@ function registryFixture(options: {
     return { url: `${base}/${path}`, sha256: sha256(bytes) }
   }
 
-  files.set(`${base}/adapter.tar.gz`, archive)
-  const artifact = { url: `${base}/adapter.tar.gz`, sha256: sha256(archive), size: archive.length }
+  files.set(`${artifactBase}/adapter.tar.gz`, archive)
+  const artifact = {
+    url: `${artifactBase}/adapter.tar.gz`,
+    sha256: sha256(archive),
+    size: archive.length,
+  }
 
   const versionRef = write(`providers/clara/adapters/opencode/${options.version}.json`, {
     schemaVersion: 1,
@@ -144,6 +150,17 @@ function provenance(
     section: 'adapters',
     installedAt: input.installedAt,
   })
+}
+
+function adapterArchive(): Buffer {
+  const artifactDir = tempDir()
+  writeFileSync(join(artifactDir, 'clara-adapter-opencode'), '#!/bin/sh\nexit 0\n', {
+    mode: 0o755,
+  })
+  const archive = join(tempDir(), 'adapter.tar.gz')
+  const tar = spawnSync('tar', ['-czf', archive, '-C', artifactDir, '.'])
+  expect(tar.status).toBe(0)
+  return readFileSync(archive)
 }
 
 afterEach(() => {
@@ -276,14 +293,7 @@ describe('adapter update staging', () => {
       installedAt: new Date().toISOString(),
     })
 
-    const artifactDir = tempDir()
-    writeFileSync(join(artifactDir, 'clara-adapter-opencode'), '#!/bin/sh\nexit 0\n', {
-      mode: 0o755,
-    })
-    const archive = join(tempDir(), 'adapter.tar.gz')
-    const tar = spawnSync('tar', ['-czf', archive, '-C', artifactDir, '.'])
-    expect(tar.status).toBe(0)
-    const bytes = readFileSync(archive)
+    const bytes = adapterArchive()
 
     const registryBase = 'http://127.0.0.1:8799/v1'
     const registry = registryFixture({ base: registryBase, version: '0.2.0', archive: bytes })
@@ -323,5 +333,81 @@ describe('adapter update staging', () => {
       provider: 'clara',
       section: 'adapters',
     })
+  })
+
+  it('allows a private-network HTTP artifact URL', async () => {
+    const base = tempDir()
+    const root = join(base, 'opencode', '0.1.0')
+    mkdirSync(root, { recursive: true })
+    writeFileSync(join(root, 'clara-adapter-opencode'), 'old')
+    const registryBase = 'http://192.168.1.40:8799/v1'
+    provenance(root, {
+      version: '0.1.0',
+      registryUrl: registryBase,
+      registryId: 'dev',
+      installedAt: new Date().toISOString(),
+    })
+    const registry = registryFixture({
+      base: registryBase,
+      version: '0.2.0',
+      archive: adapterArchive(),
+    })
+
+    const result = await stageAdapterUpdate(
+      {
+        kind: 'opencode',
+        label: 'OpenCode',
+        version: '0.1.0',
+        paths: paths(base),
+        containerized: false,
+        root,
+        platform: 'linux-x64',
+        fetchImpl: registry.fetch,
+        supervise: () => {},
+      },
+      '0.2.0'
+    )
+    expect(result).toEqual({ from: '0.1.0', to: '0.2.0' })
+    expect(existsSync(join(base, 'opencode', '0.2.0', 'clara-adapter-opencode'))).toBe(true)
+  })
+
+  it('rejects a public HTTP artifact URL', async () => {
+    const base = tempDir()
+    const root = join(base, 'opencode', '0.1.0')
+    mkdirSync(root, { recursive: true })
+    writeFileSync(join(root, 'clara-adapter-opencode'), 'old')
+    provenance(root, {
+      version: '0.1.0',
+      registryUrl: 'https://registry.test/v1',
+      registryId: 'dev',
+      installedAt: new Date().toISOString(),
+    })
+    const registry = registryFixture({
+      base: 'https://registry.test/v1',
+      artifactBase: 'http://registry.example',
+      version: '0.2.0',
+      archive: adapterArchive(),
+    })
+
+    await expect(
+      stageAdapterUpdate(
+        {
+          kind: 'opencode',
+          label: 'OpenCode',
+          version: '0.1.0',
+          paths: paths(base),
+          containerized: false,
+          root,
+          platform: 'linux-x64',
+          fetchImpl: registry.fetch,
+          supervise: () => {},
+        },
+        '0.2.0'
+      )
+    ).rejects.toMatchObject({
+      code: 'registry_invalid',
+      message: expect.stringContaining('private network'),
+    })
+    expect(existsSync(join(base, 'opencode', '0.2.0', 'clara-adapter-opencode'))).toBe(false)
   })
 })

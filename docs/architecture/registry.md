@@ -16,7 +16,7 @@ built in:
 | Source     | Kind   | Base URL                               | Notes                                                         |
 | ---------- | ------ | -------------------------------------- | ------------------------------------------------------------- |
 | `official` | hosted | `https://registry.kalenmichael.com/v1` | Always configured and enabled; cannot be removed or disabled. |
-| `dev`      | local  | `http://127.0.0.1:8799/v1` by default  | Optional, partial, unsigned; never deployed.                  |
+| `dev`      | local  | `http://127.0.0.1:8799/v1` (example)   | Optional; URL is developer-configured; never deployed.        |
 
 A **provider** owns packages. The only provider today is `clara` (display name
 **Clara**). `core` is provider-less; every other section requires a provider. A
@@ -122,8 +122,11 @@ priority is rejected with a `RegistryConfigError` that names the file.
 
 URL rules:
 
-- HTTPS is required, except HTTP is allowed on `localhost`, `127.0.0.1`, or
-  `::1`;
+- HTTPS is required, except HTTP is allowed for loopback hostnames and IP
+  literals on loopback, private (RFC1918), link-local, Tailscale/CGNAT
+  (`100.64.0.0/10`), and IPv6 ULA/link-local ranges; public HTTP, wildcard
+  addresses such as `0.0.0.0`, and ordinary non-local HTTP hostnames are
+  rejected;
 - credentials, query strings, and fragments are rejected;
 - trailing slashes are removed, and `normalizeRegistryBaseUrl` appends `/v1`
   when the path does not end there.
@@ -191,13 +194,24 @@ the ignored list, so a user can see why a package resolved the way it did.
 every published release and carries the full core, interfaces, adapter, plugin,
 and theme sections.
 
-`dev` is a local source built from a checkout:
+`dev` is a local source built from a checkout. It must already exist in the
+shared config before a test release:
 
 - `pnpm task release test` builds every channel for the host platform only,
   signs the tree with a local Ed25519 key, and refreshes `dist/dev-registry`;
+- the configured `dev` URL is the source of truth: the task bakes it into the
+  store as the base URL, serves on its port with `--serve`, and leaves the URL
+  unchanged;
+- if `dev` is missing or disabled, the task fails before building and tells the
+  developer to add a source named `dev` in the hub panel **Store** or with
+  `clara registry add dev http://<host-ip>:8799/v1 --trusted --no-check` (use
+  `--no-check` before the first server is running; once it is serving, the
+  normal form works);
 - the key lives at `<config>/dev-signing-key.pem` (mode `0600`, never served),
-  and the test task updates the `dev` source in the shared config with the URL
-  and public key while preserving its priority/trust/enabled settings;
+  and the test task updates only the existing `dev` source's public key while
+  preserving its URL, priority, trust, and enabled settings;
+  `dev-store --configure-dev` likewise requires an existing `dev` source and
+  only trusts its key;
 - test versions are monotonic prereleases of the next patch, such as
   `0.1.6-dev.<timestamp>`, so they update over the current live release while a
   real `0.1.6` or later live release remains newer;
@@ -207,15 +221,17 @@ and theme sections.
 - the legacy `pnpm dev:registry` path can still build an unsigned partial
   adapter-and-theme tree from `dist/adapters` plus themes, with an empty core
   section;
-- local artifacts are copied under `v1/artifacts` and referenced with loopback
-  URLs.
+- local artifacts are copied under `v1/artifacts` and referenced with the
+  configured base URL.
 
 The dev source is for development only. Never deploy it or point a normal user
 at it. `clara update` and `clara upgrade` resolve through enabled trusted sources,
 so while `dev` is enabled at priority `1000` and trusted it shadows `official`;
-`--registry dev` restricts one check or upgrade to the signed dev source. Loopback
-HTTP URLs are allowed for local sources while remote sources remain HTTPS-only.
-Remove the source with `clara registry remove dev` when finished.
+`--registry dev` restricts one check or upgrade to the signed dev source. HTTP
+source URLs are allowed for loopback and private/local IP literals (RFC1918,
+Tailscale/CGNAT `100.64.0.0/10`, link-local, and IPv6 ULA/link-local), while
+public HTTP and ordinary non-local HTTP hostnames require HTTPS. Remove the
+source with `clara registry remove dev` when finished.
 
 ## Versions and releases
 
@@ -271,7 +287,7 @@ and never installs. `clara upgrade` installs newer releases from that resolution
 signature and archive checksum, and keeps the previous core for rollback; an
 unpackaged checkout refuses the core replacement unless `--force` is set.
 `--registry <id>` restricts either command to one configured signed source,
-allowing loopback HTTP for local sources. `clara upgrade --rollback` and
+allowing HTTP for loopback and private/local sources. `clara upgrade --rollback` and
 `clara upgrade --file <archive> --version <v> [--no-restart]` are exclusive
 core-maintenance modes. Adapter upgrades use the resolved source by default and keep recorded provenance.
 
@@ -299,26 +315,39 @@ verified package, so `clara registry` and the panel are two views of one file.
 ## Dev registry workflow
 
 ```bash
-pnpm task release test --serve            # build and sign host artifacts, refresh and serve
+pnpm task release test --serve            # build and sign host artifacts, refresh and serve at the dev URL
 clara update --registry dev               # check test components in the dev store
 clara upgrade --registry dev              # install newer test components and restart
 clara registry install clara/themes/aurora # themes install through the hub panel too
 ```
 
-`pnpm task release test` builds all release channels for the host platform by
-default, or pass a subset such as `cli adapters`. It signs the store with a
-local dev key and configures the `dev` source with its public key, stamps
+`pnpm task release test [channels...] [--serve]` builds all release channels for
+the host platform by default, or pass a subset such as `cli adapters`. It
+requires an existing `dev` source in the shared config and fails before building
+if it is missing or disabled, naming the hub panel **Store** or
+`clara registry add dev http://<host-ip>:8799/v1 --trusted --no-check`. Use
+`--no-check` before the first `--serve`, when no dev server is running yet; once
+the server is up, the normal `registry add` check works. The configured `dev`
+URL is the source of truth for the store base URL and serve port and is left
+unchanged. The task signs the store with a local dev key, updates only the
+existing source's public key while preserving priority/trust/enabled, stamps
 versions like `0.1.6-dev.<timestamp>` (newer than current live, older than the
-next stable live release), and writes the tree to `dist/dev-registry`. `--serve`
-starts the local server when it is not already listening on the host and port.
-Bare `clara update` and `clara upgrade` resolve configured sources, so the trusted
-`dev` source shadows `official`; `--registry dev` restricts one command to the signed dev
-store. The legacy adapter-only flow remains unsigned: `pnpm build:adapters`
-followed by `pnpm dev:registry`, which accepts `--adapters <dir>`, `--themes
-<dir>`, `--out <dir>`, `--host`, `--port`, and `--build-only`.
+next stable live release), and writes the tree to `dist/dev-registry`.
+`release test` takes no `--host` or `--port`: `--serve` binds loopback for a
+loopback URL and `0.0.0.0` on the URL's port for a concrete non-loopback URL so
+the host and reachable devices can connect; wildcard hosts such as `0.0.0.0` and
+`https://` URLs are rejected (the server is plain HTTP and no TLS proxy is
+handled), and startup warns when serving beyond loopback because there is no
+authentication. `--serve` reuses an existing server at the configured address or
+starts one after the refresh. Bare `clara update` and `clara upgrade` resolve
+configured sources, so the trusted `dev` source at priority `1000` shadows
+`official`; `--registry dev` restricts one command to the signed dev store. The
+legacy adapter-only flow remains unsigned: `pnpm build:adapters` followed by
+`pnpm dev:registry`, which accepts `--adapters <dir>`, `--themes <dir>`,
+`--out <dir>`, `--host`, `--port`, and `--build-only`.
 
-Because `dev` defaults to priority `1000` and the workflow marks it trusted, a
-package it publishes wins over `official` while you test. Remove it with
+Because the shared `dev` source is added at priority `1000` and marked trusted,
+a package it publishes wins over `official` while you test. Remove it with
 `clara registry remove dev` when you are done. Build the signed official tree
 with `pnpm build:registry`, verify it with `pnpm check:registry`, and deploy it
 with `pnpm task deploy registry`, which reruns the build and check before it

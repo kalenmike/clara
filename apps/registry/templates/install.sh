@@ -44,12 +44,11 @@ command -v curl >/dev/null 2>&1 || fail "Clara needs curl to download the releas
 command -v tar >/dev/null 2>&1 || fail "Clara needs tar to extract the release."
 command -v awk >/dev/null 2>&1 || fail "Clara needs awk to read the installer projection."
 
-proto='=https'
-case "$BASE_URL" in
-  http://127.0.0.1:* | http://localhost:* | http://\[::1\]:*) proto='=https,http' ;;
-esac
-
 download() {
+  case "$1" in
+    http://*) proto='=https,http' ;;
+    *) proto='=https' ;;
+  esac
   curl -fsSL --proto "$proto" --tlsv1.2 --connect-timeout 10 --max-time "${3:-60}" "$1" -o "$2"
 }
 

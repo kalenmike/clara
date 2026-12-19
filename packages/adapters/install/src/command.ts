@@ -206,16 +206,14 @@ export function buildInstallScript(input: InstallScriptInput): string {
   if (harnessFlag && input.harnessPath) args.push(harnessFlag, input.harnessPath)
   const registryUrl = input.registryUrl ?? adapterRegistryBase(input.installUrl)
   const installer = `sh "$tmp" ${args.map(shellQuote).join(' ')}`
+  const proto = installUrlUsesHttp(input.installUrl) ? '=https,http' : '=https'
 
   return [
     'set -eu',
     'download() {',
     '  if command -v curl >/dev/null 2>&1; then',
-    '    proto="=https"',
-    '    case "$1" in',
-    '      http://127.0.0.1:* | http://localhost:* | http://\\[::1\\]:*) proto="=https,http" ;;',
-    '    esac',
-    '    curl -fsSL --proto "$proto" --tlsv1.2 --connect-timeout 10 --max-time 300 "$1" -o "$2"',
+    `    proto="${proto}"`,
+    `    curl -fsSL --proto "$proto" --tlsv1.2 --connect-timeout 10 --max-time 300 "$1" -o "$2"`,
     '  elif command -v wget >/dev/null 2>&1; then',
     '    wget -qO "$2" "$1"',
     '  else',
@@ -354,6 +352,14 @@ export function isAdapterInstallMethod(value: unknown): value is AdapterInstallM
 
 export function quoteShellArgument(value: string): string {
   return shellQuote(value)
+}
+
+function installUrlUsesHttp(value: string): boolean {
+  try {
+    return new URL(value).protocol === 'http:'
+  } catch {
+    return false
+  }
 }
 
 function shellQuote(value: string): string {

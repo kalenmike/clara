@@ -18,6 +18,7 @@ import {
   createTestReleasePlan,
   createTestStoreInput,
   deriveTestVersion,
+  devStorePaths,
   desktopSupportForTarget,
   detectHostTarget,
   detectMusl,
@@ -25,9 +26,12 @@ import {
   fetchLiveChannelVersions,
   hostTarget,
   normalizeTestChannels,
+  parseConfiguredDevSource,
   parseTestReleaseArgs,
   probeDevRegistry,
+  registryConfigPathForEnv,
   renderTestReleaseSummary,
+  resolveConfiguredDevSource,
   resolveOfficialPublicKey,
   resolveTestChannelVersions,
   resolveTestVersion,
@@ -67,15 +71,13 @@ function spawnSteps(plan) {
   return plan.steps.filter((step) => step.type === 'spawn')
 }
 
-it('parses defaults to all channels and the loopback dev registry', () => {
+it('parses defaults to all channels and no host or port flags', () => {
   const parsed = parseTestReleaseArgs([])
   expect(parsed.channels).toEqual(['cli', 'desktop', 'tui', 'adapters'])
   expect(parsed.targets).toEqual(['cli', 'desktop', 'tui', 'opencode', 'claude', 'pi'])
   expect(parsed.serve).toBe(false)
-  expect(parsed.host).toBe(TEST_RELEASE_DEFAULT_HOST)
-  expect(parsed.host).toBe('127.0.0.1')
-  expect(parsed.port).toBe(TEST_RELEASE_DEFAULT_PORT)
-  expect(parsed.port).toBe(8799)
+  expect(parsed.host).toBeUndefined()
+  expect(parsed.port).toBeUndefined()
   expect(parsed.explicitDesktop).toBe(false)
   expect(parsed.defaulted).toBe(true)
 })
@@ -104,14 +106,120 @@ it('rejects unknown channels even when all is present', () => {
   expect(() => normalizeTestChannels(['cli', 'nope'])).toThrow(/unknown channel "nope"/)
 })
 
-it('parses --serve, --host, --port and rejects invalid values', () => {
-  const parsed = parseTestReleaseArgs(['cli', '--serve', '--host', '0.0.0.0', '--port', '9000'])
-  expect(parsed).toMatchObject({ channels: ['cli'], serve: true, host: '0.0.0.0', port: 9000 })
-  expect(() => parseTestReleaseArgs(['--port', '0'])).toThrow(/invalid --port/)
-  expect(() => parseTestReleaseArgs(['--port', '70000'])).toThrow(/invalid --port/)
-  expect(() => parseTestReleaseArgs(['--port', 'abc'])).toThrow(/invalid --port/)
-  expect(() => parseTestReleaseArgs(['--host', '  '])).toThrow(/--host/)
+it('parses --serve and rejects host, port, and unknown options', () => {
+  const parsed = parseTestReleaseArgs(['cli', '--serve'])
+  expect(parsed).toMatchObject({ channels: ['cli'], serve: true })
+  expect(() => parseTestReleaseArgs(['--host', '0.0.0.0'])).toThrow(/release test:/)
+  expect(() => parseTestReleaseArgs(['--port', '9000'])).toThrow(/release test:/)
   expect(() => parseTestReleaseArgs(['--bogus'])).toThrow(/release test:/)
+})
+
+it('resolves the shared registry config path from CLARA_CONFIG_DIR or home', () => {
+  expect(registryConfigPathForEnv({ CLARA_CONFIG_DIR: '/tmp/clara-config' }, '/home/dev')).toBe(
+    '/tmp/clara-config/config.json'
+  )
+  expect(registryConfigPathForEnv({}, '/home/dev')).toBe('/home/dev/.config/clara/config.json')
+})
+
+it('uses a configured loopback dev source with its existing URL and port', () => {
+  const resolved = parseConfiguredDevSource(
+    {
+      schemaVersion: 1,
+      registries: {
+        dev: {
+          url: 'http://127.0.0.1:8799/v1',
+          priority: 1000,
+          trusted: true,
+          enabled: true,
+        },
+      },
+    },
+    '/tmp/config.json'
+  )
+  expect(resolved).toMatchObject({
+    baseUrl: 'http://127.0.0.1:8799/v1',
+    bindHost: '127.0.0.1',
+    probeHost: '127.0.0.1',
+    port: 8799,
+    loopback: true,
+  })
+})
+
+it('uses a configured private-network dev source and binds all interfaces', () => {
+  const resolved = parseConfiguredDevSource({
+    schemaVersion: 1,
+    registries: {
+      dev: {
+        url: 'http://192.168.1.20:9123/v1',
+        priority: 1000,
+        trusted: true,
+        enabled: true,
+      },
+    },
+  })
+  expect(resolved).toMatchObject({
+    baseUrl: 'http://192.168.1.20:9123/v1',
+    bindHost: '0.0.0.0',
+    probeHost: '127.0.0.1',
+    port: 9123,
+    loopback: false,
+  })
+})
+
+it('rejects a missing, disabled, wildcard, or HTTPS dev source', () => {
+  expect(() => parseConfiguredDevSource({ schemaVersion: 1, registries: {} })).toThrow(
+    /registry source named "dev".*Add a registry called "dev"/s
+  )
+  expect(() =>
+    parseConfiguredDevSource({
+      schemaVersion: 1,
+      registries: {
+        dev: {
+          url: 'http://127.0.0.1:8799/v1',
+          priority: 1000,
+          trusted: true,
+          enabled: false,
+        },
+      },
+    })
+  ).toThrow(/disabled/)
+  expect(() =>
+    parseConfiguredDevSource({
+      schemaVersion: 1,
+      registries: {
+        dev: {
+          url: 'http://0.0.0.0:8799/v1',
+          priority: 1000,
+          trusted: true,
+          enabled: true,
+        },
+      },
+    })
+  ).toThrow(/concrete host/)
+  expect(() =>
+    parseConfiguredDevSource({
+      schemaVersion: 1,
+      registries: {
+        dev: {
+          url: 'https://registry.example.test/v1',
+          priority: 1000,
+          trusted: true,
+          enabled: true,
+        },
+      },
+    })
+  ).toThrow(/http:\/\/.*plain HTTP/s)
+})
+
+it('reports a missing shared registry config with dev-source guidance', () => {
+  expect(() =>
+    resolveConfiguredDevSource({
+      path: '/tmp/missing-clara-config.json',
+      readFileImpl: () => {
+        throw Object.assign(new Error('missing'), { code: 'ENOENT' })
+      },
+    })
+  ).toThrow(/no registry source named "dev".*clara registry add dev/s)
 })
 
 it('keeps canonical test-release constants and deterministic stage directories', () => {
@@ -662,7 +770,14 @@ it('builds the dev-store command arguments for the local registry interface', ()
     '--dev-key',
     '--configure-dev',
   ])
-  expect(createServeArgs({ storeDir: paths.storeDir, host: '127.0.0.1', port: 8799 })).toEqual([
+  expect(
+    createServeArgs({
+      storeDir: paths.storeDir,
+      host: '0.0.0.0',
+      port: 8799,
+      publicUrl: 'http://192.168.1.20:8799/v1',
+    })
+  ).toEqual([
     '--filter',
     '@clara/registry-site',
     'exec',
@@ -672,10 +787,17 @@ it('builds the dev-store command arguments for the local registry interface', ()
     '--dir',
     paths.storeDir,
     '--host',
-    '127.0.0.1',
+    '0.0.0.0',
     '--port',
     '8799',
+    '--public-url',
+    'http://192.168.1.20:8799/v1',
   ])
+  expect(devStorePaths(ROOT, { baseUrl: 'http://100.64.0.8:8799/v1/' })).toEqual({
+    storeDir: join(ROOT, 'dist/dev-registry'),
+    themesDir: join(ROOT, 'apps/registry/themes/clara'),
+    baseUrl: 'http://100.64.0.8:8799/v1',
+  })
 })
 
 it('probes a dev registry with injected fetch and distinguishes serving, occupied, and free', async () => {
@@ -716,6 +838,16 @@ it('probes a dev registry with injected fetch and distinguishes serving, occupie
     },
   })
   expect(timedOut.state).toBe('occupied')
+
+  const wildcard = await probeDevRegistry({
+    host: '0.0.0.0',
+    port: 9000,
+    fetchImpl: async (url) => {
+      expect(url).toBe('http://127.0.0.1:9000/v1/index.json')
+      return { ok: true, status: 200, text: async () => '{}' }
+    },
+  })
+  expect(wildcard.state).toBe('serving')
 })
 
 it('renders a summary with target, versions, store, URL, and dev-source hints', () => {

@@ -74,7 +74,7 @@ the hub machine with the hub user's SSH config and agent; jobs time out and are
 cancelled on hub shutdown. SSH forwards and remote commands use
 `StrictHostKeyChecking=accept-new` and batch auth, and Forward pairings derive
 `ws://127.0.0.1:<remotePort>/ws` (default remote port 8788). Dev/local registry
-sources over loopback HTTP are supported.
+sources over HTTP on loopback or a private/local network are supported.
 
 `GET /v1/harness/adapters/:kind` returns the registry manifest for one adapter.
 The desktop client uses it when a `clara://` link carries a code but no manifest.
