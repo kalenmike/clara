@@ -161,7 +161,9 @@ Each row ends its title line with one status mark that says why it needs you, or
 why it is quiet; [Concepts](concepts.md) explains the colors. An Inbox row keeps
 its hue and pulses while its delegated sub-agents are still running.
 
-Below the title, a row shows when it last changed. When the Space has more than
+Below the title, a row shows when it last changed. Act threads show a small
+tinted lightning icon just before the time; Plan and custom modes keep the
+plain time. When the Space has more than
 one Project, the row also names its Project, such as `doggyfood · this minute`.
 The name is the Location label when one is set, otherwise the Project folder.
 A thread that runs in a harness worktree keeps naming its Project rather than
