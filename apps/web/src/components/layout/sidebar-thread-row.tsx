@@ -4,7 +4,9 @@ import type { ClaraThread } from '@clara/api-contract'
 import { HoverCard, HoverCardTrigger } from '@clara/ui/components/hover-card'
 import { SidebarThreadCard } from '@/components/layout/sidebar-thread-card'
 import { SidebarThreadContextMenu } from '@/components/layout/sidebar-thread-context-menu'
+import { ThreadModeIcon } from '@/components/threads/thread-mode-icon'
 import { ThreadStatusIcon } from '@/components/threads/thread-status-icon'
+import { threadModeOf } from '@/features/chat/thread-mode'
 import type { ThreadBatchAction } from '@/features/threads/thread-menu'
 import type { ThreadStatusKind } from '@/features/threads/thread-status'
 import { formatRelativeTime } from '@/lib/format'
@@ -56,6 +58,7 @@ export function SidebarThreadRow({
   supportsHover?: boolean
 }) {
   const saved = thread.saved === true
+  const actMode = threadModeOf(thread).kind === 'act'
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0) return
 
@@ -113,6 +116,16 @@ export function SidebarThreadRow({
               <span aria-hidden="true">·</span>
             </>
           )}
+          {actMode ? (
+            <span
+              role="img"
+              aria-label="Act mode"
+              title="Act mode"
+              className="inline-flex shrink-0"
+            >
+              <ThreadModeIcon kind="act" className="size-3 md:size-2.5" />
+            </span>
+          ) : null}
           <span className="shrink-0">{formatRelativeTime(thread.time.updated)}</span>
           {saved && (
             <>

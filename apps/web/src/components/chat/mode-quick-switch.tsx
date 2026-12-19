@@ -3,13 +3,8 @@ import { Button } from '@clara/ui/components/button'
 import { useSwitchMode } from '@/features/chat/use-chat'
 import { modeQuickTooltip, nextMode, threadModeOf } from '@/features/chat/thread-mode'
 import { cn } from '@clara/ui/lib/utils'
-import {
-  SpinnerIcon,
-  LockKeyIcon,
-  ClipboardTextIcon,
-  PencilIcon,
-  SlidersHorizontalIcon,
-} from '@phosphor-icons/react'
+import { ThreadModeIcon } from '@/components/threads/thread-mode-icon'
+import { SpinnerIcon, LockKeyIcon } from '@phosphor-icons/react'
 
 /** The status line's immediate Plan/Act switch. */
 export function ModeQuickSwitch({
@@ -22,12 +17,6 @@ export function ModeQuickSwitch({
 }) {
   const mode = threadModeOf(thread)
   const switchMode = useSwitchMode(thread.id)
-  const Icon =
-    mode.kind === 'plan'
-      ? ClipboardTextIcon
-      : mode.kind === 'act'
-        ? PencilIcon
-        : SlidersHorizontalIcon
 
   const change = () => {
     if (!mode.planAvailable || switchMode.isPending) return
@@ -56,7 +45,7 @@ export function ModeQuickSwitch({
       {switchMode.isPending ? (
         <SpinnerIcon className="size-3 animate-spin max-md:size-4" aria-hidden="true" />
       ) : (
-        <Icon className="size-3 max-md:size-4" aria-hidden="true" />
+        <ThreadModeIcon kind={mode.kind} className="size-3 max-md:size-4" />
       )}
       <span>{mode.label}</span>
       {!mode.planAvailable && <LockKeyIcon className="size-2.5 opacity-70" aria-hidden="true" />}
