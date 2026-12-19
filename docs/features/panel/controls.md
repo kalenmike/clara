@@ -31,10 +31,10 @@ state, and survives a hub restart.
    paired clients check for changes. Turning it off hides the web Sync tab and rejects sync requests,
    but keeps the stored namespace and each device's category choices.
 5. In **Plugins**, turn **Retained thread history** on or off. It captures settled
-   transcripts on the hub and reads from that log while on; turning it off uses
-   adapters and keeps existing logs. Its controls set the archived-days sealing age
-   (0 disables), retention age in days (0 keeps history), and clear actions for all
-   saved history or one thread without deleting live Clara threads.
+   transcripts on the hub; normal reads use adapters first and fall back to that log
+   while on, and retained-record and context views use it. Turning it off uses adapters
+   only and keeps logs. Its controls set archived-days sealing age (0 disables),
+   retention age in days (0 keeps history), and clear actions for all or one thread without deleting live Clara threads.
 6. Choose **Go offline** at the far right of the **Overview** header and confirm.
    The served panel keeps that control; inside Clara it is hidden and **Sign
    out** takes its place. External connections close, E2EE connections reset, the
