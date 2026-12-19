@@ -115,6 +115,7 @@ export function createApiApp(deps: ApiDependencies, options: ApiAppOptions): Api
             { name: 'files', description: 'Location file browsing and reads' },
             { name: 'events', description: 'Live harness events' },
             { name: 'themes', description: 'Verified registry theme catalog and files' },
+            { name: 'lab', description: 'Clara Lab bridge and local service control' },
           ],
           components: {
             securitySchemes: {

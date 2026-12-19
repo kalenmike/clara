@@ -51,6 +51,7 @@ import {
   ensureToken,
   host as engineBindHost,
   port as enginePort,
+  serviceControlPaths,
 } from '@clara/service-control'
 import type { WebSocket } from 'ws'
 import { HubAccessGate } from '../access/gate.ts'
@@ -64,6 +65,7 @@ import type {
   ApiApp,
   ApiDependencies,
   LabEndpoint,
+  LabServiceControl,
   PanelEndpoint,
 } from '../api/context.ts'
 import { CaseService } from '../cases/service.ts'
@@ -153,6 +155,8 @@ export type ControllerOptions = {
   panel?: () => PanelEndpoint | undefined
   /** The lab service that runs next to the engine. */
   lab?: () => LabEndpoint | undefined
+  /** Local supervisor control and composition paths for the lab service. */
+  labService?: () => LabServiceControl | undefined
   /** Hub-owned SSH reverse-forward host links. */
   sshLinks?: SshLinkService
   /** A panel edit replaced the target, so a managed deployment is now stale. */
@@ -198,6 +202,11 @@ function relayUsable(relay: RelayConfig | undefined): relay is RelayConfig {
 function isContainerized(): boolean {
   const value = process.env.CLARA_SERVER_CONTAINER?.trim().toLowerCase()
   return value === '1' || value === 'true' || value === 'yes'
+}
+
+function lowerIsTrue(value: string | undefined): boolean {
+  const normalized = value?.trim().toLowerCase()
+  return normalized === '1' || normalized === 'true' || normalized === 'yes'
 }
 
 /**
@@ -265,6 +274,19 @@ export class RuntimeController {
         : {}),
       ...(options.panel ? { panel: options.panel } : {}),
       ...(options.lab ? { lab: options.lab } : {}),
+      labService:
+        options.labService ??
+        (() => ({
+          paths: serviceControlPaths({
+            configDir: config.configDir,
+            dataDir: config.dataDir,
+          }),
+          env: process.env,
+          containerized:
+            isContainerized() ||
+            lowerIsTrue(process.env.CLARA_ENGINE_CONTAINER) ||
+            lowerIsTrue(process.env.CLARA_ORCHESTRATION_CONTAINER),
+        })),
       events: () => this.harnessEvents,
       running: () => this.runningActivity,
       history: () => this.historyService,

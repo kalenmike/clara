@@ -64,6 +64,7 @@ import type {
   ClaraWorktree,
   GitCommit,
   GitLogQuery,
+  LabServiceStatus,
 } from '@clara/api-contract'
 
 export type RequestOptions = {
@@ -534,6 +535,11 @@ export type ClaraClient = {
   theme: {
     catalog: (options?: RequestOptions) => Promise<ClaraThemeCatalog>
     file: (input: ClaraThemeFileInput, options?: RequestOptions) => Promise<ClaraThemeFile>
+  }
+  lab: {
+    service: (options?: RequestOptions) => Promise<LabServiceStatus>
+    startService: (options?: RequestOptions) => Promise<LabServiceStatus>
+    restartService: (options?: RequestOptions) => Promise<LabServiceStatus>
   }
   harness: {
     list: (options?: RequestOptions) => Promise<ClaraHarnessConnection[]>

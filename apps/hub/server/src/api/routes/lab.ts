@@ -1,5 +1,10 @@
+import { describeRoute, resolver } from 'hono-openapi'
 import type { Context, Hono } from 'hono'
+import { labServiceStatusSchema } from '@clara/api-contract'
 import type { ApiDependencies, ApiVariables, LabEndpoint } from '../context.ts'
+import { restartLabService, startLabService } from '../../lab/control.ts'
+import { readLabServiceStatus } from '../../lab/status.ts'
+import { errorResponse, jsonResponse, responses } from '../schemas.ts'
 
 const TUNNEL_PREFIX = '/v1/lab'
 const LAB_API_PREFIX = '/api'
@@ -20,6 +25,55 @@ export function registerLabBridge(
   app: Hono<{ Variables: ApiVariables }>,
   deps: ApiDependencies
 ): void {
+  // These hub-owned routes must be registered before the `/v1/lab/*` tunnel so
+  // the desktop can diagnose and control the local service without forwarding.
+  app.get(
+    '/v1/lab/service',
+    describeRoute({
+      tags: ['lab'],
+      operationId: 'getLabServiceStatus',
+      summary: 'Read Clara Lab service status',
+      description:
+        'Probes the configured Lab service and classifies the result for the desktop Lab ' +
+        'screen. `controllable` is true only when the hub can start or restart a local Lab ' +
+        'through the running Clara supervisor.',
+      responses: responses(jsonResponse(resolver(labServiceStatusSchema), 'Lab service status')),
+    }),
+    async (c) => c.json(await readLabServiceStatus(deps))
+  )
+  app.post(
+    '/v1/lab/service/start',
+    describeRoute({
+      tags: ['lab'],
+      operationId: 'startLabService',
+      summary: 'Start the local Clara Lab service',
+      description:
+        'Enables the Lab intent in the persisted composition and asks the running local Clara ' +
+        'supervisor to start it. Returns the fresh Lab service status.',
+      responses: {
+        ...responses(jsonResponse(resolver(labServiceStatusSchema), 'Lab service status')),
+        409: errorResponse,
+      },
+    }),
+    async (c) => c.json(await startLabService(deps))
+  )
+  app.post(
+    '/v1/lab/service/restart',
+    describeRoute({
+      tags: ['lab'],
+      operationId: 'restartLabService',
+      summary: 'Restart the local Clara Lab service',
+      description:
+        'Enables the Lab intent in the persisted composition and asks the running local Clara ' +
+        'supervisor to restart it. Returns the fresh Lab service status.',
+      responses: {
+        ...responses(jsonResponse(resolver(labServiceStatusSchema), 'Lab service status')),
+        409: errorResponse,
+      },
+    }),
+    async (c) => c.json(await restartLabService(deps))
+  )
+
   const handler = (c: TunnelContext) => forward(c, deps)
   app.all(TUNNEL_PREFIX, handler)
   app.all(`${TUNNEL_PREFIX}/*`, handler)
@@ -27,7 +81,12 @@ export function registerLabBridge(
 
 async function forward(c: TunnelContext, deps: ApiDependencies): Promise<Response> {
   const endpoint = deps.lab?.()
-  if (!endpoint) return unavailable(c)
+  if (!endpoint) {
+    return unavailable(
+      c,
+      'The Clara Lab bridge is disabled (CLARA_LAB_URL=off) or has no configured endpoint.'
+    )
+  }
 
   const route = resolveRoute(c, endpoint)
   if (!route.ok) return route.response
@@ -46,7 +105,10 @@ async function forward(c: TunnelContext, deps: ApiDependencies): Promise<Respons
     })
   } catch (cause) {
     deps.log('lab tunnel request failed', cause)
-    return unavailable(c)
+    return unavailable(
+      c,
+      'The Clara Lab service is not reachable from the hub. Check that it is running on the hub machine.'
+    )
   }
 
   const headers = new Headers()
@@ -123,12 +185,12 @@ function forwardHeaders(c: TunnelContext, endpoint: LabEndpoint, authority: stri
   return headers
 }
 
-function unavailable(c: TunnelContext): Response {
+function unavailable(c: TunnelContext, message: string): Response {
   return c.json(
     {
       error: {
         code: 'lab_unavailable',
-        message: 'The Clara Lab service is not reachable from the hub',
+        message,
       },
     },
     503

@@ -10,7 +10,7 @@ import {
   type HarnessPairingPayload,
 } from '@clara/shared-types'
 import { createLogger } from '@clara/logging'
-import { clientURL } from '@clara/service-control'
+import { clientURL, serviceControlPaths } from '@clara/service-control'
 import {
   acquireRuntimeLock,
   isRuntimeLive,
@@ -387,6 +387,14 @@ async function runServe(
     log,
   })
 
+  const labServiceControl = () => ({
+    paths: serviceControlPaths({ configDir: config.configDir, dataDir: config.dataDir }),
+    env: process.env,
+    containerized:
+      isContainerized() ||
+      readBooleanEnv('CLARA_ENGINE_CONTAINER') ||
+      readBooleanEnv('CLARA_ORCHESTRATION_CONTAINER'),
+  })
   const controller = new RuntimeController({
     config,
     harness,
@@ -405,6 +413,7 @@ async function runServe(
     secretKey,
     panel: panelTarget,
     lab: labEndpoint,
+    labService: labServiceControl,
     sshLinks,
     onRelayTargetChanged: () => cloudflare?.forgetDeployment(),
     onLocalEndpointChange: publishRuntime,

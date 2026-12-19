@@ -7,6 +7,7 @@ import type {
 } from '@clara/shared-types'
 import type { HarnessEventHub } from '../harness/events.ts'
 import type { HostMetricsCache } from '../harness/host-metrics.ts'
+import type { ServiceControlPaths } from '@clara/service-control'
 import type { RunningActivityService } from '../activity/running.ts'
 import type { HistoryService } from '../history/service.ts'
 import type { HarnessManager } from '../harness/manager.ts'
@@ -22,6 +23,14 @@ export type PanelEndpoint = {
 export type LabEndpoint = {
   url: string
   token?: string
+}
+
+/** The local supervisor state and composition files the hub can control. */
+export type LabServiceControl = {
+  paths: ServiceControlPaths
+  env?: NodeJS.ProcessEnv
+  /** The hub runs inside a container and cannot control a host supervisor. */
+  containerized?: boolean
 }
 
 export type AdapterManifestResult = {
@@ -66,6 +75,8 @@ export type ApiDependencies = {
   panel?: () => PanelEndpoint | undefined
   /** Resolved lazily; the lab service may be started after the hub. */
   lab?: () => LabEndpoint | undefined
+  /** Local supervisor control and composition paths for the lab service. */
+  labService?: () => LabServiceControl | undefined
   /** Resolved lazily; the runtime controller builds the Case service after the API. */
   cases?: () => CaseRouteService | undefined
   /** Resolved lazily; the runtime builds the shared event hub after the API app. */

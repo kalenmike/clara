@@ -167,6 +167,7 @@ export async function startLabServer(options: LabServerOptions): Promise<LabServ
           engine: runtime.state.engine,
           connected: runtime.state.connected,
           tokenPresent: runtime.state.tokenPresent,
+          lastError: runtime.state.lastError,
         })
         return
       }
