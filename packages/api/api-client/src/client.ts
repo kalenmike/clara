@@ -12,8 +12,16 @@ import type {
   ClaraAdapterInstallManifestResponse,
   ClaraHarnessConnection,
   ClaraHarnessPairingResponse,
+  ClaraHubLogs,
+  ClaraHubStatus,
   ClaraLocation,
   ClaraModelListOutput,
+  ClaraPanelAuthStatus,
+  ClaraPanelLoginRequest,
+  ClaraPanelLoginResult,
+  ClaraPanelLogoutResult,
+  ClaraPanelPasswordChangeRequest,
+  ClaraPanelSetupRequest,
   ClaraPermissionRequestListOutput,
   ClaraAvailableProject,
   ClaraCaseDetail,
@@ -119,6 +127,37 @@ export function createClaraClient(options: ClaraClientOptions): ClaraClient {
       status: (requestOptions) => request<ApiInfo>('GET', '/v1/info', { options: requestOptions }),
       openapi: (requestOptions) =>
         request<Record<string, unknown>>('GET', '/openapi.json', { options: requestOptions }),
+    },
+    panelAuth: {
+      status: (requestOptions) =>
+        request<ClaraPanelAuthStatus>('GET', '/v1/panel-auth/status', {
+          options: requestOptions,
+        }),
+      login: (input: ClaraPanelLoginRequest, requestOptions) =>
+        request<ClaraPanelLoginResult>('POST', '/v1/panel-auth/login', {
+          body: input,
+          options: requestOptions,
+        }),
+      setup: (input: ClaraPanelSetupRequest, requestOptions) =>
+        request<ClaraPanelLoginResult>('POST', '/v1/panel-auth/setup', {
+          body: input,
+          options: requestOptions,
+        }),
+      changePassword: (input: ClaraPanelPasswordChangeRequest, requestOptions) =>
+        request<ClaraPanelLoginResult>('POST', '/v1/panel-auth/password', {
+          body: input,
+          options: requestOptions,
+        }),
+      logout: (requestOptions) =>
+        request<ClaraPanelLogoutResult>('DELETE', '/v1/panel-auth/login', {
+          options: requestOptions,
+        }),
+    },
+    hub: {
+      status: (requestOptions) =>
+        request<ClaraHubStatus>('GET', '/v1/status', { options: requestOptions }),
+      logs: (requestOptions) =>
+        request<ClaraHubLogs>('GET', '/v1/logs', { options: requestOptions }),
     },
     activity: {
       threads: (input, requestOptions) =>
