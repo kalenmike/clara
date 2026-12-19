@@ -75,7 +75,11 @@ export type AdapterDefinition<THarness> = {
   capabilities: Record<string, unknown>
   paths: AdapterPaths
   /** Probe the harness for liveness and version. */
-  probe(config: AdapterConfig<THarness>, timeoutMs?: number): Promise<AdapterProbe>
+  probe(
+    config: AdapterConfig<THarness>,
+    timeoutMs?: number,
+    options?: { start?: boolean }
+  ): Promise<AdapterProbe>
   /** Build the harness-specific HTTP surface served over the hub link. */
   createApp(input: {
     config: AdapterConfig<THarness>
@@ -100,6 +104,8 @@ export type AdapterDefinition<THarness> = {
     config: AdapterConfig<THarness>,
     options: AdapterVerifyOptions
   ): Promise<AdapterVerifyReport>
+  /** Release resources owned by the adapter process when `serve` stops. */
+  dispose?(): Promise<void> | void
   help?: string
 }
 
@@ -493,9 +499,11 @@ async function serve<THarness>(
     hostMetrics.stop()
     transport.close()
     writeLive()
-    void Promise.allSettled([runnerConsumer.stop(), orchestratorRef.current?.close()]).finally(() =>
-      process.exit(0)
-    )
+    void Promise.allSettled([
+      runnerConsumer.stop(),
+      orchestratorRef.current?.close(),
+      definition.dispose?.(),
+    ]).finally(() => process.exit(0))
   }
   process.on('SIGINT', stop)
   process.on('SIGTERM', stop)
@@ -725,7 +733,7 @@ async function status<THarness>(definition: AdapterDefinition<THarness>): Promis
       (update.error ? `: ${update.error}` : '')
   )
   console.log(`log:      ${processStatus.log}`)
-  const probe = await definition.probe(config, 3_000)
+  const probe = await definition.probe(config, 3_000, { start: false })
   if (definition.statusLines) {
     for (const line of definition.statusLines(config, probe)) console.log(line)
   }

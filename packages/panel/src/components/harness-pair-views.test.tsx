@@ -165,6 +165,7 @@ describe('harness pairing wizard', () => {
     expect(html).toContain('SSH connection')
     expect(html).toContain('OpenCode URL')
     expect(html).toContain('(default)')
+    expect(html).toContain('OpenCode binary path')
     expect(html).not.toContain('Set this when the installer cannot discover OpenCode')
     expect(html).not.toContain('Claude Code binary path')
     expect(html).not.toContain('Pi binary path')

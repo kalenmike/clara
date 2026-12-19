@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { adapterVersion, runAdapterCli, type AdapterDefinition } from '@clara/adapter-runtime'
+import { createOpenCodeService, type OpenCodeService } from './connection.ts'
 import { openCodePaths, type OpenCodeConfig } from './config.ts'
+import { findOpenCodeBinary } from './discover.ts'
 import { createAdapterApp } from './handler.ts'
 import {
   installOpenCode,
@@ -8,7 +10,6 @@ import {
   resolveOpenCodeConfig,
   uninstallOpenCodeCommand,
 } from './install.ts'
-import { OpenCodeGateway } from './opencode.ts'
 import { verifyOpenCode } from './verify.ts'
 
 const ADAPTER_NAME = 'opencode'
@@ -63,7 +64,7 @@ const HELP = `Clara OpenCode adapter
 
 Usage:
   clara-adapter-opencode install [--pair <code>] [options]
-  clara-adapter-opencode pair [--pair <code>] [--opencode-url <url>]
+  clara-adapter-opencode pair [--pair <code>] [--opencode-url <url>] [--opencode-path <path>]
   clara-adapter-opencode serve
   clara-adapter-opencode start|stop|logs [--lines <n>]
   clara-adapter-opencode status
@@ -77,9 +78,10 @@ Usage:
 Install options:
   --pair <code>            Pair the adapter with the hub
   --reuse-pairing          Reinstall with the saved pairing instead of enrolling
-  --opencode-url <url>     OpenCode URL
+  --opencode-url <url>     OpenCode server URL
   --opencode-username <u>  OpenCode username (default opencode)
   --opencode-password <p>  OpenCode password
+  --opencode-path <path>   OpenCode CLI binary for a local fallback server
   --mcp                    Register the MCP bridge in OpenCode
   --no-binding             Skip the OpenCode plugin, agent, and MCP config
   --no-service             Write config without installing a user service
@@ -93,12 +95,15 @@ the Clara services.
 The adapter connects out to the hub over the same encrypted WebSocket connection
 as the browser. It never listens on an inbound port.`
 
-function gateway(config: Harness): OpenCodeGateway {
-  return new OpenCodeGateway({
-    url: config.opencode.url,
-    username: config.opencode.username,
-    ...(config.opencode.password ? { password: config.opencode.password } : {}),
-  })
+let active: { key: string; service: OpenCodeService } | undefined
+
+function serviceFor(config: Harness): OpenCodeService {
+  const key = JSON.stringify(config.opencode)
+  if (active?.key === key) return active.service
+  const previous = active
+  active = { key, service: createOpenCodeService(config.opencode) }
+  if (previous) void previous.service.close()
+  return active.service
 }
 
 function definition(): AdapterDefinition<Harness> {
@@ -108,13 +113,29 @@ function definition(): AdapterDefinition<Harness> {
     label: 'OpenCode',
     capabilities: CAPABILITIES,
     paths: openCodePaths(),
-    probe: (config, timeoutMs) => gateway(config).probe(timeoutMs),
+    probe: (config, timeoutMs, options) => serviceFor(config).probe(timeoutMs, options),
     createApp: ({ config, info }) =>
       createAdapterApp({
-        opencode: gateway(config),
+        opencode: serviceFor(config),
         info,
       }),
-    describe: (config) => ({ url: config.opencode.url, label: 'OpenCode' }),
+    describe: (config) => ({
+      url:
+        config.opencode.url ??
+        (config.opencode.opencodePath
+          ? `managed: ${config.opencode.opencodePath}`
+          : 'OpenCode (managed)'),
+      label: 'OpenCode',
+    }),
+    statusLines: (config) => [
+      `mode:     ${config.opencode.url ? 'server with local fallback' : 'local OpenCode server'}`,
+      `binary:   ${config.opencode.opencodePath ?? findOpenCodeBinary() ?? 'not found'}`,
+    ],
+    dispose: async () => {
+      const current = active
+      active = undefined
+      await current?.service.close()
+    },
     resolveHarness: async (args) => ({ opencode: await resolveOpenCodeConfig(args) }),
     install: async (args, helpers) => {
       if (args.includes('--help') || args.includes('-h')) {

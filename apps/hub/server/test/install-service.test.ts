@@ -196,7 +196,7 @@ describe('install service', () => {
         '/opt/opencode'
       )
     ).toBe(
-      `curl -fsSL ${manifest.install} | CLARA_ADAPTER_REGISTRY_URL='${REGISTRY}' sh -s -- --pair clara-harness1_code`
+      `curl -fsSL ${manifest.install} | CLARA_ADAPTER_REGISTRY_URL='${REGISTRY}' sh -s -- --pair clara-harness1_code '--opencode-path' '/opt/opencode'`
     )
   })
 

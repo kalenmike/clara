@@ -16,10 +16,10 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 ## User flow
 
 1. In **Hosts**, choose **Pair Harness**, pick a harness card, then a **Target** in the filterable Local/Remote list. Local lists **Hub machine** and the hub machine's Docker containers; Remote lists **BYO Network**, hub SSH hosts from the hub machine's `~/.ssh/config`, hub SSH links, and manual SSH. Empty sources are hidden, and the target list comes from the hub, not the panel's client machine.
-2. **Advanced** holds **Connection mode**, the conditional **WebSocket URL**, and **Harness Configuration**. Relay is offered only when the hub has a configured, effective relay; SSH targets default to Relay when usable and otherwise Forward. Direct needs a hub listener and host/port. SSH reverse forward is offered for every SSH target (hub SSH hosts, hub links, manual SSH) with a remote-port field (default 8788). Manual SSH Forward creates or reuses one hub link and port, derives `ws://127.0.0.1:<remotePort>/ws`, and is controlled in **Hosts**. Claude Code and Pi binary paths and the OpenCode URL (default `http://127.0.0.1:4096`) are optional.
+2. **Advanced** holds **Connection mode**, the conditional **WebSocket URL**, and **Harness Configuration**. Relay is offered only when the hub has a configured, effective relay; SSH targets default to Relay when usable and otherwise Forward. Direct needs a hub listener and host/port. SSH reverse forward is offered for every SSH target (hub SSH hosts, hub links, manual SSH) with a remote-port field (default 8788). Manual SSH Forward creates or reuses one hub link and port, derives `ws://127.0.0.1:<remotePort>/ws`, and is controlled in **Hosts**. Claude Code, Pi, and OpenCode binary paths and the OpenCode URL (default `http://127.0.0.1:4096`) are optional.
 3. The hub resolves the manifest from the verified registry and returns a one-time code, command, and `clara://adapter` link in a collapsed **Pairing details**; it never accepts a manifest or command from the panel. For a hub target (Hub machine, a hub Docker container, or SSH), the panel starts a hub-server install job and streams its log; the install button reads **via SSH** for every SSH target, **in Docker** for a hub container, and **on the hub machine** for a local target. The job can be cancelled, times out, and reports the adapter state and log on failure. A browser-only or BYO Network user uses the generated command; Clara Desktop is not required for Hub machine, Docker, or SSH installs.
 4. The script verifies and installs the archive, runs the installer, starts the adapter, and waits for an authenticated hub link.
-5. The installer discovers the harness: OpenCode from flags/env/`service.json`, Claude Code from the machine's login, and Pi from the installed `pi` binary.
+5. The installer discovers the harness: OpenCode from flags/env/`service.json` or the installed `opencode` binary, Claude Code from the machine's login, and Pi from the installed `pi` binary.
 6. The adapter enrolls, stores its credential, and starts a service or background process. The panel shows **Connected** only after an authenticated link; a failed start prints the adapter state and log in the install card.
 7. Open the web client; threads and harness projects arrive through the
    adapter, and Clara groups them into its Spaces and Projects.
@@ -66,12 +66,16 @@ browser client, then speaks the Clara Harness Protocol. The hub routes typed
 12. A standalone install writes the host record and launcher and can download the signed CLI.
 13. Clara Harness Protocol version 2 is current; version 1 is accepted through a one-release hub shim. Upgrade the hub and CLI first, then every adapter on every machine and container. A web-only update against adapters that still report protocol 1 is not a supported mix: the panel marks them **Outdated**, the web warns when the open Space uses one, and the shim is removed in the next release. Re-pairing is not required for a protocol upgrade.
 14. Install jobs stream logs in the panel, can be cancelled, and have a timeout; the hub cancels running jobs on shutdown. SSH forwards and remote commands run from the hub machine with `StrictHostKeyChecking=accept-new` and batch auth; keys and passphrases stay outside Clara. The panel never supplies a manifest, shell command, or credentials, and install jobs never prompt for a password.
+15. OpenCode uses a configured server first. When no server is configured or the server is unreachable, the adapter finds the installed `opencode` command (`--opencode-path`, `OPENCODE_BIN`, or PATH) and launches a private loopback `opencode serve`, logging the fallback. The fallback stays active until the adapter restarts; authentication and HTTP errors do not trigger it. Any OpenCode version is attempted, and the adapter logs an experimental warning when the reported version is outside the tested 2.1.x line. The adapter owns and stops only the server it started.
 
 ## Edge cases
 
-- **Harness not reachable** — OpenCode prompts for URL and credentials, then
-  retests; a connected adapter whose harness fails `/health` shows **Error** in
-  the traffic columns, pauses its stream, and clears on recovery.
+- **Harness not reachable** — when no OpenCode server answers and no local
+  binary is found, OpenCode prompts for URL and credentials, then retests; when
+  a server is unreachable and the binary exists, the adapter logs the fallback
+  and starts its own local server. A connected adapter whose harness fails
+  `/health` shows **Error** in the traffic columns, pauses its stream, and
+  clears on recovery.
 - **Wrong or stale code** — an expired, used, or wrong-kind code is rejected and
   the web points to the harness machine or **Clients → Pair Client**.
 - **Adapter offline** — the panel replaces traffic columns with **Offline**, `/v1` returns

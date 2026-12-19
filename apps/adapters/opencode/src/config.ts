@@ -9,9 +9,15 @@ import {
 import type { AdapterConfig as GenericAdapterConfig, AdapterIdentity } from '@clara/adapter-runtime'
 
 export type OpenCodeConfig = {
-  url: string
-  username: string
+  /** Primary OpenCode server URL. Omitted when the adapter runs its own server. */
+  url?: string
+  username?: string
   password?: string
+  /**
+   * OpenCode CLI used to start a local `opencode serve` when no primary server
+   * is configured, or as a fallback when the primary server is unreachable.
+   */
+  opencodePath?: string
 }
 
 export type AdapterConfig = GenericAdapterConfig<{ opencode: OpenCodeConfig }>

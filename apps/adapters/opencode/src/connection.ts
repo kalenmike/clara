@@ -1,0 +1,306 @@
+import type { OpenCodeConfig } from './config.ts'
+import { findOpenCodeBinary } from './discover.ts'
+import { AdapterError } from './errors.ts'
+import { OpenCodeGateway, type OpenCodeAccess, type OpenCodeProbe } from './opencode.ts'
+import { ManagedOpenCodeServer } from './server.ts'
+import { openCodeVersionWarning } from './version.ts'
+
+const DEFAULT_RESTART_DELAY_MS = 1_000
+const DEFAULT_RESTART_MAX_DELAY_MS = 30_000
+
+type SpawnFn = typeof import('node:child_process').spawn
+
+export type OpenCodeServiceOptions = {
+  fetch?: typeof globalThis.fetch
+  env?: NodeJS.ProcessEnv
+  spawn?: SpawnFn
+  findBinary?: (configured?: string, env?: NodeJS.ProcessEnv) => string | undefined
+  log?: (message: string) => void
+  startupTimeoutMs?: number
+  stopTimeoutMs?: number
+  restartDelayMs?: number
+  restartMaxDelayMs?: number
+  password?: string
+}
+
+type ProbeOptions = { start?: boolean }
+
+/**
+ * Owns the adapter's connection to OpenCode: a configured server first, then a
+ * sticky fallback to an adapter-managed local `opencode serve` child when that
+ * server is unreachable. The fallback stays active until the adapter restarts.
+ */
+export class OpenCodeService implements OpenCodeAccess {
+  private readonly config: OpenCodeConfig
+  private readonly options: OpenCodeServiceOptions
+  private readonly log: (message: string) => void
+  private readonly primary: OpenCodeGateway | undefined
+  private mode: 'primary' | 'managed'
+  private binary: string | undefined
+  private managedServer: ManagedOpenCodeServer | undefined
+  private serverBinary: string | undefined
+  private managedStarting: Promise<OpenCodeGateway | undefined> | undefined
+  private fallbackLogged = false
+  private noBinaryLogged = false
+  private readonly warnedVersions = new Set<string>()
+  private lastStartFailure: string | undefined
+  private restartTimer: ReturnType<typeof setTimeout> | undefined
+  private restartAttempts = 0
+  private nextStartAt = 0
+  private closed = false
+
+  constructor(config: OpenCodeConfig, options: OpenCodeServiceOptions = {}) {
+    this.config = config
+    this.options = options
+    this.log = options.log ?? ((message) => console.error(`[adapter] ${message}`))
+    this.mode = config.url ? 'primary' : 'managed'
+    this.primary = config.url
+      ? this.makeGateway(config.url, config.username, config.password)
+      : undefined
+    this.binary = (options.findBinary ?? findOpenCodeBinary)(config.opencodePath, options.env)
+  }
+
+  get client() {
+    return this.activeGateway().client
+  }
+
+  async probe(timeoutMs = 2_000, options: ProbeOptions = {}): Promise<OpenCodeProbe> {
+    const started = Date.now()
+    const run = options.start !== false
+    if (this.mode === 'managed') return this.probeManaged(timeoutMs, started, run)
+    const primary = this.primary
+    if (!primary) return this.unreachable(started, 'No OpenCode server is configured')
+    const result = await primary.probe(timeoutMs)
+    if (result.ok) {
+      this.warnVersion(result.version)
+      return result
+    }
+    if (!run || (result.code !== 'unreachable' && result.code !== 'timeout')) {
+      return result
+    }
+    const binary = this.binary ?? this.resolveBinary()
+    if (!binary) {
+      if (!this.noBinaryLogged) {
+        this.noBinaryLogged = true
+        this.log(
+          `OpenCode server ${this.primaryUrl()} is unreachable (${describeProbe(result)}); ` +
+            'no OpenCode binary was found for a local fallback.'
+        )
+      }
+      return result
+    }
+    if (!this.fallbackLogged) {
+      this.fallbackLogged = true
+      this.log(
+        `OpenCode server ${this.primaryUrl()} is unreachable (${describeProbe(result)}); ` +
+          `falling back to local OpenCode ${binary}.`
+      )
+    }
+    this.mode = 'managed'
+    this.binary = binary
+    return this.probeManaged(timeoutMs, started, true)
+  }
+
+  async reload(timeoutMs = 5_000): Promise<void> {
+    await this.activeGateway().reload(timeoutMs)
+  }
+
+  async close(): Promise<void> {
+    this.closed = true
+    this.clearRestartTimer()
+    await this.managedServer?.stop().catch(() => undefined)
+  }
+
+  private makeGateway(url: string, username?: string, password?: string): OpenCodeGateway {
+    return new OpenCodeGateway({
+      url,
+      username: username || 'opencode',
+      ...(password ? { password } : {}),
+      ...(this.options.fetch ? { fetch: this.options.fetch } : {}),
+    })
+  }
+
+  private async probeManaged(
+    timeoutMs: number,
+    started: number,
+    start: boolean
+  ): Promise<OpenCodeProbe> {
+    const existing = this.managedServer?.currentGateway()
+    if (existing) {
+      const result = await existing.probe(timeoutMs)
+      if (result.ok) this.warnVersion(result.version)
+      return result
+    }
+    if (!start) {
+      return this.unreachable(
+        started,
+        this.config.url
+          ? `OpenCode server ${this.primaryUrl()} is unreachable and the local fallback is not running.`
+          : 'The managed OpenCode server is not running.'
+      )
+    }
+    const gateway = await this.ensureManaged()
+    if (!gateway) {
+      const message = this.binary
+        ? `The local OpenCode server at ${this.binary} is not running.`
+        : 'No OpenCode binary was found for the local server.'
+      return this.unreachable(started, message)
+    }
+    const result = await gateway.probe(timeoutMs)
+    if (result.ok) this.warnVersion(result.version)
+    return result
+  }
+
+  private async ensureManaged(): Promise<OpenCodeGateway | undefined> {
+    if (this.closed) return undefined
+    const existing = this.managedServer?.currentGateway()
+    if (existing) return existing
+    if (this.managedStarting) return this.managedStarting
+    const binary = this.binary ?? this.resolveBinary()
+    if (!binary) {
+      if (!this.noBinaryLogged) {
+        this.noBinaryLogged = true
+        this.log(
+          'No OpenCode binary was found; install OpenCode or configure --opencode-path for a local server.'
+        )
+      }
+      return undefined
+    }
+    if (Date.now() < this.nextStartAt) return undefined
+    this.binary = binary
+    const server = this.managedServerFor(binary)
+    const promise = server
+      .start()
+      .then((endpoint) => {
+        this.restartAttempts = 0
+        this.nextStartAt = 0
+        this.lastStartFailure = undefined
+        return endpoint.gateway
+      })
+      .catch((cause: unknown) => {
+        if (this.closed) return undefined
+        const message = cause instanceof Error ? cause.message : String(cause)
+        this.logFailure(message)
+        this.scheduleRestart()
+        return undefined
+      })
+      .finally(() => {
+        this.managedStarting = undefined
+      })
+    this.managedStarting = promise
+    return promise
+  }
+
+  private managedServerFor(binary: string): ManagedOpenCodeServer {
+    if (this.managedServer && this.serverBinary === binary) return this.managedServer
+    this.serverBinary = binary
+    this.managedServer = new ManagedOpenCodeServer({
+      binary,
+      ...(this.options.env ? { env: this.options.env } : {}),
+      ...(this.options.fetch ? { fetch: this.options.fetch } : {}),
+      ...(this.options.spawn ? { spawn: this.options.spawn } : {}),
+      ...(this.options.startupTimeoutMs !== undefined
+        ? { startupTimeoutMs: this.options.startupTimeoutMs }
+        : {}),
+      ...(this.options.stopTimeoutMs !== undefined
+        ? { stopTimeoutMs: this.options.stopTimeoutMs }
+        : {}),
+      ...(this.options.password ? { password: this.options.password } : {}),
+      onExit: (info) => this.handleManagedExit(info),
+    })
+    return this.managedServer
+  }
+
+  private handleManagedExit(info: { code: number | null; signal: string | null }): void {
+    if (this.closed) return
+    this.log(`Local OpenCode server exited (${formatExit(info.code, info.signal)}); restarting.`)
+    this.scheduleRestart()
+  }
+
+  private scheduleRestart(): void {
+    if (this.closed || this.restartTimer) return
+    const base = this.options.restartDelayMs ?? DEFAULT_RESTART_DELAY_MS
+    const max = this.options.restartMaxDelayMs ?? DEFAULT_RESTART_MAX_DELAY_MS
+    const delay = Math.min(max, base * 2 ** Math.min(this.restartAttempts, 10))
+    this.restartAttempts += 1
+    this.nextStartAt = Date.now() + delay
+    this.restartTimer = setTimeout(() => {
+      this.restartTimer = undefined
+      if (this.closed) return
+      void this.probe(2_000)
+    }, delay)
+    this.restartTimer.unref?.()
+  }
+
+  private clearRestartTimer(): void {
+    if (this.restartTimer) clearTimeout(this.restartTimer)
+    this.restartTimer = undefined
+  }
+
+  private resolveBinary(): string | undefined {
+    const find = this.options.findBinary ?? findOpenCodeBinary
+    const binary = find(this.config.opencodePath, this.options.env)
+    if (binary) this.binary = binary
+    return binary
+  }
+
+  private activeGateway(): OpenCodeGateway {
+    if (this.mode === 'managed') {
+      const gateway = this.managedServer?.currentGateway()
+      if (gateway) return gateway
+      throw new AdapterError(
+        503,
+        'harness_offline',
+        'OpenCode is not running; the adapter will start or restart it automatically.'
+      )
+    }
+    if (!this.primary) {
+      throw new AdapterError(503, 'harness_offline', 'No OpenCode server is configured')
+    }
+    return this.primary
+  }
+
+  private warnVersion(version: string | undefined): void {
+    const key = version ?? 'unknown'
+    if (this.warnedVersions.has(key)) return
+    this.warnedVersions.add(key)
+    const warning = openCodeVersionWarning(version)
+    if (warning) this.log(warning)
+  }
+
+  private logFailure(message: string): void {
+    if (message === this.lastStartFailure) return
+    this.lastStartFailure = message
+    this.log(message)
+  }
+
+  private primaryUrl(): string {
+    return this.config.url ?? ''
+  }
+
+  private unreachable(started: number, message: string): OpenCodeProbe {
+    return {
+      ok: false,
+      latencyMs: Date.now() - started,
+      code: 'unreachable',
+      message,
+    }
+  }
+}
+
+export function createOpenCodeService(
+  config: OpenCodeConfig,
+  options: OpenCodeServiceOptions = {}
+): OpenCodeService {
+  return new OpenCodeService(config, options)
+}
+
+function describeProbe(probe: OpenCodeProbe): string {
+  return probe.message ? `${probe.code}: ${probe.message}` : probe.code
+}
+
+function formatExit(code: number | null, signal: string | null): string {
+  if (code !== null) return `exit ${code}`
+  if (signal) return `signal ${signal}`
+  return 'unknown exit'
+}
