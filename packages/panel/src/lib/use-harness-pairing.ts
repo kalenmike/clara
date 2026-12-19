@@ -11,6 +11,7 @@ import {
   type PanelInstallDockerContainer,
   type PanelInstallHostInput,
   type PanelInstallInfo,
+  type PanelInstallSshHost,
   type PanelInstallRegistryCandidate,
   type PanelLocalAddress,
   type PanelSnapshot,
@@ -158,6 +159,7 @@ export function useHarnessPairing({
   const [infoError, setInfoError] = useState<string>()
   const [targetsError, setTargetsError] = useState<string>()
   const [containers, setContainers] = useState<PanelInstallDockerContainer[]>([])
+  const [deviceSshHosts, setDeviceSshHosts] = useState<PanelInstallSshHost[]>([])
   const [sshLinks, setSshLinks] = useState<PanelSshLink[]>([])
   const [sshHostname, setSshHostname] = useState('')
   const [sshUser, setSshUser] = useState('')
@@ -212,7 +214,9 @@ export function useHarnessPairing({
     void host
       .targets()
       .then((value) => {
-        if (active) setContainers(value.docker.containers)
+        if (!active) return
+        setContainers(value.docker.containers)
+        setDeviceSshHosts(value.ssh.hosts)
       })
       .catch((cause: unknown) => {
         if (active) setTargetsError(cause instanceof Error ? cause.message : String(cause))
@@ -239,6 +243,7 @@ export function useHarnessPairing({
   const targetOptions = harnessTargetOptions({
     hasAdapterHost: Boolean(host),
     containers,
+    deviceSshHosts,
     sshLinks,
   })
   const target = targetOptions.find((option) => option.id === targetId)
@@ -269,7 +274,7 @@ export function useHarnessPairing({
     (Number.isInteger(sshPortNumber) && sshPortNumber >= 1 && sshPortNumber <= 65_535)
   const sshHostReady = manualSsh
     ? sshHostname.trim().length > 0 && sshPortValid
-    : target?.kind === 'ssh-link'
+    : target?.kind === 'ssh-device' || target?.kind === 'ssh-link'
       ? Boolean(target.alias || target.hostname)
       : false
   const connectionModes = target
@@ -300,7 +305,7 @@ export function useHarnessPairing({
       ? false
       : target.kind === 'container'
         ? Boolean(target.container)
-        : target.kind === 'ssh-link' || target.kind === 'ssh-manual'
+        : target.kind === 'ssh-device' || target.kind === 'ssh-link' || target.kind === 'ssh-manual'
           ? sshHostReady
           : true
 
@@ -452,7 +457,7 @@ export function useHarnessPairing({
 
   const sshHostInput = (): PanelInstallHostInput | undefined => {
     if (!target) return undefined
-    if (target.kind === 'ssh-link') {
+    if (target.kind === 'ssh-device' || target.kind === 'ssh-link') {
       if (target.alias) return { alias: target.alias }
       if (!target.hostname) return undefined
       return {

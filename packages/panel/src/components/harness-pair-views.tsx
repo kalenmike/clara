@@ -88,8 +88,6 @@ function SetupStep({ flow }: { flow: HarnessPairingFlow }) {
     <div className="space-y-4">
       <HarnessCards flow={flow} />
       <TargetFields flow={flow} />
-      {flow.target ? <ConnectionModeFields flow={flow} /> : null}
-      {flow.showWebSocket ? <WebSocketField flow={flow} /> : null}
       <AdvancedFields flow={flow} />
     </div>
   )
@@ -326,12 +324,27 @@ function candidateLabel(candidate: PanelLocalAddress): string {
 function AdvancedFields({ flow }: { flow: HarnessPairingFlow }) {
   return (
     <details className="rounded-lg border border-border px-3 py-2.5">
-      <summary className="cursor-pointer text-[11px] font-medium text-foreground">Advanced</summary>
+      <summary className="flex cursor-pointer items-center justify-between gap-2 text-[11px] font-medium text-foreground">
+        <span>Advanced</span>
+        {flow.target ? (
+          <span className="font-normal text-muted-foreground">
+            {connectionModeLabel(flow.connectionMode)}
+          </span>
+        ) : null}
+      </summary>
       <div className="mt-3 space-y-3">
+        {flow.target ? <ConnectionModeFields flow={flow} /> : null}
+        {flow.showWebSocket ? <WebSocketField flow={flow} /> : null}
         <HarnessConfigurationFields flow={flow} />
       </div>
     </details>
   )
+}
+
+function connectionModeLabel(mode: HarnessConnectionMode): string {
+  if (mode === 'relay') return 'Relay'
+  if (mode === 'direct') return 'Direct'
+  return 'SSH reverse forward'
 }
 
 function HarnessConfigurationFields({ flow }: { flow: HarnessPairingFlow }) {
