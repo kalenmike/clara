@@ -211,10 +211,12 @@ clara-adapter-opencode clara status    # run the real `clara status`
 After that, `clara status` shows the hub endpoints reported by the adapter, lists
 every adapter paired with the hub (including ones on other machines), and gives
 each machine a device row with its runtime and shared runner state. `clara update`
-keeps the command current. To manage the adapter through Clara
+checks the command and installed components; `clara upgrade` installs newer
+releases. To manage the adapter through Clara
 from the start, use `clara adapters install <kind> --pair <code>` with a code from
-the hub host. `clara adapters list`, `start`, `stop`, `log`, and `upgrade` stay
-local. The service commands belong to the hub host; run `clara start`,
+the hub host. `clara adapters list`, `start`, `stop`, `log`, and
+`clara adapters <kind> upgrade` stay local (the compatibility form
+`clara adapters upgrade <kind>` still works). The service commands belong to the hub host; run `clara start`,
 `clara stop`, or `clara restart` there. `clara setup` is the explicit way to
 create a hub on the adapter machine too.
 
@@ -416,6 +418,17 @@ source it was installed from, verifies it, restarts its service or background
 process, and reconnects with the same pairing. Your threads and Spaces stay
 attached.
 
+From the CLI, run `clara adapters <kind> upgrade` on the harness machine. It
+resolves your enabled registry sources and their priority by default (a trusted
+`dev` source shadows `official`), accepts `--registry <id>` to restrict or switch
+the source, and records the installed registry source. It also reinstalls the
+same version from the saved pairing and original install flags, so it repairs a
+build without a new pairing code; `clara upgrade` instead upgrades only adapters
+with a newer published version. The compatibility form
+`clara adapters upgrade [kind...]` still works. A container-backed adapter is not
+upgraded from the host: the single-kind command explains how to rebuild and
+recreate the container, and `clara upgrade` skips it with a warning.
+
 An adapter installed before Clara recorded its registry or a failed update
 cannot use the action. The panel then shows a one-line repair command that
 reuses the saved pairing, so no new code or `clara` command is needed on the
@@ -489,7 +502,7 @@ and offers only **Delete**, which removes it and its metadata permanently.
   in **Logs**, and shows the count on the **Logs** rail badge. The web banner says
   **Adapter outdated** with **Fix** only while the open Space has a linked
   location on that harness. Follow the row's
-  `clara adapters upgrade <kind>` command, or use **Update** when a newer release
+  `clara adapters <kind> upgrade` command, or use **Update** when a newer release
   is published.
 - **Requests time out while the adapter is online** — check whether the row
   shows **Error** instead of traffic counters. That means the adapter is

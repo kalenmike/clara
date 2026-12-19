@@ -16,12 +16,16 @@ Install the terminal client from the signed registry:
 
 ```bash
 clara interfaces tui install
+clara interfaces tui upgrade   # install a newer release when one exists
 clara interfaces tui
 ```
 
 `clara registry install clara/interfaces/tui` resolves the same package across
-your registry sources. `clara interfaces tui status` shows the installed version,
-and `clara interfaces tui uninstall` removes it. Pass `--version <v>` to pin a
+your registry sources. `clara interfaces tui upgrade` requires an existing
+install, resolves the newest build for this platform, and only installs when it
+is newer; it accepts `--registry <id>`, `--base-url <url>`, and `--json`.
+`clara interfaces tui status` shows the installed version, and
+`clara interfaces tui uninstall` removes it. Pass `--version <v>` to pin a
 release.
 
 From a Clara checkout, run the source client directly:

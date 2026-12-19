@@ -16,7 +16,8 @@ reaches every harness through the hub and a paired adapter.
 
 ## User flow
 
-1. Install with `clara interfaces tui install`, or run `pnpm tui` from a checkout;
+1. Install with `clara interfaces tui install` or upgrade an existing install with
+   `clara interfaces tui upgrade` only when a newer release exists; or run `pnpm tui` from a checkout.
    `clara interfaces tui` launches it and `--pair` accepts a `clara pair hub` code.
 2. The header shows the name and transport (`Clara · local` or `Clara · relay`)
    with the version below, the notice top right, and the scroll hint on the
@@ -122,7 +123,7 @@ reaches every harness through the hub and a paired adapter.
 <details>
 <summary>Routes, data, and references</summary>
 
-- Entry: `pnpm tui` (`tsx`), `pnpm tui:build` (`tsup`), `pnpm tui:binary` (`bun build --compile`), and `pnpm tui:test`; `pnpm task tui` manages the checkout binary and `clara interfaces tui install` pulls the registry release.
+- Entry: `pnpm tui` (`tsx`), `pnpm tui:build` (`tsup`), `pnpm tui:binary` (`bun build --compile`), and `pnpm tui:test`; `pnpm task tui` manages the checkout binary; `clara interfaces tui install` pulls the registry release and `clara interfaces tui upgrade` updates an existing install when a newer build exists, recording registry provenance.
 - Connection: `connectClara` and `createFileDeviceStore` from `@clara/sdk/node`; transport comes from the paired room, not `relayStatus`.
 - Streams: one `superviseHarnessStream` per `onlineHarnessIDs`; all events go to
   `chatStore`.

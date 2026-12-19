@@ -170,8 +170,10 @@ available in Clara Desktop only.
   version, and build time in place.
 - Links in messages open in your default browser instead of replacing Clara.
 - There is no install prompt, service worker, offline shell, or update banner.
-  To update, install a newer build. The reload control on the pairing screen
-  reloads the bundled app; it cannot fetch a newer one.
+  To update, install a newer build or run `clara interfaces desktop upgrade`
+  (it resolves the newest release for this platform and only installs when it is
+  newer). The reload control on the pairing screen reloads the bundled app; it
+  cannot fetch a newer one.
 - Clara uses your operating system's notifications. Turn them on in Settings,
   and click one to focus the app on that thread. Inbox sounds still play while
   the window is running.

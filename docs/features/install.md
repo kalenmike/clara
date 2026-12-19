@@ -47,9 +47,10 @@ in [connection.md](connection.md).
 The packaged `clara` command, Clara Desktop, harness adapters, and themes install
 from registry sources rather than a web-app path. The hosted `official` source is
 the default; a local `dev` source is for development. See [registry.md](registry.md)
-for the source model and [registry behavior](registry.md) for the commands. The
-browser app update flow on this page is separate from `clara update` and adapter
-updates. From a checkout, `pnpm task cli install` installs the command; `pnpm task cli reinstall` rebuilds and restarts it. `clara update` restarts a running stack through the new command, and the login service follows it; `clara update --registry <id>` selects a configured signed source such as the local `dev` store.
+for the source model and commands. The browser app update flow on this page is
+separate from the CLI. From a checkout, `pnpm task cli install` installs the
+command and `pnpm task cli reinstall` rebuilds and restarts it. `clara update` checks installed core,
+interfaces, and adapters; `clara upgrade` installs newer releases (core first, then interfaces and adapters), restarts a running stack unless `--no-restart`, and refreshes the login service. Both accept `--registry <id>` for a configured signed source such as `dev`; `clara upgrade --rollback` restores the previous core.
 
 ## Core business rules
 
@@ -144,7 +145,6 @@ updates. From a checkout, `pnpm task cli install` installs the command; `pnpm ta
 - Route chunks: `apps/web/src/router.tsx` lazy-loads every screen; the build
   fails a chunk that carries harness SDK markers or exceeds the size budget.
 - Related: [capabilities](capabilities.md), [desktop](desktop.md),
-  [hub service](hub-service.md), [connection](connection.md),
-  [registry](registry.md).
+  [hub service](hub-service.md), [connection](connection.md), [registry](registry.md).
 
 </details>

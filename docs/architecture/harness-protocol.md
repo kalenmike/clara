@@ -64,13 +64,15 @@ connection crypto is in [E2EE](e2ee.md). The browser-side client transport is in
   Logs view, which links to **Hosts**. The panel's **Update**
   action upgrades a connected adapter when its recorded registry source
   publishes a newer release; otherwise the operator runs
-  `clara adapters upgrade <kind>` on that harness machine.
+  `clara adapters <kind> upgrade` on that harness machine (the compatibility
+  form `clara adapters upgrade <kind>` remains accepted).
 - Offline reachability is separate from protocol compatibility. Each harness
   carries `notifyWhenOffline` (default true); turning it off marks the row
   **Expected offline** and suppresses web and panel reachability warnings without
   suppressing protocol warnings.
 - Upgrade order is hub and CLI first, then every adapter on every machine and
-  container. A web-only update against adapters that still report protocol 1 is
+  container; `clara upgrade` upgrades core before interfaces and adapters. A
+  web-only update against adapters that still report protocol 1 is
   not a supported mix; the banner stays until those adapters are upgraded.
 - The shim is temporary. In the release after next, raise
   `MIN_SUPPORTED_HARNESS_PROTOCOL_VERSION` to 2 and remove the version-1 payload

@@ -125,7 +125,7 @@ resolved adapter manifest and never runs the adapter.
 
 Do not set `CLARA_ADAPTER_REGISTRY_URL`; add a `dev` source with
 `clara registry add` instead. The adapter installer records the resolved source
-internally so updates can find it again.
+internally so upgrades and panel updates can find it again.
 
 ## Set the Web URL
 

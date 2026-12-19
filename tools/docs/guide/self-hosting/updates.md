@@ -23,19 +23,24 @@ After the hub and CLI are updated, upgrade every adapter on every harness
 machine and container too:
 
 ```bash
-clara adapters upgrade <kind>
+clara adapters <kind> upgrade
 ```
 
-Adapters version independently. A shared adapter change bumps every kind, but a
-change to one harness bumps only that adapter, so one harness machine can be
-ahead or behind another. `clara adapters upgrade <kind>` moves that adapter to the
-newest version its recorded source publishes;
-`clara registry install clara/adapters/<kind>@<version>` pins a listed version
-when a harness needs an older release.
+`clara upgrade` upgrades the command first and then interfaces and adapters that
+have a newer published version. Adapters version independently. A shared adapter
+change bumps every kind, but a change to one harness bumps only that adapter, so
+one harness machine can be ahead or behind another.
+`clara adapters <kind> upgrade` moves that adapter to the newest version its
+resolved source publishes and also reinstalls the same version from the saved
+pairing and install flags; the compatibility form `clara adapters upgrade <kind>`
+still works. `clara registry install clara/adapters/<kind>@<version>` pins a
+listed version when a harness needs an older release. A container-backed adapter
+is not upgraded from the host: the single-kind command explains how to rebuild
+the container, and `clara upgrade` skips it with a warning.
 
 `pnpm task checkout rebuild` only reinstalls the adapters configured on the hub host. An
 adapter on another machine, in a container, or on a second hub host upgrades
-itself with `clara adapters upgrade <kind>`, or from **Update** on its row in the
+itself with `clara adapters <kind> upgrade`, or from **Update** on its row in the
 hub panel when its recorded source publishes a newer release. The panel shows
 **Outdated** on any adapter that is still behind the current harness protocol. A
 web-only deploy against adapters that still report protocol 1 is not a supported
@@ -49,8 +54,8 @@ store instead of deploying anything:
 
 ```bash
 pnpm task release test --serve    # build, sign, refresh, and serve the dev store
-clara update --registry dev --check
-clara update --registry dev       # install the test command and restart
+clara update --registry dev       # check test components in the dev store
+clara upgrade --registry dev      # install newer test components and restart
 clara registry install clara/adapters/opencode
 clara registry remove dev         # when finished
 ```
@@ -72,9 +77,10 @@ pnpm dev:registry                 # build and serve http://127.0.0.1:8799/v1
 ```
 
 `dev` defaults to priority `1000` and is trusted, so a package it publishes wins
-over `official` while you test. It is never deployed. Bare `clara update` still
-reads only the signed `official` source; `clara update --registry dev` verifies
-the signed dev store, and the test command is installed through that path.
+over `official` while you test. It is never deployed. `clara update` and
+`clara upgrade` resolve your enabled trusted sources, so the `dev` source shadows
+`official` while enabled; `--registry dev` restricts one check or upgrade to the
+signed dev store. The test command is installed through `clara upgrade`.
 
 For a smaller change, build the checkout and restart the affected resource:
 
@@ -99,19 +105,32 @@ services as stopped. A new `rebuild` is the only thing that takes a new snapshot
 
 ## Update the packaged command
 
-On the hub host, run:
+On the hub host, check and then upgrade:
 
 ```bash
 clara update
+clara upgrade
 ```
 
-It verifies the newest signed command, installs it, and restarts the running
-stack from that new binary. `clara status` and `clara services status` should
-then show the same version for the command and for each active service. A `*`
-beside a service version means that service is still running a different build;
-run `clara restart` to switch the stack after an update that could not restart
-it. The per-user login service follows the active install, so signing out and
-back in starts the same version.
+`clara update` checks the installed command, harness adapters, and desktop and
+terminal interfaces through your enabled registry sources and reports `All up to
+date` or the upgradable components; it does not install anything (`--check` is a
+compatibility alias). `clara upgrade` verifies and installs newer releases: the
+command first, then interfaces and adapters, and restarts the running stack from
+the new binary unless you pass `--no-restart`. The per-user login service follows
+the active install, so signing out and back in starts the same version.
+`clara upgrade --rollback` returns the command to the previous version;
+`clara upgrade --file <archive> --version <v>` installs a downloaded core archive.
+`clara status` and `clara services status` should then show the same version for
+the command and for each active service. A `*` beside a service version means
+that service is still running a different build; run `clara restart` to switch
+the stack after an upgrade that could not restart it.
+
+To update an installed desktop app or terminal client, run
+`clara interfaces desktop upgrade` or `clara interfaces tui upgrade`. Each
+requires an existing install, resolves the newest release for this platform from
+your configured sources, and only installs when it is newer; otherwise it
+reports up to date. Both accept `--registry <id>` and `--json`.
 
 ## Update the installed app
 
@@ -174,7 +193,7 @@ database was replaced.
 
 ## A harness shows Outdated after an update
 
-Update the hub and CLI first, then run `clara adapters upgrade <kind>` for every
+Update the hub and CLI first, then run `clara adapters <kind> upgrade` for every
 adapter on every machine and container. The panel row shows an **Outdated** badge
 with `protocol 1 · needs 2` (or `protocol unknown · needs 2`), the **Logs** view
 lists every outdated adapter, and its rail badge shows the count. The web client

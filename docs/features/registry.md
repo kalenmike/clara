@@ -17,7 +17,7 @@ The official source keeps every published version, so a coordinate may pin
    The command checks it before saving and warns when it publishes `clara`.
 3. Use `clara registry check`, `enable`, `disable`, `set-priority`, and `remove`
    to manage one source. Official cannot be removed or disabled.
-4. Install a package with `clara registry install [<registry>/]<provider>/<section>/<product>[@<version>]`, for example `clara registry install clara/adapters/opencode` or `clara registry install themes/aurora`; `clara adapters install <kind>` and `clara interfaces tui install` remain shortcuts. Append `@<version>` to pin any listed adapter, interface, or theme version.
+4. Install a package with `clara registry install [<registry>/]<provider>/<section>/<product>[@<version>]`, for example `clara registry install clara/adapters/opencode` or `clara registry install themes/aurora`; `clara adapters install <kind>` and `clara interfaces tui install` remain shortcuts. Append `@<version>` to pin any listed adapter, interface, or theme version. `clara update` checks installed components across the same configured sources, `clara upgrade` installs newer releases, and `clara interfaces desktop|tui upgrade` upgrades one installed interface.
 5. In the hub panel's **Store**, manage the same sources and read the same
    badges, plus a read-only catalog: one winning row per coordinate across core,
    interfaces, adapters, themes, and plugins. **All**, **Core**, **Interfaces**,
@@ -35,7 +35,7 @@ The official source keeps every published version, so a coordinate may pin
 1. **One config, two control surfaces.** `~/.config/clara/config.json` (or
    `$CLARA_CONFIG_DIR/config.json`) holds the sources. `clara registry` and the
    panel's **Store** write it, and the hub reloads its `RegistrySet` when it
-   changes. Store's package catalog is read-only and never installs.
+   changes. Store's package catalog is read-only and never installs. Core, desktop, and terminal install records keep optional registry provenance.
 2. **Official is fixed.** `official` is always present and enabled, though its
    priority and trust may change. A trusted source with higher priority may
    shadow it; an untrusted source cannot publish the `clara` provider and its
@@ -46,11 +46,11 @@ The official source keeps every published version, so a coordinate may pin
    The Store catalog lists only verified packages and labels a source that is
    serving a stale cache.
 4. **Section behavior differs.** Adapters delegate to the adapter installer with
-   the resolved source; interfaces install `desktop` or `tui`; core defers to
-   `clara update`, which installs the newest stable projection from official or a
-   named signed source with `--registry <id>`; themes are validated under
-   `<config>/themes/`; plugins resolve without activating. Store shows core and
-   adapter versions; other sections report no current version.
+   the resolved source; interfaces install `desktop` or `tui`; core installs the
+   resolved candidate source so `dev` works consistently; themes validate under
+   `<config>/themes/`; plugins resolve without activating. `clara update` checks
+   installed components and `clara upgrade` installs newer ones with the same
+   resolution. Store shows core and adapter versions; other sections report none.
 5. **The browser never contacts a source.** The hub serves adapter manifests and
    theme bytes over `/v1`, so registry URLs and credentials stay on the hub.
 
@@ -71,11 +71,11 @@ The official source keeps every published version, so a coordinate may pin
   source's priority or remove the other source.
 - **Ambiguous bare product** — name the provider and section, or pass
   `--registry`, to pick one coordinate.
-- **Adapter cannot update** — its recorded source was removed. Add it again or
-  reinstall from another source.
-- **Older core version requested** — the registry lists it, but `clara update`
-  installs the newest stable core. Use `--rollback` or pin the desktop or
-  terminal interface version instead.
+- **Adapter cannot update** — its recorded source was removed. Add it again,
+  reinstall from another source, or upgrade with `--registry <id>`.
+- **Older core version requested** — the registry lists it, but core installs
+  follow the newest stable `core/install.json` projection. Use
+  `clara upgrade --rollback` or pin the desktop or terminal interface version.
 - **Theme gallery empty or blocked** — no verified theme is available, or the hub
   is unreachable. Add a source in **Store**, choose **Refresh**, or import a
   theme file instead.
@@ -100,16 +100,17 @@ clara registry enable|disable <id>
 clara registry set-priority <id> <n>
 clara registry remove <id>
 clara registry install [<registry>/]<provider>/<section>/<product>[@<version>]
-clara interfaces tui install [--registry <id>] [--version <v>]
-clara registry install clara/interfaces/tui
-clara update [--check] [--rollback] [--registry <id>]
+clara interfaces desktop|tui install|upgrade [--registry <id>] [--base-url <url>]
+clara update [--registry <id>] [--json]        # check-only; --check is an alias
+clara upgrade [--registry <id>] [--json] [--no-restart] [--force]
+clara upgrade --rollback | --file <archive> --version <v> [--no-restart]
 ```
 
 From a checkout, `pnpm task release test [--serve]` builds signed host-only test
 builds into the local `dev` store as prereleases above current live and below the
 next stable release; `pnpm build:adapters` + `pnpm dev:registry` remain legacy.
-`clara update --registry dev` installs the signed test command; official build,
-check, and deploy remain `pnpm build:registry`, `pnpm check:registry`, and `pnpm task deploy registry`.
+`clara upgrade --registry dev` installs the signed test command (pass `--force`
+from an unpackaged checkout); official build, check, and deploy remain `pnpm build:registry`, `pnpm check:registry`, and `pnpm task deploy registry`.
 
 Run `pnpm task release status` to compare published artifacts with `origin/main`
 and check the registry; `--json`, `--check`, and `--offline` adjust the report.
@@ -124,13 +125,13 @@ candidate lists the coordinates and exits non-zero. `--all` lists every candidat
 with its source, version, priority, and status (`winner`, `candidate`, or
 `shadowed by <source>`).
 
-| Section      | Behavior                                                            |
-| ------------ | ------------------------------------------------------------------- |
-| `adapters`   | Adapter installer with the resolved source; records it for updates. |
-| `interfaces` | Desktop app or terminal client.                                     |
-| `core`       | `clara update`; official or `--registry <id>` signed source.        |
-| `themes`     | Fetch, validate, and write under `<config>/themes/`.                |
-| `plugins`    | Resolve and report; activation unavailable.                         |
+| Section      | Behavior                                                              |
+| ------------ | --------------------------------------------------------------------- |
+| `adapters`   | Adapter installer with the resolved source; records provenance.       |
+| `interfaces` | Desktop app or terminal client.                                       |
+| `core`       | `clara registry install` and `clara upgrade`; resolved signed source. |
+| `themes`     | Fetch, validate, and write under `<config>/themes/`.                  |
+| `plugins`    | Resolve and report; activation unavailable.                           |
 
 Panel: `GET|POST /panel/api/v1/registries`,
 `GET|PATCH|DELETE /panel/api/v1/registries/:id`, and `POST .../:id/check` manage

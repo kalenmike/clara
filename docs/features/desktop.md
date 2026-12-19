@@ -22,7 +22,7 @@ paired hub's bridge; the app runs neither service.
    connect.
 4. Use Clara as usual: browse Spaces and Projects, start and steer threads, answer
    approvals, and read usage. A message link opens in the system browser.
-5. Run `clara interfaces desktop install` to update; Settings → Advanced shows the version.
+5. Run `clara interfaces desktop install` to install or `clara interfaces desktop upgrade` to move an existing install to a newer release; Settings → Advanced shows the version.
 6. Open **Hub** and use **Harness → Pair Harness**. Choose an **SSH host**, or
    **Local machine** under **Advanced**, to install on **This computer**, an
    **SSH host**, or a **Docker container**. The install starts automatically; a
@@ -107,7 +107,7 @@ paired hub's bridge; the app runs neither service.
 
 ## Known gaps
 
-- The update surface is a status text until the native updater replaces it.
+- The in-app update surface is a status text until the native updater replaces it; `clara interfaces desktop upgrade` updates the installed build from the CLI.
 - Desktop notifications use the platform service: Windows reports a click only
   while the toast is visible, and macOS may use the deprecated notification path.
 
@@ -120,7 +120,7 @@ paired hub's bridge; the app runs neither service.
   The release workflow runs one platform per host; artifacts include
   `clara-desktop` and the `clara-adapter-host` sidecar. The registry maps DMG,
   AppImage, and NSIS installers onto `desktop` interface artifacts;
-  `clara registry install clara/interfaces/desktop` reads that package. See [registry](registry.md).
+  `clara registry install clara/interfaces/desktop` reads that package; `clara interfaces desktop upgrade` resolves the newest candidate for the installed platform, installs only when newer, and records registry provenance. See [registry](registry.md).
 - Vite's `desktop` mode disables `vite-plugin-pwa`, sets
   `build.outDir = dist-desktop`, and defines `CLARA_DESKTOP`; the web build is
   the default. `apps/web/scripts/check-bundle.mjs` asserts the split: `sw.js`
