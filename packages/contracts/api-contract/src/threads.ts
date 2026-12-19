@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { claraHarnessHostSchema } from './info.ts'
 import { claraJsonValueSchema } from './json.ts'
+import { claraThreadMessagesHistorySchema } from './messages.ts'
 import { claraModelRefSchema, claraTokenUsageSchema, type ClaraTokenUsage } from './models.ts'
 import { claraPermissionRuleSchema } from './permissions.ts'
 import {
@@ -192,6 +193,14 @@ export const claraThreadSchema = passthroughObject({
   projectID: z.string().optional(),
   /** The hub-owned Case this thread is linked to, when one exists. */
   caseID: z.string().optional(),
+  /**
+   * True when the hub reconstructed this row from saved history because the
+   * adapter did not return it. Such rows are read-only metadata until the
+   * adapter reconnects and are never reported as running.
+   */
+  saved: z.boolean().optional(),
+  /** Hub capture state for a row served from saved history. */
+  history: claraThreadMessagesHistorySchema.optional(),
   /** The harness's own project record for the thread directory. */
   harnessProjectID: z.string(),
   parentID: z.string().optional(),

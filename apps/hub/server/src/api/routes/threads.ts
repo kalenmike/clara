@@ -71,6 +71,7 @@ import {
 import { emptyResponse, jsonResponse, responses, statusResponses } from '../schemas.ts'
 import { optionalBooleanQuery, optionalPositiveIntQuery } from '../query.ts'
 import { readHistoryContext, readHistoryMessagePage } from '../thread-history.ts'
+import { getSavedThread, listSavedThreads } from '../saved-threads.ts'
 import type { HistoryReadResult } from '../../history/service.ts'
 
 const threadParam = z.object({ threadID: z.string().min(1) })
@@ -249,56 +250,70 @@ export function registerThreadRoutes(
       // session IDs, so translate before forwarding.
       const parent = params.parentID ? resolveThreadTarget(deps, params.parentID) : undefined
       const forwardFilters = parent ? { ...filters, parentID: parent.harnessThreadID } : filters
-      let result: ClaraThreadsResponse
-      if (space || project) {
-        const explicitHarnessID = !parent
-          ? undefined
-          : harnessID
-            ? harnessID
+      const saved = listSavedThreads(deps, {
+        ...(space ? { spaceID: space } : {}),
+        ...(project ? { projectID: project } : {}),
+        ...(harnessID ? { harnessID } : {}),
+        ...(params.search ? { search: params.search } : {}),
+        ...(params.cursor ? { cursor: params.cursor } : {}),
+        ...(params.parentID ? { parentID: params.parentID } : {}),
+      })
+      let result: ClaraThreadsResponse | undefined
+      try {
+        if (space || project) {
+          const explicitHarnessID = !parent
+            ? undefined
+            : harnessID
+              ? harnessID
+              : params.directory
+                ? resolveHarnessForDirectory(deps, params.directory)
+                : undefined
+          if (parent && explicitHarnessID && explicitHarnessID !== parent.harnessID) {
+            throw parentHarnessMismatch(explicitHarnessID, parent)
+          }
+          result = await listScopedThreads(
+            deps,
+            forwardFilters,
+            {
+              ...(space ? { spaceID: space } : {}),
+              ...(project ? { projectID: project } : {}),
+            },
+            c.req.raw.signal,
+            harnessID
+          )
+        } else {
+          const targetHarnessID = harnessID
+            ? requireHarness(deps, harnessID)
             : params.directory
               ? resolveHarnessForDirectory(deps, params.directory)
-              : undefined
-        if (parent && explicitHarnessID && explicitHarnessID !== parent.harnessID) {
-          throw parentHarnessMismatch(explicitHarnessID, parent)
-        }
-        result = await listScopedThreads(
-          deps,
-          forwardFilters,
-          {
-            ...(space ? { spaceID: space } : {}),
-            ...(project ? { projectID: project } : {}),
-          },
-          c.req.raw.signal,
-          harnessID
-        )
-      } else {
-        const targetHarnessID = harnessID
-          ? requireHarness(deps, harnessID)
-          : params.directory
-            ? resolveHarnessForDirectory(deps, params.directory)
-            : parent
-              ? requireHarness(deps, parent.harnessID)
-              : requireHarnessContext(deps, undefined)
-        if (parent && targetHarnessID !== parent.harnessID) {
-          throw parentHarnessMismatch(targetHarnessID, parent)
-        }
-        result = overlayThreadListFor(
-          deps,
-          targetHarnessID,
-          await forwardScopedDto(
+              : parent
+                ? requireHarness(deps, parent.harnessID)
+                : requireHarnessContext(deps, undefined)
+          if (parent && targetHarnessID !== parent.harnessID) {
+            throw parentHarnessMismatch(targetHarnessID, parent)
+          }
+          result = overlayThreadListFor(
             deps,
             targetHarnessID,
-            { method: 'GET', path: '/threads', search: query(forwardFilters) },
-            c.req.raw.signal,
-            parseClaraThreads
+            await forwardScopedDto(
+              deps,
+              targetHarnessID,
+              { method: 'GET', path: '/threads', search: query(forwardFilters) },
+              c.req.raw.signal,
+              parseClaraThreads
+            )
           )
-        )
+        }
+      } catch (cause) {
+        if (saved.length === 0) throw cause
+        result = { data: [], cursor: { previous: null, next: null } }
       }
+      const merged = mergeThreadListResults(result, saved, params)
       const data =
         params.archived === undefined
-          ? result.data
-          : result.data.filter((thread) => Boolean(thread.time.archived) === params.archived)
-      return c.json({ ...result, data })
+          ? merged.data
+          : merged.data.filter((thread) => Boolean(thread.time.archived) === params.archived)
+      return c.json({ ...merged, data })
     }
   )
 
@@ -465,19 +480,37 @@ export function registerThreadRoutes(
     validator('param', threadParam),
     async (c) => {
       const { threadID } = c.req.valid('param')
-      const target = resolveThreadTarget(deps, threadID)
-      const thread = await forwardScopedDto(
-        deps,
-        target.harnessID,
-        {
-          method: 'GET',
-          path: `/threads/${encodeURIComponent(target.harnessThreadID)}`,
-        },
-        c.req.raw.signal,
-        parseClaraThread,
-        true
-      )
-      return c.json(overlayThread(deps, target.harnessID, thread))
+      const targetInfo = deps.harness.metadata.threadForPublicId(threadID)
+      if (!targetInfo) {
+        const saved = getSavedThread(deps, threadID)
+        if (saved) return c.json(saved)
+        throw new ApiRequestError(404, 'thread_unknown', 'That thread is not known to this hub.', {
+          threadID,
+        })
+      }
+      const saved = getSavedThread(deps, threadID)
+      const connection = deps.harness.connection(targetInfo.harnessID)
+      if (!connection?.online) {
+        if (saved) return c.json(saved)
+        requireHarness(deps, targetInfo.harnessID)
+      }
+      try {
+        const thread = await forwardScopedDto(
+          deps,
+          targetInfo.harnessID,
+          {
+            method: 'GET',
+            path: `/threads/${encodeURIComponent(targetInfo.threadID)}`,
+          },
+          c.req.raw.signal,
+          parseClaraThread,
+          true
+        )
+        return c.json(overlayThread(deps, targetInfo.harnessID, thread))
+      } catch (cause) {
+        if (saved && isSavedFallbackError(cause)) return c.json(saved)
+        throw cause
+      }
     }
   )
 
@@ -543,6 +576,7 @@ export function registerThreadRoutes(
       if (typeof unread === 'boolean') {
         deps.harness.metadata.setUnread(target.harnessID, target.harnessThreadID, unread)
       }
+      deps.history?.()?.recordThreadDisplay(threadID)
       if (typeof body.archived === 'boolean' && descendants.length > 0) {
         await applyArchiveState(
           archiveDeps,
@@ -1668,7 +1702,44 @@ function overlayThread(
   // The Case link and every hub-side lookup use the adapter's thread ID. Only
   // after that do we rewrite the response identity to the public ID.
   const linked = withCaseLink(harnessID, deps.harness.overlayThread(harnessID, thread, scope))
-  return deps.harness.publicThread(harnessID, linked)
+  const publicThread = deps.harness.publicThread(harnessID, linked)
+  // Keep the saved-history copy of display/routing metadata current alongside
+  // the hub registry, including title overrides and adapter titles.
+  deps.history?.()?.recordThreadDisplay(publicThread.id)
+  return publicThread
+}
+
+function mergeThreadListResults(
+  result: ClaraThreadsResponse,
+  saved: readonly ClaraThread[],
+  params: ThreadListParams
+): ClaraThreadsResponse {
+  if (saved.length === 0) return result
+  const byID = new Map<string, ClaraThread>()
+  for (const thread of result.data) byID.set(thread.id, thread)
+  for (const thread of saved) {
+    if (!byID.has(thread.id)) byID.set(thread.id, thread)
+  }
+  const order = params.order ?? 'desc'
+  const data = [...byID.values()].sort((left, right) =>
+    order === 'asc'
+      ? left.time.updated - right.time.updated
+      : right.time.updated - left.time.updated
+  )
+  const limited =
+    params.limit !== undefined && data.length > params.limit ? data.slice(0, params.limit) : data
+  return { ...result, data: limited }
+}
+
+function isSavedFallbackError(cause: unknown): boolean {
+  if (!(cause instanceof ApiRequestError)) return false
+  return (
+    cause.status >= 500 ||
+    cause.code === 'harness_missing' ||
+    cause.code === 'harness_offline' ||
+    cause.code === 'harness_unconfigured' ||
+    cause.code === 'upstream_error'
+  )
 }
 
 /**
@@ -1714,9 +1785,11 @@ type LogHistoryRead = Extract<HistoryReadResult, { enabled: true }>
  * so an unknown public ID still answers thread_unknown rather than empty.
  */
 function readHistoryThread(deps: ApiDependencies, threadID: string): LogHistoryRead | undefined {
-  const history = deps.history?.()?.readThread(threadID)
-  if (!history?.enabled) return undefined
-  if (!deps.harness.metadata.threadForPublicId(threadID)) {
+  const service = deps.history?.()
+  if (!service) return undefined
+  const history = service.readThread(threadID)
+  if (!history.enabled) return undefined
+  if (!deps.harness.metadata.threadForPublicId(threadID) && !service.threadKnown(threadID)) {
     throw new ApiRequestError(404, 'thread_unknown', 'That thread is not known to this hub.', {
       threadID,
     })

@@ -1,23 +1,49 @@
+import type { FormEvent } from 'react'
 import { ArchiveBoxIcon } from '@phosphor-icons/react'
-import { useHistorySetting, type PanelHistorySetting } from '../lib/history-setting.ts'
+import { Button } from '@clara/ui/components/button'
+import { Input } from '@clara/ui/components/input'
+import {
+  useHistoryPolicy,
+  useHistorySetting,
+  type PanelHistoryPolicy,
+  type PanelHistorySetting,
+} from '../lib/history-setting.ts'
 import { usePeek } from '../lib/peek-context.tsx'
 import { Badge, CardBody, PanelCard, Notice, Toggle, type ToggleState } from './primitives.tsx'
+
+const DEFAULT_POLICY: PanelHistoryPolicy = { archiveSealDays: 30, retentionDays: 0 }
 
 /**
  * Retained history is global to the hub and off by default. Turning it on
  * records thread transcripts locally and makes transcript reads come from the
- * hub; turning it off stops new captures.
+ * hub; turning it off stops new captures. Archive sealing, retention, and clear
+ * controls stay here in hub settings rather than in a second thread list.
  */
 export function HistoryCard({
   history,
+  policy = DEFAULT_POLICY,
   onChanged,
 }: {
   history: PanelHistorySetting
+  policy?: PanelHistoryPolicy
   onChanged: () => void
 }) {
-  const { pending, error, toggle } = useHistorySetting(history, onChanged)
+  const toggleState = useHistorySetting(history, onChanged)
+  const policyState = useHistoryPolicy(policy, onChanged)
   const { redact } = usePeek()
-  const toggleState: ToggleState = pending ? 'pending' : history.enabled ? 'on' : 'off'
+  const pending = toggleState.pending || policyState.pending !== undefined
+  const error = toggleState.error ?? policyState.error
+  const state: ToggleState = toggleState.pending ? 'pending' : history.enabled ? 'on' : 'off'
+
+  const submitPolicy = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const archiveSealDays = Number(form.get('archiveSealDays'))
+    const retentionDays = Number(form.get('retentionDays'))
+    if (!Number.isInteger(archiveSealDays) || archiveSealDays < 0) return
+    if (!Number.isInteger(retentionDays) || retentionDays < 0) return
+    policyState.save({ archiveSealDays, retentionDays })
+  }
 
   return (
     <PanelCard
@@ -32,9 +58,9 @@ export function HistoryCard({
       control={
         <Toggle
           checked={history.enabled}
-          onChange={toggle}
+          onChange={toggleState.toggle}
           label={`Retained thread history: ${history.enabled ? 'on' : 'off'}`}
-          state={toggleState}
+          state={state}
           disabled={pending}
         />
       }
@@ -52,6 +78,52 @@ export function HistoryCard({
           the hub instead of the adapter. Off by default; turning it off stops new captures without
           deleting existing transcripts.
         </p>
+
+        <form
+          className="mt-2 flex flex-wrap items-end gap-3 rounded-lg border border-border px-2.5 py-2"
+          onSubmit={submitPolicy}
+        >
+          <label className="min-w-32 flex-1 space-y-1 text-xs">
+            <span className="block font-medium text-foreground">Seal archived after (days)</span>
+            <Input
+              name="archiveSealDays"
+              type="number"
+              min={0}
+              step={1}
+              defaultValue={policy.archiveSealDays}
+              aria-label="Seal archived history after days"
+              disabled={pending}
+            />
+            <span className="block text-[11px] text-muted-foreground">0 disables sealing.</span>
+          </label>
+          <label className="min-w-32 flex-1 space-y-1 text-xs">
+            <span className="block font-medium text-foreground">Retain history for (days)</span>
+            <Input
+              name="retentionDays"
+              type="number"
+              min={0}
+              step={1}
+              defaultValue={policy.retentionDays}
+              aria-label="Retain saved history for days"
+              disabled={pending}
+            />
+            <span className="block text-[11px] text-muted-foreground">0 keeps history.</span>
+          </label>
+          <div className="flex items-center gap-2">
+            <Button type="submit" size="sm" variant="outline" disabled={pending}>
+              {policyState.pending === 'save' ? 'Saving…' : 'Save policy'}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={pending}
+              onClick={policyState.clearAll}
+            >
+              {policyState.pending === 'clear' ? 'Clearing…' : 'Clear all saved history'}
+            </Button>
+          </div>
+        </form>
       </CardBody>
     </PanelCard>
   )

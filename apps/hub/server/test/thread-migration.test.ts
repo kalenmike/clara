@@ -323,6 +323,129 @@ describe('thread and login database migration', () => {
     }
   })
 
+  it('adds display/routing metadata columns to an existing v34 database without losing rows', () => {
+    const legacy = new Database(path)
+    legacy.exec(`
+      CREATE TABLE clara_threads (
+        id TEXT NOT NULL,
+        harness_id TEXT NOT NULL,
+        thread_id TEXT NOT NULL,
+        space_id TEXT,
+        project_id TEXT,
+        location_id TEXT,
+        title_override TEXT,
+        archived_at INTEGER,
+        snoozed_at INTEGER,
+        viewed_at INTEGER,
+        unread_at INTEGER,
+        metadata_json TEXT NOT NULL DEFAULT '{}',
+        first_seen_at INTEGER NOT NULL,
+        last_seen_at INTEGER NOT NULL,
+        PRIMARY KEY (harness_id, thread_id)
+      );
+      INSERT INTO clara_threads
+        (id, harness_id, thread_id, space_id, project_id, location_id, title_override,
+         metadata_json, first_seen_at, last_seen_at)
+      VALUES
+        ('public-1', 'harness-a', 'ses-1', 'space-1', 'project-1', 'location-1', 'Keep me',
+         '{"pinned":true}', 100, 200);
+
+      CREATE TABLE history_threads (
+        thread_id TEXT PRIMARY KEY,
+        harness_id TEXT,
+        harness_thread_id TEXT,
+        status TEXT NOT NULL DEFAULT 'pending'
+          CHECK (status IN ('pending', 'ready', 'incomplete')),
+        last_capture_at INTEGER,
+        last_error TEXT,
+        gap TEXT,
+        snapshot_digest TEXT,
+        revision INTEGER,
+        message_count INTEGER NOT NULL DEFAULT 0,
+        deleting INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+      INSERT INTO history_threads
+        (thread_id, harness_id, harness_thread_id, status, message_count, created_at, updated_at)
+      VALUES ('public-1', 'harness-a', 'ses-1', 'ready', 2, 100, 200);
+
+      PRAGMA user_version = 34;
+    `)
+    legacy.close()
+
+    const db = openDatabase(path)
+    try {
+      expect(schemaVersion(db)).toBe(SCHEMA_VERSION)
+      const threadColumns = columnNames(db, 'clara_threads')
+      for (const column of [
+        'adapter_title',
+        'harness_project_id',
+        'thread_created_at',
+        'thread_updated_at',
+      ]) {
+        expect(threadColumns.has(column)).toBe(true)
+      }
+      const historyColumns = columnNames(db, 'history_threads')
+      for (const column of [
+        'space_id',
+        'project_id',
+        'location_id',
+        'location_directory',
+        'harness_project_id',
+        'adapter_title',
+        'title_override',
+        'thread_created_at',
+        'thread_updated_at',
+        'archived_at',
+        'snoozed_at',
+        'viewed_at',
+        'unread_at',
+        'thread_metadata_json',
+      ]) {
+        expect(historyColumns.has(column)).toBe(true)
+      }
+
+      expect(
+        db
+          .prepare(
+            `SELECT id, harness_id, thread_id, space_id, project_id, location_id,
+                    title_override, adapter_title, metadata_json
+               FROM clara_threads`
+          )
+          .get()
+      ).toEqual({
+        id: 'public-1',
+        harness_id: 'harness-a',
+        thread_id: 'ses-1',
+        space_id: 'space-1',
+        project_id: 'project-1',
+        location_id: 'location-1',
+        title_override: 'Keep me',
+        adapter_title: null,
+        metadata_json: '{"pinned":true}',
+      })
+      expect(
+        db
+          .prepare(
+            `SELECT thread_id, status, message_count, adapter_title, title_override,
+                    thread_metadata_json
+               FROM history_threads`
+          )
+          .get()
+      ).toEqual({
+        thread_id: 'public-1',
+        status: 'ready',
+        message_count: 2,
+        adapter_title: null,
+        title_override: null,
+        thread_metadata_json: '{}',
+      })
+    } finally {
+      closeDatabase(db)
+    }
+  })
+
   it('skips a partial database without conversation or login tables', () => {
     const legacy = new Database(path)
     legacy.pragma('user_version = 23')

@@ -3,10 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { PeekProvider } from '../lib/peek-context.tsx'
 import { HistoryCard } from './history-card.tsx'
 
-function render(enabled: boolean): string {
+function render(enabled: boolean, policy?: { archiveSealDays: number; retentionDays: number }) {
   return renderToStaticMarkup(
     <PeekProvider secrets={[]}>
-      <HistoryCard history={{ enabled }} onChanged={() => undefined} />
+      <HistoryCard
+        history={{ enabled }}
+        {...(policy ? { policy } : {})}
+        onChanged={() => undefined}
+      />
     </PeekProvider>
   )
 }
@@ -28,5 +32,16 @@ describe('HistoryCard', () => {
     expect(html).toContain('>On<')
     expect(html).toContain('aria-label="Retained thread history: on"')
     expect(html).toContain('aria-checked="true"')
+  })
+
+  it('keeps archive-sealing, retention, and clear controls in settings', () => {
+    const html = render(true, { archiveSealDays: 14, retentionDays: 30 })
+
+    expect(html).toContain('Seal archived after (days)')
+    expect(html).toContain('Retain history for (days)')
+    expect(html).toContain('value="14"')
+    expect(html).toContain('value="30"')
+    expect(html).toContain('Save policy')
+    expect(html).toContain('Clear all saved history')
   })
 })

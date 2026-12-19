@@ -17,6 +17,38 @@ export type HistoryThreadMetadata = {
   deleting: boolean
   createdAt: number
   updatedAt: number
+  spaceID?: string
+  projectID?: string
+  locationID?: string
+  directory?: string
+  harnessProjectID?: string
+  adapterTitle?: string
+  titleOverride?: string
+  threadCreatedAt?: number
+  threadUpdatedAt?: number
+  archivedAt?: number
+  snoozedAt?: number
+  viewedAt?: number
+  unreadAt?: number
+  metadata?: Record<string, unknown>
+}
+
+/** Display/routing snapshot copied from the hub thread registry; never message bodies. */
+export type HistoryDisplaySnapshot = {
+  spaceID?: string
+  projectID?: string
+  locationID?: string
+  directory?: string
+  harnessProjectID?: string
+  adapterTitle?: string
+  titleOverride?: string
+  threadCreatedAt?: number
+  threadUpdatedAt?: number
+  archivedAt?: number
+  snoozedAt?: number
+  viewedAt?: number
+  unreadAt?: number
+  metadata?: Record<string, unknown>
 }
 
 export type HistoryPendingInput = {
@@ -60,12 +92,29 @@ type HistoryThreadRow = {
   deleting: number
   created_at: number
   updated_at: number
+  space_id: string | null
+  project_id: string | null
+  location_id: string | null
+  location_directory: string | null
+  harness_project_id: string | null
+  adapter_title: string | null
+  title_override: string | null
+  thread_created_at: number | null
+  thread_updated_at: number | null
+  archived_at: number | null
+  snoozed_at: number | null
+  viewed_at: number | null
+  unread_at: number | null
+  thread_metadata_json: string
 }
 
 const COLUMNS = `
   thread_id, harness_id, harness_thread_id, status, last_capture_at,
   last_error, gap, snapshot_digest, revision, message_count, deleting,
-  created_at, updated_at
+  created_at, updated_at, space_id, project_id, location_id, location_directory,
+  harness_project_id, adapter_title, title_override, thread_created_at,
+  thread_updated_at, archived_at, snoozed_at, viewed_at, unread_at,
+  thread_metadata_json
 `
 
 function statusValue(value: string): HistoryCaptureStatus {
@@ -87,6 +136,20 @@ function fromRow(row: HistoryThreadRow): HistoryThreadMetadata {
     deleting: row.deleting !== 0,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    ...(row.space_id ? { spaceID: row.space_id } : {}),
+    ...(row.project_id ? { projectID: row.project_id } : {}),
+    ...(row.location_id ? { locationID: row.location_id } : {}),
+    ...(row.location_directory ? { directory: row.location_directory } : {}),
+    ...(row.harness_project_id ? { harnessProjectID: row.harness_project_id } : {}),
+    ...(row.adapter_title ? { adapterTitle: row.adapter_title } : {}),
+    ...(row.title_override ? { titleOverride: row.title_override } : {}),
+    ...(row.thread_created_at !== null ? { threadCreatedAt: row.thread_created_at } : {}),
+    ...(row.thread_updated_at !== null ? { threadUpdatedAt: row.thread_updated_at } : {}),
+    ...(row.archived_at !== null ? { archivedAt: row.archived_at } : {}),
+    ...(row.snoozed_at !== null ? { snoozedAt: row.snoozed_at } : {}),
+    ...(row.viewed_at !== null ? { viewedAt: row.viewed_at } : {}),
+    ...(row.unread_at !== null ? { unreadAt: row.unread_at } : {}),
+    metadata: parseMetadata(row.thread_metadata_json),
   }
 }
 
@@ -132,6 +195,46 @@ export class HistoryMetadataStore {
       .prepare(`SELECT ${COLUMNS} FROM history_threads WHERE deleting = 1`)
       .all() as HistoryThreadRow[]
     return rows.map(fromRow)
+  }
+
+  /** Persist the latest display/routing snapshot without touching capture state. */
+  setDisplayMetadata(threadID: string, snapshot: HistoryDisplaySnapshot): void {
+    this.db
+      .prepare(
+        `UPDATE history_threads SET
+           space_id = ?,
+           project_id = ?,
+           location_id = ?,
+           location_directory = ?,
+           harness_project_id = ?,
+           adapter_title = ?,
+           title_override = ?,
+           thread_created_at = ?,
+           thread_updated_at = ?,
+           archived_at = ?,
+           snoozed_at = ?,
+           viewed_at = ?,
+           unread_at = ?,
+           thread_metadata_json = ?
+         WHERE thread_id = ? AND deleting = 0`
+      )
+      .run(
+        snapshot.spaceID ?? null,
+        snapshot.projectID ?? null,
+        snapshot.locationID ?? null,
+        snapshot.directory ?? null,
+        snapshot.harnessProjectID ?? null,
+        snapshot.adapterTitle ?? null,
+        snapshot.titleOverride ?? null,
+        snapshot.threadCreatedAt ?? null,
+        snapshot.threadUpdatedAt ?? null,
+        snapshot.archivedAt ?? null,
+        snapshot.snoozedAt ?? null,
+        snapshot.viewedAt ?? null,
+        snapshot.unreadAt ?? null,
+        JSON.stringify(snapshot.metadata ?? {}),
+        threadID
+      )
   }
 
   /** Record a known thread as awaiting its first capture without clobbering state. */
@@ -234,6 +337,17 @@ export class HistoryMetadataStore {
 
   remove(threadID: string): void {
     this.db.prepare('DELETE FROM history_threads WHERE thread_id = ?').run(threadID)
+  }
+}
+
+function parseMetadata(value: string): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(value) as unknown
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {}
+  } catch {
+    return {}
   }
 }
 

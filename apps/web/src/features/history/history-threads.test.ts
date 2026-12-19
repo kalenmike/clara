@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ClaraHistoryThread } from '@clara/api-contract'
-import {
-  historyThreadPath,
-  historyThreadStatusLabel,
-  historyThreadTitle,
-  threadFromHistory,
-} from './history-threads'
+import { threadFromHistory } from './history-threads'
 
 function historyThread(overrides: Partial<ClaraHistoryThread> = {}): ClaraHistoryThread {
   return {
@@ -21,54 +16,40 @@ function historyThread(overrides: Partial<ClaraHistoryThread> = {}): ClaraHistor
   }
 }
 
-describe('historyThreadTitle', () => {
-  it('uses the saved title and falls back when it is missing or blank', () => {
-    expect(historyThreadTitle(historyThread())).toBe('Planning notes')
-    expect(historyThreadTitle(historyThread({ title: '  ' }))).toBe('Untitled thread')
-    expect(historyThreadTitle(historyThread({ title: undefined }))).toBe('Untitled thread')
-  })
-})
-
-describe('historyThreadStatusLabel', () => {
-  it('names each capture state clearly', () => {
-    expect(historyThreadStatusLabel('pending')).toBe('Importing')
-    expect(historyThreadStatusLabel('ready')).toBe('Saved')
-    expect(historyThreadStatusLabel('incomplete')).toBe('Incomplete')
-  })
-})
-
-describe('historyThreadPath', () => {
-  it('opens the normal chat route with encoded IDs', () => {
-    expect(historyThreadPath(historyThread({ threadID: 'thread/1', spaceID: 'space 1' }))).toBe(
-      '/s/space%201/t/thread%2F1'
-    )
-  })
-
-  it('uses the active Space when the saved thread has no known Space', () => {
-    expect(historyThreadPath(historyThread({ spaceID: undefined }), 'fallback-space')).toBe(
-      '/s/fallback-space/t/thread-1'
-    )
-  })
-
-  it('falls back to the root route when no Space is known at all', () => {
-    expect(historyThreadPath(historyThread({ spaceID: undefined }))).toBe('/')
-    expect(historyThreadPath(historyThread({ spaceID: '  ' }), '  ')).toBe('/')
-  })
-})
-
 describe('threadFromHistory', () => {
-  it('builds a minimal thread identity for read-only history fallback', () => {
-    const thread = threadFromHistory(historyThread(), '/repo/demo')
+  it('builds a saved thread identity for opening log-backed work offline', () => {
+    const thread = threadFromHistory(
+      historyThread({
+        harnessID: 'harness-a',
+        harnessThreadID: 'ses_1',
+        directory: '/repo/recorded',
+        lastCaptureAt: 9,
+      })
+    )
 
     expect(thread).toMatchObject({
       id: 'thread-1',
       title: 'Planning notes',
+      harnessID: 'harness-a',
+      harnessThreadID: 'ses_1',
       spaceID: 'space-1',
       projectID: 'project-1',
       harnessProjectID: 'project-1',
-      location: { directory: '/repo/demo' },
+      location: { directory: '/repo/recorded' },
       time: { created: 1, updated: 2 },
+      saved: true,
+      history: { source: 'log', status: 'ready', lastCaptureAt: 9 },
     })
+  })
+
+  it('prefers a resolved directory and leaves missing titles unset', () => {
+    const thread = threadFromHistory(
+      historyThread({ title: '  ', directory: '/repo/recorded' }),
+      '/repo/demo'
+    )
+
+    expect(thread.location.directory).toBe('/repo/demo')
+    expect(thread.title).toBeUndefined()
   })
 
   it('keeps a usable empty directory without a resolved location', () => {

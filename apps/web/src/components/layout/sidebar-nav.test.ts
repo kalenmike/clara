@@ -28,9 +28,9 @@ describe('sidebar navigation', () => {
     expect(SIDEBAR_NAV_ITEMS.find((item) => item.key === 'running')?.to).toBe('/running')
   })
 
-  it('links History to the hub-backed saved-history route', () => {
-    expect(activeLabels('/history')).toEqual(['History'])
-    expect(SIDEBAR_NAV_ITEMS.find((item) => item.key === 'history')?.to).toBe('/history')
+  it('has no separate History destination in the footer', () => {
+    expect(SIDEBAR_NAV_ITEMS.some((item) => item.key === 'history')).toBe(false)
+    expect(activeLabels('/history')).toEqual([])
   })
 
   it('keeps nested settings project routes in Settings', () => {

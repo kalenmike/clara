@@ -14,11 +14,11 @@ const THREAD = {
   location: { directory: '/work/doggyfood' },
 } as ClaraThread
 
-function render(projectLabel?: string) {
+function render(projectLabel?: string, thread: ClaraThread = THREAD) {
   return renderToStaticMarkup(
     <MemoryRouter>
       <SidebarThreadRow
-        thread={THREAD}
+        thread={thread}
         spaceID="space-1"
         selected={false}
         bulkSelected={false}
@@ -28,7 +28,7 @@ function render(projectLabel?: string) {
         onSelect={vi.fn()}
         onExtend={vi.fn()}
         onContextTarget={vi.fn()}
-        contextThreads={[THREAD]}
+        contextThreads={[thread]}
         onRequestAction={vi.fn()}
         onRequestDelete={vi.fn()}
         projectLabel={projectLabel}
@@ -52,5 +52,19 @@ describe('SidebarThreadRow', () => {
     expect(html).not.toContain('doggyfood')
     expect(html).not.toContain('·')
     expect(html).toContain('this minute')
+  })
+
+  it('marks a hub-saved offline row without inventing running state', () => {
+    const saved = {
+      ...THREAD,
+      title: 'Recovered plan',
+      saved: true,
+      history: { source: 'log', status: 'ready' },
+    } as ClaraThread
+    const html = render(undefined, saved)
+
+    expect(html).toContain('Recovered plan')
+    expect(html).toContain('Saved')
+    expect(html).toContain('title="Saved on this hub"')
   })
 })

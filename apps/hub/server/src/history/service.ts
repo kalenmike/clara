@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { claraThreadMessageSchema, type ClaraThreadMessage } from '@clara/api-contract'
 import type { HarnessEvent } from '../harness/events.ts'
+import type { StoredThreadInfo } from '../harness/metadata.ts'
 import type { HarnessManager } from '../harness/manager.ts'
 import type { ClaraDatabase } from '../store/database.ts'
 import type { SettingsStore } from '../store/settings.ts'
@@ -123,14 +124,24 @@ export type HistoryThreadListOptions = {
 export type HistoryThreadListing = {
   threadID: string
   title?: string
+  harnessID?: string
+  harnessThreadID?: string
   spaceID?: string
   projectID?: string
+  locationID?: string
+  directory?: string
+  harnessProjectID?: string
   status: HistoryCaptureStatus
   createdAt: number
   updatedAt: number
   lastCaptureAt?: number
   lastError?: string
   gap?: string
+  archivedAt?: number
+  snoozedAt?: number
+  viewedAt?: number
+  unreadAt?: number
+  metadata?: Record<string, unknown>
   messageCount: number
   latestMessage?: { preview: string; author?: string }
 }
@@ -392,47 +403,122 @@ export class HistoryService {
 
     const results: HistoryThreadListing[] = []
     for (const threadID of new Set([...metadataByID.keys(), ...summaries.keys()])) {
-      const metadata = metadataByID.get(threadID)
-      const summary = summaries.get(threadID)
-      const info = this.options.harness.metadata.threadInfoForPublicId(threadID)
-      const harnessID = info?.harnessID ?? metadata?.harnessID
-      if (options.harnessID && harnessID !== options.harnessID) continue
-      if (options.spaceID && info?.spaceID !== options.spaceID) continue
-      if (options.projectID && info?.projectID !== options.projectID) continue
-
-      let snapshot: TranscriptSnapshot | null = null
-      let logError: string | undefined
-      try {
-        snapshot = this.reader.read(threadID)
-      } catch (cause) {
-        if (!(cause instanceof ThreadNotFoundError)) logError = errorMessage(cause)
-      }
-      const state = resolveCaptureState(metadata, snapshot, logError)
-      if (options.status && state.status !== options.status) continue
-      const current = snapshot ? currentMessages(snapshot) : []
-      const latestMessage = latestMessagePreview(current)
-      const createdAt = metadata?.createdAt ?? summary?.createdAt ?? 0
-      const updatedAt = metadata?.updatedAt ?? summary?.updatedAt ?? createdAt
-      const lastCaptureAt = metadata?.lastCaptureAt ?? (summary ? summary.updatedAt : undefined)
-      results.push({
+      const listing = this.listingForThread(
         threadID,
-        ...(info?.title ? { title: info.title } : {}),
-        ...(info?.spaceID ? { spaceID: info.spaceID } : {}),
-        ...(info?.projectID ? { projectID: info.projectID } : {}),
-        status: state.status,
-        createdAt,
-        updatedAt,
-        ...(lastCaptureAt !== undefined ? { lastCaptureAt } : {}),
-        ...(state.lastError ? { lastError: state.lastError } : {}),
-        ...(state.gap ? { gap: state.gap } : {}),
-        messageCount: snapshot ? current.length : (metadata?.messageCount ?? 0),
-        ...(latestMessage ? { latestMessage } : {}),
-      })
+        metadataByID.get(threadID),
+        summaries.get(threadID)
+      )
+      if (options.harnessID && listing.harnessID !== options.harnessID) continue
+      if (options.spaceID && listing.spaceID !== options.spaceID) continue
+      if (options.projectID && listing.projectID !== options.projectID) continue
+      if (options.status && listing.status !== options.status) continue
+      results.push(listing)
     }
     return results.sort(
       (left, right) =>
         right.updatedAt - left.updatedAt || left.threadID.localeCompare(right.threadID)
     )
+  }
+
+  /** Read one saved thread listing by public ID without calling an adapter. */
+  getCapturedThread(threadID: string): HistoryThreadListing | undefined {
+    const metadata = this.store.get(threadID)
+    if (metadata?.deleting) return undefined
+    let summary: ThreadSummary | undefined
+    try {
+      summary = this.reader.listThreads().find((item) => item.threadID === threadID)
+    } catch (cause) {
+      this.options.log?.('could not list transcript manifests', cause)
+    }
+    if (!metadata && !summary && !hasTranscriptLog(this.rootDir, threadID)) return undefined
+    return this.listingForThread(threadID, metadata, summary)
+  }
+
+  /** Whether this hub owns any saved metadata or log for a public thread ID. */
+  threadKnown(threadID: string): boolean {
+    if (this.store.get(threadID)) return true
+    return hasTranscriptLog(this.rootDir, threadID)
+  }
+
+  /** Mirror the current hub thread registry snapshot into saved history metadata. */
+  recordThreadDisplay(threadID: string): void {
+    const info = this.options.harness.metadata.threadInfoForPublicId(threadID)
+    if (!info) return
+    this.store.setDisplayMetadata(threadID, displaySnapshotFromInfo(info))
+  }
+
+  private listingForThread(
+    threadID: string,
+    metadata: HistoryThreadMetadata | undefined,
+    summary: ThreadSummary | undefined
+  ): HistoryThreadListing {
+    const liveInfo = this.options.harness.metadata.threadInfoForPublicId(threadID)
+    if (liveInfo && metadata && !metadata.deleting) {
+      this.store.setDisplayMetadata(threadID, displaySnapshotFromInfo(liveInfo))
+    }
+    let snapshot: TranscriptSnapshot | null = null
+    let logError: string | undefined
+    try {
+      snapshot = this.reader.read(threadID)
+    } catch (cause) {
+      if (!(cause instanceof ThreadNotFoundError)) logError = errorMessage(cause)
+    }
+    const state = resolveCaptureState(metadata, snapshot, logError)
+    const current = snapshot ? currentMessages(snapshot) : []
+    const latestMessage = latestMessagePreview(current)
+    const harnessID = liveInfo?.harnessID ?? metadata?.harnessID
+    const harnessThreadID = liveInfo?.threadID ?? metadata?.harnessThreadID
+    const spaceID = liveInfo?.spaceID ?? metadata?.spaceID
+    const projectID = liveInfo?.projectID ?? metadata?.projectID
+    const locationID = liveInfo?.locationID ?? metadata?.locationID
+    const directory = liveInfo?.directory ?? metadata?.directory
+    const harnessProjectID = liveInfo?.harnessProjectID ?? metadata?.harnessProjectID
+    const titleOverride = cleanTitle(liveInfo?.titleOverride ?? metadata?.titleOverride)
+    const adapterTitle = cleanTitle(liveInfo?.adapterTitle ?? metadata?.adapterTitle)
+    const title = titleOverride ?? adapterTitle ?? firstUserMessageTitle(current)
+    const createdAt =
+      liveInfo?.createdAt ??
+      metadata?.threadCreatedAt ??
+      metadata?.createdAt ??
+      summary?.createdAt ??
+      0
+    const updatedAt =
+      liveInfo?.updatedAt ??
+      metadata?.threadUpdatedAt ??
+      metadata?.updatedAt ??
+      summary?.updatedAt ??
+      createdAt
+    const lastCaptureAt = metadata?.lastCaptureAt ?? (summary ? summary.updatedAt : undefined)
+    const archivedAt = liveInfo?.archivedAt ?? metadata?.archivedAt
+    const snoozedAt = liveInfo?.snoozedAt ?? metadata?.snoozedAt
+    const viewedAt = liveInfo?.viewedAt ?? metadata?.viewedAt
+    const unreadAt = liveInfo?.unreadAt ?? metadata?.unreadAt
+    const threadMetadata = liveInfo?.metadata ?? metadata?.metadata
+    const hasMetadata = Boolean(threadMetadata && Object.keys(threadMetadata).length > 0)
+    return {
+      threadID,
+      ...(title ? { title } : {}),
+      ...(harnessID ? { harnessID } : {}),
+      ...(harnessThreadID ? { harnessThreadID } : {}),
+      ...(spaceID ? { spaceID } : {}),
+      ...(projectID ? { projectID } : {}),
+      ...(locationID ? { locationID } : {}),
+      ...(directory ? { directory } : {}),
+      ...(harnessProjectID ? { harnessProjectID } : {}),
+      status: state.status,
+      createdAt,
+      updatedAt,
+      ...(lastCaptureAt !== undefined ? { lastCaptureAt } : {}),
+      ...(state.lastError ? { lastError: state.lastError } : {}),
+      ...(state.gap ? { gap: state.gap } : {}),
+      ...(archivedAt !== undefined ? { archivedAt } : {}),
+      ...(snoozedAt !== undefined ? { snoozedAt } : {}),
+      ...(viewedAt !== undefined ? { viewedAt } : {}),
+      ...(unreadAt !== undefined ? { unreadAt } : {}),
+      ...(hasMetadata && threadMetadata ? { metadata: threadMetadata } : {}),
+      messageCount: snapshot ? current.length : (metadata?.messageCount ?? 0),
+      ...(latestMessage ? { latestMessage } : {}),
+    }
   }
 
   /**
@@ -573,6 +659,7 @@ export class HistoryService {
     if (this.deletedThreads.has(threadID)) return
     if (event.type === 'thread.created') {
       this.store.ensurePending({ threadID, harnessID, harnessThreadID, now: this.scheduler.now() })
+      this.recordThreadDisplay(threadID)
       // New harness threads can already contain a transcript (forks and
       // imports), so schedule a snapshot backfill even without a later event.
       this.scheduleCapture({ threadID, harnessID, harnessThreadID }, 'backfill', SETTLE_DEBOUNCE_MS)
@@ -686,6 +773,7 @@ export class HistoryService {
     if (current?.deleting) return
     const now = this.scheduler.now()
     this.store.ensurePending({ threadID, harnessID, harnessThreadID, now })
+    this.recordThreadDisplay(threadID)
     const connection = this.options.harness.connection(harnessID)
     if (!connection?.online) return
 
@@ -1195,6 +1283,58 @@ function resolveCaptureState(
   }
 }
 
+function displaySnapshotFromInfo(info: StoredThreadInfo): {
+  spaceID?: string
+  projectID?: string
+  locationID?: string
+  directory?: string
+  harnessProjectID?: string
+  adapterTitle?: string
+  titleOverride?: string
+  threadCreatedAt?: number
+  threadUpdatedAt?: number
+  archivedAt?: number
+  snoozedAt?: number
+  viewedAt?: number
+  unreadAt?: number
+  metadata?: Record<string, unknown>
+} {
+  return {
+    ...(info.spaceID ? { spaceID: info.spaceID } : {}),
+    ...(info.projectID ? { projectID: info.projectID } : {}),
+    ...(info.locationID ? { locationID: info.locationID } : {}),
+    ...(info.directory ? { directory: info.directory } : {}),
+    ...(info.harnessProjectID ? { harnessProjectID: info.harnessProjectID } : {}),
+    ...(info.adapterTitle ? { adapterTitle: info.adapterTitle } : {}),
+    ...(info.titleOverride ? { titleOverride: info.titleOverride } : {}),
+    ...(info.createdAt !== undefined ? { threadCreatedAt: info.createdAt } : {}),
+    ...(info.updatedAt !== undefined ? { threadUpdatedAt: info.updatedAt } : {}),
+    ...(info.archivedAt !== undefined ? { archivedAt: info.archivedAt } : {}),
+    ...(info.snoozedAt !== undefined ? { snoozedAt: info.snoozedAt } : {}),
+    ...(info.viewedAt !== undefined ? { viewedAt: info.viewedAt } : {}),
+    ...(info.unreadAt !== undefined ? { unreadAt: info.unreadAt } : {}),
+    metadata: info.metadata,
+  }
+}
+
+function cleanTitle(value: string | undefined): string | undefined {
+  const title = value?.trim()
+  return title ? title : undefined
+}
+
+const MAX_FALLBACK_TITLE_LENGTH = 120
+
+/** Derive a readable fallback from the first non-empty user message, if any. */
+function firstUserMessageTitle(messages: readonly TranscriptMessage[]): string | undefined {
+  for (const entry of messages) {
+    const parsed = claraThreadMessageSchema.safeParse(entry.message)
+    if (!parsed.success || parsed.data.type !== 'user') continue
+    const title = previewLine(parsed.data.text, MAX_FALLBACK_TITLE_LENGTH)
+    if (title) return title
+  }
+  return undefined
+}
+
 const MAX_PREVIEW_LENGTH = 200
 
 function latestMessagePreview(
@@ -1252,13 +1392,11 @@ function messageAuthor(message: ClaraThreadMessage): string {
   return message.type
 }
 
-function previewLine(text: string): string | undefined {
+function previewLine(text: string, maxLength = MAX_PREVIEW_LENGTH): string | undefined {
   const line = text
     .split(/\r?\n/)
     .map((value) => value.trim())
     .find((value) => value.length > 0)
   if (!line) return undefined
-  return line.length > MAX_PREVIEW_LENGTH
-    ? `${line.slice(0, MAX_PREVIEW_LENGTH - 1).trimEnd()}…`
-    : line
+  return line.length > maxLength ? `${line.slice(0, maxLength - 1).trimEnd()}…` : line
 }

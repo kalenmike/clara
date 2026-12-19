@@ -114,6 +114,7 @@ export function SidebarThreadCard({
         <CardRow label="Model" value={modelLabel} />
         {thread.agent && <CardRow label="Agent" value={thread.agent} />}
         {thread.model?.variant && <CardRow label="Variant" value={thread.model.variant} />}
+        {thread.saved && <CardRow label="Source" value="Saved on this hub" />}
         {git.isPending ? (
           <CardRow label="Branch" value="Loading…" />
         ) : branch ? (

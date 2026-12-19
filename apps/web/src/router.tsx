@@ -74,10 +74,10 @@ export const router = createBrowserRouter([
     HydrateFallback: () => <ConnectionSplash label="Loading running activity…" />,
   },
   {
+    // Older History bookmarks return to the normal workspace; saved threads
+    // already live in the normal thread list and open on the chat route.
     path: '/history',
-    lazy: () => import('@/pages/history-page').then((m) => ({ Component: m.HistoryPage })),
-    errorElement: <RouteError />,
-    HydrateFallback: () => <ConnectionSplash label="Loading saved history…" />,
+    element: <Navigate to="/" replace />,
   },
   {
     // A splat keeps `/settings`, `/settings/spaces`, and a space detail on

@@ -288,14 +288,15 @@ for all threads or one thread removes only the hub's saved copy and metadata;
 the live Clara thread stays intact. Existing saved transcripts remain when you
 turn history off, unless you configure retention or clear them explicitly.
 
-Choose **History** in the icon links at the bottom of the sidebar, or in the
-navigation drawer on a phone, to browse hub-saved threads. The list reads the
-hub directly, so it stays available when adapters or live thread lists are
-offline. Each card shows the title or **Untitled thread**, its capture state,
-when it last changed, its message count, and the latest preview. Opening a card
-goes to the normal thread view; if a saved thread has no known Space, it opens in
-your active Space or the root start view. The History list stays separate from
-the live adapter-backed thread lists.
+When retained history is on and an adapter is offline or removed, saved threads
+stay in the normal Space and Project thread lists with a **Saved** flag. Each
+saved row uses the user title override, the latest adapter title, or a readable
+title from the first user message when neither exists; Clara does not invent a
+title when no message is available. Opening a saved row goes to the normal
+thread view and reads its transcript from the hub log, where pending imports and
+incomplete captures show their existing states. There is no separate History
+page or sidebar destination; old `/history` links return to the workspace, and
+archive sealing, retention, and clear controls stay in the hub panel settings.
 
 While a thread is being captured for the first time, its transcript says
 **Importing saved history** instead of showing an empty conversation. Clara
