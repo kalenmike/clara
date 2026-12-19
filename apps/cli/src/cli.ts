@@ -14,6 +14,7 @@ import {
 } from './commands/service.ts'
 import { runPair } from './commands/pair.ts'
 import { runAdapters, renderAdaptersHelp } from './commands/adapters.ts'
+import { renderClientsHelp, runClientsCommand } from './commands/clients.ts'
 import { renderDevicesHelp, runDevicesCommand } from './commands/devices.ts'
 import { runInterfacesCommand, renderInterfacesHelp } from './commands/interfaces.ts'
 import { renderRegistryHelp, runRegistryCommand } from './commands/registry.ts'
@@ -204,6 +205,15 @@ const SUBSYSTEM_COMMANDS: Command[] = [
     ],
     help: renderServicesHelp,
     run: runServicesCommand,
+  },
+  {
+    name: 'clients',
+    group: 'subsystem',
+    summary: 'Show live paired client connections',
+    usage: 'status [--json]',
+    options: [{ flags: '--json', description: 'machine-readable output' }],
+    help: renderClientsHelp,
+    run: runClientsCommand,
   },
   {
     name: 'devices',
@@ -460,6 +470,7 @@ export function renderHelp(commandName?: string, route: readonly string[] = []):
     'Examples:',
     `  ${dim('clara start')}`,
     `  ${dim('clara status')}`,
+    `  ${dim('clara clients status')}`,
     `  ${dim('clara services panel --open')}`,
     `  ${dim('clara adapters status')}`,
     `  ${dim('clara runners status')}`,

@@ -1,6 +1,7 @@
-import { bold, green, red, yellow } from '../ui/color.ts'
+import { bold, dim, green, red, yellow } from '../ui/color.ts'
 import { formatDuration } from '../ui/index.ts'
 import { symbols } from '../ui/symbols.ts'
+import { connectedClientDevices } from './client-view.ts'
 import { serviceEndpoint } from './details.ts'
 import type { StatusSnapshot } from './snapshot.ts'
 
@@ -51,6 +52,14 @@ function adapterRows(snapshot: StatusSnapshot): SummaryRow[] {
     }))
 }
 
+function clientRows(snapshot: StatusSnapshot): SummaryRow[] {
+  if (!snapshot.clients.available) return []
+  return connectedClientDevices(snapshot.clients.clients).map((device) => ({
+    label: device.label,
+    value: `${green(symbols.dot)} ${green(device.transports.join(', '))}`,
+  }))
+}
+
 function driftValue(count: number): string {
   if (count === 0) return '(none)'
   return yellow(String(count))
@@ -85,12 +94,22 @@ export function renderStatusOverview(snapshot: StatusSnapshot): string {
   const head = `${bold(`Clara ${snapshot.version}`)} · hub host · ${hubState}`
   const summary = snapshot.summary
   const services = serviceRows(snapshot)
+  const clients = clientRows(snapshot)
   const devices = deviceRows(snapshot)
   const adapters = adapterRows(snapshot)
   const labelWidth = Math.max(
     0,
-    ...[...services, ...devices, ...adapters].map((row) => displayWidth(row.label))
+    ...[...services, ...clients, ...devices, ...adapters].map((row) => displayWidth(row.label))
   )
+  const clientsSection = snapshot.clients.available
+    ? renderSection(
+        'CLIENTS',
+        `${snapshot.clients.connectedDevices}/${snapshot.clients.pairedDevices}`,
+        'connected',
+        clients,
+        labelWidth
+      )
+    : [`${bold('CLIENTS')} ${dim('unavailable')}`]
 
   const sections = [
     renderSection(
@@ -100,6 +119,7 @@ export function renderStatusOverview(snapshot: StatusSnapshot): string {
       services,
       labelWidth
     ),
+    clientsSection,
     renderSection(
       'DEVICES',
       `${summary.devices.connected}/${summary.devices.total}`,

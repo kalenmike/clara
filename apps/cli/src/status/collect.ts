@@ -26,6 +26,7 @@ import { START_ORDER } from '../service/specs.ts'
 import { detectRole } from '../state/role.ts'
 import { engineRunnerReport } from '../state/runner.ts'
 import { version } from '../version.ts'
+import { fetchClientStatusReport } from './client-status.ts'
 import { buildStatusSnapshot, type StatusSnapshot } from './snapshot.ts'
 
 export type CollectStatusOptions = {
@@ -112,7 +113,15 @@ export async function collectStatusSnapshot(
     ...(row.expectedVersion !== undefined ? { expectedVersion: row.expectedVersion } : {}),
   }))
 
-  const engineRunners = await engineRunnerReport()
+  const hub = serviceSeeds.find((service) => service.name === 'hub')
+  const [engineRunners, clients] = await Promise.all([
+    engineRunnerReport(),
+    fetchClientStatusReport({
+      env,
+      hubReachable: hub?.state === 'running',
+      now,
+    }),
+  ])
   const runnerControl = readHubRunnerControl(paths, env)
   const local = localDeviceStatus(engineRunners.reachable, runnerControl.enabled, env)
   const deviceSeeds = deviceStatusRows(engineRunners, pairedAdapters, local, now).map((row) => ({
@@ -138,6 +147,7 @@ export async function collectStatusSnapshot(
     adapters: adapterSeeds,
     hubs: adapterHubLinks(localAdapters),
     pairedAdapters,
+    clients,
     engineRunners,
     consumers: liveConsumers(env),
     device: {
