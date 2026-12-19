@@ -1,6 +1,6 @@
 ---
 title: Running
-description: See in-flight commands and tool calls across local and remote machines.
+description: See in-flight commands, tool calls, and running Threads across local and remote machines.
 sidebar_position: 14
 ---
 
@@ -8,141 +8,137 @@ sidebar_position: 14
 
 ## Summary
 
-**Running** is a full-window, read-only view of harness-reported tool calls that
-are in flight across the pinned Spaces, split into **Local** and **Remote**
-machines. Each row links back to the Thread that owns it, and the sidebar
-button carries a live count of confirmed shell commands on the local machine.
+**Running** is a full-window, read-only view of harness-reported tool calls and
+Threads that are in flight across the pinned Spaces. Machine scope is **Local**,
+**Remote**, or **All**; view is **Commands**, **All tools**, or **Threads**.
+Each row links to its Thread, and the sidebar badge counts confirmed shell
+commands on the local machine.
 
 ## User flow
 
-1. Choose **Running** in the sidebar footer. The badge counts confirmed shell
-   commands on the local machine within the pinned Spaces and disappears at
-   zero.
-2. The page opens on **Local** when the local machine is known. Choose
-   **Remote** to see other machines. Both views stay scoped to the pinned Spaces
-   and do not change the open Space.
-3. On **Remote**, each device has a card with CPU, memory, and disk bars like
-   **Hosts** in the hub panel. The hub machine's group appears first when it is
-   not the local machine, and the other remote machines follow. Rows show their
-   Space and Project inline.
-4. Rows show the command or tool, elapsed time, status, Thread title, and
-   harness. Choose the Thread title to open the Thread in Chat.
-5. Choose **Commands** (default) or **All tools** to include non-shell calls.
-6. Approvals that pause a call appear under **Waiting for you**, filtered to the
-   active Local or Remote scope; on Remote each approval names its device. They
-   are excluded from the sidebar count.
-7. Leave the page open for live updates, or choose **Refresh** to reconcile with
-   the harnesses immediately.
+1. Choose **Running** in the sidebar footer. The badge shows confirmed local
+   shell commands in the pinned Spaces and disappears at zero.
+2. The page opens on **Local + Commands**. Machine scope and view combine, stay
+   scoped to the pinned Spaces, and never change the open Space.
+3. Devices use host cards like **Hosts** in the hub panel. In All, local and
+   remote devices share one list, with the local machine identified and first.
+   The hub machine leads the remote devices.
+4. Tool rows show the command or tool, elapsed time, status, Thread title, and
+   harness. Thread rows show title, status, device, Space and Project, and last
+   update. Choose a Thread title to open it in Chat.
+5. Any running subagent carries a **Subagent** chip, even when its parent is not
+   running. Forks have a parent ID but are not subagents and stay unlabelled.
+6. Paused approvals appear under **Waiting for you** in Commands and All tools,
+   filtered to machine scope and naming the device when more than one is shown.
+   They never appear in Threads and never count on the sidebar badge.
+7. Live events keep the page current; **Refresh** reconciles with harnesses now.
 
 ## Core business rules
 
-1. **Pinned Spaces are the only scope.** The view covers the Spaces kept in the
-   sidebar plus the open Space. Local / Remote selects the device scope and
-   never filters to one Space or changes the open Space.
-2. **Local is this machine; Remote is the others.** In the desktop app, Local
-   is the computer running the app, matched by its OS hostname. In a browser,
-   Local works only while Clara is open on the hub host over the loopback local
-   connection; other browsers see Local as unavailable and use Remote. Hostname
-   matching is deliberate, and a browser does not read the visitor's hostname.
-   Remote groups other devices, and the hub machine group appears first whenever
-   it is not local.
-3. **Only confirmed shell commands count.** The sidebar badge counts confirmed
-   running shell commands on the local machine within the pinned Spaces. It
-   excludes remote devices, non-shell tools, waiting approvals, and rows from a
-   harness whose snapshot is not confirmed, and it is zero when local identity
-   is unavailable.
-4. **Rows come from the harness, not the operating system.** A call exists while
-   an online harness reports it in flight; finishing or failing removes it at
-   once. Live events feed one in-memory map, reconciled with each harness's
-   active threads and newest assistant messages at most every ten seconds;
-   manual Refresh bypasses that interval and no history is stored. The hub
-   resolves harness thread IDs to public Thread IDs, Spaces, and Projects and
-   excludes hidden automation Threads.
-5. **Offline rows disappear; uncertain online rows stay last known.** Offline
-   harnesses contribute no rows and no footer sentence lists them. An online
-   harness whose snapshot fails keeps its existing rows marked last known,
-   warns that the data may be incomplete, and never contributes to the badge.
-6. **Approvals are separate and device-scoped.** A pending permission pauses its
-   known tool call. It appears under **Waiting for you** only for the active
-   Local or Remote scope, resumes or disappears when answered, and is never
-   counted as running.
+1. **Pinned Spaces are the only scope.** The view covers sidebar Spaces plus the
+   open Space. Machine scope never filters to one Space or changes the open Space.
+2. **Local, Remote, and All.** Local is the desktop machine matched by OS
+   hostname, or the hub host over a browser loopback connection. Other browsers
+   see Local unavailable but can use Remote or All. In All, local unavailability
+   does not hide remote devices; only Local blocks the list. Empty states name
+   the selected scope and view.
+3. **Only confirmed shell commands count.** The badge counts confirmed local
+   shell commands in the pinned Spaces, excluding remote devices, other tools,
+   waiting approvals, and unconfirmed rows. It is zero without local identity
+   and ignores the page filters.
+4. **Rows come from harness reports.** A tool call exists while a harness
+   reports it in flight. A running Thread exists while the harness reports it
+   active and not blocked on pending input or approval. Idle, finished, waiting,
+   and hidden automation Threads are omitted. In-memory maps reconcile with
+   active threads and the newest assistant messages every ten seconds; Refresh
+   bypasses the interval. No history is stored.
+5. **Threads do not depend on tool calls.** A thinking or streaming Thread
+   appears without a running tool. Running subagents are Clara Threads with a
+   parent relationship and appear without their parent. A harness that does not
+   report a child run as a Thread cannot contribute a row for it.
+6. **Offline rows disappear; uncertain online rows stay last known.** Offline
+   harnesses contribute no rows. An online harness whose snapshot fails keeps
+   last-known rows, warns that data may be incomplete, and never contributes to
+   the badge.
+7. **Approvals pause a call and its Thread.** A pending permission puts the call
+   under **Waiting for you** in Commands and All tools and removes its Thread
+   from Threads. Answering lets the next snapshot or event restore running work.
 
 ## Edge cases
 
-- **Nothing running** — the page explains the current scope. If only non-shell
-  tools are active, it offers **Show all tools**.
-- **No pinned Spaces** — the open Space is used; with no Spaces the page links
-  to Chat and Space settings.
-- **Browser away from the hub host** — Local is unavailable and Remote is used,
-  including for approvals; the sidebar badge stays at zero.
-- **Local identity unavailable** — a failed desktop hostname lookup leaves no
-  local identity, so the badge stays at zero.
-- **Harness offline** — its rows disappear and no offline-harness footer is
-  shown; a device with no online adapter is omitted from Running.
-- **Online harness snapshot fails** — its last-known rows stay visible, the page
-  warns that some activity could not be refreshed, and live events still apply.
-- **Device resource sample missing** — a device card shows **Error** while an
-  adapter is online but has not reported a sample.
-- **Background process outlives its tool call** — the call disappears when the
-  harness reports it finished even if a detached process keeps running.
-- **More than ninety-nine commands** — the badge shows `99+`; the page lists all
-  rows returned.
+- **Nothing running** — copy names the selected scope and view. With only
+  non-shell tools active in Commands, the page offers **Show all tools**.
+- **No pinned Spaces** — a missing open Space links to Chat and Space settings.
+- **Local unavailable** — Local is blocked; Remote and All still show available
+  devices. The sidebar badge stays at zero.
+- **All with local unavailable** — remote devices remain visible with a notice.
+- **Harness offline** — its rows disappear and devices with no online adapter
+  are omitted.
+- **Snapshot fails** — last-known rows stay visible with a warning; live events
+  still apply.
+- **Missing resource sample** — an online adapter without a sample shows
+  **Error** on its device card.
+- **Detached process or parent idle** — a finished tool disappears even if its
+  process continues; a running subagent still appears when its parent is idle.
+- **Older hub without Thread snapshots** — Threads reports that activity is
+  unavailable instead of claiming nothing is running.
+- **Over ninety-nine commands** — the badge shows `99+`; the page lists all rows.
 
 ## Out of scope
 
-- Operating-system process control, process trees, or inspection beyond the
-  adapter-reported host resource sample
+- OS process control, process trees, or inspection beyond host resource samples
 - Per-command cancellation, signals, stdin, or terminal emulation
-- Command history, finished-call timelines, exports, or retention
-- Notifications or alerts for long-running commands
+- Command or Thread history, finished timelines, exports, or retention
+- Notifications for long-running work
+- Waiting-for-input Threads in the Threads view
 
 ## Known gaps
 
-- A call that starts and finishes between snapshots before the hub event stream
-  was subscribed can be missed. Normal operation tracks events continuously.
-- Snapshot reads the newest 20 assistant messages per running Thread. A running
-  tool outside that window is not restored after a missed event.
-- A command can spawn descendants that keep running after the reported call
-  finishes; Clara cannot attribute those descendants to the Thread.
-- Harnesses may report an in-flight call slightly after the process starts and
-  slightly after it exits.
-- Opening a Thread from a row lands at its newest output; it does not scroll to
-  or highlight the specific tool card.
-- Local matching uses reported hostnames, which are display hints rather than
-  hardware identity; a renamed or duplicate hostname can group machines
-  incorrectly.
+- Calls that start and finish between snapshots before event subscription can be
+  missed.
+- Snapshots read the newest 20 assistant messages per running Thread; older
+  running tools are not restored after a missed event.
+- Descendants can outlive a reported command and cannot be attributed to it.
+- Subagents appear only when the harness reports them as Threads.
+- Harnesses may report work slightly after start and slightly after stop.
+- Opening a row lands at newest output, not the specific tool card.
+- Local matching uses hostname hints; renames or duplicate names can group
+  devices incorrectly.
 
 ## Technical appendix
 
 <details>
 <summary>Routes, data, and references</summary>
 
-- Route: `/running`; sidebar item in `sidebar-nav.ts`; page
-  `apps/web/src/pages/running-page.tsx`; badge in `sidebar.tsx`.
-- Endpoint: `GET /v1/activity/running-tools?spaces=id1,id2&refresh=`;
-  response `ClaraRunningToolsResponse` in `@clara/api-contract`.
-- Response fields: `harnesses[]` carries structured `hostInfo`
-  (`ClaraHarnessHost`), optional `resources` (`ClaraHostResourceMetrics`), and
-  the legacy `host` summary; top-level `hubMachine` carries an optional
-  `hostname`. Offline harnesses stay in the list but contribute no tool rows.
-- Shared host samples: `HostMetricsCache` in `host-metrics.ts` serves the panel
-  and Running (five-second success TTL, thirty-second failure retention,
-  concurrent-request dedupe, offline drop, unsupported until reconnect).
-- Local identity: desktop `local_hostname` Tauri command in
-  `apps/desktop/src-tauri/src/lib.rs`; web `desktopHostname()` in
-  `apps/web/src/lib/desktop-runtime.ts` caches per session and keeps failures
-  uncached. Browser Local requires the loopback connection and uses `hubMachine`.
-- Device cards: `HostResourceDevice` in
-  `packages/ui/src/patterns/host-resources.tsx`; panel [Hosts](panel/access.md).
-- Hub service: `apps/hub/server/src/activity/running.ts`, subscribed to
-  `HarnessEventHub`.
-- Parent-session events: `thread.tool.*`, `thread.shell.*`, `thread.idle`,
-  `thread.execution.*`, `permission.asked/replied`.
-- Snapshot reads: adapter `/threads/active`, `/threads/:id`,
+- Route `/running`; page `apps/web/src/pages/running-page.tsx`; badge in
+  `sidebar.tsx`.
+- `GET /v1/activity/running-tools?spaces=id1,id2&refresh=` returns
+  `ClaraRunningToolsResponse`: `data[]` running tools, optional `threads[]`
+  (`{ harnessID, thread }`, omitted by older hubs) for actively running,
+  non-waiting Threads, `harnesses[]` with `hostInfo`, optional `resources`, and
+  legacy `host`, plus optional `hubMachine.hostname`. Offline harnesses stay in
+  the list but contribute no rows.
+- `HostMetricsCache` in `host-metrics.ts` serves host samples with five-second
+  success TTL, thirty-second failure retention, request dedupe, and offline
+  drop.
+- Local identity: desktop `local_hostname` in `apps/desktop/src-tauri/src/lib.rs`;
+  web `desktopHostname()` caches per session and does not cache failures. Browser
+  Local requires loopback and uses `hubMachine`.
+- Device cards use `HostResourceDevice` in
+  `packages/ui/src/patterns/host-resources.tsx`; see [Hosts](panel/access.md).
+- Hub service `apps/hub/server/src/activity/running.ts` subscribes to
+  `HarnessEventHub`, tracks running Thread IDs from `/threads/active`, and
+  removes waiting Threads on pending permissions, forms, or terminal lifecycle
+  events.
+- Events: `thread.tool.*`, `thread.shell.*`, `thread.idle`,
+  `thread.execution.*`, `permission.asked/replied`, and
+  `form.created/replied/cancelled`.
+- Snapshot reads: `/threads/active`, `/threads/:id`,
   `/threads/:id/messages?type=assistant&order=desc&limit=20`, and `/permissions`.
-- Web helpers and hook: `src/features/running/running-tools.ts` and
-  `use-running-tools.ts`; rows under `src/components/running/`.
-- Query key: `queryKeys.runningTools(spaceIDs)`; live invalidation in the SDK's
+- Web helpers: `src/features/running/running-tools.ts`,
+  `use-running-tools.ts`, and rows in `src/components/running/`. Subagent
+  classification uses `isSubagentThread` so forks stay unlabelled.
+- Query key `queryKeys.runningTools(spaceIDs)`; invalidation in the SDK's
   `query-invalidation.ts`.
 - Related: [Activity](threads/activity.md), [Thread panel](thread-panel.md),
   [chat](chat/index.md), [harnesses](harness-adapters.md).
