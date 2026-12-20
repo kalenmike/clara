@@ -23,6 +23,8 @@ thread's owner, the Location that holds the directory, an explicit
 | Area        | Endpoints                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Meta        | `GET /v1/info`, `GET /v1/harness/info`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Panel auth  | `GET /v1/panel-auth/status`, `POST, DELETE /v1/panel-auth/login`, `POST /v1/panel-auth/setup`, `POST /v1/panel-auth/password`                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Hub         | `GET /v1/status`, `GET /v1/logs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Harness     | `GET /v1/harnesses`, `POST /v1/harness/pairings`, `GET /v1/harness/adapters/:kind`                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Activity    | `GET /v1/activity/threads?space=`, `GET /v1/activity/running-tools?spaces=`, `GET /v1/activity/running?space=` (deprecated alias)                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Cases       | `POST /v1/cases`, `GET /v1/cases?space=&status=&limit=`, `GET /v1/cases/:caseID`, `PATCH .../notes`, `POST .../plans/refresh`, `.../plans/request`, `.../close`, `.../reopen`, `.../retry`, `DELETE /v1/cases/:caseID`                                                                                                                                                                                                                                                                                                                                  |
@@ -50,6 +52,16 @@ needs every harness opens one stream per online harness. The wire payloads are t
 Web Push is supervised apart from the browser: while the hub runs, it keeps one
 event stream per online harness, so a closed client is still notified for
 threads on any paired harness.
+
+### Hub status and logs
+
+`GET /v1/status` returns the composite hub read snapshot: `apiVersion`,
+`generatedAt`, `agent`, `config`, `harness`, `harnesses`, `local`, `relay`,
+`clients`, `devices`, `push`, `controls`, `storage`, `traffic`, and optional
+`harnessPairings`. It omits panel auth and log events, and redacts secrets and
+error details. `GET /v1/logs` returns `{ generatedAt, events }`, the hub
+activity log with secrets redacted. Harness events stay on the `/v1/events`
+SSE stream.
 
 ### Adapter pairing
 
@@ -85,8 +97,7 @@ the resolved registry package and never downloads the artifact. Pass
 `?registryId=<id>` to choose one configured source; otherwise the winning
 candidate is used. Registry source management and the read-only package catalog
 are hub routes under `/v1/registry-sources` and `/v1/registry/catalog`; the
-panel's `/panel/api/v1/registries` and `/panel/api/v1/store` endpoints remain
-thin compatibility facades over the same registry service. See
+panel's **Store** calls these routes directly. See
 [registry.md](../features/registry.md).
 
 ### Engine routing
@@ -97,9 +108,9 @@ scope with `{ scopeType, scopeId?, adapter?, provider?, model?, workspace? }`.
 `GET /v1/routing/catalog?adapterId=<kind>` returns the provider/model catalog
 for one online adapter kind. The hub owns the engine token and maps the
 engine's snake_case rows to the hub's camelCase DTOs. The CLI
-`clara services engine routing show|set|clear` calls these hub routes when the
-hub is running; the panel compatibility route delegates to the same service.
-See [routing](../features/orchestration/routing.md).
+`clara services engine routing show|set|clear` and the panel's Engine routing
+card call these hub routes directly when the hub is running. See
+[routing](../features/orchestration/routing.md).
 
 ### Themes
 
@@ -117,9 +128,8 @@ above. The CLI's `clara registry` source commands prefer the hub API when a
 local hub is running and fall back to the shared `@clara/registry` core and the
 same `~/.config/clara/config.json` when the hub is down; `clara update`,
 `clara upgrade`, and `clara registry install` always stay local so bootstrap and
-self-upgrade never require a running hub. The panel compatibility endpoints
-under `/panel/api/v1/registries` and `/panel/api/v1/store` delegate to the same
-registry service. See [registry behavior](../features/registry.md) and
+self-upgrade never require a running hub. The panel **Store** uses the hub
+routes directly. See [registry behavior](../features/registry.md) and
 [panel access](../features/panel/access.md).
 
 ### Lab bridge
@@ -394,6 +404,48 @@ client cannot bypass the bearer token by forging it.
 The API rejects non-GET methods when the read-only header is present. The
 read-only MCP uses that header for every call.
 
+### Panel authentication
+
+The hub API owns panel owner authentication: `GET /v1/panel-auth/status`
+reads the signed-in state, `POST /v1/panel-auth/login` signs in,
+`POST /v1/panel-auth/setup` creates the first owner or completes a host reset,
+`POST /v1/panel-auth/password` changes the password, and
+`DELETE /v1/panel-auth/login` revokes the session. An existing session travels
+in `x-clara-panel-session`.
+Login, setup, and password return `{ user, token, maxAgeSeconds, remember }`;
+logout returns `{ ok: true }`. Before an owner exists, only `/health` and
+panel-auth status, login, and setup are allowed; every other API path returns
+`503 setup_required`.
+
+### Panel gateway
+
+The served panel process on `127.0.0.1:8790` is a thin authenticated
+BFF/gateway. It serves static assets and enforces loopback-only access,
+`Host`/`Origin`/`Sec-Fetch-Site` checks, and the mutation guard
+(`x-clara-panel: 1` with JSON content type). Public `/v1/*` requests require a
+valid `clara_panel_login` cookie session, except the panel-auth setup flow. The
+gateway translates the cookie to the hub panel-auth session, forwards to the
+private loopback hub API host on `127.0.0.1:8792` (using the launch-token
+handoff and internal trusted auth), and sets or clears the `HttpOnly` cookie on
+sign-in, setup, password change, and logout. Auth responses from the served
+gateway strip the raw `token` and `maxAgeSeconds` fields.
+
+The private `127.0.0.1:8792` host still serves unmigrated legacy
+`/panel/api/v1/*` handlers and works during first-run setup before transports
+start. The bundled `/hub` route calls migrated hub `/v1` APIs directly over the
+paired E2EE connection through `@clara/api-client`; it stores the panel login
+token and sends it as `x-clara-panel-session` while the served panel keeps the
+`HttpOnly` cookie. The legacy `/v1/hub-panel` tunnel and `/panel/api/v1/*`
+remain only for unmigrated views.
+
+Migrated panel views include panel auth/login/setup/password/logout, Overview
+status and Logs events, engine routing reads/writes/catalog, and Store registry
+sources/catalog. The legacy compatibility routes `/panel/api/v1/routing*`,
+`/panel/api/v1/registries*`, `/panel/api/v1/store`, `/panel/api/v1/status`,
+`/panel/api/v1/login`, `/panel/api/v1/setup`, and
+`/panel/api/v1/account/password` were removed; control, access, and network
+panel routes still live under `/panel/api/v1/*` until later phases.
+
 ## OpenAPI and Swagger
 
 - `GET /openapi.json` returns the OpenAPI 3.1 document.
@@ -441,7 +493,7 @@ Errors use one envelope:
 }
 ```
 
-Common codes are `unauthorized`, `read_only`, `disabled`,
+Common codes are `unauthorized`, `read_only`, `setup_required`, `disabled`,
 `harness_unconfigured`, `harness_offline`, `harness_auth`, `harness_missing`,
 `harness_ambiguous`, `upstream_error`, `upstream_invalid`, `project_unmapped`,
 `space_exists`, `project_exists`, `project_conflict`, `invalid_project`,
@@ -457,7 +509,7 @@ and `not_found`.
 `packages/api/mcp` is a stdio MCP bridge to the loopback API. It exposes only read
 tools, sends `x-clara-readonly: 1`, and is intended for agents testing frontend
 code against live data. It bridges `/v1` only: it has no registry-source tools,
-and the panel registry endpoints are outside its scope. The theme catalog and
+and registry administration is outside its scope. The theme catalog and
 theme-file routes are `/v1` reads but are not currently exposed as MCP tools.
 
 ```bash

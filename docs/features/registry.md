@@ -135,12 +135,12 @@ with its source, version, priority, and status (`winner`, `candidate`, or
 Hub API: `GET|POST /v1/registry-sources`,
 `GET|PATCH|DELETE /v1/registry-sources/:id`, and `POST .../:id/check` manage
 sources; `GET /v1/registry/catalog?refresh=true` returns the verified catalog
-and otherwise cache. `/panel/api/v1/registries` and `/panel/api/v1/store` are
-thin facades over the same hub service. CLI source commands prefer the hub API
-and fall back to the shared local core when it is down; `install`, `update`, and
-`upgrade` remain local. Adapter manifests: `GET /v1/harness/adapters/:kind?registryId=`.
-Themes: `GET /v1/themes` and `GET /v1/themes/:registryId/:provider/:product/:version/:file`;
-the browser reads them through `@clara/api-client`.
+and otherwise cache. The panel's **Store** calls these hub routes directly. CLI
+source commands prefer the hub API and fall back to the shared local core when
+it is down; `install`, `update`, and `upgrade` remain local. Adapter manifests:
+`GET /v1/harness/adapters/:kind?registryId=`. Themes: `GET /v1/themes` and
+`GET /v1/themes/:registryId/:provider/:product/:version/:file`; the browser
+reads them through `@clara/api-client`.
 
 Cache: the CLI and hub cache verified documents in memory and on disk; the hub may serve an expired cache as `stale`, and removing a source does not uninstall.
 

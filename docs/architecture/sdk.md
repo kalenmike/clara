@@ -76,6 +76,11 @@ await clara.connection.reconnect()
 clara.control.fetch('/v1/hub-panel/…')
 ```
 
+The bundled hub panel calls migrated hub `/v1` APIs (such as `/v1/status` and
+`/v1/logs`) through `@clara/api-client` over `control.fetch`, sending the stored
+panel login token as `x-clara-panel-session`; the `/v1/hub-panel` example remains
+the legacy tunnel for unmigrated `/panel/api/v1/*` views.
+
 The resource namespaces are typed aliases over `@clara/api-client`
 (`spaces = client.space`, `threads = client.thread`, and so on). A Space owns
 its Projects, so a Project and its Locations are reached through
@@ -89,7 +94,8 @@ re-exported by `@clara/sdk`.
 `control` preserves the escape hatches the bundled hub panel and typed surfaces
 need:
 
-- `control.fetch` — path-based fetch over the same E2EE connection
+- `control.fetch` — path-based fetch over the same E2EE connection for panel
+  hub API calls and the legacy panel tunnel
 - `control.send` — send a typed `ClaraAction`
 - `control.subscribePush` — observe sealed push status
 - `control.requestSync` — issue a settings-sync action

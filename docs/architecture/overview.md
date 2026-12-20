@@ -16,7 +16,7 @@ The home-side installation is the **hub**. Three names cover it:
 | Name        | Meaning                                                                                                                                                                                                                         |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hub         | The Clara installation on the machine that runs the hub service: one hub-server process, one database, an optional panel service, and at most one relay room.                                                                   |
-| Hub service | The Node process that implements the hub (`apps/hub/server`, `clara start`, the `clara-server` container). It owns state and control and exposes a private loopback panel backend.                                              |
+| Hub service | The Node process that implements the hub (`apps/hub/server`, `clara start`, the `clara-server` container). It owns state and control and exposes a private loopback hub API host and legacy panel handlers.                     |
 | Hub panel   | The authenticated dashboard rendered by `@clara/panel`: served on loopback by its own optional panel service process on `127.0.0.1:8790`, and bundled at `/hub` in the web and desktop clients over the paired E2EE connection. |
 
 The Clara data model has four nested nouns. [glossary.md](../glossary.md) is the
@@ -123,8 +123,8 @@ apps/
   web/                 React SPA, deployed to Cloudflare Pages or the local stack
   registry/            Static registry site that generates the signed v1 tree
   hub/
-    server/            Node hub service, private panel backend, outbound relay client, local WS listener, /v1 API
-    panel/             Loopback dashboard and admin controls served by the optional panel service process
+    server/            Node hub service, private loopback hub API host, outbound relay client, local WS listener, /v1 API
+    panel/             Loopback dashboard served by the optional panel service as an authenticated gateway
   engine/              Loopback engine service and CLI
   adapters/
     opencode/          OpenCode harness adapter, binding, and standalone bin
@@ -165,8 +165,8 @@ adapter ──outbound WSS──▶ hub ◀──outbound WSS── web / PWA / 
 
 Local mode: web ──WSS──▶ hub /v1 API ──▶ routed adapter ──▶ harness
 Local tools: MCP ──HTTP 127.0.0.1:8788──▶ hub /v1 API
-Panel: browser ──HTTP 127.0.0.1:8790──▶ panel service ──token loopback 127.0.0.1:8792──▶ hub-server
-Hub CLI: clara-server serve (hub service + private panel backend, no public panel page)
+Panel: browser ──HTTP 127.0.0.1:8790──▶ panel gateway ──cookie session + token loopback 127.0.0.1:8792──▶ hub-server
+Hub CLI: clara-server serve (hub service + private loopback hub API host, no public panel page)
 Harness: panel ──▶ SQLite harness identity/pairing ──▶ adapter connection (E2EE)
 Local stack: hub-server and optional panel, engine, Lab, and web client host processes; an optional harness can run in an adapter container
 ```
@@ -263,28 +263,36 @@ ConnectionProvider
   backoff only resets after the stream survives a stability window, so a
   head-then-error upstream keeps backing off instead of spinning.
 - The hub panel is its own optional service process with its own PID. Hub-server
-  owns state and control and exposes a token-authenticated private loopback panel
-  backend on `127.0.0.1:8792` (`CLARA_PANEL_BACKEND_PORT`); the panel process
-  serves public assets and proxies the panel API on `127.0.0.1:8790` by default
-  (`CLARA_PANEL_PORT`). It requires a panel login, provides first-run owner setup
-  and harness configuration, reads one allowlisted runtime snapshot, exposes
-  guarded controls for the four external features, the Go offline control,
-  monitoring, the client-sync gate and cadence, and the local orchestration
-  service, and never returns device keys, adapter credentials, tokens, push
-  endpoints, sync values, or file contents. For orchestration, a live local
+  owns state and control and exposes a token-authenticated private loopback hub
+  API host (with unmigrated legacy panel handlers) on `127.0.0.1:8792`
+  (`CLARA_PANEL_BACKEND_PORT`); the public panel process on `127.0.0.1:8790`
+  (`CLARA_PANEL_PORT`) is a thin authenticated gateway that serves assets,
+  requires a `clara_panel_login` cookie session for public `/v1/*` calls except
+  the setup flow, translates it to the hub panel-auth session, forwards to the
+  private host, and sets/clears the HttpOnly cookie. The hub API owns panel auth
+  under `/v1/panel-auth/*`, the composite status and log reads under `/v1/status`
+  and `/v1/logs`, engine routing, and Store registry sources/catalog; the bundled
+  `/hub` calls those migrated APIs directly over E2EE with its stored login token
+  as `x-clara-panel-session`, and keeps the `/v1/hub-panel` tunnel for unmigrated
+  `/panel/api/v1/*` views. The panel provides first-run owner setup and harness
+  configuration, reads allowlisted status and redacted logs (without panel auth,
+  secrets, or file contents), and exposes guarded controls for the four external
+  features, the Go offline control, monitoring, the client-sync gate and cadence,
+  and the local orchestration service. For orchestration, a live local
   supervisor is asked through the shared service-control mailbox to start or stop
   the engine; without one the hub falls back to direct local-checkout start or
   stop, and a standalone hub with neither reports an actionable unavailable
   message. The switch persists only `orchestration.enabled` in the hub database
   and does not rewrite `composition.json`; container and external engines stay
   managed where they started, and hub startup does not block hub health on
-  supervisor control. First run is a blocker: only the
-  loopback setup screen and its two auth routes are served, and no transport or
-  pairing starts until the owner account exists. After that, a dismissible setup
-  modal chooses the connection path, pairs a harness and a client, and derives
-  its progress from the snapshot; it never auto-opens once complete. When the
-  panel service is off or unavailable, web and desktop show an explicit
-  unavailable state. See [panel/index.md](../features/panel/index.md) and
+  supervisor control. First run is a blocker: only health and panel-auth
+  status/login/setup are allowed, the served gateway permits only the setup flow,
+  and no transport or pairing starts until the owner account exists. After that, a
+  dismissible setup modal chooses the connection path, pairs a harness and a
+  client, and derives its progress from the snapshot; it never auto-opens once
+  complete. When the panel service is off or unavailable, served views and `/hub`
+  views that still use `/panel/api/v1/*` show an explicit unavailable state. See
+  [panel/index.md](../features/panel/index.md) and
   [panel/controls.md](../features/panel/controls.md).
 - Desired resource choices live in `composition.json` under the config directory:
   engine, Lab, panel, and web are off by default on a fresh install, and scoped
@@ -464,7 +472,7 @@ guaranteed to be connected, so alerts still reach a closed app.
   per-device grant for clients, so a paired client cannot impersonate the hub.
   Grants name one device, adapter, or enrollment and expire. The Worker also
   keeps its room and per-grant limits as an outer gate.
-- The hub panel service and its private hub backend are loopback-only by
+- The hub panel service and its private hub API host are loopback-only by
   default. The panel requires a superadmin login. It
   checks the socket address when remote access is not explicitly allowed, plus
   `Host`, `Origin`, and fetch metadata, and never returns device keys, adapter

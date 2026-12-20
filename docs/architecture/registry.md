@@ -297,8 +297,8 @@ The hub owns a `RegistryService` over the same `config.json`. It reloads the
 `RegistrySet` when the file changes, verifies every document the same way the CLI
 does, and maps verified documents to Clara DTOs:
 
-- `/panel/api/v1/registries` lists, adds, updates, deletes, and checks sources;
-- `/panel/api/v1/store?refresh=true` returns the read-only verified package
+- `/v1/registry-sources` lists, adds, updates, deletes, and checks sources;
+- `/v1/registry/catalog?refresh=true` returns the read-only verified package
   catalog across core, interfaces, adapters, themes, and plugins;
 - `/panel/api/v1/install` returns adapter manifests and availability;
 - `/v1/harness/adapters/:kind?registryId=` returns one adapter manifest;
@@ -308,9 +308,10 @@ does, and maps verified documents to Clara DTOs:
 
 The browser never contacts a registry directly. It reads adapter manifests and
 theme files through the hub, which enforces the hash chain and signature rules
-and keeps registry credentials off the client. The panel's **Store** manages the
-same `config.json` that the CLI writes and shows a read-only catalog of every
-verified package, so `clara registry` and the panel are two views of one file.
+and keeps registry credentials off the client. The panel's **Store** calls the
+hub source and catalog routes directly, manages the same `config.json` that the
+CLI writes, and shows a read-only catalog of every verified package, so
+`clara registry` and the panel are two views of one file.
 
 ## Dev registry workflow
 

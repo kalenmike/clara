@@ -136,9 +136,9 @@ Each control saves immediately, reports desired and effective state, and survive
 - Keys: `features.opencode` (the historical harness key), `features.local`, `features.relay`,
   `features.push`, `agent.stopped` (the historical stopped-connections key),
   `monitoring.enabled`, `sync.enabled` plus `sync.intervalMs`, and `orchestration.enabled`
-- Read: `GET /panel/api/v1/status` (authenticated)
+- Read: `GET /v1/status` and `GET /v1/logs` (authenticated panel session)
 - Plugins controls: orchestration `POST /panel/api/v1/orchestration`; engine routing
-  `GET|PUT /panel/api/v1/routing` and `GET /panel/api/v1/routing/catalog?adapterId=...`;
+  `GET|PUT /v1/routing` and `GET /v1/routing/catalog?adapterId=...`;
   cases `GET|POST /panel/api/v1/cases` and `GET .../cases/catalog` (settings in
   [cases.md](../cases.md)); retained history `POST /panel/api/v1/history` and `POST /panel/api/v1/history/clear`
 - Mutations: `POST /panel/api/v1/features`, `/agent` (`{ "stopped": true }`), `/monitoring`, and `/sync`, plus the Plugins routes above
