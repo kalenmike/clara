@@ -157,6 +157,8 @@ describe('message row layout', () => {
 
     expect(html).not.toContain('>You<')
     expect(html).toContain('1970-01-01T00:00:00.001Z')
+    expect(html).toContain(' · ')
+    expect(html).not.toContain(') (')
     expect(html).toContain('first line')
   })
 
