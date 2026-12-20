@@ -16,7 +16,7 @@ import { useMoveThread } from '@/features/threads/use-move-thread'
 import { pathBasename, samePath } from '@/lib/path'
 import { CheckIcon, SpinnerIcon } from '@phosphor-icons/react'
 
-export type MoveLocationCandidate = {
+type MoveLocationCandidate = {
   id: string
   label: string
   directory: string
@@ -27,7 +27,7 @@ export type MoveLocationCandidate = {
   statusText: string
 }
 
-export type MoveThreadCurrentLocation = {
+type MoveThreadCurrentLocation = {
   directory: string
   label: string
   registered: boolean
