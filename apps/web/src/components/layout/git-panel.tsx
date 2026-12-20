@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { useQueryClient } from '@tanstack/react-query'
-import type { ClaraVcsFileStatus } from '@clara/api-contract'
+import type { ClaraVcsFileStatus, ClaraVcsInfo } from '@clara/api-contract'
 import { GitCommitList } from '@/components/layout/git-commit-list'
 import { GitPanelMessage } from '@/components/layout/git-panel-parts'
 import { Badge } from '@clara/ui/components/badge'
@@ -15,7 +15,6 @@ import {
 } from '@clara/ui/components/select'
 import { Separator } from '@clara/ui/components/separator'
 import { Skeleton } from '@clara/ui/components/skeleton'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@clara/ui/components/tabs'
 import {
   useGitBase,
   useGitChanges,
@@ -47,33 +46,16 @@ const STATUS_LABEL: Record<ClaraVcsFileStatus['status'], string> = {
   deleted: 'D',
 }
 
-type GitView = 'changes' | 'commits'
-
-export function GitPanel({
-  directory,
-  commitWindow,
-}: {
-  directory: string | undefined
-  /** The thread window, used to scope commit history. */
-  commitWindow: CommitWindow | undefined
-}) {
-  const { config } = useClaraConnection()
+export function GitChangesPanel({ directory }: { directory: string | undefined }) {
   const queryClient = useQueryClient()
   const infoQuery = useGitInfo(directory)
   const baseQuery = useGitBase(directory)
   const [range, setRange] = useState<GitRange>('working')
-  const [view, setView] = useState<GitView>('changes')
   const [fallbackBase, setFallbackBase] = useState<string | undefined>()
 
   useEffect(() => {
     setFallbackBase(undefined)
   }, [directory])
-
-  /**
-   * Commit history runs `git log` on the host, so it only exists while the
-   * request can travel through the hub and its shell policy.
-   */
-  const hostCommands = Boolean(config)
 
   const info = infoQuery.data
   const currentBranch = info?.branch.current
@@ -183,152 +165,241 @@ export function GitPanel({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-1.5 font-medium">
-            <GitBranchIcon className="size-3.5 shrink-0 text-muted-foreground" />
-            <span className="truncate">{currentBranch || 'detached HEAD'}</span>
-            {currentBranch && currentBranch === defaultBranch && (
-              <Badge variant="secondary" className="shrink-0 text-[9px]">
-                default
-              </Badge>
-            )}
-          </div>
-          <p className="truncate text-[10px] text-muted-foreground">
-            base {defaultBranch || 'unknown'} · {info.provider ?? 'git'}
-          </p>
+      <GitBranchHeader
+        info={info}
+        defaultBranch={defaultBranch}
+        fetching={fetching}
+        onRefresh={refresh}
+      />
+
+      <Separator />
+
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-muted-foreground">Compare</span>
+          <Select value={effectiveRange} onValueChange={changeRange}>
+            <SelectTrigger size="sm" className="h-7 text-[11px] max-md:h-11 max-md:text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="working">Working tree</SelectItem>
+              <SelectItem value="commits">Last 3 commits</SelectItem>
+              <SelectItem value="branch" disabled={!defaultBranch}>
+                Base branch
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-7 shrink-0 max-md:size-11"
-          onClick={refresh}
-          disabled={fetching}
-          title="Refresh git changes"
-        >
-          {fetching ? (
-            <SpinnerIcon className="size-3.5 animate-spin max-md:size-5" />
-          ) : (
-            <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
-          )}
-          <span className="sr-only">Refresh git changes</span>
-        </Button>
+        <p className="truncate font-mono text-[10px] text-muted-foreground">{rangeLabel}</p>
+        {fallbackBase && (
+          <p className="text-[10px] text-amber-600 dark:text-amber-400">
+            Last 3 commits unavailable; showing the last commit.
+          </p>
+        )}
       </div>
 
       <Separator />
 
-      <Tabs value={view} onValueChange={(value) => setView(value as GitView)} className="gap-2">
-        <TabsList className="h-7 w-full max-md:h-11">
-          <TabsTrigger value="changes" className="text-[11px] max-md:text-sm">
-            Changes
-          </TabsTrigger>
-          <TabsTrigger value="commits" className="text-[11px] max-md:text-sm">
-            Commits
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="changes" className="space-y-3">
+      {changesQuery.isPending ? (
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-1/2" />
+          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-8 w-full" />
+        </div>
+      ) : changesQuery.isError ? (
+        <ChangeError
+          range={effectiveRange}
+          message={errorMessage(changesQuery.error)}
+          onRetry={() => void changesQuery.refetch()}
+          onShowLastCommit={
+            effectiveRange === 'commits' && !fallbackBase
+              ? () => setFallbackBase('HEAD~1')
+              : undefined
+          }
+        />
+      ) : files.length === 0 ? (
+        <div className="flex flex-col items-center gap-1.5 py-8 text-center text-muted-foreground">
+          <GitCommitIcon className="size-5" />
+          <p className="text-[10px]">No changes in this range.</p>
+        </div>
+      ) : (
+        <>
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-muted-foreground">Compare</span>
-              <Select value={effectiveRange} onValueChange={changeRange}>
-                <SelectTrigger size="sm" className="h-7 text-[11px] max-md:h-11 max-md:text-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="working">Working tree</SelectItem>
-                  <SelectItem value="commits">Last 3 commits</SelectItem>
-                  <SelectItem value="branch" disabled={!defaultBranch}>
-                    Base branch
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="flex items-center justify-between text-[10px]">
+              <span className="text-muted-foreground">
+                {formatCount(files.length)} file{files.length === 1 ? '' : 's'}
+              </span>
+              <span className="font-mono">
+                <span className="text-emerald-600 dark:text-emerald-400">
+                  +{formatCount(totals.additions)}
+                </span>{' '}
+                <span className="text-rose-600 dark:text-rose-400">
+                  −{formatCount(totals.deletions)}
+                </span>
+              </span>
             </div>
-            <p className="truncate font-mono text-[10px] text-muted-foreground">{rangeLabel}</p>
-            {fallbackBase && (
-              <p className="text-[10px] text-amber-600 dark:text-amber-400">
-                Last 3 commits unavailable; showing the last commit.
-              </p>
-            )}
+            <div className="flex h-1.5 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full bg-emerald-500"
+                style={{
+                  width: `${(totals.additions / Math.max(1, totals.additions + totals.deletions)) * 100}%`,
+                }}
+              />
+              <div
+                className="h-full bg-rose-500"
+                style={{
+                  width: `${(totals.deletions / Math.max(1, totals.additions + totals.deletions)) * 100}%`,
+                }}
+              />
+            </div>
           </div>
 
-          <Separator />
+          <ul className="space-y-2">
+            {sorted.map((file) => (
+              <FileRow key={file.file} file={file} maxChurn={maxChurn} />
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  )
+}
 
-          {changesQuery.isPending ? (
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-1/2" />
-              <Skeleton className="h-8 w-full" />
-              <Skeleton className="h-8 w-full" />
-              <Skeleton className="h-8 w-full" />
-            </div>
-          ) : changesQuery.isError ? (
-            <ChangeError
-              range={effectiveRange}
-              message={errorMessage(changesQuery.error)}
-              onRetry={() => void changesQuery.refetch()}
-              onShowLastCommit={
-                effectiveRange === 'commits' && !fallbackBase
-                  ? () => setFallbackBase('HEAD~1')
-                  : undefined
-              }
-            />
-          ) : files.length === 0 ? (
-            <div className="flex flex-col items-center gap-1.5 py-8 text-center text-muted-foreground">
-              <GitCommitIcon className="size-5" />
-              <p className="text-[10px]">No changes in this range.</p>
-            </div>
-          ) : (
-            <>
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[10px]">
-                  <span className="text-muted-foreground">
-                    {formatCount(files.length)} file{files.length === 1 ? '' : 's'}
-                  </span>
-                  <span className="font-mono">
-                    <span className="text-emerald-600 dark:text-emerald-400">
-                      +{formatCount(totals.additions)}
-                    </span>{' '}
-                    <span className="text-rose-600 dark:text-rose-400">
-                      −{formatCount(totals.deletions)}
-                    </span>
-                  </span>
-                </div>
-                <div className="flex h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full bg-emerald-500"
-                    style={{
-                      width: `${(totals.additions / Math.max(1, totals.additions + totals.deletions)) * 100}%`,
-                    }}
-                  />
-                  <div
-                    className="h-full bg-rose-500"
-                    style={{
-                      width: `${(totals.deletions / Math.max(1, totals.additions + totals.deletions)) * 100}%`,
-                    }}
-                  />
-                </div>
-              </div>
+export function GitCommitsPanel({
+  directory,
+  commitWindow,
+}: {
+  directory: string | undefined
+  /** The thread window, used to scope commit history. */
+  commitWindow: CommitWindow | undefined
+}) {
+  const { config } = useClaraConnection()
+  const queryClient = useQueryClient()
+  const infoQuery = useGitInfo(directory)
 
-              <ul className="space-y-2">
-                {sorted.map((file) => (
-                  <FileRow key={file.file} file={file} maxChurn={maxChurn} />
-                ))}
-              </ul>
-            </>
+  if (!directory) {
+    return (
+      <GitPanelMessage
+        title="No directory"
+        description="This thread is not attached to a project directory."
+      />
+    )
+  }
+
+  if (infoQuery.isPending) {
+    return (
+      <div className="space-y-3">
+        <Skeleton className="h-8 w-full" />
+        <Skeleton className="h-4 w-2/3" />
+        <Skeleton className="h-16 w-full" />
+      </div>
+    )
+  }
+
+  if (infoQuery.isError) {
+    return (
+      <GitPanelMessage
+        title="Could not read git information"
+        description="The server did not answer the git request."
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            className="max-md:h-11 max-md:px-3 max-md:text-sm"
+            onClick={() => void infoQuery.refetch()}
+          >
+            Retry
+          </Button>
+        }
+      />
+    )
+  }
+
+  const info = infoQuery.data
+  const currentBranch = info?.branch.current
+  const defaultBranch = info?.branch.default
+  const isRepo = Boolean(info?.provider || currentBranch || defaultBranch)
+  if (!info || !isRepo) {
+    return (
+      <GitPanelMessage
+        title="Not a git repository"
+        description={`${directory} has no git repository.`}
+      />
+    )
+  }
+
+  const refresh = () => {
+    void infoQuery.refetch()
+    void queryClient.invalidateQueries({ queryKey: ['git'] })
+  }
+
+  return (
+    <div className="space-y-3">
+      <GitBranchHeader
+        info={info}
+        defaultBranch={defaultBranch}
+        fetching={infoQuery.isFetching}
+        onRefresh={refresh}
+      />
+
+      <Separator />
+
+      {config ? (
+        <GitCommitList directory={directory} commitWindow={commitWindow} />
+      ) : (
+        <GitPanelMessage
+          title="Commit history is unavailable"
+          description="Reconnect to the Clara hub to load commit history through its shell policy."
+        />
+      )}
+    </div>
+  )
+}
+
+function GitBranchHeader({
+  info,
+  defaultBranch,
+  fetching,
+  onRefresh,
+}: {
+  info: ClaraVcsInfo
+  defaultBranch: string | undefined
+  fetching: boolean
+  onRefresh: () => void
+}) {
+  const currentBranch = info.branch.current
+  return (
+    <div className="flex items-start justify-between gap-2">
+      <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-1.5 font-medium">
+          <GitBranchIcon className="size-3.5 shrink-0 text-muted-foreground" />
+          <span className="truncate">{currentBranch || 'detached HEAD'}</span>
+          {currentBranch && currentBranch === defaultBranch && (
+            <Badge variant="secondary" className="shrink-0 text-[9px]">
+              default
+            </Badge>
           )}
-        </TabsContent>
-
-        <TabsContent value="commits">
-          {hostCommands ? (
-            <GitCommitList directory={directory} commitWindow={commitWindow} />
-          ) : (
-            <GitPanelMessage
-              title="Commit history is unavailable"
-              description="Reconnect to the Clara hub to load commit history through its shell policy."
-            />
-          )}
-        </TabsContent>
-      </Tabs>
+        </div>
+        <p className="truncate text-[10px] text-muted-foreground">
+          base {defaultBranch || 'unknown'} · {info.provider ?? 'git'}
+        </p>
+      </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-7 shrink-0 max-md:size-11"
+        onClick={onRefresh}
+        disabled={fetching}
+        title="Refresh git changes"
+      >
+        {fetching ? (
+          <SpinnerIcon className="size-3.5 animate-spin max-md:size-5" />
+        ) : (
+          <ArrowsClockwiseIcon className="size-3.5 max-md:size-5" />
+        )}
+        <span className="sr-only">Refresh git changes</span>
+      </Button>
     </div>
   )
 }

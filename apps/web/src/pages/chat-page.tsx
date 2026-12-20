@@ -37,7 +37,6 @@ import { MessageList } from '@/components/chat/message-list'
 import { ThreadFindBar } from '@/components/chat/thread-find-bar'
 import { FileViewer } from '@/components/files/file-viewer'
 import { RetainedRecordsPanel } from '@/components/history/retained-records-panel'
-import type { FilesView } from '@/components/layout/files-panel'
 import { ThreadDock } from '@/components/layout/thread-dock'
 import { PermissionPanel } from '@/components/chat/permission-panel'
 import { ComposerPanel } from '@/components/chat/composer-panel'
@@ -380,7 +379,7 @@ function ChatPageContent() {
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches
   )
   const [panelTab, setPanelTab] = useState<SidePanelTab>(readSidePanelTab)
-  const [filesView, setFilesView] = useState<FilesView>('tree')
+  const [gitOpenRequest, setGitOpenRequest] = useState(0)
   const openFilePath = searchParams.get('file') ?? undefined
   const isDesktop = useMediaQuery('(min-width: 1280px)')
   useReportDockedSidePanel(thread != null && infoOpen && isDesktop)
@@ -668,9 +667,14 @@ function ChatPageContent() {
     setInfoOpen((open) => !open)
   }, [])
 
-  const openFilesPanel = useCallback((view: FilesView) => {
+  const openFilesPanel = useCallback(() => {
     setPanelTab('files')
-    setFilesView(view)
+    setInfoOpen(true)
+  }, [])
+
+  const openGitPanel = useCallback(() => {
+    setPanelTab('info')
+    setGitOpenRequest((request) => request + 1)
     setInfoOpen(true)
   }, [])
 
@@ -751,8 +755,8 @@ function ChatPageContent() {
       if (space) navigate(settingsSpacePath(space.id))
     },
     onToggleInfo: togglePanel,
-    onOpenFiles: () => openFilesPanel('tree'),
-    onOpenGit: () => openFilesPanel('git'),
+    onOpenFiles: openFilesPanel,
+    onOpenGit: openGitPanel,
     onToggleTerminal: toggleTerminal,
     onCompact: () => {
       if (threadId && !busy) compact.mutate()
@@ -792,8 +796,7 @@ function ChatPageContent() {
               draft={isDraftThread}
               tab={panelTab}
               onTabChange={setPanelTab}
-              filesView={filesView}
-              onFilesViewChange={setFilesView}
+              gitOpenRequest={gitOpenRequest}
               selectedFile={openFilePath}
               onOpenFile={openFile}
             />
@@ -1007,8 +1010,7 @@ function ChatPageContent() {
               draft={isDraftThread}
               tab={panelTab}
               onTabChange={setPanelTab}
-              filesView={filesView}
-              onFilesViewChange={setFilesView}
+              gitOpenRequest={gitOpenRequest}
               selectedFile={openFilePath}
               onOpenFile={openFile}
               onClose={() => setInfoOpen(false)}

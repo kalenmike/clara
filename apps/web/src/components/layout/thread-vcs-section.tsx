@@ -9,20 +9,22 @@ import { formatCount } from '@/lib/format'
 export function ThreadVcsSection({
   directory,
   harnessID,
+  showHeading = true,
 }: {
   directory: string | undefined
   harnessID?: string
+  showHeading?: boolean
 }) {
   const summaryQuery = useVcsSummary(directory, harnessID)
 
   if (!directory) {
-    return <NoVersionControl />
+    return <NoVersionControl showHeading={showHeading} />
   }
 
   if (summaryQuery.isPending) {
     return (
       <div className="space-y-2" aria-busy="true">
-        <Heading label="Version Control" />
+        {showHeading && <Heading label="Version Control" />}
         <div className="space-y-1.5">
           <Skeleton className="h-3 w-full" />
           <Skeleton className="h-3 w-2/3" />
@@ -34,7 +36,7 @@ export function ThreadVcsSection({
   if (summaryQuery.isError) {
     return (
       <div className="space-y-2">
-        <Heading label="Version Control" />
+        {showHeading && <Heading label="Version Control" />}
         <p className="break-words text-[10px] text-muted-foreground">
           Could not load version control. {errorMessage(summaryQuery.error)}
         </p>
@@ -53,12 +55,12 @@ export function ThreadVcsSection({
 
   const summary = summaryQuery.data
   if (!summary) {
-    return <NoVersionControl />
+    return <NoVersionControl showHeading={showHeading} />
   }
 
   return (
     <div className="space-y-2">
-      <Heading label={providerLabel(summary.provider)} />
+      {showHeading && <Heading label={providerLabel(summary.provider)} />}
       <div className="space-y-1 text-[10px]">
         <SummaryLine summary={summary} />
         <RemoteLines remote={summary.remote} />
@@ -156,10 +158,10 @@ function RemoteLine({ label, url }: { label?: string; url: string }) {
   )
 }
 
-function NoVersionControl() {
+function NoVersionControl({ showHeading = true }: { showHeading?: boolean }) {
   return (
     <div className="space-y-2">
-      <Heading label="Version Control" />
+      {showHeading && <Heading label="Version Control" />}
       <p className="text-[10px] text-muted-foreground">No version control exists.</p>
     </div>
   )

@@ -1,11 +1,21 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ClaraModel, ClaraThread, ClaraVcsSummary } from '@clara/api-contract'
+import type {
+  ClaraModel,
+  ClaraThread,
+  ClaraThreadMessage,
+  ClaraVcsSummary,
+} from '@clara/api-contract'
 import type { ChatSnapshot } from '@clara/sdk'
 import { ThreadInfoPanel } from '@/components/layout/thread-info-panel'
+import { formatDateTime } from '@/lib/format'
 
 const catalog = vi.hoisted(() => ({
   models: [] as ClaraModel[],
+}))
+
+const context = vi.hoisted(() => ({
+  data: [] as ClaraThreadMessage[],
 }))
 
 const vcs = vi.hoisted(() => ({
@@ -25,7 +35,7 @@ vi.mock('@/features/git/use-git', () => ({
 }))
 
 vi.mock('@/features/chat/use-thread-context', () => ({
-  useThreadContext: () => ({ data: [] }),
+  useThreadContext: () => context,
 }))
 
 vi.mock('@/features/cost/use-thread-cost', () => ({
@@ -90,10 +100,36 @@ function withTokens(tokens: NonNullable<ChatSnapshot['tokens']>): ChatSnapshot {
 describe('ThreadInfoPanel', () => {
   beforeEach(() => {
     catalog.models = [model()]
+    context.data = []
     vcs.data = null
     vcs.isPending = false
     vcs.isError = false
     vcs.error = undefined
+  })
+
+  it('orders the Info sections and keeps the directory under the thread ID', () => {
+    const html = render(SNAPSHOT, {
+      kind: 'opencode',
+      version: '2.1.5',
+      host: { hostname: 'build-box' },
+    })
+
+    const order = [
+      'Thread info',
+      'thread-1',
+      '/work/repo',
+      'Context',
+      'OpenCode · 2.1.5',
+      'Cost',
+      'Activity',
+      'aria-label="Git"',
+    ]
+    const positions = order.map((text) => html.indexOf(text))
+    expect(positions.every((position) => position >= 0)).toBe(true)
+    expect(positions).toEqual([...positions].sort((left, right) => left - right))
+    expect(html).not.toContain('>claude</')
+    expect(html).not.toContain('Messages')
+    expect(html).not.toContain('Timing')
   })
 
   it('shows context usage, model limits, and model identity together', () => {
@@ -103,7 +139,82 @@ describe('ThreadInfoPanel', () => {
     expect(html).toContain('62.2K / 200K')
     expect(html).toContain('64K max output')
     expect(html).toContain('anthropic · claude-sonnet-4-5-20250929 · default')
-    expect(html).not.toContain('—')
+  })
+
+  it('puts the model line at the bottom of the harness section, not Context', () => {
+    const html = render(SNAPSHOT, { kind: 'claude' })
+
+    expect(html.indexOf('Claude Code')).toBeLessThan(
+      html.indexOf('anthropic · claude-sonnet-4-5-20250929 · default')
+    )
+    expect(html.indexOf('62.2K / 200K')).toBeLessThan(
+      html.indexOf('anthropic · claude-sonnet-4-5-20250929 · default')
+    )
+  })
+
+  it('shows turn, tool, active, and duration activity from thread messages', () => {
+    context.data = [
+      { id: 'user-1', type: 'user', time: { created: 1_000 }, text: 'one' },
+      {
+        id: 'assistant-1',
+        type: 'assistant',
+        time: { created: 2_000, completed: 5_000 },
+        agent: 'build',
+        model: { id: 'model', providerID: 'provider' },
+        content: [
+          {
+            type: 'tool',
+            id: 'tool-1',
+            name: 'read',
+            time: { created: 2_000, completed: 2_500 },
+            state: {
+              status: 'completed',
+              input: {},
+              content: [{ type: 'text', text: 'ok' }],
+            },
+          },
+        ],
+      },
+      { id: 'user-2', type: 'user', time: { created: 10_000 }, text: 'two' },
+      {
+        id: 'assistant-2',
+        type: 'assistant',
+        time: { created: 11_000, completed: 13_000 },
+        agent: 'build',
+        model: { id: 'model', providerID: 'provider' },
+        content: [
+          {
+            type: 'tool',
+            id: 'tool-2',
+            name: 'read',
+            time: { created: 11_000 },
+            state: { status: 'running', input: {}, metadata: {} },
+          },
+        ],
+      },
+    ]
+    const html = renderToStaticMarkup(
+      <ThreadInfoPanel
+        thread={{ ...THREAD, time: { created: 600_000, updated: 900_000 } }}
+        snapshot={SNAPSHOT}
+      />
+    )
+
+    expect(html).toContain('2 turns · 2 tool calls · 1 tool context')
+    expect(html).toContain('7.0s active · 3.5s average')
+    expect(html).toContain('thread duration')
+    expect(html).toContain('12.0s')
+    expect(html).toContain(`title="${formatDateTime(600_000)}"`)
+    expect(html).toContain(`title="${formatDateTime(900_000)}"`)
+  })
+
+  it('shows the Git dock expanded with Info, Changes, and Commits tabs', () => {
+    const html = render()
+
+    expect(html).toContain('aria-expanded="true"')
+    expect(html).toContain('>Info</button>')
+    expect(html).toContain('>Changes</button>')
+    expect(html).toContain('>Commits</button>')
   })
 
   it('shows the thread model variant when set', () => {

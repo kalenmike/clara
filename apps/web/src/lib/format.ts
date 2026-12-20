@@ -62,8 +62,11 @@ export function formatCommitDate(value: string | undefined): string {
 
 export function formatDuration(start: number, end?: number): string {
   if (!end) return 'running'
-  const ms = Math.max(0, end - start)
-  if (ms < 1000) return `${ms}ms`
+  return formatDurationMs(Math.max(0, end - start))
+}
+
+export function formatDurationMs(ms: number): string {
+  if (ms < 1000) return `${Math.round(ms)}ms`
   if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`
   return `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1000)}s`
 }

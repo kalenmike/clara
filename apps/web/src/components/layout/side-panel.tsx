@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 
 import type { ClaraThread, ClaraThreadMessage } from '@clara/api-contract'
 import { PairTerminal } from '@/components/chat/pair-terminal'
-import { FilesPanel, type FilesView } from '@/components/layout/files-panel'
+import { FilesPanel } from '@/components/layout/files-panel'
 import { ThreadInfoPanel, type ThreadHarnessInfo } from '@/components/layout/thread-info-panel'
 import { ThreadPlanDock } from '@/components/layout/thread-plan-dock'
 import { SubagentDock } from '@/components/layout/subagent-dock'
@@ -25,8 +25,7 @@ export function SidePanel({
   draft,
   tab,
   onTabChange,
-  filesView,
-  onFilesViewChange,
+  gitOpenRequest,
   selectedFile,
   onOpenFile,
   onClose,
@@ -42,8 +41,7 @@ export function SidePanel({
   draft: boolean
   tab: SidePanelTab
   onTabChange: (tab: SidePanelTab) => void
-  filesView: FilesView
-  onFilesViewChange: (view: FilesView) => void
+  gitOpenRequest?: number
   selectedFile?: string
   onOpenFile: (path: string) => void
   /** Shown as an in-panel close control when the panel is a sheet. */
@@ -132,17 +130,16 @@ export function SidePanel({
           )}
         </div>
         <TabsContent value="info" className="min-h-0 flex-1 overflow-y-auto p-3">
-          <ThreadInfoPanel thread={thread} snapshot={snapshot} harness={harness} />
+          <ThreadInfoPanel
+            thread={thread}
+            snapshot={snapshot}
+            harness={harness}
+            commitWindow={commitWindow}
+            gitOpenRequest={gitOpenRequest}
+          />
         </TabsContent>
         <TabsContent value="files" className="min-h-0 flex-1 overflow-y-auto p-3">
-          <FilesPanel
-            directory={directory}
-            commitWindow={commitWindow}
-            view={filesView}
-            onViewChange={onFilesViewChange}
-            selectedFile={selectedFile}
-            onOpenFile={onOpenFile}
-          />
+          <FilesPanel directory={directory} selectedFile={selectedFile} onOpenFile={onOpenFile} />
         </TabsContent>
         <TabsContent value="terminal" className="min-h-0 flex-1 overflow-hidden p-0">
           <PairTerminal
