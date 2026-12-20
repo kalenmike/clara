@@ -87,12 +87,13 @@ shows only how long ago the thread changed.
   calls, commands, and system reminders.
 - The composer docks to the bottom right. It carries the prompt, slash commands,
   mentions, attachments, and model and agent pickers.
-- The right panel has Info, Files, Terminal, and collapsible Sub-agents and Plan
-  docks. Info includes a Version Control section that names the provider, marks
-  clean or changed state with an icon, and summarizes the current branch or
-  detached commit, base branch, worktree, commits ahead, and the primary remote
-  when one is configured. The Plan dock follows the agent's todo list, and the Terminal tab keeps each
-  command's output folded until you select the command.
+- The right panel has Files and Terminal tabs and collapsible Thread info, Git,
+  Sub-agents, and Plan docks. Thread info carries the thread ID, directory,
+  context usage, harness, cost, and activity. Git names the provider, marks clean
+  or changed state with an icon, and summarizes the current branch or detached
+  commit, base branch, worktree, commits ahead, and the primary remote when one
+  is configured. The Plan dock follows the agent's todo list, and the Terminal
+  tab keeps each command's output folded until you select the command.
 
 ## Plan and Act
 

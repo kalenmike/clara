@@ -212,15 +212,17 @@ anywhere below that directory. Selecting a file replaces the conversation with a
 read-only source view, and **Back to conversation** returns to the live chat with
 your draft untouched.
 
-**Git** lives in the same dock and shows changes and commits. Files
-are read-only: Clara opens text files up to a size limit, shows a note when a
-file is truncated, and refuses binary files. Nothing is saved from the browser.
+**Git** is a separate collapsible dock pinned below **Thread info** and shows
+changes and commits. Files are read-only: Clara opens text files up to a size
+limit, shows a note when a file is truncated, and refuses binary files. Nothing
+is saved from the browser.
 
 ## Sub-agents
 
 When an agent delegates work, the child runs appear in the **Sub-agents** dock
-above **Plan** in the right panel, whichever tab is open. Both docks collapse
-from their headers; their counts stay visible while collapsed. Each row carries
+below **Git** and above **Plan** in the right panel, whichever tab is open.
+Thread info, Git, Sub-agents, and Plan all collapse from their headers; the
+Sub-agents and Plan counts stay visible while collapsed. Each row carries
 the same status mark as the sidebar. Select a row to open that run's transcript;
 an arrow beside the child run's title returns to its parent thread. When the
 parent has settled, the status bar names the running count; select it

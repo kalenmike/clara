@@ -14,20 +14,20 @@ typing in a text field, except where noted.
 Press `ctrl+x` with focus outside a text field. Clara waits two seconds for the
 next key.
 
-| Key     | Action                                          |
-| ------- | ----------------------------------------------- |
-| `n`     | New thread and focus its composer tab           |
-| `l`     | Space thread list                               |
-| `s`     | Toggle the right panel on the tab you used last |
-| `f`     | Open the Files dock on its tree                 |
-| `g`     | Open Info on the Git dock's Changes tab         |
-| `` ` `` | Open the pair terminal                          |
-| `m`     | Model picker (restores the composer)            |
-| `a`     | Agent picker (restores the composer)            |
-| `c`     | Compact the context                             |
-| `y`     | Copy the last reply                             |
-| `h`     | Fold or open every message                      |
-| `t`     | Toggle light and dark mode                      |
+| Key     | Action                                      |
+| ------- | ------------------------------------------- |
+| `n`     | New thread and focus its composer tab       |
+| `l`     | Space thread list                           |
+| `s`     | Open the right panel and expand Thread info |
+| `f`     | Open the Files tab on its tree              |
+| `g`     | Open the right panel on Git's Changes tab   |
+| `` ` `` | Open the pair terminal                      |
+| `m`     | Model picker (restores the composer)        |
+| `a`     | Agent picker (restores the composer)        |
+| `c`     | Compact the context                         |
+| `y`     | Copy the last reply                         |
+| `h`     | Fold or open every message                  |
+| `t`     | Toggle light and dark mode                  |
 
 The leader expires silently after two seconds. An unknown key resets it.
 
