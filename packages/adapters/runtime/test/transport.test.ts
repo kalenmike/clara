@@ -25,6 +25,7 @@ import {
 } from '@clara/shared-types'
 import { REINSTALL_GRANT_MESSAGE } from '../src/config'
 import { AdapterTransport } from '../src/transport'
+import type { AdapterLogLevel } from '../src/types'
 
 type Hello = {
   sid: string
@@ -83,6 +84,38 @@ describe('AdapterTransport authentication', () => {
 
     await hub.sendSealed(hello, { type: 'ready', agent: { version: 'test', protocol: 4 } })
     await waitFor(() => logs.includes('adapter authenticated'))
+    transport.close()
+  })
+
+  it('logs connection lifecycle and failures at the matching level', async () => {
+    const hub = await startHub()
+    const logs: string[] = []
+    const entries: { level: AdapterLogLevel; message: string }[] = []
+    const transport = createTransport(hub, logs, undefined, { logEntries: entries })
+
+    transport.start()
+    const hello = await hub.hello()
+    await waitFor(() => logs.includes('adapter handshake complete'))
+    expect(entries).toContainEqual({ level: 'info', message: 'adapter handshake complete' })
+
+    await hub.sendSealed(hello, { type: 'ready', agent: { version: 'test', protocol: 4 } })
+    await waitFor(() => logs.includes('adapter authenticated'))
+    expect(entries).toContainEqual({ level: 'info', message: 'adapter authenticated' })
+
+    hub.sendError(hello.sid, 'not allowed', 'invalid_device')
+    await waitFor(() => logs.some((line) => line.startsWith('adapter connection error')))
+    expect(
+      entries.some(
+        (entry) => entry.level === 'error' && entry.message.startsWith('adapter connection error')
+      )
+    ).toBe(true)
+
+    await waitFor(() => logs.some((line) => line.startsWith('adapter disconnected (')))
+    expect(
+      entries.some(
+        (entry) => entry.level === 'warn' && entry.message.startsWith('adapter disconnected (')
+      )
+    ).toBe(true)
     transport.close()
   })
 
@@ -495,6 +528,7 @@ function createTransport(
     host?: AdapterHostIdentity
     onRelayGrant?: (grant: RelayGrantState) => void
     onHubInfo?: (info: AgentInfo) => void
+    logEntries?: { level: AdapterLogLevel; message: string }[]
   } = {}
 ): AdapterTransport {
   return new AdapterTransport({
@@ -512,7 +546,10 @@ function createTransport(
     handler,
     ...(options.onRelayGrant ? { onRelayGrant: options.onRelayGrant } : {}),
     ...(options.onHubInfo ? { onHubInfo: options.onHubInfo } : {}),
-    log: (message) => logs.push(message),
+    log: (message, _detail, level = 'info') => {
+      logs.push(message)
+      options.logEntries?.push({ level, message })
+    },
   })
 }
 

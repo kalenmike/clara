@@ -1,5 +1,13 @@
 import type { AgentEndpoints, AgentEngineInfo } from '@clara/shared-types'
 
+export type AdapterLogLevel = 'debug' | 'info' | 'warn' | 'error'
+
+/**
+ * Adapter runtime log sink. The level is optional so callers that only need
+ * the message stay compatible; runtime events always pass one.
+ */
+export type AdapterLog = (message: string, detail?: unknown, level?: AdapterLogLevel) => void
+
 /** Stable identity shared by every harness adapter. */
 export type AdapterIdentity = {
   harnessId: string

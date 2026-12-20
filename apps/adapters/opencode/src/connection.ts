@@ -1,4 +1,4 @@
-import { createLogger } from '@clara/logging'
+import { createLogger, type LogLevel } from '@clara/logging'
 import type { OpenCodeConfig } from './config.ts'
 import { findOpenCodeBinary } from './discover.ts'
 import { AdapterError } from './errors.ts'
@@ -19,12 +19,14 @@ const DEFAULT_RESTART_MAX_DELAY_MS = 30_000
 
 type SpawnFn = typeof import('node:child_process').spawn
 
+export type OpenCodeLog = (message: string, level?: LogLevel) => void
+
 export type OpenCodeServiceOptions = {
   fetch?: typeof globalThis.fetch
   env?: NodeJS.ProcessEnv
   spawn?: SpawnFn
   findBinary?: (configured?: string, env?: NodeJS.ProcessEnv) => string | undefined
-  log?: (message: string) => void
+  log?: OpenCodeLog
   startupTimeoutMs?: number
   stopTimeoutMs?: number
   restartDelayMs?: number
@@ -42,7 +44,7 @@ type ProbeOptions = { start?: boolean }
 export class OpenCodeService implements OpenCodeAccess {
   private readonly config: OpenCodeConfig
   private readonly options: OpenCodeServiceOptions
-  private readonly log: (message: string) => void
+  private readonly log: OpenCodeLog
   private readonly primary: OpenCodeGateway | undefined
   private mode: 'configured' | 'managed'
   private binary: string | undefined
@@ -66,7 +68,7 @@ export class OpenCodeService implements OpenCodeAccess {
   constructor(config: OpenCodeConfig, options: OpenCodeServiceOptions = {}) {
     this.config = config
     this.options = options
-    this.log = options.log ?? ((message) => logger.error(message))
+    this.log = options.log ?? ((message, level = 'info') => logger[level](message))
     this.mode = config.url ? 'configured' : 'managed'
     this.primary = config.url
       ? this.makeGateway(config.url, config.username, config.password)
@@ -120,7 +122,8 @@ export class OpenCodeService implements OpenCodeAccess {
         this.noBinaryLogged = true
         this.log(
           `OpenCode server ${this.primaryUrl()} is unreachable (${describeProbe(result)}); ` +
-            'no OpenCode binary was found for a local fallback.'
+            'no OpenCode binary was found for a local fallback.',
+          'error'
         )
       }
       return result
@@ -194,7 +197,8 @@ export class OpenCodeService implements OpenCodeAccess {
       if (!this.noBinaryLogged) {
         this.noBinaryLogged = true
         this.log(
-          'No OpenCode binary was found; install OpenCode or configure --opencode-path for a local server.'
+          'No OpenCode binary was found; install OpenCode or configure --opencode-path for a local server.',
+          'error'
         )
       }
       return undefined
@@ -248,7 +252,10 @@ export class OpenCodeService implements OpenCodeAccess {
   private handleManagedExit(info: { code: number | null; signal: string | null }): void {
     if (this.closed) return
     this.activeGatewayRef = undefined
-    this.log(`Local OpenCode server exited (${formatExit(info.code, info.signal)}); restarting.`)
+    this.log(
+      `Local OpenCode server exited (${formatExit(info.code, info.signal)}); restarting.`,
+      'error'
+    )
     this.scheduleRestart()
   }
 
@@ -307,14 +314,19 @@ export class OpenCodeService implements OpenCodeAccess {
         const reason = this.fallbackReason ?? 'unreachable'
         this.log(
           `OpenCode server ${previous.url} is unreachable (${reason}); ` +
-            `falling back from configured server ${previous.url} to ${describeManagedBackend(backend)}.`
+            `falling back from configured server ${previous.url} to ${describeManagedBackend(backend)}.`,
+          'warn'
         )
       } else if (previous?.mode === 'managed') {
         this.log(
-          `OpenCode connection: managed server restarted${pidSuffix(backend)} at ${backend.url}`
+          `OpenCode connection: managed server restarted${pidSuffix(backend)} at ${backend.url}`,
+          'info'
         )
       } else {
-        this.log(`OpenCode connection: managed server${pidSuffix(backend)} at ${backend.url}`)
+        this.log(
+          `OpenCode connection: managed server${pidSuffix(backend)} at ${backend.url}`,
+          'info'
+        )
       }
     }
     this.notifyBackendChange({ generation, previous, current: backend })
@@ -324,7 +336,7 @@ export class OpenCodeService implements OpenCodeAccess {
     if (this.mode !== 'configured' || this.loggedGeneration === this.generation) return
     this.loggedGeneration = this.generation
     const suffix = version ? ` (OpenCode ${version})` : ''
-    this.log(`OpenCode connection: configured server ${this.primaryUrl()}${suffix}`)
+    this.log(`OpenCode connection: configured server ${this.primaryUrl()}${suffix}`, 'info')
   }
 
   private notifyBackendChange(change: OpenCodeBackendChange): void {
@@ -333,7 +345,7 @@ export class OpenCodeService implements OpenCodeAccess {
         listener(change)
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : String(cause)
-        this.log(`OpenCode backend change listener failed: ${message}`)
+        this.log(`OpenCode backend change listener failed: ${message}`, 'error')
       }
     }
   }
@@ -343,13 +355,13 @@ export class OpenCodeService implements OpenCodeAccess {
     if (this.warnedVersions.has(key)) return
     this.warnedVersions.add(key)
     const warning = openCodeVersionWarning(version)
-    if (warning) this.log(warning)
+    if (warning) this.log(warning, 'warn')
   }
 
   private logFailure(message: string): void {
     if (message === this.lastStartFailure) return
     this.lastStartFailure = message
-    this.log(message)
+    this.log(message, 'error')
   }
 
   private primaryUrl(): string {

@@ -1,5 +1,5 @@
 import { WebSocket } from 'ws'
-import type { AdapterDisconnect, AdapterIdentity } from './types.ts'
+import type { AdapterDisconnect, AdapterIdentity, AdapterLog, AdapterLogLevel } from './types.ts'
 import { REINSTALL_GRANT_MESSAGE } from './config.ts'
 import { describeError } from './errors.ts'
 import { TokenBucket } from './pacer.ts'
@@ -104,7 +104,7 @@ export type AdapterTransportOptions = {
   onRelayGrant?: (grant: RelayGrantState) => void
   /** Keep the hub's description so local status can show its endpoints. */
   onHubInfo?: (info: AgentInfo) => void
-  log?: (message: string, detail?: unknown) => void
+  log?: AdapterLog
 }
 
 type Pending = {
@@ -192,6 +192,10 @@ export class AdapterTransport {
       capacity: this.byteBaseBurst,
       rate: this.byteBaseRate,
     })
+  }
+
+  private log(level: AdapterLogLevel, message: string, detail?: unknown): void {
+    this.options.log?.(message, detail, level)
   }
 
   get online(): boolean {
@@ -378,7 +382,7 @@ export class AdapterTransport {
         return
       }
       this.lastError = `The relay refused the connection (${response.statusCode})`
-      this.options.log?.(this.lastError)
+      this.log('error', this.lastError)
       request.destroy()
       // A proxy or a relay restart can answer without upgrading; retry with
       // backoff instead of leaving the adapter stuck without a socket.
@@ -394,7 +398,7 @@ export class AdapterTransport {
       this.startHeartbeat(socket)
       this.startHandshakeTimer(socket)
       void this.handshake(socket).catch((cause) => {
-        this.options.log?.('adapter handshake setup failed', cause)
+        this.log('error', 'adapter handshake setup failed', cause)
         this.failHandshake('The v4 handshake could not start')
       })
     })
@@ -408,13 +412,13 @@ export class AdapterTransport {
       const text = data.toString()
       this.messageChain = this.messageChain
         .then(() => this.handleMessage(text))
-        .catch((cause) => this.options.log?.('adapter frame error', cause))
+        .catch((cause) => this.log('error', 'adapter frame error', cause))
     })
 
     socket.on('error', (cause) => {
       if (this.socket !== socket) return
       this.lastError = describeError(cause)
-      this.options.log?.('adapter socket error', cause)
+      this.log('error', 'adapter socket error', cause)
     })
     socket.on('close', (code, reason) => {
       if (this.socket !== socket) return
@@ -424,7 +428,7 @@ export class AdapterTransport {
         if (!this.preserveError) this.lastError = `Disconnected (${code} ${detail})`
         // Keep the close code visible. Without this the adapter log only shows
         // the next handshake and the refusal that caused the reconnect is lost.
-        this.options.log?.(`adapter disconnected (${code} ${detail})`)
+        this.log('warn', `adapter disconnected (${code} ${detail})`)
         if (THROTTLE_CLOSE_CODES.has(code)) this.throttle()
       }
       this.preserveError = false
@@ -517,7 +521,7 @@ export class AdapterTransport {
       this.connected = true
       this.lastHubFrameAt = Date.now()
       this.lastError = undefined
-      this.options.log?.('adapter handshake complete')
+      this.log('info', 'adapter handshake complete')
       return
     }
 
@@ -525,7 +529,7 @@ export class AdapterTransport {
       // Error frames are broadcast to every socket, so ignore another connection's.
       if (parsed.sid !== this.sid) return
       this.lastError = `${parsed.code}: ${parsed.message}`
-      this.options.log?.(`adapter connection error: ${parsed.code} ${parsed.message}`)
+      this.log('error', `adapter connection error: ${parsed.code} ${parsed.message}`)
       // A volume refusal is throttling, not a dead credential: close with the
       // code the relay uses so the close handler halves the pacer and waits.
       const code =
@@ -560,11 +564,11 @@ export class AdapterTransport {
         this.lastError = undefined
         this.stopHandshakeTimer()
         this.scheduleRateRecovery()
-        this.options.log?.('adapter authenticated')
+        this.log('info', 'adapter authenticated')
       }
     } catch (cause) {
       this.lastError = describeError(cause)
-      this.options.log?.('adapter could not open a frame', cause)
+      this.log('error', 'adapter could not open a frame', cause)
       this.socket?.close(1000, 'bad frame')
     }
   }
@@ -606,7 +610,7 @@ export class AdapterTransport {
           try {
             this.options.onRelayGrant?.(payload.relayGrant)
           } catch (cause) {
-            this.options.log?.('could not persist the refreshed relay grant', cause)
+            this.log('error', 'could not persist the refreshed relay grant', cause)
           }
         }
         this.rememberHubInfo(payload.agent)
@@ -632,7 +636,7 @@ export class AdapterTransport {
     try {
       this.options.onHubInfo?.(info)
     } catch (cause) {
-      this.options.log?.('could not persist the hub info', cause)
+      this.log('error', 'could not persist the hub info', cause)
     }
   }
 
@@ -858,7 +862,8 @@ export class AdapterTransport {
     this.framePacer.drain()
     this.bytePacer.drain()
     this.throttleDelayMs = Math.max(this.throttleDelayMs, THROTTLE_RECONNECT_MS)
-    this.options.log?.(
+    this.log(
+      'warn',
       `adapter throttled; pacing at ${this.frameRate} frames/s and ` +
         `${Math.round(this.byteRate / 1024)} KiB/s`
     )
@@ -874,7 +879,7 @@ export class AdapterTransport {
       this.byteRate = this.byteBaseRate
       this.framePacer.setRate(this.frameRate)
       this.bytePacer.setRate(this.byteRate)
-      this.options.log?.('adapter throttle recovered')
+      this.log('info', 'adapter throttle recovered')
     }, THROTTLE_STABLE_MS)
     this.rateRecoveryTimer.unref()
   }
@@ -924,7 +929,7 @@ export class AdapterTransport {
       // frame or pong for this connection and reconnect when it goes quiet.
       if (this.authenticated && Date.now() - this.lastHubFrameAt > STALL_MS) {
         this.lastError = 'The hub stopped answering this adapter connection'
-        this.options.log?.('adapter heartbeat timed out')
+        this.log('error', 'adapter heartbeat timed out')
         socket.terminate()
         return
       }
@@ -946,7 +951,7 @@ export class AdapterTransport {
     this.handshakeTimer = setTimeout(() => {
       if (this.socket !== socket || this.authenticated) return
       this.lastError = 'The hub did not finish the E2EE handshake'
-      this.options.log?.('adapter handshake timed out')
+      this.log('error', 'adapter handshake timed out')
       socket.terminate()
     }, HANDSHAKE_TIMEOUT_MS)
     this.handshakeTimer.unref()
@@ -967,7 +972,7 @@ export class AdapterTransport {
     this.preserveError = true
     this.ephemeral = null
     this.keys = null
-    this.options.log?.(`adapter handshake failed: ${reason}`)
+    this.log('error', `adapter handshake failed: ${reason}`)
     this.socket?.close(1000, 'bad handshake')
   }
 
@@ -978,7 +983,7 @@ export class AdapterTransport {
   private stopForGrant(): void {
     this.close()
     this.lastError = REINSTALL_GRANT_MESSAGE
-    this.options.log?.(REINSTALL_GRANT_MESSAGE)
+    this.log('error', REINSTALL_GRANT_MESSAGE)
   }
 }
 
