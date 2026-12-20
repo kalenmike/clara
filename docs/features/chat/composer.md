@@ -69,9 +69,12 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
    and variant choices wait for the next send, which applies them in order; Start
    work applies the variant but switches Plan to Act. Tab inside the message box
    stages the next Plan/Act choice, `ctrl+t` the next variant, the status bar's
-   Plan/Act control switches immediately and drops the staged mode, and there
-   is no To row. A failed send keeps text, attachments, and any choice that could
-   not be applied; a missing model shows **Set Model** in red.
+   Plan/Act control switches immediately and drops the staged mode, and there is
+   no To row. A failed send keeps text, attachments, and any choice
+   that could not be applied; a missing model shows **Set Model** in red. If the
+   thread folder was deleted, a directory-bound action moves the thread to a
+   Project Location on the same harness and retries once; if none matches, the
+   failure points to **Move location…** in the thread menu.
 6. **Auto-hide the composer** is a device-local preference. With it on, entering
    the composer opens the dock and entering the message history closes it; moving
    into the sidebar, header, or anywhere else leaves its shape unchanged. A select
@@ -134,17 +137,14 @@ holds prompts, commands, mentions, attachments, models, staged choices, and form
 - Components: `composer-panel.tsx`, `composer-tab-strip.tsx`, `composer.tsx`,
   `composer-request-list.tsx`, `model-picker.tsx`, `agent-picker.tsx`, `mode-pill.tsx`,
   `mode-quick-switch.tsx`
-- Layout and tabs: `composer-layout.ts` owns the shapes; `composer-tabs.ts` owns tabs;
-  `composer-staging.ts` owns staged mode, agent, and variant matching
+- Layout and tabs: `composer-layout.ts` owns the shapes; `composer-tabs.ts` owns tabs; `composer-staging.ts` owns staged mode, agent, and variant matching
 - Auto-hide: `composer-auto-hide.ts` stores the choice and pin; `use-composer-menu-open.ts` detects an open popup
 - Tab status: `use-composer-tab-status.ts` reads run, mailbox, and requests
 - State: `composer-provider.tsx` owns layout, tabs, drafts, staging, handoff, and focus
-- Actions: `src/features/chat/composer-actions.ts` decides send-menu items;
-  send is `client.thread.prompt({ ..., delivery: 'steer' })`, queue uses
-  `delivery: 'queue'`, and Save as draft uses `resume: false`
+- Actions: `src/features/chat/composer-actions.ts` decides send-menu items; send is `client.thread.prompt({ ..., delivery: 'steer' })`, queue uses `delivery: 'queue'`, and Save as draft uses `resume: false`
+- Location recovery: `src/features/chat/location-recovery.ts` moves a thread after `LocationNotFoundError` and retries once
 - Edit state: `ComposerProvider` keeps one edit per thread; send retracts first
-- Storage: `clara.draft.<threadID>`, `clara.composerTabs`, `clara.composerHeight`,
-  `clara.composerHeightCustom`, `clara.composerAutoHide`, `clara.composerPinned`
+- Storage: `clara.draft.<threadID>`, `clara.composerTabs`, `clara.composerHeight`, `clara.composerHeightCustom`, `clara.composerAutoHide`, `clara.composerPinned`
 - Related: [chat](index.md), [approvals](approvals.md), [connection](../connection.md)
 
 </details>

@@ -61,6 +61,15 @@ harness.
 - A containerized adapter connects to the hub on the `clara` network, not to
   `127.0.0.1`.
 
+## A thread's location folder is missing
+
+If the folder a thread was using no longer exists, for example a deleted git
+worktree, Clara automatically moves the thread to its Project's main or default
+Location on the same harness and retries the action. If the automatic move
+fails, open the thread's more menu and choose **Move location…**, then pick an
+online Location of the same Project. If no Location is listed, add or relink one
+for that Project on the harness and try again.
+
 ## One Project spans several harnesses
 
 A Project can hold a Location on more than one harness, of any kind, on any

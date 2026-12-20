@@ -173,6 +173,9 @@ the two actions stay separate.
   message. The header's more menu also offers Reopen instead of Archive once the
   thread is archived.
 - **Snooze** moves the thread to the Snoozed section.
+- If the thread's folder was deleted, sending automatically moves it to a
+  Project Location on the same harness and retries. If that fails, choose
+  **Move location…** from the thread header's more menu.
 
 ## Plan handoff
 
