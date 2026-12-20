@@ -222,8 +222,10 @@ is saved from the browser.
 When an agent delegates work, the child runs appear in the **Sub-agents** dock
 below **Git** and above **Plan** in the right panel, whichever tab is open.
 Thread info, Git, Sub-agents, and Plan all collapse from their headers; the
-Sub-agents and Plan counts stay visible while collapsed. Each row carries
-the same status mark as the sidebar. Select a row to open that run's transcript;
+Sub-agents and Plan counts stay visible while collapsed. Opening Thread info or
+Git shows its whole content without a scrollbar of its own; the dock area below
+the tabs scrolls as one when the sections exceed the available height. Each
+row carries the same status mark as the sidebar. Select a row to open that run's transcript;
 an arrow beside the child run's title returns to its parent thread. When the
 parent has settled, the status bar names the running count; select it
 to open the same list in a dialog and jump to a run without opening the right
